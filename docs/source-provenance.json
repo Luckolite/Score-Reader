@@ -16381,6 +16381,30 @@
       "standalone_sha256": "acb36555882d2478c43a7a619d9e5295c8864a0f6f7832926bc2e008171c4477",
       "standalone_normalized_sha256": "acb36555882d2478c43a7a619d9e5295c8864a0f6f7832926bc2e008171c4477"
     },
+    "DownstemFingeringStack.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/DownstemFingeringStack.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DownstemFingeringStack.java",
+      "license": "Apache-2.0",
+      "reviewed_app_commit": "fb2a0a4104a52e7039019dae7003b191891d1c84",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_interpreter_review": "Shared raster verification covered both glyphs in each stack, opposing upper and lower marks, and absent upper anchors.",
+      "source_sha256": "a2e04515087f888d63f13b815bc730b07340e9f66cd816c9c8995b82fc96f3b8",
+      "source_normalized_sha256": "a2e04515087f888d63f13b815bc730b07340e9f66cd816c9c8995b82fc96f3b8",
+      "standalone_sha256": "68c84b597dcaf223b7b96e6cef3d992b401514c6827239c22fad8529920a6c90",
+      "standalone_normalized_sha256": "68c84b597dcaf223b7b96e6cef3d992b401514c6827239c22fad8529920a6c90"
+    },
+    "UpperDyadFingeringEvidence.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/UpperDyadFingeringEvidence.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/UpperDyadFingeringEvidence.java",
+      "license": "Apache-2.0",
+      "reviewed_app_commit": "fb2a0a4104a52e7039019dae7003b191891d1c84",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_interpreter_review": "Shared raw and prepared raster verification covered above-staff chord marks with independent glyph-erasure controls.",
+      "source_sha256": "29487017e4c48e56c2ee03fe3c51e31cabc0451d4cc528e9611b49b21120feb9",
+      "source_normalized_sha256": "29487017e4c48e56c2ee03fe3c51e31cabc0451d4cc528e9611b49b21120feb9",
+      "standalone_sha256": "798c003a38cc5f69e604a21dcfc6b963f2a09770c1c0d83feff997195ed6b8f1",
+      "standalone_normalized_sha256": "798c003a38cc5f69e604a21dcfc6b963f2a09770c1c0d83feff997195ed6b8f1"
+    },
     "DottedThirdFingeringEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedThirdFingeringEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DottedThirdFingeringEvidence.java",
