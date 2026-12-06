@@ -275,6 +275,8 @@ public final class Main {
         score = ClosingTripletRhythm.restoreDottedPageEnd(score, rhythmRaster, gray, width, height);
         score = ClosingTripletRhythm.apply(
                 score, initialMeter, labels, decoderGray == null ? gray : decoderGray, width, height);
+        score = ClosingTripletRhythm.retainDottedClosingSlurs(
+                score, physicalPage, rhythmRaster, gray, width, height);
         float[] beats = measureBeats(
                 score.measures().size(), initialMeter.quarterBeats(), score.meterChanges());
         if (beats.length > 0) {

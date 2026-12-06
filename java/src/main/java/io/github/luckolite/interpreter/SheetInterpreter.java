@@ -1333,6 +1333,10 @@ public final class SheetInterpreter {
         complete = PrintedBeamCompletion.apply(complete, gray, annotationGray, width, height, staffs);
         complete = ClosedDottedSixteenths.restoreProvedDottedQuartets(complete, inheritedMeter,
                 gray, annotationGray, width, height, physicalPage);
+        complete = ClosingDottedPairSlurs.capture(complete, annotationGray, gray, labels, width, height);
+        complete = PrintedLiteralOctaveSlurs.captureDescendingDottedPairs(
+                complete, annotationGray, gray, width, height, physicalPage);
+        complete = ShortUpperPortatoSlurs.apply(complete, physicalPage, annotationGray, gray, width, height);
         return new AnalyzedPage(
                 complete,
                 clockAnalysis.notes(),
