@@ -653,7 +653,8 @@ public final class Main {
         result.put("height", height);
         var ledgerExpressions = LedgerThirdExpressions.capture(
                 score, gray, decoderGray == null ? gray : decoderGray, width, height, physicalPage);
-        score = ledgerExpressions.score();
+        score = PrintedSegueDirection.retain(ledgerExpressions.score(), opticalWords, gray, rhythmRaster,
+                width, height, physicalPage, initialMeter.quarterBeats());
         result.put("score", score);
         if (tabs.isEmpty()) {
             var pair = PrintedGrandStaff.find(decoded.physicalStaffs(), score, gray, width, height);

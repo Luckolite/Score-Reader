@@ -107,6 +107,19 @@ final class OpeningRomanStrings {
         return upper.size() >= 3 && numbers.contains(4) ? List.copyOf(marks) : List.of();
     }
 
+    /** The up-bow-like V of IV has a separately printed serif I on the same baseline. */
+    static boolean ownsRomanV(NoteArticulationDetector.Glyph glyph, byte[] gray, byte[] original,
+            int width, int height, float gap) {
+        int h = glyph.bottom() - glyph.top() + 1;
+        if (original == null || original.length != gray.length || h < 1.15f * gap || h > 1.65f * gap)
+            return false;
+        int pad = Math.round(.3f * gap);
+        var box = new Box(glyph.left() - Math.round(1.3f * gap), glyph.top() - pad,
+                glyph.right() + Math.max(2, pad / 2) + 1, glyph.bottom() + pad);
+        return box.left() >= 0 && box.top() >= 0 && box.right() <= width && box.bottom() <= height
+                && proof(gray, width, box, "IV", gap) && proof(original, width, box, "IV", gap);
+    }
+
     static boolean proof(byte[] image, int width, Box bounds, String literal, double gap) {
         int first = locate(image, width, bounds, literal, gap, 100);
         int second = locate(image, width, bounds, literal, gap, 138);

@@ -302,11 +302,23 @@ final class NoteArticulationDetector {
                     if (above > 6.5f || frame.top() - n.y < gap * 2.5f
                             || Math.abs(g.x() - n.x) > gap * .45f
                             || n.y - g.bottom < gap || n.y - g.bottom > gap * 2.9f
-                            || glyphWidth > gap * 1.9f || glyphHeight > gap * 1.9f) continue;
-                    // A high ledger attack has its own nearby open-bottom bow cap.
+                            || glyphWidth > gap * 1.9f || glyphHeight > gap * 2.15f) continue;
                     work += 12L * g.count + 64;
                     if (work > 256_000_000L) return List.of();
-                    if (!openDownBowBody(g, width) || !ArticulationBowInk.completeDownBowShape(g, width)) continue;
+                    boolean downBow = glyphHeight <= gap * 1.9f && openDownBowBody(g, width)
+                            && ArticulationBowInk.completeDownBowShape(g, width);
+                    if (!downBow) {
+                        var event = events.get(i);
+                        if (event.kind() != ScoreNoteEvent.Kind.PITCHED || event.staffCount() != 1
+                                || event.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                                || event.staffStep() < 12 || event.stemDirection() >= 0 || event.beamCount() == 0
+                                || glyphWidth > gap * 1.2f || glyphHeight < gap * 1.55f
+                                || n.y - g.bottom > gap * 2.25f || Math.abs(tipX - n.x) > gap * .38f) continue;
+                        work += 80L * g.count + 32L * ((long) glyphWidth + 4) * ((long) glyphHeight + 4) + 2048;
+                        if (work > 256_000_000L) return List.of();
+                        if (!upBowShape(g, width) || !ArticulationBowInk.completeUpBowRowsStrict(g, width)
+                                || !certifiedUpBowInSource(g, original, width, height, 155)) continue;
+                    }
                 }
                 if (glyphWidth > gap * 3) {
                     // A peer outside both existing anchor tolerances cannot own this mark.
@@ -458,12 +470,20 @@ final class NoteArticulationDetector {
             boolean up =
                     tipQualified || upBowShape(g, width, capProof);
             if (up == down) continue;
+            if (up && OpeningRomanStrings.ownsRomanV(g, gray, original, width, height, n.gap)) continue;
             if (up && !tipQualified) {
                 // New component-only row certificate: all loops and row storage
                 // prepaid before construction; the existing page cap is unchanged.
                 work += 12L * g.count + 64L * (g.bottom - g.top + 1) + 128;
                 if (work > 256_000_000L) return List.of();
-                if (!completeUpBowRows(g, width, capProof)) continue;
+                if (!completeUpBowRows(g, width, capProof)) {
+                    if (aspect < 1.75f || glyphWidth > n.gap * 1.20f
+                            || Math.abs(tipX - n.x) > n.gap * .38f) continue;
+                    work += 100L * g.count + 64L * ((long) glyphWidth + 4) * ((long) glyphHeight + 4) + 4096;
+                    if (work > 256_000_000L) return List.of();
+                    if (!certifiedUpBowInSource(g, gray, width, height, 130)
+                            || !certifiedUpBowInSource(g, original, width, height, 130)) continue;
+                }
             }
             result.add(
                     new BowMark(
@@ -988,6 +1008,25 @@ final class NoteArticulationDetector {
         }
         int covered = Integer.bitCount(bins);
         return misses <= maxMisses && covered >= Math.ceil(binCount * 10d / 12);
+    }
+
+    /** Certifies the same complete two-arm silhouette in another raster or at its darker core. */
+    private static boolean certifiedUpBowInSource(Glyph shape, byte[] source, int width, int height, int tone) {
+        if (source == null || source.length != (long) width * height || shape.left < 2 || shape.top < 2
+                || shape.right + 2 >= width || shape.bottom + 2 >= height) return false;
+        var crop = RawNumeralComponents.captureLongWindow(source, width, height,
+                shape.left - 2, shape.top - 2, shape.right + 2, shape.bottom + 2, tone);
+        for (var part : crop.components()) {
+            if (Math.abs(part.left - shape.left) > 1 || Math.abs(part.top - shape.top) > 1
+                    || Math.abs(part.right - shape.right) > 1 || Math.abs(part.bottom - shape.bottom) > 1
+                    || part.size() < shape.count * .72f) continue;
+            int[] pixels = new int[part.size()];
+            for (int i = 0; i < pixels.length; i++) pixels[i] = part.pixel(i);
+            var witness = new Glyph(part.left, part.top, part.right, part.bottom, pixels.length, pixels);
+            if (upBowShape(witness, width) && ArticulationBowInk.completeUpBowRowsStrict(witness, width))
+                return true;
+        }
+        return false;
     }
 
     private static boolean completeUpBowRows(Glyph g, int width) {
