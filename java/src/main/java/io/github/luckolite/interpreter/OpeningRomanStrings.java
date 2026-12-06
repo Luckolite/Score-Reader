@@ -108,7 +108,7 @@ final class OpeningRomanStrings {
     }
 
     /** Recognizes a sequence of opening Roman string labels from the printed glyphs. */
-    static List<PrintedRomanStrings.Mark> captureUpperFromInk(ScorePageInterpretation score,
+    static List<PrintedRomanStrings.Mark> captureFromInk(ScorePageInterpretation score,
             byte[] raw, byte[] normalized, int width, int height) {
         if (raw == null || normalized == null || raw == normalized || raw.length != (long) width * height
                 || normalized.length != raw.length || score.measures().size() > 256
@@ -144,6 +144,16 @@ final class OpeningRomanStrings {
             if (number < 1 || number != upperNumber(normalized, width, box, gap)) continue;
             numbers.add(number);
             marks.add(new PrintedRomanStrings.Mark(owner, LITERALS.get(number - 1), number, "ABOVE"));
+            int right = Math.round(x + 2.22f * gap);
+            if (owner + 1 < stop)
+                right = Math.min(right, Math.round(FingeringStaffRuleEvidence.fingeringHeadX(
+                        region, notes.get(owner + 1), width) - .18f * gap));
+            var below = new Box(box.left(), Math.round(y + 2.64f * gap),
+                    right, Math.round(y + 4.9f * gap));
+            if (below.right() > below.left() && below.right() <= width && below.bottom() <= height
+                    && proof(raw, width, below, "III", gap)
+                    && proof(normalized, width, below, "III", gap))
+                marks.add(new PrintedRomanStrings.Mark(owner, "III", 3, "BELOW"));
         }
         return numbers.size() >= 3 && numbers.contains(4) ? List.copyOf(marks) : List.of();
     }

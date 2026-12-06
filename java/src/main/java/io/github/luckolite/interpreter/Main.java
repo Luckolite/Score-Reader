@@ -837,7 +837,7 @@ public final class Main {
             }
             var openingMarks = new ArrayList<>(OpeningRomanStrings.capture(gray, geometry, width, height,
                     annotations.words(), score, events));
-            for (var proved : OpeningRomanStrings.captureUpperFromInk(score, gray, geometry, width, height))
+            for (var proved : OpeningRomanStrings.captureFromInk(score, gray, geometry, width, height))
                 if (openingMarks.stream().noneMatch(mark -> mark.noteIndex() == proved.noteIndex()
                         && mark.placement().equals(proved.placement()))) openingMarks.add(proved);
             for (var mark : openingMarks) {

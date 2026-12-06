@@ -59,6 +59,17 @@ class Guide307WireTest(unittest.TestCase):
             guide_writer.encode(score, 303)
         self.assertEqual(3, guide_writer.encode(score, 304)[8 + 16 + 2 * 17])
 
+    def test_legacy_roman_guide_projects_same_attack_to_above_staff(self):
+        score = original_score()
+        above = dict(noteIndex=1, number=3, placement="ABOVE")
+        below = dict(noteIndex=1, number=2, placement="BELOW")
+        other = dict(noteIndex=2, number=4, placement="BELOW")
+        for version in (306, 307, 308):
+            with self.subTest(version=version):
+                legacy = guide_writer.encode(dict(score, pendingRomanStrings=[above, other]), version)
+                self.assertEqual(legacy, guide_writer.encode(
+                    dict(score, pendingRomanStrings=[above, below, other]), version))
+
     def test_continuation_roman_and_accidental_owners_with_both_tuplet_marks(self):
         score = original_score()
         rows = [dict(secondMeasureIndex=1, firstTicks=30240, secondTicks=10080)]
