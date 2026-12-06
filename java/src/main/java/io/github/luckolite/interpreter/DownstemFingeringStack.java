@@ -15,7 +15,7 @@ import java.util.List;
 final class DownstemFingeringStack {
     private DownstemFingeringStack() {}
 
-    private record Digit(int value, WordDigit box, BitSet pixels) {
+    record Digit(int value, WordDigit box, BitSet pixels) {
         boolean agrees(Digit other) {
             return value == other.value && box.agrees(other.box);
         }
@@ -86,6 +86,8 @@ final class DownstemFingeringStack {
             below[lower.index()] = mark;
             marks.add(mark);
         }
+        UpstemFingeringStack.include(marks, owners, below, above, raw, gray, width, height,
+                references, preparedReferences);
     }
 
     private static boolean nearColumn(Head[] heads, int index, Head head) {
@@ -137,10 +139,17 @@ final class DownstemFingeringStack {
         }
         if (glyphs.size() == 1) {
             var only = glyphs.get(0);
-            if (only.top - a.endY() > 1.30f * gap) return null;
-            if (rail >= 0 && only.top - rail > 2) return null;
-            var digit = readDigit(ink, width, height, only, references, rail >= 0);
-            return digit == null ? null : List.of(digit);
+            float reach = (only.top - a.endY()) / gap;
+            boolean distant = reach > 1.30f;
+            if (distant && (references.isEmpty() || reach > 1.75f
+                    || upper.note().augmentationDots() != 1
+                    || upper.note().staffStep() - lower.note().staffStep() != 5)) return null;
+            boolean clipped = rail >= 0 && only.top - rail <= 2;
+            if (rail >= 0 && !clipped && !distant) return null;
+            var digit = readDigit(ink, width, height, only, references, clipped);
+            if (digit == null || (distant && (clipped || digit.value() != 3
+                    || !matchesPrintedThree(digit.pixels(), references, .74f, .12f)))) return null;
+            return List.of(digit);
         }
         if (rail >= 0 || glyphs.size() != 2) return null;
         glyphs.sort(Comparator.comparingInt(glyph -> glyph.top));
@@ -194,7 +203,7 @@ final class DownstemFingeringStack {
         return new Digit(best, new WordDigit(g.left, g.top, g.right, g.bottom), pixels);
     }
 
-    private static BitSet sample(byte[] ink, int width, RawNumeralComponents.Component g) {
+    static BitSet sample(byte[] ink, int width, RawNumeralComponents.Component g) {
         int wide = g.right - g.left + 1, tall = g.bottom - g.top + 1;
         var pixels = new BitSet(640);
         for (int y = 0; y < 32; y++) {
@@ -206,15 +215,24 @@ final class DownstemFingeringStack {
     }
 
     private static boolean matchesPrintedThree(BitSet pixels, List<Digit> references, float threshold, float separation) {
-        float three = 0, rival = 0;
+        return referenceDigit(pixels, references, threshold, separation) == 3;
+    }
+
+    static int referenceDigit(BitSet pixels, List<Digit> references, float threshold, float separation) {
+        var fits = new float[5];
         for (var digit : references) {
             var shared = (BitSet) pixels.clone();
             shared.and(digit.pixels());
-            int n = shared.cardinality();
-            float fit = (float) n / (pixels.cardinality() + digit.pixels().cardinality() - n);
-            if (digit.value() == 3) three = Math.max(three, fit);
-            else rival = Math.max(rival, fit);
+            int count = shared.cardinality();
+            int union = pixels.cardinality() + digit.pixels().cardinality() - count;
+            if (union > 0) fits[digit.value()] = Math.max(fits[digit.value()], (float) count / union);
         }
-        return three >= threshold && three - rival >= separation;
+        int best = 0;
+        for (int i = 1; i < fits.length; i++)
+            if (fits[i] > fits[best]) best = i;
+        float rival = 0;
+        for (int i = 0; i < fits.length; i++)
+            if (i != best) rival = Math.max(rival, fits[i]);
+        return fits[best] >= threshold && fits[best] - rival >= separation ? best : -1;
     }
 }

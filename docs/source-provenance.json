@@ -16385,13 +16385,25 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DownstemFingeringStack.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DownstemFingeringStack.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "53c7a60bb840026aa1c9f9d7970652fcfe40ec7c",
+      "reviewed_app_commit": "5b2bb473dd23737bc461c5312c4e1d34cbed2377",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "Shared raw and prepared raster checks cover both glyphs in detached stacks and three-versus-eight ambiguity under a separate upper mark, including a horizontal rule crossing.",
-      "source_sha256": "a2e0400cce3fad1a9571a8c335a795500874f41844f5f6427e3f2c8731ce05e2",
-      "source_normalized_sha256": "a2e0400cce3fad1a9571a8c335a795500874f41844f5f6427e3f2c8731ce05e2",
-      "standalone_sha256": "a5917f71c19896aa4545bbd75c6966d64befe876142a9f49e503fd80d89cc9ce",
-      "standalone_normalized_sha256": "a5917f71c19896aa4545bbd75c6966d64befe876142a9f49e503fd80d89cc9ce"
+      "parallel_interpreter_review": "Shared optical controls cover detached threes below dotted chords, horizontal rule crossings and opposing digits.",
+      "source_sha256": "2bf1fe2af946fa32cceafd1ef64d53f1c06c5530c98bca0a661caf5e740f4632",
+      "source_normalized_sha256": "2bf1fe2af946fa32cceafd1ef64d53f1c06c5530c98bca0a661caf5e740f4632",
+      "standalone_sha256": "725c4657c0e40d1a573fa761c81e4a5739f7e25f634435317627f3fbffa4fc25",
+      "standalone_normalized_sha256": "725c4657c0e40d1a573fa761c81e4a5739f7e25f634435317627f3fbffa4fc25"
+    },
+    "UpstemFingeringStack.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/UpstemFingeringStack.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/UpstemFingeringStack.java",
+      "license": "Apache-2.0",
+      "reviewed_app_commit": "5b2bb473dd23737bc461c5312c4e1d34cbed2377",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_interpreter_review": "Shared optical controls cover single detached lower digits with a distinct upper mark and paired digits below a common upstem.",
+      "source_sha256": "5cffc0187207da83d5fcb95b856b233e04ad3bfa43126406e71ed3d288b4e235",
+      "source_normalized_sha256": "5cffc0187207da83d5fcb95b856b233e04ad3bfa43126406e71ed3d288b4e235",
+      "standalone_sha256": "b692e0a56fc1f22063cc4ab6a8f1d3eaaa8d5b8ddee89ea85cb9db1df2a11196",
+      "standalone_normalized_sha256": "b692e0a56fc1f22063cc4ab6a8f1d3eaaa8d5b8ddee89ea85cb9db1df2a11196"
     },
     "UpperDyadFingeringEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/UpperDyadFingeringEvidence.java",
