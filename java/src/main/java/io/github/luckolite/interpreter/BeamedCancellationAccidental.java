@@ -12,6 +12,16 @@ final class BeamedCancellationAccidental {
 
     static ScorePageInterpretation recover(ScorePageInterpretation score, byte[] raw, byte[] gray,
             int width, int height, Consumer<SourceLocalAccidental.ProvedMark> printed) {
+        return resolve(score, raw, gray, width, height, printed, true);
+    }
+
+    static void retainPrintedPrefixes(ScorePageInterpretation score, byte[] raw, byte[] gray,
+            int width, int height, Consumer<SourceLocalAccidental.ProvedMark> printed) {
+        resolve(score, raw, gray, width, height, printed, false);
+    }
+
+    private static ScorePageInterpretation resolve(ScorePageInterpretation score, byte[] raw, byte[] gray,
+            int width, int height, Consumer<SourceLocalAccidental.ProvedMark> printed, boolean repairPitch) {
         if (raw == null || gray == null || raw.length != (long) width * height
                 || gray.length != raw.length) return score;
         var notes = score.notes();
@@ -23,7 +33,7 @@ final class BeamedCancellationAccidental {
             int barIndex = first.measureIndex();
             var lower = first.pageY() > second.pageY() ? first : second;
             var upper = lower == first ? second : first;
-            if (staggeredNatural(score, raw, gray, width, height, previous, lower, upper)) {
+            if (repairPitch && staggeredNatural(score, raw, gray, width, height, previous, lower, upper)) {
                 printed.accept(new SourceLocalAccidental.ProvedMark(lower, false));
                 continue;
             }
@@ -55,7 +65,7 @@ final class BeamedCancellationAccidental {
                     printed.accept(new SourceLocalAccidental.ProvedMark(note, true));
                 continue;
             }
-            if (note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_NATURAL
+            if (!repairPitch || note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_NATURAL
                     && note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
             var corrected = note.withWrittenAccidental(sign);
             if (edited == null) edited = new ArrayList<>(notes);

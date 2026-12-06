@@ -16345,6 +16345,18 @@
       "standalone_sha256": "d0500a5fe9a6f98fb3817ea02c8ec2dc91faf0ba1f3192642f271868876c0ee5",
       "standalone_normalized_sha256": "d0500a5fe9a6f98fb3817ea02c8ec2dc91faf0ba1f3192642f271868876c0ee5"
     },
+    "BeamedCancellationAccidental.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamedCancellationAccidental.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BeamedCancellationAccidental.java",
+      "license": "Apache-2.0",
+      "reviewed_app_commit": "b521b63631e40ae456d764131a80d134a7aa3bde",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_interpreter_review": "Both distributions agree on source ownership of cancellation naturals. The shared guide path retains existing written pitches and uses Guide 319 for the new natural-flat style.",
+      "source_sha256": "acc11ec1747f8026d4dc136a9e817b8cfc7035f1529a4319158dfbafd4845810",
+      "source_normalized_sha256": "acc11ec1747f8026d4dc136a9e817b8cfc7035f1529a4319158dfbafd4845810",
+      "standalone_sha256": "67d8878f6d40ddad605fcfad364eb11b6cd37a4d8d58b17ff63ce706ad729356",
+      "standalone_normalized_sha256": "67d8878f6d40ddad605fcfad364eb11b6cd37a4d8d58b17ff63ce706ad729356"
+    },
     "DottedThirdFingeringEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedThirdFingeringEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DottedThirdFingeringEvidence.java",

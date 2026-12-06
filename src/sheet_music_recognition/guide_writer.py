@@ -378,7 +378,12 @@ def encode(score, guide_version=GUIDE_VERSION):
                 if natural_prefix and accidental == 1 and guide_version < 308:
                     raise ValueError("Natural-sharp requires guide308")
                 # Legacy guides preserve the flat alteration without its cancellation prefix.
-                _pack(output, "ib", owner, 4 if natural_prefix and accidental == 1 else accidental)
+                sign = accidental
+                if natural_prefix and accidental == 1:
+                    sign = 4
+                elif natural_prefix and guide_version >= policy.NATURAL_FLAT_WIRE_VERSION:
+                    sign = 5
+                _pack(output, "ib", owner, sign)
                 prior = owner
         roman = score.get("pendingRomanStrings", [])
         if not isinstance(roman, list) or len(roman) > len(notes):
