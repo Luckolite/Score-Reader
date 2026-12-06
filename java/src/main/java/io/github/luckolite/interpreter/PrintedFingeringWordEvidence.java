@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Printed word numerals, staff ownership and recurring fingering evidence. */
 final class PrintedFingeringWordEvidence {
@@ -672,8 +673,7 @@ final class PrintedFingeringWordEvidence {
         }
         return new RuledFingerInk(visible, pixels);
     }
-
-    /** Below-staff digits can sit at the tips of a rising downstem dotted-sixteenth lane. */
+    /** Read below-staff digits under a closed dotted-sixteenth run. */
     static void includeDownstemDottedSixteenthFingerings(List<Mark> marks, List<Head> heads,
             ScorePageInterpretation score, List<PlayingTechniqueDetector.Word> words,
             byte[] raw, byte[] normalized, int width, int height) {
@@ -690,7 +690,17 @@ final class PrintedFingeringWordEvidence {
             if (lane.size() != 12 || meter.beatsInMeasure(bar.getKey()) != 3
                     || score.rests().stream().anyMatch(r -> r.measureIndex() == bar.getKey())) continue;
             lane.sort(Comparator.comparingDouble(Head::x));
-            if (!ascendingDottedSixteenths(lane)) continue;
+            if (descendingDottedSixteenths(lane)) {
+                includeDescendingDottedSixteenthFingerings(marks, lane, words, raw, normalized, width, height);
+                continue;
+            }
+            if (!ascendingDottedSixteenths(lane)) {
+                if (score.measures().get(bar.getKey()).cadenceQuarterBeats() == 0
+                        && opposedDottedFingeringOwners(lane))
+                    includeOpposedDottedSixteenthFingerings(
+                            marks, existing, lane, words, raw, normalized, width, height);
+                continue;
+            }
             var row = new ArrayList<Mark>();
             int anchors = 0;
             for (var head : lane) {
@@ -725,6 +735,12 @@ final class PrintedFingeringWordEvidence {
 
     private static DownstemDigit digitBelowDownstem(byte[] ink, int width, int height, Head head,
             List<PlayingTechniqueDetector.Word> words) {
+        var ruled = digitBelowDownstem(ink, width, height, head, words, false);
+        return ruled != null ? ruled : digitBelowDownstem(ink, width, height, head, words, true);
+    }
+
+    private static DownstemDigit digitBelowDownstem(byte[] ink, int width, int height, Head head,
+            List<PlayingTechniqueDetector.Word> words, boolean detached) {
         float gap = (float) (head.gap() * 8 / 8.2);
         if (gap < 10 || gap > 25) return null;
         float floor = (float) (head.y() + head.note().staffStep() * gap * .5f);
@@ -732,7 +748,13 @@ final class PrintedFingeringWordEvidence {
         if (stem == null) return null;
         int left = (int) Math.round(head.x() - .83 * gap), right = (int) Math.round(head.x() + .83 * gap);
         int top = Math.max(Math.round(stem.endY() + .30f * gap), Math.round(floor - .85f * gap));
-        int bottom = Math.round(floor + 3.35f * gap), flank = Math.round(.54f * gap);
+        if (detached) {
+            int row = lastPrintedRule(ink, width, height, left, right, floor, gap);
+            if (row < 0) return null;
+            floor = row;
+            top = Math.max(Math.round(stem.endY() + .30f * gap), row + Math.round(.18f * gap));
+        }
+        int bottom = Math.round(floor + (detached ? 2.78f : 3.35f) * gap), flank = Math.round(.54f * gap);
         if (left < flank || right + flank >= width || top < 0 || bottom >= height || top >= bottom) return null;
         var mask = new BitSet();
         int l = right, r = left, t = bottom, b = top;
@@ -793,7 +815,322 @@ final class PrintedFingeringWordEvidence {
                         digit = winner;
                         margin = fit.best() - fit.runner();
                     }
+        if (detached && ocr == 3 && digit != 3 && r - l >= .53f * gap) {
+            for (int padding = 0; padding <= 1; padding++) {
+                int dl = l - padding, dr = r + padding, dt = t - padding, db = b + padding;
+                int gw = dr - dl + 1, gh = db - dt + 1;
+                var fit = JoinedDigitTemplates.inspect(ink, width, height, mask, dl, dt, dr, db, () -> {});
+                if (fit != null && fit.scores()[3] >= .63f && fit.best() - fit.scores()[3] <= .085f
+                        && FingeringThreeInk.opening(ink, width, mask, dl, dt, gw, gh, .17f, .42f)
+                        && FingeringThreeInk.opening(ink, width, mask, dl, dt, gw, gh, .54f, .77f)) {
+                    digit = 3;
+                    break;
+                }
+            }
+        }
         return digit >= 1 && digit <= 4 && (ocr == 0 || digit == ocr)
                 ? new DownstemDigit(digit, box, ocr != 0) : null;
+    }
+
+
+    private static int lastPrintedRule(byte[] ink, int width, int height, int left, int right,
+            float floor, float gap) {
+        int flank = Math.round(gap * .68f), aim = Math.round(floor), reach = Math.round(gap * .54f);
+        if (left - flank < 0 || right + flank >= width || aim - reach < 0 || aim + reach >= height)
+            return -1;
+        int best = -1;
+        for (int y = aim - reach; y <= aim + reach; y++) {
+            int row = y * width, a = 0, b = 0, middle = 0;
+            for (int d = 1; d <= flank; d++) {
+                if ((ink[row + left - d] & 255) < 195) a++;
+                if ((ink[row + right + d] & 255) < 195) b++;
+            }
+            for (int x = left; x <= right; x++) if ((ink[row + x] & 255) < 195) middle++;
+            if (Math.min(a, b) >= flank * .77f && middle >= (right - left + 1) * .75f) best = y;
+        }
+        return best;
+    }
+
+    /** Detached below-staff digits on a complete descending downstem dotted-sixteenth lane. */
+    private static void includeDescendingDottedSixteenthFingerings(List<Mark> marks, List<Head> lane,
+            List<PlayingTechniqueDetector.Word> words, byte[] raw, byte[] normal, int width, int height) {
+        var glyphs = new ArrayList<DetachedLowerDigit>(lane.size());
+        for (var head : lane) {
+            var a = detachedLowerDottedDigit(raw, width, height, head);
+            var b = detachedLowerDottedDigit(normal, width, height, head);
+            if (a == null || b == null || !a.agrees(b)) return;
+            glyphs.add(new DetachedLowerDigit(a, b));
+        }
+        var anchored = new int[lane.size()];
+        for (var word : words) {
+            var token = word.text().replace(" ", "");
+            if (!token.matches("[1-4]+")) continue;
+            var covered = new ArrayList<Integer>();
+            for (int i = 0; i < glyphs.size(); i++) {
+                var a = glyphs.get(i).raw();
+                if (a.left() >= word.left() * width - 1 && a.right() <= word.right() * width + 1
+                        && a.top() >= word.top() * height - 1 && a.bottom() <= word.bottom() * height + 1)
+                    covered.add(i);
+            }
+            if (covered.size() != token.length()) continue;
+            for (int i = 0; i < covered.size(); i++) {
+                int owner = covered.get(i);
+                var glyph = glyphs.get(owner);
+                int digit = token.charAt(i) - '0';
+                if (!matchesWordDigit(raw, width, height, glyph.raw(), digit)
+                        || !matchesWordDigit(normal, width, height, glyph.normal(), digit)) continue;
+                if (anchored[owner] != 0 && anchored[owner] != digit) return;
+                anchored[owner] = digit;
+            }
+        }
+        if (java.util.Arrays.stream(anchored).filter(n -> n > 0).count() < 2) return;
+        var additions = new ArrayList<Mark>();
+        for (int i = 0; i < lane.size(); i++) {
+            int digit = anchored[i];
+            if (digit == 0) {
+                var head = lane.get(i);
+                var a = digitBelowDownstem(raw, width, height, head, List.of());
+                var b = digitBelowDownstem(normal, width, height, head, List.of());
+                if (a != null && b != null && a.digit() == b.digit() && a.box().agrees(b.box())
+                        && a.box().agrees(glyphs.get(i).raw())) digit = a.digit();
+                else digit = matchingDetachedDigit(glyphs, anchored, i, raw, normal, width, height);
+            }
+            if (digit == 0) return;
+            var mark = new Mark(lane.get(i).index(), digit, Placement.BELOW);
+            if (marks.stream().noneMatch(old -> old.noteIndex() == mark.noteIndex()
+                    && old.placement() == Placement.BELOW)) additions.add(mark);
+        }
+        marks.addAll(additions);
+    }
+
+    private record DetachedLowerDigit(WordDigit raw, WordDigit normal) {}
+
+    private static WordDigit detachedLowerDottedDigit(byte[] ink, int width, int height, Head head) {
+        float gap = (float) (head.gap() * 8 / 8.2);
+        if (gap < 10 || gap > 25) return null;
+        float floor = (float) (head.y() + head.note().staffStep() * gap * .5);
+        var stem = PairedTremoloInk.stem(ink, width, height, head.x(), head.y(), gap, -1);
+        if (stem == null) return null;
+        int left = (int) Math.round(head.x() - .87 * gap), right = (int) Math.round(head.x() + .87 * gap);
+        int top = Math.max(Math.round(stem.endY() + .23f * gap), Math.round(floor - .35f * gap));
+        int bottom = Math.round(floor + 2.40f * gap);
+        if (left < 0 || right >= width || top < 0 || bottom >= height || top >= bottom) return null;
+        var boxes = detachedLowerWordDigits(ink, width, height, left, top, right, bottom, floor, gap);
+        if (boxes.size() != 1) return null;
+        var box = boxes.get(0);
+        return Math.abs(box.x() - head.x()) <= .36f * gap
+                && box.bottom() - box.top() >= .78f * gap && box.bottom() - box.top() <= 1.42f * gap ? box : null;
+    }
+
+    /** Ignore only a bilateral lowest staff stripe in a bounded detached-digit window. */
+    private static List<WordDigit> detachedLowerWordDigits(byte[] ink, int width, int height,
+            int left, int top, int right, int bottom, float floor, float gap) {
+        int flank = Math.round(.54f * gap), w = right - left + 1, h = bottom - top + 1;
+        if (left < flank || right + flank >= width) return List.of();
+        var local = new byte[w * h];
+        int lastRule = -1;
+        for (int y = top; y <= bottom; y++) {
+            boolean stripe = false;
+            if (Math.abs(y - floor) < .35f * gap) {
+                int before = 0, after = 0;
+                for (int dx = 1; dx <= flank; dx++) {
+                    if ((ink[y * width + left - dx] & 255) < 195) before++;
+                    if ((ink[y * width + right + dx] & 255) < 195) after++;
+                }
+                stripe = Math.min(before, after) >= .70f * flank;
+            }
+            int offset = (y - top) * w;
+            if (stripe) {
+                java.util.Arrays.fill(local, offset, offset + w, (byte) 255);
+                lastRule = y;
+            } else System.arraycopy(ink, y * width + left, local, offset, w);
+        }
+        final int rule = lastRule;
+        return wordDigits(local, w, h, 0, 0, w - 1, h - 1).stream()
+                .map(box -> new WordDigit(box.left() + left, box.top() + top,
+                        box.right() + left, box.bottom() + top))
+                .filter(box -> box.top() > rule)
+                .toList();
+    }
+
+    private static int matchingDetachedDigit(List<DetachedLowerDigit> glyphs, int[] anchored, int index,
+            byte[] raw, byte[] normal, int width, int height) {
+        var glyph = glyphs.get(index);
+        var a = detachedFingerInk(raw, width, glyph.raw());
+        var b = detachedFingerInk(normal, width, glyph.normal());
+        int result = 0;
+        for (int i = 0; i < glyphs.size(); i++) {
+            int digit = anchored[i];
+            if (digit == 0) continue;
+            var reference = glyphs.get(i);
+            if (!a.matches(detachedFingerInk(raw, width, reference.raw()))
+                    || !b.matches(detachedFingerInk(normal, width, reference.normal()))) continue;
+            if (result != 0 && result != digit) return 0;
+            result = digit;
+        }
+        return result;
+    }
+
+    private static RuledFingerInk detachedFingerInk(byte[] ink, int width, WordDigit box) {
+        return ruledFingerInk(ink, width, new BitSet(), box.left(), box.top(), box.right(), box.bottom());
+    }
+
+    private static boolean descendingDottedSixteenths(List<Head> lane) {
+        int previous = Integer.MAX_VALUE;
+        for (int i = 0; i < lane.size(); i++) {
+            var h = lane.get(i);
+            var n = h.note();
+            boolean dotted = i % 2 == 0;
+            if (!PrintedFingeringDigits.ordinaryAttack(h) || n.stemDirection() != -1 || n.staffStep() > previous
+                    || n.staffStep() < 7 || n.tupletDivisor() != 1 || n.unbeamedDurationBeats() != 0
+                    || n.beamCount() != (dotted ? 2 : 3) || n.augmentationDots() != (dotted ? 1 : 0)) return false;
+            if (i > 0 && (h.x() - lane.get(i - 1).x() < 1.4 * h.gap()
+                    || h.x() - lane.get(i - 1).x() > 3.7 * h.gap())) return false;
+            previous = n.staffStep();
+        }
+        return lane.get(0).note().staffStep() > previous;
+    }
+
+    /** Read detached fingerings after a beam direction change within the run. */
+    private static void includeOpposedDottedSixteenthFingerings(List<Mark> marks, Set<Integer> occupied,
+            List<Head> row, List<PlayingTechniqueDetector.Word> words,
+            byte[] raw, byte[] normalized, int width, int height) {
+        float gap = (float) (row.get(0).gap() * 8 / 8.2);
+        if (gap < 10 || gap > 25) return;
+        var terminal = row.get(row.size() - 1);
+        float hint = (float) (terminal.y() + terminal.note().staffStep() * gap * .5f);
+        var a = PrintedDirectionStaff.printedRules(raw, width, height, (float) terminal.x(), hint, gap);
+        var b = PrintedDirectionStaff.printedRules(normalized, width, height, (float) terminal.x(), hint, gap);
+        if (a == null || b == null || Math.abs(a[0] - b[0]) > 2) return;
+        var picked = new ArrayList<Mark>();
+        var held = new ArrayList<UnlabelledFinger>();
+        var threes = new ArrayList<MatchedDetachedThreeShape.Reference>();
+        int tokenCount = 0;
+        for (var head : row) {
+            var original = opposedFingeringComponent(raw, width, height, head, a[0], gap);
+            var prepared = opposedFingeringComponent(normalized, width, height, head, b[0], gap);
+            if (original == null || prepared == null || !original.agrees(prepared)) continue;
+            int label = containedFingeringWord(words, original, width, height);
+            if (label < 0) continue;
+            int d0 = readOpposedFingering(raw, width, height, original, label);
+            int d1 = readOpposedFingering(normalized, width, height, prepared, label);
+            if (d0 == 0 || d1 != d0) {
+                if (label == 0) held.add(new UnlabelledFinger(head.index(), original, prepared));
+                continue;
+            }
+            if (label == d0) {
+                tokenCount++;
+                if (d0 == 3) threes.add(new MatchedDetachedThreeShape.Reference(
+                        opposedFingerSamples(raw, width, original), opposedFingerSamples(normalized, width, prepared)));
+            }
+            if (!occupied.contains(head.index())) picked.add(new Mark(head.index(), d0, Placement.BELOW));
+        }
+        if (tokenCount < 3) return;
+        for (var digit : held) {
+            if (!occupied.contains(digit.owner())
+                    && matchesOpposedDetachedThree(raw, width, digit.original(), threes, false)
+                    && matchesOpposedDetachedThree(normalized, width, digit.prepared(), threes, true))
+                picked.add(new Mark(digit.owner(), 3, Placement.BELOW));
+        }
+        marks.addAll(picked);
+    }
+
+    private record UnlabelledFinger(int owner, WordDigit original, WordDigit prepared) {}
+
+    private static boolean opposedDottedFingeringOwners(List<Head> row) {
+        int previous = Integer.MAX_VALUE, clef = row.get(0).note().clefBottomDiatonic();
+        for (int i = 0; i < row.size(); i++) {
+            var head = row.get(i);
+            var note = head.note();
+            if (!PrintedFingeringDigits.ordinaryAttack(head) || note.staffCount() != 1
+                    || note.crossStaffBeam() || note.clefBottomDiatonic() != clef
+                    || note.stemDirection() != (i < 8 ? -1 : 1) || note.staffStep() > previous
+                    || note.tupletDivisor() != 1 || note.beamCount() < 2 || note.beamCount() > 3
+                    || note.augmentationDots() > 1 || i % 2 == 0 && note.augmentationDots() != 1
+                    || note.unbeamedDurationBeats() != 0) return false;
+            if (i > 0 && (head.x() - row.get(i - 1).x() < 1.45 * head.gap()
+                    || head.x() - row.get(i - 1).x() > 4.25 * head.gap())) return false;
+            previous = note.staffStep();
+        }
+        return true;
+    }
+
+    private static WordDigit opposedFingeringComponent(byte[] raster, int width, int height, Head head,
+            float floor, float gap) {
+        boolean down = head.note().stemDirection() < 0;
+        var stem = PairedTremoloInk.stem(raster, width, height, head.x(), head.y(), gap, head.note().stemDirection());
+        if (stem == null) return null;
+        int left = (int) Math.round(head.x() - .86 * gap), right = (int) Math.round(head.x() + .86 * gap);
+        int top = down ? Math.round(stem.endY() + .08f * gap) : Math.round(floor + .16f * gap);
+        int bottom = Math.round(floor + (down ? 4.05f : 2.25f) * gap);
+        if (left < 2 || right >= width - 2 || top < 2 || bottom >= height - 2 || top >= bottom) return null;
+        WordDigit result = null;
+        for (var c : RawNumeralComponents.captureLongWindow(raster, width, height, left, top, right, bottom, 145).components()) {
+            if (c.left <= left || c.right >= right || c.top <= top || c.bottom >= bottom
+                    || c.size() < gap * gap * .15f || c.right - c.left < .38f * gap || c.right - c.left > 1.24f * gap
+                    || c.bottom - c.top < .80f * gap || c.bottom - c.top > 1.42f * gap
+                    || Math.abs((c.left + c.right) * .5 - head.x()) > .32 * gap) continue;
+            if (result != null) return null;
+            result = new WordDigit(c.left, c.top, c.right, c.bottom);
+        }
+        return result;
+    }
+
+    private static int containedFingeringWord(List<PlayingTechniqueDetector.Word> words, WordDigit box,
+            int width, int height) {
+        int digit = 0;
+        for (var word : words) {
+            if (word.text().length() != 1 || box.left() < word.left() * width - 1
+                    || box.right() > word.right() * width + 1 || box.top() < word.top() * height - 1
+                    || box.bottom() > word.bottom() * height + 1) continue;
+            int found = word.text().charAt(0) - '0';
+            if (found < 1 || found > 4) continue;
+            if (digit != 0 && digit != found) return -1;
+            digit = found;
+        }
+        return digit;
+    }
+
+    private static int readOpposedFingering(byte[] ink, int width, int height, WordDigit box, int label) {
+        int digit = 0;
+        float margin = label == 0 ? .08f : .055f;
+        var masked = new BitSet();
+        for (int l = box.left() - 1; l <= box.left() + 1; l++)
+            for (int r = box.right() - 1; r <= box.right() + 1; r++)
+                for (int t = box.top() - 1; t <= box.top() + 1; t++)
+                    for (int b = box.bottom() - 1; b <= box.bottom() + 1; b++) {
+                        var fit = JoinedDigitTemplates.inspect(ink, width, height, masked, l, t, r, b, () -> {});
+                        if (fit == null) continue;
+                        if (label == 3 && FingeringThreeInk.proves(ink, width, masked, l, t, r, b, fit))
+                            return 3;
+                        if (fit.best() < .60f || fit.best() - fit.runner() < margin) continue;
+                        int winner = 0;
+                        for (int i = 1; i < fit.scores().length; i++)
+                            if (fit.scores()[i] > fit.scores()[winner]) winner = i;
+                        if (winner < 1 || winner > 4 || label != 0 && label != winner) continue;
+                        digit = winner;
+                        margin = fit.best() - fit.runner();
+                    }
+        return digit;
+    }
+
+    private static List<float[]> opposedFingerSamples(byte[] ink, int width, WordDigit box) {
+        var variants = new ArrayList<float[]>();
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++)
+                variants.add(MatchedDetachedThreeShape.vector(
+                        ink, width, box.left() - dx, box.top() - dy, box.right() + dx, box.bottom() + dy));
+        return variants;
+    }
+
+    private static boolean matchesOpposedDetachedThree(byte[] ink, int width, WordDigit box,
+            List<MatchedDetachedThreeShape.Reference> references, boolean normalized) {
+        if (references.size() < 2) return false;
+        for (int l = box.left() - 1; l <= box.left() + 1; l++)
+            for (int r = box.right() - 1; r <= box.right() + 1; r++)
+                for (int t = box.top() - 1; t <= box.top() + 1; t++)
+                    for (int b = box.bottom() - 1; b <= box.bottom() + 1; b++)
+                        if (MatchedDetachedThreeShape.proves(ink, width, l, t, r, b, references, normalized)) return true;
+        return false;
     }
 }
