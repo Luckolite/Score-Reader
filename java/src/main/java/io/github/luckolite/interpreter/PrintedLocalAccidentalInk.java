@@ -30,7 +30,11 @@ final class PrintedLocalAccidentalInk {
                 clearance = headX(bar, notes.get(owner - 1), width) + gap * .32f;
             if (clearance >= x - gap
                     || owner + 1 < notes.size() && notes.get(owner + 1).measureIndex() == note.measureIndex()
-                            && headX(bar, notes.get(owner + 1), width) - x < gap * .65f) continue;
+                            && headX(bar, notes.get(owner + 1), width) - x < gap * .65f) {
+                if (provesDyadSign(notes, owner, bar, raw, gray, width, gap, x, y))
+                    proved.add(new SourceLocalAccidental.ProvedMark(note, false));
+                continue;
+            }
             int sign = note.writtenAccidental();
             if ((note.articulations() & NoteOrnament.GRACE) != 0) {
                 if (sign == ScoreNoteEvent.ACCIDENTAL_SHARP
@@ -62,6 +66,60 @@ final class PrintedLocalAccidentalInk {
             }) proved.add(new SourceLocalAccidental.ProvedMark(note, sign, false));
         }
         return proved;
+    }
+
+    /** A wide beamed dyad can carry a sign beside either head on their common stem. */
+    private static boolean provesDyadSign(List<ScoreNoteEvent> notes, int owner, MeasureRegion bar,
+            byte[] raw, byte[] gray, int width, float gap, float x, float y) {
+        var note = notes.get(owner);
+        int sign = note.writtenAccidental();
+        if ((sign != ScoreNoteEvent.ACCIDENTAL_NATURAL && sign != ScoreNoteEvent.ACCIDENTAL_SHARP)
+                || note.stemDirection() == 0 || note.beamCount() < 2 || note.augmentationDots() != 0
+                || note.tupletDivisor() != 1 || note.tiedFromPrevious()
+                || (note.articulations() & NoteOrnament.GRACE) != 0) return false;
+        boolean previousShares = sameAttack(notes, owner - 1, note, bar, width, x, gap);
+        boolean nextShares = sameAttack(notes, owner + 1, note, bar, width, x, gap);
+        if (previousShares == nextShares) return false;
+        int first = previousShares ? owner - 1 : owner;
+        if (sameAttack(notes, first - 1, note, bar, width, x, gap)
+                || sameAttack(notes, first + 2, note, bar, width, x, gap)
+                || first == 0 || notes.get(first - 1).measureIndex() != note.measureIndex()) return false;
+        var other = notes.get(previousShares ? first : first + 1);
+        if (other.kind() != ScoreNoteEvent.Kind.PITCHED || other.staffCount() != 1
+                || other.stemDirection() != note.stemDirection() || other.beamCount() != note.beamCount()
+                || other.augmentationDots() != 0 || other.tupletDivisor() != 1
+                || other.clefBottomDiatonic() != note.clefBottomDiatonic()) return false;
+        float otherX = headX(bar, other, width), otherY = other.pageY() * (gray.length / width);
+        float span = Math.abs(y - otherY);
+        float before = headX(bar, notes.get(first - 1), width);
+        if (span < 2.23f * gap || span > 2.78f * gap || x - before < 3.15f * gap) return false;
+        var spines = AccidentalSlurSpines.prove(raw, width, before, x, y, gap, sign);
+        if (spines.size() != 2 || !spines.equals(AccidentalSlurSpines.prove(gray, width, before, x, y, gap, sign)))
+            return false;
+        var left = spines.get(0);
+        var right = spines.get(1);
+        float center = (sign == ScoreNoteEvent.ACCIDENTAL_NATURAL
+                ? left.top() + right.bottom() : right.top() + left.bottom()) * .5f;
+        return Math.abs(center - y) <= .27f * gap
+                && sharedStem(raw, width, x, y, otherX, otherY, gap, note.stemDirection())
+                && (raw == gray || sharedStem(gray, width, x, y, otherX, otherY, gap, note.stemDirection()));
+    }
+
+    private static boolean sameAttack(List<ScoreNoteEvent> notes, int index, ScoreNoteEvent note,
+            MeasureRegion bar, int width, float x, float gap) {
+        if (index < 0 || index >= notes.size()) return false;
+        var other = notes.get(index);
+        return other.measureIndex() == note.measureIndex()
+                && Math.abs(headX(bar, other, width) - x) <= .22f * gap;
+    }
+
+    private static boolean sharedStem(byte[] ink, int width, float x, float y, float otherX,
+            float otherY, float gap, int direction) {
+        int height = ink.length / width;
+        var first = PairedTremoloInk.stem(ink, width, height, x, y, gap, direction);
+        var second = PairedTremoloInk.stem(ink, width, height, otherX, otherY, gap, direction);
+        return first != null && second != null && Math.abs(first.x() - second.x()) <= 2
+                && Math.abs(first.endY() - second.endY()) <= 2;
     }
 
     private static boolean eligible(ScoreNoteEvent note) {
