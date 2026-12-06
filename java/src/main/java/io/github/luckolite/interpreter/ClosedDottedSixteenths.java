@@ -99,6 +99,116 @@ final class ClosedDottedSixteenths {
         return score.withNotes(retained,owners);
     }
 
+    /** Restore three printed dotted-sixteenth quartets when a weak rail or dot changes the bar's clock. */
+    static ScorePageInterpretation restoreProvedDottedQuartets(ScorePageInterpretation score,
+            ScoreMeterChange initial, byte[] gray, byte[] source, int width, int height, int page) {
+        if (gray == null || source == null || gray == source || gray.length != (long) width * height
+                || source.length != gray.length) return score;
+        var rows = groupedHeads(score, width, height);
+        var prepared = new Ink(gray, width, height);
+        var original = new Ink(source, width, height);
+        var beams = score.beamSource();
+        List<ScoreNoteEvent> fixed = null;
+        var meter = initial;
+        int nextMeter = 0;
+        for (int m = 0; m < rows.size(); m++) {
+            while (nextMeter < score.meterChanges().size()
+                    && score.meterChanges().get(nextMeter).measureIndex() <= m)
+                meter = score.meterChanges().get(nextMeter++);
+            var region = score.measures().get(m);
+            int measure = m;
+            if (meter == null || meter.numerator() != 3 || meter.denominator() != 4
+                    || rows.get(m).size() != 12 || region.cadenceQuarterBeats() != 0
+                    || score.rests().stream().anyMatch(r -> r.measureIndex() == measure)) continue;
+            var row = rows.get(m).stream().sorted(Comparator.comparingDouble(Head::x)).toList();
+            float gap = (region.bottom() - region.top()) * height / 8.2f;
+            if (!dottedQuartetOwners(row, gap)
+                    || !provesDottedQuartetClock(prepared, region, row, gap)
+                    || !provesDottedQuartetClock(original, region, row, gap)) continue;
+            var owners = row.stream().map(Head::index).toList();
+            var projected = ClosedDottedHookCadence.projectRun(beams, owners, List.of(), page, false);
+            if (projected == beams) continue;
+            beams = projected;
+            if (fixed == null) fixed = new ArrayList<>(score.notes());
+            for (int i = 0; i < row.size(); i++)
+                fixed.set(owners.get(i), rhythm(row.get(i).note, i % 2 == 0));
+        }
+        if (fixed == null) return score;
+        return score.withNotes(fixed, IntStream.range(0, fixed.size()).boxed().toList())
+                .withBeamSource(beams).withClockContextSource(score.clockContextSource());
+    }
+
+    private static boolean dottedQuartetOwners(List<Head> row, float gap) {
+        if (gap < 10 || gap > 27) return false;
+        int exact = 0, weak = 0;
+        int clef = row.get(0).note.clefBottomDiatonic();
+        for (int i = 0; i < row.size(); i++) {
+            var n = row.get(i).note;
+            boolean dotted = i % 2 == 0;
+            int maxBeams = dotted ? 2 : 3;
+            if (!regular(n) || n.stemDirection() != -1 || n.clefBottomDiatonic() != clef
+                    || n.beamCount() > maxBeams
+                    || n.beamCount() == 1 && (!dotted || n.augmentationDots() != 1 || ++weak > 1))
+                return false;
+            if (i != 0) {
+                float stride = row.get(i).x - row.get(i - 1).x;
+                if (stride < gap * 1.45f || stride > gap * 4.5f) return false;
+            }
+            if (n.beamCount() == maxBeams && n.augmentationDots() == (dotted ? 1 : 0)) exact++;
+        }
+        return exact >= 7 && exact < row.size();
+    }
+
+    private static boolean provesDottedQuartetClock(Ink ink, MeasureRegion bar, List<Head> row, float gap) {
+        float left = bar.left() * ink.w, right = bar.right() * ink.w;
+        var last = row.get(row.size() - 1);
+        if (row.get(0).x - left < gap * .65f || row.get(0).x - left > gap * 2.7f
+                || right - last.x < gap * .65f || right - last.x > gap * 2.7f) return false;
+        var rules = localRules(ink, right - gap * .72f, last.y + last.note.staffStep() * gap * .5f, gap);
+        if (rules == null || !barline(ink, left, rules) || !barline(ink, right, rules)) return false;
+        PairedTremoloInk.Stem previous = null;
+        for (int i = 0; i < row.size(); i++) {
+            var head = row.get(i);
+            var stem = PairedTremoloInk.stem(ink.pixels, ink.w, ink.h, head.x, head.y, gap, -1);
+            if (stem == null) return false;
+            if (previous != null) {
+                int span = stem.x() - previous.x();
+                if (span <= 0) return false;
+                float slope = (stem.endY() - previous.endY()) / (float) span;
+                boolean joined = i % 4 != 0;
+                if (Math.abs(slope) > .40f
+                        || supportsPairRail(ink, previous, stem, slope, gap, .20f, .45f) != joined
+                        || supportsPairRail(ink, previous, stem, slope, gap, .94f, 1.34f) != joined) return false;
+            }
+            previous = stem;
+            float next = i + 1 < row.size() ? row.get(i + 1).x : right;
+            if (i % 2 == 0) {
+                if (WrappedTripletDotInk.uniqueCore(ink.pixels, ink.w, ink.h, head.x, head.y, next, gap) == null
+                        && !detachedQuartetDot(ink, head, next, gap)) return false;
+            } else if (WrappedTripletDotInk.hasIndependentCore(ink.pixels, ink.w, ink.h, head.x, head.y, next, gap)
+                    || !provesBackwardDottedHook(ink, head, row.get(i - 1), gap)) return false;
+        }
+        return true;
+    }
+
+    private static boolean detachedQuartetDot(Ink ink, Head head, float next, float gap) {
+        int left = Math.round(head.x + gap * .73f), right = Math.min(
+                Math.round(head.x + gap * 1.56f), Math.round(next - gap * .62f));
+        int top = Math.round(head.y - gap * .91f), bottom = Math.round(head.y + gap * .36f);
+        if (left < 0 || right >= ink.w || top < 0 || bottom >= ink.h || right - left < gap * .37f) return false;
+        var components = RawNumeralComponents.captureLongWindow(
+                ink.pixels, ink.w, ink.h, left, top, right, bottom, 145).components();
+        int found = 0;
+        for (var component : components) {
+            int span = component.right - component.left + 1, depth = component.bottom - component.top + 1;
+            if (component.left <= left || component.right >= right || component.top <= top
+                    || component.bottom >= bottom || span < gap * .35f || span > gap * .65f
+                    || depth < gap * .35f || depth > gap * .65f || component.size() < span * depth * .64f) continue;
+            if (++found > 1) return false;
+        }
+        return found == 1;
+    }
+
     static ScorePageInterpretation repairClosedThirdsClock(
             ScorePageInterpretation score, byte[] gray, byte[] source, int w, int h) {
         if (gray == null || source == null || gray.length != (long) w * h
