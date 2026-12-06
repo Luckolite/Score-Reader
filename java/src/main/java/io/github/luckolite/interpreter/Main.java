@@ -744,6 +744,7 @@ public final class Main {
                 printedAccidentalOwners.add(mark.noteIndex());
             score = PrintedDottedPairSlurs.apply(score, gray, decoderGray == null ? gray : decoderGray,
                     width, height, printedAccidentalOwners::contains);
+            score = PortatoEndpointDots.retain(score, gray, rhythmRaster, width, height, physicalPage);
             result.put("score", score);
             var fingerings = PrintedFingeringDigits.capture(
                     gray, decoderGray == null ? gray : decoderGray, width, height,
@@ -834,8 +835,11 @@ public final class Main {
                         score, events, () -> OmrScoreInterpreter.techniqueStaffs(
                                 romanLabels, geometry, width, height, romanScore.measures())));
             }
-            var openingMarks = OpeningRomanStrings.capture(gray, geometry, width, height,
-                    annotations.words(), score, events);
+            var openingMarks = new ArrayList<>(OpeningRomanStrings.capture(gray, geometry, width, height,
+                    annotations.words(), score, events));
+            for (var proved : OpeningRomanStrings.captureUpperFromInk(score, gray, geometry, width, height))
+                if (openingMarks.stream().noneMatch(mark -> mark.noteIndex() == proved.noteIndex()
+                        && mark.placement().equals(proved.placement()))) openingMarks.add(proved);
             for (var mark : openingMarks) {
                 if (marks.stream().noneMatch(previous -> previous.noteIndex() == mark.noteIndex()
                         && previous.placement().equals(mark.placement()))) marks.add(mark);

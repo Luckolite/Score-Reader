@@ -2024,6 +2024,9 @@ final class NoteArticulationDetector {
                                         || raw && separatedOuterLedgerDot(
                                                 glyph, note, gray, annotationGray, width, height)))
                             continue;
+                        if (raw && candidate == NoteArticulation.STACCATO
+                                && detachedFingeringTwoSerif(glyph, note, gray, annotationGray, width, height))
+                            continue;
                         if (raw && !joinedOwners.containsKey(glyph))
                             compoundClaims.eligible(glyph, n, candidate, note, gray, width, height);
                         double score = dx * 3 + dy;
@@ -2956,6 +2959,66 @@ final class NoteArticulationDetector {
                     }
             }
         return false;
+    }
+
+    /**
+     * An antialiased fingering 2 can shed its upper-left serif at the dot threshold.
+     * Refuse that fragment only when both rasters recover the same detached numeral.
+     */
+    private static boolean detachedFingeringTwoSerif(Glyph glyph, Anchor note,
+            byte[] gray, byte[] original, int width, int height) {
+        float gap = note.gap;
+        if (original == null || original.length != gray.length || gap < 10 || gap > 26
+                || note.staffCount != 1 || !Float.isFinite(note.staffBottom)
+                || glyph.y() - note.staffBottom < .45f * gap || glyph.y() - note.staffBottom > 1.5f * gap
+                || glyph.y() - note.y < 1.05f * gap || glyph.x() > note.x - .12f * gap) return false;
+        var a = fingeringTwoBody(glyph, gray, width, height, gap);
+        var b = fingeringTwoBody(glyph, original, width, height, gap);
+        return a != null && b != null && Math.abs(a.left - b.left) <= 1
+                && Math.abs(a.right - b.right) <= 1 && Math.abs(a.top - b.top) <= 1
+                && Math.abs(a.bottom - b.bottom) <= 1;
+    }
+
+    private static RawNumeralComponents.Component fingeringTwoBody(Glyph fragment, byte[] ink, int width, int height, float gap) {
+        int left = fragment.left - Math.round(.43f * gap), right = fragment.right + Math.round(1.12f * gap);
+        int top = fragment.top - Math.round(.44f * gap), bottom = fragment.bottom + Math.round(1.03f * gap);
+        if (left < 0 || right >= width || top < 0 || bottom >= height) return null;
+        int center = Math.round(fragment.y()) * width + Math.round(fragment.x());
+        var window = RawNumeralComponents.captureLongWindow(ink, width, height, left, top, right, bottom, 225);
+        for (var body : window.components()) {
+            int w = body.right - body.left + 1, h = body.bottom - body.top + 1;
+            if (body.left <= left || body.right >= right || body.top <= top || body.bottom >= bottom
+                    || body.left > fragment.left || body.right < fragment.right
+                    || body.top >= fragment.top || body.bottom <= fragment.bottom
+                    || w < .62f * gap || w > 1.18f * gap || h < 1.04f * gap || h > 1.5f * gap
+                    || fragment.x() - body.left > .31f * w || fragment.y() - body.top > .37f * h
+                    || body.size() < fragment.count * 5) continue;
+            boolean contains = false;
+            for (int i = 0; i < body.size() && !contains; i++) contains = body.pixel(i) == center;
+            if (!contains) continue;
+            var fit = JoinedDigitTemplates.inspect(ink, width, height, new java.util.BitSet(),
+                    body.left, body.top, body.right, body.bottom, () -> {});
+            if (fit == null || fit.best() != fit.scores()[2] || fit.best() < .53f
+                    || fit.best() - fit.runner() < .045f) continue;
+            int upperShank = 0, lowerShank = 0, foot = 0;
+            for (int row = 0; row < h; row++) {
+                int darkest = 0, first = w, last = -1;
+                for (int col = 0; col < w; col++) {
+                    if ((ink[(body.top + row) * width + body.left + col] & 255) >= 155) continue;
+                    darkest++;
+                    first = Math.min(first, col);
+                    last = col;
+                }
+                if (row >= .39f * h && row < .56f * h && darkest >= .17f * w && darkest <= .44f * w
+                        && first >= .34f * w && last >= .52f * w) upperShank++;
+                if (row >= .55f * h && row < .73f * h && darkest >= .15f * w
+                        && first <= .29f * w && last <= .55f * w) lowerShank++;
+                if (row >= .67f * h && row < .93f * h && darkest >= .67f * w) foot++;
+            }
+            if (upperShank >= 2 && lowerShank >= 1 && foot >= 2)
+                return body;
+        }
+        return null;
     }
 
     /** A detached round serif inside the height and spacing of a word is text. */
