@@ -64,7 +64,7 @@ final class OpeningPortatoFingerings {
         return true;
     }
 
-    private record Box(int left, int top, int right, int bottom) {}
+    record Box(int left, int top, int right, int bottom) {}
 
     private static void retain(List<PrintedFingeringDigits.Mark> marks, PrintedSlurOwners.GeometryHead head,
             int digit, byte[] raw, byte[] prepared, int width, int height, StaffPitchTrack a, StaffPitchTrack b) {
@@ -76,7 +76,7 @@ final class OpeningPortatoFingerings {
             marks.add(new PrintedFingeringDigits.Mark(head.owner(), digit, PrintedFingeringDigits.Placement.BELOW));
     }
 
-    private static Box glyph(byte[] ink, int width, int height, float x, float floor, float gap, int digit) {
+    static Box glyph(byte[] ink, int width, int height, float x, float floor, float gap, int digit) {
         int left = Math.round(x - .85f * gap), right = Math.round(x + .85f * gap);
         int top = Math.round(floor - .70f * gap), bottom = Math.round(floor + 4f * gap);
         int flank = Math.round(.45f * gap);

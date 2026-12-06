@@ -796,12 +796,19 @@ public final class Main {
             PrintedFingeringDigits.includeDownstemDottedSixteenthFingerings(
                     retained, score, events, opticalWords, gray,
                     decoderGray == null ? gray : decoderGray, width, height);
-            for (var mark : OpeningPortatoFingerings.capture(score, gray, rhythmRaster, width, height)) {
+            var figureFingerings = new ArrayList<>(OpeningPortatoFingerings.capture(
+                    score, gray, rhythmRaster, width, height));
+            figureFingerings.addAll(ClosingFigureFingerings.capture(score, gray, rhythmRaster, width, height));
+            figureFingerings.addAll(MixedDottedCadenceFingerings.capture(score, gray, rhythmRaster, width, height));
+            figureFingerings.addAll(UpperFingeringRecovery.capture(score, gray, rhythmRaster, width, height));
+            for (var mark : figureFingerings) {
                 if (retained.stream().noneMatch(old -> old.noteIndex() == mark.noteIndex()
                         && old.placement() == mark.placement())) retained.add(mark);
             }
-            var finalFingerings = RuledBeamTerminalFingerings.retain(
+            var ruledFingerings = RuledBeamTerminalFingerings.retain(
                     retained, score, gray, rhythmRaster, width, height);
+            var finalFingerings = LowerDottedBeamFingers.retain(
+                    ruledFingerings, score, gray, rhythmRaster, width, height);
             if (!finalFingerings.isEmpty()) result.put("printedFingerings", finalFingerings);
             var primaryFingerings = fingerings;
             if (!parenthetical.groups().isEmpty()) {

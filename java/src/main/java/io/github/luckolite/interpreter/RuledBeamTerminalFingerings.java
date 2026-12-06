@@ -54,6 +54,9 @@ final class RuledBeamTerminalFingerings {
                     : line.size() == 16 && closedDottedBeams(line, 4) ? 4 : 0;
             if (stride > 0) capture(candidates, score.measures().get(measure), line, start, stride,
                     raw, prepared, width, height);
+            if (stride == 0 && line.size() == 16)
+                captureStemTurn(candidates, score.measures().get(measure), line, start,
+                        raw, prepared, width, height);
             start = end;
         }
 
@@ -73,6 +76,34 @@ final class RuledBeamTerminalFingerings {
             if (digit > 0) result.add(new Proof(pair.owner(), digit, a, b));
         }
         return List.copyOf(result);
+    }
+
+    private static void captureStemTurn(List<Pair> candidates, MeasureRegion region,
+            List<ScoreNoteEvent> line, int start, byte[] raw, byte[] prepared, int width, int height) {
+        int first = line.get(0).staffStep();
+        for (int i = 0; i < line.size(); i++) {
+            var note = line.get(i);
+            if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || note.staffCount() != 1 || note.crossStaffBeam() || note.tiedFromPrevious()
+                    || note.boundaryTies() != 0 || note.tupletDivisor() != 1
+                    || (note.articulations() & NoteOrnament.GRACE) != 0
+                    || note.staffStep() != first + i / 2 + 2 * (i % 2)
+                    || note.stemDirection() != (i < 8 ? 1 : -1)
+                    || note.augmentationDots() != (i % 2 == 0 ? 1 : 0)
+                    || note.beamCount() != (i % 2 == 0 ? 2 : 3)) return;
+        }
+        float gap = (region.bottom() - region.top()) * height / 8.2f;
+        if (gap < 12 || gap > 24) return;
+        var left = line.get(7);
+        float x = FingeringStaffRuleEvidence.fingeringHeadX(region, left, width);
+        float low = FingeringStaffRuleEvidence.fingeringHeadX(region, line.get(6), width);
+        float high = FingeringStaffRuleEvidence.fingeringHeadX(region, line.get(8), width);
+        if (x - low < gap * 1.6f || high - x < gap * 1.6f) return;
+        float floor = region.bottom() * height - 2.23f * gap;
+        var a = read(raw, width, height, x, floor, gap, false);
+        if (a == null || !a.possibleTwo()) return;
+        var b = read(prepared, width, height, x, floor, gap, false);
+        if (a.agrees(b) && b.possibleTwo()) candidates.add(new Pair(start + 7, a, b));
     }
 
     private static void capture(List<Pair> candidates, MeasureRegion region, List<ScoreNoteEvent> notes,
@@ -197,7 +228,9 @@ final class RuledBeamTerminalFingerings {
         boolean openBottom = FingeringThreeInk.opening(raster, stride, mask, left, top, width, height, .55f, .86f);
         boolean ruled = top < firstRule && bottom > lastRule;
         boolean possibleThree = triplet && !ruled && openTop && fit.scores()[3] >= .65f;
-        boolean possibleTwo = !triplet && width >= gap * .67f && fit.scores()[2] >= .56f;
+        boolean possibleTwo = (!triplet || ruled) && width >= gap * .67f && fit.scores()[2] >= .56f
+                && (!triplet || fit.scores()[2] == fit.best()
+                        && fit.best() >= .625f && fit.best() - fit.runner() >= .032f);
         int digit = -1;
         if (triplet && ruled && width <= gap * .76f && fit.scores()[1] == fit.best()
                 && fit.best() >= .60f && fit.best() - fit.runner() >= .055f) digit = 1;
