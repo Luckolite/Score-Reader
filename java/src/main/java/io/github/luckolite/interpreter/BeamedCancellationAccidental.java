@@ -49,6 +49,12 @@ final class BeamedCancellationAccidental {
             int owner = firstSign != absent ? i : i + 1;
             int sign = firstSign != absent ? firstSign : secondSign;
             var note = notes.get(owner);
+            if (note.writtenAccidental() == sign) {
+                // In close chords a natural can belong to the other head.
+                if (separation > 1.50f * gap)
+                    printed.accept(new SourceLocalAccidental.ProvedMark(note, true));
+                continue;
+            }
             if (note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_NATURAL
                     && note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
             var corrected = note.withWrittenAccidental(sign);
@@ -139,7 +145,7 @@ final class BeamedCancellationAccidental {
         }
         int left = prefixEdge + 2, right = Math.round(x - .71f * gap);
         int top = Math.round(y - 1.72f * gap), bottom = Math.round(y + .74f * gap);
-        return right - left >= .65f * gap && right - left <= 1.15f * gap
+        return right - left >= .65f * gap && right - left <= 1.20f * gap
                 && PrintedFlatGlyph.matches(raw, width, height, left, top, right, bottom, gap)
                 && PrintedFlatGlyph.matches(gray, width, height, left, top, right, bottom, gap)
                 ? ScoreNoteEvent.ACCIDENTAL_FLAT : absent;
