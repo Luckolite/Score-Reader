@@ -54,9 +54,203 @@ final class ClosedBeamedOpenStringRun {
         }
         for (int bar=0;bar<byBar.size();bar++) {
             if (bar>=beats.length || bar>=keys.length || beats[bar]!=4) continue;
+            if (bar < starts.length)
+                score = restoreOpeningGraceAliases(score, events, page, bar, starts[bar], keys[bar],
+                        byBar.get(bar), labels, original, normalized, w, h);
             retainDecodedNaturals(score,events,bar,keys[bar],byBar.get(bar),labels,original,normalized,w,h);
         }
         return score;
+    }
+
+    private static ScorePageInterpretation restoreOpeningGraceAliases(ScorePageInterpretation score,
+            List<Map<String, Object>> events, int page, int bar, double start, int key, List<Integer> row,
+            byte[] labels, byte[] raw, byte[] prepared, int w, int h) {
+        if (row.size() < 6 || score.rests().stream().anyMatch(rest -> rest.measureIndex() == bar))
+            return score;
+        var ordered = row.stream().sorted(Comparator.comparingDouble(i ->
+                score.notes().get(i).positionInMeasure())).toList();
+        int grace = ordered.get(0), principal = ordered.get(1), stop = ordered.get(2);
+        var graceNote = score.notes().get(grace);
+        var principalNote = score.notes().get(principal);
+        var stopNote = score.notes().get(stop);
+        var metricalNote = graceNote.withArticulations(
+                graceNote.articulations() & ~(NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH));
+        if ((graceNote.articulations() & NoteOrnament.GRACE) == 0
+                || !plain(metricalNote) || !plain(principalNote)
+                || !plain(stopNote) || graceNote.octaveShift() != 0 || principalNote.octaveShift() != 0
+                || stopNote.octaveShift() != 2 || graceNote.stemDirection() != principalNote.stemDirection()
+                || graceNote.stemDirection() != stopNote.stemDirection()) return score;
+        var ge = events.get(grace);
+        var pe = events.get(principal);
+        var se = events.get(stop);
+        if (!(ge.get("writtenPlacement") instanceof ScoreNoteTiming.WrittenPlacement g)
+                || !(pe.get("writtenPlacement") instanceof ScoreNoteTiming.WrittenPlacement p)
+                || !(se.get("writtenPlacement") instanceof ScoreNoteTiming.WrittenPlacement t)
+                || g.principalIndex() != principal || g.ordinal() != 0 || g.afterGrace()
+                || g.onsetBeats() != .75 || g.durationBeats() != .25 || p.grace()
+                || p.onsetBeats() != g.onsetBeats() || p.durationBeats() != .25
+                || t.grace() || t.onsetBeats() != 1 || t.durationBeats() != .25
+                || !owned(ge, grace) || !owned(pe, principal) || !owned(se, stop)
+                || !(ge.get("durationBeats") instanceof Number gd)
+                || !(pe.get("durationBeats") instanceof Number pd)
+                || !(se.get("durationBeats") instanceof Number sd) || sd.doubleValue() != .25
+                || gd.doubleValue() <= 0 || pd.doubleValue() <= 0 || gd.doubleValue() + pd.doubleValue() != .25)
+            return score;
+        var region = score.measures().get(bar);
+        var owners = new ArrayList<Existing>();
+        for (int slot = 0; slot < 4; slot++) {
+            int index = ordered.get(slot);
+            var note = score.notes().get(index);
+            float x = (region.left() + note.positionInMeasure() * (region.right() - region.left())) * w;
+            owners.add(new Existing(index, note, x, note.pageY() * h, slot + 1));
+        }
+        var left = openingBeam(labels, raw, w, h, region, owners);
+        var right = openingBeam(labels, prepared, w, h, region, owners);
+        if (left.size() != 4 || right.size() != 4) return score;
+        for (int i = 0; i < 4; i++)
+            if (!sameHead(left.get(i), right.get(i))) return score;
+
+        int index = score.notes().size();
+        var span = extendOpeningBeam(score.beamSource(), page, index, grace, principal, stop);
+        if (span == null) return score;
+        var head = left.get(0);
+        float x = (head.x + right.get(0).x) * .5f, y = (head.y + right.get(0).y) * .5f;
+        var missing = new ScoreNoteEvent(bar, (x / w - region.left()) / (region.right() - region.left()),
+                head.step, 0, 1, y / h, false, 0, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY,
+                0, 1, 0, 0, ScoreNoteEvent.CLEF_TREBLE, false, 0, false, 0, 0, 1, -head.shaft.direction());
+        var newEvent = new LinkedHashMap<String, Object>();
+        newEvent.put("measureIndex", bar);
+        newEvent.put("staffIndex", 0);
+        newEvent.put("staffCount", 1);
+        newEvent.put("clefInferred", false);
+        newEvent.put("durationFallback", false);
+        newEvent.put("tiedFromPrevious", false);
+        newEvent.put("x", x);
+        newEvent.put("y", y);
+        newEvent.put("sourceNoteIndex", index);
+        var first = new LinkedHashMap<>(ge);
+        var second = new LinkedHashMap<>(pe);
+        var fourth = new LinkedHashMap<>(se);
+        if (!recoverNaturalPitch(newEvent, missing, key) || !recoverNaturalPitch(first, graceNote, key)
+                || !recoverNaturalPitch(second, principalNote, key)) return score;
+        assignSixteenth(newEvent, start, 0);
+        assignSixteenth(first, start, 1);
+        assignSixteenth(second, start, 2);
+        assignSixteenth(fourth, start, 3);
+        var notes = new ArrayList<>(score.notes());
+        notes.add(missing);
+        notes.set(grace, metricalNote);
+        var retained = new ArrayList<>(IntStream.range(0, index).boxed().toList());
+        retained.add(-1);
+        var revised = score.withNotes(notes, retained).withBeamSource(span)
+                .withClockContextSource(score.clockContextSource().withNoteCount(notes.size()));
+        events.set(grace, first);
+        events.set(principal, second);
+        events.set(stop, fourth);
+        events.add(newEvent);
+        return revised;
+    }
+
+    private static boolean owned(Map<String, Object> event, int index) {
+        return event.get("sourceNoteIndex") instanceof Number owner && owner.intValue() == index
+                && !Boolean.TRUE.equals(event.get("durationFallback"));
+    }
+
+    private static boolean recoverNaturalPitch(Map<String, Object> event, ScoreNoteEvent note, int key) {
+        int written = ScoreTiePitchGuard.writtenMidi(note.diatonicPitchIdentity(), note.writtenAccidental(), key);
+        var tuning = OpenStringHarmonics.sounding(written);
+        if (tuning == null || event.containsKey("harmonicTouchMidi")
+                || event.get("midi") instanceof Number midi && midi.intValue() != written) return false;
+        event.put("midi", tuning.sounding());
+        event.put("writtenMidi", written);
+        event.put("harmonicTouchMidi", written);
+        event.put("openStringMidi", tuning.open());
+        event.put("beamedOpenStringHarmonic", true);
+        return true;
+    }
+
+    private static void assignSixteenth(Map<String, Object> event, double start, int slot) {
+        double onset = slot * .25;
+        event.put("startBeat", start + onset);
+        event.put("durationBeats", .25);
+        event.put("writtenPlacement", new ScoreNoteTiming.WrittenPlacement(onset, .25, -1, -1, false, 0));
+    }
+
+    static List<Head> openingBeam(byte[] labels, byte[] ink, int w, int h,
+            MeasureRegion bar, List<Existing> owners) {
+        var staff = staff(ink, w, h, bar);
+        if (staff == null || owners.size() != 4) return List.of();
+        var first = owners.get(0);
+        var second = owners.get(1);
+        float gap = staff.gap;
+        var zeros = zeroes(ink, w, h, bar, staff).stream()
+                .filter(zero -> first.x - zero.x > gap * 1.65f && first.x - zero.x < gap * 3.65f).toList();
+        if (zeros.size() != 1) return List.of();
+        var missing = readDiamond(labels, ink, w, h, staff, zeros.get(0), first.note.stemDirection(),
+                new PrintedBeamShafts.Budget(1_950_000));
+        if (missing.size() != 1 || missing.get(0).x - bar.left() * w < gap * .92f) return List.of();
+        var a = decodedTouch(labels, ink, w, h, staff, first.note, first.x, first.y);
+        var b = decodedTouch(labels, ink, w, h, staff, second.note, second.x, second.y);
+        var c = stopped(labels, ink, w, h, staff, owners.get(2));
+        var after = owners.get(3);
+        var d = decodedTouch(labels, ink, w, h, staff, after.note, after.x, after.y);
+        if (a == null || b == null || c == null || d == null
+                || WrappedEighthTriplets.matchesBeamRails(ink, w, h, c.shaft, d.shaft, gap, 2))
+            return List.of();
+        var result = List.of(missing.get(0), a, b, c);
+        for (int i = 1; i < result.size(); i++) {
+            var prev = result.get(i - 1);
+            var next = result.get(i);
+            float distance = next.x - prev.x;
+            if (distance < gap * 1.65f || distance > gap * 3.65f
+                    || !WrappedEighthTriplets.matchesBeamRails(ink, w, h, prev.shaft, next.shaft, gap, 2))
+                return List.of();
+        }
+        return result;
+    }
+
+    private static boolean sameHead(Head a, Head b) {
+        return a.step == b.step && Math.abs(a.x - b.x) <= 2 && Math.abs(a.y - b.y) <= 2
+                && a.shaft.direction() == b.shaft.direction() && Math.abs(a.shaft.endY() - b.shaft.endY()) <= 2;
+    }
+
+    private static ScoreBeamSource extendOpeningBeam(ScoreBeamSource source, int page, int missing,
+            int grace, int principal, int stop) {
+        var origins = new ArrayList<>(source.noteOrigins());
+        if (missing != origins.size() || origins.get(grace).isPresent()
+                || origins.get(principal).isEmpty() || origins.get(stop).isEmpty()) return null;
+        var principalAnchor = origins.get(principal).orElseThrow();
+        var stopAnchor = origins.get(stop).orElseThrow();
+        var groups = new ArrayList<>(source.groups());
+        var oldColumns = List.of(new ScoreBeamSource.Column(List.of(principalAnchor)),
+                new ScoreBeamSource.Column(List.of(stopAnchor)));
+        int matched = -1;
+        for (int i = 0; i < groups.size(); i++) {
+            var group = groups.get(i);
+            if (group.columns().equals(oldColumns) && group.bridges().equals(List.of(3)) && group.hooks().isEmpty()) {
+                if (matched >= 0) return null;
+                matched = i;
+            }
+        }
+        if (matched < 0) return null;
+        var occupied = new HashSet<ScoreBeamSource.Anchor>();
+        for (var origin : origins) origin.ifPresent(occupied::add);
+        for (var group : source.groups())
+            for (var column : group.columns()) occupied.addAll(column.members());
+        for (var column : source.detachedColumns()) occupied.addAll(column.members());
+        int latest = occupied.stream().filter(anchor -> anchor.pageIndex() == page)
+                .mapToInt(ScoreBeamSource.Anchor::noteIndex).max().orElse(-1);
+        if (latest > Integer.MAX_VALUE - 2) return null;
+        var missingAnchor = new ScoreBeamSource.Anchor(page, latest + 1);
+        var graceAnchor = new ScoreBeamSource.Anchor(page, latest + 2);
+        origins.set(grace, Optional.of(graceAnchor));
+        origins.add(Optional.of(missingAnchor));
+        var columns = new ArrayList<>(List.of(new ScoreBeamSource.Column(List.of(missingAnchor)),
+                new ScoreBeamSource.Column(List.of(graceAnchor))));
+        columns.addAll(oldColumns);
+        groups.set(matched, new ScoreBeamSource.Group(groups.get(matched).id(), columns,
+                List.of(3, 3, 3), List.of()));
+        return new ScoreBeamSource(groups, source.detachedColumns(), origins);
     }
 
     /** Retain the sounding role of independently proved, already decoded touch heads. */

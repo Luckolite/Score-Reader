@@ -2309,6 +2309,15 @@ final class OmrScoreInterpreter {
                             width, height, head, physicalStaff, staff, staffs, heads, measures)) == 0
                     && (shortBeamedLedgerStep = closedScalarLedgerStep(labels, gray, annotationGray, width, height,
                             head, physicalStaff, staff, staffs, heads, measures)) == 0
+                    && !(physicalStaff.count == 1 && staff.count == 1
+                            && head.centerY < physicalStaff.top - 2 * physicalStaff.pitchGap
+                            && annotationGray != null
+                            && ArtificialHarmonics.filledQuarterCore(gray, width, height,
+                                    head.centerX, head.centerY, physicalStaff.pitchGap)
+                            && ArtificialHarmonics.filledQuarterCore(annotationGray, width, height,
+                                    head.centerX, head.centerY, physicalStaff.pitchGap)
+                            && ArtificialHarmonics.beamedLedgerFourth(labels, gray, annotationGray, width, height,
+                                    head.centerX, head.centerY, physicalStaff.pitchGap))
                     && !upperLedgerHeadOnSingleRail(
                             labels,
                             gray,

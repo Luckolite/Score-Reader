@@ -483,6 +483,17 @@ final class ArtificialHarmonics {
                     && y - 1.5f * gap < staff.top() - gap * .4f
                     && beamedLedgerFourth(labels, gray, original, w, h, x, y, gap);
 
+            // Half-pixel staff endpoints span four gaps. Check the resulting eighth-pixel pitch spacing.
+            ledgerFourth |= pairedTouch == null && n.staffCount() == 1
+                    && n.beamCount() == 1 && n.unbeamedDurationBeats() == 0
+                    && n.stemDirection() == -1 && !n.crossStaffBeam()
+                    && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                    && (n.articulations() & NoteOrnament.GRACE) == 0
+                    && n.staffStep() >= 8
+                    && (beamedLedgerFourth(labels, gray, original, w, h, x, y, gap, true)
+                            || beamedLedgerFourth(labels, gray, original, w, h, x, y, gap - .125f, true)
+                            || beamedLedgerFourth(labels, gray, original, w, h, x, y, gap + .125f, true));
+
             ScoreNoteEvent quarterTouch = pairedTouch;
             if (quarterTouch == null && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1) {
                 for (var possible : notes) {
@@ -611,6 +622,11 @@ final class ArtificialHarmonics {
     /** Confirm a ledger-filled fourth on the stopped head's own downstem in both rasters. */
     static boolean beamedLedgerFourth(byte[] labels, byte[] gray, byte[] source, int width, int height,
             float x, float y, float gap) {
+        return beamedLedgerFourth(labels, gray, source, width, height, x, y, gap, false);
+    }
+
+    private static boolean beamedLedgerFourth(byte[] labels, byte[] gray, byte[] source, int width, int height,
+            float x, float y, float gap, boolean allowUncrossedDiamond) {
         if (labels == null || source == null || source.length != gray.length
                 || labels.length != gray.length || gap < 10 || gap > 26) return false;
         var budget = new PrintedBeamShafts.Budget(150_000);
@@ -627,6 +643,9 @@ final class ArtificialHarmonics {
             int from = Math.round(touch + gap * .22f), through = Math.round(y - gap * .32f);
             if (!sharedLedgerTouchShaft(gray, width, col, from, through)
                     || !sharedLedgerTouchShaft(source, width, col, from, through)) continue;
+            if (allowUncrossedDiamond && symbolDiamond(labels, gray, width, height, x, touch, gap)
+                    && symbolDiamond(labels, source, width, height, x, touch, gap)
+                    && !pairedRailOwnsFalseTouch(gray, source, width, height, x, touch, gap)) return true;
             for (int oy = -dy; oy <= dy; oy++)
                 for (int ox = -dx; ox <= dx; ox++)
                     if (LedgerCrossedHarmonicDiamond.proved(labels, gray, width, height,
