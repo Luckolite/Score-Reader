@@ -80,6 +80,17 @@ final class CrossedDyadOctaveRibbon {
     /** A bounded two-bar span whose two lobes, dot train and return hook are all printed. */
     static List<Ribbon> readAcrossBars(byte[] raw, byte[] normalized, int width, int height,
             List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> bars, List<ScoreNoteEvent> notes) {
+        return readAcrossBars(raw, normalized, width, height, staffs, bars, notes, false);
+    }
+
+    static List<Ribbon> readWideAcrossBars(byte[] raw, byte[] normalized, int width, int height,
+            List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> bars, List<ScoreNoteEvent> notes) {
+        return readAcrossBars(raw, normalized, width, height, staffs, bars, notes, true);
+    }
+
+    private static List<Ribbon> readAcrossBars(byte[] raw, byte[] normalized, int width, int height,
+            List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> bars, List<ScoreNoteEvent> notes,
+            boolean wideOnly) {
         if (raw == null || normalized == null || raw.length != (long) width * height
                 || raw.length != normalized.length) return List.of();
         var byBar = new ArrayList<List<ScoreNoteEvent>>(bars.size());
@@ -106,12 +117,21 @@ final class CrossedDyadOctaveRibbon {
             if (columns.size() < 12 || columns.stream().filter(c -> c.size() == 2).count() < columns.size() * .70f)
                 continue;
             float line = (first.right() + last.left()) * width * .5f;
+            if (wideOnly) {
+                var wide = closedWideDyadCross(raw, normalized, width, height, staff, columns, line);
+                if (wide != null) result.add(wide);
+                continue;
+            }
             int left = Math.round(Math.max(first.left() * width, line - 36 * gap));
             int right = Math.round(Math.min(last.right() * width, line + 34 * gap));
             var a = evidence(raw, width, height, staff, left, right, gap, List.of(), RibbonScan.CROSS_BAR, line);
             var b = evidence(normalized, width, height, staff, left, right, gap, List.of(), RibbonScan.CROSS_BAR, line);
             if (a == null || b == null || Math.abs(a.row - b.row) > 1
-                    || Math.abs(a.numeralX - b.numeralX) > 2 || Math.abs(a.hookX - b.hookX) > 2) continue;
+                    || Math.abs(a.numeralX - b.numeralX) > 2 || Math.abs(a.hookX - b.hookX) > 2) {
+                var wide = closedWideDyadCross(raw, normalized, width, height, staff, columns, line);
+                if (wide != null) result.add(wide);
+                continue;
+            }
             int start = closestOwner(columns, (a.numeralX + b.numeralX) * .5f, gap);
             int end = 0;
             float hook = Math.min(a.hookX, b.hookX);
@@ -126,6 +146,121 @@ final class CrossedDyadOctaveRibbon {
             result.add(new Ribbon(staff, (before + opened) * .5f, (closed + following) * .5f, true));
         }
         return result;
+    }
+
+    private static Ribbon closedWideDyadCross(byte[] raw, byte[] normalized, int width, int height,
+            PlayingTechniqueDetector.Staff staff, List<List<LocatedHead>> columns, float line) {
+        float gap = staff.gap();
+        Ribbon found = null;
+        for (int start = 1; start + 7 < columns.size(); start++) {
+            var before = columns.get(start - 1);
+            var opening = columns.get(start);
+            float from = columnX(opening);
+            if (line - from < 3 * gap || line - from > 26 * gap || !wideDyadReset(before, opening)) continue;
+            for (int end = start + 1; end < columns.size() && end - start <= 15; end++) {
+                var closing = columns.get(end - 1);
+                if (!wideBeamedDyad(closing)) break;
+                var after = columns.get(end);
+                float to = columnX(closing), following = columnX(after);
+                if (end - start < 7 || to - line < 3 * gap || to - line > 26 * gap
+                        || !wideDyadReset(after, closing)) continue;
+                if (PrintedCadenceEvidence.boundaryColumn(raw, width, staff, line, true, false) < 0
+                        || PrintedCadenceEvidence.boundaryColumn(normalized, width, staff, line, true, false) < 0)
+                    continue;
+                var a = wideDyadEvidence(raw, width, height, staff, from, to, following);
+                if (a == null) continue;
+                var b = wideDyadEvidence(normalized, width, height, staff, from, to, following);
+                if (b == null || Math.abs(a.row - b.row) > 1 || Math.abs(a.numeralX - b.numeralX) > 2
+                        || Math.abs(a.hookX - b.hookX) > 2) continue;
+                if (found != null) return null;
+                found = new Ribbon(staff, (columnX(before) + from) * .5f, (to + following) * .5f, true);
+            }
+        }
+        return found;
+    }
+
+    private static boolean wideDyadReset(List<LocatedHead> outside, List<LocatedHead> inside) {
+        if (!wideBeamedDyad(outside) || !wideBeamedDyad(inside)) return false;
+        int high = Math.max(outside.get(0).note.staffStep(), outside.get(1).note.staffStep());
+        int low = Math.max(inside.get(0).note.staffStep(), inside.get(1).note.staffStep());
+        return high - low >= 5 && high - low <= 9
+                && outside.get(0).note.clefBottomDiatonic() == inside.get(0).note.clefBottomDiatonic();
+    }
+
+    private static boolean wideBeamedDyad(List<LocatedHead> column) {
+        if (column.size() != 2) return false;
+        var upper = column.get(0).note;
+        var lower = column.get(1).note;
+        return Math.abs(upper.staffStep() - lower.staffStep()) == 9
+                && upper.clefBottomDiatonic() == lower.clefBottomDiatonic()
+                && upper.stemDirection() == -1 && lower.stemDirection() == -1
+                && upper.beamCount() >= 1 && upper.beamCount() == lower.beamCount();
+    }
+
+    private static Evidence wideDyadEvidence(byte[] image, int width, int height,
+            PlayingTechniqueDetector.Staff staff, float from, float to, float following) {
+        float gap = staff.gap();
+        int left = Math.round(from - 2.75f * gap), right = Math.round(from - .54f * gap);
+        int top = Math.round(staff.top() - 6.65f * gap), bottom = Math.round(staff.top() - 2.3f * gap);
+        if (left < 0 || right >= width || top < 1 || bottom >= height) return null;
+        int hookFrom = Math.round(to + .55f * gap);
+        int hookThrough = Math.round(Math.min(to + 1.72f * gap, following - .75f * gap));
+        var glyphs = RawNumeralComponents.captureLongWindow(image, width, height, left, top, right, bottom);
+        Evidence found = null;
+        for (var digit : glyphs.components()) {
+            float depth = digit.bottom - digit.top + 1, breadth = digit.right - digit.left + 1;
+            if (digit.left <= left || digit.right >= right || digit.top <= top || digit.bottom >= bottom
+                    || depth < 1.30f * gap || depth > 1.85f * gap || breadth < 1.05f * gap || breadth > 1.62f * gap)
+                continue;
+            var fit = JoinedDigitTemplates.inspect(image, width, height, new java.util.BitSet(),
+                    digit.left, digit.top, digit.right, digit.bottom, () -> {});
+            if (fit == null || fit.scores()[8] < .60f || fit.scores()[8] - fit.runner() < .062f) continue;
+            int row = Math.round(digit.top + .73f * gap), first = digit.right + 1;
+            int bestHook = -1, bestCount = 0;
+            for (int hook = hookFrom; hook <= hookThrough; hook++) {
+                if (!interruptedSoloReturn(image, width, height, hook, row, gap)) continue;
+                int count = wideDyadDashCount(image, width, first, hook, row, gap);
+                if (count > bestCount) {
+                    bestHook = hook;
+                    bestCount = count;
+                }
+            }
+            if (bestHook < 0) continue;
+            if (found != null) return null;
+            found = new Evidence(row, (digit.left + digit.right) / 2, bestHook, bestCount, true);
+        }
+        return found;
+    }
+
+    private static int wideDyadDashCount(byte[] image, int width, int first, int hook, int row, float gap) {
+        int radius = Math.max(1, Math.round(.13f * gap));
+        int count = 0, ordinary = 0;
+        float previous = 0, firstCenter = 0;
+        for (int x = first; x <= hook;) {
+            if (!wideDashInk(image, width, x, row, radius)) {
+                x++;
+                continue;
+            }
+            int start = x++;
+            while (x <= hook && wideDashInk(image, width, x, row, radius)) x++;
+            if (x - start < .16f * gap || x - start > .49f * gap) continue;
+            float center = (start + x - 1) * .5f;
+            if (count == 0) firstCenter = center;
+            else {
+                float step = center - previous;
+                if (step >= .41f * gap && step <= .66f * gap) ordinary++;
+                else if (step < .88f * gap || step > 1.24f * gap) return 0;
+            }
+            previous = center;
+            count++;
+        }
+        return count >= 27 && ordinary >= (count - 1) * .90f
+                && firstCenter - first <= .55f * gap && hook - previous <= .46f * gap ? count : 0;
+    }
+
+    private static boolean wideDashInk(byte[] image, int width, int x, int row, int radius) {
+        for (int y = row - radius; y <= row + radius; y++) if (dark(image, width, x, y)) return true;
+        return false;
     }
 
     static List<Ribbon> readCompactBars(byte[] raw, byte[] normalized, int width, int height,
