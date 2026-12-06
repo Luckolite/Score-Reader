@@ -954,8 +954,9 @@ final class PrintedFingeringDigits {
         for (var ignored : score.measures()) rows.add(new ArrayList<>());
         for (var head : heads) rows.get(head.note().measureIndex()).add(head);
         var occupied = new HashSet<Integer>();
+        var floor = new HashSet<Integer>();
         for (var mark : marks)
-            if (mark.placement() == Placement.ABOVE) occupied.add(mark.noteIndex());
+            (mark.placement() == Placement.ABOVE ? occupied : floor).add(mark.noteIndex());
         for (int measure = 0; measure < rows.size(); measure++) {
             var row = rows.get(measure);
             if (row.size() != 32) continue;
@@ -969,15 +970,28 @@ final class PrintedFingeringDigits {
                 var b = row.get(i + 1);
                 var upper = a.y() < b.y() ? a : b;
                 var lower = upper == a ? b : a;
+                var rawStem = sharedThirdDownstem(raw, width, height, upper, lower, gap);
+                if (rawStem == null) continue;
+                var normalizedStem = sharedThirdDownstem(normalized, width, height, upper, lower, gap);
+                if (normalizedStem == null) continue;
+                boolean shortDyad = i % 4 != 0;
+                if (shortDyad && !floor.contains(lower.index())) {
+                    var zero = thirdFloorZero(raw, width, height, lower, rawStem, gap);
+                    var preparedZero = thirdFloorZero(normalized, width, height, lower, normalizedStem, gap);
+                    if (zero != null && preparedZero != null && zero.agrees(preparedZero)
+                            && unopposedFloorZero(heads, lower, zero, gap))
+                        marks.add(new Mark(lower.index(), 0, Placement.BELOW));
+                }
                 if (occupied.contains(upper.index())) continue;
-                var glyph = detachedDigitGlyph(raw, width, height, upper, gap);
+                var glyph = detachedDigitGlyph(raw, width, height, upper, gap, shortDyad ? 2.10f : 1.65f);
                 if (glyph == null || !singleUpperOneOwner(heads, upper, glyph, gap)) continue;
-                var prepared = detachedDigitGlyph(normalized, width, height, upper, gap);
+                var prepared = detachedDigitGlyph(
+                        normalized, width, height, upper, gap, shortDyad ? 2.10f : 1.65f);
                 if (prepared == null || !glyph.agrees(prepared)) continue;
                 int digit = clearDottedThirdDigit(raw, width, height, glyph);
                 if (digit < 0 || digit != clearDottedThirdDigit(normalized, width, height, prepared)) continue;
-                if (!sharedThirdDownstem(raw, width, height, upper, lower, gap)
-                        || !sharedThirdDownstem(normalized, width, height, upper, lower, gap)) continue;
+                if (Math.max(upper.y() - glyph.bottom(), upper.y() - prepared.bottom()) > 1.65f * gap
+                        && digit != 4) continue;
                 marks.add(new Mark(upper.index(), digit, Placement.ABOVE));
             }
         }
@@ -1015,11 +1029,49 @@ final class PrintedFingeringDigits {
                 && fit.best() - fit.runner() >= .09f ? fit.digit() : -1;
     }
 
-    private static boolean sharedThirdDownstem(
+    private static PairedTremoloInk.Stem sharedThirdDownstem(
             byte[] plane, int width, int height, Head upper, Head lower, float gap) {
         var a = PairedTremoloInk.stem(plane, width, height, (float) upper.x(), (float) upper.y(), gap, -1);
         var b = PairedTremoloInk.stem(plane, width, height, (float) lower.x(), (float) lower.y(), gap, -1);
-        return a != null && b != null && Math.abs(a.x() - b.x()) <= 2 && Math.abs(a.endY() - b.endY()) <= 2;
+        return a != null && b != null && Math.abs(a.x() - b.x()) <= 2 && Math.abs(a.endY() - b.endY()) <= 2
+                ? b : null;
+    }
+
+    private static WordDigit thirdFloorZero(byte[] ink, int width, int height, Head head,
+            PairedTremoloInk.Stem stem, float gap) {
+        float x = (float) head.x();
+        int left = Math.round(x - gap), right = Math.round(x + gap);
+        int top = Math.round(stem.endY() - .30f * gap), bottom = Math.round(stem.endY() + 2.85f * gap);
+        if (left < 0 || right >= width || top < 0 || bottom >= height
+                || !PrintedFingeringWordEvidence.hasHorizontalBeamAtTip(ink, width, height, stem.x(), stem.endY(), gap)) return null;
+        WordDigit result = null;
+        var graph = RawNumeralComponents.capture(ink, width, height, left, top, right, bottom,
+                165, () -> {}, () -> {});
+        for (var glyph : graph.components()) {
+            int w = glyph.right - glyph.left + 1, h = glyph.bottom - glyph.top + 1;
+            if (glyph.left <= left || glyph.right >= right || glyph.top <= top || glyph.bottom >= bottom
+                    || w < .79f * gap || w > 1.12f * gap || h < .95f * gap || h > 1.27f * gap
+                    || Math.abs((glyph.left + glyph.right) * .5f - x) > .28f * gap
+                    || glyph.top < stem.endY() || glyph.top - stem.endY() > .90f * gap
+                    || !hasTallClosedHole(ink, width, glyph)) continue;
+            var fit = JoinedDigitTemplates.inspect(ink, width, height, new BitSet(),
+                    glyph.left, glyph.top, glyph.right, glyph.bottom, () -> {});
+            if (fit == null || fit.digit() != 0 || fit.best() < .70f || fit.best() - fit.runner() < .10f) continue;
+            if (result != null) return null;
+            result = new WordDigit(glyph.left, glyph.top, glyph.right, glyph.bottom);
+        }
+        return result;
+    }
+
+    private static boolean unopposedFloorZero(List<Head> heads, Head lower, WordDigit zero, float gap) {
+        if (zero.top() <= lower.bottom() - 1.60f * gap) return false;
+        for (int i = firstHeadAt(heads, zero.x() - .60f * gap);
+                i < heads.size() && heads.get(i).x() <= zero.x() + .60f * gap; i++) {
+            var rival = heads.get(i);
+            if (rival.index() != lower.index() && rival.y() > lower.y() - .30f * gap
+                    && rival.y() < zero.bottom() + 1.65f * gap) return false;
+        }
+        return true;
     }
 
     private static WordDigit detachedDigitBox(byte[] ink, int width, int height, Head head, float gap) {
@@ -1031,9 +1083,14 @@ final class PrintedFingeringDigits {
     }
 
     private static WordDigit detachedDigitGlyph(byte[] ink, int width, int height, Head head, float gap) {
+        return detachedDigitGlyph(ink, width, height, head, gap, 1.65f);
+    }
+
+    private static WordDigit detachedDigitGlyph(
+            byte[] ink, int width, int height, Head head, float gap, float maxSeparation) {
         float x = (float) head.x(), y = (float) head.y();
         int left = Math.round(x - gap), right = Math.round(x + gap);
-        int top = Math.round(y - 2.95f * gap), bottom = Math.round(y - .56f * gap);
+        int top = Math.round(y - (1.30f + maxSeparation) * gap), bottom = Math.round(y - .56f * gap);
         if (left < 0 || right >= width || top < 0 || bottom >= height) return null;
         WordDigit result = null;
         var inkParts = RawNumeralComponents.capture(ink, width, height, left, top, right, bottom,
@@ -1044,7 +1101,7 @@ final class PrintedFingeringDigits {
             float separation = (y - glyph.bottom) / gap;
             if (glyph.left <= left || glyph.right >= right || glyph.top <= top || glyph.bottom >= bottom
                     || h < .80f * gap || h > 1.55f * gap || w < .45f * gap || w > 1.12f * gap
-                    || Math.abs(center - x) > .33f * gap || separation < .72f || separation > 1.65f) continue;
+                    || Math.abs(center - x) > .33f * gap || separation < .72f || separation > maxSeparation) continue;
             if (result != null) return null;
             result = new WordDigit(glyph.left, glyph.top, glyph.right, glyph.bottom);
         }

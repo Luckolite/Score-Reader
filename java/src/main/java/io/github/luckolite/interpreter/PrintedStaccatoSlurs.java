@@ -210,6 +210,7 @@ final class PrintedStaccatoSlurs {
         edited = retainHarmonicPortato(score, page, labels, original, gray, width, height, heads, spans, edited);
         edited = retainDottedBeamPortato(score, page, original, gray, width, height,
                 heads, spans, origins, candidates, edited);
+        captureWidePortato(score, page, original, gray, width, height, heads, spans, origins, candidates);
         if (edited == null) {
             return spans.size() == source.spans().size() ? score
                     : score.withSlurSource(new ScoreSlurSource(spans, origins, candidates))
@@ -406,6 +407,137 @@ final class PrintedStaccatoSlurs {
         }
         return edited;
     }
+
+    /** Captures the detached arcs of chromatic dyads before any beam ownership has been recovered. */
+    private static void captureWidePortato(ScorePageInterpretation score, int page,
+            byte[] raw, byte[] gray, int w, int h, List<PrintedSlurOwners.GeometryHead> heads,
+            List<ScoreSlurPages.Span> spans, List<Optional<ScoreSlurPages.Anchor>> origins,
+            List<ScoreSlurPages.Span> candidates) {
+        var rows = new ArrayList<List<PrintedSlurOwners.GeometryHead>>();
+        for (int i = 0; i < score.measures().size(); i++) rows.add(new ArrayList<>());
+        var notes = score.notes();
+        var geometry = new PrintedSlurOwners.GeometryHead[notes.size()];
+        for (var head : heads) {
+            geometry[head.owner()] = head;
+            rows.get(notes.get(head.owner()).measureIndex()).add(head);
+        }
+        for (int measure = 0; measure < rows.size(); measure++) {
+            var row = rows.get(measure);
+            var bar = score.measures().get(measure);
+            float gap = (bar.bottom() - bar.top()) * h / 8.2f;
+            if (row.size() < 4 || gap < 12 || gap > 25) continue;
+            row.sort(java.util.Comparator.comparingDouble(PrintedSlurOwners.GeometryHead::x));
+            for (int i = 0; i + 3 < row.size(); i++) {
+                var p = row.get(i);
+                var q = row.get(i + 1);
+                var r = row.get(i + 2);
+                var s = row.get(i + 3);
+                if (q.x() - p.x() > .24f * gap || s.x() - r.x() > .24f * gap
+                        || r.x() - p.x() < 3.5f * gap || r.x() - p.x() > 5.15f * gap
+                        || i > 0 && p.x() - row.get(i - 1).x() < gap
+                        || i + 4 < row.size() && row.get(i + 4).x() - r.x() < gap) continue;
+                var first = dottedPortatoColumn(notes, geometry, List.of(p.owner(), q.owner()), true);
+                var last = dottedPortatoColumn(notes, geometry, List.of(r.owner(), s.owner()), false);
+                if (first == null || last == null) continue;
+                var a = first.upper();
+                var b = last.upper();
+                var aNote = notes.get(a.owner());
+                var bNote = notes.get(b.owner());
+                int interval = aNote.staffStep() - notes.get(first.lower().owner()).staffStep();
+                if ((interval != 2 && interval != 5)
+                        || interval != bNote.staffStep() - notes.get(last.lower().owner()).staffStep()
+                        || aNote.staffStep() - bNote.staffStep() < 0 || aNote.staffStep() - bNote.staffStep() > 1
+                        || aNote.clefBottomDiatonic() != bNote.clefBottomDiatonic()
+                        || aNote.octaveShift() != bNote.octaveShift()
+                        || (aNote.articulations() & bNote.articulations() & NoteArticulation.STACCATO) == 0
+                        || b.y() - a.y() < -.22f * gap || b.y() - a.y() > .75f * gap) continue;
+                var open = widePortatoAnchor(origins, a.owner(), page);
+                var close = widePortatoAnchor(origins, b.owner(), page);
+                if (open == null || close == null
+                        || portatoColumnsAlreadyOwned(spans, origins, first, last, open, close)
+                        || portatoColumnsAlreadyOwned(candidates, origins, first, last, open, close)) continue;
+                var proof = widePortatoArc(raw, w, h, page, a, b, gap);
+                if (proof == null || !proof.equals(widePortatoArc(gray, w, h, page, a, b, gap))) continue;
+                origins.set(a.owner(), Optional.of(open));
+                origins.set(b.owner(), Optional.of(close));
+                spans.add(new ScoreSlurPages.Span("printed-page-" + page + "-wide-portato-"
+                        + open.noteIndex() + "-" + close.noteIndex(), open, close,
+                        ScoreSlurSpan.Placement.ABOVE, ScoreSlurSpan.LineType.SOLID, List.of(proof)));
+            }
+        }
+    }
+
+    private static boolean portatoColumnsAlreadyOwned(List<ScoreSlurPages.Span> prior,
+            List<Optional<ScoreSlurPages.Anchor>> origins, Dyad first, Dyad last,
+            ScoreSlurPages.Anchor open, ScoreSlurPages.Anchor close) {
+        var lowerOpen = origins.get(first.lower().owner()).orElse(null);
+        var lowerClose = origins.get(last.lower().owner()).orElse(null);
+        return prior.stream().anyMatch(span -> (span.start().equals(open) || span.start().equals(lowerOpen))
+                && (span.end().equals(close) || span.end().equals(lowerClose)));
+    }
+
+    private static ScoreSlurPages.Anchor widePortatoAnchor(
+            List<Optional<ScoreSlurPages.Anchor>> origins, int owner, int page) {
+        var retained = origins.get(owner);
+        if (retained.isPresent()) return retained.get().pageIndex() == page ? retained.get() : null;
+        var anchor = new ScoreSlurPages.Anchor(page, owner);
+        return origins.contains(Optional.of(anchor)) ? null : anchor;
+    }
+
+    private static ScoreSlurSpan.ArcEvidence widePortatoArc(byte[] ink, int w, int h, int page,
+            PrintedSlurOwners.GeometryHead a, PrintedSlurOwners.GeometryHead b, float gap) {
+        var first = dot(ink, w, h, a.x(), a.y(), gap, false, 2.2f);
+        var last = dot(ink, w, h, b.x(), b.y(), gap, false, 2.2f);
+        if (first == null || last == null) return null;
+        int left = Math.round(first.center() - .58f * gap);
+        int right = Math.round(last.center() + .58f * gap);
+        int top = Math.round(Math.min(first.top(), last.top()) - 1.75f * gap);
+        int bottom = Math.round(Math.max(first.top(), last.top()) - .13f * gap);
+        if (left < 0 || right >= w || top < 0 || bottom >= h || bottom <= top) return null;
+        var band = RawNumeralComponents.capture(ink, w, h, left, top, right, bottom, 145, () -> {}, () -> {});
+        ScoreSlurSpan.ArcEvidence result = null;
+        for (var c : band.components()) {
+            if (Math.abs(c.left - first.center()) > .43f * gap || Math.abs(c.right - last.center()) > .50f * gap
+                    || c.top <= top || c.bottom >= bottom) continue;
+            var y = widePortatoProfile(c, w, gap);
+            if (y == null || first.top() - y[0] < .24f * gap || first.top() - y[0] > .98f * gap
+                    || last.top() - y[y.length - 1] < .24f * gap
+                    || last.top() - y[y.length - 1] > .98f * gap) continue;
+            if (result != null) return null;
+            result = new ScoreSlurSpan.ArcEvidence(page, c.left / (float) w, y[0] / h,
+                    c.right / (float) w, y[y.length - 1] / h);
+        }
+        return result;
+    }
+
+    private static float[] widePortatoProfile(RawNumeralComponents.Component c, int w, float gap) {
+        int span = c.right - c.left + 1;
+        if (span < 3.45f * gap || span > 5 * gap || c.size() < span * .16f * gap
+                || c.size() > span * .31f * gap) return null;
+        int[] count = new int[span], heightSum = new int[span];
+        for (int i = 0; i < c.size(); i++) {
+            int q = c.pixel(i), x = q % w - c.left;
+            count[x]++;
+            heightSum[x] += q / w;
+        }
+        float[] y = new float[span];
+        for (int i = 0; i < span; i++) {
+            if (count[i] == 0 || count[i] > .38f * gap) return null;
+            y[i] = heightSum[i] / (float) count[i];
+            if (i > 0 && Math.abs(y[i] - y[i - 1]) > .13f * gap) return null;
+        }
+        float slope = y[span - 1] - y[0], min = Float.POSITIVE_INFINITY, max = 0;
+        for (int i = span / 4; i <= span * 3 / 4; i++) {
+            float lift = y[0] + slope * i / (span - 1) - y[i];
+            min = Math.min(min, lift);
+            max = Math.max(max, lift);
+        }
+        return Math.abs(slope) <= .82f * gap && min >= .35f * gap && max >= .49f * gap && max <= 1.08f * gap
+                ? y : null;
+    }
+
+
+
 
     private static void captureDescendingSixthPortato(ScorePageInterpretation score, int page,
             byte[] raw, byte[] gray, int w, int h, Dyad first, Dyad last,

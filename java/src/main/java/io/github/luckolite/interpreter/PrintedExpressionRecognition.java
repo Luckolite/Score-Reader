@@ -631,7 +631,7 @@ final class PrintedExpressionRecognition {
             RawNumeralComponents.Component digit, int tokenHeight) {
         float gap = digit.left - dot.right;
         if (gap < tokenHeight * .10f || gap > tokenHeight * .60f
-                || Math.abs(digit.bottom - dot.bottom) > tokenHeight * .14f) return false;
+                || Math.abs(digit.bottom - dot.bottom) > tokenHeight * .18f) return false;
         if (UnnumberedTripletInk.isUnambiguousOne(ink, width, digit)) return true;
         var reading = JoinedDigitTemplates.inspect(ink, width, height, new BitSet(),
                 digit.left, digit.top, digit.right, digit.bottom, () -> {});
@@ -738,6 +738,15 @@ final class PrintedExpressionRecognition {
                 if (distant != null) {
                     best = ledgerDistance;
                     owner = new BowCaptionStaff(distant, true);
+                }
+            }
+            if (!verifiedPair && !shortCaption && "segue".equalsIgnoreCase(word.text().strip())
+                    && top >= staff.bottom() && clearance <= gap * 1.5f
+                    && nearbyAttack != null && clearance / gap < best) {
+                var surrounding = surroundingCaptionStaff(score, staff, gray, width, height, x, right);
+                if (surrounding != null) {
+                    best = clearance / gap;
+                    owner = new BowCaptionStaff(surrounding, false);
                 }
             }
             if (!verifiedPair && directlyAbove && clearance / gap < best) {
