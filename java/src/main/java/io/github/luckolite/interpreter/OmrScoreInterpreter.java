@@ -15814,8 +15814,12 @@ final class OmrScoreInterpreter {
         if (gray == null || staff == null) return List.of();
         float gap = staff.gap;
         int w = head.maxX - head.minX + 1, h = head.maxY - head.minY + 1;
-        if (w >= gap * 2.6f && w < gap * 3.2f && h >= gap * 2.2f && h <= gap * 3.05f)
-            return splitCompactJoinedThirds(labels, gray, width, height, head, staff);
+        if (w >= gap * 2.6f && w < gap * 3.2f && h >= gap * 2.2f && h <= gap * 3.05f) {
+            var compact = splitCompactJoinedThirds(labels, gray, width, height, head, staff);
+            if (!compact.isEmpty()) return compact;
+        }
+        if (w >= gap * 2.42f && w < gap * 3.2f && h >= gap * 2.2f && h <= gap * 3.35f)
+            return splitCompactBeamedThirds(labels, gray, width, height, head, staff);
         if (w < gap * 3.2f || w > gap * 7 || h < gap * 1.6f || h > gap * 4.4f) return List.of();
         for (int direction : new int[] {-1, 1}) {
             List<Integer> shafts = new ArrayList<>();
@@ -15849,6 +15853,76 @@ final class OmrScoreInterpreter {
             }
         }
         return List.of();
+    }
+
+    /** Separate two third dyads bridged by the semantic mask when both own a printed double beam. */
+    private static List<Component> splitCompactBeamedThirds(
+            byte[] labels, byte[] gray, int width, int height, Component head, Staff staff) {
+        float gap = staff.gap;
+        for (int direction : new int[] {-1, 1}) {
+            int near = (direction < 0 ? head.minY : head.maxY) + direction;
+            int far = near + direction * Math.round(gap * 1.7f);
+            int top = Math.min(near, far), bottom = Math.max(near, far);
+            if (top < 0 || bottom >= height) continue;
+            var columns = new ArrayList<Integer>(2);
+            for (int x = head.minX; x <= head.maxX; x++) {
+                if (!darkColumn(gray, width, x, top, bottom, .89f)) continue;
+                int start = x;
+                while (x < head.maxX && darkColumn(gray, width, x + 1, top, bottom, .89f)) x++;
+                int thickness = x - start + 1;
+                if (thickness >= 2 && thickness <= gap * .28f) columns.add((start + x) / 2);
+            }
+            if (columns.size() != 2) continue;
+            int a = columns.get(0), b = columns.get(1);
+            if (b - a < gap * 1.17f || b - a > gap * 1.8f) continue;
+            int cut = (a + b) / 2 + direction * Math.round(gap * .57f);
+            if (cut <= head.minX || cut >= head.maxX) continue;
+            var left = compactBeamedThirdPieces(labels, gray, width, height,
+                    horizontalHeadSlice(labels, width, head, head.minX, cut), staff);
+            var right = compactBeamedThirdPieces(labels, gray, width, height,
+                    horizontalHeadSlice(labels, width, head, cut + 1, head.maxX), staff);
+            var first = compactThirdShaft(gray, width, height, left, a, gap, direction);
+            var second = compactThirdShaft(gray, width, height, right, b, gap, direction);
+            if (first != null && second != null
+                    && WrappedEighthTriplets.matchesBeamRails(gray, width, height, first, second, gap, 2))
+                return List.of(left.get(0), left.get(1), right.get(0), right.get(1));
+        }
+        return List.of();
+    }
+
+    private static List<Component> compactBeamedThirdPieces(
+            byte[] labels, byte[] gray, int width, int height, Component slice, Staff staff) {
+        if (slice == null) return List.of();
+        var filled = provedFilledChordPieces(labels, gray, width, height, slice, staff);
+        if (filled.size() == 2) return filled;
+        var pieces = splitRegularStack(labels, width, slice, staff);
+        if (pieces.size() != 2) return List.of();
+        for (var piece : pieces)
+            if (hasOpenCenter(labels, gray, width, height, piece, staff.gap)
+                    || !FilledSparseBeamHead.matches(gray, width, height, piece.centerX, piece.centerY, staff.gap))
+                return List.of();
+        return pieces;
+    }
+
+    private static PrintedBeamShafts.Shaft compactThirdShaft(
+            byte[] gray, int width, int height, List<Component> pieces, int column, float gap, int direction) {
+        if (pieces.size() != 2) return null;
+        var upper = pieces.get(0);
+        var lower = pieces.get(1);
+        var near = direction < 0 ? upper : lower;
+        var far = direction < 0 ? lower : upper;
+        float offset = direction * (far.centerX - column);
+        if (lower.centerY - upper.centerY < gap * .8f || lower.centerY - upper.centerY > gap * 1.2f
+                || Math.abs(lower.centerX - upper.centerX) > gap * .18f
+                || offset < gap * .38f || offset > gap * .86f) return null;
+        int first = Math.round(upper.centerY + (direction > 0 ? gap * .15f : 0));
+        int last = Math.round(lower.centerY - (direction < 0 ? gap * .15f : 0));
+        if (!darkColumn(gray, width, column, first, last, .92f)) return null;
+        var shafts = PrintedBeamShafts.at(gray, width, height, near.centerX, near.centerY,
+                gap, new PrintedBeamShafts.Budget(50_000));
+        if (shafts.size() != 1) return null;
+        var shaft = shafts.get(0);
+        return shaft.direction() == direction && column >= shaft.left() && column <= shaft.right() ? shaft : null;
     }
 
     private static List<Component> provedFilledChordPieces(
