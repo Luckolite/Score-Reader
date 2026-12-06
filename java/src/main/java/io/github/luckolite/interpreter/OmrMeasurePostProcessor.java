@@ -2389,6 +2389,13 @@ final class OmrMeasurePostProcessor {
                                             gray, width, height, x, rows, gap, shift);
                                 if (isolatedRule) continue;
                             }
+                            // A lone mask pixel cannot own an optically isolated printed rule.
+                            if (!hasNeighboringHeadPixel(labels, width, height, xx, y)) {
+                                if (isolatedRule == null)
+                                    isolatedRule = FiniteBarlineEvidence.isolatedFullHeightRule(
+                                            gray, width, height, x, rows, gap, shift);
+                                if (isolatedRule) continue;
+                            }
                             boolean roundedRule = false;
                             if (roundedRows != null)
                                 for (float row : roundedRows)
@@ -2410,6 +2417,13 @@ final class OmrMeasurePostProcessor {
                         }
                     }
         }
+        return false;
+    }
+
+    private static boolean hasNeighboringHeadPixel(byte[] labels, int width, int height, int x, int y) {
+        for (int yy = Math.max(0, y - 1); yy <= Math.min(height - 1, y + 1); yy++)
+            for (int xx = Math.max(0, x - 1); xx <= Math.min(width - 1, x + 1); xx++)
+                if ((xx != x || yy != y) && labels[yy * width + xx] == NOTEHEAD) return true;
         return false;
     }
 

@@ -3,6 +3,8 @@
 package io.github.luckolite.interpreter;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
@@ -21,6 +23,25 @@ public final class SemanticBarlineHaloTest {
     @Test
     public void independentRuleKeepsItsBoundaryWithoutAConnectedHead() throws ReflectiveOperationException {
         assertEquals(List.of(12, 131, 243), boundaries(false));
+    }
+
+    @Test
+    public void loneHeadPixelCannotOwnAnIsolatedPrintedRule() {
+        byte[] gray = new byte[WIDTH * HEIGHT];
+        byte[] labels = new byte[gray.length];
+        Arrays.fill(gray, (byte) 247);
+        for (int y : ROWS)
+            for (int x = 12; x < 244; x++) ink(gray, labels, x, y, 4, 70);
+        for (int y = ROWS[0]; y <= ROWS[4]; y++) {
+            ink(gray, labels, 130, y, 1, 70);
+            ink(gray, labels, 131, y, 1, 70);
+        }
+        ink(gray, labels, 130, 49, 2, 70);
+        assertFalse(OmrMeasurePostProcessor.headTouchesColumn(
+                labels, gray, WIDTH, HEIGHT, 130, 38, 103, ROWS, 14f, 0f));
+        ink(gray, labels, 131, 49, 2, 70);
+        assertTrue(OmrMeasurePostProcessor.headTouchesColumn(
+                labels, gray, WIDTH, HEIGHT, 130, 38, 103, ROWS, 14f, 0f));
     }
 
     private static Object boundaries(boolean addHead) throws ReflectiveOperationException {
