@@ -672,4 +672,128 @@ final class PrintedFingeringWordEvidence {
         }
         return new RuledFingerInk(visible, pixels);
     }
+
+    /** Below-staff digits can sit at the tips of a rising downstem dotted-sixteenth lane. */
+    static void includeDownstemDottedSixteenthFingerings(List<Mark> marks, List<Head> heads,
+            ScorePageInterpretation score, List<PlayingTechniqueDetector.Word> words,
+            byte[] raw, byte[] normalized, int width, int height) {
+        if (raw == null || normalized == null || raw == normalized || raw.length != (long) width * height
+                || normalized.length != raw.length || words.isEmpty()) return;
+        var perBar = new HashMap<Integer, List<Head>>();
+        for (var head : heads)
+            perBar.computeIfAbsent(head.note().measureIndex(), ignored -> new ArrayList<>()).add(head);
+        var meter = new ScoreMeterMap(4, score.meterChanges());
+        var existing = new HashSet<Integer>();
+        for (var mark : marks) if (mark.placement() == Placement.BELOW) existing.add(mark.noteIndex());
+        for (var bar : perBar.entrySet()) {
+            var lane = bar.getValue();
+            if (lane.size() != 12 || meter.beatsInMeasure(bar.getKey()) != 3
+                    || score.rests().stream().anyMatch(r -> r.measureIndex() == bar.getKey())) continue;
+            lane.sort(Comparator.comparingDouble(Head::x));
+            if (!ascendingDottedSixteenths(lane)) continue;
+            var row = new ArrayList<Mark>();
+            int anchors = 0;
+            for (var head : lane) {
+                var a = digitBelowDownstem(raw, width, height, head, words);
+                var b = digitBelowDownstem(normalized, width, height, head, words);
+                if (a == null || b == null || a.digit() != b.digit() || !a.box().agrees(b.box())) continue;
+                if (a.ocr() && b.ocr()) anchors++;
+                if (!existing.contains(head.index())) row.add(new Mark(head.index(), a.digit(), Placement.BELOW));
+            }
+            if (anchors >= 2) marks.addAll(row);
+        }
+    }
+
+    private static boolean ascendingDottedSixteenths(List<Head> lane) {
+        int previous = Integer.MIN_VALUE;
+        for (int i = 0; i < lane.size(); i++) {
+            var h = lane.get(i);
+            var n = h.note();
+            boolean dotted = i % 2 == 0;
+            if (!PrintedFingeringDigits.ordinaryAttack(h) || n.stemDirection() != -1 || n.staffStep() < previous
+                    || n.tupletDivisor() != 1 || n.beamCount() < 2 || n.beamCount() > 3
+                    || n.unbeamedDurationBeats() != 0 || n.augmentationDots() != (dotted ? 1 : 0))
+                return false;
+            if (i > 0 && (h.x() - lane.get(i - 1).x() < 1.4 * h.gap()
+                    || h.x() - lane.get(i - 1).x() > 3.7 * h.gap())) return false;
+            previous = n.staffStep();
+        }
+        return true;
+    }
+
+    private record DownstemDigit(int digit, WordDigit box, boolean ocr) {}
+
+    private static DownstemDigit digitBelowDownstem(byte[] ink, int width, int height, Head head,
+            List<PlayingTechniqueDetector.Word> words) {
+        float gap = (float) (head.gap() * 8 / 8.2);
+        if (gap < 10 || gap > 25) return null;
+        float floor = (float) (head.y() + head.note().staffStep() * gap * .5f);
+        var stem = PairedTremoloInk.stem(ink, width, height, head.x(), head.y(), gap, -1);
+        if (stem == null) return null;
+        int left = (int) Math.round(head.x() - .83 * gap), right = (int) Math.round(head.x() + .83 * gap);
+        int top = Math.max(Math.round(stem.endY() + .30f * gap), Math.round(floor - .85f * gap));
+        int bottom = Math.round(floor + 3.35f * gap), flank = Math.round(.54f * gap);
+        if (left < flank || right + flank >= width || top < 0 || bottom >= height || top >= bottom) return null;
+        var mask = new BitSet();
+        int l = right, r = left, t = bottom, b = top;
+        int lowestRule = -1;
+        for (int y = top; y <= bottom; y++) {
+            float rule = (floor - y) / gap;
+            if (rule > -.26f && rule < 1.26f && Math.abs(rule - Math.round(rule)) < .26f) {
+                int before = 0, after = 0;
+                for (int dx = 1; dx <= flank; dx++) {
+                    if ((ink[y * width + left - dx] & 255) < 195) before++;
+                    if ((ink[y * width + right + dx] & 255) < 195) after++;
+                }
+                if (Math.min(before, after) >= .7f * flank) {
+                    mask.set(y * width + left, y * width + right + 1);
+                    if (Math.round(rule) == 0) lowestRule = y;
+                    continue;
+                }
+            }
+            for (int x = left; x <= right; x++) {
+                if ((ink[y * width + x] & 255) >= 155) continue;
+                l = Math.min(l, x);
+                r = Math.max(r, x);
+                t = Math.min(t, y);
+                b = Math.max(b, y);
+            }
+        }
+        if (l <= left || r >= right || b >= bottom || r - l < .45f * gap || b - t < .78f * gap
+                || b - t > 1.42f * gap || Math.abs((l + r) * .5 - head.x()) > .38f * gap) return null;
+        int ocr = 0;
+        for (var word : words) {
+            if (word.text().length() != 1) continue;
+            int digit = word.text().charAt(0) - '0';
+            if (digit < 1 || digit > 4) continue;
+            if (l < word.left() * width || r > word.right() * width
+                    || t < word.top() * height - 1 || b > word.bottom() * height + 1) continue;
+            if (ocr != 0 && ocr != digit) return null;
+            ocr = digit;
+        }
+        var box = new WordDigit(l, t, r, b);
+        if (ocr == 3 && lowestRule > t && lowestRule < b) {
+            for (int yy = lowestRule - 2; yy <= lowestRule + 1; yy++)
+                for (int xx = (l + r) / 2 - 2; xx <= (l + r) / 2 + 2; xx++)
+                    if (FingeringAnnotationFilter.hasFingerThreeBowl(ink, width, height, xx, yy, gap))
+                        return new DownstemDigit(3, box, true);
+        }
+
+        int digit = 0;
+        float margin = ocr == 0 ? .08f : .055f;
+        for (int ly = Math.max(top, t - 1); ly <= t + 1; ly++)
+            for (int ry = b - 1; ry <= b + 1; ry++)
+                for (int lx = Math.max(left + 1, l - 1); lx <= l + 1; lx++)
+                    for (int rx = r - 1; rx <= Math.min(right - 1, r + 1); rx++) {
+                        var fit = JoinedDigitTemplates.inspect(ink, width, height, mask, lx, ly, rx, ry, () -> {});
+                        if (fit == null || fit.best() < .60f || fit.best() - fit.runner() < margin) continue;
+                        int winner = 0;
+                        for (int i = 1; i < fit.scores().length; i++)
+                            if (fit.scores()[i] > fit.scores()[winner]) winner = i;
+                        digit = winner;
+                        margin = fit.best() - fit.runner();
+                    }
+        return digit >= 1 && digit <= 4 && (ocr == 0 || digit == ocr)
+                ? new DownstemDigit(digit, box, ocr != 0) : null;
+    }
 }

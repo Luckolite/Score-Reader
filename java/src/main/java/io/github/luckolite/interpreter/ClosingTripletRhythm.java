@@ -217,6 +217,29 @@ final class ClosingTripletRhythm {
                 });
     }
 
+    /** Restore a dotted ending only when both retained rasters prove the printed cadence. */
+    static ScorePageInterpretation restoreDottedPageEnd(
+            ScorePageInterpretation score, byte[] gray, byte[] original, int width, int height) {
+        if (gray == null || original == null || gray == original
+                || gray.length != (long) width * height || original.length != gray.length) return score;
+        int last = score.measures().size() - 1;
+        if (last < 1 || score.rests().stream().anyMatch(rest -> rest.measureIndex() == last)) return score;
+        var meter = score.meterChanges().stream().filter(change -> change.measureIndex() <= last)
+                .reduce((earlier, later) -> later).orElse(null);
+        if (meter == null || meter.numerator() != 4 || meter.denominator() != 4) return score;
+        var owners = IntStream.range(0, score.notes().size()).boxed()
+                .filter(i -> score.notes().get(i).measureIndex() == last)
+                .sorted(Comparator.comparingDouble(i -> score.notes().get(i).positionInMeasure())).toList();
+        if (owners.size() != 7) return score;
+        var bar = score.measures().get(last);
+        var fixed = dottedClosingHalf(score, meter, gray, width, height, bar, owners);
+        if (fixed == score) return score;
+        var rawFixed = dottedClosingHalf(score, meter, original, width, height, bar, owners);
+        if (rawFixed == score || !fixed.notes().equals(rawFixed.notes())) return score;
+        return PrintedDottedTripletBar.projectPageEndDottedGroups(
+                fixed, gray, original, width, height, last, owners.subList(0, 6));
+    }
+
     private static ScorePageInterpretation dottedClosingHalf(
             ScorePageInterpretation score, ScoreMeterChange meter, byte[] gray, int width, int height,
             MeasureRegion bar, List<Integer> indices) {

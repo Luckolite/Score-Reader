@@ -859,7 +859,7 @@ final class FingeringAnnotationFilter {
         return false;
     }
 
-    private static boolean hasFingerThreeBowl(
+    static boolean hasFingerThreeBowl(
             byte[] plane, int width, int height, float x, float bottom, float gap) {
         return hasFingerThreeBowl(plane,width,height,x,bottom,gap,180);
     }

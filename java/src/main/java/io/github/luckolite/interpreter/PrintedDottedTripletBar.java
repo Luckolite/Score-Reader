@@ -1424,6 +1424,50 @@ final class PrintedDottedTripletBar {
         return result;
     }
 
+    static ScorePageInterpretation projectPageEndDottedGroups(ScorePageInterpretation score,
+            byte[] gray, byte[] original, int width, int height, int index, List<Integer> owners) {
+        var bar = score.measures().get(index);
+        var lane = new ArrayList<Head>(owners.size());
+        for (int owner : owners) {
+            var note = score.notes().get(owner);
+            float x = (bar.left() + (bar.right() - bar.left()) * note.positionInMeasure()) * width;
+            lane.add(new Head(owner, note, x, note.pageY() * height));
+        }
+        for (byte[] ink : List.of(gray, original)) {
+            var plane = new Raster(ink, width, height);
+            float gap = (bar.bottom() - bar.top()) * height / 8.2f;
+            var track = StaffPitchTrack.forPrintedSlurs(ink, width, height,
+                    bar.top() * height + 2.1f * gap, bar.bottom() * height - 2.1f * gap, gap);
+            var rows = UnnumberedTripletInk.sourceRows(bar, score.measures(), height);
+            for (int i = 0; i < lane.size(); i += 3) {
+                var a = lane.get(i);
+                var b = lane.get(i + 1);
+                var c = lane.get(i + 2);
+                var shafts = new ArrayList<PrintedBeamShafts.Shaft>(3);
+                var quota = new PrintedBeamShafts.Budget(180_000);
+                for (var head : lane.subList(i, i + 3)) {
+                    var owned = PrintedBeamShafts.at(ink, width, height, head.x, head.y, gap, quota);
+                    if (owned.size() != 1 || quota.refused()) return score;
+                    shafts.add(owned.get(0));
+                }
+                if (!WrappedEighthTriplets.matchesBeamRails(ink, width, height, shafts.get(0), shafts.get(1), gap, 1)
+                        || !WrappedEighthTriplets.matchesBeamRails(ink, width, height, shafts.get(1), shafts.get(2), gap, 1)) return score;
+                if (!missedHook(plane, track, a, b, c, gap)
+                        && !(b.note.stemDirection() < 0 && staffAttachedSecondaryHook(
+                                plane, track, shafts.get(0), shafts.get(1), shafts.get(2), gap))) return score;
+                float[] x = {a.x,b.x,c.x}, y = {a.y,b.y,c.y};
+                if (!UnnumberedTripletInk.clearWithTrackedBows(ink,width,height,gap,x,y,shafts,rows,track)
+                        && !UnnumberedTripletInk.clearRuledFingeringBands(ink,width,height,gap,x,y,
+                                Math.min(a.y, Math.min(b.y, c.y)), Math.max(a.y, Math.max(b.y, c.y)),
+                                shafts.stream().mapToInt(PrintedBeamShafts.Shaft::endY).min().orElseThrow(),
+                                shafts.stream().mapToInt(PrintedBeamShafts.Shaft::endY).max().orElseThrow(),
+                                rows, track)) return score;
+            }
+        }
+        var mark = ScoreBeamSource.TupletMark.UNNUMBERED;
+        return score.withBeamSource(completeDottedEngraving(score.beamSource(), lane, lane, List.of(mark, mark)));
+    }
+
     private static List<ScoreBeamSource.TupletMark> dottedEngraving(Raster normalized, Raster raw,
             List<MeasureRegion> regions, int index, List<Head> lane, boolean numberedOpening) {
         var bar = regions.get(index);

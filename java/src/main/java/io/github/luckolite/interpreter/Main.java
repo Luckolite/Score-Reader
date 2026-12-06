@@ -272,6 +272,7 @@ public final class Main {
                         decoderGray == null ? gray : decoderGray,
                         width,
                         height);
+        score = ClosingTripletRhythm.restoreDottedPageEnd(score, rhythmRaster, gray, width, height);
         score = ClosingTripletRhythm.apply(
                 score, initialMeter, labels, decoderGray == null ? gray : decoderGray, width, height);
         float[] beats = measureBeats(
@@ -732,7 +733,7 @@ public final class Main {
             score = IncompleteDownstemQuartets.complete(score,
                     decoderGray == null ? gray : decoderGray, gray, width, height);
             score = ClosedDottedSixteenths.completeDottedQuartetBeams(score,
-                    new ScoreMeterMap(initialMeter.quarterBeats(), score.meterChanges()),
+                    initialMeter,
                     gray, decoderGray == null ? gray : decoderGray, width, height);
             var printedAccidentalOwners = new java.util.HashSet<Integer>();
             for (var mark : accidentals)
@@ -789,6 +790,9 @@ public final class Main {
                     gray, decoderGray == null ? gray : decoderGray, width, height);
             PrintedFingeringDigits.includeBeamedFloorFingerings(retained, score, floorMeter,
                     gray, decoderGray == null ? gray : decoderGray, width, height);
+            PrintedFingeringDigits.includeDownstemDottedSixteenthFingerings(
+                    retained, score, events, opticalWords, gray,
+                    decoderGray == null ? gray : decoderGray, width, height);
             if (!retained.isEmpty()) result.put("printedFingerings", retained);
             var primaryFingerings = fingerings;
             if (!parenthetical.groups().isEmpty()) {

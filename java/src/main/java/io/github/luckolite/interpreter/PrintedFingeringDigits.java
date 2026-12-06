@@ -151,6 +151,21 @@ final class PrintedFingeringDigits {
     static void includeDottedTripletTerminalDigits(List<Mark> marks, ScorePageInterpretation score,
             List<Map<String,Object>> events, byte[] raw, byte[] normalized, int width, int height) {
         if (marks.isEmpty() || score.notes().size() != events.size()) return;
+        var heads = retainedHeads(score, events, height);
+        heads.sort(Comparator.comparingDouble(Head::x));
+        includeDottedTripletTerminalDigits(marks, heads, score, raw, normalized, width, height);
+    }
+
+    static void includeDownstemDottedSixteenthFingerings(List<Mark> marks, ScorePageInterpretation score,
+            List<Map<String, Object>> events, List<PlayingTechniqueDetector.Word> words,
+            byte[] raw, byte[] normalized, int width, int height) {
+        if (score.notes().size() != events.size() || words.isEmpty()) return;
+        PrintedFingeringWordEvidence.includeDownstemDottedSixteenthFingerings(
+                marks, retainedHeads(score, events, height), score, words, raw, normalized, width, height);
+    }
+
+    private static ArrayList<Head> retainedHeads(ScorePageInterpretation score,
+            List<Map<String, Object>> events, int height) {
         var heads = new ArrayList<Head>();
         for (int i = 0; i < score.notes().size(); i++) {
             var note = score.notes().get(i);
@@ -163,8 +178,7 @@ final class PrintedFingeringDigits {
                     note.openStringTouch() != null || note.harmonicSemitones() != 0
                             || event.containsKey("harmonicTouchMidi")));
         }
-        heads.sort(Comparator.comparingDouble(Head::x));
-        includeDottedTripletTerminalDigits(marks, heads, score, raw, normalized, width, height);
+        return heads;
     }
 
     private static void includeDottedTripletTerminalDigits(List<Mark> marks, List<Head> heads,
