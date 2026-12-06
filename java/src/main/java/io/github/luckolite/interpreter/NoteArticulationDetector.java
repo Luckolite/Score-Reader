@@ -5232,8 +5232,10 @@ final class NoteArticulationDetector {
                     && l + maxX >= dot.x() + gap * .45f
                     && FermataRasterEvidence.curvedRoof(queue, count, w, minX, maxX, gap, direction)) {
                 var roof = new Glyph(minX, minY, maxX, maxY, count, Arrays.copyOf(queue, count));
-                if (!angularFermataRoof(roof, w, gap, direction < 0)
-                        && !(direction < 0 && ArticulationBowInk.completeDownBowShape(roof, w))) return true;
+                if (direction < 0 && (ArticulationBowInk.completeDownBowShape(roof, w)
+                        || maxY == h - 1 && FermataRasterEvidence.detachedDownBow(
+                                gray, width, height, l + minX, l + maxX, t + minY, dot.bottom, gap))) continue;
+                if (!angularFermataRoof(roof, w, gap, direction < 0)) return true;
             }
         }
         return false;

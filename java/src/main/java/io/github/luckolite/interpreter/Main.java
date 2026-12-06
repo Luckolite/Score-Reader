@@ -796,7 +796,13 @@ public final class Main {
             PrintedFingeringDigits.includeDownstemDottedSixteenthFingerings(
                     retained, score, events, opticalWords, gray,
                     decoderGray == null ? gray : decoderGray, width, height);
-            if (!retained.isEmpty()) result.put("printedFingerings", retained);
+            for (var mark : OpeningPortatoFingerings.capture(score, gray, rhythmRaster, width, height)) {
+                if (retained.stream().noneMatch(old -> old.noteIndex() == mark.noteIndex()
+                        && old.placement() == mark.placement())) retained.add(mark);
+            }
+            var finalFingerings = RuledBeamTerminalFingerings.retain(
+                    retained, score, gray, rhythmRaster, width, height);
+            if (!finalFingerings.isEmpty()) result.put("printedFingerings", finalFingerings);
             var primaryFingerings = fingerings;
             if (!parenthetical.groups().isEmpty()) {
                 result.put("printedFingeringGroups", parenthetical.groups().stream().map(group -> {
