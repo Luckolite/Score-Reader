@@ -16345,6 +16345,18 @@
       "standalone_sha256": "d0500a5fe9a6f98fb3817ea02c8ec2dc91faf0ba1f3192642f271868876c0ee5",
       "standalone_normalized_sha256": "d0500a5fe9a6f98fb3817ea02c8ec2dc91faf0ba1f3192642f271868876c0ee5"
     },
+    "DottedThirdFingeringEvidence.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedThirdFingeringEvidence.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DottedThirdFingeringEvidence.java",
+      "license": "Apache-2.0",
+      "reviewed_app_commit": "ff707f95c77c59fe3e95fce52baf3ec0cf31bd84",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_interpreter_review": "Shared dotted-third fingering ownership requires agreeing optical evidence in both planes and preserves written pitches and clocks.",
+      "source_sha256": "7dd56f0967badc99a53eed3f8d251f2620597d56f8335e3a51dc0b1ba2c4335a",
+      "source_normalized_sha256": "7dd56f0967badc99a53eed3f8d251f2620597d56f8335e3a51dc0b1ba2c4335a",
+      "standalone_sha256": "99d3a5ebb6c53e7fc592033c73e4f8a3b94346b6dba448fd29a25aa2e7c10341",
+      "standalone_normalized_sha256": "99d3a5ebb6c53e7fc592033c73e4f8a3b94346b6dba448fd29a25aa2e7c10341"
+    },
     "PrintedFingeringWordEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedFingeringWordEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedFingeringWordEvidence.java",
