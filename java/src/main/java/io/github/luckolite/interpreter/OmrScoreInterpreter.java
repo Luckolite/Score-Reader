@@ -2395,7 +2395,9 @@ final class OmrScoreInterpreter {
                         gray, annotationGray, width, height, head, heads, localPitch[0], localGap, step);
                 if ((step == 16 || step == 18)
                         && thirdLedgerOnPrintedStaff(gray, annotationGray, width, height, head,
-                                localPitch[0] - (step - 14) * localGap * .5f, localGap))
+                                localPitch[0] - (step - 14) * localGap * .5f, localGap)
+                        && !higherLedgerOnPrintedStaff(gray, annotationGray, width, height, head,
+                                localPitch[0], localGap, step))
                     step = 14;
             }
             if (!unpitched && staff.count == 1 && step == -3
@@ -2955,11 +2957,19 @@ final class OmrScoreInterpreter {
                                 gray,
                                 accidentalFragments);
                 List<AccidentalCandidate> crossCandidates = localAccidentals;
+                if (writtenChoice.accidental() == ScoreNoteEvent.ACCIDENTAL_FLAT
+                        && !writtenChoice.ambiguous() && writtenChoice.glyph() instanceof Component glyph
+                        && priorHeadOwnsFingeringOne(gray, annotationGray, width, height,
+                                glyph, head, heads, accidentalGap, measure)) {
+                    crossCandidates = localAccidentals.stream().filter(c -> !c.component().equals(glyph)).toList();
+                    writtenChoice = chooseWrittenAccidental(labels, width, height,
+                            crossCandidates, head, accidentalGap, heads, gray, accidentalFragments);
+                }
                 if (writtenChoice.accidental() == ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP
                         && writtenChoice.glyph() instanceof Component glyph
                         && priorHeadOwnsDetachedThree(gray, annotationGray, width, height,
                                 glyph, head, heads, accidentalGap)) {
-                    crossCandidates = localAccidentals.stream()
+                    crossCandidates = crossCandidates.stream()
                             .filter(c -> !overlappingAccidentalComponent(c.component, glyph))
                             .toList();
                     writtenChoice = chooseWrittenAccidental(labels, width, height,
@@ -3325,6 +3335,17 @@ final class OmrScoreInterpreter {
                                 head, accidentalGap)) {
                     writtenAccidental = ScoreNoteEvent.ACCIDENTAL_SHARP;
                     writtenAccidentalChoices.put(head, writtenChoice.withProvedSharp());
+                }
+                if (staff.count == 1 && step >= 12 && beamCount == 1 && !writtenChoice.ambiguous()
+                        && writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY) {
+                    var sharp = tiltedLedgerSharp(gray, annotationGray, width, height, localAccidentals,
+                            heads, head, accidentalGap);
+                    if (sharp != null) {
+                        writtenChoice = new WrittenAccidentalChoice(
+                                ScoreNoteEvent.ACCIDENTAL_SHARP, sharp, head, 1, 1, false);
+                        writtenAccidentalChoices.put(head, writtenChoice);
+                        writtenAccidental = ScoreNoteEvent.ACCIDENTAL_SHARP;
+                    }
                 }
                 if (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && !writtenChoice.ambiguous()) {
                     var cross = staffBoundDoubleSharp(
@@ -31851,6 +31872,48 @@ final class OmrScoreInterpreter {
                 .accidental();
     }
 
+    /** A detached one above the preceding attack cannot supply a flat to the next pitch. */
+    private static boolean priorHeadOwnsFingeringOne(
+            byte[] gray, byte[] original, int width, int height, Component glyph, Component head,
+            List<Component> heads, float gap, MeasureRegion measure) {
+        int wide = glyph.maxX - glyph.minX + 1, tall = glyph.maxY - glyph.minY + 1;
+        if (gray == null || original == null || gray.length != (long) width * height
+                || original.length != gray.length || gap < 10 || gap > 24
+                || wide < gap * .35f || wide > gap * .9f || tall < gap * .75f || tall > gap * 1.45f)
+            return false;
+        boolean previousOwner = false;
+        for (var prior : heads) {
+            float spacing = head.centerX - prior.centerX;
+            if (prior == head || spacing < gap * 1.4f || spacing > gap * 3.5f
+                    || prior.minX < measure.left() * width || prior.maxX > measure.right() * width
+                    || Math.abs(prior.centerX - glyph.centerX) > gap * .45f
+                    || prior.minY - glyph.maxY < gap * .25f || prior.minY - glyph.maxY > gap * 1.65f)
+                continue;
+            if (previousOwner) return false;
+            previousOwner = true;
+        }
+        return previousOwner && completeFingeringOne(gray, width, height, glyph)
+                && completeFingeringOne(original, width, height, glyph);
+    }
+
+    private static boolean completeFingeringOne(byte[] ink, int width, int height, Component glyph) {
+        int left = glyph.minX - 2, right = glyph.maxX + 2;
+        int top = glyph.minY - 2, bottom = glyph.maxY + 2;
+        if (left < 0 || right >= width || top < 0 || bottom >= height) return false;
+        var window = RawNumeralComponents.captureLongWindow(ink, width, height, left, top, right, bottom);
+        int found = 0;
+        for (var numeral : window.components()) {
+            if (Math.abs(numeral.left - glyph.minX) > 2 || Math.abs(numeral.right - glyph.maxX) > 2
+                    || Math.abs(numeral.top - glyph.minY) > 2 || Math.abs(numeral.bottom - glyph.maxY) > 2
+                    || numeral.left <= left || numeral.right >= right || numeral.top <= top || numeral.bottom >= bottom)
+                continue;
+            if (UnnumberedTripletInk.isUnambiguousOne(ink, width, numeral)
+                    && OctaveClefDigit.holes(ink, width, numeral.left, numeral.top,
+                            numeral.right - numeral.left + 1, numeral.bottom - numeral.top + 1) == 0) found++;
+        }
+        return found == 1;
+    }
+
     static final class WrittenAccidentalChoice {
         private final int accidental;
         private final Object glyph, head;
@@ -34941,6 +35004,35 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    /** Keep the leaning sign anchored to a single detached upper-ledger owner. */
+    private static Component tiltedLedgerSharp(byte[] gray, byte[] source, int width, int height,
+            List<AccidentalCandidate> candidates, List<Component> heads, Component head, float gap) {
+        if (!sameRaster(gray, source) || source == gray || gap < 13 || gap > 20) return null;
+        float previousX = Float.NEGATIVE_INFINITY;
+        for (var other : heads) {
+            float separation = head.centerX - other.centerX;
+            if (Math.abs(other.centerY - head.centerY) > gap * 2.7f || separation > gap * 3.3f) continue;
+            if (other != head && Math.abs(separation) < gap * .27f) return null;
+            if (separation > gap * .27f) previousX = Math.max(previousX, other.centerX);
+        }
+        if (head.centerX - previousX < gap * 2.1f || head.centerX - previousX > gap * 3.3f) return null;
+        Component sign = null;
+        for (var candidate : candidates) {
+            if (candidate.label != OmrMeasurePostProcessor.CLEF_OR_KEY) continue;
+            var glyph = candidate.component;
+            float clear = head.minX - glyph.maxX;
+            float span = glyph.maxX - glyph.minX + 1, depth = glyph.maxY - glyph.minY + 1;
+            if (clear < gap * .12f || clear > gap * .44f || span < gap * .88f || span > gap * 1.35f
+                    || depth < gap * 2.65f || depth > gap * 3.35f
+                    || Math.abs(glyph.centerY - head.centerY) > gap * .20f
+                    || glyph.minX < previousX + gap * .54f) continue;
+            if (sign != null) return null;
+            sign = glyph;
+        }
+        return sign != null && AccidentalSlurSpines.confirmsTiltedPrintedSharp(
+                gray, source, width, height, previousX, head.centerX, head.centerY, gap) ? sign : null;
+    }
+
     private record MixedOctaveSign(int accidental, Component glyph) {}
 
     /** A thin upper natural and a lower sharp can share the same printed octave shaft. */
@@ -36884,8 +36976,22 @@ final class OmrScoreInterpreter {
         float[] raw = thirdLedgerStaffFrame(original, width, height, head.centerX, hint, gap);
         if (prepared == null || raw == null || Math.abs(prepared[0] - raw[0]) > gap * .12f
                 || Math.abs(prepared[1] - raw[1]) > gap * .055f) return false;
-        return completeThirdLedger(gray, width, height, head, prepared)
-                && completeThirdLedger(original, width, height, head, raw);
+        return completeUpperLedgers(gray, width, height, head, prepared, 7)
+                && completeUpperLedgers(original, width, height, head, raw, 7);
+    }
+
+    /** A verified longer ladder prevents a shifted staff frame from dropping its lowest ledger. */
+    private static boolean higherLedgerOnPrintedStaff(
+            byte[] gray, byte[] original, int width, int height, Component head, float bottom, float gap, int step) {
+        var prepared = thirdLedgerStaffFrame(gray, width, height, head.centerX, bottom, gap);
+        var raw = thirdLedgerStaffFrame(original, width, height, head.centerX, bottom, gap);
+        if (prepared == null || raw == null
+                || Math.abs(prepared[0] - bottom) > gap * .24f
+                || Math.abs(raw[0] - prepared[0]) > gap * .12f
+                || Math.abs(raw[1] - prepared[1]) > gap * .055f) return false;
+        int outer = step / 2;
+        return completeUpperLedgers(gray, width, height, head, prepared, outer)
+                && completeUpperLedgers(original, width, height, head, raw, outer);
     }
 
     private static float[] thirdLedgerStaffFrame(
@@ -36901,15 +37007,15 @@ final class OmrScoreInterpreter {
         return new float[] {(left[0] + right[0]) * .5f, (left[1] + right[1]) * .5f};
     }
 
-    private static boolean completeThirdLedger(
-            byte[] gray, int width, int height, Component head, float[] frame) {
+    private static boolean completeUpperLedgers(
+            byte[] gray, int width, int height, Component head, float[] frame, int outer) {
         float bottom = frame[0], gap = frame[1];
-        if (Math.abs(head.centerY - (bottom - 7 * gap)) > gap * .18f) return false;
+        if (Math.abs(head.centerY - (bottom - outer * gap)) > gap * .18f) return false;
         float previous = Float.NaN;
-        for (int line = 5; line <= 7; line++) {
+        for (int line = 5; line <= outer; line++) {
             float rail = printedLedgerLine(gray, width, height, head, bottom - line * gap, gap, true);
             if (!Float.isFinite(rail) || (line > 5 && Math.abs(previous - rail - gap) > gap * .13f)
-                    || (line == 7 && Math.abs(rail - head.centerY) > gap * .14f)) return false;
+                    || (line == outer && Math.abs(rail - head.centerY) > gap * .14f)) return false;
             previous = rail;
         }
         return true;
