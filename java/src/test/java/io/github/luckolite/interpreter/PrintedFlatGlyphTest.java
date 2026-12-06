@@ -177,4 +177,77 @@ public class PrintedFlatGlyphTest {
         assertFalse(PrintedFlatGlyph.matches(shortRaster, w, h, 0, 50, -1, 90, 16));
         assertArrayEquals(before, edge);
     }
+
+    @Test
+    public void dottedShortRepeatRetainsItsLabelOwnedFlat() {
+        flat();
+        byte[] labels = flatLabels();
+        var score = dottedRepeat(false);
+        var marks = new ArrayList<SourceLocalAccidental.ProvedMark>();
+        var result = PrintedAccidentalSpineRecovery.reconcileRepeatedMonophonicSigns(
+                score, labels, gray, gray.clone(), w, h, marks::add);
+        assertEquals(score.notes().get(0), result.notes().get(0));
+        assertEquals(score.notes().get(1).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FLAT),
+                result.notes().get(1));
+        assertEquals(1, marks.size());
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_FLAT, marks.get(0).accidental());
+    }
+
+    @Test
+    public void dottedRepeatNeedsBothPlanesLabelsAndNoUnresolvedCarry() {
+        flat();
+        var score = dottedRepeat(false);
+        byte[] blank = new byte[w * h];
+        Arrays.fill(blank, (byte) 255);
+        assertSame(score, PrintedAccidentalSpineRecovery.reconcileRepeatedMonophonicSigns(
+                score, new byte[w * h], gray, gray.clone(), w, h, mark -> fail("unowned flat")));
+        assertSame(score, PrintedAccidentalSpineRecovery.reconcileRepeatedMonophonicSigns(
+                score, flatLabels(), blank, gray, w, h, mark -> fail("raw flat missing")));
+        assertSame(score, PrintedAccidentalSpineRecovery.reconcileRepeatedMonophonicSigns(
+                score, flatLabels(), gray, blank, w, h, mark -> fail("normalized flat missing")));
+        var repeated = dottedRepeat(true);
+        assertSame(repeated, PrintedAccidentalSpineRecovery.reconcileRepeatedMonophonicSigns(
+                repeated, flatLabels(), gray, gray.clone(), w, h, mark -> fail("unresolved carry")));
+    }
+
+    @Test
+    public void dottedRepeatPreservesNaturalSharpAndBareStemControls() {
+        var score = dottedRepeat(false);
+        rect(60, 50, 3, 32);
+        rect(71, 60, 3, 31);
+        rect(60, 60, 14, 3);
+        rect(60, 79, 14, 3);
+        assertSame(score, PrintedAccidentalSpineRecovery.reconcileRepeatedMonophonicSigns(
+                score, flatLabels(), gray, gray.clone(), w, h, mark -> fail("natural is not a flat")));
+        Arrays.fill(gray, (byte) 255);
+        rect(60, 50, 3, 41);
+        rect(71, 50, 3, 41);
+        rect(57, 62, 21, 3);
+        rect(57, 77, 21, 3);
+        assertSame(score, PrintedAccidentalSpineRecovery.reconcileRepeatedMonophonicSigns(
+                score, flatLabels(), gray, gray.clone(), w, h, mark -> fail("sharp is not a flat")));
+        Arrays.fill(gray, (byte) 255);
+        rect(60, 50, 3, 41);
+        assertSame(score, PrintedAccidentalSpineRecovery.reconcileRepeatedMonophonicSigns(
+                score, flatLabels(), gray, gray.clone(), w, h, mark -> fail("stem has no bowl")));
+    }
+
+    private byte[] flatLabels() {
+        byte[] labels = new byte[w * h];
+        for (int i = 0; i < labels.length; i++)
+            if (gray[i] == 0) labels[i] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+        return labels;
+    }
+
+    private ScorePageInterpretation dottedRepeat(boolean later) {
+        var bar = new MeasureRegion(20f / w, 124f / w, 8f / h, 139.2f / h);
+        var lead = new ScoreNoteEvent(0, 25f / 104, 3, 0, 1, 76f / h,
+                false, 1, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0)
+                .withStemDirection(-1).withClef(ScoreNoteEvent.CLEF_TREBLE);
+        var shortNote = new ScoreNoteEvent(0, 69f / 104, 3, 0, 1, 76f / h,
+                false, 0, 3, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0)
+                .withStemDirection(-1).withClef(ScoreNoteEvent.CLEF_TREBLE);
+        return new ScorePageInterpretation(List.of(bar), later
+                ? List.of(lead, shortNote, shortNote.withPositionInMeasure(.98f)) : List.of(lead, shortNote));
+    }
 }

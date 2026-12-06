@@ -54,18 +54,71 @@ final class PrintedLocalAccidentalInk {
                         || note.tiedFromPrevious() && agree(raw, gray, width, height, x, y, gap,
                                 clearance, 1.65f, .95f, sign)
                         || afterGrace && agree(raw, gray, width, height, x, y, gap * .85f, clearance,
-                                2.05f, .70f, sign);
+                                2.05f, .70f, sign)
+                        || owner > 0 && repeatedDownstemSharp(notes.get(owner - 1), note, bar,
+                                raw, gray, width, height, x, y, gap);
                 case ScoreNoteEvent.ACCIDENTAL_NATURAL ->
                         agree(raw, gray, width, height, x, y, gap, clearance, 1.95f, 1.05f, sign)
                         || agree(raw, gray, width, height, x, y, gap, clearance, 2.55f, .86f, sign)
-                        || agree(raw, gray, width, height, x, y, gap, clearance, 1.75f, 1.08f, sign);
+                        || agree(raw, gray, width, height, x, y, gap, clearance, 1.75f, 1.08f, sign)
+                        || repeatedBeamedNatural(notes, owner, bar, raw, gray, width, x, y, gap);
                 case ScoreNoteEvent.ACCIDENTAL_FLAT ->
                         agree(raw, gray, width, height, x, y, gap, clearance, 2.65f, .70f, sign)
-                        || agree(raw, gray, width, height, x, y, gap, clearance, 1.95f, .70f, sign);
+                        || agree(raw, gray, width, height, x, y, gap, clearance, 1.95f, .70f, sign)
+                        || flatAfterFullHead(notes, owner, bar, raw, gray, width, height, x, y, gap);
                 default -> false;
             }) proved.add(new SourceLocalAccidental.ProvedMark(note, sign, false));
         }
         return proved;
+    }
+
+    /** Keep the previous full notehead outside a detached flat's component window. */
+    private static boolean flatAfterFullHead(List<ScoreNoteEvent> notes, int owner, MeasureRegion bar,
+            byte[] raw, byte[] gray, int width, int height, float x, float y, float gap) {
+        if (owner == 0 || raw == gray) return false;
+        var note = notes.get(owner);
+        var previous = notes.get(owner - 1);
+        if (previous.measureIndex() != note.measureIndex() || previous.staffIndex() != note.staffIndex()
+                || previous.staffCount() != 1 || previous.kind() != ScoreNoteEvent.Kind.PITCHED
+                || previous.visualSize() != ScoreNoteEvent.VisualSize.FULL) return false;
+        float before = headX(bar, previous, width);
+        return agree(raw, gray, width, height, x, y, gap, before + .72f * gap,
+                1.83f, .70f, ScoreNoteEvent.ACCIDENTAL_FLAT);
+    }
+
+    /** A staff-crossed sharp may merge with its head while retaining both printed spines. */
+    private static boolean repeatedDownstemSharp(ScoreNoteEvent previous, ScoreNoteEvent note, MeasureRegion bar,
+            byte[] raw, byte[] gray, int width, int height, float x, float y, float gap) {
+        if (raw == gray || !samePitchLane(previous, note) || note.stemDirection() != -1
+                || previous.stemDirection() != -1 || note.beamCount() < 2 || previous.beamCount() < 2
+                || note.tiedFromPrevious() || (previous.articulations() & NoteOrnament.GRACE) != 0)
+            return false;
+        float last = headX(bar, previous, width);
+        if (x - last < 2.55f * gap || x - last > 3.6f * gap) return false;
+        var original = AccidentalSlurSpines.proveInterruptedSharp(raw, width, last, x, y, gap);
+        return original.size() == 2
+                && original.equals(AccidentalSlurSpines.proveInterruptedSharp(gray, width, last, x, y, gap));
+    }
+
+    // Staff lines can cut a natural crop between opposed ends. Let the independent spine
+    // proof retain the literal sign on a repeated beamed pitch.
+    private static boolean repeatedBeamedNatural(List<ScoreNoteEvent> notes, int owner, MeasureRegion bar,
+            byte[] raw, byte[] gray, int width, float x, float y, float gap) {
+        if (owner == 0 || raw == gray) return false;
+        var note = notes.get(owner);
+        var prior = notes.get(owner - 1);
+        if (!samePitchLane(note, prior) || note.octaveShift() != prior.octaveShift()
+                || prior.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || note.tiedFromPrevious() || note.stemDirection() != -1 || prior.stemDirection() != -1
+                || note.beamCount() < 2 || prior.beamCount() < 2
+                || (prior.articulations() & NoteOrnament.GRACE) != 0) return false;
+        float previous = headX(bar, prior, width);
+        if (x - previous < gap * 2.1f || x - previous > gap * 3.7f) return false;
+        int sign = ScoreNoteEvent.ACCIDENTAL_NATURAL;
+        var spines = AccidentalSlurSpines.prove(raw, width, previous, x, y, gap, sign);
+        return spines.size() == 2
+                && Math.abs((spines.get(0).top() + spines.get(1).bottom()) * .5f - y) <= gap * .25f
+                && spines.equals(AccidentalSlurSpines.prove(gray, width, previous, x, y, gap, sign));
     }
 
     /** A wide beamed dyad can carry a sign beside either head on their common stem. */
