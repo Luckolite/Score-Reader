@@ -31,12 +31,15 @@ final class DottedThirdFingeringEvidence {
             (mark.placement() == Placement.ABOVE ? occupied : floor).add(mark.noteIndex());
         for (int measure = 0; measure < rows.size(); measure++) {
             var row = rows.get(measure);
-            if (row.size() != 32) continue;
+            boolean halfNoteCadence = row.size() == 18 && halfNoteThird(row.get(16), row.get(17));
+            if (row.size() != 32 && !halfNoteCadence) continue;
+            if (halfNoteCadence) row = row.subList(0, 16);
             var bar = score.measures().get(measure);
             float gap = (bar.bottom() - bar.top()) * height / 8.2f;
             if (gap < 12 || gap > 23 || bar.cadenceQuarterBeats() != 0 || !completeDottedThirdRow(row, gap)
                     || !ClosedDottedSixteenths.hasClosingRule(raw, width, height, bar)
                     || !ClosedDottedSixteenths.hasClosingRule(normalized, width, height, bar)) continue;
+            var established = new ArrayList<EstablishedDigit>();
             for (int i = 0; i < row.size(); i += 2) {
                 var a = row.get(i);
                 var b = row.get(i + 1);
@@ -55,18 +58,32 @@ final class DottedThirdFingeringEvidence {
                         marks.add(new Mark(lower.index(), 0, Placement.BELOW));
                 }
                 if (occupied.contains(upper.index())) continue;
-                var glyph = detachedDigitGlyph(raw, width, height, upper, gap, shortDyad ? 2.10f : 1.65f);
+                float reach = halfNoteCadence ? 2.70f : shortDyad ? 2.10f : 1.65f;
+                var glyph = detachedDigitGlyph(raw, width, height, upper, gap, reach);
                 if (glyph == null || !singleUpperOneOwner(heads, upper, glyph, gap)) continue;
                 var prepared = detachedDigitGlyph(
-                        normalized, width, height, upper, gap, shortDyad ? 2.10f : 1.65f);
+                        normalized, width, height, upper, gap, reach);
                 if (prepared == null || !glyph.agrees(prepared)) continue;
-                int digit = clearDottedThirdDigit(raw, width, height, glyph);
-                if (digit < 0 || digit != clearDottedThirdDigit(normalized, width, height, prepared)) continue;
-                if (Math.max(upper.y() - glyph.bottom(), upper.y() - prepared.bottom()) > 1.65f * gap
-                        && digit != 4) continue;
+                int digit = clearDottedThirdDigit(raw, width, height, glyph, halfNoteCadence);
+                int other = clearDottedThirdDigit(normalized, width, height, prepared, halfNoteCadence);
+                if (digit >= 0 && digit == other) {
+                    if (halfNoteCadence) established.add(new EstablishedDigit(digit, glyph, prepared));
+                } else if (halfNoteCadence && digit < 0 && other < 0) {
+                    digit = repeatedCadenceDigit(established, raw, normalized, width, glyph, prepared);
+                } else continue;
+                if (digit < 0 || !halfNoteCadence && digit != 4
+                        && Math.max(upper.y() - glyph.bottom(), upper.y() - prepared.bottom()) > 1.65f * gap)
+                    continue;
                 marks.add(new Mark(upper.index(), digit, Placement.ABOVE));
             }
         }
+    }
+
+    private static boolean halfNoteThird(Head a, Head b) {
+        return Math.abs(a.note().staffStep() - b.note().staffStep()) == 2
+                && a.note().unbeamedDurationBeats() == 2 && b.note().unbeamedDurationBeats() == 2
+                && a.note().beamCount() == 0 && b.note().beamCount() == 0
+                && Math.abs(a.x() - b.x()) <= .18 * a.gap();
     }
 
     private static boolean completeDottedThirdRow(List<Head> row, float gap) {
@@ -94,11 +111,47 @@ final class DottedThirdFingeringEvidence {
         return true;
     }
 
-    private static int clearDottedThirdDigit(byte[] plane, int width, int height, WordDigit glyph) {
+    private static int clearDottedThirdDigit(byte[] plane, int width, int height, WordDigit glyph,
+            boolean halfNoteCadence) {
         var fit = JoinedDigitTemplates.inspect(plane, width, height, new BitSet(),
                 glyph.left(), glyph.top(), glyph.right(), glyph.bottom(), () -> {}, true);
-        return fit != null && fit.digit() >= 0 && fit.digit() <= 4 && fit.best() >= .63f
-                && fit.best() - fit.runner() >= .09f ? fit.digit() : -1;
+        if (fit == null || fit.digit() < 0 || fit.digit() > 4) return -1;
+        if (halfNoteCadence && fit.digit() == 1 && fit.best() >= .625f
+                && fit.best() - fit.runner() >= .10f) return 1;
+        return fit.best() >= .63f && fit.best() - fit.runner() >= .09f ? fit.digit() : -1;
+    }
+
+    private record EstablishedDigit(int digit, WordDigit original, WordDigit prepared) {}
+
+    private static int repeatedCadenceDigit(List<EstablishedDigit> established, byte[] raw, byte[] normalized,
+            int width, WordDigit glyph, WordDigit prepared) {
+        float[] scores = new float[5];
+        for (var reference : established) {
+            float fit = Math.min(glyphOverlap(raw, width, glyph, reference.original()),
+                    glyphOverlap(normalized, width, prepared, reference.prepared()));
+            scores[reference.digit()] = Math.max(scores[reference.digit()], fit);
+        }
+        int best = 0;
+        for (int i = 1; i < scores.length; i++) if (scores[i] > scores[best]) best = i;
+        float runner = 0;
+        for (int i = 0; i < scores.length; i++) if (i != best) runner = Math.max(runner, scores[i]);
+        return scores[best] >= .74f && scores[best] - runner >= .16f ? best : -1;
+    }
+
+    private static float glyphOverlap(byte[] ink, int width, WordDigit a, WordDigit b) {
+        int shared = 0, union = 0;
+        for (int y = 0; y < 32; y++) {
+            int aRow = (a.top() + (2*y+1) * (a.bottom()-a.top()+1) / 64) * width;
+            int bRow = (b.top() + (2*y+1) * (b.bottom()-b.top()+1) / 64) * width;
+            for (int x = 0; x < 20; x++) {
+                int aX = a.left() + (2*x+1) * (a.right()-a.left()+1) / 40;
+                int bX = b.left() + (2*x+1) * (b.right()-b.left()+1) / 40;
+                boolean first = (ink[aRow+aX] & 255) <= 165, second = (ink[bRow+bX] & 255) <= 165;
+                if (first && second) shared++;
+                if (first || second) union++;
+            }
+        }
+        return union == 0 ? 0 : (float)shared / union;
     }
 
     private static PairedTremoloInk.Stem sharedThirdDownstem(

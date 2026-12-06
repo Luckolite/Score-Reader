@@ -16369,17 +16369,29 @@
       "standalone_sha256": "9569395ce7382337f52a616a59f45a2796a2a2fcfc34d88aa02dcd281b56514d",
       "standalone_normalized_sha256": "9569395ce7382337f52a616a59f45a2796a2a2fcfc34d88aa02dcd281b56514d"
     },
+    "BelowSixthPortato.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/BelowSixthPortato.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BelowSixthPortato.java",
+      "license": "Apache-2.0",
+      "reviewed_app_commit": "acd73031cb9d0c5efedc7140130da9fa04095478",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_interpreter_review": "Shared guide and standalone proof use matched detached dots and arcs to retain the bottom-head owners of portato on paired sixths.",
+      "source_sha256": "9f9c454c8921aad76e7bf8b9e4112ef16b1e6ad0e0da44a010611874155d1c81",
+      "source_normalized_sha256": "9f9c454c8921aad76e7bf8b9e4112ef16b1e6ad0e0da44a010611874155d1c81",
+      "standalone_sha256": "acb36555882d2478c43a7a619d9e5295c8864a0f6f7832926bc2e008171c4477",
+      "standalone_normalized_sha256": "acb36555882d2478c43a7a619d9e5295c8864a0f6f7832926bc2e008171c4477"
+    },
     "DottedThirdFingeringEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedThirdFingeringEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DottedThirdFingeringEvidence.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "ff707f95c77c59fe3e95fce52baf3ec0cf31bd84",
+      "reviewed_app_commit": "acd73031cb9d0c5efedc7140130da9fa04095478",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "Shared dotted-third fingering ownership requires agreeing optical evidence in both planes and preserves written pitches and clocks.",
-      "source_sha256": "7dd56f0967badc99a53eed3f8d251f2620597d56f8335e3a51dc0b1ba2c4335a",
-      "source_normalized_sha256": "7dd56f0967badc99a53eed3f8d251f2620597d56f8335e3a51dc0b1ba2c4335a",
-      "standalone_sha256": "99d3a5ebb6c53e7fc592033c73e4f8a3b94346b6dba448fd29a25aa2e7c10341",
-      "standalone_normalized_sha256": "99d3a5ebb6c53e7fc592033c73e4f8a3b94346b6dba448fd29a25aa2e7c10341"
+      "parallel_interpreter_review": "Shared raw and prepared raster verification covers full dotted-third rows and short rows with a closed half-note cadence. Detached digits and matching row exemplars preserve written pitch and timing.",
+      "source_sha256": "50852b9218dfa011a6b0883d25bf441277da3469231dcb5db66e0e5edee781f6",
+      "source_normalized_sha256": "50852b9218dfa011a6b0883d25bf441277da3469231dcb5db66e0e5edee781f6",
+      "standalone_sha256": "e969d684796eb881269d7c4cc97873171fd178261a6f86d043b0fde16355d086",
+      "standalone_normalized_sha256": "e969d684796eb881269d7c4cc97873171fd178261a6f86d043b0fde16355d086"
     },
     "PrintedFingeringWordEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedFingeringWordEvidence.java",

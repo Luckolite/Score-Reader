@@ -211,6 +211,7 @@ final class PrintedStaccatoSlurs {
         edited = retainDottedBeamPortato(score, page, original, gray, width, height,
                 heads, spans, origins, candidates, edited);
         captureWidePortato(score, page, original, gray, width, height, heads, spans, origins, candidates);
+        BelowSixthPortato.capture(score, page, original, gray, width, height, heads, spans, origins, candidates);
         if (edited == null) {
             return spans.size() == source.spans().size() ? score
                     : score.withSlurSource(new ScoreSlurSource(spans, origins, candidates))
@@ -437,7 +438,7 @@ final class PrintedStaccatoSlurs {
                         || i > 0 && p.x() - row.get(i - 1).x() < gap
                         || i + 4 < row.size() && row.get(i + 4).x() - r.x() < gap) continue;
                 var first = dottedPortatoColumn(notes, geometry, List.of(p.owner(), q.owner()), true);
-                var last = dottedPortatoColumn(notes, geometry, List.of(r.owner(), s.owner()), false);
+                var last = dottedPortatoColumn(notes, geometry, List.of(r.owner(), s.owner()), false, 2);
                 if (first == null || last == null) continue;
                 var a = first.upper();
                 var b = last.upper();
@@ -446,18 +447,21 @@ final class PrintedStaccatoSlurs {
                 int interval = aNote.staffStep() - notes.get(first.lower().owner()).staffStep();
                 if ((interval != 2 && interval != 5)
                         || interval != bNote.staffStep() - notes.get(last.lower().owner()).staffStep()
-                        || aNote.staffStep() - bNote.staffStep() < 0 || aNote.staffStep() - bNote.staffStep() > 1
+                        || Math.abs(aNote.staffStep() - bNote.staffStep()) > 2
                         || aNote.clefBottomDiatonic() != bNote.clefBottomDiatonic()
                         || aNote.octaveShift() != bNote.octaveShift()
                         || (aNote.articulations() & bNote.articulations() & NoteArticulation.STACCATO) == 0
-                        || b.y() - a.y() < -.22f * gap || b.y() - a.y() > .75f * gap) continue;
+                        || Math.abs(b.y() - a.y()) > 1.20f * gap) continue;
                 var open = widePortatoAnchor(origins, a.owner(), page);
                 var close = widePortatoAnchor(origins, b.owner(), page);
                 if (open == null || close == null
                         || portatoColumnsAlreadyOwned(spans, origins, first, last, open, close)
                         || portatoColumnsAlreadyOwned(candidates, origins, first, last, open, close)) continue;
                 var proof = widePortatoArc(raw, w, h, page, a, b, gap);
-                if (proof == null || !proof.equals(widePortatoArc(gray, w, h, page, a, b, gap))) continue;
+                if (proof == null || !proof.equals(widePortatoArc(gray, w, h, page, a, b, gap))) {
+                    proof = detachedUpperPortato(raw, w, h, page, a, b, gap);
+                    if (proof == null || !proof.equals(detachedUpperPortato(gray, w, h, page, a, b, gap))) continue;
+                }
                 origins.set(a.owner(), Optional.of(open));
                 origins.set(b.owner(), Optional.of(close));
                 spans.add(new ScoreSlurPages.Span("printed-page-" + page + "-wide-portato-"
@@ -510,10 +514,95 @@ final class PrintedStaccatoSlurs {
         return result;
     }
 
+    /** Staff ink at a tip must be proved independently before it can be masked. */
+    private static ScoreSlurSpan.ArcEvidence detachedUpperPortato(byte[] ink, int w, int h, int page,
+            PrintedSlurOwners.GeometryHead a, PrintedSlurOwners.GeometryHead b, float gap) {
+        var first = detachedUpperDot(ink, w, h, a, gap);
+        var last = detachedUpperDot(ink, w, h, b, gap);
+        if (first == null || last == null) return null;
+        int left = Math.round(first.center() - .60f * gap);
+        int right = Math.round(last.center() + .60f * gap);
+        int top = Math.round(Math.min(first.top(), last.top()) - 1.9f * gap);
+        int bottom = Math.round(Math.max(first.top(), last.top()) - .17f * gap);
+        int shoulder = Math.round(.70f * gap);
+        if (left < shoulder || right + shoulder >= w || top < 0 || bottom >= h || bottom <= top) return null;
+        int cw = right - left + 1, ch = bottom - top + 1;
+        byte[] crop = new byte[cw * ch];
+        for (int y = 0; y < ch; y++)
+            System.arraycopy(ink, (top + y) * w + left, crop, y * cw, cw);
+        var direct = detachedUpperContour(crop, cw, ch, page, first, last, left, top, gap, w, h);
+        if (direct != null) return direct;
+        int ruleStart = -1, ruleEnd = -1;
+        for (int y = top; y <= bottom; y++) {
+            if (!verifiedHorizontalRule(ink, w, y, left, right, shoulder)) continue;
+            if (ruleEnd >= 0 && y != ruleEnd + 1) return null;
+            if (ruleStart < 0) ruleStart = y;
+            ruleEnd = y;
+        }
+        if (ruleStart < 0 || ruleEnd - ruleStart + 1 > Math.round(.28f * gap)) return null;
+        java.util.Arrays.fill(crop, (ruleStart - top) * cw, (ruleEnd - top + 1) * cw, (byte) 255);
+        return detachedUpperContour(crop, cw, ch, page, first, last, left, top, gap, w, h);
+    }
+
+    private static boolean verifiedHorizontalRule(byte[] ink, int w, int y, int left, int right, int shoulder) {
+        int before = 0, after = 0, interior = 0;
+        for (int x = 1; x <= shoulder; x++) {
+            if ((ink[y * w + left - x] & 255) <= 165) before++;
+            if ((ink[y * w + right + x] & 255) <= 165) after++;
+        }
+        if (before < shoulder * .85f || after < shoulder * .85f) return false;
+        for (int x = left; x <= right; x++)
+            if ((ink[y * w + x] & 255) <= 165) interior++;
+        return interior >= (right - left + 1) * .92f;
+    }
+
+    private static Dot detachedUpperDot(byte[] ink, int w, int h,
+            PrintedSlurOwners.GeometryHead head, float gap) {
+        int left = Math.round(head.x() - .70f * gap), right = Math.round(head.x() + .70f * gap);
+        int top = Math.round(head.y() - 2.35f * gap), bottom = Math.round(head.y() - .64f * gap);
+        if (left < 0 || right >= w || top < 0 || bottom >= h) return null;
+        Dot result = null;
+        for (var c : RawNumeralComponents.capture(ink, w, h, left, top, right, bottom, 145, () -> {}, () -> {}).components()) {
+            int width = c.right - c.left + 1, height = c.bottom - c.top + 1;
+            float center = (c.left + c.right) * .5f;
+            if (c.left <= left || c.right >= right || c.top <= top || c.bottom >= bottom
+                    || Math.abs(center - head.x()) > .26f * gap || Math.min(width, height) < .24f * gap
+                    || Math.max(width, height) > .58f * gap || Math.max(width, height) > 1.40f * Math.min(width, height)
+                    || c.size() < width * height * .54f) continue;
+            if (result != null) return null;
+            result = new Dot(c.left, c.top, c.right, c.bottom, center);
+        }
+        return result;
+    }
+
+    private static ScoreSlurSpan.ArcEvidence detachedUpperContour(byte[] crop, int cw, int ch, int page,
+            Dot a, Dot b, int left, int top, float gap, int w, int h) {
+        var band = RawNumeralComponents.capture(crop, cw, ch, 0, 0, cw - 1, ch - 1, 145, () -> {}, () -> {});
+        ScoreSlurSpan.ArcEvidence result = null;
+        for (var c : band.components()) {
+            if (Math.abs(c.left + left - a.center()) > .72f * gap
+                    || Math.abs(c.right + left - b.center()) > .64f * gap || c.top == 0 || c.bottom >= ch - 1) continue;
+            var envelope = widePortatoProfile(c, cw, gap, true);
+            if (envelope == null || a.top() - (envelope[0] + top) < .12f * gap
+                    || a.top() - (envelope[0] + top) > 1.11f * gap
+                    || b.top() - (envelope[envelope.length - 1] + top) < .12f * gap
+                    || b.top() - (envelope[envelope.length - 1] + top) > 1.11f * gap) continue;
+            if (result != null) return null;
+            result = new ScoreSlurSpan.ArcEvidence(page, (c.left + left) / (float) w, (envelope[0] + top) / h,
+                    (c.right + left) / (float) w, (envelope[envelope.length - 1] + top) / h);
+        }
+        return result;
+    }
+
     private static float[] widePortatoProfile(RawNumeralComponents.Component c, int w, float gap) {
+        return widePortatoProfile(c, w, gap, false);
+    }
+
+    private static float[] widePortatoProfile(
+            RawNumeralComponents.Component c, int w, float gap, boolean detached) {
         int span = c.right - c.left + 1;
-        if (span < 3.45f * gap || span > 5 * gap || c.size() < span * .16f * gap
-                || c.size() > span * .31f * gap) return null;
+        if (span < (detached ? 3.08f : 3.45f) * gap || span > 5 * gap || c.size() < span * .16f * gap
+                || c.size() > span * (detached ? .35f : .31f) * gap) return null;
         int[] count = new int[span], heightSum = new int[span];
         for (int i = 0; i < c.size(); i++) {
             int q = c.pixel(i), x = q % w - c.left;
@@ -522,9 +611,9 @@ final class PrintedStaccatoSlurs {
         }
         float[] y = new float[span];
         for (int i = 0; i < span; i++) {
-            if (count[i] == 0 || count[i] > .38f * gap) return null;
+            if (count[i] == 0 || count[i] > (detached ? Math.round(.43f * gap) : .38f * gap)) return null;
             y[i] = heightSum[i] / (float) count[i];
-            if (i > 0 && Math.abs(y[i] - y[i - 1]) > .13f * gap) return null;
+            if (i > 0 && Math.abs(y[i] - y[i - 1]) > (detached ? .19f : .13f) * gap) return null;
         }
         float slope = y[span - 1] - y[0], min = Float.POSITIVE_INFINITY, max = 0;
         for (int i = span / 4; i <= span * 3 / 4; i++) {
@@ -532,7 +621,8 @@ final class PrintedStaccatoSlurs {
             min = Math.min(min, lift);
             max = Math.max(max, lift);
         }
-        return Math.abs(slope) <= .82f * gap && min >= .35f * gap && max >= .49f * gap && max <= 1.08f * gap
+        return Math.abs(slope) <= (detached ? 1.24f : .82f) * gap && min >= (detached ? .29f : .35f) * gap
+                && max >= (detached ? .41f : .49f) * gap && max <= (detached ? 1.22f : 1.08f) * gap
                 ? y : null;
     }
 
@@ -644,6 +734,11 @@ final class PrintedStaccatoSlurs {
 
     private static Dyad dottedPortatoColumn(List<ScoreNoteEvent> notes,
             PrintedSlurOwners.GeometryHead[] geometry, List<Integer> owners, boolean dotted) {
+        return dottedPortatoColumn(notes, geometry, owners, dotted, dotted ? 2 : 3);
+    }
+
+    private static Dyad dottedPortatoColumn(List<ScoreNoteEvent> notes,
+            PrintedSlurOwners.GeometryHead[] geometry, List<Integer> owners, boolean dotted, int minBeams) {
         var a = geometry[owners.get(0)];
         var b = geometry[owners.get(1)];
         if (a == null || b == null) return null;
@@ -652,7 +747,7 @@ final class PrintedStaccatoSlurs {
         for (var head : List.of(top, lower)) {
             var n = notes.get(head.owner());
             if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.stemDirection() != -1 || n.staffCount() != 1
-                    || n.augmentationDots() != (dotted ? 1 : 0) || n.beamCount() != (dotted ? 2 : 3)
+                    || n.augmentationDots() != (dotted ? 1 : 0) || n.beamCount() < minBeams || n.beamCount() > (dotted ? 2 : 3)
                     || n.tupletDivisor() != 1 || n.unbeamedDurationBeats() != 0 || n.tiedFromPrevious()
                     || n.boundaryTies() != 0 || n.visualSize() != ScoreNoteEvent.VisualSize.FULL) return null;
         }
