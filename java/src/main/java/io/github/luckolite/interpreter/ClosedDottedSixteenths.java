@@ -1064,12 +1064,13 @@ final class ClosedDottedSixteenths {
         for (var alias : heads) {
             var n = alias.note;
             if (n.stemDirection() == -1) continue;
-            if (!regularMarkings(n.withArticulations(n.articulations() & ~NoteOrnament.GRACE), 0)
+            int articulations = n.articulations() & ~(NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH);
+            if (!regularMarkings(n.withArticulations(articulations), 0)
                     || n.unbeamedDurationBeats() != 0 && !(n.stemDirection() == 1
                             && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1)
                     || n.clefBottomDiatonic() != clef || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                     || n.beamCount() > 2
-                    || (n.articulations() & ~NoteOrnament.GRACE) != 0
+                    || articulations != 0
                     || n.augmentationDots() != 0) return false;
             if (n.stemDirection() == 0 && digitBelowPair(score, raw, normalized, bar, owners, alias, gap))
                 continue;

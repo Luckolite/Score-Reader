@@ -276,6 +276,19 @@ final class ClosedSixteenthDyads {
             }
             if (count == 32 && original != null && effective != null
                     && effective.numerator() == 4 && effective.denominator() == 4) {
+                var owners = bars.get(m);
+                var straight = recoverBalancedThirdQuartets(
+                        ink, original, regions, m, owners, printedBeams, physicalPage);
+                if (straight != null) {
+                    for (var head : owners) {
+                        var note = head.note();
+                        if (note.beamCount() != 2) note = asSharedBeam(note, 2);
+                        if (note.tupletDivisor() != 1) note = note.withTupletRatio(1, 1);
+                        result.set(head.owner(), note);
+                    }
+                    printedBeams = straight;
+                    continue;
+                }
                 var closing = closingOctaveSecondRail(ink, original, regions.get(m), bars.get(m));
                 if (!closing.isEmpty()) {
                     var retained = physicalPage < 0 ? printedBeams : extendClosingOctaveBeam(printedBeams, closing);
@@ -2152,6 +2165,76 @@ final class ClosedSixteenthDyads {
                         Math.round(moved.x - .58f * gap))
                 && printedFourRailGroups(ink, regions, measure, pairs, columns,
                         List.of(), gap, rows, spacedLink, true, false);
+    }
+
+    /** Recover a missed second rail when a spurious triplet has masked the extra eighth. */
+    private static ScoreBeamSource recoverBalancedThirdQuartets(
+            Ink ink, Ink original, List<MeasureRegion> regions, int measure, List<Head> source,
+            ScoreBeamSource beams, int physicalPage) {
+        var region = regions.get(measure);
+        float hintGap = (region.bottom() - region.top()) * ink.height / 8.2f;
+        if (hintGap < 12 || hintGap > 24) return null;
+        var heads = source.stream().sorted(Comparator.comparingDouble(Head::x)).toList();
+        var pairs = new ArrayList<Dyad>(16);
+        var shapes = new ClosedFourDyadBeam.Head[16];
+        int clef = heads.get(0).note().clefBottomDiatonic();
+        int single = -1, triplet = -1, claims = 0;
+        for (int slot = 0; slot < 16; slot++) {
+            var a = heads.get(slot * 2);
+            var b = heads.get(slot * 2 + 1);
+            var na = a.note();
+            var nb = b.note();
+            var pair = a.y() < b.y() ? new Dyad(a, b) : new Dyad(b, a);
+            int direction = heads.get(slot / 4 * 8).note().stemDirection();
+            boolean claim = na.tupletDivisor() == 3;
+            if (direction == 0 || !sameShaftDyadGeometry(a, b, hintGap)
+                    || pair.top.note().staffStep() - pair.bottom.note().staffStep() != 2
+                    || !ordinaryRailGeometry(na, clef, direction, claim)
+                    || !ordinaryRailGeometry(nb, clef, direction, claim)
+                    || na.beamCount() != nb.beamCount()) return null;
+            if (na.beamCount() != 2) {
+                if (na.beamCount() != 1 || claim || single >= 0) return null;
+                single = slot;
+            }
+            if (claim) {
+                if (direction != 1 || (triplet >= 0 && slot != triplet + claims)) return null;
+                if (triplet < 0) triplet = slot;
+                claims++;
+            }
+            pairs.add(pair);
+            shapes[slot] = new ClosedFourDyadBeam.Head((a.x() + b.x()) * .5f, pair.top.y(), pair.bottom.y());
+        }
+        if (single < 0 || claims != 3 || triplet / 4 == (triplet + 2) / 4) return null;
+        var claimed = new HashSet<ScoreBeamSource.Anchor>();
+        for (var head : heads.subList(triplet * 2, (triplet + 3) * 2))
+            beams.noteOrigins().get(head.owner()).ifPresent(claimed::add);
+        if (beams.groups().stream().anyMatch(g -> g.tupletMark() != null
+                && g.columns().stream().flatMap(c -> c.members().stream()).anyMatch(claimed::contains)))
+            return null;
+        if (!balancedThirdRailProof(ink, region, regions, pairs, shapes, triplet, hintGap)
+                || !balancedThirdRailProof(original, region, regions, pairs, shapes, triplet, hintGap))
+            return null;
+        if (physicalPage < 0) return beams;
+        var projected = replaceDyadDoubleRails(beams, physicalPage, heads);
+        return projected == beams ? null : projected;
+    }
+
+    private static boolean balancedThirdRailProof(Ink ink, MeasureRegion region, List<MeasureRegion> regions,
+            List<Dyad> pairs, ClosedFourDyadBeam.Head[] shapes, int triplet, float hintGap) {
+        float left = region.left() * ink.width, width = (region.right() - region.left()) * ink.width;
+        float floor = region.bottom() * ink.height - 2.1f * hintGap;
+        var first = localRules(ink, left + width * .25f, floor, hintGap);
+        var last = localRules(ink, left + width * .75f, floor, hintGap);
+        if (first == null || last == null || Math.abs(first[0] - last[0]) > .16f * hintGap
+                || Math.abs(first[1] - last[1]) > .075f * hintGap) return false;
+        for (int start = 0; start < shapes.length; start += 4) {
+            var group = Arrays.copyOfRange(shapes, start, start + 4);
+            int direction = -pairs.get(start).top.note().stemDirection();
+            if (!ClosedFourDyadBeam.provesAcrossDistinctStaffRules(
+                    ink.raw, ink.width, ink.height, group, first[1], first[0], direction)) return false;
+        }
+        return !centeredUpstemClaimNumeral(ink, pairs.subList(triplet, triplet + 3),
+                UnnumberedTripletInk.sourceRows(region, regions, ink.height), first[1]);
     }
 
     private static boolean closeAcrossPrintedBeams(
