@@ -52,7 +52,103 @@ final class ClosedBeamedOpenStringRun {
             var repaired=retain(score,events,page,bar,geometry,w,h,starts[bar],keys[bar],left,right);
             if (repaired!=score) return repaired;
         }
+        for (int bar=0;bar<byBar.size();bar++) {
+            if (bar>=beats.length || bar>=keys.length || beats[bar]!=4) continue;
+            retainDecodedNaturals(score,events,bar,keys[bar],byBar.get(bar),labels,original,normalized,w,h);
+        }
         return score;
+    }
+
+    /** Retain the sounding role of independently proved, already decoded touch heads. */
+    static void retainDecodedNaturals(ScorePageInterpretation score,List<Map<String,Object>> events,
+            int bar,int key,List<Integer> row,byte[] labels,byte[] raw,byte[] normalized,int w,int h) {
+        if (row.size()<6 || row.stream().filter(i->score.notes().get(i).octaveShift()==2).count()<3)
+            return;
+        var geometry=score.measures().get(bar);
+        var a=staff(raw,w,h,geometry);
+        var b=staff(normalized,w,h,geometry);
+        if(a==null || b==null || Math.abs(a.gap-b.gap)>.8f) return;
+        var roles=new LinkedHashMap<Integer,OpenStringHarmonics.Pitch>();
+        int stopped=0;
+        for(int index:row) {
+            var n=score.notes().get(index);
+            var e=events.get(index);
+            if(n.kind()!=ScoreNoteEvent.Kind.PITCHED || n.staffIndex()!=0 || n.staffCount()!=1
+                    || n.clefBottomDiatonic()!=ScoreNoteEvent.CLEF_TREBLE || n.stemDirection()==0
+                    || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL || n.beamCount()<1 || n.beamCount()>2
+                    || n.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.tupletDivisor()!=1
+                    || n.harmonicSemitones()!=0 || n.openStringTouch()!=null || n.tiedFromPrevious()
+                    || n.boundaryTies()!=0 || !(e.get("sourceNoteIndex") instanceof Number owner)
+                    || owner.intValue()!=index || !(e.get("midi") instanceof Number pitch)
+                    || e.containsKey("harmonicTouchMidi")) continue;
+            int written=ScoreTiePitchGuard.writtenMidi(n.diatonicPitchIdentity(),n.writtenAccidental(),key);
+            float x=(geometry.left()+n.positionInMeasure()*(geometry.right()-geometry.left()))*w;
+            float y=n.pageY()*h;
+            if(n.octaveShift()==2 && pitch.intValue()==written+24) {
+                var existing=new Existing(index,n,x,y,-1);
+                var first=stopped(labels,raw,w,h,a,existing);
+                var last=stopped(labels,normalized,w,h,b,existing);
+                if(first!=null && last!=null && first.shaft.direction()==last.shaft.direction()
+                        && Math.abs(first.shaft.endY()-last.shaft.endY())<=2) stopped++;
+            } else if (n.octaveShift() == 0 && pitch.intValue() == written
+                    && completeBeamedAttack(n, e)) {
+                var role=OpenStringHarmonics.sounding(written);
+                if(role==null) continue;
+                var first=decodedTouch(labels,raw,w,h,a,n,x,y);
+                var last=decodedTouch(labels,normalized,w,h,b,n,x,y);
+                if(first!=null && last!=null && Math.abs(first.x-last.x)<=2 && Math.abs(first.y-last.y)<=2
+                        && Math.abs(first.shaft.endY()-last.shaft.endY())<=2) roles.put(index,role);
+            }
+        }
+        if(stopped<3 || roles.size()<3) return;
+        for(var update:roles.entrySet()) {
+            var event=events.get(update.getKey());
+            var role=update.getValue();
+            int touch=((Number)event.get("midi")).intValue();
+            event.put("midi",role.sounding());
+            event.put("writtenMidi",touch);
+            event.put("harmonicTouchMidi",touch);
+            event.put("openStringMidi",role.open());
+            event.put("beamedOpenStringHarmonic",true);
+        }
+    }
+
+    private static boolean completeBeamedAttack(ScoreNoteEvent note, Map<String, Object> event) {
+        double expectedDuration = note.beamCount() == 2 ? .25 : .5;
+        return note.unbeamedDurationBeats() == 0 && note.augmentationDots() == 0
+                && !note.crossStaffBeam() && !Boolean.TRUE.equals(event.get("tiedFromPrevious"))
+                && !Boolean.TRUE.equals(event.get("durationFallback"))
+                && !event.containsKey("tupletActualNotes")
+                && event.get("durationBeats") instanceof Number duration
+                && duration.doubleValue() == expectedDuration
+                && event.get("writtenPlacement") instanceof ScoreNoteTiming.WrittenPlacement placement
+                && placement.principalIndex() == -1 && placement.durationBeats() == expectedDuration;
+    }
+
+    private static Head decodedTouch(byte[] labels,byte[] ink,int w,int h,Staff staff,
+            ScoreNoteEvent note,float x,float y) {
+        float g=staff.gap;
+        int left=Math.round(x-g*.94f),right=Math.round(x+g*.94f);
+        int top=Math.round(staff.floor+g*1.15f),bottom=Math.round(staff.floor+g*6.5f);
+        if(left<0 || right>=w || top<0 || bottom>=h) return null;
+        var box=new NaturalHarmonicRingProof.Box(left,top,right,bottom);
+        Zero zero=null;
+        var budget=new NaturalHarmonicRingProof.Budget(1_200_000,1_200_000);
+        for(int cutoff:new int[]{135,155,175,195}) {
+            for(var ring:NaturalHarmonicRingProof.rings(ink,w,h,box,cutoff,Math.round(g*.52f),
+                    Math.round(g*1.64f),1.75f,budget)) {
+                if(Math.abs(ring.centerX()-x)>g*.38f || ring.counterPixels()<g*g*.10f
+                        || ring.bounds().height()<=ring.bounds().width()) continue;
+                if(zero!=null && (Math.abs(ring.centerX()-zero.x)>3 || Math.abs(ring.centerY()-zero.y)>3))
+                    return null;
+                if(zero==null) zero=new Zero(ring.centerX(),ring.centerY(),false);
+            }
+        }
+        if(zero==null) return null;
+        var heads=readDiamond(labels,ink,w,h,staff,zero,note.stemDirection(),new PrintedBeamShafts.Budget(1_950_000));
+        var owners=heads.stream().filter(p->p.step==note.staffStep() && Math.abs(p.x-x)<g*.40f
+                && Math.abs(p.y-y)<g*.34f).toList();
+        return owners.size()==1?owners.get(0):null;
     }
 
     private static List<Existing> existing(ScorePageInterpretation score, List<Map<String,Object>> events,

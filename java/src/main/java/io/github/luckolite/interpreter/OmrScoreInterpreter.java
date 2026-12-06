@@ -211,6 +211,7 @@ final class OmrScoreInterpreter {
         var wholeUnisonCache = new java.util.IdentityHashMap<Component, List<Component>>();
         var ledgerHalfUnisonCache = new java.util.IdentityHashMap<Component, List<Component>>();
         long[] ledgerHalfUnisonWork = {64_000_000L};
+        var recoveredThirdPartners = new IdentityHashMap<Component, Component>();
         for (Component original : rawHeadComponents) {
             var exactSplit =
                     splitStackedHeads(
@@ -233,6 +234,11 @@ final class OmrScoreInterpreter {
                 if (bridged.isEmpty()) bridged = splitOpeningDownThird(
                         labels, gray, annotationGray, width, height, original, staffs,
                         rawHeadComponents, measures, memberCollector);
+                if (bridged.isEmpty()) {
+                    bridged = splitRailOwnedThird(labels, gray, annotationGray, width, height,
+                            original, staffs, rawHeadComponents, measures, memberCollector, true);
+                    if (bridged.size() == 2) recoveredThirdPartners.put(bridged.get(1), bridged.get(0));
+                }
                 if (!bridged.isEmpty()) exactSplit = bridged;
             }
             boolean wideLedgerThird = false;
@@ -3821,7 +3827,8 @@ final class OmrScoreInterpreter {
                                 height,
                                 restoreUpperLedgerTiePitches(removeSplitDuplicates(detected), upperLedgerTies,
                                         ledgerQuarterTies),
-                                staffs, gray, annotationGray, ledgerQuarterTies),
+                                staffs, gray, annotationGray, ledgerQuarterTies,
+                                recoveredThirdFlatInk(recoveredThirdPartners, writtenAccidentalChoices, clefKeyMembers)),
                         beamedThirdNaturals.keySet(), sharpFragments.keySet(), flatBowls.keySet(),
                         accidentalCarryOwners);
         logHeadCoverage(staffs, rawHeadComponents, headComponents, heads, demotedDotHeads, joined);
@@ -16829,12 +16836,23 @@ final class OmrScoreInterpreter {
             byte[] labels, byte[] gray, byte[] raw, int width, int height, Component parent,
             List<Staff> staffs, List<Component> heads, List<MeasureRegion> measures,
             ExactComponentMembers.Collector collector) {
+        return splitRailOwnedThird(labels, gray, raw, width, height, parent, staffs, heads,
+                measures, collector, false);
+    }
+
+    /** A filled midpoint mask can conceal a third even with two independently attached beam rails. */
+    private static List<Component> splitRailOwnedThird(
+            byte[] labels, byte[] gray, byte[] raw, int width, int height, Component parent,
+            List<Staff> staffs, List<Component> heads, List<MeasureRegion> measures,
+            ExactComponentMembers.Collector collector, boolean staffAdjacent) {
         if (gray == null || raw == null || gray.length != raw.length) return List.of();
         var staff = nearestHeadStaff(staffs, parent.centerY);
         if (staff == null || staff.count != 1 || staff.gap < 12 || staff.gap > 24) return List.of();
         float gap = staff.gap;
+        float minHeight = staffAdjacent ? .85f : 2.9f;
+        float maxHeight = staffAdjacent ? 2.9f : 5.1f;
         if (!compactLedgerThird(parent, gap, 2.42f)
-                || parent.centerY > staff.top - 2.9f * gap || parent.centerY < staff.top - 5.1f * gap)
+                || parent.centerY > staff.top - minHeight * gap || parent.centerY < staff.top - maxHeight * gap)
             return List.of();
         MeasureRegion bar = null;
         for (var region : measures) {
@@ -16849,18 +16867,20 @@ final class OmrScoreInterpreter {
         var upper = componentSlice(labels, width, parent, parent.minY, cut);
         var lower = componentSlice(labels, width, parent, cut + 1, parent.maxY);
         if (upper == null || lower == null) return List.of();
+        if (staffAdjacent && !agreesOnThirdPitch(
+                labels, gray, raw, width, height, staff, parent, upper, lower)) return List.of();
         for (var ink : List.of(gray, raw)) {
             var budget = new PrintedBeamShafts.Budget(100_000);
             var target = wideLedgerThirdShaft(ink, width, height, upper, lower, gap, budget);
             if (target == null) return List.of();
-            var left = linkedWideLedgerThird(labels, ink, width, height, heads, bar, parent, target, -1, gap, budget);
-            var right = linkedWideLedgerThird(labels, ink, width, height, heads, bar, parent, target, 1, gap, budget);
+            var left = linkedWideLedgerThird(labels, ink, width, height, heads, bar, parent, target, -1, gap, budget, staffAdjacent);
+            var right = linkedWideLedgerThird(labels, ink, width, height, heads, bar, parent, target, 1, gap, budget, staffAdjacent);
             if (left == null && right == null) return List.of();
             if (left == null || right == null) {
                 var single = left == null ? right : left;
                 int direction = left == null ? 1 : -1;
                 if (linkedWideLedgerThird(labels, ink, width, height, heads, bar, single.head(), single.shaft(),
-                        direction, gap, budget) == null) return List.of();
+                        direction, gap, budget, staffAdjacent) == null) return List.of();
             }
         }
         if (collector == null) return List.of(upper, lower);
@@ -16871,11 +16891,26 @@ final class OmrScoreInterpreter {
         return lineage.commit(parts) ? parts : List.of();
     }
 
+    private static boolean agreesOnThirdPitch(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, Staff staff, Component parent, Component upper, Component lower) {
+        int predicted = Integer.MIN_VALUE;
+        for (var ink : List.of(gray, raw)) {
+            var fit = localStaffPitch(labels, ink, width, height, staff, parent);
+            float low = (fit[0] - lower.centerY) * 2 / fit[1];
+            float high = (fit[0] - upper.centerY) * 2 / fit[1];
+            int step = Math.round(low);
+            if (Math.abs(low - step) > .23f || Math.abs(high - step - 2) > .23f
+                    || predicted != Integer.MIN_VALUE && step != predicted) return false;
+            predicted = step;
+        }
+        return true;
+    }
+
     private record LedgerThirdBeam(Component head, PrintedBeamShafts.Shaft shaft) {}
 
     private static LedgerThirdBeam linkedWideLedgerThird(byte[] labels, byte[] ink, int width, int height,
             List<Component> heads, MeasureRegion bar, Component parent, PrintedBeamShafts.Shaft axis,
-            int direction, float gap, PrintedBeamShafts.Budget budget) {
+            int direction, float gap, PrintedBeamShafts.Budget budget, boolean staffAdjacent) {
         Component closest = null;
         float distance = 5.65f * gap;
         for (var peer : heads) {
@@ -16891,9 +16926,26 @@ final class OmrScoreInterpreter {
         var above = componentSlice(labels, width, closest, closest.minY, cut);
         var below = componentSlice(labels, width, closest, cut + 1, closest.maxY);
         var shaft = wideLedgerThirdShaft(ink, width, height, above, below, gap, budget);
+        if (shaft == null && staffAdjacent)
+            shaft = staffAdjacentThirdPeerShaft(ink, width, height, above, below, gap, budget);
         return shaft != null && WrappedEighthTriplets.matchesBeamRails(ink, width, height,
                 direction < 0 ? shaft : axis, direction < 0 ? axis : shaft, gap, 2)
                 ? new LedgerThirdBeam(closest, shaft) : null;
+    }
+
+    private static PrintedBeamShafts.Shaft staffAdjacentThirdPeerShaft(
+            byte[] ink, int width, int height, Component upper, Component lower,
+            float gap, PrintedBeamShafts.Budget budget) {
+        var upperShaft = beamedThirdShaft(ink, width, height, upper, lower, gap, budget);
+        if (upperShaft != null) return upperShaft;
+        var axis = sharedFilledThirdShaft(ink, width, height, upper, lower, gap, false);
+        if (axis == null) return null;
+        var shaft = downShaft(ink, width, height, lower, gap, budget);
+        if (shaft == null || budget.refused() || Math.abs(axis[0] - shaft.left()) > 2) return null;
+        // A continuing rule can lengthen the raw shaft. The two connecting rails
+        // still have to corroborate the shorter endpoint before the peer is used.
+        int excess = axis[1] - shaft.endY();
+        return excess >= 0 && excess <= gap * .45f ? shaft : null;
     }
 
     private static PrintedBeamShafts.Shaft wideLedgerThirdShaft(byte[] ink, int width, int height,
@@ -37689,6 +37741,11 @@ final class OmrScoreInterpreter {
         for(int i=0;i<original.rows().size();i++) {
             if(Math.abs(original.rows().get(i)-normalized.rows().get(i))>.15f*gap) return step;
         }
+        if (filled && (step & 1) != 0 && normalized.rows().size() >= 3
+                && Math.abs((staffBottom - head.centerY) * 2 / gap - step) <= .25f
+                && (detachedFilledLedgerFlanks(gray, width, height, head, gap, normalized.rows())
+                    & detachedFilledLedgerFlanks(raw, width, height, head, gap, original.rows())) != 0)
+            return step;
         if (!filled) {
             if (normalized.rows().size() < 3
                     || !hasOpenCenter(null, gray, width, height, head, gap)
@@ -37700,6 +37757,38 @@ final class OmrScoreInterpreter {
             if (shaft == null || shaft[2] != 1 || !sameDownwardLedgerShaft(shaft, printedShaft)) return step;
         }
         return normalized.step();
+    }
+
+    /** An isolated neighboring mark cannot extend a true ledger ladder across a spaced head. */
+    private static int detachedFilledLedgerFlanks(byte[] ink, int width, int height,
+            Component head, float gap, List<Float> rows) {
+        int count = rows.size();
+        float inner = rows.get(count - 2), outer = rows.get(count - 1);
+        float offset = (inner - head.centerY) / gap;
+        if (offset < .46f || offset > .69f || Math.abs(rows.get(count - 3) - inner - gap) > .13f * gap)
+            return 0;
+        int center = Math.round(outer), margin = Math.round(.19f * gap);
+        int reach = Math.round(.55f * gap), inset = Math.round(.19f * gap);
+        if (center - margin < 0 || center + margin >= height
+                || head.minX - reach < 0 || head.maxX + reach >= width) return 0;
+        int detached = 0;
+        for (int side : new int[] {-1, 1}) {
+            int edge = side < 0 ? head.minX : head.maxX;
+            int support = 0;
+            for (int y = center - margin; y <= center + margin; y++) {
+                int row = y * width;
+                for (int inward = 0; inward <= inset; inward++) {
+                    int at = edge - side * inward;
+                    if ((ink[row + at - side * inset] & 255) < 155
+                            && separatedLedgerFlank(ink, row, at, side, reach)) {
+                        support++;
+                        break;
+                    }
+                }
+            }
+            if (support >= 3) detached |= side < 0 ? 1 : 2;
+        }
+        return detached;
     }
 
     /** A sign next to a hollow oval can serve as a bilateral stripe without touching the oval. */
@@ -53464,6 +53553,35 @@ final class OmrScoreInterpreter {
                 left.head.centerY, right.head.centerX, right.head.centerY, gap) != null;
     }
 
+    private static Map<Component, int[]> recoveredThirdFlatInk(
+            Map<Component, Component> splitPartners,
+            Map<Object, WrittenAccidentalChoice> choices,
+            ExactComponentMembers.Collector accidentalMembers) {
+        if (splitPartners.isEmpty()) return Map.of();
+        var masks = new IdentityHashMap<Component, int[]>();
+        var budget = new ExactComponentMembers.Budget(8_192, 64_000);
+        for (var pair : splitPartners.entrySet()) {
+            var choice = choices.get(pair.getValue());
+            if (choice == null || choice.ambiguous() || choice.accidental() != ScoreNoteEvent.ACCIDENTAL_FLAT)
+                continue;
+            var glyph = accidentalMembers.acceptedGlyph(choice.glyph());
+            if (glyph == null) continue;
+            var pixels = glyph.pixels(budget);
+            if (pixels != null && pixels.length != 0) masks.put(pair.getKey(), pixels);
+        }
+        return masks;
+    }
+
+    private static boolean tieSurvivesOwnedFlatMask(byte[] labels, byte[] gray, int width, int height,
+            List<Staff> staffs, DetectedNote previous, DetectedNote current, int[] flatInk) {
+        byte[] isolated = gray.clone();
+        for (int pixel : flatInk) isolated[pixel] = (byte) 255;
+        var frame = verifiedTieFrame(labels, isolated, width, height, staffs, previous, current);
+        return hasTieArc(labels, isolated, width, height, previous, current, frame)
+                || hasRuleCrossingTieArc(labels, isolated, width, height, staffs, previous, current)
+                || retryWiderTieShoulders(labels, isolated, width, height, previous, current, frame);
+    }
+
     private static int witnessedLedgerQuarterSource(List<DetectedNote> notes, int index, Component witness) {
         if (witness == null) return -1;
         var current = notes.get(index).event;
@@ -53503,6 +53621,14 @@ final class OmrScoreInterpreter {
             byte[] guideGray,
             byte[] annotationGray,
             Map<Component, Component> ledgerQuarterTies) {
+        return markTieContinuations(labels, gray, width, height, source, staffs,
+                guideGray, annotationGray, ledgerQuarterTies, Map.of());
+    }
+
+    private static List<DetectedNote> markTieContinuations(
+            byte[] labels, byte[] gray, int width, int height, List<DetectedNote> source,
+            List<Staff> staffs, byte[] guideGray, byte[] annotationGray,
+            Map<Component, Component> ledgerQuarterTies, Map<Component, int[]> recoveredThirdFlatMasks) {
         List<DetectedNote> result = new ArrayList<>(source);
         restoreDisplacedOpeningTiePitches(labels, gray, width, height, staffs, result);
         List<DetectedNote> printedGeometry = null;
@@ -53593,6 +53719,11 @@ final class OmrScoreInterpreter {
                                     current))) tied = true;
             if (tied && previousIndex >= 0) {
                 var previous = result.get(previousIndex);
+                var ownedFlat = recoveredThirdFlatMasks.get(current.head);
+                if (ownedFlat != null && gray != null && !printedLedgerTie
+                        && previous.event.measureIndex() == current.event.measureIndex()
+                        && !tieSurvivesOwnedFlatMask(labels, gray, width, height, staffs, previous, current, ownedFlat))
+                    continue;
                 float gap = (previous.staffGap + current.staffGap) * .5f;
                 if (current.event.measureIndex() == previous.event.measureIndex() + 1
                         && current.event.staffStep() >= 14 && previous.event.staffStep() >= 14
