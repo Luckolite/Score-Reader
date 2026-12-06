@@ -277,6 +277,7 @@ public final class Main {
                 score, initialMeter, labels, decoderGray == null ? gray : decoderGray, width, height);
         score = ClosingTripletRhythm.retainDottedClosingSlurs(
                 score, physicalPage, rhythmRaster, gray, width, height);
+        score = ShortLowerPrintedSlurs.apply(score, gray, rhythmRaster, width, height);
         float[] beats = measureBeats(
                 score.measures().size(), initialMeter.quarterBeats(), score.meterChanges());
         if (beats.length > 0) {
