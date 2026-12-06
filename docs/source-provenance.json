@@ -16385,13 +16385,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DownstemFingeringStack.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DownstemFingeringStack.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "fb2a0a4104a52e7039019dae7003b191891d1c84",
+      "reviewed_app_commit": "53c7a60bb840026aa1c9f9d7970652fcfe40ec7c",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "Shared raster verification covered both glyphs in each stack, opposing upper and lower marks, and absent upper anchors.",
-      "source_sha256": "a2e04515087f888d63f13b815bc730b07340e9f66cd816c9c8995b82fc96f3b8",
-      "source_normalized_sha256": "a2e04515087f888d63f13b815bc730b07340e9f66cd816c9c8995b82fc96f3b8",
-      "standalone_sha256": "68c84b597dcaf223b7b96e6cef3d992b401514c6827239c22fad8529920a6c90",
-      "standalone_normalized_sha256": "68c84b597dcaf223b7b96e6cef3d992b401514c6827239c22fad8529920a6c90"
+      "parallel_interpreter_review": "Shared raw and prepared raster checks cover both glyphs in detached stacks and three-versus-eight ambiguity under a separate upper mark, including a horizontal rule crossing.",
+      "source_sha256": "a2e0400cce3fad1a9571a8c335a795500874f41844f5f6427e3f2c8731ce05e2",
+      "source_normalized_sha256": "a2e0400cce3fad1a9571a8c335a795500874f41844f5f6427e3f2c8731ce05e2",
+      "standalone_sha256": "a5917f71c19896aa4545bbd75c6966d64befe876142a9f49e503fd80d89cc9ce",
+      "standalone_normalized_sha256": "a5917f71c19896aa4545bbd75c6966d64befe876142a9f49e503fd80d89cc9ce"
     },
     "UpperDyadFingeringEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/UpperDyadFingeringEvidence.java",
