@@ -2301,6 +2301,8 @@ final class OmrScoreInterpreter {
                             width, height, head, physicalStaff, staff, staffs, heads, measures)) == 0
                     && (shortBeamedLedgerStep = shortBeamedLedgerStep(labels, gray, annotationGray,
                             width, height, head, physicalStaff, staff, staffs, heads, measures)) == 0
+                    && (shortBeamedLedgerStep = closedScalarLedgerStep(labels, gray, annotationGray, width, height,
+                            head, physicalStaff, staff, staffs, heads, measures)) == 0
                     && !upperLedgerHeadOnSingleRail(
                             labels,
                             gray,
@@ -37103,12 +37105,18 @@ final class OmrScoreInterpreter {
     private static boolean compressedLedgerQuartetRails(
             byte[] plane, int width, int height, StaffPitchTrack track,
             List<Component> quartet, float gap) {
+        return compressedLedgerQuartetRails(plane, width, height, track, quartet, gap, 1.65f);
+    }
+
+    private static boolean compressedLedgerQuartetRails(
+            byte[] plane, int width, int height, StaffPitchTrack track,
+            List<Component> quartet, float gap, float minimumSpacing) {
         var budget = new PrintedBeamShafts.Budget(80_000);
         PrintedBeamShafts.Shaft previous = null;
         float priorX = 0;
         for (var head : quartet) {
             float x = head.centerX;
-            if (previous != null && (x - priorX < 1.65f * gap || x - priorX > 3.3f * gap))
+            if (previous != null && (x - priorX < minimumSpacing * gap || x - priorX > 3.3f * gap))
                 return false;
             float trackedGap = track.at(x)[1];
             var shaft = downShaft(plane, width, height, head, trackedGap, budget);
@@ -37119,6 +37127,64 @@ final class OmrScoreInterpreter {
             priorX = x;
         }
         return true;
+    }
+
+    /** Prove a filled upper-ledger head from both its ledger ladder and a complete two-rail scalar group. */
+    private static int closedScalarLedgerStep(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            Component head, Staff physical, Staff owner, List<Staff> staffs, List<Component> heads,
+            List<MeasureRegion> measures) {
+        if (raw == null || raw.length != gray.length || physical.count != 1 || owner.count != 1
+                || Math.abs(physical.pitchBottom - owner.pitchBottom) > physical.pitchGap) return 0;
+        float[] local = localStaffPitch(labels, gray, width, height, owner, head);
+        float gap = local[1], top = local[0] - 4 * gap;
+        if (gap < 12 || gap > 24 || head.centerY > top - 1.7f * gap
+                || !FilledSparseBeamHead.completeInterior(gray, width, height, head.centerX, head.centerY, gap)
+                || !FilledSparseBeamHead.completeInterior(raw, width, height, head.centerX, head.centerY, gap)
+                || competingPrintedCore(labels, gray, width, height, head, physical, staffs)) return 0;
+        var prepared = upperLedgerLadder(gray, width, height, head, top, gap).rows();
+        var original = upperLedgerLadder(raw, width, height, head, top, gap).rows();
+        int lines = prepared.size();
+        if (lines < 2 || lines > 6 || original.size() != lines) return 0;
+        for (int i = 0; i < lines; i++)
+            if (Math.abs(prepared.get(i) - original.get(i)) > .14f * gap) return 0;
+        float offset = ((prepared.get(lines - 1) + original.get(lines - 1)) * .5f - head.centerY) / gap;
+        int step = 8 + lines * 2;
+        if (offset >= .31f && offset <= .70f) step++;
+        else if (Math.abs(offset) > .20f) return 0;
+        int measure = containingMeasureForStaff(measures, head.centerX / width, head.centerY / height, owner, height);
+        if (measure < 0) return 0;
+        var bar = measures.get(measure);
+        var neighbors = new ArrayList<Component>();
+        for (var peer : heads) {
+            if (Math.abs(peer.centerX - head.centerX) > 10.0f * gap
+                    || Math.abs(peer.centerY - head.centerY) > 3.0f * gap
+                    || peer.centerX < bar.left() * width || peer.centerX > bar.right() * width
+                    || !FilledSparseBeamHead.completeInterior(gray, width, height, peer.centerX, peer.centerY, gap)
+                    || !FilledSparseBeamHead.completeInterior(raw, width, height, peer.centerX, peer.centerY, gap)
+                    || staffForHead(labels, gray, width, height, staffs, peer) != owner) continue;
+            neighbors.add(peer);
+        }
+        neighbors.sort(Comparator.comparingDouble(Component::centerX));
+        int at = neighbors.indexOf(head);
+        if (at < 0 || neighbors.size() < 4) return 0;
+        var cleanTrack = WrappedMeasureBoundaries.verifiedTripletStaff(gray, width, height, bar);
+        var originalTrack = WrappedMeasureBoundaries.verifiedTripletStaff(raw, width, height, bar);
+        if (cleanTrack == null || originalTrack == null) return 0;
+        for (int i = Math.max(0, at - 3); i <= Math.min(at, neighbors.size() - 4); i++) {
+            var quartet = neighbors.subList(i, i + 4);
+            float direction = Math.signum(quartet.get(3).centerY - quartet.get(0).centerY);
+            if (direction == 0) continue;
+            boolean scalar = true;
+            for (int j = 1; j < quartet.size(); j++) {
+                float delta = (quartet.get(j).centerY - quartet.get(j - 1).centerY) * direction;
+                if (delta < .33f * gap || delta > 1.22f * gap) scalar = false;
+            }
+            if (!scalar) continue;
+            boolean a = compressedLedgerQuartetRails(gray, width, height, cleanTrack, quartet, gap, 1.55f);
+            boolean b = compressedLedgerQuartetRails(raw, width, height, originalTrack, quartet, gap, 1.55f);
+            if (a && b) return step;
+        }
+        return 0;
     }
 
     /** Admit a rejected ledger head when a complete ledger ladder and its attached beams agree. */
