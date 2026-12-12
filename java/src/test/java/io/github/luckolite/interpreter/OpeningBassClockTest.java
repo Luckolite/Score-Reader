@@ -32,7 +32,7 @@ public class OpeningBassClockTest {
     @Test public void alignedUpperPulsesKeepBassAttacksConsecutive() {
         var notes = notes();
         var score = score(notes, List.of());
-        assertNotNull(ScoreNoteTiming.openingBassClock(score));
+        assertNotNull(ScoreWrittenVoiceClocks.openingBassClock(score));
         try (var clock = ScoreNoteTiming.beginTimingSession(score)) {
             for (int i = 0; i < 16; i++) {
                 var placement = ScoreNoteTiming.writtenPlacement(notes.get(i), notes, 4).orElseThrow();
@@ -65,7 +65,7 @@ public class OpeningBassClockTest {
     private static void assertFallback(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {
         var score = score(notes, rests);
         assertNull("The optical evidence must not authorize the opening bass clock",
-                ScoreNoteTiming.openingBassClock(score));
+                ScoreWrittenVoiceClocks.openingBassClock(score));
         var bass = notes.stream().filter(note -> note.staffIndex() == 1).toList();
         var fallback = bass.stream().map(note ->
                 ScoreNoteTiming.writtenPlacement(note, notes, 4).orElseThrow()).toList();

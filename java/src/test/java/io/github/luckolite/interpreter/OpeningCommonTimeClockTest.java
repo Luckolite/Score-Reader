@@ -23,11 +23,9 @@ public class OpeningCommonTimeClockTest {
     }
 
     @Test
-    public void refusesARealRestAnIncompleteBassOrAnUnmarkedMeter() throws Exception {
-        var clock = ScoreNoteTiming.class.getDeclaredMethod("openingCommonTimeClock", ScorePageInterpretation.class);
-        clock.setAccessible(true);
+    public void refusesARealRestAnIncompleteBassOrAnUnmarkedMeter() {
         for (var control : List.of(score(true, true, false), score(true, false, true), score(false, false, false)))
-            assertTrue(((Map<?,?>) clock.invoke(null, control)).isEmpty());
+            assertTrue(ScoreWrittenVoiceClocks.openingCommonTimeClock(control).isEmpty());
     }
 
     private static ScorePageInterpretation score(boolean meter, boolean rest, boolean shortBass) {

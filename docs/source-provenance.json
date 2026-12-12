@@ -16827,6 +16827,16 @@
       "standalone_sha256": "516fedcc1edd8f1b1250e2a9f70cd5df7204f9b108b476c2e8d500386a08885e",
       "standalone_normalized_sha256": "516fedcc1edd8f1b1250e2a9f70cd5df7204f9b108b476c2e8d500386a08885e"
     },
+    "PrintedNoteOwner.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedNoteOwner.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedNoteOwner.java",
+      "license": "Apache-2.0",
+      "source_sha256": "4c8e37e2b8fcee45fedc3033caa570bcf00656a828c75e21a45bdff7b29680e6",
+      "source_normalized_sha256": "4c8e37e2b8fcee45fedc3033caa570bcf00656a828c75e21a45bdff7b29680e6",
+      "standalone_sha256": "3b86a3d1bd4f6c015644b707ab437294883fa5d7ffd2b843715b31ac1bc7bc49",
+      "standalone_normalized_sha256": "3b86a3d1bd4f6c015644b707ab437294883fa5d7ffd2b843715b31ac1bc7bc49",
+      "review_note": "Shared by Android, the Windows worker, and standalone after Java namespace normalization. Preserves each mark’s target format, evidence scope, duplicate rejection, and final attack clock."
+    },
     "PrintedRestDotEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRestDotEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRestDotEvidence.java",

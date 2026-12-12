@@ -161,9 +161,9 @@ final class PrintedEighthRestRecovery {
                 }
                 if (owners < 2 || anchor == null) continue;
                 float hint = anchor.pageY() * height + anchor.staffStep() * gap * .5f;
-                var a = localDottedEighth(labels, gray, width, height, measures, notes, m, x, hint, gap);
+                var a = localFramedEighth(labels, gray, width, height, measures, notes, m, x, hint, gap, 2, true, false);
                 if (a == null) continue;
-                var b = source == gray ? a : localDottedEighth(labels, source, width, height, measures, notes, m, x, hint, gap);
+                var b = source == gray ? a : localFramedEighth(labels, source, width, height, measures, notes, m, x, hint, gap, 2, true, false);
                 if (b != null && Math.abs(a.positionInMeasure() - b.positionInMeasure()) * span <= gap * .16
                         && Math.abs(a.pageY() - b.pageY()) * height <= gap * .16)
                     recovered.add(a);
@@ -176,11 +176,12 @@ final class PrintedEighthRestRecovery {
         return List.copyOf(recovered);
     }
 
-    private static ScoreRestEvent localDottedEighth(
+    static ScoreRestEvent localFramedEighth(
             byte[] labels, byte[] pixels, int width, int height, List<MeasureRegion> measures,
-            List<ScoreNoteEvent> notes, int measure, float x, float hint, float nominalGap) {
+            List<ScoreNoteEvent> notes, int measure, float x, float hint, float nominalGap, int staffCount, boolean dotted, boolean requireShift) {
         var frame = PrintedDirectionStaff.printedRules(pixels, width, height, x, hint, nominalGap);
-        if (frame == null || Math.abs(frame[0] - hint) > nominalGap * .5f) return null;
+        if (frame == null || Math.abs(frame[0] - hint) > nominalGap * .5f
+                || requireShift && Math.abs(frame[0] - hint) < nominalGap * .30f) return null;
         float gap = frame[1], top = frame[0] - gap * 4;
         int scanTop = Math.max(0, Math.round(top + gap * .25f)),
                 scanBottom = Math.min(height - 1, Math.round(frame[0] + gap * .3f));
@@ -219,16 +220,17 @@ final class PrintedEighthRestRecovery {
                 maxY = Math.max(maxY, y);
             }
         }
-        var staff = new Staff(top, frame[0], gap, 0, 2);
+        var staff = new Staff(top, frame[0], gap, 0, staffCount);
         if (maxY - minY < gap * 1.45f || maxY - minY > gap * 2.05f) return null;
         if (!FlaggedRestContourEvidence.completeFlaggedRestContour(pixels, width, height, measures, notes, staff,
                 scanTop, scanBottom, lines, left, right, minY, maxY, gap,
                 true, false, false, false, false, false, ink, false, null)) return null;
         var bar = measures.get(measure);
         var dots = PrintedRestDotEvidence.augmentationDots(pixels, width, height, staff, right, bar, notes, measure);
-        if (dots.size() != 1 || dots.get(0).x() - right > gap * 1.25f) return null;
+        if (dotted ? dots.size() != 1 || dots.get(0).x() - right > gap * 1.25f : !dots.isEmpty())
+            return null;
         float position = ((left + right) * .5f / width - bar.left()) / (bar.right() - bar.left());
         return new ScoreRestEvent(measure, position, (minY + maxY) * .5f / height, (maxY - minY + 1f) / height,
-                0, 2, .75);
+                0, staffCount, dotted ? .75 : .5);
     }
 }
