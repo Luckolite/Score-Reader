@@ -1760,6 +1760,10 @@ final class NoteArticulationDetector {
                                 candidate == NoteArticulation.ACCENT
                                         && physicalAccentOwner >= 0
                                         && note.staff == notes.get(physicalAccentOwner).staff;
+                        boolean stemOwnedAccent = raw && candidate == NoteArticulation.ACCENT
+                                && dy > 5.5f && glyph.y() > note.y
+                                && longDownstemOwnsAccent(glyph, note, gray, width, height)
+                                && longDownstemOwnsAccent(glyph, note, sourceGray, width, height);
                         boolean stemOwnedDot =
                                 raw
                                         && candidate == NoteArticulation.STACCATO
@@ -1783,10 +1787,12 @@ final class NoteArticulationDetector {
                                                         glyph, note, gray, width, height));
                         if (candidate == 0
                                 || dy > 6f
+                                        && !stemOwnedAccent
                                         && !stemOwnedDot
                                         && !stemOwnedMarcato
                                         && !staffOwnedAccent
                                 || dy > 5.5f
+                                        && !stemOwnedAccent
                                         && candidate != NoteArticulation.MARCATO
                                         && !stemOwnedDot
                                         && !staffOwnedAccent) continue;
@@ -2066,6 +2072,8 @@ final class NoteArticulationDetector {
                         if (note.staff == owner.staff
                                 && Math.abs(note.x - owner.x) < owner.gap * .45f
                                 && (mark != NoteArticulation.TENUTO || !ownedLedgerDash(note, glyph))
+                                && ((mark & (NoteArticulation.ACCENT | NoteArticulation.TENUTO)) == 0
+                                        || !opposedMarkAttack(owner, note, glyph.y(), gray, sourceGray, width, height))
                                 && (mark != NoteArticulation.STACCATO
                                         || !outwardDotOnIndependentVoice(owner, note, glyph.y(),
                                                 annotationGray == null ? gray : annotationGray, width, height))) {
@@ -2136,6 +2144,51 @@ final class NoteArticulationDetector {
             return legacyResult;
         }
         return result;
+    }
+
+    /** Share a mark across a chord, while keeping it on its own opposing voice. */
+    private static boolean opposedMarkAttack(Anchor owner, Anchor neighbor, float markY,
+            byte[] gray, byte[] source, int width, int height) {
+        float distance = neighbor.y - owner.y;
+        if (gray == null || source == null || Math.abs(distance) < owner.gap * 1.2f
+                || (markY - owner.y) * distance >= 0) return false;
+        int a = PrintedStemDirection.detect(gray, width, height, owner.x, owner.y, owner.gap);
+        int b = PrintedStemDirection.detect(gray, width, height, neighbor.x, neighbor.y, neighbor.gap);
+        return a != 0 && b == -a
+                && a == PrintedStemDirection.detect(source, width, height, owner.x, owner.y, owner.gap)
+                && b == PrintedStemDirection.detect(source, width, height, neighbor.x, neighbor.y, neighbor.gap);
+    }
+
+    /** Farther accents need a complete narrow downstem and a clear gap to the mark. */
+    private static boolean longDownstemOwnsAccent(Glyph glyph, Anchor note, byte[] ink, int width, int height) {
+        if (ink == null || Math.abs(glyph.x() - note.x) > note.gap * .32f
+                || PrintedStemDirection.detect(ink, width, height, note.x, note.y, note.gap) != -1)
+            return false;
+        float gap = note.gap;
+        int origin = Math.round(note.y + gap * .3f), scanEnd = glyph.top - Math.round(gap * .48f);
+        int flank = Math.max(3, Math.round(gap * .28f));
+        for (int offset = Math.round(gap * .39f); offset <= Math.round(gap * .78f); offset++) {
+            int x = Math.round(note.x) - offset;
+            if (x - flank < 0 || x + flank >= width || origin < 0 || scanEnd >= height) continue;
+            int end = origin, blank = 0, thin = 0;
+            for (int row = origin; row <= scanEnd; row++) {
+                int pixel = row * width + x;
+                if ((ink[pixel] & 255) < 155) {
+                    end = row;
+                    blank = 0;
+                    if ((ink[pixel - flank] & 255) >= 170 && (ink[pixel + flank] & 255) >= 170) thin++;
+                } else if (++blank > Math.max(2, Math.round(gap * .14f))) break;
+            }
+            int length = end - origin + 1;
+            float glyphGap = glyph.top - end;
+            if (length < gap * 3.1f || thin < length * .62f
+                    || glyphGap < gap * 1.1f || glyphGap > gap * 2.75f) continue;
+            int empty = 0;
+            for (int y = end + 1; y < glyph.top; y++)
+                if ((ink[y * width + x] & 255) >= 165) empty++;
+            if (empty >= (glyph.top - end - 1) * .70f) return true;
+        }
+        return false;
     }
 
     /** An outside dot belongs to its own stem when the other head has an opposing shaft. */

@@ -2848,6 +2848,9 @@ final class OmrScoreInterpreter {
                     && tremolo.length == 6 && tremolo[5] == -1
                     && innerLedgerOwnsStemStroke(gray, annotationGray, width, height, head,
                             localPitch[0], localGap, tremolo[2])) tremolo = new int[] {0, 0};
+            if (!unpitched && beamCount >= 2 && tremolo.length == 6 && tremolo[5] == -1
+                    && longCurveOnStrokeRule(gray, annotationGray, width, height, tremolo[3], tremolo[2], localGap))
+                tremolo = new int[] {0, 0};
             beamCount = Math.max(0, beamCount - tremolo[1]);
             if (!unpitched && backwardHookOwners.contains(head)) beamCount = 3;
             if (tremolo[0] > 0 || crossedLedgers != null && beamCount < 2)
@@ -51069,6 +51072,51 @@ final class OmrScoreInterpreter {
         for (int i = 1; i < ledgerRows.length; i++)
             if (Math.abs(ledgerRows[i] - stroke) <= .16f * gap) return true;
         return false;
+    }
+
+    /** A narrow curve merging with a continuous staff rule can look like finite tremolo wings. */
+    private static boolean longCurveOnStrokeRule(
+            byte[] gray, byte[] raw, int width, int height, int shaft, int stroke, float gap) {
+        if (!sameRaster(gray, raw) || gap < 10 || gap > 27
+                || shaft < gap * 3.2f || shaft + gap * 3.2f >= width
+                || stroke < gap * 1.3f || stroke + gap * 1.3f >= height) return false;
+        int local = Math.round(gap * .23f);
+        for (int rule = stroke - local; rule <= stroke + local; rule++) {
+            if (!FlagRootStaffRule.matches(gray, width, height, rule, shaft, gap, 155)
+                    || !FlagRootStaffRule.matches(raw, width, height, rule, shaft, gap, 155)) continue;
+            for (int direction = -1; direction <= 1; direction += 2)
+                for (float slope = .08f; slope <= .161f; slope += .04f) {
+                    if (extendedStrokeShoulder(gray, raw, width, shaft, stroke, rule, gap, 1, direction * slope)
+                            && extendedStrokeShoulder(gray, raw, width, shaft, stroke, rule, gap, -1, direction * slope))
+                        return true;
+                }
+        }
+        return false;
+    }
+
+    private static boolean extendedStrokeShoulder(
+            byte[] gray, byte[] raw, int width, int shaft, int stroke, int rule,
+            float gap, int direction, float slope) {
+        int hits = 0, samples = 0;
+        int tolerance = Math.round(gap * .11f);
+        int away = slope * direction > 0 ? 1 : -1;
+        int end = Math.round(gap * 2.65f);
+        for (int d = Math.round(gap * 1.75f); d <= end; d++) {
+            int x = shaft + d * direction;
+            int predicted = Math.round(stroke + slope * d * direction);
+            samples++;
+            for (int row = predicted - tolerance; row <= predicted + tolerance; row++) {
+                int pixel = row * width + x;
+                if ((row - rule) * away < 2 || (gray[pixel] & 255) >= 150
+                        || (raw[pixel] & 255) >= 150) continue;
+                int paper = pixel + away * Math.round(gap * .35f) * width;
+                if ((gray[paper] & 255) >= 175 && (raw[paper] & 255) >= 175) {
+                    hits++;
+                    break;
+                }
+            }
+        }
+        return hits >= samples * .68f;
     }
 
     /** A single apparent upward-shaft tremolo can be the inner ledger of a real lower stack. */

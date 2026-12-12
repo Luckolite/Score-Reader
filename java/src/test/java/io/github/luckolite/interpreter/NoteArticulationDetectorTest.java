@@ -211,4 +211,25 @@ public class NoteArticulationDetectorTest {
             Arrays.fill(original, y * W + 297, y * W + 303, (byte) 153);
         assertEquals(0, NoteArticulationDetector.detect(labels, prepared, W, H, notes, original)[0]);
     }
+
+    @Test public void accentDoesNotTransferAcrossProvedOpposingStems() {
+        byte[] p = paper();
+        for (int x = 307; x <= 308; x++) line(p, x, 269, x, 300);
+        for (int x = 292; x <= 293; x++) line(p, x, 330, x, 359);
+        line(p, 292, 366, 308, 372); line(p, 308, 372, 292, 378);
+        var heads = List.of(new NoteArticulationDetector.Anchor(300, 300, 12, 0),
+                new NoteArticulationDetector.Anchor(300, 330, 12, 0));
+        assertArrayEquals(new int[] {0, NoteArticulation.ACCENT},
+                NoteArticulationDetector.detect(new byte[W * H], p, W, H, heads, p.clone()));
+    }
+
+    @Test public void distantAccentBelongsToACompleteDownstem() {
+        byte[] p = paper();
+        for (int x = 292; x <= 293; x++) line(p, x, 300, x, 350);
+        line(p, 292, 372, 308, 378); line(p, 308, 378, 292, 384);
+        assertEquals(NoteArticulation.ACCENT, detect(p));
+        for (int y = 319; y < 332; y++)
+            Arrays.fill(p, y * W + 291, y * W + 295, (byte) 255);
+        assertEquals(0, detect(p));
+    }
 }

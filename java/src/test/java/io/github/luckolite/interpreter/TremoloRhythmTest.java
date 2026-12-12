@@ -273,4 +273,24 @@ public class TremoloRhythmTest {
     public void genuineHollowChordCompetitorSurvivesBroadStrokeFilter() throws Exception {
         genuineChordCompetitor(true);
     }
+
+    @Test public void longObliqueInkOnAStaffRuleIsDifferentFromAFiniteSlash() throws Exception {
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("longCurveOnStrokeRule",
+                byte[].class, byte[].class, int.class, int.class, int.class, int.class, float.class);
+        method.setAccessible(true);
+        byte[] rule = new byte[W * H];
+        Arrays.fill(rule, (byte) 255);
+        for (int row = 100; row <= 102; row++)
+            Arrays.fill(rule, row * W + 30, row * W + W - 30, (byte) 0);
+        byte[] wide = rule.clone(), finite = rule.clone();
+        for (int x = 115; x <= 245; x++) {
+            int middle = Math.round(103 - (x - 180) * .12f);
+            for (int row = middle - 1; row <= middle + 2; row++) {
+                wide[row * W + x] = 0;
+                if (Math.abs(x - 180) <= 10) finite[row * W + x] = 0;
+            }
+        }
+        assertTrue((boolean) method.invoke(null, wide, wide.clone(), W, H, 180, 103, 17f));
+        assertFalse((boolean) method.invoke(null, finite, finite.clone(), W, H, 180, 103, 17f));
+    }
 }
