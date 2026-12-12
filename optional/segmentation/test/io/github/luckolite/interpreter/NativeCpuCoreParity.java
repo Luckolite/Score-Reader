@@ -18,7 +18,7 @@ public final class NativeCpuCoreParity {
         if (args.length != 1) throw new IllegalArgumentException("Supply the pinned stock ONNX model");
         Path model = Path.of(args[0]);
         byte[] gray = fixture();
-        var starts = SegmentationTiles.tileStarts(SIZE);
+        var starts = SegmentationTileGeometry.tileStarts(SIZE);
         var plan = CroppedTilePlan.create(gray, SIZE, SIZE, starts, starts);
         if (plan == null || plan.window != CroppedTilePlan.CORE || plan.croppedCount < 32)
             throw new AssertionError("Generated page must exercise the core route");

@@ -14,9 +14,9 @@ final class OnnxCpuCoreRecipe {
     private static final int HEADER_BYTES = 4 * Integer.BYTES;
     private static final int MAX_RECIPE_BYTES = 32 * 1024;
     private static final String RECIPE_SHA256 =
-            "4d85461b07f70aefd0dcfa68c6f5928b7417c7fd917468e247c2bcd7fdae22e2";
+            "5d040feb22750bb408a9aa2b949831ff2265bd4d09ee67dc062b41f2c2bdfbb1";
     private static final String CORE_SHA256 =
-            "c798d856e00835a90b1e0dad162f7df29216069597eddbce658f3018fa85756c";
+            "baeb76d81d3a7f30594d0f4f1760281b62a60ef8bfe9dd6950297ecc869c8b1e";
 
     private OnnxCpuCoreRecipe() {}
 
