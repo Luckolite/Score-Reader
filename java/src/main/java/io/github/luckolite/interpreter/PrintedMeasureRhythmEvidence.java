@@ -268,6 +268,80 @@ abstract class PrintedMeasureRhythmEvidence {
         return List.copyOf(result);
     }
 
+    static List<MeasureRegion> collapsePairedStemCuts(
+            List<MeasureRegion> measures, byte[] labels, byte[] gray, int width, int height) {
+        if (labels == null || gray == null || gray.length != (long) width * height
+                || labels.length != gray.length) return measures;
+        return MeasureRegion.joinAdjacentPairs(measures,
+                (left, right) -> pairedStemCut(left, right, labels, gray, width, height));
+    }
+
+    private static boolean pairedStemCut(
+            MeasureRegion left, MeasureRegion right, byte[] labels, byte[] gray, int width, int height) {
+        if (!WrittenMeasureRowPreservation.sameRow(left, right)
+                || left.cadenceQuarterBeats() != 0 || right.cadenceQuarterBeats() != 0) return false;
+        int x0 = Math.round(left.left() * width), x1 = Math.round(right.right() * width);
+        int y0 = Math.round(Math.min(left.top(), right.top()) * height);
+        int y1 = Math.round(Math.max(left.bottom(), right.bottom()) * height);
+        int lo = Math.round(left.right() * width), hi = Math.round(right.left() * width);
+        int w = x1 - x0, h = y1 - y0;
+        if (x0 < 0 || x1 > width || y0 < 0 || y1 > height || h < 100 || w < 100
+                || hi <= lo || hi - lo > h * .075f || Math.min(lo - x0, x1 - hi) > h * .38f
+                || w > h * 3f) return false;
+        int cut = (lo + hi) / 2;
+        var window = new MeasureRegion(left.left(), right.right(), y0 / (float) height, y1 / (float) height);
+        byte[] crop = new byte[w * h];
+        for (int y = 0; y < h; y++) System.arraycopy(gray, (y0 + y) * width + x0, crop, y * w, w);
+        var staffs = RawStaffLineDetector.detect(crop, w, h);
+        if (staffs.size() != 2 || PrintedMeasureBoundaryEvidence.printedBarline(
+                window, cut / (float) width, gray, width, height)) return false;
+        var analysis = OmrScoreInterpreter.analyze(labels, gray, width, height, List.of(window));
+        if (!analysis.rests().isEmpty()) return false;
+        double[] beats = new double[2];
+        int[] sides = new int[2];
+        float[] previous = {Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY};
+        var owned = new PrintedBeamShafts.Shaft[2];
+        for (var note : analysis.notes()) {
+            if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.staffCount() != 2
+                    || note.crossStaffBeam() || note.tupletDivisor() != 1
+                    || note.tiedFromPrevious() || (note.articulations() & NoteOrnament.GRACE) != 0
+                    || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0) return false;
+            int staff = note.staffIndex();
+            float x = x0 + note.positionInMeasure() * w;
+            float gap = staffs.get(staff).gap();
+            double duration = ScoreNoteTiming.writtenDurationBeats(note);
+            if (!(duration > 0) || x - previous[staff] <= gap * .55f) return false;
+            previous[staff] = x;
+            beats[staff] += duration;
+            sides[staff] |= x < cut ? 1 : 2;
+            if (note.beamCount() > 0 && Math.abs(x - cut) <= gap * 1.4f) {
+                var shafts = PrintedBeamShafts.at(gray, width, height, x, note.pageY() * height,
+                        gap, new PrintedBeamShafts.Budget(100_000));
+                if (shafts.size() == 1) {
+                    var shaft = shafts.get(0);
+                    if (Math.abs((shaft.left() + shaft.right()) * .5f - cut) <= gap * .4f)
+                        owned[staff] = shaft;
+                }
+            }
+        }
+        if ((owned[0] == null && owned[1] == null) || sides[0] != 3 || sides[1] != 3
+                || !same(beats[0], beats[1])) return false;
+        for (int i = 0; i < staffs.size(); i++) {
+            var staff = staffs.get(i);
+            var stem = owned[i];
+            int[] rows = staff.rows().clone();
+            for (int row = 0; row < rows.length; row++) rows[row] += y0;
+            int radius = Math.max(2, Math.round(staff.gap() * .65f));
+            for (int x = cut - radius; x <= cut + radius; x++) {
+                // Include the shaft's one-pixel fringe and the rule probe's sampling radius.
+                if (stem != null && x >= stem.left() - 2 && x <= stem.right() + 2) continue;
+                if (FiniteBarlineEvidence.isolatedFullHeightRule(
+                        gray, width, height, x, rows, staff.gap(), 0)) return false;
+            }
+        }
+        return true;
+    }
+
     private static boolean ownedStemCut(MeasureRegion left, MeasureRegion right, byte[] labels,
             byte[] gray, int width, int height) {
         float gap = (left.bottom() - left.top()) * height / 8.2f;

@@ -94,10 +94,10 @@ final class PrintedMeasureRhythmGuard extends PrintedMeasureRhythmEvidence {
         fitted = DottedHalfAfterSixteenths.recover(fitted, labels, gray, width, height);
         int last = fitted.size() - 1;
         var cadence = terminalCadence(fitted.get(last), labels, gray, width, height, true);
-        if (cadence.isEmpty()) return fitted;
+        if (cadence.isEmpty()) return collapsePairedStemCuts(fitted, labels, gray, width, height);
         var result = new ArrayList<>(fitted.subList(0, last));
         result.addAll(cadence);
-        return List.copyOf(result);
+        return collapsePairedStemCuts(List.copyOf(result), labels, gray, width, height);
     }
 
     private static List<MeasureRegion> terminalTripletBar(
