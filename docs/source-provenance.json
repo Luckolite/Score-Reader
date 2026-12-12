@@ -1766,6 +1766,46 @@
     }
   },
   "files": {
+    "NestedHairpinInk.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/NestedHairpinInk.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NestedHairpinInk.java",
+      "license": "Apache-2.0",
+      "source_sha256": "79fb2cb5a164988d84c784ca5e165d50fdddd0bb5e57cdd947774677ffd9beda",
+      "source_normalized_sha256": "79fb2cb5a164988d84c784ca5e165d50fdddd0bb5e57cdd947774677ffd9beda",
+      "standalone_sha256": "1231b6372f20677d1a9a708d3a4c9ac3178f77bebfe843d08de7a46636a91aa0",
+      "standalone_normalized_sha256": "1231b6372f20677d1a9a708d3a4c9ac3178f77bebfe843d08de7a46636a91aa0",
+      "reviewed_app_commit": "6dab7aaa49d824558cb14640412dabe4248083a1"
+    },
+    "ContinuedBeamSlurTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ContinuedBeamSlurTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ContinuedBeamSlurTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "aadd7cdaca3d0907acef5cfd95ce3ad22a66e89238a428e988efe99f0e7ecc45",
+      "source_normalized_sha256": "aadd7cdaca3d0907acef5cfd95ce3ad22a66e89238a428e988efe99f0e7ecc45",
+      "standalone_sha256": "3fe4b83f7ea612dbb48349541c960293b335a2389e430564bee104afba7b5334",
+      "standalone_normalized_sha256": "3fe4b83f7ea612dbb48349541c960293b335a2389e430564bee104afba7b5334",
+      "reviewed_app_commit": "6dab7aaa49d824558cb14640412dabe4248083a1"
+    },
+    "TerminalFlagSlurTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/TerminalFlagSlurTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TerminalFlagSlurTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "6e588fcd72354e7dd26d8221717aaa1b9fed83d990f944930e89f4db70a800a5",
+      "source_normalized_sha256": "6e588fcd72354e7dd26d8221717aaa1b9fed83d990f944930e89f4db70a800a5",
+      "standalone_sha256": "5c83188c0be61d0fde9e1ab95e690566320f3c91c978ebce0655bc75e3ea5735",
+      "standalone_normalized_sha256": "5c83188c0be61d0fde9e1ab95e690566320f3c91c978ebce0655bc75e3ea5735",
+      "reviewed_app_commit": "6dab7aaa49d824558cb14640412dabe4248083a1"
+    },
+    "OccludedSlurEndpointsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OccludedSlurEndpointsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OccludedSlurEndpointsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "33945421f3135dbb512efbb83a8e9e9b4f602910e996ee9ea42c1ff58cb02a72",
+      "source_normalized_sha256": "33945421f3135dbb512efbb83a8e9e9b4f602910e996ee9ea42c1ff58cb02a72",
+      "standalone_sha256": "13db0470f9caad544d5a313aa7a0566275cdf052cf8de5f9225a7d03e1e26bf9",
+      "standalone_normalized_sha256": "13db0470f9caad544d5a313aa7a0566275cdf052cf8de5f9225a7d03e1e26bf9",
+      "reviewed_app_commit": "6dab7aaa49d824558cb14640412dabe4248083a1"
+    },
     "ShortDownstemGrace.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ShortDownstemGrace.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ShortDownstemGrace.java",

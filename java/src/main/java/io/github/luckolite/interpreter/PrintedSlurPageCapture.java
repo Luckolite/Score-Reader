@@ -213,6 +213,43 @@ final class PrintedSlurPageCapture {
 
 
 
+    private static PrintedSlurOwners.Binding fitBelowOpposedChordPair(
+            PrintedSlurOwners.Binding previous, String id, int page, PrintedSlurContours.Bow bow,
+            Collection<DetachedLedgerSlurComponents.Owners> upperArcs,
+            Frame<? extends PrintedSlurOwners.Location> frame, List<ScoreNoteEvent> notes,
+            byte[] gray, int width, int height) {
+        var span = previous.span().orElseThrow();
+        for (var upper : upperArcs) {
+            if (!upper.opposingShafts() || span.end().noteIndex() != upper.second().owner()) continue;
+            float gap = frame.track().at(upper.first().x())[1];
+            var start = lowerChordHead(upper.first(), bow.start(), frame.heads(), notes, gray, width, height, gap);
+            var end = lowerChordHead(upper.second(), bow.end(), frame.heads(), notes, gray, width, height, gap);
+            if (start != null && end != null && span.start().noteIndex() == start.owner())
+                return PrintedSlurOwners.geometryBinding(id, page, bow, start, end, width, height);
+        }
+        return previous;
+    }
+
+    private static PrintedSlurOwners.Location lowerChordHead(PrintedSlurOwners.Location upper,
+            PrintedSlurContours.Point cap, List<? extends PrintedSlurOwners.Location> heads,
+            List<ScoreNoteEvent> notes, byte[] gray, int width, int height, float gap) {
+        PrintedSlurOwners.Location result = null;
+        var high = notes.get(upper.owner());
+        for (var head : heads) {
+            if (head.grace() || Math.abs(head.x() - upper.x()) > gap * .18f
+                    || head.y() - upper.y() < gap * 2 || head.y() - upper.y() > gap * 4.2f
+                    || head.staffIndex() != upper.staffIndex() || head.staffCount() != upper.staffCount()
+                    || Math.abs(head.x() - cap.x()) > gap * 1.05f
+                    || cap.y() - head.y() < gap * .55f || cap.y() - head.y() > gap * 1.55f) continue;
+            var low = notes.get(head.owner());
+            if (low.measureIndex() != high.measureIndex() || low.stemDirection() != high.stemDirection()
+                    || !PrintedSlurOwners.headBody(gray, width, height, head, gap)) continue;
+            if (result != null) return null;
+            result = head;
+        }
+        return result;
+    }
+
     private static Result captureInternal(
             int physicalPage,
             int noteCount,
@@ -337,7 +374,7 @@ final class PrintedSlurPageCapture {
                         gray, width, height, frame, sourceNotes, frameBows, localWindowPixels));
             var below = sourceNotes != null && !raw.optionalLimitReached()
                     ? DetachedLedgerSlurComponents.belowStaff(
-                            gray, width, height, frame, sourceNotes, measures, frameBows, localWindowPixels)
+                            gray, labels, width, height, frame, sourceNotes, measures, frameBows, localWindowPixels)
                     : Map.<PrintedSlurContours.Bow, DetachedLedgerSlurComponents.Owners>of();
             frameBows.addAll(below.keySet());
             var above = sourceNotes != null && !raw.optionalLimitReached()
@@ -412,6 +449,9 @@ final class PrintedSlurPageCapture {
                             gray, width, height, sourceNotes);
                     if (cell.span().isPresent()) bound = cell;
                 }
+                if (sourceNotes != null && !bow.above() && !above.isEmpty() && bound.span().isPresent())
+                    bound = fitBelowOpposedChordPair(bound, id, physicalPage, bow, above.values(),
+                            frame, sourceNotes, gray, width, height);
                 if (!retainedHeads.isEmpty() && bound.span().isPresent()
                         && bowIsPartOfRetainedTie(bow, bound.span().orElseThrow(), retainedTies, retainedHeads,
                                 tieInk, frame.track(), labels, gray, originalInk, width, height)) continue;

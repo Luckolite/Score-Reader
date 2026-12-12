@@ -68,10 +68,15 @@ final class DetachedLedgerSlurComponents {
         return recovered;
     }
 
-    record Owners(PrintedSlurOwners.Location first, PrintedSlurOwners.Location second) {}
+    record Owners(PrintedSlurOwners.Location first, PrintedSlurOwners.Location second,
+            boolean opposingShafts) {
+        Owners(PrintedSlurOwners.Location first, PrintedSlurOwners.Location second) {
+            this(first, second, false);
+        }
+    }
 
     static Map<PrintedSlurContours.Bow, Owners> belowStaff(
-            byte[] gray, int width, int height,
+            byte[] gray, byte[] labels, int width, int height,
             PrintedSlurPageCapture.Frame<? extends PrintedSlurOwners.Location> frame,
             List<ScoreNoteEvent> notes, List<MeasureRegion> measures,
             List<PrintedSlurContours.Bow> retained, long[] budget) {
@@ -131,7 +136,121 @@ final class DetachedLedgerSlurComponents {
             }
             if (!alreadyBound) recovered.put(edge, new Owners(a, b));
         }
+        if (labels != null) tracePastDisplacedHead(gray, labels, width, height, frame, notes,
+                retained, budget, heads, recovered);
         return recovered;
+    }
+
+    /** Trace an otherwise exposed bow whose opening passes under a different printed head. */
+    private static void tracePastDisplacedHead(byte[] gray, byte[] labels, int width, int height,
+            PrintedSlurPageCapture.Frame<? extends PrintedSlurOwners.Location> frame,
+            List<ScoreNoteEvent> notes, List<PrintedSlurContours.Bow> retained, long[] budget,
+            List<? extends PrintedSlurOwners.Location> heads, Map<PrintedSlurContours.Bow, Owners> result) {
+        var track = frame.track();
+        for (int i = 0; i < heads.size(); i++) {
+            var first = heads.get(i);
+            var n = notes.get(first.owner());
+            if (first.grace() || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.staffCount() != 1
+                    || n.stemDirection() != 1 || n.beamCount() != 1
+                    || n.augmentationDots() == 0 || n.crossStaffBeam() || n.staffStep() < 2 || n.staffStep() > 6)
+                continue;
+            float gap = track.at(first.x())[1];
+            if (gap < 10 || gap > 24) continue;
+            PrintedSlurOwners.Location rival = null;
+            int next = i + 1;
+            while (next < heads.size() && heads.get(next).x() - first.x() < gap * .19f) {
+                var h = heads.get(next++);
+                var row = notes.get(h.owner());
+                if (!h.grace() && row.stemDirection() == -1 && row.beamCount() == 0
+                        && row.measureIndex() == n.measureIndex() && h.y() - first.y() >= gap * 1.2f
+                        && h.y() - first.y() <= gap * 1.75f) {
+                    if (rival != null) {
+                        rival = null;
+                        break;
+                    }
+                    rival = h;
+                }
+            }
+            if (rival == null || next == heads.size()) continue;
+            var last = heads.get(next);
+            var b = notes.get(last.owner());
+            float stretch = last.x() - first.x();
+            if (stretch < gap * 3.8f || stretch > gap * 5.1f || last.grace()
+                    || b.kind() != ScoreNoteEvent.Kind.PITCHED || b.crossStaffBeam() || b.staffCount() != 1
+                    || b.stemDirection() != 1 || b.beamCount() != 1 || b.augmentationDots() == 0
+                    || b.staffStep() <= n.staffStep() || b.staffStep() - n.staffStep() > 2
+                    || b.measureIndex() != n.measureIndex() || b.tiedFromPrevious()
+                    || next + 1 < heads.size() && heads.get(next + 1).x() - last.x() < gap * .65f
+                    || !PrintedSlurOwners.headBody(gray, width, height, first, gap)
+                    || !PrintedSlurOwners.headBody(gray, width, height, last, gap)
+                    || !PrintedSlurOwners.headBody(gray, width, height, rival, gap)) continue;
+            if ((budget[0] -= 32_000) < 0) return;
+            var edge = scoreDisplacedCurve(gray, labels, width, height, first, last, rival, gap);
+            if (edge == null || retained.stream().anyMatch(old -> !old.above()
+                    && Math.abs(old.start().x() - edge.start().x()) <= gap * .40f
+                    && Math.abs(old.end().x() - edge.end().x()) <= gap * .40f)) continue;
+            result.put(edge, new Owners(first, last));
+        }
+    }
+
+    private static PrintedSlurContours.Bow scoreDisplacedCurve(byte[] gray, byte[] labels, int width, int height,
+            PrintedSlurOwners.Location first, PrintedSlurOwners.Location last,
+            PrintedSlurOwners.Location rival, float gap) {
+        int from = Math.round(first.x()), to = Math.round(last.x()), run = to - from;
+        int seenFrom = from + Math.round(gap * .82f), margin = Math.round(gap * .29f);
+        if (from < 1 || to + 3 >= width || first.y() < gap * 2 || first.y() + gap * 4 >= height) return null;
+        int best = 0, chosenStart = 0, chosenStop = 0, chosenDepth = 0;
+        int lowerClearance = Math.round(gap * .73f), upperClearance = Math.round(gap * 1.21f);
+        for (int start = lowerClearance; start <= upperClearance; start++)
+            for (int stop = Math.round(gap * .99f); stop <= gap * 1.31f; stop++)
+                for (int depth = Math.round(gap * .61f); depth <= gap * .91f; depth++) {
+                    if (Math.abs(first.y() + start - rival.y()) > gap * .68f) continue;
+                    float startY = first.y() + start, stopY = last.y() + stop;
+                    int accept = 0, clean = 0;
+                    for (int x = seenFrom; x < to; x++) {
+                        int row = Math.round(displacedArcY(x - from, run, startY, stopY, depth));
+                        if (row - margin < 0 || row + margin >= height) continue;
+                        boolean present = false;
+                        for (int y = row - 1; y <= row + 1; y++) {
+                            int index = y * width + x;
+                            byte label = labels[index];
+                            if ((gray[index] & 255) < 155 && label != OmrMeasurePostProcessor.STAFF
+                                    && label != OmrMeasurePostProcessor.NOTEHEAD
+                                    && label != OmrMeasurePostProcessor.STEM_OR_REST) {
+                                present = true;
+                                break;
+                            }
+                        }
+                        if (!present) continue;
+                        accept++;
+                        if ((gray[(row - margin) * width + x] & 255) > 185
+                                && (gray[(row + margin) * width + x] & 255) > 185) clean++;
+                    }
+                    int count = to - seenFrom;
+                    if (accept < count * .9f || clean < count * .73f || accept * 2 + clean <= best) continue;
+                    int paper = 0;
+                    float slope = (stopY - startY - 4 * depth) / run;
+                    for (int step = 1; step <= 3; step++) {
+                        int y = Math.round(stopY + step * slope);
+                        if (y >= 0 && y < height && (gray[y * width + to + step] & 255) > 192) paper++;
+                    }
+                    if (paper < 2) continue;
+                    best = accept * 2 + clean;
+                    chosenStart = start;
+                    chosenStop = stop;
+                    chosenDepth = depth;
+                }
+        if (best == 0) return null;
+        var points = new ArrayList<PrintedSlurContours.Point>(run + 1);
+        for (int x = from; x <= to; x++)
+            points.add(new PrintedSlurContours.Point(x, displacedArcY(x - from, run,
+                    first.y() + chosenStart, last.y() + chosenStop, chosenDepth)));
+        return new PrintedSlurContours.Bow(points, false, chosenDepth / gap, 0);
+    }
+
+    private static float displacedArcY(int dx, int span, float start, float end, float depth) {
+        float t = dx / (float) span;
+        return start * (1 - t) + end * t + depth * 4 * t * (1 - t);
     }
 
     static Map<PrintedSlurContours.Bow, Owners> aboveStaff(
@@ -230,7 +349,87 @@ final class DetachedLedgerSlurComponents {
                 if (!existing) recovered.put(edge, new Owners(a, b));
             }
         }
+        opposingShaftCaps(gray, width, height, frame, notes, retained, budget, heads, recovered);
         return recovered;
+    }
+
+    /** Two independently read chord shafts can own a compact arc beyond an isolated flag. */
+    private static void opposingShaftCaps(byte[] gray, int width, int height,
+            PrintedSlurPageCapture.Frame<? extends PrintedSlurOwners.Location> frame,
+            List<ScoreNoteEvent> notes, List<PrintedSlurContours.Bow> retained, long[] budget,
+            List<? extends PrintedSlurOwners.Location> heads,
+            Map<PrintedSlurContours.Bow, Owners> recovered) {
+        var track = frame.track();
+        for (int i = 0; i < heads.size(); i++) {
+            var a = heads.get(i);
+            var first = notes.get(a.owner());
+
+            if (first.stemDirection() != 1 || first.beamCount() != 1 || first.staffCount() != 1
+                    || first.kind() != ScoreNoteEvent.Kind.PITCHED || first.crossStaffBeam()
+                    || first.staffStep() < 4 || first.visualSize() != ScoreNoteEvent.VisualSize.FULL || a.grace()) continue;
+            float gap = track.at(a.x())[1];
+            if (gap < 10 || gap > 25 || !PrintedSlurOwners.hasSharedUpperChordShaft(
+                    a, heads, gray, width, height, gap)) continue;
+            for (int j = i + 1; j < heads.size(); j++) {
+                var b = heads.get(j);
+                float separation = b.x() - a.x();
+                if (separation < gap * .2f) continue;
+                if (separation < gap * 2.6f || separation > gap * 4.05f) break;
+                var last = notes.get(b.owner());
+
+                if (last.stemDirection() != -1 || last.beamCount() != 1 || b.grace()
+                        || last.kind() != ScoreNoteEvent.Kind.PITCHED || last.crossStaffBeam()
+                        || last.staffCount() != first.staffCount() || last.staffIndex() != first.staffIndex()
+                        || last.visualSize() != ScoreNoteEvent.VisualSize.FULL || last.tiedFromPrevious()
+                        || last.measureIndex() != first.measureIndex() || Math.abs(b.y() - a.y()) > gap * .84f
+                        || !PrintedSlurOwners.hasSharedUpperChordShaft(b, heads, gray, width, height, gap)) continue;
+                var shaft = PairedTremoloInk.stem(gray, width, height, a.x(), a.y(), gap, 1, 145);
+                if (shaft == null || a.y() - shaft.endY() < gap * 2.2f
+                        || a.y() - shaft.endY() > gap * 4.3f
+                        || PairedTremoloInk.stem(gray, width, height, b.x(), b.y(), gap, -1, 145) == null) continue;
+                int left = shaft.x() + Math.round(gap * .24f), right = Math.round(b.x() + gap * .55f);
+                int top = Math.round(shaft.endY() - gap * .76f);
+                int bottom = Math.round(Math.min(b.y() - gap * .32f, track.at(b.x())[0] - gap * 4.12f));
+                if (left < frame.left() || right > frame.right() || top < frame.top() || bottom > frame.bottom()
+                        || right <= left || bottom <= top) continue;
+                int widthSpan = right - left + 1, heightSpan = bottom - top + 1;
+                budget[0] -= 2L * widthSpan * heightSpan;
+                if (budget[0] < 0) return;
+                var core = fitOpposedCaps(gray, width, height, track, b, shaft, gap, left, top, right, bottom, 120);
+                var edge = core == null ? null
+                        : fitOpposedCaps(gray, width, height, track, b, shaft, gap, left, top, right, bottom, 150);
+                if (edge == null || Math.abs(core.start().x() - edge.start().x()) > gap * .12f
+                        || Math.abs(core.end().x() - edge.end().x()) > gap * .12f
+                        || Math.abs(core.start().y() - edge.start().y()) > gap * .16f
+                        || Math.abs(core.end().y() - edge.end().y()) > gap * .18f
+                        || retained.stream().anyMatch(bow -> bow.above() && sameTips(bow, core))) continue;
+                recovered.put(edge, new Owners(a, b, true));
+                break;
+            }
+        }
+    }
+
+    private static PrintedSlurContours.Bow fitOpposedCaps(byte[] gray, int width, int height, StaffPitchTrack track,
+            PrintedSlurOwners.Location rightHead, PairedTremoloInk.Stem shaft, float gap,
+            int left, int top, int right, int bottom, int threshold) {
+        var graph = RawNumeralComponents.captureLongWindow(gray, width, height, left, top, right, bottom, threshold);
+        PrintedSlurContours.Bow unique = null;
+        for (var part : graph.components()) {
+            if (part.left <= left || part.right >= right || part.top <= top || part.bottom >= bottom
+                    || part.left - shaft.x() < gap * .45f || part.left - shaft.x() > gap
+                    || Math.abs(rightHead.x() - part.right) > gap * .28f) continue;
+            var cols = columns(part, width, gap * 1.24f);
+            var bow = PrintedSlurContours.fitPixelCells(cols, track);
+            if (bow == null || !bow.above() || bow.rmsInGaps() > .08f || bow.bendInGaps() < .52f
+                    || bow.bendInGaps() > 1.15f || bow.end().y() - bow.start().y() < gap * .65f
+                    || bow.start().y() - shaft.endY() < gap * .22f
+                    || bow.start().y() - shaft.endY() > gap * .85f
+                    || rightHead.y() - bow.end().y() < gap * .73f
+                    || rightHead.y() - bow.end().y() > gap * 1.38f) continue;
+            if (unique != null) return null;
+            unique = bow;
+        }
+        return unique;
     }
 
     /** Recover a disconnected upper arc when whole-staff run suppression divides its crown. */

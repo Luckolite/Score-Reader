@@ -85,6 +85,10 @@ final class PrintedSlurContours {
 
         boolean closes(Point cap, int x, int y, boolean first);
 
+        default boolean singleStaffFrame() {
+            return false;
+        }
+
         default boolean ownsInteriorUpstem(int left, int right, float bowY) {
             return false;
         }
@@ -493,13 +497,31 @@ final class PrintedSlurContours {
                 reject(component, "terminal-rail-step", audit);
                 continue;
             }
-            if (!capped(gray, labels, width, height, bow, track, true, heads, frames)
-                    && !shortUpperRuleTip(gray, labels, width, bow, frames)
-                    && !shortDetachedTip(gray, width, height, bow, track, true))
-                reject(component, "uncapped-start", audit);
-            else if (!capped(gray, labels, width, height, bow, track, false, heads, frames))
-                reject(component, "uncapped-end", audit);
+            boolean starts = capped(gray, labels, width, height, bow, track, true, heads, frames)
+                    || shortUpperRuleTip(gray, labels, width, bow, frames)
+                    || shortDetachedTip(gray, width, height, bow, track, true);
+            boolean separatedAccent = false;
+            if (!starts && heads != null && heads.singleStaffFrame() && !compactStemWindow && bow.above()) {
+                var trimmed = separateAccentFromStart(gray, labels, width, height, bow, track, heads, frames);
+                if (trimmed != null) {
+                    bow = trimmed;
+                    starts = true;
+                    separatedAccent = true;
+                }
+            }
+            if (!starts) reject(component, "uncapped-start", audit);
             else {
+                if (!capped(gray, labels, width, height, bow, track, false, heads, frames)
+                        && !(separatedAccent && sharpPaperCap(gray, width, height, bow))) {
+                    var extended = bow.above() && !compactStemWindow && heads != null && heads.singleStaffFrame()
+                            ? followUpperTipAfterShaft(gray, labels, width, height, bow, track, heads, frames)
+                            : null;
+                    if (extended == null) {
+                        reject(component, "uncapped-end", audit);
+                        continue;
+                    }
+                    bow = extended;
+                }
                 bows.add(bow);
                 if (rawSink != null) rawSink.accept(bow, component, selected);
             }
@@ -1456,6 +1478,103 @@ final class PrintedSlurContours {
             if (!paper && d > 1) return false;
         }
         return false;
+    }
+
+    private static boolean sharpPaperCap(byte[] gray, int width, int height, Bow bow) {
+        var end = bow.end();
+        var inner = bow.points().get(bow.points().size() - 7);
+        float slope = (end.y() - inner.y()) / (end.x() - inner.x());
+        if (slope < .75f || slope > 3f) return false;
+        int open = 0;
+        for (int d = 1; d <= 3; d++) {
+            int x = end.x() + d, y = Math.round(end.y() + (d - .25f) * slope);
+            if (x >= width || y < 0 || y >= height) return false;
+            if ((gray[y * width + x] & 255) > 210) open++;
+        }
+        return open >= 2;
+    }
+
+    /** Keep only the separately capped arc after an independently owned printed accent. */
+    private static Bow separateAccentFromStart(byte[] gray, byte[] labels, int width, int height,
+            Bow bow, StaffPitchTrack track, HeadEvidence heads, Frames frames) {
+        var start = bow.start();
+        float gap = track.at(start.x())[1];
+        if (gap < 10 || gap > 28 || bow.end().x() - start.x() < gap * 7) return null;
+        var rivals = new ArrayList<ForeignRun>();
+        for (int i = 0; i < bow.points().size(); i++) {
+            var p = bow.points().get(i);
+            if (p.x() - start.x() > gap * .93f) break;
+            if (p.x() - start.x() > gap * .30f && p.y() - start.y() > gap * .27f) {
+                var tail = new Bow(bow.points().subList(i, bow.points().size()), true,
+                        bow.bendInGaps(), bow.rmsInGaps(), bow.asymmetric());
+                boolean cap = capped(gray, labels, width, height, tail, track, true, heads, frames)
+                    || shortDetachedTip(gray, width, height, tail, track, true);
+                boolean owned = !rivals.isEmpty() && cap && heads.ownsCentralRivals(tail, rivals);
+                if (owned) return tail;
+            }
+            int y = Math.round(p.y());
+            if ((gray[y * width + p.x()] & 255) < 170)
+                rivals.add(new ForeignRun(p.x(), List.of(new RawBand(y, y))));
+        }
+        return null;
+    }
+
+    /** Continue the upper edge of a returning bow across a proved upstem and its flag. */
+    private static Bow followUpperTipAfterShaft(byte[] gray, byte[] labels, int width, int height,
+            Bow bow, StaffPitchTrack track, HeadEvidence heads, Frames frames) {
+        var cap = bow.end();
+        float gap = track.at(cap.x())[1];
+        int start = cap.x(), span = start - bow.start().x();
+        if (gap < 10 || gap > 28 || span < gap * 8 || span > gap * 14 || bow.points().size() < 14
+                || !heads.ownsInteriorUpstem(start - 3, start + 6, cap.y())) return null;
+        var inner = bow.points().get(bow.points().size() - 13);
+        float slope = (cap.y() - inner.y()) / (start - inner.x());
+        if (slope < -.04f || slope > .7f) return null;
+        slope = Math.max(.16f, slope);
+
+        // Only a narrow actual shaft can account for the split in the original ribbon.
+        boolean shaft = false;
+        for (int x = start; x < Math.min(width, start + gap * .52f); x++) {
+            int yAt = Math.round(cap.y() + slope * (x - start));
+            int ink = 0;
+            for (int y = Math.max(0, yAt - Math.round(gap)); y <= Math.min(height - 1, yAt + Math.round(gap * 2)); y++)
+                if ((gray[y * width + x] & 255) < 155) ink++;
+            if (ink >= gap * 1.8f) {
+                shaft = true;
+                break;
+            }
+        }
+        if (!shaft) return null;
+
+        var points = new ArrayList<>(bow.points());
+        float edge = cap.y();
+        int blank = 0;
+        for (int step = 1; step <= Math.round(gap * 2.6f); step++) {
+            int x = start + step;
+            if (x >= width - 1) return null;
+            int low = Math.max(0, Math.round(edge - gap * .10f));
+            int high = Math.min(height - 1, Math.round(edge + gap * .55f));
+            int first = low;
+            while (first <= high && (gray[first * width + x] & 255) > 170) first++;
+            if (first > high) {
+                if (++blank >= 2) break;
+                continue;
+            }
+            if (blank != 0) return null;
+            int last = first;
+            while (last < high && (gray[(last + 1) * width + x] & 255) <= 170) last++;
+            if (step <= gap * .42f && first == low && last == high) {
+                edge += slope;
+            } else {
+                if (first < edge - 1.5f) return null;
+                edge = first;
+            }
+            points.add(new Point(x, edge + Math.min(gap * .16f, (last - first) * .5f)));
+        }
+        var end = points.get(points.size() - 1);
+        if (blank < 2 || end.x() - start < gap * 1.4f || end.y() - cap.y() < gap * .9f) return null;
+        var whole = new Bow(points, true, bow.bendInGaps(), bow.rmsInGaps(), bow.asymmetric());
+        return capped(gray, labels, width, height, whole, track, false, heads, frames) ? whole : null;
     }
 
     /** A staff/beam occlusion cannot manufacture a new phrase endpoint in the middle of a bow. */

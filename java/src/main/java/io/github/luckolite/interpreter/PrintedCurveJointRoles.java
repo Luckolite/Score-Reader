@@ -80,6 +80,10 @@ final class PrintedCurveJointRoles {
                 return original.closes(cap, x, y, first);
             }
 
+            public boolean singleStaffFrame() {
+                return original.singleStaffFrame();
+            }
+
             public boolean ownsInteriorUpstem(int left, int right, float bowY) {
                 return original.ownsInteriorUpstem(left, right, bowY);
             }

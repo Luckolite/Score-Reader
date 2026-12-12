@@ -438,6 +438,11 @@ final class PrintedSlurOwners {
                 return dx * dx + dy * dy <= 1;
             }
 
+            public boolean singleStaffFrame() {
+                return !independentlyVisible.isEmpty()
+                        && independentlyVisible.stream().allMatch(visible -> visible.head().staffCount() == 1);
+            }
+
             public boolean ownsInteriorUpstem(int left, int right, float bowY) {
                 boolean owned = false;
                 for (var visible : independentlyVisible) {
