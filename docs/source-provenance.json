@@ -9332,17 +9332,18 @@
     },
     "RepeatedTupletNumeral.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedTupletNumeral.java",
-      "source_sha256": "d5bd300b9362f36b628172d3dac5dac2454596b223170cee0ae169b65f93bbe9",
-      "source_normalized_sha256": "d5bd300b9362f36b628172d3dac5dac2454596b223170cee0ae169b65f93bbe9",
-      "reviewed_source_state": "Equivalent localized stem evidence repair in app and standalone; paired rollout pending.",
+      "source_sha256": "dc56e48220e2293e5088b1a1b27098925140dbfef6768cfa6c6444b1c26afd11",
+      "source_normalized_sha256": "dc56e48220e2293e5088b1a1b27098925140dbfef6768cfa6c6444b1c26afd11",
+      "reviewed_source_state": "committed-app-source",
       "review_note": "Short numeral windows retain extended stem ownership through three-quarter height coverage; original rectangle regressions cover upper/lower/gray shafts, independent glyph ink and masked rows.",
-      "standalone_sha256": "ca520c71abfe2e525e753af4f0a524087f8c77496b364a450f1e2e6ecef873ed",
-      "reviewed_app_commit": "55051c0febff2a4bbac1fbdf3b354451c2bfa274",
+      "standalone_sha256": "a250cc5e552549f2eaba806a9f524a0c03f38380884e64a59ad665e3c28207bd",
+      "reviewed_app_commit": "9d436a399895f0c1acaf3d482eabce33d4fbf0d4",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatedTupletNumeral.java",
       "dense_decode_performance_review": "Indexes short vertical ink runs inside the searched window and preserves the direct scan for larger windows. The reference numeral, candidate order, occlusion bounds and ownership requirements are unchanged.",
       "shared_detector_review": "Shared repeated tuplet search prunes fully bounded arm samples once they cannot qualify.",
-      "standalone_normalized_sha256": "ca520c71abfe2e525e753af4f0a524087f8c77496b364a450f1e2e6ecef873ed",
-      "page_tuplet_miss_review": "Reuse only negative numeral geometry within the bound read-only page raster. Ownership failures remain caller-specific and are reevaluated."
+      "standalone_normalized_sha256": "a250cc5e552549f2eaba806a9f524a0c03f38380884e64a59ad665e3c28207bd",
+      "page_tuplet_miss_review": "Reuse only negative numeral geometry within the bound read-only page raster. Ownership failures remain caller-specific and are reevaluated.",
+      "parallel_interpreter_review": "Both runtimes reuse exact joined-numeral crossing decisions on the same read-only raster before the ownership callback."
     },
     "RestComponentRuleDomain.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RestComponentRuleDomain.java",
