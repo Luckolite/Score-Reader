@@ -223,11 +223,28 @@ public class IndependentTieVoiceTest {
         }
         for (int row = 92; row <= 142; row++)
             Arrays.fill(gray, row * W + 192, row * W + 199, (byte) 0);
-        assertTrue(DenseTieArcProof.hasLongReturningBow(labels, gray, gray, W, H,
+        assertNotNull(DenseTieArcProof.findLongReturningBow(labels, gray, gray, W, H,
                 100, 92, 450, 92, 16));
-        assertFalse(DenseTieArcProof.hasLongReturningBow(labels, gray, blank, W, H,
+        assertNull(DenseTieArcProof.findLongReturningBow(labels, gray, blank, W, H,
                 100, 92, 450, 92, 16));
-        assertFalse(DenseTieArcProof.hasLongReturningBow(labels, straight, straight, W, H,
+        assertNull(DenseTieArcProof.findLongReturningBow(labels, straight, straight, W, H,
                 100, 92, 450, 92, 16));
+    }
+
+    @Test public void sharedInkRequiresASeparateReturningStrokeBetweenHeads() {
+        byte[] blank = gray.clone();
+        byte[] oneWay = gray.clone();
+        for (int x = 101; x <= 129; x++) {
+            float t = (x - 101) / 28f;
+            int row = Math.round(104 + 7 * 4 * t * (1 - t));
+            gray[row * W + x] = 0;
+            gray[(row + 1) * W + x] = 0;
+            row = Math.round(104 + 8 * t);
+            oneWay[row * W + x] = 0;
+            oneWay[(row + 1) * W + x] = 0;
+        }
+        assertTrue(DenseTieArcProof.detachedShortReturn(labels, gray, W, H, 100, 130, 100, 16));
+        assertFalse(DenseTieArcProof.detachedShortReturn(labels, blank, W, H, 100, 130, 100, 16));
+        assertFalse(DenseTieArcProof.detachedShortReturn(labels, oneWay, W, H, 100, 130, 100, 16));
     }
 }

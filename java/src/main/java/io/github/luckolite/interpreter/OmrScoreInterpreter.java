@@ -63764,6 +63764,7 @@ final class OmrScoreInterpreter {
             byte[] annotationGray,
             Map<Component, Component> ledgerQuarterTies) {
         List<DetectedNote> result = new ArrayList<>(source);
+        var accepted = new ArrayList<OwnedPrintedTie>();
         restoreDisplacedOpeningTiePitches(labels, gray, width, height, staffs, result);
         List<DetectedNote> printedGeometry = null;
         int[] detachedMarks = null;
@@ -63933,6 +63934,8 @@ final class OmrScoreInterpreter {
             if (previousIndex >= 0
                     && systemBreakTieCandidate(result.get(previousIndex), current, width))
                 systemPredecessors[currentIndex] = previousIndex;
+            if (previousIndex >= 0 && !current.event.tiedFromPrevious())
+                accepted.add(new OwnedPrintedTie(result.get(previousIndex), current, currentIndex));
             ScoreNoteEvent event = current.event;
             result.set(
                     currentIndex,
@@ -63970,7 +63973,73 @@ final class OmrScoreInterpreter {
                             current.staffGap));
         }
         discardSharedSystemTieInk(labels, gray, width, height, source, result, systemPredecessors);
+        discardBorrowedWideTieInk(labels, guideGray, annotationGray, width, height, result, accepted);
         return result;
+    }
+
+    private record OwnedPrintedTie(DetectedNote start, DetectedNote end, int index) {}
+
+    /** A short local arc needs independent ink when a longer held tie crosses it. */
+    private static void discardBorrowedWideTieInk(byte[] labels, byte[] gray, byte[] raw, int width,
+            int height, List<DetectedNote> notes, List<OwnedPrintedTie> accepted) {
+        if (!sameRaster(gray, raw)) return;
+        for (var wide : accepted) {
+            var start = wide.start;
+            var end = wide.end;
+            var first = start.event;
+            var last = end.event;
+            float gap = (start.staffGap + end.staffGap) * .5f;
+            float span = end.head.centerX - start.head.centerX;
+            if (gap < 10 || gap > 26 || span < gap * 11 || span > gap * 32
+                    || first.beamCount() != 0 || last.beamCount() != 0
+                    || first.augmentationDots() != 1 || last.augmentationDots() != 1
+                    || first.unbeamedDurationBeats() < ScoreNoteEvent.DURATION_QUARTER
+                    || last.unbeamedDurationBeats() < ScoreNoteEvent.DURATION_HALF
+                    || last.measureIndex() != first.measureIndex() + 1
+                    || Math.abs(start.head.centerY - end.head.centerY) > gap * .14f
+                    || !notes.get(wide.index).event.tiedFromPrevious()) continue;
+            DenseTieArcProof.LongBowProfile path = null;
+            for (var local : accepted) {
+                var a = local.start;
+                var b = local.end;
+                float localSpan = b.head.centerX - a.head.centerX;
+                if (localSpan < gap * 1.6f || localSpan > gap * 3.4f
+                        || b.head.minX - a.head.maxX < gap * .55f
+                        || a.event.beamCount() != 2 || b.event.beamCount() != 2
+                        || a.event.augmentationDots() != 0 || b.event.augmentationDots() != 0
+                        || a.event.measureIndex() != first.measureIndex()
+                        || !sameGraceVoice(a, b)
+                        || !ScoreTiePitchGuard.sameContinuingStaff(a.event, first)
+                        || a.event.diatonicPitchIdentity() == first.diatonicPitchIdentity()
+                        || Math.abs(a.head.centerY - b.head.centerY) > gap * .13f
+                        || Math.abs(a.head.centerY - start.head.centerY) > gap * 2.2f
+                        || a.head.centerX - start.head.centerX < gap
+                        || end.head.centerX - b.head.centerX < gap * 1.1f
+                        || !notes.get(local.index).event.tiedFromPrevious()) continue;
+                if (path == null) path = DenseTieArcProof.findLongReturningBow(labels, gray, raw,
+                        width, height, start.head.centerX, start.head.centerY,
+                        end.head.centerX, end.head.centerY, gap);
+                if (path == null) break;
+                int from = Math.round(a.head.centerX), to = Math.round(b.head.centerX);
+                int middle = path.row((from + to) / 2);
+                if (Math.abs(middle - b.head.centerY) > gap * 1.62f) continue;
+                if (hasShortTieAfterRemovingWideInk(labels, gray, width, height, a, b,
+                            from, to, path, gap)
+                        || hasShortTieAfterRemovingWideInk(labels, raw, width, height, a, b,
+                            from, to, path, gap)) continue;
+                notes.set(local.index, b);
+            }
+        }
+    }
+
+    private static boolean hasShortTieAfterRemovingWideInk(byte[] labels, byte[] ink,
+            int width, int height, DetectedNote a, DetectedNote b, int from, int to,
+            DenseTieArcProof.LongBowProfile path, float gap) {
+        byte[] isolated = ink.clone();
+        return DenseTieArcProof.maskOwnedBow(ink, isolated, labels, width, from, to, path, gap)
+                        < (to - from + 1) * .45f
+                || DenseTieArcProof.detachedShortReturn(labels, isolated, width, height,
+                        a.head.maxX, b.head.minX, (a.head.centerY + b.head.centerY) * .5f, gap);
     }
 
     /** An opposed attack can repeat a held pitch without replacing its across-bar tie. */
@@ -64249,8 +64318,8 @@ final class OmrScoreInterpreter {
         } else if (barDistance != 1 || last.beamCount() != 0
                 || last.unbeamedDurationBeats() < ScoreNoteEvent.DURATION_HALF
                 || last.positionInMeasure() > .22f) return false;
-        return DenseTieArcProof.hasLongReturningBow(labels, gray, raw, width, height,
-                before.head.centerX, before.head.centerY, after.head.centerX, after.head.centerY, gap);
+        return DenseTieArcProof.findLongReturningBow(labels, gray, raw, width, height,
+                before.head.centerX, before.head.centerY, after.head.centerX, after.head.centerY, gap) != null;
     }
 
     private static boolean longHalfToBeamedTie(byte[] labels, byte[] gray, byte[] raw,

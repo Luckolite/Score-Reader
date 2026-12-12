@@ -13,11 +13,11 @@ final class DenseTieArcProof {
     private static final float[] LONG_BOW_SHOULDER = {.45f, .6f, .75f, .9f, 1.05f};
 
     /** Both the bare curve and the ink crossing it must follow one smooth returning path. */
-    static boolean hasLongReturningBow(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+    static LongBowProfile findLongReturningBow(byte[] labels, byte[] gray, byte[] raw, int width, int height,
             float startX, float startY, float endX, float endY, float gap) {
         int clearance = (int) Math.ceil(gap * 4);
         if (startX < 1 || endX >= width || Math.min(startY, endY) < clearance
-                || Math.max(startY, endY) + clearance >= height) return false;
+                || Math.max(startY, endY) + clearance >= height) return null;
         var ink = new LongBowInk(labels, gray, raw, width, Math.max(2, Math.round(gap * .12f)),
                 Math.max(4, Math.round(gap * .29f)));
         for (float start : LONG_BOW_START) {
@@ -37,21 +37,118 @@ final class DenseTieArcProof {
                                 var profile = new LongBowProfile(left, right, first, last,
                                         side * gap * bend * .145f);
                                 if (longBowSamples(ink, profile) && longBowConnection(ink, profile))
-                                    return true;
+                                    return profile;
                             }
                         }
                     }
                 }
             }
         }
-        return false;
+        return null;
     }
 
-    private record LongBowProfile(int left, int right, float start, float end, float bend) {
+    record LongBowProfile(int left, int right, float start, float end, float bend) {
         int row(int x) {
             float t = (x - left) / (float) (right - left);
             return Math.round(start + (end - start) * t + bend * 4 * t * (1 - t));
         }
+    }
+
+    /** Mask only a narrow connected component whose center follows the already-owned bow. */
+    static int maskOwnedBow(byte[] gray, byte[] masked, byte[] labels, int width,
+            int first, int last, LongBowProfile profile, float gap) {
+        int radius = Math.max(2, Math.round(gap * .16f));
+        int reach = Math.max(5, Math.round(gap * .40f)), covered = 0;
+        for (int x = first; x <= last; x++) {
+            int y = profile.row(x);
+            int match = Integer.MIN_VALUE;
+            for (int offset = 0; offset <= radius; offset++) {
+                if ((gray[(y - offset) * width + x] & 255) < 150) {
+                    match = y - offset;
+                    break;
+                }
+                if ((gray[(y + offset) * width + x] & 255) < 150) {
+                    match = y + offset;
+                    break;
+                }
+            }
+            if (match == Integer.MIN_VALUE) continue;
+            int top = match, bottom = match;
+            while (top > y - reach && (gray[(top - 1) * width + x] & 255) < 178) top--;
+            while (bottom < y + reach && (gray[(bottom + 1) * width + x] & 255) < 178) bottom++;
+            if (top == y - reach || bottom == y + reach || bottom - top + 1 > gap * .5f) continue;
+            for (int yy = top; yy <= bottom; yy++) {
+                int pixel = yy * width + x;
+                if (labels[pixel] != OmrMeasurePostProcessor.NOTEHEAD) masked[pixel] = (byte) 255;
+            }
+            covered++;
+        }
+        return covered;
+    }
+
+    /** In a shared-ink window, each shoulder must turn around the same visible crest. */
+    static boolean detachedShortReturn(byte[] labels, byte[] ink, int width, int height,
+            int near, int far, float y, float gap) {
+        int clearance = Math.round(gap * 3);
+        if (near - gap < 1 || far + gap >= width || y < clearance || y + clearance >= height)
+            return false;
+        for (int shoulder = 0; shoulder <= 2; shoulder++) {
+            int left = near + 1 + Math.round(shoulder * gap * .07f);
+            for (int end = 0; end <= 2; end++) {
+                int right = far - 1 - Math.round(end * gap * .07f);
+                if (right - left < gap * .45f) continue;
+                for (int side = -1; side <= 1; side += 2)
+                    for (int depth = 2; depth <= 8; depth++)
+                        for (int bend = 2; bend <= 7; bend++) {
+                            float margin = y + side * gap * depth * .13f;
+                            var curve = new LongBowProfile(left, right, margin, margin,
+                                    side * gap * bend * .12f);
+                            if (shortReturnShoulders(labels, ink, width, height, curve, side, gap))
+                                return true;
+                        }
+            }
+        }
+        return false;
+    }
+
+    private static boolean shortReturnShoulders(byte[] labels, byte[] ink, int width, int height,
+            LongBowProfile curve, int side, float gap) {
+        int radius = Math.max(1, Math.round(gap * .12f));
+        int reach = Math.round(gap * .36f);
+        float previous = Float.NaN, first = Float.NaN, crest = Float.NaN, last = Float.NaN;
+        int seen = 0, start = 0, center = 0, end = 0, previousX = 0, firstX = 0;
+        for (int x = curve.left; x <= curve.right; x++) {
+            int expected = curve.row(x);
+            float found = Float.NaN, distance = radius + 1;
+            for (int yy = expected - radius; yy <= expected + radius; yy++) {
+                int at = yy * width + x;
+                if ((ink[at] & 255) >= 150 || labels[at] == OmrMeasurePostProcessor.NOTEHEAD) continue;
+                float stroke = strokeCenter(ink, width, height, x, yy, 150, reach, gap * .50f);
+                if (Float.isFinite(stroke) && Math.abs(stroke - expected) < distance) {
+                    found = stroke;
+                    distance = Math.abs(stroke - expected);
+                }
+            }
+            if (!Float.isFinite(found)) continue;
+            if (Float.isFinite(previous) && (x - previousX > Math.max(2, gap * .2f)
+                    || Math.abs(found - previous) > (x - previousX) * 1.15f + .4f)) return false;
+            if (seen == 0) firstX = x;
+            previous = found;
+            previousX = x;
+            float t = (x - curve.left) / (float) (curve.right - curve.left);
+            float row = side * found;
+            if (t <= .22f) {
+                first = start++ == 0 ? row : Math.max(first, row);
+            } else if (t >= .78f) {
+                last = end++ == 0 ? row : Math.max(last, row);
+            } else if (t > .36f && t < .64f) {
+                crest = center++ == 0 ? row : Math.max(crest, row);
+            }
+            seen++;
+        }
+        return start >= 2 && center >= 2 && end >= 2 && seen >= (curve.right - curve.left + 1) * .78f
+                && firstX <= curve.left + radius && previousX >= curve.right - radius
+                && crest - Math.max(first, last) >= gap * .12f;
     }
 
     private record LongBowInk(byte[] labels, byte[] gray, byte[] raw, int width, int radius, int flank) {
