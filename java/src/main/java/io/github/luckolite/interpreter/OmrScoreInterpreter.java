@@ -50128,8 +50128,41 @@ final class OmrScoreInterpreter {
                                 head.centerX, head.centerY, gap) < 0
                         && PrintedStemDirection.detect(gray, width, height,
                                 next.centerX, next.centerY, gap) > 0) continue;
+                if (above && dotBetweenSharedUpstemHeads(
+                        gray, width, height, next, dot, neighboringHeads, gap)) continue;
                 if (below || above) return true;
             }
+        return false;
+    }
+
+    /** A mark within a following chord's vertical span cannot be its upper staccato. */
+    private static boolean dotBetweenSharedUpstemHeads(
+            byte[] gray, int width, int height, Component lower, Component dot,
+            List<Component> heads, float gap) {
+        if (gray == null || gap < 10 || gap > 27
+                || dot.maxX + gap * .06f >= lower.maxX) return false;
+        for (Component upper : heads) {
+            float separation = lower.centerY - upper.centerY;
+            if (separation < gap * 1.7f || separation > gap * 3.0f
+                    || Math.abs(lower.centerX - upper.centerX) > gap * .24f
+                    || Math.abs(lower.maxX - upper.maxX) > gap * .20f
+                    || dot.minY <= upper.maxY + gap * .34f
+                    || dot.maxY >= lower.minY - gap * .22f) continue;
+            int top = upper.maxY, bottom = lower.minY;
+            int left = Math.max(dot.maxX + 2, Math.max(lower.maxX, upper.maxX) - 3);
+            int right = Math.min(width - 2, Math.min(lower.maxX, upper.maxX) + 2);
+            if (top < 1 || bottom >= height) continue;
+            for (int x = left; x <= right; x++) {
+                boolean complete = true;
+                for (int y = top; y <= bottom; y++) {
+                    if ((gray[y * width + x] & 255) >= 155) {
+                        complete = false;
+                        break;
+                    }
+                }
+                if (complete) return true;
+            }
+        }
         return false;
     }
 

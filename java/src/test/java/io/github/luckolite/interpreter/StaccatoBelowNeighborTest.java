@@ -11,20 +11,29 @@ public class StaccatoBelowNeighborTest {
     private static final float GAP = 16f;
 
     private Object component(int x, int y) throws Exception {
+        return component(x, y, 5);
+    }
+
+    private Object component(int x, int y, int halfWidth) throws Exception {
         var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
-        return ctor.newInstance(60, x - 5, x + 5, y - 5, y + 5, (float) x, (float) y);
+        return ctor.newInstance(60, x - halfWidth, x + halfWidth, y - 5, y + 5, (float) x, (float) y);
     }
 
     private boolean staccato(Object dot, Object current, List<?> heads) throws Exception {
+        return staccato(dot, current, heads, null, 0);
+    }
+
+    private boolean staccato(Object dot, Object current, List<?> heads, byte[] raster, int size)
+            throws Exception {
         var type = current.getClass();
         var method =
                 OmrScoreInterpreter.class.getDeclaredMethod(
                         "staccatoAtNextHead", type, type, List.class, float.class,
                         byte[].class, int.class, int.class, boolean.class);
         method.setAccessible(true);
-        return (boolean) method.invoke(null, dot, current, heads, GAP, null, 0, 0, false);
+        return (boolean) method.invoke(null, dot, current, heads, GAP, raster, size, size, false);
     }
 
     @Test
@@ -50,5 +59,21 @@ public class StaccatoBelowNeighborTest {
         var next = component(125, 100);
         var dot = component(125, 100);
         assertFalse(staccato(dot, current, List.of(current, next)));
+    }
+
+    @Test
+    public void dotWithinNextChordsUpstemSpanBelongsToTheEarlierHead() throws Exception {
+        int size = 160;
+        byte[] raster = new byte[size * size];
+        java.util.Arrays.fill(raster, (byte) 255);
+        for (int row = 83; row <= 123; row++) raster[row * size + 133] = 0;
+        var current = component(103, 100, 10);
+        var upper = component(124, 83, 10);
+        var lower = component(124, 123, 10);
+        var dot = component(125, 108, 2);
+        assertFalse(staccato(dot, current, List.of(current, upper, lower), raster, size));
+        assertTrue(staccato(dot, current, List.of(current, lower), raster, size));
+        raster[101 * size + 133] = (byte) 255;
+        assertTrue(staccato(dot, current, List.of(current, upper, lower), raster, size));
     }
 }
