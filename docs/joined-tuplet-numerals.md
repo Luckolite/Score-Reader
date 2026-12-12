@@ -30,7 +30,9 @@ Noto Serif: `training/fonts/NotoSerif.ttf`, SHA-256
 
 `GenerateTupletDigits.java` and `GenerateItalicDigits.java` preserve the existing
 24-point, threshold-175, nearest 16-by-24 rasterization. Arguments are Bravura
-font, Noto font and output text file. `GenerateJoinedNumeralFixtures.java` takes
+font, Noto font and output text file. Compile the generators with
+`scripts/joined-numerals/NumeralFixtureRaster.java` in the same `javac` command.
+`GenerateJoinedNumeralFixtures.java` takes
 the Noto font and a new gzip output path. It creates 480 original 128-by-128
 scenes from ten digits, four styles, two sizes, two crossing lifts and three
 procedural curve shapes. The fixture was generated with JBR 21.0.10. It contains

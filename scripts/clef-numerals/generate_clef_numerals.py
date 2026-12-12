@@ -3,7 +3,7 @@
 """Reproduce original 16x24 numeral masks from the repository's SIL-OFL fonts.
 
 Uses Java AWT at 24pt with threshold175. No score or model input is accepted.
-Place GenerateClefNumerals.java next to this script when porting publicly.
+Compile the clef generator with the shared numeral fixture rasterizer.
 """
 from pathlib import Path
 import argparse,hashlib,os,re,subprocess,tempfile
@@ -31,9 +31,10 @@ def main():
     suffix='.exe'if os.name=='nt'else''
     exe=lambda name:str(args.java_home/'bin'/(name+suffix))if args.java_home else name
     source=Path(__file__).with_name('GenerateClefNumerals.java')
+    raster=source.parent.parent/'joined-numerals/NumeralFixtureRaster.java'
     with tempfile.TemporaryDirectory(prefix='clef-numerals-')as temp:
         folder=Path(temp);output=folder/'masks.txt'
-        subprocess.run([exe('javac'),'--release','17','-d',str(folder),str(source)],check=True)
+        subprocess.run([exe('javac'),'--release','17','-d',str(folder),str(source),str(raster)],check=True)
         subprocess.run([exe('java'),'-Djava.awt.headless=true','-cp',str(folder),'GenerateClefNumerals']+list(map(str,fonts))+[str(output)],check=True)
         text=output.read_text();rows=numeral_tuples(text)
         if len(rows)!=30:raise ValueError('Expected three original font faces and ten digits')
