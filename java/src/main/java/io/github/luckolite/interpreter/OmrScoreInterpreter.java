@@ -2726,6 +2726,9 @@ final class OmrScoreInterpreter {
                                     rhythmStaff,
                                     heads,
                                     staff.count);
+            if (beamCount == 3 && !unpitched && staff.count == 1
+                    && hasThinThirdRail(gray, annotationGray, width, height, head, heads, localGap))
+                beamCount = 2;
             int initialBeamCount = beamCount;
             if (!unpitched
                     && staff.count == 1
@@ -60280,6 +60283,69 @@ final class OmrScoreInterpreter {
             if (b != null && b[1] > bottom + gap * .9f) down = b;
         }
         return up != null && down != null && up[0] - down[0] > gap * .6f;
+    }
+
+    /** Distinguish a thin phrase curve beside two equal, joined beam rails. */
+    private static boolean hasThinThirdRail(
+            byte[] gray, byte[] raw, int width, int height, Component head,
+            List<Component> heads, float gap) {
+        if (gray == null || raw == null || gap < 12 || gap > 32) return false;
+        int dir = PrintedStemDirection.detect(gray, width, height, head.centerX, head.centerY, gap);
+        if (dir == 0) return false;
+        int[] a = directionalVoiceShaft(gray, width, height, head, gap, -dir);
+        if (a == null) return false;
+        for (var peer : heads) {
+            float dx = Math.abs(peer.centerX - head.centerX);
+            if (dx < gap * 1.6f || dx > gap * 3.6f
+                    || Math.abs(peer.centerY - head.centerY) > gap * 2) continue;
+            int[] b = directionalVoiceShaft(gray, width, height, peer, gap, -dir);
+            if (b == null || Math.abs(a[1] - b[1]) > gap * .9f) continue;
+            if (thinBesideTwoFullRails(gray, width, height, a, b, gap)
+                    && thinBesideTwoFullRails(raw, width, height, a, b, gap)) return true;
+        }
+        return false;
+    }
+
+    private static final float[] THIN_RAIL_COLUMNS = {.20f, .38f, .62f, .80f};
+
+    private static boolean thinBesideTwoFullRails(
+            byte[] ink, int width, int height, int[] a, int[] b, float gap) {
+        int dir = a[2], role = -1;
+        float pairSpacing = -1;
+        int[] widths = new int[3], centers = new int[3];
+        int start = Math.round(gap * -.43f), end = Math.round(gap * 2.1f);
+        for (float fraction : THIN_RAIL_COLUMNS) {
+            int x = Math.round(a[0] + (b[0] - a[0]) * fraction);
+            int tip = Math.round(a[1] + (b[1] - a[1]) * fraction);
+            int count = 0, run = 0;
+            for (int offset = start; offset <= end + 1; offset++) {
+                int y = tip - dir * offset;
+                if (x < 1 || x >= width - 1 || y < 0 || y >= height) return false;
+                if (offset <= end && (ink[y * width + x] & 255) < 100) {
+                    run++;
+                } else if (run != 0) {
+                    if (run >= Math.round(gap * .16f)) {
+                        if (count == 3 || run > gap * .72f) return false;
+                        widths[count] = run;
+                        centers[count++] = 2 * offset - run - 1;
+                    }
+                    run = 0;
+                }
+            }
+            if (count != 3) return false;
+            int shortIndex = widths[0] < widths[2] ? 0 : 2;
+            int shortWidth = widths[shortIndex], other = shortIndex == 0 ? 2 : 0;
+            int wide = Math.min(widths[1], widths[other]);
+            float spacing = Math.abs(centers[1] - centers[other]) * .5f;
+            if (shortWidth > gap * .33f || wide < gap * .4f || shortWidth > wide * .64f
+                    || Math.abs(widths[1] - widths[other]) > gap * .12f
+                    || spacing < gap * .55f || spacing > gap * .90f
+                    || role >= 0 && (shortIndex != role || Math.abs(pairSpacing - spacing) > gap * .14f))
+                return false;
+            pairSpacing = spacing;
+            role = shortIndex;
+        }
+        return true;
     }
 
     /**
