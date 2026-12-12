@@ -7,7 +7,9 @@ import java.util.List;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 public final class DisplacedOpposedStemTest {
     private static final int SIZE = 160;
@@ -40,5 +42,21 @@ public final class DisplacedOpposedStemTest {
 
     private static void shaft(byte[] gray, int x, int first, int last) {
         for (int y = first; y <= last; y++) gray[y * SIZE + x] = 0;
+    }
+
+    @Test public void bareTerminalKeepsAnOpposedDownstemSeparateFromNearbyInk() throws Exception {
+        byte[] gray = new byte[SIZE * SIZE];
+        Arrays.fill(gray, (byte) 255);
+        shaft(gray, 60, 87, 131);
+        for (int y = 105; y <= 121; y++)
+            Arrays.fill(gray, y * SIZE + 75, y * SIZE + 96, (byte) 0);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("bareShortTerminal",
+                byte[].class, int.class, int.class, int[].class, float.class);
+        method.setAccessible(true);
+        var stem = new int[] {60, 131, 1};
+        assertTrue((boolean) method.invoke(null, gray, SIZE, SIZE, stem, 17f));
+        for (int y = 126; y <= 131; y++)
+            Arrays.fill(gray, y * SIZE + 60, y * SIZE + 70, (byte) 0);
+        assertFalse((boolean) method.invoke(null, gray, SIZE, SIZE, stem, 17f));
     }
 }

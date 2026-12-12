@@ -182,4 +182,24 @@ public class GracePrefixGeometryTest {
         assertArrayEquals(l, p.l);
         assertArrayEquals(g, p.g);
     }
+
+    @Test
+    public void twoDescendingFlagRootsRetainAnUnslashedGrace() {
+        var page = new Page();
+        page.head(300, 235, 7, 5, false);
+        page.stem(307, 235, 34, true);
+        page.stem(308, 235, 34, true);
+        for (int x = 309; x <= 320; x++) {
+            for (int thickness = 0; thickness < 3; thickness++)
+                page.pixel(x, 201 + x - 308 + thickness, 1);
+        }
+        assertFalse(ShortDownstemGrace.unslashedDoubleUpFlags(page.g, W, H, 300, 235, 16));
+        for (int x = 309; x <= 320; x++) {
+            for (int thickness = 0; thickness < 3; thickness++)
+                page.pixel(x, 210 + x - 308 + thickness, 1);
+        }
+        assertTrue(ShortDownstemGrace.unslashedDoubleUpFlags(page.g, W, H, 300, 235, 16));
+        for (int x = 296; x <= 320; x++) page.pixel(x, 207 - x + 308, 1);
+        assertFalse(ShortDownstemGrace.unslashedDoubleUpFlags(page.g, W, H, 300, 235, 16));
+    }
 }

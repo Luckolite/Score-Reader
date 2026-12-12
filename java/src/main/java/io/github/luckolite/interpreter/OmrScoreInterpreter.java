@@ -2729,6 +2729,9 @@ final class OmrScoreInterpreter {
             if (beamCount == 3 && !unpitched && staff.count == 1
                     && hasThinThirdRail(gray, annotationGray, width, height, head, heads, localGap))
                 beamCount = 2;
+            if (beamCount == 1 && !unpitched && staff.count == 1
+                    && shortBareOpposedDownstem(gray, annotationGray, width, height,
+                            head, rhythmStaff, heads)) beamCount = 0;
             int initialBeamCount = beamCount;
             if (!unpitched
                     && staff.count == 1
@@ -4660,6 +4663,13 @@ final class OmrScoreInterpreter {
                                     <= note.staffGap * (rest.durationBeats() < 1 ? .5f : .4f)
                             && Math.abs(rest.pageY() * height - note.head.centerY)
                                     <= rest.pageHeight() * height * .5f) {
+                        // A compact note's own returning flag can be mislabeled as an eighth-rest hook.
+                        if (rest.durationBeats() <= .5f && note.event.beamCount() == 1
+                                && annotationGray != null
+                                && ShortDownstemGrace.provesUpstem(gray, width, height,
+                                        note.head.centerX, note.head.centerY, note.staffGap)
+                                && ShortDownstemGrace.provesUpstem(annotationGray, width, height,
+                                        note.head.centerX, note.head.centerY, note.staffGap)) continue;
                         // A separately supported upward note shaft contradicts a short rest's
                         // descending bulb/tail. Preserve this admitted head; infer no raster ink.
                         if (rest.durationBeats() < 1f
@@ -33092,6 +33102,19 @@ final class OmrScoreInterpreter {
         if (source == null || source == gray || source.length != gray.length) return;
         for (int i = 0; i < notes.size(); i++) {
             var event = events.get(i);
+            var painted = notes.get(i);
+            if (event.kind() == ScoreNoteEvent.Kind.PITCHED
+                    && (event.articulations() & NoteOrnament.GRACE) != 0
+                    && event.beamCount() <= 1 && event.stemDirection() >= 0
+                    && (smallGraceHead(painted) || compactDetachedGraceHead(painted))
+                    && ShortDownstemGrace.unslashedDoubleUpFlags(gray, width, height,
+                            painted.head.centerX, painted.head.centerY, painted.staffGap)
+                    && ShortDownstemGrace.unslashedDoubleUpFlags(source, width, height,
+                            painted.head.centerX, painted.head.centerY, painted.staffGap)) {
+                events.set(i, event.withArticulations(event.articulations() & ~NoteOrnament.GRACE_SLASH)
+                        .withBeamAndStem(2, event.stemDirection(), 0));
+                continue;
+            }
             if ((event.articulations() & NoteOrnament.GRACE_SLASH) == 0 || event.beamCount() == 1
                     || event.beamCount() > 2 || event.crossStaffBeam() || event.augmentationDots() != 0) continue;
             int previous = adjacentGraceVoiceIndex(notes, i, -1);
@@ -57230,6 +57253,37 @@ final class OmrScoreInterpreter {
         if (length < gap * 2.8f || length > gap * 4.7f
                 || !thinShaftRun(gray, width, height, head, x, tip, -1, gap, 170)) return null;
         return new int[] {x, tip, -1};
+    }
+
+    /** A separate short downstem can end bare underneath a neighboring chord. */
+    private static boolean shortBareOpposedDownstem(
+            byte[] gray, byte[] raw, int width, int height, Component head,
+            Staff staff, List<Component> heads) {
+        float gap = staff.gap;
+        if (gray == null || raw == null || gap < 10
+                || head.maxX - head.minX < gap * 1.15f
+                || head.area < gap * .8f * gap) return false;
+        int[] shaft = opposingVoiceStem(gray, width, height, head, gap, heads);
+        if (shaft == null || shaft[2] != 1) return false;
+        float length = shaft[1] - head.centerY;
+        if (length < gap * 2.3f || length > gap * 2.85f) return false;
+        int[] source = directionalVoiceShaft(raw, width, height, head, gap, 1);
+        return source != null && Math.abs(shaft[0] - source[0]) <= gap * .12f
+                && Math.abs(shaft[1] - source[1]) <= gap * .15f
+                && bareShortTerminal(gray, width, height, shaft, gap)
+                && bareShortTerminal(raw, width, height, source, gap);
+    }
+
+    private static boolean bareShortTerminal(
+            byte[] ink, int width, int height, int[] shaft, float gap) {
+        int x = shaft[0], tip = shaft[1], reach = Math.round(gap * .59f);
+        int hub = Math.max(2, Math.round(gap * .18f));
+        int from = tip - Math.round(gap * .44f);
+        if (x - reach < 0 || x + reach >= width || from < 0 || tip + 2 >= height) return false;
+        for (int y = from; y <= tip + 2; y++)
+            for (int dx = -reach; dx <= reach; dx++)
+                if (Math.abs(dx) > hub && (ink[y * width + x + dx] & 255) < 145) return false;
+        return true;
     }
 
     private static boolean recenteredFlagRoots(

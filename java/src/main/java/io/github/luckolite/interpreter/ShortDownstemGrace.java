@@ -76,6 +76,65 @@ final class ShortDownstemGrace {
         return false;
     }
 
+    /** Two separate descending flag roots and no crossing stroke on a short upstem. */
+    static boolean unslashedDoubleUpFlags(
+            byte[] gray, int width, int height, float x, float y, float gap) {
+        if (gray == null || gap < 9 || gap > 28) return false;
+        for (int stem = (int) Math.floor(x + gap * .24f); stem <= Math.round(x + gap * .75f); stem++) {
+            if (shortStroke(gray, width, height, stem, y, gap, -1)
+                    && (doubleNearRoots(gray, width, height, stem, y, gap)
+                        || doubleNearRoots(gray, width, height, stem - Math.max(1, Math.round(gap * .12f)), y, gap))
+                    && !SlashedGraceFlagInk.crossesUpstem(
+                            gray, width, height, stem, Math.round(y - gap * 2.8f), y, gap)) return true;
+        }
+        return false;
+    }
+
+    private static boolean doubleNearRoots(
+            byte[] gray, int width, int height, int stem, float headY, float gap) {
+        int left = stem + Math.max(2, Math.round(gap * .18f));
+        int right = stem + Math.max(5, Math.round(gap * .48f));
+        int top = Math.round(headY - gap * 2.38f);
+        int bottom = Math.round(headY - gap * .82f);
+        int last = bottom + Math.round((right - left) * 1.5f);
+        if (stem < gap * 2.2f || stem + gap * 2.2f >= width
+                || top < 1 || last >= height - 1) return false;
+        boolean[] rules = new boolean[last - top + 1];
+        for (int row = top; row <= last; row++)
+            rules[row - top] = FlagRootStaffRule.matches(gray, width, height, row, stem, gap, 135);
+        int bands = 0, start = -1, previous = -1, firstCenter = -1;
+        for (int y = top; y <= bottom + 1; y++) {
+            boolean root = false;
+            if (y <= bottom) {
+                for (float slope : DOUBLE_FLAG_SLOPES) {
+                    int hits = 0;
+                    for (int x = left; x <= right; x++) {
+                        int row = y + Math.round((x - left) * slope);
+                        if (!rules[row - top] && (gray[row * width + x] & 255) < 135) hits++;
+                    }
+                    if (hits >= right - left) { root = true; break; }
+                }
+            }
+            if (root) {
+                if (start < 0) start = y;
+                previous = y;
+            } else if (start >= 0) {
+                int size = previous - start + 1;
+                if (size >= 2) {
+                    if (size > gap * .44f || ++bands > 2) return false;
+                    int center = (start + previous) / 2;
+                    if (bands == 1) firstCenter = center;
+                    else if (center - firstCenter < gap * .32f || center - firstCenter > gap * .75f)
+                        return false;
+                }
+                start = -1;
+            }
+        }
+        return bands == 2;
+    }
+
+    private static final float[] DOUBLE_FLAG_SLOPES = {.5f, .75f, 1f, 1.25f, 1.5f};
+
     static int upFlag(byte[] gray, int width, int height, float x, float y, int stem, float gap) {
         int physical = SlashedGraceFlagInk.count(gray, width, height, x, y, stem, gap);
         if (physical != 0) return physical;
