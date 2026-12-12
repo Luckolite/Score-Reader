@@ -16,9 +16,9 @@ from . import (
     printed_tab_export, straight_slide, tremolo_export, visual_size,
 )
 from .beam_source import checked as checked_beams
-from .fall_off_notation import owner_index as fall_off_owner_index
+from .fall_off_notation import MARK as FALL_OFF_MARK
 from .musicxml_notation import DIVISIONS, duration_parts, element, exact_written_parts, note_type, ticks
-from .natural_harmonic_notation import owner_index as natural_harmonic_owner_index
+from .natural_harmonic_notation import MARK as NATURAL_HARMONIC_MARK
 from .printed_chord_export import owns as owns_chord, write_harmony
 from .printed_staff_labels import opening_labels, owns as owns_staff_label
 from .rest_kinds import rest_kind, full_measure_span
@@ -29,6 +29,33 @@ from .typed_events import event_kind, validate_unpitched, notation_order, displa
 _compound_open_harmonics = harmonic_export.compound_open_harmonics
 _shared_artificial_fourths = harmonic_export.shared_artificial_fourths
 _terminal_shared_artificial_harmonics = harmonic_export.terminal_shared_artificial_harmonics
+
+
+_PRINTED_NOTE_MARKS = {
+    'NATURAL_HARMONIC': (NATURAL_HARMONIC_MARK, 'retainedNaturalHarmonic'),
+    'FALL_OFF': (FALL_OFF_MARK, 'retainedFallOff'),
+}
+
+
+def _printed_note_owners(expression_marks, source_notes):
+    note_indexes = {}
+    expression_owners = {}
+    owner_counts = defaultdict(int)
+    for mark_index, mark in enumerate(expression_marks):
+        kind = mark.get('kind')
+        binding = _PRINTED_NOTE_MARKS.get(kind)
+        if binding is None:
+            continue
+        notation, _ = binding
+        if not notation.matches(mark):
+            continue
+        if kind not in note_indexes:
+            note_indexes[kind] = notation.index(source_notes)
+        owner_index = notation.owner_index(mark, source_notes, note_indexes[kind])
+        if owner_index is not None:
+            expression_owners[mark_index] = owner_index
+            owner_counts[kind, owner_index] += 1
+    return expression_owners, owner_counts
 
 
 def _retain_printed_beam_voices(beams, groups, bar_starts, bar_ends):
@@ -1350,20 +1377,9 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             return offset+ticks(measure_starts[m]+q)
         from .arpeggio_notation import plan as arpeggio_plan
         from .neutral_rest_caption import is_caption, start as caption_start
-        harmonic_marks = [m for m in score.get('expressiveEvents', [])
-                          if m.get('kind') == 'NATURAL_HARMONIC']
-        harmonic_owner_counts = defaultdict(int)
-        for harmonic_mark in harmonic_marks:
-            owner_index = natural_harmonic_owner_index(harmonic_mark, score.get('notes', []))
-            if owner_index is not None:
-                harmonic_owner_counts[owner_index] += 1
-        fall_off_marks = [m for m in score.get('expressiveEvents', [])
-                          if m.get('kind') == 'FALL_OFF']
-        fall_off_owner_counts = defaultdict(int)
-        for fall_off_mark in fall_off_marks:
-            owner_index = fall_off_owner_index(fall_off_mark, score.get('notes', []))
-            if owner_index is not None:
-                fall_off_owner_counts[owner_index] += 1
+        expression_marks = score.get('expressiveEvents', [])
+        source_notes = score.get('notes', [])
+        expression_owners, owner_counts = _printed_note_owners(expression_marks, source_notes)
         for group_mark, pair, members in parenthesized_note_group.retained(page):
             first, last = events[first_event + members[0]], events[first_event + members[-1]]
             number = next((n for n in range(1, 17) if parenthesis_level_ends[n] <= first['start']), None)
@@ -1374,33 +1390,24 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             lx, ly, rx, ry, lh, rh = pair.geometry
             first['retainedParenthesisStart'] = dict(id=group_id, number=number, x=lx, y=ly, height=lh)
             last['retainedParenthesisStop'] = dict(id=group_id, number=number, x=rx, y=ry, height=rh)
-        for supplied in score.get('expressiveEvents', []):
+        for mark_index, supplied in enumerate(expression_marks):
             if (supplied.get('kind') == 'PARENTHESIZED_NOTE_GROUP'
                     or dynamic_export.compound_binding(supplied) is not None
                     or dynamic_export.floating_level_binding(supplied) is not None):
                 continue
-            if supplied.get('kind') == 'NATURAL_HARMONIC':
-                if (supplied.get('scope') not in ('NOTE', 'UNRESOLVED')
-                        or supplied.get('end') is not None
-                        or not isinstance(supplied.get('targetEventId'), str)):
+            kind = supplied.get('kind')
+            if kind in _PRINTED_NOTE_MARKS:
+                owner_index = expression_owners.get(mark_index)
+                if owner_index is None or owner_counts[kind, owner_index] != 1:
                     continue
-                owner_index = natural_harmonic_owner_index(supplied, score.get('notes', []))
-                if owner_index is None or harmonic_owner_counts.get(owner_index) != 1:
-                    continue
-                matching = [owner_index]
-                source = first_event + owner_index
-                owner = events[source]
-                evidence = supplied.get('evidence', [])
-                note_identity = score['notes'][matching[0]]
+                _, retained_field = _PRINTED_NOTE_MARKS[kind]
+                owner = events[first_event + owner_index]
+                note_identity = source_notes[owner_index]
                 if (owner.get('measureIndex') != note_identity.get('measureIndex')
                         or owner.get('staffIndex') != supplied.get('staffIndex')
                         or owner.get('staffCount') != supplied.get('staffCount')
-                        or owner.get('sourceNoteIndex') != matching[0]
-                        or owner.get('durationFallback', False)
-                        or not any(e.get('sourceId') == 'printed-natural-harmonic'
-                                   and e.get('staffIndex') == owner.get('staffIndex')
-                                   and e.get('staffCount') == owner.get('staffCount')
-                                   for e in evidence)):
+                        or owner.get('sourceNoteIndex') != owner_index
+                        or owner.get('durationFallback', False)):
                     continue
                 if supplied.get('scope') == 'NOTE':
                     start_anchor = supplied['start']
@@ -1415,45 +1422,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                             or not offset + ticks(measure_start) <= owner['start']
                             < offset + ticks(measure_start + page['measureBeats'][measure])):
                         continue
-                owner['retainedNaturalHarmonic'] = True
-                continue
-            if supplied.get('kind') == 'FALL_OFF':
-                if (supplied.get('scope') not in ('NOTE', 'UNRESOLVED')
-                        or supplied.get('end') is not None
-                        or not isinstance(supplied.get('targetEventId'), str)):
-                    continue
-                owner_index = fall_off_owner_index(supplied, score.get('notes', []))
-                if owner_index is None or fall_off_owner_counts.get(owner_index) != 1:
-                    continue
-                matching = [owner_index]
-                source = first_event + owner_index
-                owner = events[source]
-                evidence = supplied.get('evidence', [])
-                note_identity = score['notes'][matching[0]]
-                if (owner.get('measureIndex') != note_identity.get('measureIndex')
-                        or owner.get('staffIndex') != supplied.get('staffIndex')
-                        or owner.get('staffCount') != supplied.get('staffCount')
-                        or owner.get('sourceNoteIndex') != matching[0]
-                        or owner.get('durationFallback', False)
-                        or not any(e.get('sourceId') == 'printed-fall-off'
-                                   and e.get('staffIndex') == owner.get('staffIndex')
-                                   and e.get('staffCount') == owner.get('staffCount')
-                                   for e in evidence)):
-                    continue
-                if supplied.get('scope') == 'NOTE':
-                    start_anchor = supplied['start']
-                    measure = owner['measureIndex']
-                    quarter_beat = start_anchor['quarterBeatOffset']
-                    if (measure >= len(page['measureBeats'])
-                            or not 0 <= quarter_beat < page['measureBeats'][measure]):
-                        continue
-                    measure_start = measure_starts[measure]
-                    expected = offset + ticks(measure_start + quarter_beat)
-                    if (expected != owner['start']
-                            or not offset + ticks(measure_start) <= owner['start']
-                            < offset + ticks(measure_start + page['measureBeats'][measure])):
-                        continue
-                owner['retainedFallOff'] = True
+                owner[retained_field] = True
                 continue
             if supplied.get('kind') == 'ARPEGGIO':
                 for source_index in arpeggio_plan(supplied, page):

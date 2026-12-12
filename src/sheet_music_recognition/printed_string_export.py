@@ -5,6 +5,7 @@ from collections import defaultdict
 import math
 import xml.etree.ElementTree as ET
 
+from ._printed_note_marks import same_full_pitched_note, unique_event_indexes
 from .typed_events import event_kind
 
 
@@ -18,11 +19,7 @@ def retained(page):
         raise ValueError('Invalid printed string mark list')
     if not rows:
         return {}
-    owners = defaultdict(list)
-    for index, event in enumerate(page['events']):
-        owner = event.get('sourceNoteIndex')
-        if type(owner) is int:
-            owners[owner].append(index)
+    owners = unique_event_indexes(page['events'])
     result = defaultdict(dict)
     for row in rows:
         if not isinstance(row, dict):
@@ -33,14 +30,11 @@ def retained(page):
         if (type(owner) is not int or not 0 <= owner < len(notes)
                 or not isinstance(literal, str) or type(number) is not int
                 or ROMAN_NUMBERS.get(literal) != number
-                or placement not in ('ABOVE', 'BELOW') or len(owners[owner]) != 1):
+                or placement not in ('ABOVE', 'BELOW') or owners.get(owner) is None):
             raise ValueError('Invalid printed string mark owner, numeral or placement')
-        note, (index,) = notes[owner], owners[owner]
+        note, index = notes[owner], owners[owner]
         event = page['events'][index]
-        if (placement in result[index] or event_kind(note) != 'PITCHED' or event_kind(event) != 'PITCHED'
-                or note.get('visualSize', 'FULL') != 'FULL'
-                or any(key not in event or key not in note or event[key] != note[key]
-                       for key in ('measureIndex', 'staffIndex', 'staffCount'))):
+        if (placement in result[index] or not same_full_pitched_note(note, event)):
             raise ValueError('Invalid printed string mark note identity')
         result[index][placement] = literal, number, placement.lower()
     return {index: tuple(marks[k] for k in ('ABOVE', 'BELOW') if k in marks)

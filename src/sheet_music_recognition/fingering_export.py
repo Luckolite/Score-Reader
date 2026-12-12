@@ -4,7 +4,7 @@
 from collections import defaultdict
 import xml.etree.ElementTree as ET
 
-from .typed_events import event_kind
+from ._printed_note_marks import same_full_pitched_note, unique_event_indexes
 
 
 def retained(page):
@@ -17,11 +17,7 @@ def retained(page):
         raise ValueError('Invalid printed fingering group list')
     if not rows:
         return {}
-    owners = defaultdict(list)
-    for index, event in enumerate(page['events']):
-        owner = event.get('sourceNoteIndex')
-        if type(owner) is int:
-            owners[owner].append(index)
+    owners = unique_event_indexes(page['events'])
     result = defaultdict(dict)
     source_sites = {}
     for row in rows:
@@ -31,16 +27,13 @@ def retained(page):
         if (type(owner) is not int or not 0 <= owner < len(notes)
                 or type(digit) is not int or not 0 <= digit <= 4
                 or placement not in ('ABOVE', 'BELOW')
-                or len(owners[owner]) != 1):
+                or owners.get(owner) is None):
             raise ValueError('Invalid printed fingering owner, digit or placement')
-        note, index = notes[owner], owners[owner][0]
+        note, index = notes[owner], owners[owner]
         event = page['events'][index]
         site = result[index].setdefault(placement, [])
         if (len(site) >= 2 or str(digit) in site
-                or event_kind(note) != 'PITCHED' or event_kind(event) != 'PITCHED'
-                or note.get('visualSize', 'FULL') != 'FULL'
-                or any(k not in event or k not in note or event[k] != note[k]
-                       for k in ('measureIndex', 'staffIndex', 'staffCount'))):
+                or not same_full_pitched_note(note, event)):
             raise ValueError('Invalid printed fingering note identity')
         site.append(str(digit))
         source_sites[owner, placement] = index
