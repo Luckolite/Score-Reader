@@ -93,6 +93,9 @@ public final class OnnxOcrInference implements PortableOcr.ReusableDetectorInfer
         try {
             try (var options = new OrtSession.SessionOptions()) {
                 OnnxOcrSessionCalls.configureCpuThreads(options, 2);
+                if (packedLibrary == null && detectorLibrary == null) {
+                    OnnxOcrSessionCalls.configureStockCpuLayout(options, detectorDigest);
+                }
                 if (!recognizerOnly) {
                     if (fusedDetector) {
                         registeredDetectorOptions = new OrtSession.SessionOptions();
