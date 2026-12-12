@@ -105,6 +105,29 @@ public class RecenteredFlagRootTest {
                         true);
     }
 
+    private boolean centered(byte[] raw) throws Exception {
+        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = hc.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
+        st.setAccessible(true);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("displacedSecondDoubleFlag",
+                byte[].class, byte[].class, byte[].class, int.class, int.class, hc, sc);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, labels, gray, raw, W, H,
+                ctor.newInstance(600, 90, 130, 137, 157, 110f, 150f),
+                st.newInstance(70f, 134f, 16f));
+    }
+
+    @Test public void displacedSecondUsesDoubleFlagsFromTheInternalShaft() throws Exception {
+        setup();
+        assertTrue(centered(gray.clone()));
+        var intact = gray.clone();
+        rect(111, 120, 93, 101, 255);
+        assertFalse(centered(intact));
+    }
+
     @Test
     public void darkShaftProvesShiftedPair() throws Exception {
         setup();

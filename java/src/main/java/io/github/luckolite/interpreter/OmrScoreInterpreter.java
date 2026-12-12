@@ -4305,6 +4305,10 @@ final class OmrScoreInterpreter {
             }
             List<Component> seconds =
                     unpitched ? List.of() : sideBySideSeconds(labels, width, head, staff.gap);
+            int secondBeams = beamCount;
+            if (secondBeams == 1 && seconds.size() == 2
+                    && displacedSecondDoubleFlag(beamLabels, gray, annotationGray, width, height,
+                            head, rhythmStaff)) secondBeams = 2;
             if (seconds.isEmpty()) detected.add(new DetectedNote(event, head, staff.gap));
             else
                 for (Component part : seconds) {
@@ -4347,7 +4351,7 @@ final class OmrScoreInterpreter {
                                             false,
                                             false,
                                             partStem)
-                                    : beamCount;
+                                    : secondBeams;
                     float partDuration =
                             partUnpitched
                                     ? (partBeams == 0 ? ScoreNoteEvent.DURATION_QUARTER : 0f)
@@ -57193,6 +57197,39 @@ final class OmrScoreInterpreter {
             else if (Math.abs(leftStart - start) > gap * .3f) return false;
         }
         return true;
+    }
+
+    /** A displaced second chord may attach its upstem between the two filled heads. */
+    private static boolean displacedSecondDoubleFlag(
+            byte[] labels, byte[] gray, byte[] raw, int width, int height, Component head, Staff staff) {
+        float gap = staff.gap;
+        if (gray == null || raw == null || gap < 8
+                || head.maxX - head.minX < gap * 1.75f) return false;
+        int radius = Math.round(gap * .22f);
+        int center = Math.round(head.centerX);
+        for (int x = Math.max(1, center - radius); x <= Math.min(width - 2, center + radius); x++) {
+            int[] prepared = centeredUpShaft(gray, width, height, head, gap, x);
+            if (prepared == null) continue;
+            int[] source = centeredUpShaft(raw, width, height, head, gap, x);
+            if (source == null || Math.abs(source[1] - prepared[1]) > gap * .18f) continue;
+            if (hasCurvedFlag(labels, gray, width, height, head, gap, x, prepared[1], true)
+                    && hasCurvedFlag(labels, raw, width, height, head, gap, x, source[1], true)
+                    && detectBeamCount(labels, gray, width, height, head, staff, false, false, prepared) == 2
+                    && detectBeamCount(labels, raw, width, height, head, staff, false, false, source) == 2)
+                return true;
+        }
+        return false;
+    }
+
+    private static int[] centeredUpShaft(
+            byte[] gray, int width, int height, Component head, float gap, int x) {
+        int tip = Math.round(head.centerY);
+        while (tip >= 0 && (gray[tip * width + x] & 255) < 170) tip--;
+        tip++;
+        float length = head.centerY - tip;
+        if (length < gap * 2.8f || length > gap * 4.7f
+                || !thinShaftRun(gray, width, height, head, x, tip, -1, gap, 170)) return null;
+        return new int[] {x, tip, -1};
     }
 
     private static boolean recenteredFlagRoots(
