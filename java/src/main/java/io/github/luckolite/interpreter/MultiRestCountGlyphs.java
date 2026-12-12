@@ -527,35 +527,7 @@ final class MultiRestCountGlyphs {
                 || glyphWidth > regionHeight * .28f
                 || glyphWidth < glyphHeight * .30f
                 || glyphWidth > glyphHeight * 1.10f) return false;
-        float fill = area / (float) (glyphWidth * glyphHeight);
-        if (fill < .14f || fill > .66f) return false;
-        int[] rows = new int[glyphHeight];
-        int[] columns = new int[glyphWidth];
-        int upperLeft = 0, lowerLeft = 0;
-        for (int y = minY; y <= maxY; y++)
-            for (int x = minX; x <= maxX; x++) {
-                if ((gray[y * width + x] & 0xff) > 165) continue;
-                int localX = x - minX, localY = y - minY;
-                rows[localY]++;
-                columns[localX]++;
-                if (localX < glyphWidth * .55f && localY < glyphHeight * .58f) upperLeft++;
-                if (localX < glyphWidth * .45f && localY > glyphHeight * .72f) lowerLeft++;
-            }
-        int rightSpine = 0;
-        for (int x = Math.max(0, Math.round(glyphWidth * .52f)); x < glyphWidth; x++)
-            rightSpine = Math.max(rightSpine, columns[x]);
-        int middleCrossbar = 0;
-        for (int y = Math.max(0, Math.round(glyphHeight * .36f));
-                y <= Math.min(glyphHeight - 1, Math.round(glyphHeight * .74f));
-                y++) middleCrossbar = Math.max(middleCrossbar, rows[y]);
-        int topBar = 0;
-        for (int y = 0; y < Math.max(1, Math.round(glyphHeight * .28f)); y++)
-            topBar = Math.max(topBar, rows[y]);
-        return rightSpine >= glyphHeight * .58f
-                && middleCrossbar >= glyphWidth * .50f
-                && topBar < glyphWidth * .68f
-                && upperLeft >= Math.max(2, Math.round(area * .10f))
-                && lowerLeft <= Math.max(2, Math.round(area * .16f));
+        return TupletNumeralShapes.looksLikeFingerFour(gray, width, area, minX, maxX, minY, maxY);
     }
 
     /** A three has two left-open bowls joined by a continuous right side. */
@@ -642,48 +614,6 @@ final class MultiRestCountGlyphs {
                 || glyphWidth > regionHeight * .34f
                 || glyphWidth < glyphHeight * .34f
                 || glyphWidth > glyphHeight * 1.12f) return false;
-        float fill = area / (float) (glyphWidth * glyphHeight);
-        if (fill < .13f || fill > .66f) return false;
-        int[] rows = new int[glyphHeight];
-        int upperRight = 0, lowerLeft = 0, lowerDiagonal = 0;
-        for (int y = minY; y <= maxY; y++)
-            for (int x = minX; x <= maxX; x++) {
-                if ((gray[y * width + x] & 0xff) > 165) continue;
-                int localX = x - minX, localY = y - minY;
-                rows[localY]++;
-                if (localX >= glyphWidth * .52f && localY <= glyphHeight * .48f) upperRight++;
-                if (localX <= glyphWidth * .48f && localY >= glyphHeight * .52f) lowerLeft++;
-                if (localX <= glyphWidth * .42f
-                        && localY >= glyphHeight * .52f
-                        && localY <= glyphHeight * .82f) lowerDiagonal++;
-            }
-        int topStroke = 0, bottomStroke = 0, rightSpine = 0, leftSpine = 0;
-        for (int y = 0; y <= Math.min(glyphHeight - 1, Math.round(glyphHeight * .30f)); y++)
-            topStroke = Math.max(topStroke, rows[y]);
-        for (int y = Math.max(0, Math.round(glyphHeight * .70f)); y < glyphHeight; y++)
-            bottomStroke = Math.max(bottomStroke, rows[y]);
-        for (int x = Math.max(0, Math.round(glyphWidth * .58f)); x < glyphWidth; x++) {
-            int run = 0;
-            for (int y = minY; y <= maxY; y++) {
-                run = (gray[y * width + minX + x] & 255) <= 165 ? run + 1 : 0;
-                rightSpine = Math.max(rightSpine, run);
-            }
-        }
-        for (int x = 0; x < Math.round(glyphWidth * .42f); x++) {
-            int run = 0;
-            for (int y = minY; y <= maxY; y++) {
-                run = (gray[y * width + minX + x] & 255) <= 165 ? run + 1 : 0;
-                leftSpine = Math.max(leftSpine, run);
-            }
-        }
-        // A two has separated left terminals, not the long left spine of a
-        // mirrored digit. Serifs must not manufacture diagonal evidence.
-        return topStroke >= glyphWidth * .46f
-                && bottomStroke >= glyphWidth * .52f
-                && rightSpine < glyphHeight * .90f
-                && leftSpine < glyphHeight * .50f
-                && upperRight >= Math.max(2, Math.round(area * .10f))
-                && lowerLeft >= Math.max(2, Math.round(area * .10f))
-                && lowerDiagonal >= Math.max(2, (int) (area * .06f));
+        return TupletNumeralShapes.looksLikeTwo(gray, width, area, minX, maxX, minY, maxY, false);
     }
 }

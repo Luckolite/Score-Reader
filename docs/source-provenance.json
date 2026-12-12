@@ -5349,16 +5349,18 @@
     },
     "JoinedNumeralCurves.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/JoinedNumeralCurves.java",
-      "source_sha256": "ca2a2d3282dea40b44146adccb5a0ec539254c44afbb76baa8f44bb37fe587f3",
-      "source_normalized_sha256": "ca2a2d3282dea40b44146adccb5a0ec539254c44afbb76baa8f44bb37fe587f3",
+      "source_sha256": "52a75eb4595e71d9f571b7d782362a618de2e493f5ce35578f92d903c5fef69f",
+      "source_normalized_sha256": "52a75eb4595e71d9f571b7d782362a618de2e493f5ce35578f92d903c5fef69f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/JoinedNumeralCurves.java",
-      "standalone_sha256": "517e2b28cc9052d8a4058d3e362b76cd4893abc568d26366438b4731b3068357",
+      "standalone_sha256": "9d76c185723fc4233b47686cd7ea7501f10ea22b4d4682dde8475e82e256a6cc",
       "license": "Apache-2.0",
       "review_note": "Shared source130 helper with namespace-only executable token adaptation, explicit native decoder selection and source-free original regressions. No model, private score, device, signing or app-history data.",
       "contour_consolidation_app_commit": "3fcccd146e203f653c43d6384daaa2049664a9ad",
       "contour_consolidation_review_note": "Shared existing slur and numeral raster geometry with namespace-only adaptation. The rail-closure fixture instantiates the shared run directly.",
       "shared_contour_end_slope_app_commit": "ba59f4e8eeab746019aaa909e189090553397fbf",
-      "shared_contour_end_slope_review_note": "Shares the identical end-slope fit on the existing raster Run type. Original endpoint verdicts and full contour fingerprints match."
+      "shared_contour_end_slope_review_note": "Shares the identical end-slope fit on the existing raster Run type. Original endpoint verdicts and full contour fingerprints match.",
+      "standalone_normalized_sha256": "9d76c185723fc4233b47686cd7ea7501f10ea22b4d4682dde8475e82e256a6cc",
+      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization."
     },
     "JoinedTupletNumeral.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/JoinedTupletNumeral.java",
@@ -6657,10 +6659,10 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "49d1e5eb566790345c03189a8d1d0d12e6d01210fe46ca2fbf017cadc9daea21",
-      "source_normalized_sha256": "49d1e5eb566790345c03189a8d1d0d12e6d01210fe46ca2fbf017cadc9daea21",
+      "source_sha256": "ea2230ffdf9172d6f1d78704ec0275216932b282dc6882ec164cf78b9d96ad8d",
+      "source_normalized_sha256": "ea2230ffdf9172d6f1d78704ec0275216932b282dc6882ec164cf78b9d96ad8d",
       "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
-      "standalone_sha256": "9536897975e39dd9a36fa1aca2de071dd1dae1e9ea09c0704da191446c945fe2",
+      "standalone_sha256": "4a91b0a6f1dccfe736978580aaadbbfa31c7102ed5f80ffa6e2b7c360c3c2599",
       "reviewed_app_commit": "8b4a35b10496179feab9fc84300a85878a808076",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
@@ -6680,7 +6682,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "9536897975e39dd9a36fa1aca2de071dd1dae1e9ea09c0704da191446c945fe2",
+      "standalone_normalized_sha256": "4a91b0a6f1dccfe736978580aaadbbfa31c7102ed5f80ffa6e2b7c360c3c2599",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -6702,7 +6704,8 @@
         "scope": "Identical finite staff-rule geometry for notehead vetoes, with independent horizontal rails at both ends of widely spaced shared barlines.",
         "shared_block_lf_sha256": "aedb4db11ca6f955fc3b09f13bd36c8a34ffc3863c13c0ef56f7dab016c2d847"
       },
-      "spare_manuscript_staff_review_note": "Ports the staff geometry predicate and synthetic controls. A trailing unbarred staff following a system with note evidence needs musical ink to add time. Ledger notes and raw rest or stem ink preserve that staff. Real empty printed systems retain their established behavior. No new dependency, cache format, or model."
+      "spare_manuscript_staff_review_note": "Ports the staff geometry predicate and synthetic controls. A trailing unbarred staff following a system with note evidence needs musical ink to add time. Ledger notes and raw rest or stem ink preserve that staff. Real empty printed systems retain their established behavior. No new dependency, cache format, or model.",
+      "deduplication_review": "Both distributions route the clipped closing-note scan through the same StaffEndpointInk implementation. Existing Android and standalone analysis ingress remains distribution-specific."
     },
     "OmrScoreInterpreter.java": {
       "ledger_joined_natural_review": {
@@ -6974,7 +6977,8 @@
       "historical_piano_normal_full_page_review": {
         "app_commit": "8b9c3a4e0b10e92678326dfa4f64488553ab8983",
         "scope": "Paired full-page historical piano repairs and control cases. Production changes share the same optical and notation proof, with existing source-specific accidental ownership adapters where applicable."
-      }
+      },
+      "deduplication_review": "The standalone pitch-change tie guard uses the same ScoreNoteEvent.withoutIncomingTie copy already used by the app. The caller-specific recognition and guide phases keep their current ordering."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -8656,13 +8660,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedContourGeometry.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedContourGeometry.java",
       "license": "Apache-2.0",
-      "source_sha256": "7ed8359e95f2bfdd8da39553856444919e26eedee43e3bd59579abcb2b5b3545",
-      "source_normalized_sha256": "7ed8359e95f2bfdd8da39553856444919e26eedee43e3bd59579abcb2b5b3545",
-      "standalone_sha256": "151eb38326e445bebb5c225103bfe0d4a678037fce68046b387c890335433b8a",
+      "source_sha256": "1622698fca64ea06c884c040918db98c2ee3e2e73e86bdd7a67d6666b202c58f",
+      "source_normalized_sha256": "1622698fca64ea06c884c040918db98c2ee3e2e73e86bdd7a67d6666b202c58f",
+      "standalone_sha256": "54a71271ac36d7a2dbb0e233b43de99ed7bb3a75c25bd39ec673f666072120a1",
       "contour_consolidation_app_commit": "3fcccd146e203f653c43d6384daaa2049664a9ad",
       "contour_consolidation_review_note": "Shared existing slur and numeral raster geometry with namespace-only adaptation. The rail-closure fixture instantiates the shared run directly.",
       "shared_contour_end_slope_app_commit": "ba59f4e8eeab746019aaa909e189090553397fbf",
-      "shared_contour_end_slope_review_note": "Shares the identical end-slope fit on the existing raster Run type. Original endpoint verdicts and full contour fingerprints match."
+      "shared_contour_end_slope_review_note": "Shares the identical end-slope fit on the existing raster Run type. Original endpoint verdicts and full contour fingerprints match.",
+      "standalone_normalized_sha256": "54a71271ac36d7a2dbb0e233b43de99ed7bb3a75c25bd39ec673f666072120a1",
+      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization."
     },
     "PrintedSlurContours.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedSlurContours.java",
@@ -9793,16 +9799,17 @@
     },
     "ScoreBoundaryTies.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreBoundaryTies.java",
-      "source_sha256": "92eb1d4b79f6f4c73bb08adca648b5c36358fc89d0308da795f16b41c97e2c34",
+      "source_sha256": "829eadb2fcf0c512201b7906870fe57e168ccdcd7ec4dd5a36950cc50a40fe35",
       "reviewed_app_commit": "3db1094ffc0958f4c07b55b1d0b53f813de0ce75",
-      "source_normalized_sha256": "92eb1d4b79f6f4c73bb08adca648b5c36358fc89d0308da795f16b41c97e2c34",
+      "source_normalized_sha256": "829eadb2fcf0c512201b7906870fe57e168ccdcd7ec4dd5a36950cc50a40fe35",
       "reviewed_app_state": "Android and standalone Java tie matching require unique owners at both ends. Android conversion uses ScorePageTimeline to exclude arrangement starts from eligible page breaks. Standalone Python exports use the same arrangement boundaries through NavigationBridge. Synthetic tests cover both kinds of ambiguity, a restart and a genuine continuation. The app change is committed locally.",
       "review_note": "Reviewed uncommitted 882 worktree based on 650d1b3a312dcd7eb58f83945a6a3be321c9b4dd; full executable-token parity after package/diagnostics adaptation. Original synthetic geometry and framing controls; no private score, log, library, model, dependency or signing material. Reuse private lazy read-only sharp/flat key-order tables; preserve explicit-accidental/key-presence branches, sign selection, letter/fifths arithmetic, traversal and full tied-note construction. Original synthetic all-key/all-letter and early-return regression. Apache-2.0/JDK-only; no model or record-layout changes. Explicit PITCHED/UNPITCHED kind preserves all22 prior fields and source occurrence ownership; unpitched heads do not supply tonal identity. Actual standalone port and original synthetic regression are selected for the same batch. Physical typed analysis marker-23, guide282/80-byte note and recognition revision4 are reviewed separately from the unchanged protocol1. Models and production dependencies are unchanged. App904 resolves a proven predecessor's accidental from the already-resolved source occurrence, so a three-page true-tie chain preserves sharp/flat inheritance. Endpoint/rest/register/staff/kind checks and all23 components remain unchanged outside the correction. An original eighteen-case scalar regression covers true boundaries, breaks, explicit contradictions, key changes, input immutability and prior-field parity; no private score is included.",
-      "standalone_sha256": "a1411aefd11ddbdd8e40124d1ac758e73662aa4d4b6cda3ead44a8207c15ef1b",
+      "standalone_sha256": "79118e1cf06710eaaf280cbae730f4804ff5e801d89500baa8a0648f38ff16ef",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreBoundaryTies.java",
       "license": "Apache-2.0",
       "shared_dynamics_ties_review": "Namespace-equivalent boundary traversal and unique ownership. Direct same-staff position scans avoid stream allocation. The paired app and native audio caller supply declared-key or sounding-pitch policy through ScoreBoundaryTiePlayback.",
-      "standalone_normalized_sha256": "e1482f0815c439c8e88db4c77c54332480f0f32d094e5a01f3b6c708ab3dd7e6"
+      "standalone_normalized_sha256": "79118e1cf06710eaaf280cbae730f4804ff5e801d89500baa8a0648f38ff16ef",
+      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization."
     },
     "ScoreClockContextAssembly.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreClockContextAssembly.java",
@@ -10138,14 +10145,16 @@
     },
     "ScoreFallOffNotation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreFallOffNotation.java",
-      "source_sha256": "a2cb7a4f8bb7d55c9ae6d8a5ffe773e8976bc5587fa9ce009ea25e06eaaf4a03",
-      "source_normalized_sha256": "a2cb7a4f8bb7d55c9ae6d8a5ffe773e8976bc5587fa9ce009ea25e06eaaf4a03",
+      "source_sha256": "7d94d6920a0433e56b9d4a41c3fa3ac1ceefbb1b29717b4061fc1ae9db9c8a26",
+      "source_normalized_sha256": "7d94d6920a0433e56b9d4a41c3fa3ac1ceefbb1b29717b4061fc1ae9db9c8a26",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreFallOffNotation.java",
-      "standalone_sha256": "777f16301b77f2091ab44ddd5a63efd9584371bd7f1cd4e2407257dcbc2a0e38",
+      "standalone_sha256": "d08e5640de4b6e5033ac719207527f32cdedf9d404eaf9e579c005ed44743378",
       "license": "Apache-2.0",
       "review_note": "Shared source130 helper with namespace-only executable token adaptation, explicit native decoder selection and source-free original regressions. No model, private score, device, signing or app-history data.",
       "shared_attack_clock_app_commit": "3c2cf4b6b63e413dcfd855972e3b05a6c44c47e2",
-      "shared_attack_clock_review_note": "Shares the final-attack clock check after instrument-specific ownership has been verified."
+      "shared_attack_clock_review_note": "Shares the final-attack clock check after instrument-specific ownership has been verified.",
+      "standalone_normalized_sha256": "d08e5640de4b6e5033ac719207527f32cdedf9d404eaf9e579c005ed44743378",
+      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization."
     },
     "ScoreFermataDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreFermataDetector.java",
@@ -10288,12 +10297,14 @@
     },
     "ScoreNaturalHarmonicNotation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNaturalHarmonicNotation.java",
-      "source_sha256": "eda1267ac114949a9b8456df336fd74d1624cdf38e2ff9400d688ab1636095bb",
-      "source_normalized_sha256": "ee3cbb6c35849be3826b7246f6f78c7c2f683f62e21d432f5483dd30ccd0a439",
+      "source_sha256": "f63724be8530f6418662ec2695723bd5c816e6bfb29f4acd7f4af4dd2a1b9afb",
+      "source_normalized_sha256": "f63724be8530f6418662ec2695723bd5c816e6bfb29f4acd7f4af4dd2a1b9afb",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNaturalHarmonicNotation.java",
-      "standalone_sha256": "21d6a57b6c0604fd761451af772afa3ad48b95ba10e4a5df74f2f8e3f8bbacd9",
+      "standalone_sha256": "39ce27a21d9888224ee01e781994aa027599e6e67c4adc21d5ae11b1aee03055",
       "license": "Apache-2.0",
-      "review_note": "Shared source130 helper with namespace-only executable token adaptation, explicit native decoder selection and source-free original regressions. No model, private score, device, signing or app-history data."
+      "review_note": "Shared source130 helper with namespace-only executable token adaptation, explicit native decoder selection and source-free original regressions. No model, private score, device, signing or app-history data.",
+      "standalone_normalized_sha256": "39ce27a21d9888224ee01e781994aa027599e6e67c4adc21d5ae11b1aee03055",
+      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization."
     },
     "ScoreNavigationDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNavigationDetector.java",
@@ -10401,15 +10412,15 @@
     },
     "ScoreNoteEvent.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteEvent.java",
-      "source_sha256": "73709b8225ac1af23959184844260617ebd1c0cfad04f67aafd870c4ee80df2e",
-      "source_normalized_sha256": "73709b8225ac1af23959184844260617ebd1c0cfad04f67aafd870c4ee80df2e",
+      "source_sha256": "acb8f57ab1bd5e67b536a93fa41a9773734ee7dfa6834020c30a414beb03c2ff",
+      "source_normalized_sha256": "acb8f57ab1bd5e67b536a93fa41a9773734ee7dfa6834020c30a414beb03c2ff",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "review_note": "Intrinsic octave bass clefs, complete contested ledger ownership, grace accidentals, independently rooted beam/slur separation, and below-staff full octave-word ownership. Original procedural/licensed-font regressions; no private score pixels, model changes or song-specific rules.",
-      "standalone_sha256": "a291a377c3e80af16f253e8c9910278304d34a620c253d63652d2de7a1243ab7",
+      "standalone_sha256": "caf0eeb382107581f1c4ef10ab731b8dfebae4c4e7a096a9cc0d72b7ac6f4c7a",
       "reviewed_app_commit": "b1058c2aeee0ac4859b603c5e10f29bab979bb4c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteEvent.java",
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "a291a377c3e80af16f253e8c9910278304d34a620c253d63652d2de7a1243ab7",
+      "standalone_normalized_sha256": "caf0eeb382107581f1c4ef10ab731b8dfebae4c4e7a096a9cc0d72b7ac6f4c7a",
       "current_source_review": "Namespace-only port including retained harmonic evidence and legacy neutral-field controls.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -10421,7 +10432,8 @@
       },
       "shared_geometry_review": "Shared score note representation and copy methods. Compile-time switches preserve both existing tuplet and stem-copy routes.",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization."
+      "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
+      "deduplication_review": "Both distributions use the same tie state record copy, preserving written accidental, stem, visual size, and harmonic fields. Existing distribution-specific note and tuplet policies are retained."
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
@@ -10449,7 +10461,8 @@
         "app_lf_sha256": "b800cec823b3970133be48950185598e1af9e5d6f391164191aecd9e67e6b618",
         "standalone_lf_sha256": "c9f2d5a0a1854fb913e188c3c74c8413cb066ada8a44513f2f9e3a5bb4ec7703",
         "scope": "Matching proof preserves the chord clock independently supported by literal rests and a second staff. Existing app-specific surrounding clock and group assembly stay within their current runtime."
-      }
+      },
+      "deduplication_review": "Both ports call the shared written opening clocks and remove the obsolete private cross-staff clock copies. Existing onset tolerance and per-distribution timing policy remain in their current callers."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -10828,22 +10841,23 @@
     },
     "ScoreTiePitchGuard.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreTiePitchGuard.java",
-      "source_sha256": "a914d22e69442e7711c8a927c2de8266c4eb809069d647e111c94257aa01bb40",
-      "source_normalized_sha256": "a914d22e69442e7711c8a927c2de8266c4eb809069d647e111c94257aa01bb40",
+      "source_sha256": "4c32c4e9ee67ef85031e025810b0d0dac7c7006e08381299af85d91f0b90e3cd",
+      "source_normalized_sha256": "4c32c4e9ee67ef85031e025810b0d0dac7c7006e08381299af85d91f0b90e3cd",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_sha256": "4cebd5a9361388baef5b18e2d46822e9b20f0ea6709d8ee0eb7060b4157e8511",
+      "standalone_sha256": "467429409495a05657039e3e204fa366ee5b87d04ca8aed6a0df413bd036d0da",
       "reviewed_app_commit": "1ed8668bcabfcffe7975f31947c1532b679a2d66",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreTiePitchGuard.java",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
-      "standalone_normalized_sha256": "4cebd5a9361388baef5b18e2d46822e9b20f0ea6709d8ee0eb7060b4157e8511",
+      "standalone_normalized_sha256": "467429409495a05657039e3e204fa366ee5b87d04ca8aed6a0df413bd036d0da",
       "current_source_review": "Namespace-only port including retained harmonic evidence and legacy neutral-field controls.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
         "scope": "Shared portable source evidence with namespace and source-wire adaptation."
       },
-      "reviewed_source_state": "Committed."
+      "reviewed_source_state": "Committed.",
+      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization."
     },
     "ScoreTremoloOccurrences.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreTremoloOccurrences.java",
@@ -11697,7 +11711,8 @@
       "historical_piano_normal_full_page_review": {
         "app_commit": "13a63ce26d0aa9d935ce518c98491dc9a0915dad",
         "scope": "Paired full-page historical piano repairs and control cases. Production changes share the same optical and notation proof, with existing source-specific accidental ownership adapters where applicable."
-      }
+      },
+      "deduplication_review": "Both distributions call the same PrintedEighthRestRecovery raster scan and remove the unused aligned-dotted-eighth pass. Existing detector context and staff-band callers remain distribution-specific."
     },
     "SlashedGraceFlagInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SlashedGraceFlagInk.java",
@@ -15800,10 +15815,11 @@
       "reviewed_app_commit": "f07ccfd6ef8225cd6bf72fcd5fed8c02202836cf",
       "reviewed_source_state": "committed-app-source",
       "shared_rest_and_cache_review": "Shared printed rest count glyph recognition and crop ownership.",
-      "source_sha256": "9e0cddd393b44c07a181d085c476ead01eeb336b1a6a31486a2ce6da54b0e4df",
-      "source_normalized_sha256": "9e0cddd393b44c07a181d085c476ead01eeb336b1a6a31486a2ce6da54b0e4df",
-      "standalone_sha256": "50815426d4523dfdf87d62ca986e4027f88fa5b2dd7ceaabe4ac783fb99a6d98",
-      "standalone_normalized_sha256": "50815426d4523dfdf87d62ca986e4027f88fa5b2dd7ceaabe4ac783fb99a6d98"
+      "source_sha256": "5ade10dff0985b43d3670753df14e7d3c4cb689cafb79b36d8a25457f549df8d",
+      "source_normalized_sha256": "5ade10dff0985b43d3670753df14e7d3c4cb689cafb79b36d8a25457f549df8d",
+      "standalone_sha256": "f987eb0360672eb1910dc948810b3817b707cb04a49df3bc3cb6c4185f6badb8",
+      "standalone_normalized_sha256": "f987eb0360672eb1910dc948810b3817b707cb04a49df3bc3cb6c4185f6badb8",
+      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization."
     },
     "MultiRestSourcePolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MultiRestSourcePolicy.java",
@@ -16006,12 +16022,13 @@
       "reviewed_app_commit": "676b79bb44c8520370ae8f55b9d9ceee0d3ecaf8",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared finite distant stem evidence in existing staff endpoint ink.",
-      "source_sha256": "3e0861bb6bf3e151622b7cb877f3ae5a238042772c3f8635bfe2f61525102c8f",
-      "source_normalized_sha256": "3e0861bb6bf3e151622b7cb877f3ae5a238042772c3f8635bfe2f61525102c8f",
-      "standalone_sha256": "665e479ea3f055dd525b923d61c5c3e68d602f9d9fea92feb63c51d7fc136548",
-      "standalone_normalized_sha256": "fd0605e4e079b5f8fc238c5a9f61de43a14967ca8c3d53cc87f0e95bd609e58c",
+      "source_sha256": "223ee1c63461fc7014da96f10e3952f9227827ce0cede9b7c003192159e90f40",
+      "source_normalized_sha256": "223ee1c63461fc7014da96f10e3952f9227827ce0cede9b7c003192159e90f40",
+      "standalone_sha256": "f6ee99b97a84a4881a75cc1493c42e46d47c75d8482a88aeffd6d3fff4d6a820",
+      "standalone_normalized_sha256": "f6ee99b97a84a4881a75cc1493c42e46d47c75d8482a88aeffd6d3fff4d6a820",
       "shared_local_staff_rules_app_commit": "01439b4edc002973810e6972b1eb4771273de6d5",
-      "shared_local_staff_rules_review_note": "Uses one local rule scan while retaining the original pixel thresholds and first strongest row selection."
+      "shared_local_staff_rules_review_note": "Uses one local rule scan while retaining the original pixel thresholds and first strongest row selection.",
+      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization."
     },
     "StaffMeterCounterInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffMeterCounterInk.java",
@@ -16835,7 +16852,8 @@
       "source_normalized_sha256": "4c8e37e2b8fcee45fedc3033caa570bcf00656a828c75e21a45bdff7b29680e6",
       "standalone_sha256": "3b86a3d1bd4f6c015644b707ab437294883fa5d7ffd2b843715b31ac1bc7bc49",
       "standalone_normalized_sha256": "3b86a3d1bd4f6c015644b707ab437294883fa5d7ffd2b843715b31ac1bc7bc49",
-      "review_note": "Shared by Android, the Windows worker, and standalone after Java namespace normalization. Preserves each mark’s target format, evidence scope, duplicate rejection, and final attack clock."
+      "review_note": "Shared by Android, the Windows worker, and standalone after Java namespace normalization. Preserves each mark’s target format, evidence scope, duplicate rejection, and final attack clock.",
+      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization."
     },
     "PrintedRestDotEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRestDotEvidence.java",
@@ -17062,10 +17080,11 @@
       "reviewed_app_commit": "1fb82c7d95761c95656331c4ccb90e9a0858bf10",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared raster shape tests for printed tuplet numerals.",
-      "source_sha256": "3614fdb44231739e508e6c099cd3ec8c99cc9b26b2bb48e0d682b4316435dba1",
-      "source_normalized_sha256": "3614fdb44231739e508e6c099cd3ec8c99cc9b26b2bb48e0d682b4316435dba1",
-      "standalone_sha256": "07b7de4c43a19a88825a8a0adfb3b8012a73309bae2073e28e31d02d98262aab",
-      "standalone_normalized_sha256": "07b7de4c43a19a88825a8a0adfb3b8012a73309bae2073e28e31d02d98262aab"
+      "source_sha256": "c4e4bcd9fbc627aaa5ce364de0da6655bb545264aba61ef9f64aedaa8571f8ef",
+      "source_normalized_sha256": "c4e4bcd9fbc627aaa5ce364de0da6655bb545264aba61ef9f64aedaa8571f8ef",
+      "standalone_sha256": "e222e786e045cc07149ee726a897dfca33e0d5acfd5a625c020fad5b04426886",
+      "standalone_normalized_sha256": "e222e786e045cc07149ee726a897dfca33e0d5acfd5a625c020fad5b04426886",
+      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization."
     },
     "JoinedTupletEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/JoinedTupletEvidence.java",
@@ -17323,10 +17342,11 @@
       "reviewed_app_commit": "ee648c496748007175986e0e38fde217c6ff988b",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared printed eighth-rest recovery from the existing aligned and lowered rest proofs.",
-      "source_sha256": "dffa608cb07cabeb96acfcf6ad0e3946d0434cb00f9741a2e7ce72ac24f41f41",
-      "source_normalized_sha256": "dffa608cb07cabeb96acfcf6ad0e3946d0434cb00f9741a2e7ce72ac24f41f41",
-      "standalone_sha256": "7f37a67183452b0f5f5f6fc3b5cea88f524a646b8493c1082971f4fb16fdde64",
-      "standalone_normalized_sha256": "7f37a67183452b0f5f5f6fc3b5cea88f524a646b8493c1082971f4fb16fdde64"
+      "source_sha256": "09bf8373d477f5f758be4ab71c967cd16838dff1c39393fb0607be069ff25e08",
+      "source_normalized_sha256": "09bf8373d477f5f758be4ab71c967cd16838dff1c39393fb0607be069ff25e08",
+      "standalone_sha256": "9d709ffb84f6a5799a531b4361198989c13e69bb30b2fd722ea98a207db95409",
+      "standalone_normalized_sha256": "9d709ffb84f6a5799a531b4361198989c13e69bb30b2fd722ea98a207db95409",
+      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization."
     },
     "HarmonicEventNotation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/HarmonicEventNotation.java",

@@ -1170,7 +1170,7 @@ final class OmrMeasurePostProcessor {
         int[] rows = new int[5];
         for (int line = 0; line < 5; line++) rows[line] = Math.round(recovered.top + line * gap);
         if (closing <= shortened
-                || !clippedClosingHead(labels, width, height, shortened, closing, rows, gap, recovered.slope))
+                || !StaffEndpointInk.clippedClosingHead(labels, width, height, shortened, closing, rows, gap, recovered.slope))
             return recovered;
         var kept = new ArrayList<>(recovered.boundaries);
         kept.set(kept.size() - 1, closing);
@@ -1569,67 +1569,6 @@ final class OmrMeasurePostProcessor {
 
     /** Recover a trimmed ending only when it excludes an actual detected head.
      * A decorative or courtesy-only tail must not create another timed measure. */
-    private static boolean clippedClosingHead(
-            byte[] labels,
-            int width,
-            int height,
-            int right,
-            int end,
-            int[] rows,
-            float gap,
-            float slope) {
-        return clippedClosingHead(labels, width, height, right, end, rows[0], rows[4], gap, slope);
-    }
-
-    private static boolean clippedClosingHead(byte[] labels, int width, int height,
-            int right, int end, int staffTop, int staffBottom, float gap, float slope) {
-        if (end <= right) return false;
-        int left = Math.max(0, Math.round(right - gap * 2f));
-        int shift = Math.round(slope * ((right + end) * .5f - width * .5f));
-        int top = Math.max(0, Math.round(staffTop + shift - gap * MAX_HEAD_LEDGER_GAPS));
-        int bottom = Math.min(height - 1, Math.round(staffBottom + shift + gap * MAX_HEAD_LEDGER_GAPS));
-        int w = end - left + 1, h = bottom - top + 1;
-        if (w <= 0 || h <= 0) return false;
-        boolean[] seen = new boolean[w * h];
-        int[] queue = new int[w * h];
-        for (int i = 0; i < seen.length; i++) {
-            if (seen[i] || labels[(top + i / w) * width + left + i % w] != NOTEHEAD) continue;
-            int read = 0, size = 1, minX = w, maxX = 0, minY = h, maxY = 0;
-            long sumX = 0;
-            seen[i] = true;
-            queue[0] = i;
-            while (read < size) {
-                int at = queue[read++], x = at % w, y = at / w;
-                minX = Math.min(minX, x);
-                maxX = Math.max(maxX, x);
-                minY = Math.min(minY, y);
-                maxY = Math.max(maxY, y);
-                sumX += x;
-                for (int dy = -1; dy <= 1; dy++)
-                    for (int dx = -1; dx <= 1; dx++) {
-                        int nx = x + dx, ny = y + dy;
-                        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
-                        int next = ny * w + nx;
-                        if (!seen[next] && labels[(top + ny) * width + left + nx] == NOTEHEAD) {
-                            seen[next] = true;
-                            queue[size++] = next;
-                        }
-                    }
-            }
-            float center = left + sumX / (float) size;
-            int headWidth = maxX - minX + 1, headHeight = maxY - minY + 1;
-            int inset = Math.max(1, Math.round(gap * .12f));
-            if (size >= gap * gap * .14f
-                    && headWidth >= gap * .35f
-                    && headWidth <= gap * 2.5f
-                    && headHeight >= gap * .25f
-                    && headHeight <= gap * 1.6f
-                    && left + maxX > right - inset
-                    && center <= end - inset) return true;
-        }
-        return false;
-    }
-
     /** Follow at least four printed rules, bridging short ink interruptions. */
     private static List<Integer> findBoundaries(
             byte[] labels,
@@ -3571,7 +3510,7 @@ final class OmrMeasurePostProcessor {
                 float[] phase = system.lastStaff.track.at(rawRight);
                 int closing = CurvedStaffTail.closingBarAfterBeamedTail(
                         labels, gray, width, height, rawRight, phase[0], system.gap);
-                if (closing > rawRight && clippedClosingHead(labels, width, height, rawRight, closing,
+                if (closing > rawRight && StaffEndpointInk.clippedClosingHead(labels, width, height, rawRight, closing,
                         system.top, system.bottom, system.gap, system.lastStaff.slope)) rawRight = closing;
             }
             float shiftLeft = system.slope * (rawLeft - width / 2f);

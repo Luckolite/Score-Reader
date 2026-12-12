@@ -1266,46 +1266,6 @@ public final class ScoreNoteTiming {
                 : session.independentDuration(note, notes);
     }
 
-    /** Only a proved beam bridge and a complete single phrase can share a cross-staff clock.
-     * Parallel voices, chords, sustained melody and rests keep their independent timing. */
-    private static List<ScoreNoteEvent> crossStaffPhrase(
-            ScoreNoteEvent target, List<ScoreNoteEvent> notes, double beats) {
-        if (target.staffCount() != 2 || !Double.isFinite(beats)) return List.of();
-        List<ScoreNoteEvent> phrase = new ArrayList<>();
-        int bridges = 0;
-        for (ScoreNoteEvent note : measureNotes(target, notes)) {
-            // A held melody/bass is a separate voice; it does not break a proved moving beam.
-            if (hasIndependentSustain(note)) continue;
-            if (note.followingRestBeats() > 0 || note.leadingRestBeats() > 0) return List.of();
-            phrase.add(note);
-            if (note.crossStaffBeam()) bridges++;
-        }
-        if (bridges < 2 || phrase.size() < 3) return List.of();
-        phrase.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
-        if (phrase.get(0).positionInMeasure() > .22f) return List.of();
-        double sum = crossStaffClockBeats(phrase, beats);
-        if (Double.isFinite(sum) && Math.abs(sum - beats) < .03125) return phrase;
-        if (implicitCrossStaffTriplets(phrase, beats)) return phrase;
-        // An overlapping dotted held head can contaminate the first moving head's dot/beam.
-        // Accept exactly one repair only when the beam, adjacent slots, and total bar agree.
-        ScoreNoteEvent first = phrase.get(0), next = phrase.get(1);
-        double gap = next.positionInMeasure() - first.positionInMeasure();
-        double following = phrase.get(2).positionInMeasure() - next.positionInMeasure();
-        if (next.beamCount() > 0
-                && first.beamCount() <= next.beamCount()
-                && first.tupletDivisor() == next.tupletDivisor()
-                && first.tupletNormalNotes() == next.tupletNormalNotes()
-                && gap >= following * .75
-                && gap <= following * 1.32) {
-            double repaired = ScoreRhythmGeometry.durationForBeam(ScoreRhythmGeometry.rhythmicBeamCount(next), 0) * first.durationScale();
-            if (Double.isFinite(sum)
-                    && Math.abs(sum - advanceDurationBeats(first) + repaired - beats) < .03125)
-                return phrase;
-        }
-        return List.of();
-    }
-
-    /** Coincident voices share an attack; the shorter value advances the moving line. */
     /** Opposed head sides can place a printed pair farther apart than ordinary chord heads. */
     static final float CROSS_STAFF_SIXTEENTH_PAIR = .043f;
 
@@ -1326,38 +1286,6 @@ public final class ScoreNoteTiming {
                 return SAME_ONSET_POSITION;
         }
         return CROSS_STAFF_SIXTEENTH_PAIR;
-    }
-
-    private static double crossStaffClockBeats(List<ScoreNoteEvent> phrase, double beats) {
-        float tolerance = crossStaffOnsetTolerance(phrase, beats);
-        double total = 0;
-        for (int i = 0; i < phrase.size(); ) {
-            float position = phrase.get(i).positionInMeasure();
-            double advance = Double.POSITIVE_INFINITY;
-            do {
-                advance = Math.min(advance, advanceDurationBeats(phrase.get(i++)));
-            } while (i < phrase.size()
-                    && Math.abs(phrase.get(i).positionInMeasure() - position)
-                            <= tolerance);
-            total += advance;
-        }
-        return total;
-    }
-
-    private static double crossStaffDuration(
-            ScoreNoteEvent note, List<ScoreNoteEvent> phrase, double beats) {
-        if (implicitCrossStaffTriplets(phrase, beats)) return advanceDurationBeats(note) * 2 / 3;
-        double sum = crossStaffClockBeats(phrase, beats);
-        if (note.equals(phrase.get(0)) && Math.abs(sum - beats) >= .03125)
-            return advanceDurationBeats(note) + beats - sum;
-        return advanceDurationBeats(note);
-    }
-
-    private static boolean implicitCrossStaffTriplets(List<ScoreNoteEvent> phrase, double beats) {
-        List<RhythmGroup> groups = rhythmGroups(phrase);
-        double[] values = new double[groups.size()];
-        for (int i = 0; i < values.length; i++) values[i] = groups.get(i).writtenDuration();
-        return ScoreRhythmGeometry.implicitTriplets(groups, values, beats, true);
     }
 
     public static double absoluteBeat(

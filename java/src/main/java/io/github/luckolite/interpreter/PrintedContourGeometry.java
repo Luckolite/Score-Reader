@@ -8,6 +8,8 @@ import io.github.luckolite.interpreter.PrintedSlurContours.RawColumn;
 import io.github.luckolite.interpreter.PrintedSlurContours.Rejection;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -27,6 +29,57 @@ final class PrintedContourGeometry {
     @FunctionalInterface
     interface StaffRuleWitness {
         boolean follows(int x, int y, int rule);
+    }
+
+    static LinkedHashMap<Integer, List<Run>> components(List<Run> runs, int[] parents) {
+        var components = new LinkedHashMap<Integer, List<Run>>();
+        for (int i = 0; i < runs.size(); i++)
+            components.computeIfAbsent(root(i, parents), ignored -> new ArrayList<>()).add(runs.get(i));
+        return components;
+    }
+
+    /** Returns a width limit for a complete run that needs a global thickness proof. */
+    static int orientedRibbonWidthLimit(
+            List<Run> component, byte[] gray, int width, int height,
+            int left, int top, int right, int bottom) {
+        if (component.size() < 12) return 0;
+        int lo = component.get(0).x(), hi = component.get(component.size() - 1).x();
+        if (lo <= left || hi >= right || component.size() != hi - lo + 1) return 0;
+        boolean needs = false;
+        int normalMaximum = Integer.MAX_VALUE;
+        for (int i = 0; i < component.size(); i++) {
+            Run r = component.get(i);
+            RawBand band = r.members().get(0);
+            int count = band.last() - band.first() + 1,
+                    maximum = Math.max(2, Math.round(r.gap() * .42f));
+            normalMaximum = Math.min(normalMaximum, maximum);
+            // Same absolute acquisition bound. Multiple runs/branches or clipping abstain.
+            if (r.x() != lo + i
+                    || band.first() <= top
+                    || band.last() >= bottom
+                    || count > r.gap() * 1.4f) return 0;
+            if (count > maximum
+                    && !thinAcross(
+                            gray,
+                            width,
+                            height,
+                            r.x(),
+                            (band.first() + band.last()) / 2,
+                            maximum)) {
+                needs = true;
+                // Width is certified globally below, never by choosing a local angle.
+            }
+        }
+        return needs ? normalMaximum : 0;
+    }
+
+    static FiniteSlurRibbon.Certificate certifyRibbon(List<Run> component, int normalMaximum) {
+        var allCells = new HashSet<Long>();
+        for (Run run : component)
+            for (RawBand band : run.members())
+                for (int y = band.first(); y <= band.last(); y++)
+                    allCells.add(FiniteSlurRibbon.pixel(run.x(), y));
+        return FiniteSlurRibbon.certify(allCells, normalMaximum);
     }
 
     static List<RawColumn> rawColumns(byte[] gray, int width, List<Run> runs) {

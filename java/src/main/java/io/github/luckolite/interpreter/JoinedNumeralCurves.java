@@ -278,11 +278,7 @@ final class JoinedNumeralCurves {
             beforePrevious = previous;
             previous = current;
         }
-        var components = new LinkedHashMap<Integer, List<Run>>();
-        for (int i = 0; i < runs.size(); i++)
-            components
-                    .computeIfAbsent(root(i, parents), ignored -> new ArrayList<>())
-                    .add(runs.get(i));
+        var components = PrintedContourGeometry.components(runs, parents);
         var bows = new ArrayList<Bow>();
         var fittedSelections = rawSink == null ? null : new IdentityHashMap<Bow, List<Run>>();
         for (var component : components.values()) {
@@ -599,48 +595,13 @@ final class JoinedNumeralCurves {
             }
             previous = current;
         }
-        var components = new LinkedHashMap<Integer, List<Run>>();
-        for (int i = 0; i < runs.size(); i++)
-            components.computeIfAbsent(root(i, parents), k -> new ArrayList<>()).add(runs.get(i));
+        var components = PrintedContourGeometry.components(runs, parents);
         for (var component : components.values()) {
-            if (component.size() < 12) continue;
+            int normalMaximum = PrintedContourGeometry.orientedRibbonWidthLimit(
+                    component, gray, width, height, left, top, right, bottom);
+            if (normalMaximum == 0) continue;
             int lo = component.get(0).x(), hi = component.get(component.size() - 1).x();
-            if (lo <= left || hi >= right || component.size() != hi - lo + 1) continue;
-            boolean complete = true, needs = false;
-            int normalMaximum = Integer.MAX_VALUE;
-            for (int i = 0; i < component.size(); i++) {
-                Run r = component.get(i);
-                RawBand band = r.members().get(0);
-                int count = band.last() - band.first() + 1,
-                        maximum = Math.max(2, Math.round(r.gap() * .42f));
-                normalMaximum = Math.min(normalMaximum, maximum);
-                // Same absolute acquisition bound. Multiple runs/branches or clipping abstain.
-                if (r.x() != lo + i
-                        || band.first() <= top
-                        || band.last() >= bottom
-                        || count > r.gap() * 1.4f) {
-                    complete = false;
-                    break;
-                }
-                if (count > maximum
-                        && !thinAcross(
-                                gray,
-                                width,
-                                height,
-                                r.x(),
-                                (band.first() + band.last()) / 2,
-                                maximum)) {
-                    needs = true;
-                    // Width is certified globally below, never by choosing a local angle.
-                }
-            }
-            if (!complete || !needs) continue;
-            var allCells = new HashSet<Long>();
-            for (Run run : component)
-                for (RawBand band : run.members())
-                    for (int y = band.first(); y <= band.last(); y++)
-                        allCells.add(FiniteSlurRibbon.pixel(run.x(), y));
-            var proof = FiniteSlurRibbon.certify(allCells, normalMaximum);
+            var proof = PrintedContourGeometry.certifyRibbon(component, normalMaximum);
             incomplete |= proof.limitReached();
             if (!proof.complete()) continue;
             // Existing complete returning-curvature grammar independently supplies the role.

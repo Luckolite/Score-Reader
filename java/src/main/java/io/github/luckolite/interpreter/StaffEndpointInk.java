@@ -56,11 +56,17 @@ final class StaffEndpointInk {
             int[] rows,
             float gap,
             float slope) {
+        return clippedClosingHead(labels, width, height, right, end, rows[0], rows[4], gap, slope);
+    }
+
+    static boolean clippedClosingHead(
+            byte[] labels, int width, int height, int right, int end,
+            int staffTop, int staffBottom, float gap, float slope) {
         if (end <= right) return false;
         int left = Math.max(0, Math.round(right - gap * 2f));
         int shift = Math.round(slope * ((right + end) * .5f - width * .5f));
-        int top = Math.max(0, Math.round(rows[0] + shift - gap * MAX_HEAD_LEDGER_GAPS));
-        int bottom = Math.min(height - 1, Math.round(rows[4] + shift + gap * MAX_HEAD_LEDGER_GAPS));
+        int top = Math.max(0, Math.round(staffTop + shift - gap * MAX_HEAD_LEDGER_GAPS));
+        int bottom = Math.min(height - 1, Math.round(staffBottom + shift + gap * MAX_HEAD_LEDGER_GAPS));
         int w = end - left + 1, h = bottom - top + 1;
         if (w <= 0 || h <= 0) return false;
         boolean[] seen = new boolean[w * h];

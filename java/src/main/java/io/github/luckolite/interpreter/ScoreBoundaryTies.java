@@ -82,7 +82,7 @@ final class ScoreBoundaryTies {
             }
             for (var match : unique)
                 if (claims.get(match.earlier()) == 1)
-                    result.set(match.current(), tied(notes.get(match.current()), match.accidental()));
+                    result.set(match.current(), notes.get(match.current()).withIncomingTie(match.accidental()));
         }
         return List.copyOf(result);
     }
@@ -121,36 +121,6 @@ final class ScoreBoundaryTies {
                 && earlier.diatonicPitchIdentity() + 7 * earlier.octaveShift()
                         == current.diatonicPitchIdentity() + 7 * current.octaveShift()
                 && earlier.harmonicSemitones() == current.harmonicSemitones();
-    }
-
-    private static ScoreNoteEvent tied(ScoreNoteEvent current, int accidental) {
-        return new ScoreNoteEvent(
-                        current.measureIndex(),
-                        current.positionInMeasure(),
-                        current.staffStep(),
-                        current.staffIndex(),
-                        current.staffCount(),
-                        current.pageY(),
-                        true,
-                        current.augmentationDots(),
-                        current.beamCount(),
-                        accidental,
-                        current.unbeamedDurationBeats(),
-                        current.tupletDivisor(),
-                        current.followingRestBeats(),
-                        current.articulations(),
-                        current.clefBottomDiatonic(),
-                        current.crossStaffBeam(),
-                        current.leadingRestBeats(),
-                        current.compactOpening(),
-                        current.octaveShift(),
-                        current.boundaryTies(),
-                        current.tupletNormalNotes())
-                .withStemDirection(current.stemDirection())
-                .withKind(current.kind())
-                .withVisualSize(current.visualSize())
-                .withHarmonicSemitones(current.harmonicSemitones())
-                .withOpenStringTouch(current.openStringTouch());
     }
 
     private static int accidental(ScoreNoteEvent note, List<ScoreKeyChange> keys) {

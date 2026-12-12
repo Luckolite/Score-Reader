@@ -44,6 +44,12 @@ final class TupletNumeralShapes {
 
     static boolean looksLikeTwo(
             byte[] gray, int width, int area, int minX, int maxX, int minY, int maxY) {
+        return looksLikeTwo(gray, width, area, minX, maxX, minY, maxY, true);
+    }
+
+    static boolean looksLikeTwo(
+            byte[] gray, int width, int area, int minX, int maxX, int minY, int maxY,
+            boolean allowBoldRightSpine) {
         int glyphWidth = maxX - minX + 1, glyphHeight = maxY - minY + 1;
         float fill = area / (float) (glyphWidth * glyphHeight);
         if (fill < .13f || fill > .66f) return false;
@@ -84,7 +90,8 @@ final class TupletNumeralShapes {
         return topStroke >= glyphWidth * .46f
                 && bottomStroke >= glyphWidth * .52f
                 && (rightSpine < glyphHeight * .90f
-                        || descendingTwoStroke(gray, width, minX, minY, glyphWidth, glyphHeight))
+                        || allowBoldRightSpine
+                                && descendingTwoStroke(gray, width, minX, minY, glyphWidth, glyphHeight))
                 && leftSpine < glyphHeight * .50f
                 && upperRight >= Math.max(2, Math.round(area * .10f))
                 && lowerLeft >= Math.max(2, Math.round(area * .10f))

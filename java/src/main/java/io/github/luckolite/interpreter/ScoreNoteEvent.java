@@ -623,9 +623,16 @@ public record ScoreNoteEvent(
     }
 
     ScoreNoteEvent withoutIncomingTie() {
-        if (!tiedFromPrevious) return this;
+        return tiedFromPrevious ? withTieState(false, writtenAccidental) : this;
+    }
+
+    ScoreNoteEvent withIncomingTie(int accidental) {
+        return withTieState(true, accidental);
+    }
+
+    private ScoreNoteEvent withTieState(boolean incoming, int accidental) {
         return new ScoreNoteEvent(measureIndex, positionInMeasure, staffStep, staffIndex, staffCount,
-                pageY, false, augmentationDots, beamCount, writtenAccidental, unbeamedDurationBeats,
+                pageY, incoming, augmentationDots, beamCount, accidental, unbeamedDurationBeats,
                 tupletDivisor, followingRestBeats, articulations, clefBottomDiatonic, crossStaffBeam,
                 leadingRestBeats, compactOpening, octaveShift, boundaryTies, tupletNormalNotes,
                 stemDirection, kind, visualSize, harmonicSemitones, openStringTouch);

@@ -6919,35 +6919,7 @@ final class OmrScoreInterpreter {
                 }
             }
             if (!prior || matching) continue;
-            result.set(
-                    i,
-                    new ScoreNoteEvent(
-                                    current.measureIndex(),
-                                    current.positionInMeasure(),
-                                    current.staffStep(),
-                                    current.staffIndex(),
-                                    current.staffCount(),
-                                    current.pageY(),
-                                    false,
-                                    current.augmentationDots(),
-                                    current.beamCount(),
-                                    current.writtenAccidental(),
-                                    current.unbeamedDurationBeats(),
-                                    current.tupletDivisor(),
-                                    current.followingRestBeats(),
-                                    current.articulations(),
-                                    current.clefBottomDiatonic(),
-                                    current.crossStaffBeam(),
-                                    current.leadingRestBeats(),
-                                    current.compactOpening(),
-                                    current.octaveShift(),
-                                    current.boundaryTies(),
-                                    current.tupletNormalNotes())
-                            .withStemDirection(current.stemDirection())
-                            .withKind(current.kind())
-                            .withVisualSize(current.visualSize())
-                            .withHarmonicSemitones(current.harmonicSemitones())
-                            .withOpenStringTouch(current.openStringTouch()));
+            result.set(i, current.withoutIncomingTie());
         }
         return result;
     }
