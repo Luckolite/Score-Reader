@@ -46,7 +46,15 @@ public final class OrtSession implements AutoCloseable {
     }
 
     public static final class SessionOptions implements AutoCloseable {
+        public enum OptLevel { EXTENDED_OPT, ALL_OPT }
+
         public int intraThreads, interThreads;
+        public OptLevel optimizationLevel = OptLevel.ALL_OPT;
+
+        public void setOptimizationLevel(OptLevel level) throws OrtException {
+            optimizationLevel = level;
+        }
+
         private boolean registered, closed;
 
         void checkRegisteredLifetime() {
