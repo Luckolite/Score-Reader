@@ -83,11 +83,11 @@ final class RawNumeralComponents {
                 RawNumeralScanPolicy.ALWAYS_CHARGE ? () -> {} : null, () -> {}, 650_000);
     }
 
-    /** Builds independent pending masks for one bounded, multi-threshold phrase-bow read. */
+    /** Builds independent pending masks for one bounded phrase-bow read. */
     static LongWindowBatch batchLongWindow(
             byte[] gray, int width, int height, int left, int top, int right, int bottom, int[] levels) {
         int w = right - left + 1, h = bottom - top + 1;
-        if (levels.length < 2 || levels.length > 4 || gray == null || width < 1 || height < 1
+        if (levels.length == 0 || levels.length > 4 || gray == null || width < 1 || height < 1
                 || gray.length != (long) width * height || left < 0 || top < 0
                 || right >= width || bottom >= height || left > right || top > bottom
                 || w < 1 || w > 341 || h < 1 || h > 196)
