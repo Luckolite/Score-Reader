@@ -188,4 +188,26 @@ public class IndependentTieVoiceTest {
         for (int x : new int[] {213, 214}) for (int y = 66; y <= 112; y++) gray[y * W + x] = 0;
         assertEquals(-1, previous(true, true, false));
     }
+
+    @Test public void aHighDetachedBowDiffersFromACloseTieShoulder() throws Exception {
+        for (int row = 100; row <= 156; row += 14)
+            Arrays.fill(gray, row * W + 20, row * W + 980, (byte) 0);
+        Object first = note(0, 100, 0, .25f, false, false, true);
+        Object last = note(0, 166, 0, .5f, false, false, true);
+        var track = StaffPitchTrack.fromVerifiedSamples(
+                List.of(new float[] {0, 156, 14}, new float[] {W - 1, 156, 14}));
+        var proof = OmrScoreInterpreter.class.getDeclaredMethod("highDetachedChordBow",
+                byte[].class, int.class, int.class, StaffPitchTrack.class,
+                first.getClass(), last.getClass(), float.class);
+        proof.setAccessible(true);
+        byte[] close = gray.clone();
+        for (int x = 100; x <= 166; x++) {
+            float t = (x - 100) / 66f;
+            int bend = Math.round(13 * 4 * t * (1 - t));
+            for (int y = 66 - bend; y <= 68 - bend; y++) gray[y * W + x] = 0;
+            for (int y = 71 - bend; y <= 73 - bend; y++) close[y * W + x] = 0;
+        }
+        assertTrue(Boolean.TRUE.equals(proof.invoke(null, gray, W, H, track, first, last, 14f)));
+        assertFalse(Boolean.TRUE.equals(proof.invoke(null, close, W, H, track, first, last, 14f)));
+    }
 }

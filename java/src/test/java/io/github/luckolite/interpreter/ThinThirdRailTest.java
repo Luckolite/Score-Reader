@@ -49,6 +49,30 @@ public final class ThinThirdRailTest {
                 new int[] {36, 110, 1}, new int[] {110, 102, 1}, 17f, -8f / 74);
     }
 
+    @Test public void bothRastersProveShaftInterruptedByCrossingInk() throws Exception {
+        byte[] prepared = new byte[SIZE * SIZE];
+        Arrays.fill(prepared, (byte) 255);
+        for (int y = 69; y <= 125; y++) prepared[y * SIZE + 79] = 0;
+        for (int y = 76; y <= 116; y += 8)
+            Arrays.fill(prepared, y * SIZE + 61, y * SIZE + 96, (byte) 0);
+        byte[] interrupted = prepared.clone();
+        for (int y = 80; y < 113; y++) interrupted[y * SIZE + 79] = (byte) 255;
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var constructor = component.getDeclaredConstructors()[0];
+        constructor.setAccessible(true);
+        var head = constructor.newInstance(280, 60, 80, 117, 133, 70f, 125f);
+        var narrow = OmrScoreInterpreter.class.getDeclaredMethod("directionalVoiceShaft",
+                byte[].class, int.class, int.class, component, float.class, int.class);
+        narrow.setAccessible(true);
+        assertTrue(narrow.invoke(null, prepared, SIZE, SIZE, head, 17f, -1) == null);
+        var proved = OmrScoreInterpreter.class.getDeclaredMethod("thinRailShaft",
+                byte[].class, byte[].class, int.class, int.class, component, float.class, int.class);
+        proved.setAccessible(true);
+        assertTrue(Arrays.equals(new int[]{79, 69, -1},
+                (int[]) proved.invoke(null, prepared, prepared, SIZE, SIZE, head, 17f, -1)));
+        assertTrue(proved.invoke(null, prepared, interrupted, SIZE, SIZE, head, 17f, -1) == null);
+    }
+
     private static boolean proof(int third, int first, int second) throws Exception {
         byte[] gray = new byte[SIZE * SIZE];
         Arrays.fill(gray, (byte) 255);

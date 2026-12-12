@@ -60479,18 +60479,32 @@ final class OmrScoreInterpreter {
         if (gray == null || raw == null || gap < 12 || gap > 32) return false;
         int dir = PrintedStemDirection.detect(gray, width, height, head.centerX, head.centerY, gap);
         if (dir == 0) return false;
-        int[] a = directionalVoiceShaft(gray, width, height, head, gap, -dir);
+        int[] a = thinRailShaft(gray, raw, width, height, head, gap, -dir);
         if (a == null) return false;
         for (var peer : heads) {
             float dx = Math.abs(peer.centerX - head.centerX);
             if (dx < gap * 1.6f || dx > gap * 3.6f
                     || Math.abs(peer.centerY - head.centerY) > gap * 2) continue;
-            int[] b = directionalVoiceShaft(gray, width, height, peer, gap, -dir);
+            int[] b = thinRailShaft(gray, raw, width, height, peer, gap, -dir);
             if (b == null || Math.abs(a[1] - b[1]) > gap * .9f) continue;
             if (thinBesideTwoFullRails(gray, width, height, a, b, gap)
                     && thinBesideTwoFullRails(raw, width, height, a, b, gap)) return true;
         }
         return false;
+    }
+
+    /** A nearby curve can interrupt the narrow-shaft test without disconnecting the printed stem. */
+    private static int[] thinRailShaft(
+            byte[] gray, byte[] raw, int width, int height, Component head, float gap, int direction) {
+        int[] shaft = directionalVoiceShaft(gray, width, height, head, gap, direction);
+        if (shaft != null || direction != -1) return shaft;
+        shaft = attachedRawStem(gray, width, height, head, gap);
+        if (shaft == null || shaft[2] != direction || head.centerY - shaft[1] < gap * 3
+                || Math.abs(shaft[0] - head.maxX) > gap * .24f) return null;
+        int[] original = attachedRawStem(raw, width, height, head, gap);
+        return original != null && original[2] == direction
+                        && Math.abs(original[0] - shaft[0]) <= gap * .12f
+                        && Math.abs(original[1] - shaft[1]) <= gap * .12f ? shaft : null;
     }
 
     private static final float[] THIN_RAIL_COLUMNS = {.20f, .38f, .62f, .80f};
@@ -63612,6 +63626,60 @@ final class OmrScoreInterpreter {
         return result;
     }
 
+    /** A high, detached bow above a repeated chord top can articulate two different harmonies. */
+    private static boolean detachedSlurOverChangingChords(
+            byte[] gray, byte[] raw, byte[] labels, int width, int height, List<Staff> staffs,
+            List<DetectedNote> notes, int previousIndex, int currentIndex) {
+        if (!sameRaster(gray, raw) || staffs.isEmpty()) return false;
+        var a = notes.get(previousIndex);
+        var b = notes.get(currentIndex);
+        var before = a.event;
+        var after = b.event;
+        float gap = a.staffGap, span = b.head.centerX - a.head.centerX;
+        if (!sameGraceVoice(a, b) || before.beamCount() != 1 || after.beamCount() != 1
+                || before.augmentationDots() != 1 || after.augmentationDots() != 1
+                || gap < 10 || gap > 26 || span < gap * 3.8f || span > gap * 5.8f
+                || Math.abs(a.head.centerY - b.head.centerY) > gap * .12f) return false;
+        int left = dottedLowerChordPitch(notes, previousIndex, gap);
+        int right = dottedLowerChordPitch(notes, currentIndex, gap);
+        if (left == Integer.MIN_VALUE || right == Integer.MIN_VALUE || left == right) return false;
+        Staff staff = staffForHead(labels, gray, width, height, staffs, a.head);
+        if (staff == null || staff != staffForHead(labels, gray, width, height, staffs, b.head)) return false;
+        StaffPitchTrack track = staff.pitchTrack;
+        if (track == null || !track.verifiedAt(a.head.centerX) || !track.verifiedAt(b.head.centerX))
+            track = StaffPitchTrack.forPrintedSlurs(raw, width, height, staff.top, staff.bottom, gap);
+        return highDetachedChordBow(gray, width, height, track, a, b, gap)
+                && highDetachedChordBow(raw, width, height, track, a, b, gap);
+    }
+
+    private static int dottedLowerChordPitch(List<DetectedNote> notes, int index, float gap) {
+        var a = notes.get(index);
+        for (int i = Math.max(0, index - 3); i < Math.min(notes.size(), index + 4); i++) {
+            var other = notes.get(i);
+            var event = other.event;
+            float y = other.head.centerY - a.head.centerY;
+            if (y >= gap * .75f && y <= gap * 2.35f
+                    && Math.abs(other.head.centerX - a.head.centerX) <= gap * .22f
+                    && sameGraceVoice(a, other) && event.beamCount() == 1 && event.augmentationDots() == 1)
+                return event.diatonicPitchIdentity();
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    private static boolean highDetachedChordBow(
+            byte[] gray, int width, int height, StaffPitchTrack track,
+            DetectedNote a, DetectedNote b, float gap) {
+        var bow = DetachedPrintedBow.above(gray, width, height, track,
+                a.head.centerX, a.head.centerY, b.head.centerX, b.head.centerY, gap);
+        if (bow == null || bow.bendInGaps() < .66f
+                || Math.abs(bow.start().x() - a.head.centerX) > gap * .20f
+                || Math.abs(bow.end().x() - b.head.centerX) > gap * .20f
+                || a.head.centerY - bow.start().y() < gap * .77f
+                || b.head.centerY - bow.end().y() < gap * .77f) return false;
+        return DetachedPrintedBow.phrase(gray, width, height, track,
+                a.head.centerX, a.head.centerY, b.head.centerX, b.head.centerY, gap, 1, 130) == null;
+    }
+
     private static boolean largerBowOwnsRepeatedSharp(byte[] gray, byte[] original,
             int width, int height, byte[] labels, List<Staff> staffs, List<DetectedNote> notes,
             int rightOfRepeat) {
@@ -63853,6 +63921,9 @@ final class OmrScoreInterpreter {
             if (!printedLedgerTie && previousIndex >= 0
                     && compactRestInterruptsTie(labels, guideGray, annotationGray, width, height,
                             staffs, result, previousIndex, currentIndex)) continue;
+            if (!printedLedgerTie && previousIndex >= 0
+                    && detachedSlurOverChangingChords(guideGray, annotationGray,
+                            labels, width, height, staffs, result, previousIndex, currentIndex)) continue;
             if (previousIndex == currentIndex - 1
                     && largerBowOwnsRepeatedSharp(guideGray, annotationGray,
                             width, height, labels, staffs, result, currentIndex)) continue;
