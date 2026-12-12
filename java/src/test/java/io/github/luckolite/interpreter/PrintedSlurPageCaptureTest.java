@@ -169,6 +169,44 @@ public class PrintedSlurPageCaptureTest {
         assertSame(empty, DetachedPhraseBows.add(empty, 6, List.of(frame), notes, noBar, gray, W, H, measures));
     }
 
+    @Test
+    public void deepPhraseRequiresTheSameIsolatedInkInBothPlanesAndNoOwnedTie() {
+        var track = StaffPitchTrack.fromVerifiedSamples(
+                List.of(new float[] {0, 144, 10}, new float[] {W - 1, 144, 10}));
+        var heads = List.of(new PrintedSlurOwners.GeometryHead(0, 40, 144, 0, 1, false),
+                new PrintedSlurOwners.GeometryHead(1, 100, 139, 0, 1, false),
+                new PrintedSlurOwners.GeometryHead(2, 190, 134, 0, 1, false));
+        var frame = new PrintedSlurPageCapture.Frame<>(0, 30, W - 1, H - 1, track, heads);
+        var notes = List.of(detachedNote(40f / W, 0, false).withBeamAndStem(1, 1),
+                detachedNote(100f / W, 1, false).withBeamAndStem(1, 1),
+                detachedNote(190f / W, 2, false).withBeamAndStem(1, 1));
+        var gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        for (var head : heads) {
+            int x = Math.round(head.x()), y = Math.round(head.y());
+            for (int row = y - 3; row <= y + 3; row++)
+                Arrays.fill(gray, row * W + x - 5, row * W + x + 6, (byte) 0);
+        }
+        var withoutBow = gray.clone();
+        for (int x = 41; x <= 189; x++) {
+            double t = (x - 41) / 148.0;
+            int y = (int) Math.round(152 - 10 * t + 72 * t * (1 - t));
+            gray[y * W + x] = 0;
+            gray[(y + 1) * W + x] = 0;
+        }
+
+        var empty = new PrintedSlurPageCapture.Result(ScoreSlurSource.empty(3), Map.of(), false);
+        var recovered = DetachedPhraseBows.add(empty, 6, List.of(frame), notes, gray.clone(), gray, W, H);
+        assertEquals(1, recovered.source().candidates().size());
+        var bow = recovered.source().candidates().get(0);
+        assertEquals(new ScoreSlurPages.Anchor(6, 0), bow.start());
+        assertEquals(new ScoreSlurPages.Anchor(6, 2), bow.end());
+        assertEquals(ScoreSlurSpan.Placement.BELOW, bow.placement());
+        assertSame(empty, DetachedPhraseBows.add(empty, 6, List.of(frame), notes, withoutBow, gray, W, H));
+        assertSame(empty, DetachedPhraseBows.add(empty, 6, List.of(frame), notes, gray.clone(), gray,
+                W, H, List.of(), Set.of(new PrintedSlurOwners.Tie(0, 2))));
+    }
+
     private static ScoreNoteEvent detachedNote(float position, int step, boolean tied) {
         return new ScoreNoteEvent(0, position, step, 0, 1, .38f, tied, 0, 0,
                 ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1, 1, 0, 0, 30, false, 0, false,

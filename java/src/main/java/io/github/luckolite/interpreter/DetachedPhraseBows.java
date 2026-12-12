@@ -22,6 +22,7 @@ final class DetachedPhraseBows {
     private static final int COLUMN_LOOKAHEAD = 4;
     private static final long PIXEL_BUDGET = 192_000_000L;
     private static final long CORE_AGREEMENT_BUDGET = 48_000_000L;
+    private static final long DEEP_PHRASE_BUDGET = 16_000_000L;
     private record Owners(int first, int last, boolean above) {}
 
     static PrintedSlurPageCapture.Result add(PrintedSlurPageCapture.Result previous, int page,
@@ -55,6 +56,7 @@ final class DetachedPhraseBows {
         statuses.putAll(previous.statuses());
         long budget = PIXEL_BUDGET, coreBudget = CORE_AGREEMENT_BUDGET;
         long[] crossBarBudget = {CrossBarPhraseBows.PIXEL_BUDGET};
+        long[] deepBudget = {DEEP_PHRASE_BUDGET};
         for (var frame : frames) {
             if (!measures.isEmpty() && crossBarBudget[0] > 0) {
                 for (var binding : CrossBarPhraseBows.find(page, frame, notes, measures,
@@ -147,6 +149,18 @@ final class DetachedPhraseBows {
                     }
                 }
             }
+            if (deepBudget[0] > 0) {
+                for (var binding : deepPhrases(page, frame, heads, notes, occupied, ties,
+                        raw, gray, width, height, deepBudget)) {
+                    var span = binding.span().orElseThrow();
+                    var owners = new Owners(span.start().noteIndex(), span.end().noteIndex(),
+                            span.placement() == ScoreSlurSpan.Placement.ABOVE);
+                    if (occupied.add(owners)) {
+                        candidates.add(span);
+                        statuses.merge(binding.status(), 1, Integer::sum);
+                    }
+                }
+            }
         }
         if (spans.size() == current.spans().size() && candidates.size() == current.candidates().size())
             return previous;
@@ -159,6 +173,51 @@ final class DetachedPhraseBows {
         }
         var source = new ScoreSlurSource(spans, origins, candidates);
         return new PrintedSlurPageCapture.Result(source, statuses, false, previous.declined(), previous.pageEdges());
+    }
+
+    /** A long or deep bow can extend outside the ordinary phrase crop. */
+    private static List<PrintedSlurOwners.Binding> deepPhrases(int page,
+            PrintedSlurPageCapture.Frame<?> frame, List<? extends PrintedSlurOwners.Location> heads,
+            List<ScoreNoteEvent> notes, Set<Owners> occupied, Set<PrintedSlurOwners.Tie> ties,
+            byte[] raw, byte[] gray, int width, int height, long[] budget) {
+        var bindings = new ArrayList<PrintedSlurOwners.Binding>();
+        for (int i = 0; i + 2 < heads.size(); i++) {
+            var first = heads.get(i);
+            var a = notes.get(first.owner());
+            int side = a.stemDirection();
+            if (side == 0 || a.kind() != ScoreNoteEvent.Kind.PITCHED) continue;
+            for (int j = i + 2; j < heads.size() && j <= i + 8; j++) {
+                var last = heads.get(j);
+                float gap = frame.track().at(first.x())[1];
+                float length = last.x() - first.x();
+                if (length > gap * 18) break;
+                if (gap < 7 || gap > 36 || length < gap * 5) continue;
+                var b = notes.get(last.owner());
+                var owners = new Owners(first.owner(), last.owner(), side < 0);
+                if (occupied.contains(owners) || b.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || b.stemDirection() != side || a.measureIndex() != b.measureIndex()
+                        || a.diatonicPitchIdentity() == b.diatonicPitchIdentity()
+                        || first.staffIndex() != last.staffIndex() || first.staffCount() != last.staffCount()
+                        || ties.contains(new PrintedSlurOwners.Tie(first.owner(), last.owner()))) continue;
+                budget[0] -= 2L * (long) Math.ceil(length + gap * 1.1f + 2)
+                        * (long) Math.ceil(Math.abs(first.y() - last.y()) + gap * 2.75f + 2);
+                if (budget[0] < 0) return List.of();
+                var bow = DetachedPrintedBow.phrase(gray, width, height, frame.track(),
+                        first.x(), first.y(), last.x(), last.y(), gap, side);
+                if (bow == null || bow.rmsInGaps() > .055f || bow.bendInGaps() < 1.2f) continue;
+                var original = DetachedPrintedBow.phrase(raw, width, height, frame.track(),
+                        first.x(), first.y(), last.x(), last.y(), gap, side);
+                if (original == null || original.rmsInGaps() > .055f || !singleCore(bow, original, gap))
+                    continue;
+                var binding = PrintedSlurOwners.bindPixelCells("printed-page-" + page + "-deep-"
+                                + first.owner() + "-" + last.owner(),
+                        page, bow, frame.heads(), gray, width, height, frame.track());
+                var span = binding.span().orElse(null);
+                if (span != null && span.start().noteIndex() == first.owner()
+                        && span.end().noteIndex() == last.owner()) bindings.add(binding);
+            }
+        }
+        return bindings;
     }
 
     /** An isolated arch over two adjacent upper heads can own both attacks on this page. */
