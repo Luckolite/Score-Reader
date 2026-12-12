@@ -20,6 +20,7 @@ class ParallelBassRestTest(unittest.TestCase):
                     rest, = rests
                     self.assertEqual(rest.findtext('duration'), str(2 * DIVISIONS))
                     self.assertEqual(rest.findtext('type'), 'half')
+                    self.assertNotEqual('no', rest.get('print-object'))
                     self.assertEqual(rest.findtext('voice'), '2')
                 self.assertEqual({n.findtext('voice') for n in notes}, {'1', '2'} if retain else {'1'})
                 self.assertEqual([t.get('type') for t in bar.findall('note/tie')], ['start', 'stop'])

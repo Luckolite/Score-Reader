@@ -115,6 +115,20 @@ def plan(page, rendered, bars, page_identity):
                 return None
         return bars[measure]['start']
 
+    def opening_attack(measure, start_pos, end_pos, staff, count, shared):
+        local = [n for n in notes if scoped(n, measure, staff, count, shared)
+                 and n.get('staffCount') == count]
+        positions = [position(n.get('positionInMeasure')) for n in local]
+        if not positions or None in positions:
+            return None
+        first = min(positions)
+        if not start_pos < first < end_pos or first - start_pos > .12:
+            return None
+        if any(n.get('leadingRestBeats', 0) for n, x in zip(local, positions) if x == first):
+            return None
+        status, start = column(measure, first, staff, count, shared)
+        return start if status == 'exact' and start == bars[measure]['start'] else None
+
     result, seen = [], set()
     for index, change in enumerate(score.get('dynamicChanges', [])):
         m, end, staff, count = (change.get(k) for k in
@@ -130,10 +144,10 @@ def plan(page, rendered, bars, page_identity):
                 or type(shared) is not bool or type(timing) is not bool):
             continue
         timing |= shared
-        status, start = column(m, start_pos, staff, count, timing)
-        if status == 'invalid':
+        start_status, start = column(m, start_pos, staff, count, timing)
+        if start_status == 'invalid':
             continue
-        if status == 'unowned':
+        if start_status == 'unowned':
             start = whole_hold(m, start_pos, staff, count, timing)
             if start is None:
                 start = bars[m]['start'] + int(bars[m]['length'] * start_pos + .5)
@@ -145,6 +159,12 @@ def plan(page, rendered, bars, page_identity):
                 continue
             if status == 'unowned':
                 stop = bars[end]['start'] + int(bars[end]['length'] * end_pos + .5)
+        if stop <= start and start_status == 'unowned' and m == end and end_pos not in (0, 1):
+            # With a proved opening chord, use its written clock if literal page spacing
+            # would reverse an otherwise forward, exactly owned wedge.
+            recovered = opening_attack(m, start_pos, end_pos, staff, count, timing)
+            if recovered is not None:
+                start = recovered
         if stop <= start:
             continue
         lexical = _lexical_caption(score, m, start_pos, staff, count, direction)

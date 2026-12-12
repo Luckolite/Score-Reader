@@ -41,6 +41,14 @@ class LiteralRestBoundaryTests(unittest.TestCase):
         self.assertEqual(self.ticks(3.5),self.durations(self.export([.1],[event(0,.5)],[rest(.3,1)])))
     def test_ambiguous_same_column_rests_keep_gap(self):
         self.assertEqual(self.ticks(3.5),self.durations(self.export([.1],[event(0,.5)],[rest(.3,1.5),rest(.3,2)])))
+    def test_sounding_primary_voice_hides_inferred_secondary_rests(self):
+        secondary = dict(event(2, 1), midi=67)
+        root = self.export([.1, .6], [event(0, 4), secondary], [])
+        self.assertEqual(self.ticks(2, 1), self.durations(root))
+        for note in root.findall('.//note[rest]'):
+            self.assertEqual('no', note.get('print-object'))
+            self.assertEqual('2', note.findtext('voice'))
+
     def test_full_measure_rest_keeps_independent_voice(self):
         r=dict(raw(.5),kind='FULL_MEASURE',durationBeats=4)
         root=self.export([.1],[event(0,4)],[r]);self.assertEqual(self.ticks(4),self.durations(root))

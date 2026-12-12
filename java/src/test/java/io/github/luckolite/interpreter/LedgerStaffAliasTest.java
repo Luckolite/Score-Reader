@@ -86,6 +86,24 @@ public class LedgerStaffAliasTest {
                 gray, W, H, TOP + 4 * GAP, GAP, TOP + 3 * GAP, GAP, 0));
     }
 
+    @Test
+    public void aBeamBesideThePrintedMiddleRuleDoesNotInventAnOverlappingStaff() {
+        byte[] gray = paper();
+        staff(gray, LOWER, 26, W - 26);
+        int interrupted = LOWER + 2 * GAP;
+        for (int row = interrupted + 2; row <= interrupted + 7; row++) rail(gray, row, 25, 405);
+        int aliasTop = LOWER - 2 * GAP;
+        rail(gray, aliasTop, 60, 180);
+        rail(gray, aliasTop + GAP, 183, 292);
+        PrintedStaffAdmission.Rules aliasRules = (line, x) -> aliasTop + line * GAP;
+        PrintedStaffAdmission.Rules printedRules = (line, x) -> LOWER + line * GAP;
+        assertTrue(LedgerStaffAlias.weakerPhase(gray, W, H,
+                GAP, aliasRules, GAP, printedRules, -2, -1, -1));
+        staff(gray, aliasTop, 480, 570);
+        assertFalse(LedgerStaffAlias.weakerPhase(gray, W, H,
+                GAP, aliasRules, GAP, printedRules, -2, -1, -1));
+    }
+
     private static boolean alias(byte[] gray, int upper) {
         return LedgerStaffAlias.unsupported(gray, W, H,
                 GAP, (line, x) -> upper + line * GAP,

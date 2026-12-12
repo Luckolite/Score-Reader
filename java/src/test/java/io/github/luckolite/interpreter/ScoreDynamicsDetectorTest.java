@@ -495,4 +495,36 @@ public class ScoreDynamicsDetectorTest {
                 List.of(), staffs, bars, List.of(left), gray, w, h, gray.clone()).changes().isEmpty());
     }
 
+    @Test
+    public void tinyDetachedOpeningNeedsAPrintedLevelAndKeepsItsOwnEnd() {
+        int w = 600, h = 240;
+        byte[] gray = new byte[w * h];
+        Arrays.fill(gray, (byte) 255);
+        wedge(gray, w, 136, 152, 130, 12, false);
+        for (int y = 132; y <= 140; y++) {
+            Arrays.fill(gray, y * w + 99, y * w + 112, (byte) 25);
+            Arrays.fill(gray, y * w + 176, y * w + 185, (byte) 25);
+        }
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(70, 110, 10, 0, 1));
+        var bars = List.of(new MeasureRegion(60f / w, 160f / w, .20f, .52f),
+                new MeasureRegion(160f / w, 540f / w, .20f, .52f));
+        var first = new ScoreNoteEvent(0, .47f, 4, 0, 1, .42f, false, 0, 2);
+        var following = new ScoreNoteEvent(1, 20f / 380, 5, 0, 1, .41f, false, 0, 2);
+        var competitor = new ScoreNoteEvent(0, .85f, 6, 0, 1, .41f, false, 0, 2);
+        var prefix = new PlayingTechniqueDetector.Word("mp", 98f / w, 130f / h, 113f / w, 142f / h);
+        var next = new PlayingTechniqueDetector.Word("p", 175f / w, 130f / h, 186f / w, 142f / h);
+        var found = ScoreDynamicsDetector.detectWithEvidence(List.of(prefix, next), staffs, bars,
+                List.of(first, following), gray, w, h, gray.clone()).changes();
+        var wedge = found.stream().filter(change -> change.direction() == 1).findFirst().orElseThrow();
+        assertEquals(0, wedge.measureIndex());
+        assertEquals(0, wedge.endMeasureIndex());
+        assertEquals(.92f, wedge.endPosition(), .001f);
+        assertTrue(ScoreDynamicsDetector.detectWithEvidence(List.of(next), staffs, bars,
+                List.of(first, following), gray, w, h, gray.clone()).changes().stream()
+                .noneMatch(change -> change.direction() != 0));
+        assertTrue(ScoreDynamicsDetector.detectWithEvidence(List.of(prefix, next), staffs, bars,
+                List.of(first, competitor, following), gray, w, h, gray.clone()).changes().stream()
+                .noneMatch(change -> change.direction() != 0));
+    }
+
 }

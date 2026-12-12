@@ -167,9 +167,12 @@ final class PrintedSlurPageCapture {
         var end = bow.end();
         float gap = frame.track().at(start.x())[1];
         float span = end.x() - start.x();
+        boolean compact = span >= gap * 2.2f && span < gap * 5f
+                && bow.bendInGaps() <= 1f && bow.rmsInGaps() <= .05f
+                && bow.points().size() >= span * .93f;
         if (!bow.above() || bow.asymmetric() || gap < 8 || gap > 32
                 || bow.bendInGaps() < .6f || bow.bendInGaps() > 3
-                || bow.rmsInGaps() > .09f || span < gap * 5 || span > gap * 20)
+                || bow.rmsInGaps() > .09f || (!compact && span < gap * 5) || span > gap * 20)
             return missing;
         var heads = frame.heads();
         var tail = PrintedSlurOwners.rawCapEvidence(
@@ -184,18 +187,21 @@ final class PrintedSlurPageCapture {
         for (var head : heads) {
             float dx = start.x() - head.x(), dy = head.y() - start.y();
             if (head.grace() || dx < gap * .8f || dx > gap * 1.5f || dy < gap * 2.7f
-                    || dy > gap * 4.5f || head.y() - tail.y() < gap * 1.35f
+                    || dy > gap * 4.5f || head.y() - tail.y() < gap * (compact ? .35f : 1.35f)
                     || head.staffIndex() != tail.staffIndex() || head.staffCount() != tail.staffCount())
                 continue;
             var first = notes.get(head.owner());
             if (first.measureIndex() != last.measureIndex() || first.stemDirection() != 1
-                    || first.staffStep() + 3 > last.staffStep()
+                    || first.staffStep() + (compact ? 1 : 3) > last.staffStep()
                     || !PrintedSlurOwners.headBody(gray, width, height, head, gap))
                 continue;
             var stem = PairedTremoloInk.stem(gray, width, height, head.x(), head.y(), gap, 1, 130);
             if (stem == null || start.x() - stem.x() < gap * .27f
                     || start.x() - stem.x() > gap * .85f
                     || Math.abs(start.y() - stem.endY()) > gap * .88f)
+                continue;
+            if (compact && (!PrintedSlurOwners.hasSharedUpperChordShaft(head, heads, gray, width, height, gap)
+                    || !PrintedSlurOwners.hasSharedUpperChordShaft(tail, heads, gray, width, height, gap)))
                 continue;
             if (opening != null) return missing;
             opening = head;

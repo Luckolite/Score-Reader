@@ -63,8 +63,15 @@ final class LedgerStaffAlias {
             if ((long) localColumns * stride >= (aliasRight - aliasLeft) * .42f) return false;
         }
         int printedColumns = completeColumns(gray, width, height, stride, printedGap, printed);
-        return (long) printedColumns * stride >= width * .55f
-                && printedColumns >= 3 * candidateColumns;
+        if ((long) printedColumns * stride >= width * .55f)
+            return printedColumns >= 3 * candidateColumns;
+        // Dense beam runs can mask the flanks of one genuinely printed rail. A broad
+        // four-rail body can still disprove a shifted frame with almost no fifth rail.
+        if (offset >= 0 || (long) printedColumns * stride < width * .33f
+                || (long) candidateColumns * stride > width * .015f) return false;
+        var body = PrintedStaffAdmission.railEvidence(
+                gray, width, height, 0, width - 1, printedGap, printed);
+        return body.printed() && body.alignedColumns() >= width * .65f;
     }
 
 

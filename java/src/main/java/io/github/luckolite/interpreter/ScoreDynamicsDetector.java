@@ -989,6 +989,11 @@ final class ScoreDynamicsDetector {
                         && w >= h * 3.35f && w < h * 4f && h <= gap * 1.55f
                         && top > owner.bottom() + gap
                         && compactWedgeAttackRange(left, right, owner, measures, notes, width, height);
+                // A condensed printed opening beside a verified level can be shorter than an attack gap.
+                boolean directionLaneShort = originalRaster && w >= gap * 1.35f && w <= gap * 2.3f
+                        && h >= gap * .7f && h <= gap * 1.45f && top >= owner.bottom() + gap * .9f
+                        && detachedLevelPrefix(left, right, top, bottom, owner, arrivalLevels,
+                                measures, notes, width, height);
                 boolean qualifiedShort = compactSize && w >= h * 2.5f
                                 && precedingPrintedLevel(
                                         words, gray, width, height, left, top, bottom, gap);
@@ -1025,7 +1030,7 @@ final class ScoreDynamicsDetector {
                 int boundedEnd = CurvedHairpinInk.adjacentBarEnd(original, gray, width, height,
                         owner, measures, left, right, top, bottom, n);
                 if (!opposedCandidate && !faintPairCore && !shadedFragment && !possibleHairpin
-                        && !curved && boundedEnd < 0 && !attackOwnedCompact) continue;
+                        && !curved && boundedEnd < 0 && !attackOwnedCompact && !directionLaneShort) continue;
                 int[] upper = new int[w], lower = new int[w];
                 Arrays.fill(upper, Integer.MAX_VALUE);
                 Arrays.fill(lower, Integer.MIN_VALUE);
@@ -1056,14 +1061,24 @@ final class ScoreDynamicsDetector {
                         }
                     }
                 }
-                if (attackOwnedCompact && openHairpinInterior(gray, width, left, upper, lower, gap)
+                if ((attackOwnedCompact || directionLaneShort)
+                        && openHairpinInterior(gray, width, left, upper, lower, gap)
                         && (original == null || original == gray
                                 || pairedCompactHairpin(original, width, left, upper, lower, gap))) {
                     int compactDirection = hairpinDirection(upper, lower, gap);
-                    if (compactDirection != 0 && GrandStaffDynamics.directionPart(shared, owner, top, bottom) == null)
-                        addWithArrival(compactAttackWedges, owner, left / (float) width,
-                                right / (float) width, 0, compactDirection, measures, notes, width,
-                                height, false, arrivalLevels, ownershipGray);
+                    if (compactDirection != 0 && GrandStaffDynamics.directionPart(shared, owner, top, bottom) == null) {
+                        if (directionLaneShort) {
+                            // This short opening ends at its ink tip before the next printed level.
+                            if (compactDirection > 0)
+                                addChange(compactAttackWedges, owner,
+                                        slot(left / (float) width, owner, measures, notes, width, height),
+                                        slot(right / (float) width, owner, measures, notes, width, height),
+                                        0, compactDirection, false);
+                        } else
+                            addWithArrival(compactAttackWedges, owner, left / (float) width,
+                                    right / (float) width, 0, compactDirection, measures, notes, width,
+                                    height, false, arrivalLevels, ownershipGray);
+                    }
                 }
                 if (!possibleHairpin && !curved) continue;
                 int direction = 0;
@@ -1872,6 +1887,29 @@ final class ScoreDynamicsDetector {
                     && Math.min(gray[b] & 255, gray[b - width] & 255) < 160) both++;
         }
         return tested >= upper.length / 3 && both >= tested * .75f;
+    }
+
+    private static boolean detachedLevelPrefix(int left, int right, int top, int bottom,
+            PlayingTechniqueDetector.Staff owner, List<PrintedHairpinArrival.Level> levels,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes, int width, int height) {
+        float gap = owner.gap();
+        var from = slot(left / (float) width, owner, measures, notes, width, height);
+        var to = slot(right / (float) width, owner, measures, notes, width, height);
+        if (from == null || to == null || from.measure != to.measure) return false;
+        boolean prefix = levels.stream().anyMatch(level -> level.owner().equals(owner)
+                && level.measure() == from.measure && level.actualColumn()
+                && left - level.word().right() * width >= gap * .45f
+                && left - level.word().right() * width <= gap * 3.4f
+                && Math.abs((top + bottom - (level.word().top() + level.word().bottom()) * height) * .5f)
+                        <= gap * 1.65f);
+        if (!prefix) return false;
+        var measure = measures.get(from.measure);
+        return notes.stream().noneMatch(note -> {
+            if (note.measureIndex() != from.measure || note.staffIndex() != owner.index()
+                    || note.staffCount() != owner.count()) return false;
+            float x = (measure.left() + (measure.right() - measure.left()) * note.positionInMeasure()) * width;
+            return x >= left - gap && x <= right + gap;
+        });
     }
 
     private static boolean precedingPrintedLevel(

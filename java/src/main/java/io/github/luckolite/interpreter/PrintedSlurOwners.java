@@ -631,6 +631,9 @@ final class PrintedSlurOwners {
                 || !headBody(gray, width, height, outer, gap)
                 || clearance > 1.65 && !shaftSupports(cap, outer, above, gray, width, height, gap,
                         values.stream().map(Candidate::head).toList())
+                        && !(above && !firstCap && wideChord && bowWidth >= gap * 5
+                                && bowWidth <= gap * 10 && clearance <= 2.3
+                                && Math.abs(cap.x() - outer.x()) <= gap * .12f)
                         && (above || bowWidth > gap * 3.5f
                                 || facingShaftCap(cap, false, firstCap,
                                         values.stream().map(Candidate::head).toList(), gray,
@@ -702,6 +705,16 @@ final class PrintedSlurOwners {
         float clearance = above ? head.y() - cap.y() : cap.y() - head.y();
         return clearance <= 4 * gap
                 || shaftSupports(cap, head, above, gray, width, height, gap, heads);
+    }
+
+    static boolean hasSharedUpperChordShaft(Location outer,
+            List<? extends Location> heads, byte[] gray, int width, int height, float gap) {
+        return heads.stream().anyMatch(head -> head.owner() != outer.owner() && !head.grace()
+                && head.staffCount() == outer.staffCount() && head.staffIndex() == outer.staffIndex()
+                && Math.abs(head.x() - outer.x()) <= gap * .18f
+                && head.y() - outer.y() >= gap * 2f
+                && head.y() - outer.y() <= gap * 4.2f
+                && sharedChordStem(gray, width, height, outer, head, gap));
     }
 
     private static boolean sharedChordStem(

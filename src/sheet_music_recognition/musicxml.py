@@ -178,7 +178,8 @@ def expression_direction(measure, mark, offset, *, playback_bpm=None):
 
 def emit_note(measure, duration, voice, event=None, chord=False, stop=False, start=False, flats=False,
               gliss_start=False, gliss_stop=False, slide_start=False, slide_stop=False, fragment_end=None, rest_symbols=(), full_measure=False,
-              articulation_flags=0, attack_fragment=True, grace=None, bow_direction=None):
+              articulation_flags=0, attack_fragment=True, grace=None, bow_direction=None,
+              hidden_rest=False):
     artificial = event.get('retainedArtificialHarmonic') if event else None
     open_touch = event.get('retainedCompoundOpenHarmonic') if event else None
     written_harmonic = artificial or open_touch
@@ -214,7 +215,7 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
         else:
             element(carrier, 'type', '16th' if beamed_fourth else 'quarter')
         harmonic_export.harmonic_role(carrier, 'artificial' if artificial else 'natural', 'sounding-pitch')
-    node = element(measure, 'note')
+    node = element(measure, 'note', **({'print-object': 'no'} if hidden_rest else {}))
     if written_harmonic:
         # The hidden carriers sound; full-size cue notes retain the printed heads.
         element(node, 'cue')
@@ -423,15 +424,35 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
     return node
 
 
-def emit_rest_gap(measure, start, end, voice, symbols, literal_edges=()):
-    boundaries = sorted({start, end}
-                        | {value for s in symbols for value in (s['start'], s['release']) if start < value < end}
-                        | {value for value in literal_edges if start < value < end})
-    for a, b in zip(boundaries, boundaries[1:]):
-        cursor = a
-        for duration in duration_parts(b-a):
-            cursor += duration
-            emit_note(measure, duration, voice, fragment_end=cursor, rest_symbols=symbols)
+def emit_rest_gap(measure, start, end, voice, symbols, literal_edges=(), *,
+                  sounding=(), primary=True, printed_rests=(), claimed_rests=None):
+    printed = [span for span in printed_rests
+               if start <= span[0] < span[1] <= end and span not in claimed_rests] if claimed_rests is not None else []
+    if printed:
+        claimed_rests.update(printed)
+    boundaries = ({start, end}
+                  | {value for symbol in symbols for value in (symbol['start'], symbol['release'])
+                     if start < value < end}
+                  | {value for value in literal_edges if start < value < end})
+    audible = [(max(start, a), min(end, b)) for a, b in sounding if a < end and b > start]
+    edges = sorted(boundaries | {value for span in audible for value in span})
+    run_start, hidden = start, None
+    for a, b in zip(edges, edges[1:]):
+        has_ink = (any(first <= a and b <= last for first, last in printed)
+                   or any(symbol['start'] <= a and b <= symbol['release'] for symbol in symbols))
+        next_hidden = not has_ink and (not primary or any(first < b and last > a for first, last in audible))
+        if hidden is not None and (hidden != next_hidden or a in boundaries):
+            _emit_rest_span(measure, run_start, a, voice, symbols, hidden)
+            run_start = a
+        hidden = next_hidden
+    if hidden is not None:
+        _emit_rest_span(measure, run_start, end, voice, symbols, hidden)
+
+
+def _emit_rest_span(measure, start, end, voice, symbols, hidden):
+    for duration in duration_parts(end - start):
+        start += duration
+        emit_note(measure, duration, voice, fragment_end=start, rest_symbols=symbols, hidden_rest=hidden)
 
 
 def _nested_sextuplets(ordered, literal_edges):
@@ -1360,8 +1381,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         for group in printed_rest_groups:
             if same_staff(group):
                 rest_groups_by_bar[group['firstBar']].append(group)
-        literal_edges = {tick for row in literal_rests if same_staff(row)
-                         for tick in (row['start'], row['end'])}
+        printed_rests = [(row['start'], row['end']) for row in literal_rests if same_staff(row)]
+        literal_edges = {tick for rest in printed_rests for tick in rest}
         for index, n in enumerate(notes):
             if n.get('grace', False):
                 continue
@@ -1660,6 +1681,10 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                     present.append(n)
             bar_rests = rests_by_bar.get(index, ())
             voices = sorted({n['voice'] for n in present}) or ([] if bar_rests else [1])
+            primary_voice = voices[0] if voices else None
+            sounding_intervals = [(n['start'], n['end']) for n in present] if len(voices) > 1 else ()
+            bar_printed_rests = [span for span in printed_rests if a <= span[0] and span[1] <= b]
+            claimed_rests = set()
             rest_voices = {max(1000, len(voice_ends))+i+1: row for i, row in enumerate(bar_rests)}
             voices.extend(rest_voices)
             for vi, voice in enumerate(voices):
@@ -1670,6 +1695,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                     emit_note(measure, bar['length'], voice, fragment_end=b,
                               rest_symbols=row['releaseSymbols'], full_measure=True)
                     continue
+                gap_options = dict(sounding=sounding_intervals, primary=voice == primary_voice,
+                                   printed_rests=bar_printed_rests, claimed_rests=claimed_rests)
                 first_voice_element = len(measure)
                 eligible_tuplets = set()
                 cursor = a
@@ -1704,7 +1731,10 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                                  rest_symbols=rest_symbols)
                         _nested_tuplet_mark(printed_rest, 1, 'start', (3, 2), 'eighth')
                     elif start > cursor:
-                        emit_rest_gap(measure, cursor, start, voice, rest_symbols, literal_edges)
+                        if start - cursor == 2 * DIVISIONS and any(n['parallelLowerRest'] for n in chord):
+                            emit_note(measure, start - cursor, voice, fragment_end=start, rest_symbols=rest_symbols)
+                        else:
+                            emit_rest_gap(measure, cursor, start, voice, rest_symbols, literal_edges, **gap_options)
                     fragment_start = start
                     for duration in duration_parts(end-start, chord):
                         fragment_end = fragment_start + duration
@@ -1789,7 +1819,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                         element(forward, 'duration', tail)
                         element(forward, 'voice', voice)
                     else:
-                        emit_rest_gap(measure, cursor, b, voice, rest_symbols, literal_edges)
+                        emit_rest_gap(measure, cursor, b, voice, rest_symbols, literal_edges, **gap_options)
                 if eligible_tuplets:
                     _write_inferred_tuplets(measure[first_voice_element:], eligible_tuplets)
             if bar['rightRepeat'] is not None:

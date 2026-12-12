@@ -30,6 +30,15 @@ public final class HairpinClockOriginalTest {
     }
 
     @Test
+    public void displacedOpeningKeepsTheFirstAttackWhenAVisualFractionWouldReverseTheWedge() {
+        var notes = List.of(n(.15f, 0, 1, .25f), n(.31f, 0, 1, 2.75f));
+        var clock = Map.of(0, p(0, .25), 1, p(.25, 2.75));
+        assertEquals(0, ScoreHairpinClock.start(d(.09f, .31f), notes, clock, 3).orElseThrow(), 0);
+        assertTrue(ScoreHairpinClock.start(d(.03f, .31f), notes, clock, 3).isEmpty());
+        assertTrue(ScoreHairpinClock.start(d(.16f, .31f), notes, clock, 3).isEmpty());
+    }
+
+    @Test
     public void stopUsesWrittenColumnRatherThanSpacing() {
         assertEquals(
                 3,

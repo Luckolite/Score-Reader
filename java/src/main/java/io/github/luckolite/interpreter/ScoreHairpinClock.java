@@ -26,6 +26,8 @@ public final class ScoreHairpinClock {
                         retained,
                         beats);
         if (exact.isPresent()) return exact;
+        var opening = openingAttack(change, notes, retained, beats);
+        if (opening.isPresent()) return opening;
         // A whole-bar held column starts at zero even when its centered whole heads
         // sit to the right of the printed wedge opening. Never infer this from silence.
         var checked = ScorePlacementMap.validatedWritten(retained, notes);
@@ -66,6 +68,34 @@ public final class ScoreHairpinClock {
         if (change.endPosition() == 0) return OptionalDouble.of(0);
         return column(
                 change, change.endMeasureIndex(), change.endPosition(), notes, retained, beats);
+    }
+
+    /** The visual margin before beat one can exceed the written time of the second attack. */
+    private static OptionalDouble openingAttack(ScoreDynamicChange change, List<ScoreNoteEvent> notes,
+            Map<Integer, ScoreNoteTiming.WrittenPlacement> retained, float beats) {
+        if (change.endMeasureIndex() != change.measureIndex() || change.endPosition() == 1)
+            return OptionalDouble.empty();
+        double nearStart = change.positionInMeasure() * beats;
+        var end = column(change, change.measureIndex(), change.endPosition(), notes, retained, beats);
+        if (end.isEmpty() || end.getAsDouble() <= 0 || end.getAsDouble() > nearStart)
+            return OptionalDouble.empty();
+        float first = Float.POSITIVE_INFINITY;
+        boolean valid = false;
+        for (var note : notes) {
+            if (note == null) return OptionalDouble.empty();
+            if (note.measureIndex() != change.measureIndex() || note.staffCount() != change.staffCount()
+                    || !change.sharedTiming() && note.staffIndex() != change.staffIndex()) continue;
+            float position = note.positionInMeasure();
+            if (!Float.isFinite(position)) return OptionalDouble.empty();
+            if (position > first) continue;
+            boolean ordinary = !ScoreNoteTiming.grace(note) && note.leadingRestBeats() == 0;
+            valid = ordinary && (position < first || valid);
+            first = position;
+        }
+        if (!valid || first <= change.positionInMeasure() || first >= change.endPosition()
+                || first - change.positionInMeasure() > .12f) return OptionalDouble.empty();
+        var attack = column(change, change.measureIndex(), first, notes, retained, beats);
+        return attack.isPresent() && attack.getAsDouble() == 0 ? attack : OptionalDouble.empty();
     }
 
     private static OptionalDouble column(

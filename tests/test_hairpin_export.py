@@ -39,6 +39,17 @@ class HairpinExportTests(unittest.TestCase):
     def test_uneven_owned_columns_use_written_clocks(self):
         self.assertEqual(self.expected(), self.xml(document()))
 
+    def test_unowned_visual_opening_keeps_the_proved_first_beat(self):
+        doc = document()
+        page = doc['pages'][0]
+        page['events'][0]['durationBeats'] = .25
+        page['events'][1].update(startBeat=.25, durationBeats=3.75)
+        change = page['score']['dynamicChanges'][0]
+        change['positionInMeasure'] = .10
+        self.assertEqual(self.expected(.25), self.xml(doc))
+        change['positionInMeasure'] = .18
+        self.assertEqual([], self.xml(doc))
+
     def test_edited_written_clock_changes_stop(self):
         doc = document(); events = doc['pages'][0]['events']
         events[0]['durationBeats'] = 2

@@ -26,8 +26,8 @@ public final class GuideCacheIdentityTest {
                 GuideCacheIdentity.portable(280, source, variant, 1));
 
         assertNotEquals(
-                GuideCacheIdentity.local("same.pdf|100|214", 0, "clean", 280, 0),
-                GuideCacheIdentity.local("same.pdf|100|214", 0, "clean", 280, 1));
+                GuideCacheIdentity.local("same.pdf|100|215", 0, "clean", 280, 0),
+                GuideCacheIdentity.local("same.pdf|100|215", 0, "clean", 280, 1));
 
         assertEquals(
                 GuideCacheIdentity.portable(280, source, variant, 1),
@@ -51,7 +51,7 @@ public final class GuideCacheIdentityTest {
     @Test
     public void currentRecognitionRejectsAllPriorEpochsAtLayout286() {
 
-        assertEquals(214, GuideCacheIdentity.RECOGNITION_REVISION);
+        assertEquals(215, GuideCacheIdentity.RECOGNITION_REVISION);
         String source = "same source", variant = "0|unchanged cleanup";
 
         String portable =
@@ -62,8 +62,8 @@ public final class GuideCacheIdentityTest {
                 GuideCacheIdentity.local(
                         source, 0, "clean", 286, GuideCacheIdentity.RECOGNITION_REVISION);
 
-        assertEquals("guide|286|0|same source|0|unchanged cleanup|recognition=214", portable);
-        assertEquals("same source|page=0|cleanup=clean|engine=286|recognition=214", local);
+        assertEquals("guide|286|0|same source|0|unchanged cleanup|recognition=215", portable);
+        assertEquals("same source|page=0|cleanup=clean|engine=286|recognition=215", local);
         for (int older = 0; older < GuideCacheIdentity.RECOGNITION_REVISION; older++) {
 
             assertNotEquals(portable, GuideCacheIdentity.portable(286, source, variant, older));
