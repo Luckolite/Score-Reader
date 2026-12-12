@@ -49,9 +49,21 @@ public final class PaperBackgroundWhitening {
             throw new IllegalArgumentException("Notation labels must match grayscale dimensions");
         }
         String rawHash = rasterSha256(original, width, height);
-        byte[] fullPaper = bright(original) ? null : close(original, width, height);
-        if (fullPaper == null || bright(fullPaper)) {
-            byte[] output = darkenFadedInk(original, labels, width, height, fullPaper);
+        byte[] fullPaper = null;
+        PaperToneMask mask = null;
+        boolean brightPaper = bright(original);
+        if (!brightPaper) {
+            var decision = classifyClosedPaper(original, width, height);
+            if (decision.verdict() < 0) {
+                fullPaper = close(original, width, height);
+                brightPaper = bright(fullPaper);
+            } else {
+                brightPaper = decision.verdict() > 0;
+                mask = decision.mask();
+            }
+        }
+        if (brightPaper) {
+            byte[] output = darkenFadedInk(original, labels, width, height, fullPaper, mask);
             return result(original, output, width, height, rawHash);
         }
         double scale = Math.min(1., FIELD_SIDE / (double) Math.max(width, height));
@@ -108,10 +120,17 @@ public final class PaperBackgroundWhitening {
 
     private static byte[] darkenFadedInk(
             byte[] gray, byte[] labels, int width, int height, byte[] paper) {
+        return darkenFadedInk(gray, labels, width, height, paper, null);
+    }
+
+    private static byte[] darkenFadedInk(
+            byte[] gray, byte[] labels, int width, int height, byte[] paper, PaperToneMask mask) {
         if (labels == null) return gray;
         byte[] output = gray;
         // Bound speculative work on dense pages; the full close handles the remainder.
         int localChecks = 1 + gray.length / 256;
+        int exactChecks = Math.min(128, 1 + gray.length / 4096);
+        int[] columnCounts = null;
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 int index = y * width + x;
@@ -124,9 +143,22 @@ public final class PaperBackgroundWhitening {
                 }
                 int core = darkestNeighbor(gray, width, height, x, y);
                 if (core < MIN_FADED_TONE) continue;
-                if (paper == null && (localChecks-- == 0
-                        || !oppositePaper(gray, width, height, x, y, tone + MIN_PAPER_CONTRAST)))
-                    paper = close(gray, width, height);
+                int required = tone + MIN_PAPER_CONTRAST;
+                if (paper == null && !supplies(mask, x, y, required) && (localChecks-- <= 0
+                        || !oppositePaper(gray, width, height, x, y, required))) {
+                    if (mask == null && supportsBinaryField(width, height)) {
+                        mask = closedToneMask(gray, width, height, 251);
+                    }
+                    if (!supplies(mask, x, y, required)) {
+                        if (exactChecks-- <= 0) {
+                            paper = close(gray, width, height);
+                        } else {
+                            if (columnCounts == null) columnCounts = new int[4 * RADIUS + 1];
+                            if (!closingHasTone(gray, width, height, x, y, required, columnCounts))
+                                continue;
+                        }
+                    }
+                }
                 if (paper != null && (paper[index] & 255) - tone < MIN_PAPER_CONTRAST) continue;
                 int gain = limitFadedInkGain(tone, core - MIN_FADED_TONE + 1);
                 if (output == gray) output = gray.clone();
@@ -134,6 +166,49 @@ public final class PaperBackgroundWhitening {
             }
         }
         return output;
+    }
+
+    /** Thresholding a max followed by a min is equivalent to closing the binary threshold. */
+    private static boolean closingHasTone(byte[] gray, int width, int height, int x, int y,
+            int threshold, int[] counts) {
+        int left = Math.max(0, x - 2 * RADIUS), right = Math.min(width - 1, x + 2 * RADIUS);
+        int columns = right - left + 1;
+        int firstCenter = Math.max(0, x - RADIUS) - left;
+        int lastCenter = Math.min(width - 1, x + RADIUS) - left;
+        long centers = ((1L << (lastCenter - firstCenter + 1)) - 1) << firstCenter;
+        int top = Math.max(0, y - RADIUS), bottom = Math.min(height - 1, y + RADIUS);
+        Arrays.fill(counts, 0, columns, 0);
+        for (int row = Math.max(0, top - RADIUS); row <= Math.min(height - 1, top + RADIUS); row++) {
+            int base = row * width + left;
+            for (int col = 0; col < columns; col++)
+                if ((gray[base + col] & 255) >= threshold) counts[col]++;
+        }
+        long brightColumns = 0;
+        for (int col = 0; col < columns; col++)
+            if (counts[col] != 0) brightColumns |= 1L << col;
+        for (int row = top; row <= bottom; row++) {
+            // Grow vertical hits horizontally by 1+2+3+6 = RADIUS pixels.
+            long supported = brightColumns | (brightColumns << 1) | (brightColumns >>> 1);
+            supported |= (supported << 2) | (supported >>> 2);
+            supported |= (supported << 3) | (supported >>> 3);
+            supported |= (supported << 6) | (supported >>> 6);
+            if ((supported & centers) != centers) return false;
+            if (row == bottom) return true;
+            int remove = row - RADIUS, add = row + RADIUS + 1;
+            if (remove >= 0) {
+                int base = remove * width + left;
+                for (int col = 0; col < columns; col++)
+                    if ((gray[base + col] & 255) >= threshold && --counts[col] == 0)
+                        brightColumns &= ~(1L << col);
+            }
+            if (add < height) {
+                int base = add * width + left;
+                for (int col = 0; col < columns; col++)
+                    if ((gray[base + col] & 255) >= threshold && counts[col]++ == 0)
+                        brightColumns |= 1L << col;
+            }
+        }
+        return false;
     }
 
     static byte[] darkenFadedInk(byte[] gray, byte[] labels, int width, int height) {
@@ -211,6 +286,111 @@ public final class PaperBackgroundWhitening {
                 if (!Float.isFinite(value) || value < minimum - .00001f || value > 1.00001f) {
                     throw new IllegalArgumentException("Invalid paper field value");
                 }
+            }
+        }
+    }
+
+    private record PaperToneMask(long[] pixels, int stride, int threshold, int brightPixels) {}
+
+    private record PaperDecision(int verdict, PaperToneMask mask) {}
+
+    private static boolean supportsBinaryField(int width, int height) {
+        return width >= 64 && height >= 64 && Math.max(width, height) <= 16_384;
+    }
+
+    private static boolean supplies(PaperToneMask mask, int x, int y, int required) {
+        return mask != null && required <= mask.threshold()
+                && (mask.pixels()[y * mask.stride() + (x >>> 6)] & (1L << (x & 63))) != 0;
+    }
+
+    /** Classify a closed paper field without materializing its grayscale pixels. */
+    private static PaperDecision classifyClosedPaper(byte[] gray, int width, int height) {
+        if (!supportsBinaryField(width, height)) return new PaperDecision(-1, null);
+        int count = gray.length;
+        PaperToneMask mask = closedToneMask(gray, width, height, 250);
+        int below = count - mask.brightPixels();
+        int median = classifyClosedQuantile(below, (count - 1) * .5);
+        if (median <= 0) return new PaperDecision(median, null);
+        // A decile already above the higher tone also clears the lower tone.
+        if (classifyClosedQuantile(below, (count - 1) * .1) == 1)
+            return new PaperDecision(1, mask);
+        int lower = classifyClosedQuantile(count - closedToneMask(gray, width, height, 240).brightPixels(),
+                (count - 1) * .1);
+        return new PaperDecision(lower, lower == 1 ? mask : null);
+    }
+
+    private static PaperToneMask closedToneMask(byte[] gray, int width, int height, int threshold) {
+        int stride = (width + 63) >>> 6;
+        long[] values = new long[stride * height];
+        int bright = brightAfterClosing(gray, width, height, stride, values, new long[values.length],
+                threshold);
+        return new PaperToneMask(values, stride, threshold, bright);
+    }
+
+    private static int classifyClosedQuantile(int below, double rank) {
+        if (below <= (int) rank) return 1;
+        if (below > (int) Math.ceil(rank)) return 0;
+        // The interpolated quantile straddles the threshold; retain the grayscale check.
+        return -1;
+    }
+
+    private static int brightAfterClosing(byte[] gray, int width, int height, int stride,
+            long[] values, long[] scratch, int threshold) {
+        long tailMask = -1L >>> ((64 - (width & 63)) & 63);
+        for (int y = 0; y < height; y++) {
+            int start = y * width, dest = y * stride;
+            for (int x = 0; x < width; x += 64) {
+                int end = Math.min(64, width - x);
+                long bits = 0;
+                for (int bit = 0; bit < end; bit++)
+                    if ((gray[start + x + bit] & 255) >= threshold) bits |= 1L << bit;
+                values[dest++] = bits;
+            }
+        }
+        horizontalBinaryFilter(values, scratch, stride, height, tailMask, true);
+        verticalBinaryFilter(scratch, values, stride, height, true);
+        verticalBinaryFilter(values, scratch, stride, height, false);
+        horizontalBinaryFilter(scratch, values, stride, height, tailMask, false);
+        int bright = 0;
+        for (long bits : values) bright += Long.bitCount(bits);
+        return bright;
+    }
+
+    private static void horizontalBinaryFilter(long[] source, long[] output, int stride, int height,
+            long tailMask, boolean maximum) {
+        long invert = maximum ? 0L : -1L;
+        for (int y = 0; y < height; y++) {
+            int row = y * stride, last = row + stride - 1;
+            long previous = 0L;
+            long here = (source[row] ^ invert) & (row == last ? tailMask : -1L);
+            for (int at = row; at <= last; at++) {
+                long next = at == last ? 0L
+                        : (source[at + 1] ^ invert) & (at + 1 == last ? tailMask : -1L);
+                long hits = here;
+                for (int d = 1; d <= RADIUS; d++) {
+                    hits |= (here << d) | (previous >>> (64 - d));
+                    hits |= (here >>> d) | (next << (64 - d));
+                }
+                output[at] = (hits ^ invert) & (at == last ? tailMask : -1L);
+                previous = here;
+                here = next;
+            }
+        }
+    }
+
+    private static void verticalBinaryFilter(long[] source, long[] output, int stride, int height,
+            boolean maximum) {
+        for (int y = 0; y < height; y++) {
+            int first = Math.max(0, y - RADIUS) * stride;
+            int last = Math.min(height - 1, y + RADIUS) * stride;
+            int dest = y * stride;
+            System.arraycopy(source, first, output, dest, stride);
+            if (maximum) {
+                for (int at = first + stride; at <= last; at += stride)
+                    for (int x = 0; x < stride; x++) output[dest + x] |= source[at + x];
+            } else {
+                for (int at = first + stride; at <= last; at += stride)
+                    for (int x = 0; x < stride; x++) output[dest + x] &= source[at + x];
             }
         }
     }

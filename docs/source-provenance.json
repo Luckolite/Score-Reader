@@ -14825,17 +14825,18 @@
     },
     "PaperBackgroundWhitening.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PaperBackgroundWhitening.java",
-      "source_sha256": "5f2c89e37a2a280a8f8177e4b9af68b13f56ea7c7396a5b11457d3703b60d719",
-      "source_normalized_sha256": "5f2c89e37a2a280a8f8177e4b9af68b13f56ea7c7396a5b11457d3703b60d719",
+      "source_sha256": "e368b0c9415b5598b98949e5eab32e0f77a3b69cda40a9d1edd8f3d9e6ed852b",
+      "source_normalized_sha256": "e368b0c9415b5598b98949e5eab32e0f77a3b69cda40a9d1edd8f3d9e6ed852b",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PaperBackgroundWhitening.java",
-      "standalone_sha256": "82b5ba9f5248e94acc480069bfc1b9ed372d3ce4dc11870bede3550da6bb74df",
+      "standalone_sha256": "eeb841bb7a6cc54f898be9270376cddd406ef7843ddc6107ea1755b74f0ca0f3",
       "license": "Apache-2.0",
       "recognition140_review_note": "Reviewed decoder-only illumination correction and namespace twins; original segmentation/OCR/annotation authority retained. Recognition140 cache invalidation, guide299/audio102 record layouts unchanged. Original synthetic regressions and model lineage only.",
-      "reviewed_app_commit": "25413230d7d03482f863c2e3438195c8b02b08be",
+      "reviewed_app_commit": "2d41ecde3b052ea9290c92c563f1936649c6decf",
       "paper_contrast_review_note": "Reviewed exact bounded axial contrast witnesses, full closing fallback, and synthetic boundary regressions; the Java app and standalone sources differ only by package.",
       "paper_interpolation_review_note": "Reviewed shared sampling coordinates for paper and contrast restoration and a generated fractional-grid rounding regression.",
-      "standalone_normalized_sha256": "82b5ba9f5248e94acc480069bfc1b9ed372d3ce4dc11870bede3550da6bb74df",
-      "paper_block_closing_review": "Rectangular byte closing transposes strips for contiguous row scans and uses the same exact extrema for both contrast directions. Clipped bounds, prepared rasters, and full score guides were checked."
+      "standalone_normalized_sha256": "eeb841bb7a6cc54f898be9270376cddd406ef7843ddc6107ea1755b74f0ca0f3",
+      "paper_block_closing_review": "Rectangular byte closing transposes strips for contiguous row scans and uses the same exact extrema for both contrast directions. Clipped bounds, prepared rasters, and full score guides were checked.",
+      "paper_threshold_mask_review": "Bitwise threshold closing preserves quantile classification, faded-stroke tests, and clipped-edge behavior. Verified complete prepared rasters, model inputs, and score guides across the shared implementation."
     },
     "PaperBackgroundWhiteningTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PaperBackgroundWhiteningTest.java",
