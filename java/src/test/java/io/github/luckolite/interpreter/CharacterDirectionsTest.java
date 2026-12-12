@@ -71,6 +71,23 @@ public class CharacterDirectionsTest {
     }
 
     @Test
+    public void raisedOpeningCharacterOwnsOnlyTheAlignedFirstAttack() {
+        var exact = new PlayingTechniqueDetector.Word("Stately", .23f, .03f, .35f, .08f);
+        var offset = new PlayingTechniqueDetector.Word("Stately", .46f, .03f, .58f, .08f);
+        var title = new PlayingTechniqueDetector.Word("Stately procession", .23f, .03f, .49f, .08f);
+        var staff = List.of(new PlayingTechniqueDetector.Staff(100, 164, 16, 0, 1));
+        var input = score();
+        var detected = ScoreExpressionDetector.apply(input, List.of(exact, offset, title),
+                staff, rails(), W, H);
+        assertEquals(1, detected.expressiveEvents().size());
+        var event = detected.expressiveEvents().get(0);
+        assertEquals(Kind.UNRESOLVED_DIRECTION, event.kind());
+        assertEquals("Stately", event.evidence().get(0).printedText());
+        assertEquals(List.of(0), ScoreExpressionDetector.targetIndices(detected, event));
+        assertEquals(input.tempoChanges(), detected.tempoChanges());
+    }
+
+    @Test
     public void characterWordsNeverInventTempoOrWrittenTiming() {
         var d = detect(List.of("agitato"), rails());
         assertEquals(score().notes(), d.notes());

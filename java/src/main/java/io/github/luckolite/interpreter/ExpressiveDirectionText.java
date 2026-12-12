@@ -21,6 +21,8 @@ public final class ExpressiveDirectionText {
     private static final Rule PEDAL_RING =
             rule(Kind.UNRESOLVED_DIRECTION, "^\\s*let\\s+(?:the\\s+)?pedal\\s+ring[.!]?\\s*$");
     private static final Rule PEDAL_RELEASE = rule(Kind.PEDAL_UP, "senza\\s+(?:pedale|ped\\.?)");
+    private static final Rule OPENING_CHARACTER =
+            rule(Kind.UNRESOLVED_DIRECTION, "^\\s*stately[.!]?\\s*$");
     private static final Pattern PROGRESSION = Pattern.compile("\\b(?:a\\s+)?poco\\s+a\\s+poco\\b");
     private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
     private static final Pattern LEADING_STRENGTH = Pattern.compile("\\b(poco|molto)\\s*$");
@@ -75,6 +77,7 @@ public final class ExpressiveDirectionText {
                     PEDAL_RELEASE,
                     PEDAL_RING,
                     rule(Kind.UNRESOLVED_DIRECTION, BOW_CAPTION),
+                    OPENING_CHARACTER,
                     rule(Kind.UNRESOLVED_DIRECTION, "^\\s*espress[.!]?\\s*$"),
                     rule(Kind.UNRESOLVED_DIRECTION,
                             "^\\s*(?:" + EnglishCharacterOcrContext.INTENSITY + ")[.!]?\\s*$"),
@@ -94,6 +97,10 @@ public final class ExpressiveDirectionText {
                                     + "|giocoso|maestoso|appassionato|leggiero|free\\s+time|^\\s*(?:freely|gently)(?:\\s*(?:,|and)\\s*(?:freely|gently))*[.!]?\\s*$"));
 
     private ExpressiveDirectionText() {}
+
+    static boolean openingCharacterCaption(String text) {
+        return text != null && OPENING_CHARACTER.pattern().matcher(text.toLowerCase(Locale.ROOT)).matches();
+    }
 
     /** Keep staff-strip direction reads for expressive binding as well as articulation. */
     static void appendStaffStripWords(List<PlayingTechniqueDetector.Word> words,

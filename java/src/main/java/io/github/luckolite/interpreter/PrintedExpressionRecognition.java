@@ -222,6 +222,8 @@ final class PrintedExpressionRecognition {
             }
             ScoreNoteEvent closest =
                     staff == null ? null : PrintedDirectionOwnership.closestDirectionNote(score, staff, width, height, x, x);
+            if (closest == null)
+                closest = PrintedDirectionWordStaff.openingCharacter(score, staffs, gray, width, height, word);
             if (staff != null && directions.size() == 1
                     && ScoreExpressionDetector.isAttackAccent(directions.get(0).kind())) {
                 var underMark = compactAttackOwner(score, staff, word, gray, width, height);

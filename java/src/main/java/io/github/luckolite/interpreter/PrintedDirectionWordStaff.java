@@ -6,6 +6,40 @@ import java.util.List;
 
 /** Bounded word-interior fallback; both positions must independently prove the same five rails. */
 final class PrintedDirectionWordStaff {
+    /** A raised opening character caption must align with the first attack of the top staff. */
+    static ScoreNoteEvent openingCharacter(ScorePageInterpretation score,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] gray, int width, int height,
+            PlayingTechniqueDetector.Word word) {
+        if (score.measures().isEmpty() || !ExpressiveDirectionText.openingCharacterCaption(word.text()))
+            return null;
+        var firstBar = score.measures().get(0);
+        ScoreNoteEvent first = null;
+        for (var note : score.notes()) {
+            if (note.measureIndex() != 0 || note.staffIndex() != 0 || note.crossStaffBeam()
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED) continue;
+            if (first == null || note.positionInMeasure() < first.positionInMeasure()) first = note;
+        }
+        if (first == null) return null;
+        float x = (firstBar.left() + first.positionInMeasure() * (firstBar.right() - firstBar.left())) * width;
+        float left = word.left() * width, right = word.right() * width;
+        float top = word.top() * height, bottom = word.bottom() * height;
+        if (!(0 <= left && left <= x && x <= right && right < width && 0 <= top && top < bottom))
+            return null;
+        for (var staff : staffs) {
+            float gap = staff.gap();
+            if (staff.index() != 0 || staff.count() != first.staffCount()
+                    || staff.top() / height < firstBar.top() - gap / height
+                    || staff.bottom() / height > firstBar.bottom() + gap / height
+                    || bottom > staff.top() || staff.top() - bottom > gap * 5.5f
+                    || right - left > gap * 10 || bottom - top > gap * 4) continue;
+            var verified = PrintedDirectionStaff.local(staff, score.measures(), score.notes(),
+                    gray, width, height, x);
+            if (verified != null && Math.abs(verified.bottom() - staff.bottom()) < gap)
+                return first;
+        }
+        return null;
+    }
+
     static PlayingTechniqueDetector.Staff preferLedgerAttack(
             PlayingTechniqueDetector.Staff current, List<PlayingTechniqueDetector.Staff> staffs,
             List<MeasureRegion> measures, List<ScoreNoteEvent> notes, byte[] gray,
