@@ -168,6 +168,9 @@ public class ScoreNoteEventKindTest {
         var touch = new ScoreNoteEvent.OpenStringTouch(4, .5f, 0);
         assertCopy(pitched, pitched.withHarmonicSemitones(24), Map.of("harmonicSemitones", 24));
         assertCopy(pitched, pitched.withOpenStringTouch(touch), Map.of("openStringTouch", touch));
+        var harmonic = pitched.withHarmonicSemitones(24).withOpenStringTouch(touch);
+        assertCopy(harmonic, harmonic.withIncomingTie(ScoreNoteEvent.ACCIDENTAL_FLAT),
+                Map.of("tiedFromPrevious", true, "writtenAccidental", ScoreNoteEvent.ACCIDENTAL_FLAT));
         assertEquals("Copies cannot mutate their source", before, values(source));
         Set<String> copies =
                 Arrays.stream(ScoreNoteEvent.class.getDeclaredMethods())
@@ -199,6 +202,7 @@ public class ScoreNoteEventKindTest {
                         "withFollowingRest",
                         "withCrossStaffBeam",
                         "withoutCrossStaffBeam",
+                        "withIncomingTie",
                         "withoutIncomingTie",
                         "withClef",
                         "withArticulations",

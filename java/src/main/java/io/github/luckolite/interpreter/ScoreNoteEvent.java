@@ -623,14 +623,14 @@ public record ScoreNoteEvent(
     }
 
     ScoreNoteEvent withoutIncomingTie() {
-        return tiedFromPrevious ? withTieState(false, writtenAccidental) : this;
+        return tiedFromPrevious ? copyTieState(false, writtenAccidental) : this;
     }
 
     ScoreNoteEvent withIncomingTie(int accidental) {
-        return withTieState(true, accidental);
+        return copyTieState(true, accidental);
     }
 
-    private ScoreNoteEvent withTieState(boolean incoming, int accidental) {
+    private ScoreNoteEvent copyTieState(boolean incoming, int accidental) {
         return new ScoreNoteEvent(measureIndex, positionInMeasure, staffStep, staffIndex, staffCount,
                 pageY, incoming, augmentationDots, beamCount, accidental, unbeamedDurationBeats,
                 tupletDivisor, followingRestBeats, articulations, clefBottomDiatonic, crossStaffBeam,
