@@ -54,7 +54,7 @@ final class PrintedExpressionRecognition {
                     existing.qualifierText(), text);
             if (binding != null) printedBindings.add(binding);
         }
-        for (var original : words) {
+        for (var original : stringCaptionWords(words, gray, width, height)) {
             var coda = PrintedDirectionOwnership.codaCharacterCaption(score, original, staffs, gray, width, height);
             var candidate = coda == null ? original : coda.word();
             boolean shortBowCaption;
@@ -82,6 +82,8 @@ final class PrintedExpressionRecognition {
             var caption = PrintedTempoCaption.from(word, score);
             String directionText = caption == null ? word.text() : caption.text();
             List<ExpressiveDirectionText.Direction> directions;
+            ScoreRestEvent stringRest = null;
+            boolean stringCaption = ExpressiveDirectionText.isStringCaption(directionText);
             if (PROVES_BOW_CAPTIONS) {
                 var parsed = shortBowCaption
                         ? List.of(new ExpressiveDirectionText.Direction(
@@ -95,6 +97,11 @@ final class PrintedExpressionRecognition {
                                 .filter(d -> KINDS.contains(d.kind()))
                                 .toList();
             }
+
+            if (stringCaption)
+                directions = List.of(new ExpressiveDirectionText.Direction(
+                        Kind.UNRESOLVED_DIRECTION, Strength.UNSPECIFIED,
+                        ExpressiveDirectionText.stringCaptionText(directionText), ""));
             if (directions.isEmpty() && caption != null)
                 directions =
                         List.of(
@@ -179,6 +186,17 @@ final class PrintedExpressionRecognition {
                     staff = lane;
                 }
             }
+
+            if (stringCaption) {
+                staff = stringCaptionStaff(score, staffs, word, gray, width, height);
+                if (staff == null) continue;
+                if (word.text().equalsIgnoreCase("slap"))
+                    stringRest = PrintedRestDirection.stringCaptionRest(score, staff, word, gray, width, height);
+                var d = directions.get(0);
+                directions = List.of(new ExpressiveDirectionText.Direction(
+                        d.kind(), d.strength(), d.printedText(), word.top() * height >= staff.bottom()
+                                ? "staff-text-below" : "staff-text-above"));
+            }
             if (coda != null) staff = coda.staff();
             if (staff == null && word.right() > word.left())
                 staff =
@@ -222,6 +240,11 @@ final class PrintedExpressionRecognition {
             }
             ScoreNoteEvent closest =
                     staff == null ? null : PrintedDirectionOwnership.closestDirectionNote(score, staff, width, height, x, x);
+
+            if (stringCaption) {
+                closest = stringRest == null ? stringCaptionNote(score, staff, word, width, height) : null;
+                if (closest == null && stringRest == null) continue;
+            }
             if (closest == null)
                 closest = PrintedDirectionWordStaff.openingCharacter(score, staffs, gray, width, height, word);
             if (staff != null && directions.size() == 1
@@ -328,7 +351,7 @@ final class PrintedExpressionRecognition {
             // sounding note or a closer attack in the following written measure.
             var pedalCaptionRest =
                     PrintedRestDirection.findPedalCaption(score, staffs, word, gray, width, height);
-            if (terminalRest != null || pedalCaptionRest != null) closest = null;
+            if (terminalRest != null || pedalCaptionRest != null || stringRest != null) closest = null;
             var rest =
                     terminalRest != null
                             ? terminalRest
@@ -338,6 +361,7 @@ final class PrintedExpressionRecognition {
                                             ? PrintedRestDirection.find(
                                                     score, staffs, word, gray, width, height)
                                             : null;
+            if (stringRest != null) rest = stringRest;
             if (directions.stream().anyMatch(direction ->
                     direction.kind() == Kind.A_TEMPO || direction.kind() == Kind.RITENUTO
                             || direction.kind() == Kind.TEMPO_MARKING || direction.kind() == Kind.TEMPO_PRIMO)) {
@@ -408,6 +432,7 @@ final class PrintedExpressionRecognition {
                         && !PrintedRestDirection.allows(direction.kind())
                         && !PrintedRestDirection.allowsPedalCaption(
                                 direction.kind(), direction.printedText())
+                        && !(stringRest != null && stringCaption)
                         && !(terminalRest != null
                                 && (direction.kind() == Kind.BREATH
                                         || direction.kind() == Kind.CAESURA))) continue;
@@ -659,6 +684,128 @@ final class PrintedExpressionRecognition {
             return List.of(primary);
         return List.of(primary, new Evidence("printed-expression-below-bow-caption",
                 primary.pageIndex(), primary.visualX(), staff, count, text));
+    }
+
+    private static PlayingTechniqueDetector.Staff stringCaptionStaff(
+            ScorePageInterpretation score, List<PlayingTechniqueDetector.Staff> staffs,
+            PlayingTechniqueDetector.Word word, byte[] gray, int width, int height) {
+        if (gray == null || !ScoreDynamicsDetector.containsInk(word, gray, width, height)) return null;
+        float left = word.left() * width, right = word.right() * width;
+        float x = (left + right) * .5f;
+        float y = (word.top() + word.bottom()) * .5f * height;
+        String text = word.text().strip().toLowerCase(Locale.ROOT);
+        PlayingTechniqueDetector.Staff owner = null;
+        float best = Float.POSITIVE_INFINITY;
+        for (var staff : staffs) {
+            float gap = staff.gap();
+            if (staff.count() < 3 || gap < 6 || right - left > gap * (text.equals("port.") ? 10 : 6)
+                    || y < staff.top() - 8 * gap || y > staff.bottom() + 9 * gap) continue;
+            var note = stringCaptionNote(score, staff, word, width, height);
+            var rest = word.text().equalsIgnoreCase("slap")
+                    ? PrintedRestDirection.stringCaptionRest(score, staff, word, gray, width, height) : null;
+            if (rest != null && Math.abs(rest.pageY() * height - y) > 11 * gap) rest = null;
+            if (rest == null && (note == null || Math.abs(note.pageY() * height - y) > 11 * gap)) continue;
+            float distance = Math.abs(y - (staff.bottom() + staff.top()) * .5f) / gap;
+            if ((text.equals("solo") || text.equals("tutti")) && y < staff.top()) distance += 4;
+            if (distance >= best) continue;
+            if (rest != null) {
+                owner = staff;
+                best = distance;
+                continue;
+            }
+            var bar = score.measures().get(note.measureIndex());
+            float attackX = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
+            float center = text.equals("port.") ? left - gap
+                    : text.equals("solo") || text.equals("tutti") ? attackX : x;
+            for (float delta : new float[] {0, 1, -1, 2, -2, 3, -3, 4, -4}) {
+                float sample = center + delta * gap;
+                var printed = PrintedDirectionStaff.local(
+                        staff, score.measures(), score.notes(), gray, width, height, sample);
+                if (printed == null) continue;
+                owner = printed;
+                best = distance;
+                break;
+            }
+        }
+        return owner;
+    }
+
+    private static ScoreNoteEvent stringCaptionNote(
+            ScorePageInterpretation score, PlayingTechniqueDetector.Staff staff,
+            PlayingTechniqueDetector.Word word, int width, int height) {
+        float left = word.left() * width, right = word.right() * width;
+        float y = (word.top() + word.bottom()) * .5f * height;
+        float gap = staff.gap();
+        String text = ExpressiveDirectionText.stringCaptionText(word.text()).toLowerCase(Locale.ROOT);
+        float center = left + (right - left) * (text.equals("jeté") ? .33f : .52f);
+        if (text.equals("port.")) center = left - gap;
+        ScoreNoteEvent best = null;
+        float distance = Float.POSITIVE_INFINITY;
+        for (var note : score.notes()) {
+            if (note.staffIndex() != staff.index() || note.staffCount() != staff.count()
+                    || note.crossStaffBeam() || note.kind() != ScoreNoteEvent.Kind.PITCHED) continue;
+            var bar = score.measures().get(note.measureIndex());
+            float staffCenter = (staff.top() + staff.bottom()) * .5f / height;
+            if (staffCenter < bar.top() - gap / height || staffCenter > bar.bottom() + gap / height
+                    || Math.abs(note.pageY() * height - y) > 11 * gap) continue;
+            float x = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
+            float horizontal = Math.abs(x - center);
+            boolean section = text.equals("solo") || text.equals("tutti");
+            if (horizontal > gap * (section ? 5.4f : 2.1f)
+                    || section && note.positionInMeasure() > .12f) continue;
+            float rank = horizontal + Math.abs(note.pageY() * height - y) * .12f;
+            if (rank < distance) {
+                best = note;
+                distance = rank;
+            }
+        }
+        return best;
+    }
+
+    /** Keep a direction and a tightly printed dynamic independently bound. */
+    private static List<PlayingTechniqueDetector.Word> stringCaptionWords(
+            List<PlayingTechniqueDetector.Word> words, byte[] gray, int width, int height) {
+        var result = new ArrayList<>(words);
+        if (gray == null || gray.length != (long) width * height) return result;
+        for (var word : words) {
+            String caption = ExpressiveDirectionText.compoundStringCaption(word.text());
+            String[] tokens = word.text().strip().split("\\s+");
+            boolean repeated = tokens.length > 1
+                    && Arrays.stream(tokens).allMatch(token -> ExpressiveDirectionText.isStringCaption(token)
+                        && ExpressiveDirectionText.stringCaptionText(token).equals("jeté"));
+            if (caption == null && !repeated) continue;
+            int left = Math.max(0, Math.round(word.left() * width));
+            int right = Math.min(width, Math.round(word.right() * width));
+            int top = Math.max(0, Math.round(word.top() * height));
+            int bottom = Math.min(height, Math.round(word.bottom() * height));
+            if (left >= right || top >= bottom || right - left > 60 * (bottom - top)) continue;
+            var runs = new ArrayList<int[]>();
+            int runStart = left;
+            int lastInk = -1;
+            int minimumSpace = Math.max(2, Math.round((bottom - top) * .125f));
+            for (int x = left; x < right; x++) {
+                boolean hasInk = false;
+                for (int y = top; y < bottom && !hasInk; y++) hasInk = (gray[y * width + x] & 255) < 170;
+                if (!hasInk) continue;
+                if (lastInk < 0) runStart = x;
+                else if (x - lastInk > minimumSpace) {
+                    runs.add(new int[] {runStart, lastInk + 1});
+                    runStart = x;
+                }
+                lastInk = x;
+            }
+            if (lastInk >= 0) runs.add(new int[] {runStart, lastInk + 1});
+            runs.removeIf(run -> run[1] - run[0] < (bottom - top) * .32f);
+            if (runs.size() != tokens.length) continue;
+            for (int i = 0; i < (repeated ? tokens.length : 1); i++) {
+                var range = runs.get(i);
+                if (range[1] - range[0] < (bottom - top) * .65f) continue;
+                result.add(new PlayingTechniqueDetector.Word(repeated ? tokens[i] : caption,
+                        (float) range[0] / width, word.top(), (float) range[1] / width,
+                        word.bottom(), word.admission()));
+            }
+        }
+        return result;
     }
 
     private record BowCaptionStaff(PlayingTechniqueDetector.Staff staff, boolean ledgerSupported) {}

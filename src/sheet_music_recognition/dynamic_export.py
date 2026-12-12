@@ -40,7 +40,7 @@ def compound_binding(mark):
     return None
 
 
-def plan(page, rendered, bars, page_identity):
+def plan(page, rendered, bars, page_identity, *, single_shared_direction=False):
     notes = page.get('score', {}).get('notes', [])
     events = page.get('events', [])
     if len(notes) != len(events) or len(rendered) != len(notes):
@@ -129,8 +129,11 @@ def plan(page, rendered, bars, page_identity):
                           if type(n.get('staffIndex')) is int and 0 <= n['staffIndex'] < count
                           and type(n.get('staffCount')) is int and n['staffCount'] == count
                           and n.get('measureIndex') == m}) if shared else [staff]
+        physical_shared = single_shared_direction and shared and count == 2
+        if physical_shared:
+            targets = targets[:1]
         for target in targets:
-            key = (m, target, count, name, start)
+            key = (m, target, count, name, start, physical_shared)
             if key in seen:
                 continue
             seen.add(key)

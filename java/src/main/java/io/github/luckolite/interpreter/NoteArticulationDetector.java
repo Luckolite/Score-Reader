@@ -126,6 +126,8 @@ final class NoteArticulationDetector {
             if (glyph.top <= upperBottom || glyph.bottom >= lowerTop) return -1;
             float middle = (upperBottom + lowerTop) * .5f;
             Anchor owner = glyph.bottom < middle ? upper : glyph.top > middle ? lower : null;
+            if (owner == upper && lowerLedgerOwnsInterstaffAccent(glyph, upper, lower, lowerTop, notes))
+                owner = lower;
             if (owner == null || selected != null) return -1;
             selected = owner;
         }
@@ -151,6 +153,23 @@ final class NoteArticulationDetector {
                 PrintedDirectionStaff.printedRules(
                         gray, width, height, attack.x, attack.staffBottom, attack.gap);
         return samePhysicalFrame(atHead, attack) ? best : -1;
+    }
+
+    /** The high ledger attack of a braced lower staff can project past the system midpoint. */
+    private static boolean lowerLedgerOwnsInterstaffAccent(
+            Glyph glyph, Anchor upper, Anchor lower, float lowerTop, List<Anchor> notes) {
+        if (upper.staffIndex != 0 || lower.staffIndex != 1 || upper.staffCount != 2 || lower.staffCount != 2)
+            return false;
+        float upperClearance = Float.POSITIVE_INFINITY;
+        float lowerClearance = Float.POSITIVE_INFINITY;
+        for (Anchor n : notes) {
+            if (Math.abs(n.x - glyph.x()) > n.gap * .35f) continue;
+            if (n.staff == upper.staff) upperClearance = Math.min(upperClearance, Math.abs(n.y - glyph.y()) / n.gap);
+            if (n.staff != lower.staff || n.y >= lowerTop - n.gap * 1.5f
+                    || n.y - glyph.bottom < n.gap * .8f) continue;
+            lowerClearance = Math.min(lowerClearance, (n.y - glyph.y()) / n.gap);
+        }
+        return lowerClearance <= 2.2f && upperClearance >= lowerClearance + 2f;
     }
 
     private static boolean samePhysicalFrame(float[] rules, Anchor n) {

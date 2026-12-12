@@ -58,6 +58,18 @@ final class PrintedChordSymbols {
                         || size < gap * .7f || size > gap * 3.7f) continue;
                 var target = timedColumn(score, top, word.left(), width, height);
                 if (target == null) continue;
+                if (target.rest() && word.right() > word.left()) {
+                    float center = (word.left() + word.right()) * .5f;
+                    var body = timedColumn(score, top, center, width, height);
+                    if (body != null && !body.rest() && body.measure() == target.measure()) {
+                        var bar = score.measures().get(body.measure());
+                        float noteX = bar.left() + (bar.right() - bar.left()) * body.position();
+                        float restX = bar.left() + (bar.right() - bar.left()) * target.position();
+                        // A chord name can overhang a preceding rest while its body covers the attack.
+                        if ((noteX - restX) * width >= gap * .75f && noteX <= word.right()
+                                && Math.abs(noteX - center) * width <= gap * .6f) target = body;
+                    }
+                }
                 candidates.add(new Match(name, target, top, word.left()));
                 systems.computeIfAbsent(top, unused -> new HashSet<>()).add(targetKey(target));
             }

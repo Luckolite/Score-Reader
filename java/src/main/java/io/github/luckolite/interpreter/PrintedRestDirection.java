@@ -80,6 +80,42 @@ final class PrintedRestDirection {
         return find(score, staffs, word, gray, width, height, false, true);
     }
 
+    static ScoreRestEvent stringCaptionRest(
+            ScorePageInterpretation score, PlayingTechniqueDetector.Staff staff,
+            PlayingTechniqueDetector.Word word, byte[] gray, int width, int height) {
+        float center = (word.left() + word.right()) * .5f;
+        var centered = new PlayingTechniqueDetector.Word(word.text(), center, word.top(), center, word.bottom());
+        var rest = find(score, List.of(staff), centered, gray, width, height, false, true);
+        if (rest != null && rest.kind() == ScoreRestEvent.Kind.LITERAL && !rest.isFullMeasure()) return rest;
+
+        // A lead-in rest can precede the first head used by the normal staff lookup.
+        float gap = staff.gap(), x = center * width;
+        float clearance = (word.top() + word.bottom()) * height * .5f - staff.bottom();
+        if (gap < 6 || clearance < gap * .15f || clearance > gap * 3.2f) return null;
+        ScoreRestEvent owner = null;
+        float distance = Float.POSITIVE_INFINITY;
+        for (var candidate : score.rests()) {
+            if (candidate.kind() != ScoreRestEvent.Kind.LITERAL || candidate.isFullMeasure()
+                    || candidate.staffIndex() != staff.index() || candidate.staffCount() != staff.count()
+                    || Math.abs(candidate.pageY() * height - (staff.top() + staff.bottom()) * .5f) > gap * 2)
+                continue;
+            var bar = score.measures().get(candidate.measureIndex());
+            float rx = (bar.left() + candidate.positionInMeasure() * (bar.right() - bar.left())) * width;
+            float delta = Math.abs(rx - x);
+            if (delta > gap * 1.25f || delta >= distance) continue;
+            for (float sample : new float[] {rx + gap, rx - gap, rx + 2 * gap, rx - 2 * gap}) {
+                float[] rules = PrintedDirectionStaff.printedRules(gray, width, height, sample,
+                        staff.bottom(), gap);
+                if (rules == null || Math.abs(rules[0] - staff.bottom()) > gap * .33f
+                        || Math.abs(rules[1] - gap) > gap * .12f) continue;
+                owner = candidate;
+                distance = delta;
+                break;
+            }
+        }
+        return owner;
+    }
+
     static boolean allowsPedalCaption(ScoreExpressiveEvent.Kind kind, String text) {
         return kind == ScoreExpressiveEvent.Kind.UNRESOLVED_DIRECTION
                 && ExpressiveDirectionText.pedalRingCaption(text);

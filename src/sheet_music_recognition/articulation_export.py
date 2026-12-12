@@ -10,20 +10,31 @@ GRACE = 1 << 15
 GRACE_SLASH = 1 << 31
 
 
-def source_flags(page, index):
+def _source_note(page, index):
     # Main emits one event per raw head, in the same order. Edited or partial
     # event lists cannot borrow marks from a different source slot.
     events = page['events']
     notes = page.get('score', {}).get('notes', [])
     if len(notes) != len(events):
-        return 0
+        return None
     event, source = events[index], notes[index]
     fields = ('measureIndex', 'staffIndex', 'staffCount')
     if (type(event.get('sourceNoteIndex', index)) is not int
             or event.get('sourceNoteIndex', index) != index
             or any(key not in event or key not in source or event[key] != source[key] for key in fields)):
-        return 0
-    flags = source.get('articulations', 0)
+        return None
+    return source
+
+
+def stem_direction(page, index):
+    source = _source_note(page, index)
+    stem = source.get('stemDirection') if source is not None else None
+    return stem if type(stem) is int and stem in (-1, 1) else 0
+
+
+def source_flags(page, index):
+    source = _source_note(page, index)
+    flags = source.get('articulations', 0) if source is not None else 0
     if (type(flags) is not int or not -GRACE_SLASH <= flags < GRACE_SLASH
             or flags < 0 and (flags == -1 or not flags & GRACE)):
         raise ValueError('Invalid retained articulation flags')
@@ -65,7 +76,18 @@ def chord_marks(chord, start):
     common = MASK
     for value in flags:
         common &= value
-    return [value if i == 0 else value & ~common for i, value in enumerate(flags)]
+    result = [value if i == 0 else value & ~common for i, value in enumerate(flags)]
+    groups = {-1: [], 1: []}
+    for i, note in enumerate(chord):
+        stem = note.get('retainedStemDirection', 0)
+        if start == note['start'] and stem in groups:
+            groups[stem].append(i)
+    if sum(len(group) for group in groups.values()) < len(chord) or all(groups.values()):
+        for group in groups.values():
+            if all(flags[i] & 1 for i in group):
+                for i in group[1:]:
+                    result[i] &= ~1
+    return result
 
 
 def write(notation, flags):

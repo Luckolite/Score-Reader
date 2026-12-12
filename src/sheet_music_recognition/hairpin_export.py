@@ -69,7 +69,7 @@ def _printed_alternatives(score):
             yield key, (upper, lower)
 
 
-def plan(page, rendered, bars, page_identity):
+def plan(page, rendered, bars, page_identity, *, single_shared_direction=False):
     score = page.get('score', {})
     notes = score.get('notes', [])
     events = page.get('events', [])
@@ -179,8 +179,11 @@ def plan(page, rendered, bars, page_identity):
         targets = sorted({n['staffIndex'] for n in notes
                           if type(n.get('staffIndex')) is int and 0 <= n['staffIndex'] < count
                           and type(n.get('staffCount')) is int and n['staffCount'] == count}) if shared else [staff]
+        physical_shared = single_shared_direction and shared and count == 2
+        if physical_shared:
+            targets = targets[:1]
         for target in targets:
-            key = (m, end, target, count, direction, start, stop)
+            key = (m, end, target, count, direction, start, stop, physical_shared)
             if key in seen:
                 continue
             seen.add(key)

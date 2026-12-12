@@ -42,9 +42,13 @@ def _voice_ids(part):
     return {int(voice.text) for voice in part.findall('measure/*/voice')}
 
 
+def has_complete_pair(pages):
+    return bool(pages) and all(_has_pair(page) for page in pages)
+
+
 def join(root, pages, bars, divisions):
     """Join complete proven pairs while retaining each lane's independently rendered clock."""
-    if not pages or not all(_has_pair(page) for page in pages):
+    if not has_complete_pair(pages):
         return
     parts = root.findall('part')
     if [part.get('id') for part in parts] != ['P1', 'P2']:

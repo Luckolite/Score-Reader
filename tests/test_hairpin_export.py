@@ -207,6 +207,47 @@ class HairpinExportTests(unittest.TestCase):
         self.assertEqual(self.expected()+[(p.replace('P1', 'P2'), m, s, t, n)
                                          for p, m, s, t, n in self.expected()], self.xml(doc))
 
+    def test_grand_staff_deduplicates_only_physically_shared_directions(self):
+        doc = document()
+        page = doc['pages'][0]
+        page['printedGrandStaff'] = dict(upperStaffIndex=0, lowerStaffIndex=1, staffCount=2)
+        score = page['score']
+        score['notes'] = [dict(note, staffIndex=staff, staffCount=2)
+                          for staff in range(2) for note in score['notes']]
+        page['events'] = [dict(event, staffIndex=staff, staffCount=2,
+                               sourceNoteIndex=2*staff+i, midi=event['midi']-12*staff)
+                          for staff in range(2) for i, event in enumerate(page['events'])]
+        shared_wedge = dict(score['dynamicChanges'][0], staffCount=2, sharedStaffs=True)
+        shared_level = dict(shared_wedge, decibels=6, direction=0, endPosition=.17)
+
+        def directions():
+            with tempfile.TemporaryDirectory(prefix='grand-staff-directions-') as folder:
+                path = Path(folder)/'score.musicxml'
+                write_musicxml(doc, path)
+                root = ET.parse(path).getroot()
+            result = []
+            for mark in root.findall('./part/measure/direction'):
+                kind = mark.find('direction-type')
+                staff = mark.findtext('staff')
+                if (dynamic := kind.find('dynamics')) is not None:
+                    result.append((staff, dynamic[0].tag, int(mark.findtext('offset', '0'))))
+                if (wedge := kind.find('wedge')) is not None:
+                    result.append((staff, wedge.get('type'), int(mark.findtext('offset', '0'))))
+            return sorted(result)
+
+        def expected(staff):
+            return [(staff, 'crescendo', 0), (staff, 'ff', 0), (staff, 'stop', 3*DIVISIONS)]
+
+        score['dynamicChanges'] = [shared_level, shared_wedge]
+        self.assertEqual(expected('1'), directions())
+
+        score['dynamicChanges'] = [dict(mark, staffIndex=staff, sharedStaffs=False, sharedTiming=True)
+                                   for staff in range(2) for mark in (shared_level, shared_wedge)]
+        self.assertEqual(expected('1') + expected('2'), directions())
+
+        score['dynamicChanges'] = [shared_level, shared_wedge] + score['dynamicChanges'][:2]
+        self.assertEqual(sorted(expected('1') * 2), directions())
+
     def test_overlapping_intervals_have_distinct_paired_numbers(self):
         doc = document(); page = doc['pages'][0]
         page['score']['dynamicChanges'].append(dict(page['score']['dynamicChanges'][0], direction=-1, endPosition=1))

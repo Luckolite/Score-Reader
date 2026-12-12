@@ -106,6 +106,17 @@ def tempo_mark(tempo):
     return 'quarter', 0, bpm
 
 
+def _is_staff_technique(mark):
+    evidence = mark.get('evidence', [])
+    return (mark.get('kind') == 'UNRESOLVED_DIRECTION'
+            and mark.get('qualifierText') in ('staff-text-below', 'staff-text-above')
+            and len(evidence) == 1 and evidence[0].get('sourceId') == 'printed-expression-word'
+            and (evidence[0].get('printedText') or '').strip().casefold()
+            in ('jeté', 'slap', 'port.', 'solo', 'tutti')
+            and evidence[0].get('staffIndex') == mark.get('staffIndex')
+            and evidence[0].get('staffCount') == mark.get('staffCount'))
+
+
 def expression_direction(measure, mark, offset, *, playback_bpm=None):
     if write_harmony(measure, mark, offset):
         return
@@ -119,7 +130,8 @@ def expression_direction(measure, mark, offset, *, playback_bpm=None):
         for row in mark.get('evidence', []))
     hairpin_caption = (kind == 'UNRESOLVED_DIRECTION'
                        and (mark.get('eventId') or '').startswith('printed-hairpin-caption:'))
-    below = caption or below_bow_caption or hairpin_caption or kind in ('PEDAL_DOWN', 'PEDAL_UP')
+    below = (caption or below_bow_caption or hairpin_caption or kind in ('PEDAL_DOWN', 'PEDAL_UP')
+             or _is_staff_technique(mark) and mark['qualifierText'] == 'staff-text-below')
     direction = element(measure, 'direction', placement='below' if below else 'above')
     type_node = element(direction, 'direction-type')
     if mark.get('_hairpin'):
@@ -906,6 +918,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     document = resolve_boundary_ties(document)
     from .printed_tempo_spans import resolve_pages, preserve_end, SOURCE, GRADUAL
     document = dict(document, pages=resolve_pages(document['pages']))
+    single_shared_direction = grand_staff_export.has_complete_pair(document['pages'])
     from .navigation import tempo_restart_pages
     tempo_restarts = tempo_restart_pages(document['pages'])
     from . import slur_export
@@ -1153,6 +1166,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                retainedPrintedVoiceSide=printed_voice_sides.get(note_index, 0),
                                parallelLowerRest=note_index in parallel_lower_rest,
                                retainedArticulations=articulation_export.retained(page, note_index),
+                               retainedStemDirection=articulation_export.stem_direction(page, note_index),
                                retainedBow=bow_export.retained(page, note_index),
                                retainedFingering=printed_fingerings.get(note_index),
                                retainedPrintedString=printed_strings.get(note_index),
@@ -1309,9 +1323,13 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         instruction_columns = {(mark['startTick'], mark['staffIndex'], mark['staffCount'],
                                 mark['evidence'][0]['printedText']) for mark in instructions}
         from . import dynamic_export
-        expressions.extend(dynamic_export.plan(page, events[first_event:], bars[first_bar:], f'page:{page_index}'))
+        expressions.extend(dynamic_export.plan(
+            page, events[first_event:], bars[first_bar:], f'page:{page_index}',
+            single_shared_direction=single_shared_direction))
         from . import hairpin_export
-        expressions.extend(hairpin_export.plan(page, events[first_event:], bars[first_bar:], f'page:{page_index}'))
+        expressions.extend(hairpin_export.plan(
+            page, events[first_event:], bars[first_bar:], f'page:{page_index}',
+            single_shared_direction=single_shared_direction))
         for source, target, _ in straight_slide.bindings(page):
             # This global endpoint identity is an internal token, not a MusicXML number.
             token = first_event + target
@@ -1319,6 +1337,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             events[first_event+target]['slide_stop'] = token
         from .performance import (
             _column_members, _rest_owned, _rest_span, _rest_identity, _resolve_pedal, _anchor, _tempo_rest_start,
+            _rest_column_span,
         )
         def absolute(anchor):
             if anchor is None:
@@ -1442,7 +1461,14 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 continue  # A source-owned note symbol, never a generic words direction.
             mark = _resolve_pedal(dict(supplied), page)
             mark.pop('_neutralRestCaption', None)
-            if is_caption(mark):
+            string_caption = _is_staff_technique(mark)
+            if string_caption and (mark.get('targetEventId') or '').startswith('expression-rest-column:'):
+                identity = _rest_identity(mark, 'expression-rest-column:')
+                span = (_rest_column_span(page, *identity, .018)
+                        if identity is not None and 0 <= identity[0] < len(page['measureBeats']) else None)
+                mark['start'], mark['end'] = (span[0] if span else None), None
+                mark['scope'] = 'PART' if span else 'UNRESOLVED'
+            elif is_caption(mark):
                 mark['start'], mark['end'] = caption_start(mark, page), None
                 mark['scope'] = 'PART' if mark['start'] is not None else 'UNRESOLVED'
                 mark['_neutralRestCaption'] = mark['start'] is not None
@@ -1469,7 +1495,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             owned = [events[first_event+i] for i in members]
             exact_column = owned and all(
                 not n.get('durationFallback', False) and n['start'] == owned[0]['start']
-                and (mark['kind'] == 'TEMPO_MARKING'
+                and (mark['kind'] == 'TEMPO_MARKING' or string_caption
                      or owns_chord(mark)
                      or n['end'] == owned[0]['end']) for n in owned)
             if exact_column and mark['kind'] == 'FERMATA':
@@ -1481,7 +1507,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             mark['startTick'], mark['endTick'] = absolute(mark.get('start')), absolute(mark.get('end'))
             if exact_column:
                 mark['startTick'] = owned[0]['end'] if mark['kind'] in ('BREATH', 'CAESURA') else owned[0]['start']
-                if cue_caption.owns(mark):
+                if string_caption or cue_caption.owns(mark):
                     mark['scope'] = 'PART'
                 local_starts = [0]
                 for duration in page['measureBeats']:
