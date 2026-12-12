@@ -1643,9 +1643,43 @@ final class PrintedSlurContours {
                 continue;
             }
             if (present) {
+                if (blank >= 2 && Math.abs(slope) >= .45
+                        && detachedHorizontalMark(gray, width, height, x, y, radius, gap))
+                    return true;
                 blank = 0;
                 if (++dark >= 3) return false;
             } else if (++blank >= Math.max(2, Math.round(gap * .18f))) return true;
+        }
+        return false;
+    }
+
+    /** An isolated dash picked up by the extrapolated tangent does not continue a curved cap. */
+    private static boolean detachedHorizontalMark(
+            byte[] gray, int width, int height, int x, int y, int radius, float gap) {
+        int maxWidth = Math.round(gap * 1.65f);
+        int maxHeight = Math.max(2, Math.round(gap * .35f));
+        if (x < maxWidth || x >= width - maxWidth
+                || y <= radius + maxHeight || y >= height - radius - maxHeight - 1)
+            return false;
+        for (int row = y - radius; row <= y + radius; row++) {
+            int at = row * width;
+            if ((gray[at + x] & 255) > 165) continue;
+            int left = x, right = x;
+            while (x - left < maxWidth && (gray[at + left - 1] & 255) <= 165) left--;
+            while (right - x < maxWidth && (gray[at + right + 1] & 255) <= 165) right++;
+            int span = right - left + 1;
+            if (span < gap * .65f || span > maxWidth) continue;
+            int center = (left + right) / 2;
+            int top = row, bottom = row;
+            while (row - top < maxHeight && (gray[(top - 1) * width + center] & 255) <= 165) top--;
+            while (bottom - row < maxHeight && (gray[(bottom + 1) * width + center] & 255) <= 165) bottom++;
+            if (bottom - top + 1 > maxHeight) continue;
+            int clearAbove = 0, clearBelow = 0;
+            for (int column = left; column <= right; column++) {
+                if ((gray[(top - 1) * width + column] & 255) > 205) clearAbove++;
+                if ((gray[(bottom + 1) * width + column] & 255) > 205) clearBelow++;
+            }
+            if (clearAbove >= span * .85f && clearBelow >= span * .85f) return true;
         }
         return false;
     }

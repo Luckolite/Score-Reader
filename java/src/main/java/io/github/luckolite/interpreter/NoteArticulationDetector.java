@@ -1883,7 +1883,8 @@ final class NoteArticulationDetector {
                                         && inclinedOctaveDottedRun(annotationGray, width, height, glyph, note.gap)))
                             continue;
                         if (raw && candidate == NoteArticulation.TENUTO) {
-                            if (pairedEquationStroke(glyph, note, gray, width, height)) continue;
+                            if (pairedEquationStroke(glyph, note, context, gray, width, height))
+                                continue;
                             if (octaveDashInk == null) {
                                 var frames =
                                         new java.util.LinkedHashMap<
@@ -4293,7 +4294,7 @@ final class NoteArticulationDetector {
     }
 
     private static boolean pairedEquationStroke(
-            Glyph glyph, Anchor note, byte[] gray, int width, int height) {
+            Glyph glyph, Anchor note, List<Glyph> context, byte[] gray, int width, int height) {
         int span = glyph.right - glyph.left + 1;
         int flank = Math.max(2, Math.round(note.gap * .12f));
         if (!Float.isFinite(note.staffTop) || glyph.bottom > note.staffTop - note.gap * .55f
@@ -4312,8 +4313,34 @@ final class NoteArticulationDetector {
                 if (dark < span * .15f) separated = true;
                 if (separated && distance >= 2 && dark >= span * .85f
                         && (gray[row + glyph.left - flank] & 255) > 180
-                        && (gray[row + glyph.right + flank] & 255) > 180) return true;
+                        && (gray[row + glyph.right + flank] & 255) > 180
+                        && !accentOwnsCompanionRow(context, glyph, note, gray, width, y))
+                    return true;
             }
+        }
+        return false;
+    }
+
+    /** A shallow accent arm can fill a horizontal row without forming an equals sign. */
+    private static boolean accentOwnsCompanionRow(
+            List<Glyph> context, Glyph dash, Anchor note, byte[] gray, int width, int y) {
+        int span = dash.right - dash.left + 1;
+        int row = y * width;
+        for (Glyph accent : context) {
+            if (y < accent.top || y > accent.bottom
+                    || (accent.bottom >= dash.top && accent.top <= dash.bottom)
+                    || Math.abs(accent.x() - note.x) > note.gap * .4f
+                    || Math.min(accent.right, dash.right) - Math.max(accent.left, dash.left) + 1
+                            < span * .8f
+                    || (classify(accent, width, note.gap, true) != NoteArticulation.ACCENT
+                            && roundedAngular(accent, width, note.gap, true) != NoteArticulation.ACCENT))
+                continue;
+            int owned = 0;
+            for (int pixel : accent.pixels)
+                if (pixel >= row + dash.left && pixel <= row + dash.right
+                        && (gray[pixel] & 255) <= 180)
+                    owned++;
+            if (owned >= span * .65f) return true;
         }
         return false;
     }
@@ -5808,6 +5835,69 @@ final class NoteArticulationDetector {
             if (rows[y] >= w * .75f) wide++;
         }
         return bottom >= top && wide >= 2 && count > w * (bottom - top + 1) * .7f;
+    }
+
+    /** Read isolated marks outside a proved head-owned shaft and its beam tip. */
+    static int detachedMarksBeyondShaft(byte[] gray, byte[] raw, int width, int height,
+            float x, float gap, int tip, int side) {
+        return detachedMarksBeyondShaft(gray, width, height, x, gap, tip, side)
+                & detachedMarksBeyondShaft(raw, width, height, x, gap, tip, side);
+    }
+
+    private static int detachedMarksBeyondShaft(byte[] ink, int width, int height,
+            float x, float gap, int tip, int side) {
+        int left = Math.round(x - gap * 1.1f), right = Math.round(x + gap * 1.1f);
+        int near = tip + side * Math.round(gap * .36f), far = tip + side * Math.round(gap * 3.4f);
+        int top = Math.min(near, far), bottom = Math.max(near, far);
+        var components = RawNumeralComponents.capture(ink, width, height, left, top, right, bottom,
+                165, () -> {}, () -> {}).components();
+        int marks = 0;
+        for (var body : components) {
+            if (body.left <= left || body.right >= right || body.top <= top || body.bottom >= bottom
+                    || Math.abs((body.left + body.right) * .5f - x) > gap * .28f) continue;
+            int[] pixels = new int[body.size()];
+            for (int i = 0; i < pixels.length; i++) pixels[i] = body.pixel(i);
+            var glyph = new Glyph(body.left, body.top, body.right, body.bottom, pixels.length, pixels);
+            int mark = classify(glyph, width, gap, side < 0);
+            if (mark == 0 && roundedTenuto(glyph, width, gap)) mark = NoteArticulation.TENUTO;
+            if (mark == 0) mark = roundedAngular(glyph, width, gap, side < 0);
+            if ((marks & mark) != 0) return 0;
+            marks |= mark;
+        }
+        if ((marks & NoteArticulation.ACCENT) == 0
+                && joinedShaftAccent(ink, width, height, left, top, right, bottom, x, gap))
+            marks |= NoteArticulation.ACCENT;
+        return marks;
+    }
+
+    private static boolean joinedShaftAccent(byte[] ink, int width, int height, int left, int top,
+            int right, int bottom, float x, float gap) {
+        if (left < 0 || top < 0 || right >= width || bottom >= height) return false;
+        int cropWidth = right - left + 1, cropHeight = bottom - top + 1;
+        byte[] crop = new byte[cropWidth * cropHeight];
+        boolean hasRule = false;
+        for (int y = top; y <= bottom; y++) {
+            int row = (y - top) * cropWidth;
+            if (recoveryStaffRule(ink, width, height, Math.round(x), y, gap)) {
+                Arrays.fill(crop, row, row + cropWidth, (byte) 255);
+                hasRule = true;
+            } else {
+                System.arraycopy(ink, y * width + left, crop, row, cropWidth);
+            }
+        }
+        if (!hasRule) return false;
+        var components = RawNumeralComponents.capture(crop, cropWidth, cropHeight,
+                0, 0, cropWidth - 1, cropHeight - 1, 155, () -> {}, () -> {}).components();
+        for (var body : components) {
+            if (body.left == 0 || body.right == cropWidth - 1 || body.top == 0
+                    || body.bottom == cropHeight - 1
+                    || Math.abs(left + (body.left + body.right) * .5f - x) > gap * .28f) continue;
+            int[] pixels = new int[body.size()];
+            for (int i = 0; i < pixels.length; i++) pixels[i] = body.pixel(i);
+            if (OpenChevron.matches(pixels, cropWidth, body.left, body.top, body.right, body.bottom))
+                return true;
+        }
+        return false;
     }
 
     private static int classify(Glyph g, int width, float gap, boolean above) {

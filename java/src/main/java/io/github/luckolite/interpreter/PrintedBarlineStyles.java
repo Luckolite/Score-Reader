@@ -41,45 +41,32 @@ final class PrintedBarlineStyles {
             var region = measures.get(i);
             var next = i + 1 < measures.size() ? measures.get(i + 1) : null;
             float right = region.right() * width;
-            RawStaffLineDetector.StaffLines staff = null;
-            for (var candidate : staffs) {
-                if (candidate.top() < region.top() * height
-                        || candidate.bottom() > region.bottom() * height) continue;
-                if (staff != null) {
-                    staff = null;
-                    break;
-                }
-                staff = candidate;
-            }
-            if (staff == null || right - region.left() * width < staff.gap() * 2) continue;
+            var ownedStaffs = new ArrayList<RawStaffLineDetector.StaffLines>();
+            for (var candidate : staffs)
+                if (candidate.top() >= region.top() * height && candidate.bottom() <= region.bottom() * height)
+                    ownedStaffs.add(candidate);
+            if (ownedStaffs.isEmpty()) continue;
+            var staff = ownedStaffs.get(0);
+            if (right - region.left() * width < staff.gap() * 2) continue;
             float gap = staff.gap();
             boolean interior = next != null
                     && Math.abs(next.top() - region.top()) * height <= gap;
             float boundary = interior ? (right + next.left() * width) * .5f : right;
             if (Math.abs(boundary - right) > gap * .85f) continue;
-            // A page-level staff track limits the row. Refine the raw rails beside
-            // this barline so slope or skew cannot move its vertical evidence.
-            float hint = staff.bottom();
-            float[] local = PrintedDirectionStaff.printedRules(
-                    gray, width, height, boundary - gap * 2.5f, hint, gap);
-            if (local == null)
-                local = TerminalDirectionRails.read(
-                        gray, width, height, right - gap * 2, hint, gap,
-                        region.left(), region.right());
-            var style = local == null ? null : styleAt(gray, width, height, boundary, right, interior, local, false);
-            float slot = right - region.left() * width;
-            if (style == null && source != null && source.length == gray.length && interior
-                    && region.cadenceQuarterBeats() == 1 && slot >= gap * 2.75f && slot <= gap * 4.25f
-                    && boundary - right >= gap * .35f && boundary - right <= gap * .71f) {
-                var rails = DottedDyadMeasureSeparator.localRails(
-                        gray, width, height, Math.round(right - .55f * gap), hint, gap);
-                var sourceRails = DottedDyadMeasureSeparator.localRails(
-                        source, width, height, Math.round(right - .55f * gap), hint, gap);
-                if (rails != null && sourceRails != null && Math.abs(rails[0] - sourceRails[0]) <= 1
-                        && Math.abs(rails[1] - sourceRails[1]) <= .25f
-                        && "light-light".equals(styleAt(gray, width, height, boundary, right, true, rails, true))
-                        && "light-light".equals(styleAt(source, width, height, boundary, right, true, sourceRails, true)))
-                    style = "light-light";
+            String style;
+            if (ownedStaffs.size() == 1) {
+                style = styleForStaff(gray, source, width, height, region, staff, boundary, right, interior);
+            } else {
+                // A group boundary owns the same pair of strokes on each printed staff.
+                if (source == null || source.length != gray.length) continue;
+                style = styleForStaff(gray, null, width, height, region, staff, boundary, right, interior);
+                if (style == null) continue;
+                for (var row : ownedStaffs)
+                    if (!style.equals(styleForStaff(source, null, width, height, region, row, boundary, right, interior))
+                            || !style.equals(styleForStaff(gray, null, width, height, region, row, boundary, right, interior))) {
+                        style = null;
+                        break;
+                    }
             }
             if (style == null) continue;
             if (i > 0) {
@@ -90,6 +77,37 @@ final class PrintedBarlineStyles {
             result.add(new Style(i, style));
         }
         return List.copyOf(result);
+    }
+
+    private static String styleForStaff(byte[] gray, byte[] source, int width, int height,
+            MeasureRegion region, RawStaffLineDetector.StaffLines staff,
+            float boundary, float right, boolean interior) {
+        float gap = staff.gap();
+        // A page-level staff track limits the row. Refine the raw rails beside
+        // this barline so slope or skew cannot move its vertical evidence.
+        float hint = staff.bottom();
+        float[] local = PrintedDirectionStaff.printedRules(
+                gray, width, height, boundary - gap * 2.5f, hint, gap);
+        if (local == null)
+            local = TerminalDirectionRails.read(
+                    gray, width, height, right - gap * 2, hint, gap,
+                    region.left(), region.right());
+        var style = local == null ? null : styleAt(gray, width, height, boundary, right, interior, local, false);
+        float slot = right - region.left() * width;
+        if (style == null && source != null && source.length == gray.length && interior
+                && region.cadenceQuarterBeats() == 1 && slot >= gap * 2.75f && slot <= gap * 4.25f
+                && boundary - right >= gap * .35f && boundary - right <= gap * .71f) {
+            var rails = DottedDyadMeasureSeparator.localRails(
+                    gray, width, height, Math.round(right - .55f * gap), hint, gap);
+            var sourceRails = DottedDyadMeasureSeparator.localRails(
+                    source, width, height, Math.round(right - .55f * gap), hint, gap);
+            if (rails != null && sourceRails != null && Math.abs(rails[0] - sourceRails[0]) <= 1
+                    && Math.abs(rails[1] - sourceRails[1]) <= .25f
+                    && "light-light".equals(styleAt(gray, width, height, boundary, right, true, rails, true))
+                    && "light-light".equals(styleAt(source, width, height, boundary, right, true, sourceRails, true)))
+                style = "light-light";
+        }
+        return style;
     }
 
     static boolean terminalRule(byte[] gray, int width, int height, float right, float[] rails) {

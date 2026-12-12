@@ -31,21 +31,34 @@ public class FloatingTremoloStrokesTest {
         assertNull(read(3, -.18, true, true, true));
     }
 
+    @Test
+    public void aWiderEndpointGapStillNeedsLongIsolatedSlashes() {
+        assertNotNull(read(3, -.09, true, true, 254, 101, 203));
+        assertNull(read(3, -.09, true, true, 254, 108, 184));
+        assertNull(read(3, 0, true, true, 254, 101, 203));
+        assertNull(read(2, -.09, true, true, 254, 101, 203));
+    }
+
     private static FloatingTremoloStrokes.Mark read(
             int count, double slope, boolean ink, boolean semantic, boolean touches) {
+        return read(count, slope, ink, semantic, 177, touches ? 41 : 69, 148);
+    }
+
+    private static FloatingTremoloStrokes.Mark read(
+            int count, double slope, boolean ink, boolean semantic, int rightHead, int left, int right) {
         byte[] labels = new byte[WIDTH * HEIGHT], gray = new byte[WIDTH * HEIGHT];
         Arrays.fill(gray, (byte) 255);
         for (int y = 42; y <= 110; y += 17)
             Arrays.fill(gray, y * WIDTH, (y + 1) * WIDTH, (byte) 0);
         for (int i = 0; i < count; i++)
-            for (int x = touches ? 41 : 69; x <= 148; x++) {
-                int y = 52 + i * 13 + (int) Math.round(slope * (x - 109));
+            for (int x = left; x <= right; x++) {
+                int y = 52 + i * 13 + (int) Math.round(slope * (x - (left + right) / 2));
                 for (int dy = -3; dy <= 3; dy++) {
                     int p = (y + dy) * WIDTH + x;
                     if (ink) gray[p] = 0;
                     if (semantic) labels[p] = 5;
                 }
             }
-        return FloatingTremoloStrokes.find(labels, gray, WIDTH, HEIGHT, 40, 177, 34, 110, 17);
+        return FloatingTremoloStrokes.find(labels, gray, WIDTH, HEIGHT, 40, rightHead, 34, 110, 17);
     }
 }

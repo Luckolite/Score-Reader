@@ -144,7 +144,8 @@ public final class ScoreExpressionDetector {
                 if (!target.rest()) firstNoteColumn = false;
                 double start = -1, release = -1;
                 boolean proved = !indices.isEmpty();
-                boolean tempoOnset = tempoDirection(event.kind());
+                boolean chordSymbol = PrintedChordSymbols.read(event).isPresent();
+                boolean tempoOnset = tempoDirection(event.kind()) || chordSymbol;
                 for (int index : indices) {
                     var note = score.notes().get(index);
                     float beats = meter.beatsInMeasure(note.measureIndex());
@@ -174,7 +175,7 @@ public final class ScoreExpressionDetector {
                 boolean pedalCaption = false;
                 if (target.rest()) {
                     pedalCaption = PrintedRestDirection.pedalCaption(event);
-                    boolean onsetRole = PrintedRestDirection.allows(event.kind()) || pedalCaption;
+                    boolean onsetRole = chordSymbol || PrintedRestDirection.allows(event.kind()) || pedalCaption;
                     boolean releaseRole = breath && event.evidence().stream()
                             .anyMatch(e -> e.sourceId().equals(SYMBOL));
                     if (onsetRole || releaseRole) {

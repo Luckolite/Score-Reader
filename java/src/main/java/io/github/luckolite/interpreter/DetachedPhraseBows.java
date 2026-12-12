@@ -66,6 +66,7 @@ final class DetachedPhraseBows {
         long[] deepBudget = {DEEP_PHRASE_BUDGET};
         long[] railBudget = {4_000_000L};
         long[] symbolBudget = {8_000_000L};
+        long wideShaftBudget = 1_250_000L;
         for (var frame : frames) {
             if (!measures.isEmpty() && crossBarBudget[0] > 0) {
                 for (var binding : CrossBarPhraseBows.find(page, frame, notes, measures,
@@ -81,6 +82,39 @@ final class DetachedPhraseBows {
             }
             var heads = frame.heads().stream()
                     .sorted(Comparator.comparingDouble(PrintedSlurOwners.Location::x)).toList();
+            if (labels != null && labels.length == gray.length && !measures.isEmpty()
+                    && wideShaftBudget > 0 && heads.size() >= 6) {
+                var bars = new LinkedHashMap<Integer, List<PrintedSlurOwners.Location>>();
+                for (var head : heads)
+                    bars.computeIfAbsent(notes.get(head.owner()).measureIndex(), n -> new ArrayList<>()).add(head);
+                for (var lane : bars.values()) {
+                    if (lane.size() < 6) continue;
+                    var first = lane.get(0);
+                    var last = lane.get(lane.size() - 1);
+                    var owners = new Owners(first.owner(), last.owner(), true);
+                    float gap = frame.track().at((first.x() + last.x()) * .5f)[1];
+                    float span = last.x() - first.x();
+                    if (gap < 10 || gap > 26 || span < 25 * gap || span > 72 * gap
+                            || lane.get(1).x() - first.x() < gap
+                            || last.x() - lane.get(lane.size() - 2).x() < gap
+                            || occupied.contains(owners)
+                            || ties.contains(new PrintedSlurOwners.Tie(first.owner(), last.owner()))
+                            || !widePhraseEndpoint(first, notes.get(first.owner()))
+                            || !widePhraseEndpoint(last, notes.get(last.owner()))) continue;
+                    wideShaftBudget -= Math.round(span + 3 * gap) * (long) Math.round(10 * gap);
+                    if (wideShaftBudget < 0) break;
+                    var recovered = wideShaftBow(gray, labels, width, height, frame, first, last, gap);
+                    if (recovered == null) continue;
+                    var original = wideShaftBow(raw, labels, width, height, frame, first, last, gap);
+                    if (original == null || !singleCore(recovered, original, gap)) continue;
+                    var binding = PrintedSlurOwners.geometryBinding("printed-page-" + page
+                            + "-wide-stem-bow-" + first.owner() + "-" + last.owner(), page,
+                            recovered, first, last, width, height);
+                    occupied.add(owners);
+                    candidates.add(binding.span().orElseThrow());
+                    statuses.merge(binding.status(), 1, Integer::sum);
+                }
+            }
             for (int i = 0; i + 1 < heads.size(); i++) {
                 var first = heads.get(i);
                 var a = notes.get(first.owner());
@@ -194,6 +228,150 @@ final class DetachedPhraseBows {
         }
         var source = new ScoreSlurSource(spans, origins, candidates);
         return new PrintedSlurPageCapture.Result(source, statuses, false, previous.declined(), previous.pageEdges());
+    }
+
+    private static boolean widePhraseEndpoint(PrintedSlurOwners.Location head, ScoreNoteEvent note) {
+        return !head.grace() && note.kind() == ScoreNoteEvent.Kind.PITCHED
+                && note.visualSize() == ScoreNoteEvent.VisualSize.FULL && !note.crossStaffBeam()
+                && note.stemDirection() == 1 && note.beamCount() > 0;
+    }
+
+    private static PrintedSlurContours.Bow wideShaftBow(
+            byte[] ink, byte[] labels, int width, int height, PrintedSlurPageCapture.Frame<?> frame,
+            PrintedSlurOwners.Location first, PrintedSlurOwners.Location last, float gap) {
+        var a = PairedTremoloInk.stem(ink, width, height, first.x(), first.y(), gap, 1, 130);
+        var b = PairedTremoloInk.stem(ink, width, height, last.x(), last.y(), gap, 1, 130);
+        if (a == null || b == null || a.headY() - a.endY() < gap * 3.25f
+                || b.headY() - b.endY() < gap * 2.8f
+                || !PrintedSlurOwners.headBody(ink, width, height, first, gap)
+                || !PrintedSlurOwners.headBody(ink, width, height, last, gap)) return null;
+
+        var track = frame.track();
+        float[] entry = track.at(a.x()), exit = track.at(b.x());
+        float entryTop = entry[0] - 4 * entry[1], exitTop = exit[0] - 4 * exit[1];
+        if (a.endY() - entryTop < .35f * gap || a.endY() - entryTop > 1.8f * gap
+                || exitTop - b.endY() < .28f * gap || exitTop - b.endY() > 2.5f * gap) return null;
+        int left = Math.max(frame.left(), Math.round(first.x() - gap * 1.4f));
+        int right = Math.min(frame.right(), b.x() + Math.round(gap * .80f));
+        int top = Math.max(frame.top(), Math.round(Math.min(entryTop, exitTop) - gap * 5.25f));
+        int bottom = Math.min(frame.bottom(), a.endY() + Math.round(gap * 1.2f));
+        if (left >= right || top >= bottom || bottom - top > gap * 9) return null;
+        var heads = PrintedSlurOwners.headEvidence(frame.heads(), ink, width, height, track);
+        var shaftCloser = new PrintedSlurContours.HeadEvidence() {
+            public boolean contains(int x, int y) { return heads.contains(x, y); }
+            public boolean closes(PrintedSlurContours.Point cap, int x, int y, boolean firstTip) {
+                return heads.closes(cap, x, y, firstTip)
+                        || !firstTip && terminalCapBesideShaft(ink, width, height, cap, b, gap);
+            }
+        };
+        var scan = PrintedSlurContours.findOuterRuleCrossing(
+                ink, labels, width, height, left, top, right, bottom, track, shaftCloser);
+        if (scan.limitReached()) return null;
+        PrintedSlurContours.Bow selected = null;
+        for (var bow : scan.bows()) {
+            if (!bow.above() || bow.asymmetric() || bow.rmsInGaps() > .065f
+                    || bow.bendInGaps() < 1.6f || bow.bendInGaps() > 6
+                    || Math.abs(bow.start().x() - a.x()) > gap * .8f
+                    || !terminalCapBesideShaft(ink, width, height, bow.end(), b, gap)) continue;
+            var bound = PrintedSlurOwners.bind("wide-stem-optical-owners", 0, bow,
+                    frame.heads(), ink, width, height, track).span();
+            if (bound.isEmpty() || bound.orElseThrow().start().noteIndex() != first.owner()
+                    || bound.orElseThrow().end().noteIndex() != last.owner()) continue;
+            var entrance = wideShaftEntrance(ink, width, height, track, a, bow, gap);
+            if (entrance == null) continue;
+            if (selected != null) return null;
+            selected = new PrintedSlurContours.Bow(entrance, true, bow.bendInGaps(), bow.rmsInGaps());
+        }
+        return selected;
+    }
+
+    /** Bridge the staff crossing only along a measured arc leaving the known source shaft. */
+    private static List<PrintedSlurContours.Point> wideShaftEntrance(
+            byte[] ink, int width, int height, StaffPitchTrack track,
+            PairedTremoloInk.Stem shaft, PrintedSlurContours.Bow bow, float gap) {
+        int lower = shaft.endY() - Math.round(gap * .13f);
+        int upper = shaft.endY() - Math.round(gap * .64f);
+        var path = new ArrayList<PrintedSlurContours.Point>();
+        for (int x = shaft.x() + Math.round(gap * .23f); x <= shaft.x() + Math.round(gap * .72f); x++) {
+            int tip = entranceDarkRow(ink, width, height, x, upper, lower);
+            if (tip < 0 || entranceDarkRow(ink, width, height, x + 1, tip - 2, tip) < 0
+                    || entranceDarkRow(ink, width, height, x + 2, tip - 4, tip - 1) < 0) continue;
+            path.add(new PrintedSlurContours.Point(x, tip));
+            break;
+        }
+        if (path.isEmpty()) return null;
+        var cap = path.get(0);
+        var firstColumn = track.at(cap.x());
+        if (cap.y() - (firstColumn[0] - 4 * firstColumn[1]) < gap * .25f) return null;
+        int join = 0;
+        while (join < bow.points().size() && bow.points().get(join).x() < cap.x() + gap * 2)
+            join++;
+        if (join == bow.points().size() || bow.points().get(join).x() - cap.x() > gap * 12) return null;
+        var continuation = bow.points().get(join);
+        float y = cap.y(), rise = -.8f;
+        int ruled = 0;
+        boolean pastRule = false;
+        for (int x = cap.x() + 1; x < continuation.x(); x++) {
+            var staff = track.at(x);
+            float expected = y + rise;
+            int predicted = Math.round(expected);
+            int top = Math.round(staff[0] - 4 * staff[1]);
+            if (!pastRule && top > 0 && top < height - 1 && (ruled > 0 || Math.abs(expected - top) <= gap * .22f)) {
+                int exit = nearestEntranceInk(ink, width, height, x, predicted,
+                        Math.round(gap * .36f), top - Math.max(2, Math.round(gap * .12f)));
+                if (exit >= 0) {
+                    y = exit;
+                    rise = -.55f;
+                    pastRule = true;
+                } else {
+                    if (++ruled > gap * .85f || (ink[top * width + x] & 255) > 165
+                            || !FlagRootStaffRule.matches(ink, width, height, top, x, gap, 180))
+                        return null;
+                    y = expected;
+                }
+            } else {
+                int row = nearestEntranceInk(
+                        ink, width, height, x, predicted, Math.round(gap * .23f), height - 3);
+                if (row < 0 || row - y > gap * .08f || y - row > gap * .22f) return null;
+                rise = (rise * 3 + row - y) * .25f;
+                y = row;
+            }
+            path.add(new PrintedSlurContours.Point(x, y));
+        }
+        if (!pastRule || ruled == 0 || Math.abs(y + rise - continuation.y()) > gap * .25f) return null;
+        path.addAll(bow.points().subList(join, bow.points().size()));
+        return path;
+    }
+
+    private static int entranceDarkRow(byte[] ink, int width, int height, int x, int low, int high) {
+        if (x < 0 || x >= width || low < 1 || high >= height - 1 || low > high) return -1;
+        for (int y = high; y >= low; y--)
+            if ((ink[y * width + x] & 255) < 135) return y;
+        return -1;
+    }
+
+    private static int nearestEntranceInk(byte[] ink, int width, int height, int x, int center, int reach, int bottom) {
+        if (x < 0 || x >= width || center - reach < 2 || center + reach >= height - 2) return -1;
+        for (int offset = 0; offset <= reach; offset++)
+            for (int side : new int[] {-1, 1}) {
+                int y = center + side * offset;
+                if (y <= bottom && (ink[y * width + x] & 255) <= 155
+                        && ((ink[(y - 2) * width + x] & 255) > 170
+                                || (ink[(y + 2) * width + x] & 255) > 170)) return y;
+            }
+        return -1;
+    }
+
+    static boolean terminalCapBesideShaft(byte[] ink, int width, int height,
+            PrintedSlurContours.Point cap, PairedTremoloInk.Stem shaft, float gap) {
+        float offset = shaft.x() - cap.x(), rise = shaft.endY() - cap.y();
+        if (offset < gap * .21f || offset > gap * .72f || rise < gap * .18f || rise > gap * .8f) return false;
+        int row = Math.round(cap.y()), blank = Math.max(2, Math.round(gap * .12f));
+        if (row < 0 || row + blank >= height || cap.x() < 1 || cap.x() >= width
+                || (ink[row * width + cap.x()] & 255) > 165) return false;
+        for (int y = row + 1; y <= row + blank; y++)
+            if ((ink[y * width + cap.x()] & 255) <= 205) return false;
+        return true;
     }
 
     /** Staff rails and heads have separate roles in the symbol mask, even where the ink touches. */

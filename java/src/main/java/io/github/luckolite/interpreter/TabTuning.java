@@ -16,6 +16,9 @@ public final class TabTuning {
     private static final Pattern SPLIT_ACCIDENTAL = Pattern.compile("(?<=[A-Ga-g])" + SPACE + "+(?=[#♯♭])");
     private static final Pattern NOTE = Pattern.compile("(?i)([A-G])([#♯b♭]?)([0-9]?)");
 
+    private static final Pattern DROP_D = Pattern.compile("(?im)^\\h*drop(?:ped)?[\\h-]+D\\h*$");
+    private static final Pattern SIXTH_OPEN_D = Pattern.compile("(?im)^\\h*⑥\\h*=\\h*D\\h*$");
+
     private TabTuning() {}
 
     public static List<Integer> parse(String text, int strings) {
@@ -27,6 +30,8 @@ public final class TabTuning {
             var pitches = parsePitches(names);
             if (!pitches.isEmpty()) return pitches;
         }
+        if (strings == 6 && (DROP_D.matcher(text).find() || SIXTH_OPEN_D.matcher(text).find()))
+            return List.of(64, 59, 55, 50, 45, 38);
         return List.of();
     }
 

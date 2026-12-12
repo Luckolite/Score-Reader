@@ -86,6 +86,24 @@ public final class InnerBeamShaftEndTest {
                         fixture, WIDTH, GAP, smallOverhang, EARLIER, PREVIOUS, TERMINAL));
     }
 
+    @Test
+    public void consecutiveRailsMayBridgeOneSpreadShaftInterval() {
+        int[] left = {25, 102};
+        int[] center = {107, 102};
+        int[] right = {169, 102};
+        byte[] fixture = new byte[WIDTH * HEIGHT];
+        Arrays.fill(fixture, (byte) 255);
+        for (int x = left[0]; x <= right[0]; x++) {
+            paint(fixture, x, 97, 3, 0);
+            paint(fixture, x, 85, 3, 0);
+        }
+        assertEquals("full separated rail pair", true,
+                InnerBeamShaftEnd.spansThreeShafts(fixture, WIDTH, GAP, -1, left, center, right));
+        for (int x = center[0] + 5; x <= right[0]; x++)
+            paint(fixture, x, 85, 3, 255);
+        assertEquals("only one rail continues", false,
+                InnerBeamShaftEnd.spansThreeShafts(fixture, WIDTH, GAP, -1, left, center, right));
+    }
     private static void drawRails(byte[] image, int[] a, int[] b, boolean bridge) {
         for (int x = a[0]; x <= b[0]; x++) {
             int y = tip(a, b, x);

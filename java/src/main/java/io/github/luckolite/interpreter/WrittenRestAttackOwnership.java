@@ -25,6 +25,8 @@ final class WrittenRestAttackOwnership {
             int height,
             float gap) {
         if (!restIsSeparateAttack(rest, note)) return false;
+        if (rest.durationBeats() == .5
+                && concurrentLowerAttack(rest, notes, region, gray, width, height, gap)) return false;
         if (rest.durationBeats() < 1
                 || rest.durationBeats() > 1.75
                 || note.beamCount() < 1
@@ -50,6 +52,25 @@ final class WrittenRestAttackOwnership {
                 return false;
         }
         return true;
+    }
+
+    /** A raised rest beside a proved moving lower attack cannot add silence to the staff clock. */
+    private static boolean concurrentLowerAttack(ScoreRestEvent rest, List<ScoreNoteEvent> notes,
+            MeasureRegion region, byte[] gray, int width, int height, float gap) {
+        float span = (region.right() - region.left()) * width;
+        float restBottom = (rest.pageY() + rest.pageHeight() * .5f) * height;
+        for (var other : notes) {
+            if (other.measureIndex() != rest.measureIndex() || other.staffIndex() != rest.staffIndex()
+                    || other.staffCount() != rest.staffCount() || other.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || other.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || other.beamCount() < 1 || other.beamCount() > 2 || other.crossStaffBeam()
+                    || (other.articulations() & NoteOrnament.GRACE) != 0
+                    || other.pageY() * height <= restBottom + 2.5f * gap
+                    || Math.abs(other.positionInMeasure() - rest.positionInMeasure()) * span > .5f * gap)
+                continue;
+            if (ShortRestVoiceEvidence.movingVoiceBelow(gray, width, height, region, other, gap)) return true;
+        }
+        return false;
     }
 
     private static int restVoiceDirection(

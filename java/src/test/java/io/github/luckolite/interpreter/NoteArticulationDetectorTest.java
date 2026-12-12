@@ -61,6 +61,23 @@ public class NoteArticulationDetectorTest {
     }
 
     @Test
+    public void preservesDetachedTenutoBelowAnAccent() {
+        byte[] p = paper(), labels = new byte[p.length];
+        var note = new NoteArticulationDetector.Anchor(300, 315, 15, 0, null, 352, 412, 0, 1);
+        for (int y = 299; y <= 301; y++) line(p, 289, y, 309, y);
+        for (int x = 288; x <= 310; x++) {
+            int topArm = 282 + Math.round((x - 288) * .35f);
+            int bottomArm = 293 - Math.round((x - 288) * .15f);
+            for (int thickness = 0; thickness < 4; thickness++) {
+                p[(topArm + thickness) * W + x] = 0;
+                p[(bottomArm + thickness) * W + x] = 0;
+            }
+        }
+        assertEquals(NoteArticulation.ACCENT | NoteArticulation.TENUTO,
+                NoteArticulationDetector.detect(labels, p, W, H, List.of(note))[0]);
+    }
+
+    @Test
     public void aTempoEquationDoesNotCreateATenuto() {
         byte[] p = paper(), labels = new byte[p.length];
         var note = new NoteArticulationDetector.Anchor(300, 300, 12, 0, null, 272, 320, 0, 1);

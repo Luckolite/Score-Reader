@@ -457,7 +457,7 @@ final class ArtificialHarmonics {
                     && pairedTouch.stemDirection() == n.stemDirection();
             ScoreNoteEvent shaftTouch = (n.beamCount() >= 2 || pairedHalfEighth)
                     && n.stemDirection() != 0
-                    ? shaftPairedFourth(gray, w, h, x, y, gap, n, m, notes) : null;
+                    ? shaftPairedFourth(gray, original, w, h, x, y, gap, n, m, notes) : null;
             if (pairedHalfEighth && shaftTouch != pairedTouch) shaftTouch = null;
             boolean shaftPairedTouch = shaftTouch != null;
             // A grace beam can enclose a pocket beside its shaft. A grace note needs
@@ -1700,7 +1700,7 @@ final class ArtificialHarmonics {
 
     /** Re-read a decoded upper head whose staff rule can bias its reported step. */
     private static ScoreNoteEvent shaftPairedFourth(
-            byte[] gray, int width, int height, float x, float y, float gap,
+            byte[] gray, byte[] original, int width, int height, float x, float y, float gap,
             ScoreNoteEvent stopped, MeasureRegion measure, List<ScoreNoteEvent> notes) {
         ScoreNoteEvent found = null;
         int direction = stopped.stemDirection();
@@ -1717,6 +1717,16 @@ final class ArtificialHarmonics {
             float touchY = upper.pageY() * height;
             if (Math.abs(touchX - x) > gap * .52f
                     || Math.abs(touchY - (y - 1.5f * gap)) > gap * .5f) continue;
+
+            // A solid, equally beamed chord member can share a shaft and outline with a staff rule.
+            // Require the filled center on both rasters before keeping it as an ordinary notehead.
+            if (upper.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                    && upper.stemDirection() == direction
+                    && upper.beamCount() == stopped.beamCount()
+                    && upper.beamCount() >= 2
+                    && original != null && original.length == gray.length
+                    && filledQuarterCore(gray, width, height, touchX, touchY, gap)
+                    && filledQuarterCore(original, width, height, touchX, touchY, gap)) continue;
             for (int offset = Math.round(gap * .35f); offset <= Math.round(gap * .85f); offset++) {
                 int shaft = Math.round(x) + direction * offset;
                 if (!darkRun(gray, width, height, shaft, touchY - gap * .18f, y - gap * .2f))

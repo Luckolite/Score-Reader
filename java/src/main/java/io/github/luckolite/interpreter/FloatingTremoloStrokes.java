@@ -33,7 +33,7 @@ final class FloatingTremoloStrokes {
         int distance = rightHead - leftHead;
         if (gray == null || labels == null || gray.length != (long) width * height
                 || labels.length != gray.length || gap < 7 || gap > 40
-                || distance < 3 * gap || distance > 11 * gap
+                || distance < 3 * gap || distance > 14 * gap
                 || leftHead < 0 || rightHead >= width) return null;
         int x0 = leftHead + (int) Math.round(.32 * distance);
         int x1 = leftHead + (int) Math.round(.69 * distance);
@@ -86,7 +86,8 @@ final class FloatingTremoloStrokes {
                 if (quality <= bestQuality) continue;
                 Mark mark = finiteMark(labels, gray, width, height, leftHead, rightHead, midpoint,
                         slope, gap, List.of(a, b, c));
-                if (mark == null) continue;
+                if (mark == null || distance > 11 * gap
+                        && mark.right() - mark.left() < .40 * distance) continue;
                 best = mark;
                 bestQuality = quality;
             }

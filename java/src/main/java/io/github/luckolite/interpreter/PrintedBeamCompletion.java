@@ -91,8 +91,9 @@ final class PrintedBeamCompletion {
                     || !edge(score, planes, staffs, i + 1, i + 2, 1)) continue;
             add(groups, occupied, List.of(a, b, c), List.of(1, 1));
         }
-        return groups.equals(source.groups()) ? score
+        var completed = groups.equals(source.groups()) ? score
                 : score.withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), source.noteOrigins()));
+        return ParallelSixteenthBeams.capture(completed, prepared, raw, width, height);
     }
 
     /** Some terminal shafts lose the second rail until the complete upper lane is known. */

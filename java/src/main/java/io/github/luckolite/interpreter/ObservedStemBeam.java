@@ -66,6 +66,7 @@ final class ObservedStemBeam {
         var last = notes.get(b.owner());
         float gap = track.at((a.x() + b.x()) * .5f)[1];
         float span = b.x() - a.x();
+        if (a.grace() && !b.grace()) return compactGraceBowAbove(a, b, track, first, last, gap);
         if (first.kind() != ScoreNoteEvent.Kind.PITCHED || last.kind() != ScoreNoteEvent.Kind.PITCHED
                 || a.grace() || b.grace() || first.measureIndex() != last.measureIndex()
                 || first.diatonicPitchIdentity() == last.diatonicPitchIdentity()
@@ -91,6 +92,32 @@ final class ObservedStemBeam {
                         && ay - bow.start().y() <= gap * .8f
                         && by - bow.end().y() <= gap * .8f).toList();
         return bows.size() == 1 ? Optional.of(bows.get(0)) : Optional.empty();
+    }
+
+    /** Bind a detached bow beside a reduced upstem to the following downstem head. */
+    private Optional<PrintedSlurContours.Bow> compactGraceBowAbove(
+            PrintedSlurOwners.Location grace, PrintedSlurOwners.Location principal, StaffPitchTrack track,
+            ScoreNoteEvent graceNote, ScoreNoteEvent principalNote, float gap) {
+        float span = principal.x() - grace.x(), rise = grace.y() - principal.y();
+        if (grace.owner() + 1 != principal.owner()
+                || graceNote.kind() != ScoreNoteEvent.Kind.PITCHED || principalNote.kind() != ScoreNoteEvent.Kind.PITCHED
+                || graceNote.measureIndex() != principalNote.measureIndex()
+                || grace.staffIndex() != principal.staffIndex() || grace.staffCount() != principal.staffCount()
+                || graceNote.stemDirection() != 1 || graceNote.beamCount() != 2
+                || principalNote.stemDirection() != -1 || graceNote.crossStaffBeam() || principalNote.crossStaffBeam()
+                || gap < 9 || gap > 28 || span < gap * 1.8f || span > gap * 2.9f
+                || rise < gap * .22f || rise > gap * .8f
+                || !take((long) Math.ceil(gap * gap * 64 + 1024))) return Optional.empty();
+        if (!PrintedSlurOwners.headBody(gray, w, h, grace, gap)
+                || !PrintedSlurOwners.headBody(gray, w, h, principal, gap)
+                || !ShortDownstemGrace.unslashedDoubleUpFlags(gray, w, h, grace.x(), grace.y(), gap))
+            return Optional.empty();
+        var stem = PairedTremoloInk.stem(gray, w, h, grace.x(), grace.y(), gap * .65f, 1);
+        if (stem == null || grace.y() - stem.endY() > gap * 2.5f
+                || PairedTremoloInk.stem(gray, w, h, principal.x(), principal.y(), gap, -1) == null)
+            return Optional.empty();
+        return Optional.ofNullable(DetachedPrintedBow.aboveGraceShaft(gray, w, h, track, stem,
+                grace.y(), principal.x(), principal.y(), gap));
     }
 
     /** An upper ledger can look curved where its ends merge into the outer noteheads. */
@@ -271,16 +298,21 @@ final class ObservedStemBeam {
                 || !take(heads.size() * 32L + 64)) return false;
         var na = notes.get(ai);
         var nb = notes.get(bi);
-        int count = na.beamCount(), direction = bow.above() ? -1 : 1;
+        // Prove only the rails shared by both shafts; an additional inner beam may end
+        // at either attack without changing the ownership of the continuous primary rail.
+        int count = Math.min(na.beamCount(), nb.beamCount()), direction = bow.above() ? -1 : 1;
+        boolean compactTriplePair = count == 3
+                && ((na.stemDirection() == 0) != (nb.stemDirection() == 0));
         if (count < 1
                 || count > 4
-                || nb.beamCount() != count
                 || na.kind() != ScoreNoteEvent.Kind.PITCHED
                 || nb.kind() != ScoreNoteEvent.Kind.PITCHED
                 || na.crossStaffBeam()
                 || nb.crossStaffBeam()
-                || na.stemDirection() != -direction
-                || nb.stemDirection() != -direction
+                || (na.stemDirection() != -direction
+                        && !(compactTriplePair && na.stemDirection() == 0))
+                || (nb.stemDirection() != -direction
+                        && !(compactTriplePair && nb.stemDirection() == 0))
                 || na.measureIndex() != nb.measureIndex()
                 || na.staffIndex() != nb.staffIndex()
                 || na.staffCount() != nb.staffCount()) return false;
@@ -332,7 +364,10 @@ final class ObservedStemBeam {
                     && oriented(Math.round(head.y()), direction) <= sb.end + gap * .6f)
                 return false;
         }
-        if (!connectedShaft(sa, direction) || !connectedShaft(sb, direction)) return false;
+        if (compactTriplePair && b.x() - a.x() > gap * 2.3f) return false;
+        if (!connectedShaft(sa, direction, compactTriplePair)
+                || !connectedShaft(sb, direction, compactTriplePair)) return false;
+        if (compactTriplePair && ownsCompactTripleRail(bow, sa, sb, gap, direction)) return true;
         if (count == 2 && direction == 1 && ownsJoinedLowerRails(bow, sa, sb, gap)) return true;
         int first = sa.right + 1, last = sb.left - 1, n = last - first + 1;
         if (n < Math.ceil(gap) || n > 256 || Math.abs(sa.end - sb.end) > gap * 1.5) return false;
@@ -767,14 +802,54 @@ final class ObservedStemBeam {
         return false;
     }
 
+    /** Narrow grace rails can merge with neighboring ink at the first and last columns. */
+    private boolean ownsCompactTripleRail(
+            PrintedSlurContours.Bow bow, Stem left, Stem right, float gap, int direction) {
+        int columns = right.left - left.right - 1;
+        int terminal = Math.max(1, Math.round(gap * .2f));
+        if (columns < gap || bow.bendInGaps() > .45f || bow.asymmetric()
+                || Math.abs(bow.start().x() - left.right) > terminal
+                || Math.abs(bow.end().x() - right.left) > terminal
+                || !take(bow.points().size() * 80L)) return false;
+
+        int railSpacing = Math.round(gap * .47f);
+        int gutter = Math.round(railSpacing * .5f);
+        int tolerance = Math.max(1, Math.round(gap * .12f));
+        int verified = 0;
+        for (var point : bow.points()) {
+            int x = point.x();
+            if (x <= left.right || x >= right.left) continue;
+            int y = oriented(Math.round(point.y()), direction);
+            for (int shift = -tolerance; shift <= tolerance; shift++) {
+                int inner = y + shift;
+                if (inner < 1 || inner + 2 * railSpacing >= h - 1) continue;
+                if (raw(x, inner, direction) < 140
+                        && raw(x, inner + railSpacing, direction) < 140
+                        && raw(x, inner + 2 * railSpacing, direction) < 140
+                        && raw(x, inner + gutter, direction) >= 175
+                        && raw(x, inner + railSpacing + gutter, direction) >= 175) {
+                    verified++;
+                    break;
+                }
+            }
+        }
+        return verified >= columns * .85f && verified >= bow.points().size() * .8f;
+    }
+
     private boolean connectedShaft(Stem stem, int direction) {
+        return connectedShaft(stem, direction, false);
+    }
+
+    private boolean connectedShaft(Stem stem, int direction, boolean thinAttachment) {
         int width = stem.right - stem.left + 1;
         boolean[] prior = new boolean[width];
         for (int y = stem.start; y <= stem.end; y++) {
             boolean[] next = new boolean[width];
             boolean any = false;
             for (int x = 0; x < width; x++)
-                if (raw(stem.left + x, y, direction) < 165) {
+                // A miniature shaft can begin inside the antialiased notehead fringe.
+                if (raw(stem.left + x, y, direction)
+                        < (thinAttachment && y == stem.start ? 210 : 165)) {
                     next[x] =
                             y == stem.start
                                     || prior[x]

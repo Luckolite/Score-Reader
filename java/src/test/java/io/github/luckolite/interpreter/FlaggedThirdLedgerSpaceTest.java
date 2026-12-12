@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.luckolite.interpreter;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertEquals;
 
 import java.util.Arrays;
 import org.junit.Test;
@@ -16,23 +15,39 @@ public final class FlaggedThirdLedgerSpaceTest {
 
     @Test
     public void pairedFlagAndThirdLedgerSpaceEstablishTheLowEighth() {
-        assertTrue(proves(page(253, 3, true), page(225, 3, true)));
+        assertEquals(1, flags(page(253, 3, 1), page(225, 3, 1)));
     }
 
     @Test
     public void absentFlagMissingLedgerOrFourthLedgerVetoTheSpace() {
-        var gray = page(253, 3, true);
-        var raw = page(225, 3, true);
-        assertFalse(proves(gray, page(225, 3, false)));
-        assertFalse(proves(page(253, 2, true), raw));
-        assertFalse(proves(gray, page(225, 4, true)));
+        var gray = page(253, 3, 1);
+        var raw = page(225, 3, 1);
+        assertEquals(0, flags(gray, page(225, 3, 0)));
+        assertEquals(0, flags(page(253, 2, 1), raw));
+        assertEquals(0, flags(gray, page(225, 4, 1)));
     }
 
-    private static boolean proves(byte[] gray, byte[] raw) {
-        return OmrScoreInterpreter.provedFlaggedThirdLedgerInk(LABELS, gray, raw, W, H, BOX, X, Y, BOTTOM, GAP);
+    @Test
+    public void onlyARootPairInBothPlanesRetainsASixteenth() {
+        assertEquals(2, flags(pairedPage(253, 2), pairedPage(225, 2)));
+        assertEquals(1, flags(pairedPage(253, 2), pairedPage(225, 1)));
+        assertEquals(1, flags(pairedPage(253, 1), pairedPage(225, 2)));
     }
 
-    private static byte[] page(int paper, int ledgers, boolean flag) {
+    private static int flags(byte[] gray, byte[] raw) {
+        return OmrScoreInterpreter.flaggedThirdLedgerInkCount(LABELS, gray, raw, W, H, BOX, X, Y, BOTTOM, GAP);
+    }
+
+    private static byte[] page(int paper, int ledgers, int flags) {
+        return page(paper, ledgers, flags, 35, 14, 13, 1);
+    }
+
+    private static byte[] pairedPage(int paper, int flags) {
+        return page(paper, 3, flags, 26, 17, 10, 4);
+    }
+
+    private static byte[] page(
+            int paper, int ledgers, int flags, int span, int spacing, int bulge, int weight) {
         byte[] ink = new byte[W * H];
         Arrays.fill(ink, (byte) paper);
         for (int row = TIP; row <= Y; row++) {
@@ -47,11 +62,11 @@ public final class FlaggedThirdLedgerSpaceTest {
         for (int dy = -10; dy <= 10; dy++)
             for (int dx = -11; dx <= 11; dx++)
                 if (dx * dx / 116f + dy * dy / 92f <= 1) ink[(Y + dy) * W + X + dx] = 32;
-        if (flag) {
-            for (int i = 0; i < 35; i++) {
-                int side = 1 + Math.round(13 * (float) Math.sin(i * Math.PI / 35));
-                int at = (TIP + i) * W + SHAFT + side;
-                Arrays.fill(ink, at - 1, at + 2, (byte) 45);
+        for (int flag = 0; flag < flags; flag++) {
+            for (int i = 0; i < span; i++) {
+                int side = 1 + Math.round(bulge * (float) Math.sin(i * Math.PI / span));
+                int at = (TIP + flag * spacing + i) * W + SHAFT + side;
+                Arrays.fill(ink, at - weight, at + weight + 1, (byte) 45);
             }
         }
         return ink;

@@ -450,6 +450,12 @@ final class PrintedExpressionRecognition {
                                                         direction.printedText()))));
             }
         }
+        var existingIds = new HashSet<String>();
+        for (var event : events) existingIds.add(event.eventId());
+        for (var chord : PrintedChordSymbols.capture(score, words, staffs, width, height))
+            if (existingIds.add(chord.eventId())) events.add(chord);
+        for (var label : PrintedStaffLabels.capture(score, words, staffs, width, height))
+            if (existingIds.add(label.eventId())) events.add(label);
         PrintedMovementHeading.addOpeningOrdinal(events, staffs, gray, width, height);
         return PrintedTempoSpans.apply(
                 ScoreExpressionDetector.resolve(score.withExpressiveEvents(events), Float.NaN),

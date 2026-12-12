@@ -97,8 +97,98 @@ final class BeamedPairSlurs {
             spans.add(rawOwned);
             pending.removeIf(s -> connects(s, page, a, b));
         }
+        appendDescendingPairs(page, notes, heads, frames, original, prepared, width, height, ties, spans, pending);
         return spans.size() == source.spans().size() ? source : ScoreSlurSource.capture(
                 spans, pending, List.of(new ScoreSlurPages.Page(page, notes.size())));
+    }
+
+    /** Recover only a complete off-rail contour above adjacent descending, double-beamed heads. */
+    private static void appendDescendingPairs(int page, List<ScoreNoteEvent> notes,
+            List<PrintedSlurOwners.Head> heads,
+            List<PrintedSlurPageCapture.Frame<PrintedSlurOwners.Head>> frames,
+            byte[] original, byte[] prepared, int width, int height, Set<PrintedSlurOwners.Tie> ties,
+            List<ScoreSlurPages.Span> spans, List<ScoreSlurPages.Span> pending) {
+        int remaining = 8;
+        for (int i = 0; i + 1 < heads.size(); i++) {
+            var a = heads.get(i);
+            var b = heads.get(i + 1);
+            var first = notes.get(a.owner());
+            var last = notes.get(b.owner());
+            if (!owner(a, first, true, false) || !owner(b, last, true, false)
+                    || first.measureIndex() != last.measureIndex() || first.staffStep() - last.staffStep() != 2
+                    || a.owner() + 1 != b.owner() || a.voice() != b.voice() || a.attack() >= b.attack()
+                    || a.soundingPitch() <= b.soundingPitch() || last.tiedFromPrevious()
+                    || spans.stream().anyMatch(s -> s.start().pageIndex() == page
+                            && s.start().noteIndex() == a.owner())) continue;
+            var frameTrack = tracksFor(frames, a, b);
+            if (frameTrack == null) continue;
+            float gap = frameTrack.at(a.x())[1], span = (b.x() - a.x()) / gap;
+            if (gap < 11 || gap > 19 || span < 6f || span > 7.6f) continue;
+            if (remaining-- == 0) break;
+            float floorA = a.y() + first.staffStep() * gap * .5f;
+            float floorB = b.y() + last.staffStep() * gap * .5f;
+            var track = localRules(original, prepared, width, height, a.x(), b.x(), floorA, floorB, gap);
+            if (track == null || !pairedHeadBodies(original, prepared, width, height, a, b, gap)) continue;
+            var raw = readDescendingPair(original, width, height, track, a, b, gap);
+            if (raw == null) continue;
+            var ready = readDescendingPair(prepared, width, height, track, a, b, gap);
+            if (!OuterRuleSlurInk.sameStroke(raw, ready)) continue;
+            var lane = heads.subList(Math.max(0, i - 2), Math.min(heads.size(), i + 4));
+            String id = "printed-page-" + page + "-descending-rail-arc-" + a.owner();
+            var rawOwned = PrintedSlurOwners.resolve(id, page, raw, lane, ties, original, width, height, track)
+                    .span().orElse(null);
+            var readyOwned = PrintedSlurOwners.resolve(id, page, ready, lane, ties, prepared, width, height, track)
+                    .span().orElse(null);
+            if (!connects(rawOwned, page, a, b) || !connects(readyOwned, page, a, b)) continue;
+            spans.add(rawOwned);
+            pending.removeIf(s -> connects(s, page, a, b));
+        }
+    }
+
+    static PrintedSlurContours.Bow readDescendingPair(byte[] ink, int width, int height,
+            StaffPitchTrack track, PrintedSlurOwners.Head a, PrintedSlurOwners.Head b, float gap) {
+        int left = Math.round(a.x() - gap * .25f), right = Math.round(b.x() + gap * .25f);
+        if (left < 1 || right >= width - 1 || a.y() < gap * 3 || b.y() >= height) return null;
+        var columns = new ArrayList<PrintedSlurContours.ForeignRun>();
+        int crestInk = 0, tailInk = 0;
+        for (int x = left; x <= right; x++) {
+            var staff = track.at(x);
+            float t = Math.max(0, Math.min(1, (x - a.x()) / (b.x() - a.x())));
+            float chord = a.y() + (b.y() - a.y()) * t - gap * 1.22f;
+            int low = Math.round(chord - gap * (.52f + 4 * t * (1 - t)));
+            int high = Math.round(chord + gap * .30f);
+            int first = high + 1, last = low - 1;
+            for (int y = low; y <= high; y++) {
+                if (onRule(staff, y) || (ink[y * width + x] & 255) > INK_LIMIT) continue;
+                first = Math.min(first, y);
+                last = y;
+            }
+            if (last < first) continue;
+            if (last - first + 1 > gap * .65f
+                    || !columns.isEmpty() && x != columns.get(columns.size() - 1).x() + 1) return null;
+            // The staff mask cannot supply a column or join unrelated dark bands across paper.
+            for (int y = first; y <= last; y++)
+                if ((ink[y * width + x] & 255) > INK_LIMIT) return null;
+            if (first < staff[0] - 4 * staff[1] - gap * .08f) crestInk++;
+            if (last > staff[0] - 3 * staff[1] + gap * .16f) tailInk++;
+            columns.add(new PrintedSlurContours.ForeignRun(x,
+                    List.of(new PrintedSlurContours.RawBand(first, last))));
+        }
+        if (crestInk < gap * .8f || tailInk < gap * .36f) return null;
+        var bow = PrintedSlurContours.fitPixelCells(columns, track);
+        if (bow == null || !bow.above() || bow.asymmetric() || bow.bendInGaps() < 1.25f
+                || bow.bendInGaps() > 1.95f || bow.rmsInGaps() > .084f
+                || Math.abs(bow.start().x() - a.x()) > gap * .48f
+                || Math.abs(bow.end().x() - b.x()) > gap * .48f) return null;
+        float start = topRuleDepth(bow.start(), track), end = topRuleDepth(bow.end(), track);
+        return start >= gap * .40f && start <= gap * .92f
+                && end >= gap * 1.35f && end <= gap * 2.04f ? bow : null;
+    }
+
+    private static boolean onRule(float[] staff, int y) {
+        for (int i = 0; i <= 4; i++)
+            if (Math.abs(y - Math.round(staff[0] - i * staff[1])) <= 1) return true;
+        return false;
     }
 
     private static boolean owner(PrintedSlurOwners.Head head, ScoreNoteEvent note, boolean above, boolean upperPair) {

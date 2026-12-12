@@ -13,12 +13,14 @@ from . import (
     articulation_export, beam_export, bow_export, clef_export, cue_caption, fingering_export,
     grace_export, grand_staff_export, guitar_export, harmonic_export, ornament_export,
     parenthesized_note_group, printed_string_export, slide_numbering, spelling_export,
-    straight_slide, tremolo_export, visual_size,
+    printed_tab_export, straight_slide, tremolo_export, visual_size,
 )
 from .beam_source import checked as checked_beams
 from .fall_off_notation import owner_index as fall_off_owner_index
 from .musicxml_notation import DIVISIONS, duration_parts, element, exact_written_parts, note_type, ticks
 from .natural_harmonic_notation import owner_index as natural_harmonic_owner_index
+from .printed_chord_export import owns as owns_chord, write_harmony
+from .printed_staff_labels import opening_labels, owns as owns_staff_label
 from .rest_kinds import rest_kind, full_measure_span
 from .typed_events import event_kind, validate_unpitched, notation_order, display_position
 
@@ -105,6 +107,8 @@ def tempo_mark(tempo):
 
 
 def expression_direction(measure, mark, offset, *, playback_bpm=None):
+    if write_harmony(measure, mark, offset):
+        return
     kind = mark['kind']
     caption = mark.get('_neutralRestCaption', False)
     below_bow_caption = kind == 'UNRESOLVED_DIRECTION' and any(
@@ -366,6 +370,8 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
                     articulations = element(notation, 'articulations')
                 element(articulations, 'caesura' if kind == 'CAESURA' else 'breath-mark',
                         None if kind == 'CAESURA' else symbol.get('value', 'comma'))
+    if event and event.get('retainedTabFret') is not None:
+        printed_tab_export.write(node, event['retainedTabFret'])
     fingers = (event.get('retainedMixedHarmonicFingering')
                or event.get('retainedCompoundHarmonicFingering')) if event else None
     if open_touch:
@@ -425,7 +431,7 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
 
 
 def emit_rest_gap(measure, start, end, voice, symbols, literal_edges=(), *,
-                  sounding=(), primary=True, printed_rests=(), claimed_rests=None):
+                  sounding=(), primary=True, printed_rests=(), claimed_rests=None, display_rests=None):
     printed = [span for span in printed_rests
                if start <= span[0] < span[1] <= end and span not in claimed_rests] if claimed_rests is not None else []
     if printed:
@@ -442,17 +448,24 @@ def emit_rest_gap(measure, start, end, voice, symbols, literal_edges=(), *,
                    or any(symbol['start'] <= a and b <= symbol['release'] for symbol in symbols))
         next_hidden = not has_ink and (not primary or any(first < b and last > a for first, last in audible))
         if hidden is not None and (hidden != next_hidden or a in boundaries):
-            _emit_rest_span(measure, run_start, a, voice, symbols, hidden)
+            _emit_rest_span(measure, run_start, a, voice, symbols, hidden, display_rests)
             run_start = a
         hidden = next_hidden
     if hidden is not None:
-        _emit_rest_span(measure, run_start, end, voice, symbols, hidden)
+        _emit_rest_span(measure, run_start, end, voice, symbols, hidden, display_rests)
 
 
-def _emit_rest_span(measure, start, end, voice, symbols, hidden):
+def _emit_rest_span(measure, start, end, voice, symbols, hidden, display_rests=None):
     for duration in duration_parts(end - start):
+        at = start
         start += duration
-        emit_note(measure, duration, voice, fragment_end=start, rest_symbols=symbols, hidden_rest=hidden)
+        note = emit_note(measure, duration, voice, fragment_end=start, rest_symbols=symbols, hidden_rest=hidden)
+        display = display_rests.get((at, start)) if display_rests and not hidden else None
+        if display is not None:
+            octave, step = divmod(display, 7)
+            rest = note.find('rest')
+            element(rest, 'display-step', 'CDEFGAB'[step])
+            element(rest, 'display-octave', octave)
 
 
 def _nested_sextuplets(ordered, literal_edges):
@@ -729,6 +742,100 @@ def _parallel_lower_rest_owners(page, source_notes, written_clocks):
     return owners
 
 
+def _displaced_short_rests(page, source_notes, written_clocks, bars):
+    """Bind a displaced rest to the written clock of the independently sounding voice."""
+    rests = [r for r in page['score'].get('rests', []) if rest_kind(r) == 'LITERAL'
+             and r.get('durationBeats') in (.5, 1)]
+    if not rests:
+        return
+    keys = {tuple(r.get(k) for k in ('measureIndex', 'staffIndex', 'staffCount')) for r in rests}
+    lanes = defaultdict(list)
+    for event, (start, duration, grace) in zip(page['events'], written_clocks):
+        owner = event.get('sourceNoteIndex')
+        if (grace or event.get('durationFallback') or type(owner) is not int
+                or not 0 <= owner < len(source_notes)):
+            continue
+        note = source_notes[owner]
+        if (note.get('kind', 'PITCHED') != 'PITCHED' or note.get('crossStaffBeam')
+                or not all(isinstance(note.get(k), (int, float)) and math.isfinite(note[k])
+                           for k in ('pageY', 'positionInMeasure', 'staffStep', 'clefBottomDiatonic'))):
+            continue
+        key = tuple(note.get(k) for k in ('measureIndex', 'staffIndex', 'staffCount'))
+        if key in keys:
+            lanes[key].append((start, duration, note))
+
+    for rest in rests:
+        if (not all(isinstance(rest.get(k), (int, float)) and math.isfinite(rest[k])
+                           for k in ('pageY', 'pageHeight', 'positionInMeasure'))
+                or not rest['pageHeight'] > 0):
+            continue
+        key = tuple(rest.get(k) for k in ('measureIndex', 'staffIndex', 'staffCount'))
+        m = key[0]
+        if type(m) is not int or not 0 <= m < len(bars):
+            continue
+        lane = lanes[key]
+        rest_duration = ticks(rest['durationBeats'])
+
+        def lower_witness(start, duration, note):
+            separation = rest['pageY'] - note['pageY']
+            if rest_duration != DIVISIONS // 2 or separation <= 1.25 * rest['pageHeight']:
+                return False
+            beam = note.get('beamCount')
+            if not (beam == 1 and duration == rest_duration
+                    or beam == 0 and duration == DIVISIONS and note.get('tiedFromPrevious')):
+                return False
+            below = [(s, d, lower) for s, d, lower in lane if lower.get('stemDirection', 0) < 0
+                     and lower['clefBottomDiatonic'] == note['clefBottomDiatonic']
+                     and lower['staffStep'] <= note['staffStep'] - 2]
+            if not any(s + d == start and lower.get('beamCount') in (1, 2)
+                       and d == DIVISIONS // (1 << lower['beamCount']) for s, d, lower in below):
+                return False
+            return beam == 1 or any(s == start + rest_duration for s, _, _ in below)
+
+        def upper_witness(start, duration, note):
+            beam = note.get('beamCount')
+            if (beam not in (1, 2) or duration != DIVISIONS // (1 << beam)
+                    or note['pageY'] - rest['pageY'] <= 1.75 * rest['pageHeight']):
+                return False
+            if rest_duration == DIVISIONS and not (beam == 1 and any(
+                    s + d == start and other.get('stemDirection', 0) > 0
+                    and other['staffStep'] >= note['staffStep'] + 2 for s, d, other in lane)):
+                return False
+            return duration == rest_duration or any(
+                s == start + duration and s + d == start + rest_duration
+                and other.get('beamCount') == beam and other.get('stemDirection', 0) < 0
+                for s, d, other in lane)
+
+        matches = [
+            (start, duration, note) for start, duration, note in lane
+            if abs(note['positionInMeasure'] - rest['positionInMeasure']) < .008
+            and (note.get('stemDirection', 0) < 0 and upper_witness(start, duration, note)
+                 or note.get('stemDirection', 0) > 0 and lower_witness(start, duration, note))
+        ]
+        if not matches or len({(start, duration, note['stemDirection'], note['clefBottomDiatonic'])
+                               for start, duration, note in matches}) != 1:
+            continue
+        start, _, note = min(matches, key=lambda x: abs(x[2]['pageY'] - rest['pageY']))
+        end = start + rest_duration
+        bar = bars[m]
+        if not bar['start'] <= start < end <= bar['start'] + bar['length']:
+            continue
+        half_gaps = []
+        for _, _, other in lane:
+            steps = other['staffStep'] - note['staffStep']
+            if steps and other['clefBottomDiatonic'] == note['clefBottomDiatonic']:
+                half_gap = (note['pageY'] - other['pageY']) / steps
+                if .10 * rest['pageHeight'] < half_gap < .50 * rest['pageHeight']:
+                    half_gaps.append(half_gap)
+        if len(half_gaps) < 2:
+            continue
+        half_gaps.sort()
+        step = note['staffStep'] + round((note['pageY'] - rest['pageY']) / half_gaps[len(half_gaps) // 2])
+        plausible_step = 10 <= step <= 24 if note['stemDirection'] < 0 else -10 <= step <= 0
+        if plausible_step:
+            yield dict(rest, start=start, end=end, restDisplay=note['clefBottomDiatonic'] + step)
+
+
 def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     """Write uncompressed .musicxml; each decoded staff becomes a concert-pitch part.
 
@@ -796,6 +903,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     current_meter, current_key = meter, key_fifths
     for page_index, page in enumerate(document['pages']):
         score = page['score']
+        paired_tab_frets = printed_tab_export.read_frets(score)
         local_start = 0
         first_bar = len(bars)
         continuation_rows = page.get('printedMeasureContinuations', [])
@@ -939,6 +1047,14 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             written_clocks.append((start, duration, is_grace))
         if local_start != nominal_end:
             bars[-1]['length'] = local_start - last_measure_start
+        known_rest_spans = {(r['start'], r['end'], r['staffIndex'], r['staffCount']) for r in literal_rests}
+        for rest in _displaced_short_rests(page, source_notes, written_clocks,
+                [dict(row, start=row['start']-offset) for row in bars[first_bar:]]):
+            shift = dict(rest, start=rest['start']+offset, end=rest['end']+offset)
+            identity = (shift['start'], shift['end'], shift['staffIndex'], shift['staffCount'])
+            if identity not in known_rest_spans:
+                literal_rests.append(shift)
+                known_rest_spans.add(identity)
         paired_tremolos = tremolo_export.retained(page)
         printed_accidentals = spelling_export.printed_accidentals(page)
         prefixed_accidentals = spelling_export.cancellation_prefixes(page)
@@ -986,6 +1102,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                retainedBow=bow_export.retained(page, note_index),
                                retainedFingering=printed_fingerings.get(note_index),
                                retainedPrintedString=printed_strings.get(note_index),
+                               retainedTabFret=paired_tab_frets.get(n.get('sourceNoteIndex')),
                                retainedVisualSize=visual_size.retained(page, note_index),
                                retainedSpelling=spelling,
                                hasSourceAccidental=note_index in printed_accidentals,
@@ -1298,7 +1415,9 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             owned = [events[first_event+i] for i in members]
             exact_column = owned and all(
                 not n.get('durationFallback', False) and n['start'] == owned[0]['start']
-                and (mark['kind'] == 'TEMPO_MARKING' or n['end'] == owned[0]['end']) for n in owned)
+                and (mark['kind'] == 'TEMPO_MARKING'
+                     or owns_chord(mark)
+                     or n['end'] == owned[0]['end']) for n in owned)
             if exact_column and mark['kind'] == 'FERMATA':
                 # A pickup can shorten the decoded measure after the cached
                 # fermata coordinates were calculated. The proved head owns both edges.
@@ -1374,13 +1493,15 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                         | {m['staffIndex'] for m in expressions if m.get('scope') == 'REST'}) or [0]
     open_harmonic_measures = []
     octave_staff_spans = {}
+    labels = opening_labels(expressions)
     for identity in staffs:
         staff, count = identity if full_rests else (identity, None)
         same_staff = lambda row: physical_staff(row) == identity if full_rests else row.get('staffIndex', 0) == staff
         ambiguous_index = bool(full_rests) and sum(key[0] == staff for key in staffs) > 1
         part_id = f'P{staff+1}C{count}' if ambiguous_index else f'P{staff+1}'
         name = f'Staff {staff+1} of {count}' if ambiguous_index else f'Staff {staff+1}'
-        element(element(part_list, 'score-part', id=part_id), 'part-name', name)
+        label = labels.get((staff, count) if full_rests else staff, name)
+        element(element(part_list, 'score-part', id=part_id), 'part-name', label)
         part = element(root, 'part', id=part_id)
         notes = sorted((n for n in events if same_staff(n)), key=lambda n: (n['start'], notation_order(n)))
         staff_spans = [(physical_to_output[first], physical_to_output[last], shift, bounds)
@@ -1398,6 +1519,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 rest_groups_by_bar[group['firstBar']].append(group)
         printed_rests = [(row['start'], row['end']) for row in literal_rests if same_staff(row)]
         literal_edges = {tick for rest in printed_rests for tick in rest}
+        display_rests = {(r['start'], r['end']): r['restDisplay'] for r in literal_rests
+                         if same_staff(r) and 'restDisplay' in r}
         for index, n in enumerate(notes):
             if n.get('grace', False):
                 continue
@@ -1411,7 +1534,14 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             if len(targets) == 1 and event_kind(targets[0]) == 'PITCHED' and targets[0]['midi'] == gliss['targetMidi']:
                 n['gliss_start'] = index % 16 + 1
                 targets[0]['gliss_stop'] = n['gliss_start']
-        marks = sorted((m for m in expressions if m.get('scope') == 'SCORE' or same_staff(m)),
+        def belongs(mark):
+            if owns_staff_label(mark) or printed_tab_export.owns(mark):
+                return False
+            if owns_chord(mark):
+                return staff == 0 and (not full_rests or count == mark.get('staffCount'))
+            return mark.get('scope') == 'SCORE' or same_staff(mark)
+
+        marks = sorted((m for m in expressions if belongs(m)),
                        key=lambda m: (m['startTick'], 0 if m['kind'] == 'PEDAL_UP' else 1))
         dash_numbers = {}
         occupied = []
@@ -1713,7 +1843,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                               rest_symbols=row['releaseSymbols'], full_measure=True)
                     continue
                 gap_options = dict(sounding=sounding_intervals, primary=voice == primary_voice,
-                                   printed_rests=bar_printed_rests, claimed_rests=claimed_rests)
+                                   printed_rests=bar_printed_rests, claimed_rests=claimed_rests,
+                                   display_rests=display_rests)
                 first_voice_element = len(measure)
                 eligible_tuplets = set()
                 cursor = a

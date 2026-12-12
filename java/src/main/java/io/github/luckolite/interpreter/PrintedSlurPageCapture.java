@@ -53,6 +53,38 @@ final class PrintedSlurPageCapture {
 
     private PrintedSlurPageCapture() {}
 
+    /** A steep straight body can pick up a small bend from adjacent ledger or head ink. */
+    private static boolean straightSlideBody(PrintedSlurContours.Bow bow, float gap) {
+        var start = bow.start();
+        var end = bow.end();
+        int width = end.x() - start.x();
+        if (width < gap * 2.7f || Math.abs(end.y() - start.y()) < gap * 1.3f) return false;
+        double xSum = 0, ySum = 0, xxSum = 0, xySum = 0;
+        int count = 0;
+        for (var point : bow.points()) {
+            int x = point.x() - start.x();
+            if (x < width * .2f || x > width * .8f) continue;
+            float y = point.y() - start.y();
+            xSum += x;
+            ySum += y;
+            xxSum += (double) x * x;
+            xySum += x * y;
+            count++;
+        }
+        double variance = count * xxSum - xSum * xSum;
+        if (variance <= 0) return false;
+        double slope = (count * xySum - xSum * ySum) / variance;
+        if (Math.abs(slope) < .35) return false;
+        double intercept = (ySum - slope * xSum) / count;
+        float tolerance = Math.max(1f, gap * .075f);
+        int linear = 0;
+        for (var point : bow.points()) {
+            double y = start.y() + intercept + slope * (point.x() - start.x());
+            if (Math.abs(point.y() - y) <= tolerance) linear++;
+        }
+        return linear >= (width + 1) * .8f;
+    }
+
     static Result capture(
             int physicalPage,
             int noteCount,
@@ -416,6 +448,9 @@ final class PrintedSlurPageCapture {
                                                                 + physicalPage
                                                                 + "-arc-"
                                                                 + ordinal++;
+                if (bow.bendInGaps() <= .55f && raw.bows().contains(bow)
+                        && straightSlideBody(bow, frame.track().at(bow.start().x())[1]))
+                    continue;
                 var bound = literal
                         ? PrintedSlurOwners.literalOctaveBinding(
                                 id, physicalPage, bow, frame.heads(), gray, width, height, frame.track())
@@ -1110,9 +1145,17 @@ final class PrintedSlurPageCapture {
                 var a = heads.get(i);
                 var b = heads.get(i + 1);
                 float gap = frame.track().at(a.x())[1];
-                if (i > 0 && a.x() - heads.get(i - 1).x() < gap * .5f
-                        || i + 2 < heads.size() && heads.get(i + 2).x() - b.x() < gap * .5f)
-                    continue;
+                if (i > 0 && a.x() - heads.get(i - 1).x() < gap * .5f) continue;
+                if (i + 2 < heads.size() && heads.get(i + 2).x() - b.x() < gap * .5f) {
+                    var lower = heads.get(i + 2);
+                    if (!a.grace() || b.grace() || lower.grace() || lower.owner() != b.owner() + 1
+                            || b.staffIndex() != lower.staffIndex() || b.staffCount() != lower.staffCount()
+                            || lower.y() - b.y() < gap || lower.x() - b.x() > gap * .22f
+                            || notes.get(lower.owner()).measureIndex() != notes.get(b.owner()).measureIndex()
+                            || notes.get(lower.owner()).stemDirection() != -1
+                            || i + 3 < heads.size() && heads.get(i + 3).x() - b.x() < gap * .5f)
+                        continue;
+                }
                 boolean exists = java.util.stream.Stream.concat(spans.stream(), candidates.stream())
                         .anyMatch(s -> s.start().noteIndex() == a.owner()
                                 && s.end().noteIndex() == b.owner());

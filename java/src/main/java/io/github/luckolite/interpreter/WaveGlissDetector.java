@@ -85,17 +85,24 @@ final class WaveGlissDetector {
                     boolean between = false;
                     for (int k = 0; k < heads.size(); k++) {
                         var other = heads.get(k);
-                        if (k != a
-                                && k != b
-                                && other.staff() == first.staff()
-                                && (acrossBar
+                        if (k == a || k == b || other.staff() != first.staff()) continue;
+                        // A wave leaving an outer chord head need not cross the other heads
+                        // at that same attack. A peer on the connector side stays ambiguous.
+                        if (!acrossBar
+                                && other.measure() == first.measure()
+                                && Math.abs(other.x() - first.x()) <= gap * .5f
+                                && Math.abs((first.x() - left) * uy - (first.y() - leftY) * ux)
+                                        <= gap * .55f
+                                && (other.y() - first.y()) * Math.signum(uy) <= -gap * .65f)
+                            continue;
+                        if (acrossBar
                                         ? (other.measure() == first.measure()
                                                     && other.x() >= first.x() - gap * .5f)
                                                 || (other.measure() == last.measure()
                                                     && other.x() <= last.x() + gap * .5f)
                                         : other.measure() == first.measure()
                                                 && other.x() >= first.x() - gap * .5f
-                                                && other.x() <= last.x() + gap * .5f)) {
+                                                && other.x() <= last.x() + gap * .5f) {
                             between = true;
                             break;
                         }

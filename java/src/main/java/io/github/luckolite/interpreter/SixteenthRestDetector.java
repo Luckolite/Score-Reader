@@ -3903,6 +3903,10 @@ final class SixteenthRestDetector {
                                     && note.staffIndex() == staff.index()
                                     && note.staffCount() == staff.count()
                                     && (ScoreNoteTiming.hasIndependentSustain(note)
+                                            || eighth && !sixteenth && !thirtySecond && !quarter && !half && !whole
+                                            && note.pageY() * height > maxY + gap * 2.5f
+                                                    && ShortRestVoiceEvidence.movingVoiceBelow(
+                                                            gray, width, height, region, note, gap, quarterBudget)
                                             || quarter
                                                     && (ShortRestVoiceEvidence.movingVoiceBelow(
                                                                     gray,

@@ -1089,6 +1089,8 @@ public final class SheetInterpreter {
         finalInterpretation =
                 DottedOpeningBeamHooks.apply(
                         finalInterpretation, gray, annotationGray, width, height);
+        finalInterpretation = TechniqueWordRestOwnership.remove(
+                finalInterpretation, words, gray, annotationGray, width, height);
         finalInterpretation = ClosedDottedSixteenths.restoreDottedSixthLedgerOpening(
                 finalInterpretation, inheritedMeter, labels, gray, annotationGray, width, height);
         finalInterpretation = ClosedDottedSixteenths.restoreGrandStaffDottedDyadPair(
@@ -1335,6 +1337,10 @@ public final class SheetInterpreter {
                 continued, labels, gray, annotationGray, width, height, inheritedMeter);
         continued = TerminalQuintuplet.apply(continued, labels, gray, annotationGray, width, height, physicalPage);
         continued = PrintedTabCapo.capture(continued, tabs, tabWords, width, height, physicalPage);
+        var pdfTabWords = annotations.tabWords().stream().map(word ->
+                new TablatureDecoder.Word(word.text(), word.left(), word.top(), word.right(), word.bottom())).toList();
+        continued = PrintedTabFretEvidence.capture(
+                continued, tabs, tabWords, pdfTabWords, width, height, physicalPage);
         continued = CenteredWholeMeasureRest.recover(continued, labels, gray, annotationGray, width, height);
         var complete = PrintedCadenceDurations.restoreCompoundAfterCadenza(
                 TerminalCutTime.apply(continued, gray, width, height), words);

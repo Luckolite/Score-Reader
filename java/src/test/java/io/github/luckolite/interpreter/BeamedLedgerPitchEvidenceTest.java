@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.luckolite.interpreter;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -124,6 +125,45 @@ public final class BeamedLedgerPitchEvidenceTest {
         oval(space, X, y);
         box(space, X - 16, y + 6, X + 14, y + 8, 55);
         assertFalse(paired("expandedFirstUpperLedger", ink, space, y, bottom));
+    }
+
+    @Test
+    public void detachedTieCapDoesNotBecomeTheCenteredLedgerOfAChord() throws Exception {
+        int y = 120, top = 144;
+        byte[] note = blank();
+        staff(note, top + 4 * (int) GAP);
+        oval(note, X, y);
+        oval(note, X, top);
+        box(note, X - 10, y, X - 9, top + 20, 55);
+
+        byte[] connected = note.clone();
+        box(connected, X - 14, y - 1, X + 14, y + 1, 55);
+        assertEquals(10, expandedDyad(connected, connected.clone(), y, top));
+
+        byte[] detached = note.clone();
+        box(detached, X + 12, y - 1, X + 13, y + 1, 55);
+        box(detached, X + 14, y - 2, X + 15, y, 55);
+        box(detached, X + 16, y - 3, X + 17, y - 1, 55);
+        assertEquals(0, expandedDyad(detached, detached.clone(), y, top));
+        assertEquals(0, expandedDyad(connected, detached, y, top));
+        assertEquals(0, expandedDyad(detached, connected, y, top));
+    }
+
+    private static int expandedDyad(byte[] a, byte[] b, int y, int top) throws Exception {
+        var h = head(y);
+        var low = head(top);
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
+        ctor.setAccessible(true);
+        var staff = ctor.newInstance((float) top, top + 4 * GAP, GAP);
+        var count = type.getDeclaredField("count");
+        count.setAccessible(true);
+        count.setInt(staff, 2);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("expandedTrebleLedgerDyad",
+                byte[].class, byte[].class, int.class, int.class, h.getClass(),
+                type, type, java.util.List.class);
+        method.setAccessible(true);
+        return (int) method.invoke(null, a, b, W, H, h, staff, staff, java.util.List.of(h, low));
     }
 
     private static Object head(int y) throws Exception {

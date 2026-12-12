@@ -142,6 +142,27 @@ final class InnerBeamShaftEnd {
         return false;
     }
 
+    static boolean spansThreeShafts(byte[] raw, int width, float gap, int direction,
+            int[] first, int[] middle, int[] last) {
+        int firstSpan = middle[0] - first[0], secondSpan = last[0] - middle[0];
+        if (firstSpan < gap * 2 || firstSpan > gap * 5.35f
+                || secondSpan < gap * 2 || secondSpan > gap * 5.35f
+                || Math.min(firstSpan, secondSpan) > gap * 4
+                || Math.abs(middle[1] - first[1]) > firstSpan * .29f
+                || Math.abs(last[1] - middle[1]) > secondSpan * .29f) return false;
+        int padding = Math.max(2, Math.round(gap * .13f));
+        int radius = Math.max(1, Math.round(gap * .14f));
+        for (int offset = Math.round(gap * .17f); offset <= gap * .47f; offset++) {
+            for (int separation = Math.round(gap * .65f); separation <= gap * 1.05f; separation++) {
+                int primary = -direction * offset, secondary = -direction * (offset + separation);
+                if (paired(raw, width, first, middle, padding, radius, primary, secondary, true)
+                        && paired(raw, width, middle, last, padding, radius, primary, secondary, true))
+                    return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean paired(byte[] raw, int width, int[] left, int[] right,
             int padding, int radius, int outer, int inner, boolean requireSeparator) {
         int total = 0, paired = 0, blank = 0;

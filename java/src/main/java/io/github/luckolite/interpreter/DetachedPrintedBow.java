@@ -33,6 +33,28 @@ final class DetachedPrintedBow {
                 left, top, right, bottom, 75);
     }
 
+    static PrintedSlurContours.Bow aboveGraceShaft(byte[] gray, int width, int height,
+            StaffPitchTrack track, PairedTremoloInk.Stem stem,
+            float startY, float endX, float endY, float gap) {
+        int left = Math.round(stem.x() - gap * .55f);
+        int top = Math.round(stem.endY() - gap * 1.35f);
+        int right = Math.round(endX + gap * .55f);
+        int bottom = Math.round(endY - gap * .28f);
+        for (int threshold : new int[] {100, 75}) {
+            var bow = fit(gray, width, height, track, stem.x(), startY, endX, endY, gap, -1,
+                    left, top, right, bottom, threshold, 2.7f);
+            if (bow == null) continue;
+            float dx = bow.start().x() - stem.x();
+            float dy = stem.endY() - bow.start().y();
+            if (dx >= gap * .12f && dx <= gap * .45f && dy >= gap * .03f && dy <= gap * .65f
+                    && Math.abs(bow.end().x() - endX) <= gap * .45f
+                    && endY - bow.end().y() >= gap * .55f && endY - bow.end().y() <= gap * 1.45f
+                    && bow.rmsInGaps() <= .075f && bow.bendInGaps() >= .35f && bow.bendInGaps() <= 1.2f)
+                return bow;
+        }
+        return null;
+    }
+
     static PrintedSlurContours.Bow phrase(byte[] gray, int width, int height, StaffPitchTrack track,
             float startX, float startY, float endX, float endY, float gap, int side, int threshold) {
         return fit(gray, width, height, track, startX, startY, endX, endY, gap, side,
@@ -45,6 +67,13 @@ final class DetachedPrintedBow {
     private static PrintedSlurContours.Bow fit(byte[] gray, int width, int height, StaffPitchTrack track,
             float startX, float startY, float endX, float endY, float gap, int side,
             int left, int top, int right, int bottom, int threshold) {
+        return fit(gray, width, height, track, startX, startY, endX, endY, gap, side,
+                left, top, right, bottom, threshold, 2.3f);
+    }
+
+    private static PrintedSlurContours.Bow fit(byte[] gray, int width, int height, StaffPitchTrack track,
+            float startX, float startY, float endX, float endY, float gap, int side,
+            int left, int top, int right, int bottom, int threshold, float maximumStartClearance) {
         if (track == null || !track.verifiedAt(startX) || !track.verifiedAt(endX)
                 || left < 0 || right >= width || top < 0 || bottom >= height
                 || left >= right || top >= bottom) return null;
@@ -74,7 +103,7 @@ final class DetachedPrintedBow {
             if (bow == null || bow.above() != (side < 0)) continue;
             float startClear = side * (bow.start().y() - startY);
             float endClear = side * (bow.end().y() - endY);
-            if (startClear < gap * .30f || startClear > gap * 2.3f
+            if (startClear < gap * .30f || startClear > gap * maximumStartClearance
                     || endClear < gap * .30f || endClear > gap * 2.3f) continue;
             if (selected != null) return null;
             selected = bow;

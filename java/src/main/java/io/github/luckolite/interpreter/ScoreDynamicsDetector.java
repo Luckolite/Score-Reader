@@ -910,6 +910,9 @@ final class ScoreDynamicsDetector {
                     at = slot(adjusted, target, measures, notes, width, height);
                     if (at == null) continue;
                     onset = onsetKind(at, target, notes);
+                } else if (common != null && !compound) {
+                    at = companionDynamicColumn(word, target, shared, measures, notes, ownershipGray,
+                            width, height, anchor, at);
                 }
             }
             if (onset == 0 && !compound && common == null && at.measure() == 0) {
@@ -2569,6 +2572,34 @@ final class ScoreDynamicsDetector {
             }
             return floor;
         }
+    }
+
+    /** A shared inter-staff level can address the lower attack while the upper staff rests. */
+    private static Slot companionDynamicColumn(PlayingTechniqueDetector.Word word,
+            PlayingTechniqueDetector.Staff upper, List<GrandStaffDynamics.Pair> pairs,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes, byte[] gray,
+            int width, int height, float anchor, Slot at) {
+        if (upper.index() != 0 || upper.count() != 2
+                || !word.text().equals("p") && !word.text().equals("f")) return at;
+        var bar = measures.get(at.measure());
+        for (var note : notes) {
+            if (note.measureIndex() != at.measure() || note.staffIndex() != upper.index()) continue;
+            float x = bar.left() + (bar.right() - bar.left()) * note.positionInMeasure();
+            // Do not substitute the other staff when this crop still covers an upper head.
+            if (x >= word.left() && x <= word.right()) return at;
+        }
+        for (var pair : pairs) {
+            var lower = pair.lower();
+            if (!pair.upper().equals(upper) || word.top() * height <= upper.bottom()
+                    || word.bottom() * height >= lower.top()) continue;
+            float adjusted = PrintedDynamicInkColumn.anchor(word, lower, measures, notes,
+                    gray, width, height, anchor, at.measure());
+            if (Float.floatToIntBits(adjusted) == Float.floatToIntBits(anchor)) return at;
+            var next = slot(adjusted, lower, measures, notes, width, height);
+            if (next != null && next.measure() == at.measure() && onsetKind(next, lower, notes) == 2)
+                return next;
+        }
+        return at;
     }
 
     /** The three displaced heads of an opening chord can share one printed forte. */

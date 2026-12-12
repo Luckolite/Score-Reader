@@ -221,6 +221,7 @@ final class NoteSlideDetector {
         List<Stroke> attachedApproaches = new ArrayList<>();
         var attachedBudget = new AttachedApproachBranches.Budget(64_000_000);
         var staffJoinedBudget = new AttachedApproachBranches.Budget(12_000_000);
+        var ledgerScoopBudget = new AttachedApproachBranches.Budget(3_000_000);
         var compactGlyphInk = new HashSet<Integer>();
         List<Fragment> fragments = new ArrayList<>();
         Map<Integer, StaffPitchTrack> curveTracks = new HashMap<>();
@@ -385,6 +386,14 @@ final class NoteSlideDetector {
                                     heads,
                                     curveTracks,
                                     attachedBudget);
+                    if (branches.isEmpty()) {
+                        var ledger = ledgerScoop(
+                                gray, w, h, queue, end, l, r, t, b, staffs, heads,
+                                curveTracks, ledgerScoopBudget);
+                        if (ledger != null && result.stream().noneMatch(
+                                old -> old.noteIndex() == ledger.noteIndex()))
+                            result.add(ledger);
+                    }
                     var accepted = new ArrayList<Stroke>();
                     for (var part : branches) {
                         var approach =
@@ -695,6 +704,91 @@ final class NoteSlideDetector {
      * A whole thin quarter-bow may be a printed unpitched approach even though it is not straight.
      * The original straight classifier remains unchanged. No start pitch or envelope is inferred.
      */
+    /**
+     * A ledger scoop can join the whole beam group through its destination's downstem.
+     * Use the independently traced shaft to separate only the overhanging arm.
+     */
+    private static Stroke ledgerScoop(
+            byte[] gray, int w, int h, int[] component, int count,
+            int left, int right, int top, int bottom, List<Staff> staffs, List<Head> heads,
+            Map<Integer, StaffPitchTrack> tracks, AttachedApproachBranches.Budget budget) {
+        if (count < 32 || count > 4096 || budget.refused) return null;
+        boolean crossesLedgerBand = staffs.stream().anyMatch(staff -> {
+            float edge = staff.top() - staff.gap() * 1.35f;
+            return top < edge && bottom >= edge;
+        });
+        if (!crossesLedgerBand || !budget.take(heads.size() * 20L)) return null;
+        Stroke found = null;
+        for (int index = 0; index < heads.size(); index++) {
+            Head target = heads.get(index);
+            float gap = target.gap;
+            if (gap < 6 || gap > 32 || target.staff < 0 || target.staff >= staffs.size()
+                    || target.y > staffs.get(target.staff).top() - gap * 1.5f
+                    || target.y < top - gap * .35f || target.y > bottom
+                    || target.x < left + gap || target.x > right + gap * .35f)
+                continue;
+            if (!budget.take(count * 12L + (long) Math.ceil(gap * gap * 32))) return null;
+            if (PrintedStemDirection.detect(gray, w, h, target.x, target.y, gap) != -1) continue;
+            int[] shaft = DownFlagBranchOwnership.shaft(gray, w, h, target);
+            if (shaft == null) continue;
+            int cut = shaft[0] - 1;
+            int xmin = cut - Math.round(gap * 2.4f);
+            int ymin = Math.round(target.y + gap * .28f), ymax = Math.round(target.y + gap * 1.95f);
+            if (xmin < 1 || cut >= w - 1 || ymin < 1 || ymax >= h - 1
+                    || ymax > staffs.get(target.staff).top() - gap * .2f) continue;
+            int columns = cut - xmin;
+            boolean[] local = new boolean[columns * (ymax - ymin + 1)];
+            int seed = -1;
+            for (int j = 0; j < count; j++) {
+                int p = component[j], x = p % w, y = p / w;
+                if (x < xmin || x >= cut || y < ymin || y > ymax) continue;
+                int at = (y - ymin) * columns + x - xmin;
+                local[at] = true;
+                if (x == cut - 1 && y <= target.y + gap
+                        && (gray[p + 1] & 255) < 150 && (gray[p + 2] & 255) < 150
+                        && (seed < 0 || at < seed)) seed = at;
+            }
+            if (seed < 0) continue;
+            int[] pixels = new int[local.length];
+            pixels[0] = seed;
+            local[seed] = false;
+            int n = 1, l = w, r = -1, t = h, b = -1;
+            double sx = 0, sy = 0, sxx = 0, sxy = 0;
+            for (int j = 0; j < n; j++) {
+                int at = pixels[j], col = at % columns, row = at / columns;
+                int x = xmin + col, y = ymin + row;
+                pixels[j] = y * w + x;
+                l = Math.min(l, x);
+                r = Math.max(r, x);
+                t = Math.min(t, y);
+                b = Math.max(b, y);
+                sx += x;
+                sy += y;
+                sxx += (double) x * x;
+                sxy += (double) x * y;
+                for (int yy = Math.max(0, row - 1); yy <= Math.min(ymax - ymin, row + 1); yy++)
+                    for (int xx = Math.max(0, col - 1); xx <= Math.min(columns - 1, col + 1); xx++) {
+                        int next = yy * columns + xx;
+                        if (!local[next]) continue;
+                        local[next] = false;
+                        pixels[n++] = next;
+                    }
+            }
+            if (n < 12 || r != cut - 1 || l <= xmin || t <= ymin || b >= ymax) continue;
+            double vx = n * sxx - sx * sx;
+            if (vx <= 0) continue;
+            Stroke stroke = finiteCurvedApproach(
+                    gray, w, h, pixels, n, l, r, t, b, sx / n, sy / n,
+                    (n * sxy - sx * sy) / vx, staffs, heads, tracks);
+            if (stroke == null || stroke.noteIndex() != index
+                    || PhraseOwnedSlideComponents.owned(gray, w, h, staffs, heads, index, pixels, n))
+                continue;
+            if (found != null) return null;
+            found = stroke;
+        }
+        return found;
+    }
+
     private static Stroke finiteCurvedApproachBudgeted(
             byte[] gray,
             int w,

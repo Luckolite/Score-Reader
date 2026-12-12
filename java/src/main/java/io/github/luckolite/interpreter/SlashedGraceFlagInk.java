@@ -7,6 +7,115 @@ final class SlashedGraceFlagInk {
     private SlashedGraceFlagInk() {}
 
     /** A second flag stays to the right, while the printed slash rises across both sides. */
+    /** A slash on the first member of a paired upstem grace shows ink on both sides of its outer rail. */
+    static boolean crossesFirstPairedUpstem(byte[] prepared, byte[] original, int width, int height,
+            int[] first, int[] last, float gap) {
+        if (prepared == null || original == null || prepared.length != (long) width * height
+                || original.length != prepared.length || first[2] != -1 || last[2] != -1
+                || gap < 9 || gap > 27) return false;
+        // The measured stem can lead the dark outer rail by one antialiased pixel.
+        return pairedCrossing(prepared, original, width, height, first, last, gap, 0)
+                || pairedCrossing(prepared, original, width, height, first, last, gap, 1);
+    }
+
+    private static boolean pairedCrossing(byte[] prepared, byte[] original, int width, int height,
+            int[] first, int[] last, float gap, int tipShift) {
+        int span = last[0] - first[0];
+        if (span < gap * .95f || span > gap * 2.1f
+                || Math.abs(last[1] - first[1]) > gap * .45f) return false;
+        int slack = Math.max(1, Math.round(gap * .135f));
+        int wing = Math.max(3, Math.round(gap * .33f));
+        int flank = Math.max(2, Math.round(gap * .17f));
+        int outsideShaft = Math.max(flank, Math.round(gap * .38f));
+        int reach = Math.min(span - slack - flank, Math.round(gap * .73f));
+        int paperProbe = Math.round(gap * .85f);
+        if (first[0] - slack - wing < 0 || first[0] + slack + reach >= width
+                || first[1] - slack - reach - 3 < 0
+                || first[1] + slack + wing + Math.round(gap * .62f) + paperProbe + 2 >= height)
+            return false;
+        float roofOffset = pairedRoofOffset(prepared, original, width, first, last, reach, gap);
+        if (!Float.isFinite(roofOffset)) return false;
+        for (int dx = -slack; dx <= slack; dx++) {
+            int axis = first[0] + dx;
+            for (int origin = first[1] + tipShift - slack; origin <= first[1] + tipShift + slack; origin++) {
+                float railSlope = (last[1] + tipShift - origin) / (float) (last[0] - axis);
+                for (int center = origin - 1; center <= origin + Math.round(gap * .61f); center++) {
+                    for (float slashSlope : PAIRED_SLASH_SLOPES) {
+                        int leftInk = 0, totalInk = 0, aboveBeam = 0;
+                        for (int x = -wing; x <= reach; x++) {
+                            int y = Math.round(center - slashSlope * x);
+                            int pixel = y * width + axis + x;
+                            if (slashPixel(prepared, width, pixel) && slashPixel(original, width, pixel)) {
+                                if (x <= 0) leftInk++;
+                                totalInk++;
+                            }
+                            float rail = origin + x * railSlope;
+                            float fixedRail = first[1] + (last[1] - first[1])
+                                    * (axis + x - first[0]) / (float) span;
+                            if (x >= outsideShaft && y <= rail
+                                    && separatedRailUnderSlash(prepared, width, axis + x, y, fixedRail, roofOffset, tipShift, gap)
+                                    && separatedRailUnderSlash(original, width, axis + x, y, fixedRail, roofOffset, tipShift, gap))
+                                aboveBeam++;
+                        }
+                        if (leftInk >= wing && totalInk >= wing + reach - 1
+                                && aboveBeam > 0) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static final float[] PAIRED_SLASH_SLOPES = {.54f, .65f, .76f, .87f, .98f};
+
+    private static float pairedRoofOffset(byte[] prepared, byte[] original, int width,
+            int[] first, int[] last, int reach, float gap) {
+        int span = last[0] - first[0];
+        int count = 0;
+        float total = 0;
+        int radius = Math.max(2, Math.round(gap * .36f));
+        for (int dx = reach + 2; dx < span - 1; dx++) {
+            int x = first[0] + dx;
+            float nominal = first[1] + (last[1] - first[1]) * dx / (float) span;
+            int lo = Math.round(nominal) - radius;
+            int hi = Math.round(nominal) + radius;
+            int a = pairedRailStart(prepared, width, x, lo, hi);
+            int b = pairedRailStart(original, width, x, lo, hi);
+            if (a < lo || b < lo || Math.abs(a - b) > 1) continue;
+            float offset = (a + b) * .5f - nominal;
+            if (count > 0 && Math.abs(offset - total / count) > gap * .2f) return Float.NaN;
+            total += offset;
+            count++;
+        }
+        return count >= 2 ? total / count : Float.NaN;
+    }
+
+    private static int pairedRailStart(byte[] gray, int width, int x, int lo, int hi) {
+        for (int y = lo; y <= hi; y++)
+            if ((gray[y * width + x] & 255) < 150 && (gray[(y + 1) * width + x] & 255) < 150
+                    && (gray[(y + 2) * width + x] & 255) < 175) return y;
+        return lo - 1;
+    }
+
+    private static boolean separatedRailUnderSlash(byte[] gray, int width, int x, int y,
+            float rail, float roofOffset, int tipShift, float gap) {
+        int start = y - 2;
+        while (start <= y + 1 && (gray[start * width + x] & 255) >= 175) start++;
+        if (start > y + 1 || start + Math.max(2, gap * .12f) > rail + roofOffset) return false;
+        int bottom = start;
+        int end = start + Math.round(gap * .32f);
+        while (bottom < end && (gray[(bottom + 1) * width + x] & 255) < 175) bottom++;
+        if ((gray[(bottom + 1) * width + x] & 255) < 175) return false;
+        for (int next = bottom + 2; next <= bottom + Math.max(3, Math.round(gap * .20f)); next++)
+            if ((gray[next * width + x] & 255) < 150)
+                return next >= rail - gap * .25f && next <= rail + tipShift + gap * .42f;
+        return false;
+    }
+
+    private static boolean slashPixel(byte[] ink, int width, int at) {
+        return (ink[at - width] & 255) < 150 || (ink[at] & 255) < 150 || (ink[at + width] & 255) < 150;
+    }
+
     static boolean crossesUpstem(
             byte[] gray, int width, int height, int stemX, int tipY, float headY, float gap) {
         int wing = Math.round(gap * .64f), inset = Math.max(2, Math.round(gap * .28f));

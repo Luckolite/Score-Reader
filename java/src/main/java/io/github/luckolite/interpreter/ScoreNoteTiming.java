@@ -324,6 +324,7 @@ public final class ScoreNoteTiming {
         private java.util.Map<ScoreNoteEvent, Double> restLedEighthChordOnsets = java.util.Map.of();
         private DottedOpeningLedgerRun.Clock dottedLedgerClock = DottedOpeningLedgerRun.Clock.empty();
         private OpeningBassClock openingBass;
+        private java.util.Set<ScoreNoteEvent> opposedPrintedDurations = java.util.Set.of();
         private java.util.Map<ScoreNoteEvent, Double> commonTimeOpeningOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, BoundedBeamPulse> boundedBeamPulses = java.util.Map.of();
         private ScoreNoteEvent anchoredOpeningQuarter;
@@ -344,6 +345,7 @@ public final class ScoreNoteTiming {
         private TimingSession() {
             openingDuple = previous == null ? null : previous.openingDuple;
             openingBass = previous == null ? null : previous.openingBass;
+            if (previous != null) opposedPrintedDurations = previous.opposedPrintedDurations;
             if (previous != null) {
                 commonTimeOpeningOnsets = previous.commonTimeOpeningOnsets;
                 opposedThirtySecondOnsets = previous.opposedThirtySecondOnsets;
@@ -383,6 +385,7 @@ public final class ScoreNoteTiming {
 
         private TimingSession(ScorePageInterpretation score) {
             this(score.notes(), score.tremoloSource());
+            opposedPrintedDurations = opposedPrintedDurations(score);
             openingDuple = ScoreWrittenVoiceClocks.openingDupleClock(score);
             openingBass = openingDuple == null && tremoloAdvances.isEmpty()
                     ? openingBassClock(score) : null;
@@ -1246,6 +1249,8 @@ public final class ScoreNoteTiming {
             var halfChord = WrittenThreeBeatSpans.splitHalfChordBar(measureNotes(target, notes));
             if (halfChord != null && Double.isFinite(halfChord.onset(target))) return writtenDurationBeats(target);
         }
+        if (pairedSession != null && pairedSession.opposedPrintedDurations.contains(target))
+            return advanceDurationBeats(target);
         if (hasIndependentDuration(target, notes)) return advanceDurationBeats(target);
         if (target == null || notes == null || notes.isEmpty()) return advanceDurationBeats(target);
         List<ScoreNoteEvent> phrase = ScoreCrossStaffClock.crossStaffPhrase(target, notes, beatsPerMeasure);
@@ -1264,6 +1269,86 @@ public final class ScoreNoteTiming {
         for (int index = 0; index < groups.size(); index++)
             if (groups.get(index).contains(target)) return durations[index];
         return advanceDurationBeats(target);
+    }
+
+    /** Independently printed beam rails and flags retain their value over an opposed attack. */
+    private static java.util.Set<ScoreNoteEvent> opposedPrintedDurations(ScorePageInterpretation score) {
+        if (score.beamSource().groups().isEmpty()) return java.util.Set.of();
+        var notes = score.notes();
+        var source = score.beamSource().resolve();
+        var longer = new java.util.ArrayList<Integer>();
+        var shortest = new java.util.HashMap<java.util.List<Integer>, java.util.List<Integer>>();
+        for (var group : source.groups()) {
+            if (group.columns().stream().anyMatch(c -> !c.usable()
+                    || c.owners().size() != c.source().members().size())) continue;
+            int bridges = group.source().bridges().get(0);
+            if ((bridges != 1 && bridges != 3) || group.source().hooks().stream().anyMatch(h -> h.level() != 2)
+                    || group.source().bridges().stream().anyMatch(b -> b != bridges)) continue;
+            int beams = Integer.bitCount(bridges);
+            var owners = group.columns().stream().flatMap(c -> c.owners().stream()).toList();
+            var opening = notes.get(owners.get(0));
+            if (opening.stemDirection() == 0 || owners.stream().map(notes::get).anyMatch(n ->
+                    n.measureIndex() != opening.measureIndex() || n.staffIndex() != opening.staffIndex()
+                    || n.staffCount() != opening.staffCount() || n.stemDirection() != opening.stemDirection()
+                    || !(opposedRailMember(n, beams) || beams == 1 && opposedRailMember(n, 2)))) continue;
+            if (beams == 1) {
+                for (int owner : owners)
+                    if (ordinaryOpposedValue(notes.get(owner), 1)) longer.add(owner);
+            }
+            else {
+                var key = java.util.List.of(opening.measureIndex(), opening.staffIndex(), opening.staffCount());
+                shortest.computeIfAbsent(key, unused -> new java.util.ArrayList<>()).addAll(owners);
+            }
+        }
+        if (shortest.isEmpty()) return java.util.Set.of();
+
+        var detached = new java.util.HashSet<Integer>();
+        for (var column : source.detachedColumns()) {
+            if (!column.usable() || column.owners().size() != 1 || column.source().members().size() != 1)
+                continue;
+            int owner = column.owners().get(0);
+            if (ordinaryOpposedValue(notes.get(owner), 1)) {
+                longer.add(owner);
+                detached.add(owner);
+            }
+        }
+        var confirmed = java.util.Collections.<ScoreNoteEvent>newSetFromMap(new java.util.IdentityHashMap<>());
+        for (int owner : longer) {
+            var note = notes.get(owner);
+            if (note.stemDirection() == 0) continue;
+            var key = java.util.List.of(note.measureIndex(), note.staffIndex(), note.staffCount());
+            var parallel = shortest.getOrDefault(key, java.util.List.of());
+            boolean independent = parallel.stream().map(notes::get).anyMatch(other ->
+                    other.stemDirection() == -note.stemDirection()
+                            && Math.abs(other.positionInMeasure() - note.positionInMeasure()) < .007f);
+            if (!independent) continue;
+            if (detached.contains(owner)) {
+                // A detached eighth is corroborated by its physically retained quarter tie.
+                var tail = notes.stream().filter(other -> other.measureIndex() == note.measureIndex()
+                        && other.staffIndex() == note.staffIndex() && other.staffCount() == note.staffCount()
+                        && other.stemDirection() == note.stemDirection() && ordinaryOpposedValue(other, 0)
+                        && other.unbeamedDurationBeats() == 1 && other.tiedFromPrevious()
+                        && other.staffStep() == note.staffStep() && other.clefBottomDiatonic() == note.clefBottomDiatonic()
+                        && other.octaveShift() == note.octaveShift()
+                        && other.positionInMeasure() - note.positionInMeasure() > .015f
+                        && other.positionInMeasure() - note.positionInMeasure() < .20f).toList();
+                if (tail.size() != 1) continue;
+                confirmed.add(tail.get(0));
+            }
+            confirmed.add(note);
+        }
+        return confirmed;
+    }
+
+    private static boolean ordinaryOpposedValue(ScoreNoteEvent note, int beams) {
+        return note.augmentationDots() == 0 && opposedRailMember(note, beams);
+    }
+
+    private static boolean opposedRailMember(ScoreNoteEvent note, int beams) {
+        return note.kind() == ScoreNoteEvent.Kind.PITCHED && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && !grace(note) && !note.crossStaffBeam() && note.beamCount() == beams
+                && note.tupletDivisor() == 1
+                && NoteOrnament.tremoloBeams(note.articulations()) == 0;
     }
 
     public static boolean hasIndependentSustain(ScoreNoteEvent note) {

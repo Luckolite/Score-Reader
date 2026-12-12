@@ -36,6 +36,9 @@ final class PrintedDynamicInkColumn {
                 || (word.bottom() - word.top()) * height > staff.gap() * 3) return previous;
         int left = Math.round(word.left() * width), right = Math.round(word.right() * width);
         int top = Math.round(word.top() * height), bottom = Math.round(word.bottom() * height);
+        // An OCR box can round off the final row of an italic piano descender.
+        // Keep its horizontal note-column bounds and require the expanded ink to be closed.
+        if (word.text().equals("p") && bottom > top && bottom < height) bottom++;
         long area = (long) (right - left) * (bottom - top);
         if (area <= 0 || area > 100000) return previous;
         float selected = Float.NaN;

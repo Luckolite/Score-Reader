@@ -36,11 +36,29 @@ final class PrintedTempoCaption {
             var region = score.measures().get(m);
             float x = region.left() + tempo.positionInMeasure() * (region.right() - region.left());
             float reach = Math.max(.01f, region.bottom() - region.top()) * 3;
-            if (x < word.left() - 1e-6f || x > word.right() + 1e-6f
-                    || word.bottom() >= region.bottom() || word.top() < region.top() - reach) continue;
+            if (word.bottom() >= region.bottom() || word.top() < region.top() - reach) continue;
+            if (x < word.left() - 1e-6f || x > word.right() + 1e-6f) {
+                // At a measure opening the stored tempo anchors to the bar edge.
+                // The printed caption can instead align with the first sounding column.
+                if (tempo.positionInMeasure() != 0 || word.bottom() >= region.top()
+                        || !openingAttackBelowCaption(word, score, m, region)) continue;
+            }
             if (result != null) return null;
             result = new Caption(text, m);
         }
         return result;
+    }
+
+    private static boolean openingAttackBelowCaption(PlayingTechniqueDetector.Word word,
+            ScorePageInterpretation score, int measure, MeasureRegion region) {
+        float position = Float.POSITIVE_INFINITY;
+        for (var note : score.notes())
+            if (note.measureIndex() == measure && note.staffIndex() == 0
+                    && note.kind() == ScoreNoteEvent.Kind.PITCHED
+                    && (note.articulations() & NoteOrnament.GRACE) == 0)
+                position = Math.min(position, note.positionInMeasure());
+        float attack = region.left() + position * (region.right() - region.left());
+        float slack = (word.bottom() - word.top()) * .65f;
+        return attack >= word.left() - slack && attack <= word.right() + slack;
     }
 }

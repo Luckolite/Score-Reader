@@ -113,7 +113,10 @@ final class DynamicGlyphEvidence {
     }
 
     static boolean mezzoPart(String expected, String text, float score, float margin) {
-        return expected.equals(text) && score >= .56f && margin >= .13f;
+        // The separately proved short m can lose a few template pixels through rasterization.
+        // Admit it only when its lead over every competing letter remains substantial.
+        return expected.equals(text) && (score >= .56f && margin >= .13f
+                || expected.equals("m") && score >= .55f && margin >= .25f);
     }
 
     static void retainSeparatedMezzoForte(PlayingTechniqueDetector.Word box,

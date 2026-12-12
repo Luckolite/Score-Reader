@@ -191,6 +191,23 @@ final class PrintedSystemSlurJoins {
             if (!Float.isFinite(phase)) continue;
             halves.add(new Half(item, owner, outgoing, phase));
         }
+        var compactOpenings = Collections.newSetFromMap(new IdentityHashMap<Half, Boolean>());
+        var checked = Collections.newSetFromMap(new IdentityHashMap<FrameInfo, Boolean>());
+        for (var half : List.copyOf(halves)) {
+            if (!half.outgoing() || !half.observed().bow().above()) continue;
+            var prior = info.get(half.observed().frame());
+            if (!longFragment(half, prior.gap())) continue;
+            for (var next : info.values()) {
+                if (next.staff() != prior.staff() || next.count() != prior.count()
+                        || prior.lastMeasure() + 1 != next.firstMeasure() || !checked.add(next)) continue;
+                Half lead = nestedOpeningSlur(next, notes, gray, w, h, budget);
+                if (lead != null) {
+                    compactOpenings.add(lead);
+                    halves.add(lead);
+                }
+            }
+        }
+
         if (budget.exhausted
                 || halves.size() > 512
                 || !budget.take(halves.size() * (long) halves.size() * 16)) return List.of();
@@ -240,8 +257,10 @@ final class PrintedSystemSlurJoins {
                             if (start.x() < eb[0] || start.x() - eb[0] > fb.gap() * 12) continue;
                         } else {
                             double opening = printedMeasureEdge(fb, info.values(), notes, measures, w, h, false);
-                            if (!longFragment(a, fa.gap()) || !longFragment(b, fb.gap())
-                                    || !Double.isFinite(opening)
+                            if (!longFragment(a, fa.gap()) || !Double.isFinite(opening)) continue;
+                            if (compactOpenings.contains(b)) {
+                                if (Math.abs(start.x() - opening) > fb.gap() * .25f) continue;
+                            } else if (!longFragment(b, fb.gap())
                                     || Math.abs(start.x() - opening) > fb.gap() * 2) continue;
                         }
                         pairs.add(new Pair(a, b));
@@ -303,6 +322,55 @@ final class PrintedSystemSlurJoins {
             if (!budget.exhausted && retained.size() <= 64) pageEdges.addAll(retained.values());
         }
         return List.copyOf(result);
+    }
+
+    /** A short incoming phrase can sit directly above a separate, already owned tie. */
+    private static Half nestedOpeningSlur(FrameInfo row, List<ScoreNoteEvent> notes,
+            byte[] gray, int width, int height, Budget budget) {
+        var owner = row.frame().heads().stream().min(Comparator.comparingDouble(PrintedSlurOwners.Location::x))
+                .orElse(null);
+        if (owner == null) return null;
+        var first = notes.get(owner.owner());
+        if (!first.tiedFromPrevious() || first.measureIndex() != row.firstMeasure()) return null;
+        float gap = row.gap();
+        int left = Math.round(owner.x() - gap * 2.75f), right = Math.round(owner.x() + gap * .75f);
+        int top = Math.round(owner.y() - gap * 3.1f), bottom = Math.round(owner.y() - gap * .55f);
+        if (left < 1 || right >= width || top < 1 || bottom >= height
+                || !budget.take((right - left) * (bottom - top) * 5L)) return null;
+        var bows = new ArrayList<PrintedSlurContours.Bow>();
+        new PrintedInkComponents().scan(gray, width, left, top, right, bottom, 175,
+                (l, t, r, b, count) -> {
+                    int span = r - l;
+                    if (span < gap * 1.55f || span > gap * 2.45f
+                            || b - t < gap * .44f || b - t > gap * 1.5f
+                            || owner.x() - l < gap * 1.6f || owner.x() - l > gap * 2.5f
+                            || Math.abs(owner.x() - (r - 1)) > gap * .34f
+                            || count < span * 1.5f || count > span * gap * .54f) return true;
+                    int[] upper = new int[span], lower = new int[span];
+                    var profile = new ArrayList<PrintedSlurContours.Point>(span);
+                    for (int x = l; x < r; x++) {
+                        int y = t;
+                        while (y < b && (gray[y * width + x] & 255) > 175) y++;
+                        int start = y;
+                        while (y < b && (gray[y * width + x] & 255) <= 175) y++;
+                        if (y == start || y - start > gap * .52f) return true;
+                        upper[x - l] = start;
+                        lower[x - l] = y - 1;
+                        profile.add(new PrintedSlurContours.Point(x, (start + y - 1) * .5f));
+                    }
+                    if (PrintedSlurContours.completeReturningProfile(upper, lower, 0, span - 1, gap)) {
+                        bows.add(new PrintedSlurContours.Bow(profile, true, (b - t) / gap, 0f));
+                    }
+                    return true;
+                });
+        if (bows.size() != 2) return null;
+        var outer = bows.get(0);
+        var inner = bows.get(1);
+        if (inner.start().y() - outer.start().y() < gap * .43f
+                || inner.end().y() - outer.end().y() < gap * .43f) return null;
+        float[] at = row.frame().track().at(outer.start().x());
+        return new Half(new Observed(row.frame(), outer), owner, false,
+                (at[0] - outer.start().y()) / at[1]);
     }
 
     private static Optional<PrintedSlurOwners.Location> returningOwner(
