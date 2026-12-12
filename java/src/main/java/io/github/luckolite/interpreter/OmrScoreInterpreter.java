@@ -3161,6 +3161,13 @@ final class OmrScoreInterpreter {
                             beamCount == 2 && unbeamedDuration == 0 ? dotAccidentalSource : null,
                             beamCount == 0 && unbeamedDuration == ScoreNoteEvent.DURATION_QUARTER
                                     ? annotationGray : null);
+            if (!unpitched && staff.count == 1 && beamCount == 0 && augmentationDots == 1
+                    && unbeamedDuration == ScoreNoteEvent.DURATION_QUARTER
+                    && gradualBeamCrossingBottomRule(gray, annotationGray, width, height,
+                            head, rhythmStaff, heads, measure)) {
+                beamCount = 1;
+                unbeamedDuration = 0;
+            }
             if (augmentationDots > 0
                     && beamCount > 0
                     && hasHollowUnisonToRight(labels, gray, width, height, head, heads, staff.gap))
@@ -51460,6 +51467,62 @@ final class OmrScoreInterpreter {
             if (RawBeamShapeEvidence.completeSlopedBeam(gray, width, height, own, other, gap)) return true;
         }
         return false;
+    }
+
+    /** A rising single beam may overlap the bottom rule without becoming that rule. */
+    private static boolean gradualBeamCrossingBottomRule(
+            byte[] gray, byte[] raw, int width, int height, Component head,
+            Staff staff, List<Component> heads, MeasureRegion measure) {
+        float gap = staff.gap;
+        if (!sameRaster(gray, raw) || gap < 11 || gap > 25
+                || head.centerY > staff.bottom - gap * 1.5f
+                || head.centerY < staff.bottom - gap * 3.2f
+                || !filledBeamEndpointCore(gray, width, height, head, gap)
+                || !filledBeamEndpointCore(raw, width, height, head, gap)) return false;
+        int[] own = directionalVoiceShaft(gray, width, height, head, gap, 1);
+        if (own == null || own[1] <= staff.bottom + gap * .3f
+                || own[1] > staff.bottom + gap * .72f
+                || !matchingDownshaft(own, directionalVoiceShaft(raw, width, height, head, gap, 1), gap))
+            return false;
+        for (Component peer : heads) {
+            float advance = peer.centerX - head.centerX;
+            float step = head.centerY - peer.centerY;
+            if (advance < gap * 3.6f || advance > gap * 5.3f || step < gap * .6f
+                    || step > gap * 1.4f || peer.centerX > measure.right() * width
+                    || !filledBeamEndpointCore(gray, width, height, peer, gap)
+                    || !filledBeamEndpointCore(raw, width, height, peer, gap)) continue;
+            int[] end = directionalVoiceShaft(gray, width, height, peer, gap, 1);
+            if (end == null || Math.abs(end[1] - staff.bottom) > gap * .24f
+                    || !matchingDownshaft(end, directionalVoiceShaft(raw, width, height, peer, gap, 1), gap))
+                continue;
+            float slope = (end[1] - own[1]) / (float) (end[0] - own[0]);
+            if (slope < -.20f || slope > -.075f) continue;
+            if (bottomRuleBeamBody(gray, raw, width, height, own, end, gap, slope)) return true;
+        }
+        return false;
+    }
+
+    private static boolean bottomRuleBeamBody(
+            byte[] gray, byte[] raw, int width, int height, int[] left, int[] right,
+            float gap, float slope) {
+        var ink = new BeamBodyInk(gray, raw, width, 145, 145);
+        int margin = Math.round(gap * .25f);
+        int from = left[0] + margin, to = right[0] - margin;
+        int center = left[1] - Math.round(gap * .24f);
+        int core = Math.round(gap * .14f);
+        int search = Math.round(gap * 1.43f);
+        if (left[1] >= height || right[1] - search < 0) return false;
+        for (int y = center - core; y <= center + core; y++)
+            if (!continuousBeamBodySegment(ink, from, to, left[0], y, slope)) return false;
+        // An extra rail at this end must leave a complete body over at least the first
+        // staff gap. Both full secondary beams and shorter hooks disqualify the rescue.
+        int hookEnd = Math.min(to, left[0] + Math.round(gap * 1.15f));
+        for (int y = left[1] - search; y <= left[1] - Math.round(gap * .72f); y++) {
+            if (continuousBeamBodySegment(ink, from, hookEnd, left[0], y, slope)
+                    && continuousBeamBodySegment(ink, from, hookEnd, left[0], y + 2, slope))
+                return false;
+        }
+        return true;
     }
 
     /** Recover a single rail where a slightly inclined long downstem defeats the vertical scan. */
