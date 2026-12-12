@@ -63455,7 +63455,14 @@ final class OmrScoreInterpreter {
             boolean printedLedgerTie = previousIndex >= 0;
             if (!printedLedgerTie)
                 previousIndex = previousSamePitch(result, currentIndex, width, labels, gray, height, staffs);
+            boolean repeatedSustainTie = false;
+            if (previousIndex < 0) {
+                previousIndex = tiedSustainBeforeOpposedRepeat(labels, gray, annotationGray,
+                        width, height, result, currentIndex);
+                repeatedSustainTie = previousIndex >= 0;
+            }
             boolean tied = printedLedgerTie
+                    || repeatedSustainTie
                     || previousIndex >= 0
                             && hasTieArc(
                                     labels,
@@ -63637,6 +63644,47 @@ final class OmrScoreInterpreter {
         }
         discardSharedSystemTieInk(labels, gray, width, height, source, result, systemPredecessors);
         return result;
+    }
+
+    /** An opposed attack can repeat a held pitch without replacing its across-bar tie. */
+    private static int tiedSustainBeforeOpposedRepeat(
+            byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            List<DetectedNote> notes, int currentIndex) {
+        DetectedNote current = notes.get(currentIndex);
+        var after = current.event;
+        if (gray == null || raw == null || after.beamCount() != 0
+                || after.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_QUARTER
+                || after.augmentationDots() == 0 || after.positionInMeasure() >= .3f)
+            return -1;
+        DetectedNote repeat = null;
+        for (int index = currentIndex - 1; index >= 0; index--) {
+            DetectedNote candidate = notes.get(index);
+            var before = candidate.event;
+            int measureDistance = after.measureIndex() - before.measureIndex();
+            if (measureDistance > 1) break;
+            if (before.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || !ScoreTiePitchGuard.sameContinuingStaff(before, after)
+                    || before.diatonicPitchIdentity() != after.diatonicPitchIdentity()) continue;
+            if (measureDistance != 1) break;
+            if (repeat == null && before.beamCount() > 0) {
+                repeat = candidate;
+                continue;
+            }
+            if (repeat == null || !ScoreNoteTiming.hasIndependentSustain(before)) break;
+            float gap = candidate.staffGap;
+            if (repeat.head.centerX <= candidate.head.centerX
+                    || repeat.head.centerX - candidate.head.centerX > gap * 4
+                    || Math.abs(candidate.head.centerY - current.head.centerY) > gap * .2f) break;
+            int stem = PrintedStemDirection.detect(gray, width, height,
+                    candidate.head.centerX, candidate.head.centerY, gap);
+            int opposed = PrintedStemDirection.detect(gray, width, height,
+                    repeat.head.centerX, repeat.head.centerY, repeat.staffGap);
+            if (stem != 0 && stem == -opposed
+                    && hasTieArc(labels, gray, width, height, candidate, current)
+                    && hasTieArc(labels, raw, width, height, candidate, current)) return index;
+            break;
+        }
+        return -1;
     }
 
     /** A rest inside the repeated notes' own double beam cannot supply their tie. */

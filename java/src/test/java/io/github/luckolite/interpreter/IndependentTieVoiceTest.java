@@ -143,6 +143,39 @@ public class IndependentTieVoiceTest {
         assertNotEquals(0, previous(true, true, true));
     }
 
+    private int sustainBeforeRepeat(boolean opposed, boolean rawArc) throws Exception {
+        var held = note(0, 100, 0, .1f, true, true, true);
+        var repeat = note(0, 145, 0, .23f, !opposed, true, false);
+        var arrival = note(1, 400, 0, .07f, false, true, true);
+        var head = held.getClass().getDeclaredMethod("head");
+        head.setAccessible(true);
+        held = make("DetectedNote",
+                new ScoreNoteEvent(0, .1f, 0, 0, 1, .4f, false, 1, 0, 2, 2),
+                head.invoke(held), 14f);
+        repeat = make("DetectedNote",
+                new ScoreNoteEvent(0, .23f, 0, 0, 1, .4f, false, 0, 2, 2, 0),
+                head.invoke(repeat), 14f);
+        byte[] withoutArc = gray.clone();
+        for (int i = 0; i <= 1800; i++) {
+            double t = i / 1800.0;
+            int x = 109 + (int) Math.round(282 * t);
+            int y = 73 - (int) Math.round(13 * 4 * t * (1 - t));
+            gray[y * W + x] = 0;
+            gray[(y + 1) * W + x] = 0;
+        }
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("tiedSustainBeforeOpposedRepeat",
+                byte[].class, byte[].class, byte[].class, int.class, int.class, List.class, int.class);
+        method.setAccessible(true);
+        return (int) method.invoke(null, labels, gray, rawArc ? gray.clone() : withoutArc,
+                W, H, List.of(held, repeat, arrival), 2);
+    }
+
+    @Test public void opposedSamePitchAttackLeavesTheAcrossBarTieWithItsHeldVoice() throws Exception {
+        assertEquals(0, sustainBeforeRepeat(true, true));
+        assertEquals(-1, new IndependentTieVoiceTest().sustainBeforeRepeat(false, true));
+        assertEquals(-1, new IndependentTieVoiceTest().sustainBeforeRepeat(true, false));
+    }
+
     @Test
     public void longerOpposingChordShaftDoesNotHideShorterTiedVoice() throws Exception {
         for (int x : new int[] {107, 108, 307, 308})
