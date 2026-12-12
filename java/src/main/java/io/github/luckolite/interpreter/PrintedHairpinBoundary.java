@@ -25,6 +25,50 @@ final class PrintedHairpinBoundary {
                 && proved(gray, width, height, owner, last, right);
     }
 
+    /** The five straight rails and their shared terminal cap are visible on the same raster. */
+    static boolean terminalRailCap(byte[] gray, byte[] original, int width, int height,
+            PlayingTechniqueDetector.Staff staff, java.util.List<MeasureRegion> bars, int measure, int endX) {
+        var bar = bars.get(measure);
+        float middle = (staff.top() + staff.bottom()) * .5f / height;
+        if (bars.stream().anyMatch(m -> m.right() > bar.right() && m.top() <= middle && middle <= m.bottom()))
+            return false;
+        int base = Math.round(bar.right() * width), gap = Math.round(staff.gap());
+        int capFirst = Math.round(staff.top()), capLast = Math.round(staff.bottom());
+        int flank = Math.max(2, Math.round(gap * .35f));
+        for (int x = Math.max(endX, base - gap); x <= base + gap && x - endX <= gap * 1.5f; x++) {
+            if (cleanCap(gray, width, height, x, capFirst, capLast, gap, flank)
+                    && (original == null || original == gray
+                            || cleanCap(original, width, height, x, capFirst, capLast, gap, flank)))
+                return true;
+        }
+        return false;
+    }
+
+    private static boolean cleanCap(byte[] gray, int width, int height, int x, int top, int bottom,
+            int gap, int flank) {
+        if (x - 2 * gap < 0 || x + flank >= width || top - flank < 0 || bottom + flank >= height)
+            return false;
+        int dark = 0;
+        for (int y = top; y <= bottom; y++)
+            if ((gray[y * width + x] & 255) < 175) dark++;
+        if (dark < (bottom - top + 1) * .94f
+                || (gray[(top - flank) * width + x] & 255) < 220
+                || (gray[(bottom + flank) * width + x] & 255) < 220) return false;
+        for (int line = 0; line < 5; line++) {
+            int y = Math.round(top + line * (bottom - top) * .25f);
+            int hits = 0;
+            for (int column = x - 2 * gap; column < x; column++) {
+                int at = y * width + column;
+                if (Math.min(gray[at - width] & 255,
+                        Math.min(gray[at] & 255, gray[at + width] & 255)) < 175) hits++;
+            }
+            int after = y * width + x + flank;
+            if (hits < gap * 1.8f || Math.min(gray[after - width] & 255,
+                    Math.min(gray[after] & 255, gray[after + width] & 255)) < 220) return false;
+        }
+        return true;
+    }
+
     static boolean proved(
             byte[] gray,
             int width,

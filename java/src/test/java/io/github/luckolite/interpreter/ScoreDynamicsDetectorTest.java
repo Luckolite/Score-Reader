@@ -527,4 +527,84 @@ public class ScoreDynamicsDetectorTest {
                 .noneMatch(change -> change.direction() != 0));
     }
 
+    @Test public void compactClosingCanFollowAnOpeningAcrossADeepDirectionLane() {
+        int w = 680, h = 330;
+        byte[] gray = new byte[w * h];
+        Arrays.fill(gray, (byte) 255);
+        wedge(gray, w, 95, 326, 168, 14, false);
+        byte[] closingOnly = new byte[gray.length];
+        Arrays.fill(closingOnly, (byte) 255);
+        wedge(closingOnly, w, 315, 368, 211, 14, true);
+        wedge(gray, w, 315, 368, 211, 14, true);
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(70, 118, 12, 0, 1),
+                new PlayingTechniqueDetector.Staff(230, 278, 12, 0, 1));
+        var bars = List.of(new MeasureRegion(.05f, .95f, .17f, .40f),
+                new MeasureRegion(.05f, .95f, .64f, .89f));
+        var first = new ScoreNoteEvent(0, 281f / 612, 4, 0, 1, .32f, false, 0, 2);
+        var second = new ScoreNoteEvent(0, 329f / 612, 5, 0, 1, .32f, false, 0, 2);
+        var following = new ScoreNoteEvent(1, .6f, 4, 0, 1, .75f, false, 0, 2);
+        var found = ScoreDynamicsDetector.detectWithEvidence(List.of(), staffs, bars,
+                List.of(first, second, following), gray, w, h, gray.clone()).changes();
+        var closing = found.stream().filter(change -> change.direction() == -1).findFirst().orElseThrow();
+        assertEquals(0, closing.measureIndex());
+        assertEquals(0, closing.endMeasureIndex());
+        assertTrue(ScoreDynamicsDetector.detectWithEvidence(List.of(), staffs, bars,
+                List.of(first, following), gray, w, h, gray.clone()).changes().stream()
+                .noneMatch(change -> change.direction() == -1));
+        assertTrue(ScoreDynamicsDetector.detectWithEvidence(List.of(), staffs, bars,
+                List.of(first, second, following), closingOnly, w, h, closingOnly.clone()).changes().stream()
+                .noneMatch(change -> change.direction() == -1));
+    }
+
+
+    @Test public void nestedOpeningKeepsTwoPhysicallyIndependentWedges() {
+        int w = 850, h = 280;
+        byte[] gray = new byte[w * h];
+        Arrays.fill(gray, (byte) 255);
+        shadedWedge(gray, w, 85, 790, 170, 18, true);
+        byte[] longOnly = gray.clone();
+        shadedWedge(gray, w, 132, 395, 161, 18, false);
+        var staff = new PlayingTechniqueDetector.Staff(68, 124, 14, 0, 1);
+        var bars = List.of(new MeasureRegion(.06f, .60f, .2f, .47f),
+                new MeasureRegion(.61f, .95f, .2f, .47f));
+        var found = ScoreDynamicsDetector.detectWithEvidence(
+                List.of(), List.of(staff), bars, List.of(), gray, w, h, gray.clone()).changes();
+        assertEquals(2, found.size());
+        assertEquals(-1, found.get(0).direction());
+        assertEquals(1, found.get(0).endMeasureIndex());
+        assertEquals(1, found.get(1).direction());
+        assertEquals(0, found.get(1).endMeasureIndex());
+        var ordinary = ScoreDynamicsDetector.detectWithEvidence(
+                List.of(), List.of(staff), bars, List.of(), longOnly, w, h, longOnly.clone()).changes();
+        assertEquals(1, ordinary.size());
+        assertEquals(-1, ordinary.get(0).direction());
+    }
+
+    private static void shadedWedge(byte[] image, int width, int start, int end, int center,
+            int opening, boolean closing) {
+        for (int x = start; x <= end; x++) {
+            double half = opening * (closing ? end - x : x - start) / (2.0 * (end - start));
+            for (double y : new double[] {center - half, center + half}) {
+                image[(int) Math.floor(y) * width + x] = 15;
+                image[(int) Math.ceil(y) * width + x] = 30;
+            }
+        }
+    }
+
+    @Test public void terminalCapNeedsEveryRailAndCannotBeAnInternalDivider() {
+        int w = 240, h = 160;
+        byte[] gray = new byte[w * h];
+        Arrays.fill(gray, (byte) 255);
+        var staff = new PlayingTechniqueDetector.Staff(30, 78, 12, 0, 1);
+        var bar = new MeasureRegion(.1f, .81f, .1f, .62f);
+        for (int y = 30; y <= 78; y += 12) Arrays.fill(gray, y * w + 28, y * w + 199, (byte) 0);
+        for (int y = 30; y <= 78; y++) gray[y * w + 198] = 0;
+        assertTrue(PrintedHairpinBoundary.terminalRailCap(gray, gray.clone(), w, h, staff, List.of(bar), 0, 190));
+        var next = new MeasureRegion(.82f, .98f, .1f, .62f);
+        assertFalse(PrintedHairpinBoundary.terminalRailCap(gray, gray.clone(), w, h, staff, List.of(bar, next), 0, 190));
+        Arrays.fill(gray, 54 * w + 160, 54 * w + 198, (byte) 255);
+        assertFalse(PrintedHairpinBoundary.terminalRailCap(gray, gray.clone(), w, h, staff, List.of(bar), 0, 190));
+    }
+
+
 }

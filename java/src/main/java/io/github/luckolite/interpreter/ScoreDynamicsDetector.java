@@ -1047,6 +1047,15 @@ final class ScoreDynamicsDetector {
                 }
                 if (opposedCandidate)
                     completeOpposed.candidate(owner, left, right, top, bottom, n, upper, lower);
+                if (opposedCandidate && owner.count() == 1 && w >= gap * 4.2f && w <= gap * 6
+                        && h <= gap * 1.55f && w >= h * 3.35f && bottom < owner.top()
+                        && owner.top() - bottom <= gap * 2.6f
+                        && hairpinDirection(upper, lower, gap) < 0
+                        && pairedCompactHairpin(gray, width, left, upper, lower, gap)
+                        && (original == null || original == gray
+                                || pairedCompactHairpin(original, width, left, upper, lower, gap)))
+                    retainCompactClosingAfterOpening(compactAttackWedges, wedges, measures, notes,
+                            owner, left, right, top, width, height);
                 if (faintPairCore)
                     faintPairCores.addAll(
                             ShadedHairpinFragments.pieces(owner, left, right, upper, lower));
@@ -1110,6 +1119,32 @@ final class ScoreDynamicsDetector {
                 if (direction == 0 && possibleHairpin)
                     direction = unequalHairpinTips(gray, original, width, height,
                             left, right, top, bottom, upper, lower, gap);
+                if (direction == 0 && originalRaster && possibleHairpin && owner.count() == 1
+                        && top >= owner.bottom() + gap) {
+                    var pair = NestedHairpinInk.find(gray, original, width, queue, n,
+                            left, right, top, bottom, upper, lower, gap);
+                    if (pair != null) {
+                        addWithArrival(result, owner, left / (float) width, right / (float) width, 0, -1,
+                                measures, notes, width, height, false, arrivalLevels, ownershipGray);
+                        addWithArrival(result, owner, pair.innerLeft() / (float) width,
+                                pair.innerRight() / (float) width, 0, 1,
+                                measures, notes, width, height, false, arrivalLevels, ownershipGray);
+                        continue;
+                    }
+                }
+                if (direction < 0 && originalRaster && owner.count() == 1 && bottom < owner.top()
+                        && owner.top() - bottom <= gap * 1.5f && w >= gap * 25 && w <= gap * 70
+                        && openHairpinInterior(gray, width, left, upper, lower, gap)) {
+                    var opening = precedingSystemHairpin(wedges, owner, measures, notes, left, right,
+                            top, width, height, gray, original);
+                    if (opening != null) {
+                        var staff = opening.staff();
+                        var from = slot(left / (float) width, staff, measures, notes, width, height);
+                        var end = slot(right / (float) width, staff, measures, notes, width, height);
+                        addChange(result, staff, from, new Slot(end.measure(), 1), 0, -1, false);
+                        continue;
+                    }
+                }
                 int literalDirection = direction;
                 if (direction == 0) {
                     var faint =
@@ -1857,6 +1892,72 @@ final class ScoreDynamicsDetector {
             if ((gray[((upper[x] + lower[x]) / 2) * width + left + x] & 255) >= 145) open++;
         }
         return eligible >= upper.length / 4 && open >= eligible * .8f;
+    }
+
+    private static HairpinContinuation.Wedge precedingSystemHairpin(
+            List<HairpinContinuation.Wedge> wedges, PlayingTechniqueDetector.Staff lower,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes, int left, int right,
+            int top, int width, int height, byte[] gray, byte[] original) {
+        var below = slot(left / (float) width, lower, measures, notes, width, height);
+        if (below == null || onsetKind(below, lower, notes) != 0
+                || noteWithin(measures, notes, lower, below.measure(), left, width, lower.gap() * 1.6f))
+            return null;
+        HairpinContinuation.Wedge result = null;
+        for (var opening : wedges) {
+            var upper = opening.staff();
+            float gap = upper.gap();
+            if (upper.count() != 1 || upper.bottom() >= lower.top()
+                    || top - upper.bottom() < gap * 4 || top - upper.bottom() > gap * 9
+                    || opening.direction() != 1 || left < opening.left()
+                    || left - opening.left() > gap * 3.4f || opening.right() < left + gap * 6
+                    || opening.right() >= right - gap * 5) continue;
+            var from = slot(left / (float) width, upper, measures, notes, width, height);
+            var to = slot(right / (float) width, upper, measures, notes, width, height);
+            if (from == null || to == null || from.measure() + 1 != to.measure()
+                    || to.position() < .97f
+                    || !noteWithin(measures, notes, upper, from.measure(), left, width, gap * .85f)
+                    || !PrintedHairpinBoundary.terminalRailCap(
+                            gray, original, width, height, upper, measures, to.measure(), right))
+                continue;
+            if (result != null && !result.staff().equals(upper)) return null;
+            result = opening;
+        }
+        return result;
+    }
+
+    private static boolean noteWithin(List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
+            PlayingTechniqueDetector.Staff staff, int measure, int x, int width, float tolerance) {
+        var bar = measures.get(measure);
+        return notes.stream().anyMatch(n -> n.measureIndex() == measure && n.staffIndex() == staff.index()
+                && n.staffCount() == staff.count() && !ScoreNoteTiming.grace(n)
+                && Math.abs((bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * width - x)
+                        <= tolerance);
+    }
+
+    private static void retainCompactClosingAfterOpening(List<ScoreDynamicChange> changes,
+            List<HairpinContinuation.Wedge> wedges, List<MeasureRegion> measures,
+            List<ScoreNoteEvent> notes, PlayingTechniqueDetector.Staff next,
+            int left, int right, int top, int width, int height) {
+        // A complete opening wedge supplies the preceding staff and handoff column.
+        PlayingTechniqueDetector.Staff owner = null;
+        for (var opening : wedges) {
+            var staff = opening.staff();
+            float gap = staff.gap();
+            if (staff.count() != 1 || staff.bottom() >= next.top()
+                    || top - staff.bottom() < gap * 2 || top - staff.bottom() > gap * 8
+                    || opening.direction() != 1 || Math.abs(opening.right() - left) > gap * 1.25f
+                    || !compactWedgeAttackRange(left, right, staff, measures, notes, width, height)) continue;
+            var openEnd = slot(opening.right() / (float) width, staff, measures, notes, width, height);
+            var closeStart = slot(left / (float) width, staff, measures, notes, width, height);
+            if (openEnd == null || closeStart == null || openEnd.measure() != closeStart.measure()) continue;
+            if (owner != null && !owner.equals(staff)) return;
+            owner = staff;
+        }
+        if (owner == null) return;
+        var from = slot(left / (float) width, owner, measures, notes, width, height);
+        var to = slot(right / (float) width, owner, measures, notes, width, height);
+        if (from != null && to != null && from.measure() == to.measure())
+            addChange(changes, owner, from, to, 0, -1, false);
     }
 
     /** Strong compact wedges still need multiple distinct written attacks in their span. */

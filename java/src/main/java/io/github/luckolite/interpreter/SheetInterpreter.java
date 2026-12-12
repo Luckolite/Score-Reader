@@ -990,6 +990,9 @@ public final class SheetInterpreter {
                             phrasePending);
         boolean recoverDenseBeams = physicalPage >= 0 && finalInterpretation == beforeBeamCapture
                 && PrintedBeamSource.denseUnclaimedPage(finalInterpretation);
+        if (physicalPage >= 0)
+            finalInterpretation = PairedBeamQuartetSlurs.appendAfterBeams(
+                    finalInterpretation, physicalPage, labels, gray, annotationGray, width, height, staffs);
         finalInterpretation = TripletRhythmDetector.projectClippedDyadQuartets(
                 finalInterpretation, provedDyadClock, repairedDyadBars, physicalPage, width, height);
         finalInterpretation = WrappedEighthTriplets.completeRestoredTripletBeams(

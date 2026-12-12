@@ -4,6 +4,7 @@ package io.github.luckolite.interpreter;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
 
@@ -98,7 +99,7 @@ final class PairedBeamQuartetSlurs {
                         || a.y() < staff.top() - gap * 1.6f || a.y() > staff.bottom() + gap * .5f
                         || !raisedQuartet(group, notes, gap)) continue;
                 if (windows-- <= 0) break;
-                var beam = raisedDoubleBeam(original, prepared, width, height, a, b, gap);
+                var beam = raisedDoubleBeam(original, prepared, width, height, a, b, gap, false);
                 if (beam == null) continue;
                 var arc = aboveBeamArc(original, prepared, labels, width, height, beam, gap, page);
                 if (arc == null) continue;
@@ -115,6 +116,83 @@ final class PairedBeamQuartetSlurs {
         }
         return accepted == 0 ? source
                 : ScoreSlurSource.capture(spans, pending, List.of(new ScoreSlurPages.Page(page, notes.size())));
+    }
+
+    /** Read a returning arc above the independently proved tail of a continued beam. */
+    static ScorePageInterpretation appendAfterBeams(ScorePageInterpretation score, int page,
+            byte[] labels, byte[] gray, byte[] original, int width, int height,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        if (original == null || original == gray || labels == null
+                || original.length != (long) width * height
+                || gray.length != original.length || labels.length != original.length
+                || score.beamSource().groups().stream().noneMatch(g -> beamedTailStart(g.bridges()) >= 0))
+            return score;
+        var source = score.slurSource();
+        var candidates = new ArrayList<>(source.candidates());
+        var notes = score.notes();
+        var barRegions = score.measures();
+        boolean initialOrigins = source.spans().isEmpty() && candidates.isEmpty();
+        var heads = new HashMap<Integer, PrintedSlurOwners.GeometryHead>();
+        for (var h : PrintedSlurContext.geometryHeads(notes, barRegions, width, height))
+            if (h.staffIndex() == 0 && h.staffCount() == 1 && !h.grace()) heads.put(h.owner(), h);
+        int windows = WINDOW_BUDGET;
+        for (var group : score.beamSource().resolve().groups()) {
+            int first = beamedTailStart(group.source().bridges()), last = group.columns().size() - 1;
+            if (first < 0 || group.source().columns().get(first).members().get(0).pageIndex() != page)
+                continue;
+            var columns = group.columns().subList(first - 1, last + 1);
+            if (columns.stream().anyMatch(c -> c.source().members().size() != 1 || !c.usable())) continue;
+            int from = columns.get(1).owners().get(0), to = columns.get(columns.size() - 1).owners().get(0);
+            var a = heads.get(from);
+            var b = heads.get(to);
+            if (a == null || b == null) continue;
+            int measure = notes.get(from).measureIndex();
+            if (columns.stream().anyMatch(c -> {
+                int index = c.owners().get(0);
+                var note = notes.get(index);
+                return !heads.containsKey(index) || note.measureIndex() != measure
+                        || note.stemDirection() != 1 || note.crossStaffBeam()
+                        || note.kind() != ScoreNoteEvent.Kind.PITCHED || note.tiedFromPrevious();
+            })) continue;
+            var start = initialOrigins ? new ScoreSlurPages.Anchor(page, from)
+                    : source.noteOrigins().get(from).orElse(null);
+            var end = initialOrigins ? new ScoreSlurPages.Anchor(page, to)
+                    : source.noteOrigins().get(to).orElse(null);
+            if (start == null || end == null || start.pageIndex() != page || end.pageIndex() != page
+                    || occupied(source.spans(), page, start.noteIndex(), end.noteIndex())
+                    || occupied(candidates, page, start.noteIndex(), end.noteIndex())) continue;
+            var bar = barRegions.get(measure);
+            for (var staff : staffs) {
+                float gap = staff.gap(), run = b.x() - a.x();
+                if (staff.count() != 1 || gap < 11 || gap > 25
+                        || (staff.top() + staff.bottom()) * .5f < bar.top() * height
+                        || staff.top() > bar.bottom() * height || run < 4.3f * gap || run > 8 * gap
+                        || a.y() < staff.top() - gap * 1.6f || a.y() > staff.bottom() + gap * .5f) continue;
+                if (windows <= 0) break;
+                windows--;
+                var beam = raisedDoubleBeam(original, gray, width, height, a, b, gap, true);
+                if (beam == null) continue;
+                var arc = aboveBeamArc(original, gray, labels, width, height, beam, gap, page);
+                if (arc == null) continue;
+                String id = "printed-page-" + page + "-beamed-tail-" + start.noteIndex() + "-" + end.noteIndex();
+                candidates.add(new ScoreSlurPages.Span(id, start, end, ScoreSlurSpan.Placement.ABOVE,
+                        ScoreSlurSpan.LineType.SOLID, List.of(arc)));
+                break;
+            }
+            if (windows <= 0) break;
+        }
+        if (candidates.size() == source.candidates().size()) return score;
+        return score.withSlurSource(initialOrigins
+                ? ScoreSlurSource.capture(source.spans(), candidates, List.of(new ScoreSlurPages.Page(page, notes.size())))
+                : new ScoreSlurSource(source.spans(), source.noteOrigins(), candidates));
+    }
+
+    private static int beamedTailStart(List<Integer> rails) {
+        int last = rails.size() - 1;
+        if (last < 3 || rails.get(last) != 3 || rails.get(last - 1) != 7) return -1;
+        int first = last - 1;
+        while (first > 0 && rails.get(first - 1) == 7) first--;
+        return first > 0 && rails.get(first - 1) == 3 && last - first >= 2 ? first : -1;
     }
 
     private static boolean raisedQuartet(List<? extends PrintedSlurOwners.Location> group,
@@ -144,7 +222,7 @@ final class PairedBeamQuartetSlurs {
     }
 
     private static RaisedBeam raisedDoubleBeam(byte[] original, byte[] prepared, int width, int height,
-            PrintedSlurOwners.Location a, PrintedSlurOwners.Location b, float gap) {
+            PrintedSlurOwners.Location a, PrintedSlurOwners.Location b, float gap, boolean continuedLeft) {
         int left = Math.round(a.x() + .46f * gap), right = Math.round(b.x() + .46f * gap);
         int flank = Math.round(.6f * gap), inset = Math.round(.30f * gap);
         int firstMin = Math.round(a.y() - gap * 5.15f), firstMax = Math.round(a.y() - gap * 2.4f);
@@ -159,7 +237,8 @@ final class PairedBeamQuartetSlurs {
                 var beam = new RaisedBeam(left, right, first, last);
                 float primary = railPixels(original, prepared, width, beam, left + inset, right - inset, 0);
                 if (primary < .90f) continue;
-                if (railPixels(original, prepared, width, beam, left - flank, left - inset, 0) > .45f
+                float entrance = railPixels(original, prepared, width, beam, left - flank, left - inset, 0);
+                if ((continuedLeft ? entrance < .85f : entrance > .45f)
                         || railPixels(original, prepared, width, beam, right + inset, right + flank, 0) > .45f)
                     continue;
                 for (int offset = Math.round(gap * .68f); offset <= Math.round(gap * 1.06f); offset++) {
