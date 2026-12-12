@@ -15898,13 +15898,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrSessionCalls.java",
       "standalone_path": "optional/ocr/java/io/github/luckolite/interpreter/OnnxOcrSessionCalls.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "361af65da2fbcd1356a02cc0dacd4b0c4601cad0",
+      "reviewed_app_commit": "42623edd2ae81e7684981907151bf7814c515a92",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "Use identical layout policy for the verified stock v5 detector and recognizer pair. Custom decoder sessions retain caller-owned settings.",
-      "source_sha256": "d9f05baeb33f1f9f2cf3f2a1e6c1490d5ccf10a7755f347c674dce2d78ef6cef",
-      "source_normalized_sha256": "d9f05baeb33f1f9f2cf3f2a1e6c1490d5ccf10a7755f347c674dce2d78ef6cef",
-      "standalone_sha256": "5dfcf18d8fe1361b5f4ec55c45782e6c67bdd0b0fda0e8c37f0602482c491d1e",
-      "standalone_normalized_sha256": "5dfcf18d8fe1361b5f4ec55c45782e6c67bdd0b0fda0e8c37f0602482c491d1e"
+      "parallel_interpreter_review": "Share the stock v5 detector layout policy and restore the default optimization level before recognition. Custom sessions retain caller-owned settings.",
+      "source_sha256": "908bc9d90b9bfea071e1a384b834acdd3ef4c97e39a12f8bc3a3ecee734ef3aa",
+      "source_normalized_sha256": "908bc9d90b9bfea071e1a384b834acdd3ef4c97e39a12f8bc3a3ecee734ef3aa",
+      "standalone_sha256": "672e3138bad02d297d01e8698cdb471632384381e1d530b6ac2c1a743790468d",
+      "standalone_normalized_sha256": "672e3138bad02d297d01e8698cdb471632384381e1d530b6ac2c1a743790468d"
     },
     "OpeningWordInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningWordInkTest.java",
