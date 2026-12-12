@@ -273,19 +273,26 @@ final class PrintedSlurOwners {
                         track,
                         endCellRadius);
         if (ambiguous(start))
-            start = exteriorChordCap(start, bow.start(), bow.above(), gray, width, height, track);
+            start = exteriorChordCap(start, bow.start(), bow.above(), true, bow.end().x() - bow.start().x(), gray, width, height, track);
         if (ambiguous(end))
-            end = exteriorChordCap(end, bow.end(), bow.above(), gray, width, height, track);
+            end = exteriorChordCap(end, bow.end(), bow.above(), false, bow.end().x() - bow.start().x(), gray, width, height, track);
         float gap = track.at(bow.start().x())[1];
         if (start.isEmpty() && bow.end().x() - bow.start().x() < gap * 3.4f) {
             var a = compactShaftCap(bow.start(), bow.above(), true, heads, gray, width, height, track);
             var b = compactShaftCap(bow.end(), bow.above(), false, heads, gray, width, height, track);
+            // The detached tip can be lower than its independently visible shaft tip.
+            if (bow.above() && (a == null || b == null) && bow.rmsInGaps() <= .10f
+                    && bow.bendInGaps() >= .38f && bow.points().size() >= (bow.end().x() - bow.start().x()) * .9f) {
+                a = facingShaftCap(bow.start(), true, true, heads, gray, width, height, track, .65f);
+                b = facingShaftCap(bow.end(), true, false, heads, gray, width, height, track, .65f);
+            }
+            var finalEnd = b;
             if (a != null && b != null && b.x() > a.x() + gap
                     && a.staffIndex() == b.staffIndex() && a.staffCount() == b.staffCount()
                     && (end.isEmpty() || end.stream().allMatch(c ->
-                            c.head().staffIndex() == b.staffIndex()
-                                    && c.head().staffCount() == b.staffCount()
-                                    && Math.abs(c.head().x() - b.x()) <= gap * .18f))) {
+                            c.head().staffIndex() == finalEnd.staffIndex()
+                                    && c.head().staffCount() == finalEnd.staffCount()
+                                    && Math.abs(c.head().x() - finalEnd.x()) <= gap * .18f))) {
                 start = List.of(new Candidate(a, 0));
                 end = List.of(new Candidate(b, 0));
             }
@@ -313,6 +320,25 @@ final class PrintedSlurOwners {
                 opening = displacedLowerChordSlurStart(bow, finish, heads, gray, width, height, track);
             if (opening != null && !followsParallelBeam(bow, gray, width, height, gap))
                 return geometryBinding(id, page, bow, opening, finish, width, height);
+        }
+        // A displaced held unison can sit closer to the cap than the moving voice.
+        // Prefer the moving voice only when both facing shafts and the offset are visible.
+        if (bow.above()
+                && bow.end().x() - bow.start().x() >= gap * 9
+                && bow.end().x() - bow.start().x() <= gap * 17
+                && bow.bendInGaps() >= .9f && bow.rmsInGaps() <= .08f) {
+            var a = facingShaftCap(bow.start(), true, true, heads, gray, width, height, track, .65f);
+            var b = facingShaftCap(bow.end(), true, false, heads, gray, width, height, track, .65f);
+            if (a != null && b != null && a.staffIndex() == b.staffIndex()
+                    && a.staffCount() == 1 && b.staffCount() == 1
+                    && start.size() == 1 && start.get(0).head().owner() != a.owner()
+                    && Math.abs(start.get(0).head().y() - a.y()) <= gap * .15f
+                    && start.get(0).head().x() - a.x() >= gap * .85f
+                    && start.get(0).head().x() - a.x() <= gap * 1.55f
+                    && PairedTremoloInk.stem(gray, width, height,
+                            start.get(0).head().x(), start.get(0).head().y(), gap, 1) == null
+                    && end.stream().anyMatch(c -> c.head().owner() == b.owner()))
+                return geometryBinding(id, page, bow, a, b, width, height);
         }
         if (start.isEmpty()) return new Binding(Status.NO_START_OWNER, Optional.empty());
         if (end.isEmpty() && !ambiguous(start) && start.get(0).head().grace())
@@ -574,7 +600,7 @@ final class PrintedSlurOwners {
 
     /** A curve outside an aligned chord owns its facing outer head. */
     private static List<Candidate> exteriorChordCap(
-            List<Candidate> values, PrintedSlurContours.Point cap, boolean above,
+            List<Candidate> values, PrintedSlurContours.Point cap, boolean above, boolean firstCap, int bowWidth,
             byte[] gray, int width, int height, StaffPitchTrack track) {
         float gap = track.at(cap.x())[1];
         var first = values.get(0).head();
@@ -604,7 +630,11 @@ final class PrintedSlurOwners {
         if (clearance < .3 || clearance > 4
                 || !headBody(gray, width, height, outer, gap)
                 || clearance > 1.65 && !shaftSupports(cap, outer, above, gray, width, height, gap,
-                        values.stream().map(Candidate::head).toList())) return values;
+                        values.stream().map(Candidate::head).toList())
+                        && (above || bowWidth > gap * 3.5f
+                                || facingShaftCap(cap, false, firstCap,
+                                        values.stream().map(Candidate::head).toList(), gray,
+                                        width, height, track, .65f) != outer)) return values;
         return List.of(new Candidate(outer, values.get(0).distance(), wideChord));
     }
 
@@ -763,6 +793,12 @@ final class PrintedSlurOwners {
             PrintedSlurContours.Point cap, boolean above, boolean first,
             List<? extends Location> heads, byte[] gray, int width, int height,
             StaffPitchTrack track) {
+        return facingShaftCap(cap, above, first, heads, gray, width, height, track, .45f);
+    }
+
+    private static Location facingShaftCap(PrintedSlurContours.Point cap, boolean above, boolean first,
+            List<? extends Location> heads, byte[] gray, int width, int height,
+            StaffPitchTrack track, float heightAllowance) {
         float gap = track.at(cap.x())[1];
         Location owner = null;
         PairedTremoloInk.Stem owned = null;
@@ -773,7 +809,7 @@ final class PrintedSlurOwners {
             if (side < gap * 1.5f || side > gap * 7) continue;
             var stem = PairedTremoloInk.stem(
                     gray, width, height, head.x(), head.y(), gap, above ? 1 : -1);
-            if (stem == null || Math.abs(stem.endY() - cap.y()) > gap * .45f) continue;
+            if (stem == null || Math.abs(stem.endY() - cap.y()) > gap * heightAllowance) continue;
             int inward = (first ? 1 : -1) * (cap.x() - stem.x());
             if (inward < 0 || inward > gap) continue;
             if (owned != null && (Math.abs(owned.x() - stem.x()) > 1

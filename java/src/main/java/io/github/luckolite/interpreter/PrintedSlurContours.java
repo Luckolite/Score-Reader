@@ -494,7 +494,8 @@ final class PrintedSlurContours {
                 continue;
             }
             if (!capped(gray, labels, width, height, bow, track, true, heads, frames)
-                    && !shortUpperRuleTip(gray, labels, width, bow, frames))
+                    && !shortUpperRuleTip(gray, labels, width, bow, frames)
+                    && !shortDetachedTip(gray, width, height, bow, track, true))
                 reject(component, "uncapped-start", audit);
             else if (!capped(gray, labels, width, height, bow, track, false, heads, frames))
                 reject(component, "uncapped-end", audit);
@@ -1427,6 +1428,32 @@ final class PrintedSlurContours {
             for (int x = left; x <= right; x++)
                 if ((gray[y * width + x] & 255) <= 205) blank = false;
             if (blank) return true;
+        }
+        return false;
+    }
+
+    /** The true cap can end in a short paper gap next to a separate flag. */
+    private static boolean shortDetachedTip(byte[] gray, int width, int height, Bow bow,
+            StaffPitchTrack track, boolean first) {
+        Point cap = first ? bow.start() : bow.end();
+        float gap = track.at(cap.x())[1];
+        int span = bow.end().x() - bow.start().x();
+        if (!bow.above() || span < gap * 9 || span > gap * 17
+                || bow.bendInGaps() < .9f || bow.rmsInGaps() > .08f
+                || bow.points().size() < span * .95f) return false;
+        Point inside = bow.points().get(first ? 6 : bow.points().size() - 7);
+        double slope = (cap.y() - inside.y()) / (cap.x() - inside.x());
+        if (Math.abs(slope) < .15 || Math.abs(slope) > 1.5) return false;
+        int gapColumns = 0;
+        for (int d = 1; d <= Math.max(3, Math.round(gap * .45f)); d++) {
+            int x = cap.x() + (first ? -d : d);
+            int y = (int)Math.round(cap.y() + slope * (x - cap.x()));
+            if (x < 1 || x >= width - 1 || y < 1 || y >= height - 1) return false;
+            boolean paper = (gray[(y - 1) * width + x] & 255) > 206
+                    && (gray[y * width + x] & 255) > 206
+                    && (gray[(y + 1) * width + x] & 255) > 206;
+            if (paper && ++gapColumns >= 2) return true;
+            if (!paper && d > 1) return false;
         }
         return false;
     }

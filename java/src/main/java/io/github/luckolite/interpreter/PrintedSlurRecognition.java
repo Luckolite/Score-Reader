@@ -106,7 +106,7 @@ final class PrintedSlurRecognition {
                             prepared,
                             captured,
                             Set.of(),
-                            true);
+                            true, originalInk);
             captured = CompactClosingSlur.append(physicalPage, score, gray, width, height,
                     staffs, heads, supplemented.unboundOwners(), supplemented.captured(),
                     Set.of(), true);
@@ -228,7 +228,7 @@ final class PrintedSlurRecognition {
                         prepared,
                         captured,
                         ties,
-                        false);
+                        false, originalInk);
         captured = CompactClosingSlur.append(physicalPage, score, gray, width, height,
                 staffs, heads, supplemented.unboundOwners(), supplemented.captured(), ties, false);
         var pairedFrames = captured.limitReached() ? prepared.frames()

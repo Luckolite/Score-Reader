@@ -291,9 +291,9 @@ final class PrintedSlurPageCapture {
         for (var frame : frames) {
             var tieInk = new HashMap<PrintedSlurOwners.Tie, Optional<DenseTieArcProof.LongBowProfile>>();
             Map<Integer, PrintedSlurOwners.Location> retainedHeads = new HashMap<>();
-            if (originalInk != null && originalInk.length == gray.length && labels != null)
-                for (var head : frame.heads())
-                    if (head.staffCount() == 1) retainedHeads.put(head.owner(), head);
+            if (!retainedTies.isEmpty() && originalInk != null && originalInk.length == gray.length
+                    && labels != null)
+                for (var head : frame.heads()) retainedHeads.put(head.owner(), head);
             var hints =
                     PrintedSlurOwners.headEvidence(
                             frame.heads(), gray, width, height, frame.track());
@@ -866,7 +866,7 @@ final class PrintedSlurPageCapture {
         for (var tie : ties) {
             var a = heads.get(tie.startOwner());
             var b = heads.get(tie.endOwner());
-            if (a == null || b == null || a.staffIndex() != b.staffIndex()
+            if (a == null || b == null || a.staffIndex() != b.staffIndex() || a.staffCount() != b.staffCount()
                     || tie.startOwner() == candidate.start().noteIndex()
                             && tie.endOwner() == candidate.end().noteIndex()) continue;
             float gap = track.at(a.x())[1];

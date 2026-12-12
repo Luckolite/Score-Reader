@@ -175,7 +175,8 @@ final class WholeStaffSlurRules {
             PrintedSlurFrames.Result<T> legacy,
             PrintedSlurPageCapture.Result captured,
             Set<PrintedSlurOwners.Tie> ties,
-            boolean geometryOnly) {
+            boolean geometryOnly,
+            byte[] originalInk) {
         var unchanged = new Supplement(captured, legacy.unboundOwners(), legacy.unprovedStaffs());
         if (captured.limitReached()
                 || legacy.unprovedStaffSlots().isEmpty()
@@ -204,7 +205,7 @@ final class WholeStaffSlurRules {
                                 height,
                                 additional.frames(),
                                 ties,
-                                score.notes(), score.measures());
+                                score.notes(), score.measures(), originalInk);
         if (observed.limitReached()) return unchanged;
         var spans = new ArrayList<>(captured.source().spans());
         var candidates = new ArrayList<>(captured.source().candidates());

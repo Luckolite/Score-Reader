@@ -288,7 +288,7 @@ public final class WholeStaffSlurRuleControlsTest {
         assertTrue(optional.frames().isEmpty());
         var result =
                 WholeStaffSlurRules.append(
-                        0, score, g, null, W, H, staffs, heads, legacy, captured, Set.of(), true);
+                        0, score, g, null, W, H, staffs, heads, legacy, captured, Set.of(), true, null);
         assertSame(captured, result.captured());
         assertSame(source, result.captured().source());
         assertSame(span, result.captured().source().spans().get(0));

@@ -267,4 +267,63 @@ public class PrintedSlurOwnersTest {
                 PrintedSlurOwners.bind("detached-heads", 0, arc, heads, gray, W, H, track()).status());
     }
 
+    @Test
+    public void compactUpperBowUsesBothVisibleShaftTips() {
+        var gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        var first = new PrintedSlurOwners.GeometryHead(0, 35, 80, 0, 1);
+        var firstLow = new PrintedSlurOwners.GeometryHead(1, 35, 110, 0, 1);
+        var last = new PrintedSlurOwners.GeometryHead(2, 77, 74, 0, 1);
+        var lastLow = new PrintedSlurOwners.GeometryHead(3, 77, 104, 0, 1);
+        for (var head : List.of(first, firstLow, last, lastLow)) fillHead(gray, head);
+        fillUpstem(gray, 42, 40, 110);
+        fillUpstem(gray, 84, 34, 104);
+        var arc = syntheticBow(50, 46, 80, 40);
+        var heads = List.of(first, firstLow, last, lastLow);
+        var owned = PrintedSlurOwners.bind("paired-tips", 0, arc, heads, gray, W, H, track());
+        assertEquals(0, owned.span().orElseThrow().start().noteIndex());
+        assertEquals(2, owned.span().orElseThrow().end().noteIndex());
+        for (int y = 40; y < 73; y++) for (int x = 41; x <= 43; x++) gray[y * W + x] = (byte) 255;
+        assertTrue(PrintedSlurOwners.bind("missing-start-shaft", 0, arc, heads, gray, W, H, track()).span().isEmpty());
+    }
+
+    @Test
+    public void theVisibleUpstemKeepsTheMovingVoiceInADisplacedUnison() {
+        var gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        var moving = new PrintedSlurOwners.GeometryHead(0, 36, 89, 0, 1);
+        var held = new PrintedSlurOwners.GeometryHead(1, 53, 89, 0, 1);
+        var end = new PrintedSlurOwners.GeometryHead(2, 213, 74, 0, 1);
+        for (var head : List.of(moving, held, end)) fillHead(gray, head);
+        fillUpstem(gray, 43, 50, 89);
+        fillUpstem(gray, 220, 34, 74);
+        var arc = syntheticBow(50, 56, 216, 40);
+        var heads = List.of(moving, held, end);
+        var owned = PrintedSlurOwners.bind("moving-unison", 0, arc, heads, gray, W, H, track());
+        assertEquals(0, owned.span().orElseThrow().start().noteIndex());
+        assertEquals(2, owned.span().orElseThrow().end().noteIndex());
+        for (int y = 50; y < 84; y++) for (int x = 42; x <= 44; x++) gray[y * W + x] = (byte) 255;
+        var missing = PrintedSlurOwners.bind("missing-moving-shaft", 0, arc, heads, gray, W, H, track());
+        assertEquals(1, missing.span().orElseThrow().start().noteIndex());
+    }
+
+    private static void fillHead(byte[] gray, PrintedSlurOwners.GeometryHead head) {
+        int x = Math.round(head.x()), y = Math.round(head.y());
+        for (int row = y - 4; row <= y + 4; row++)
+            Arrays.fill(gray, row * W + x - 6, row * W + x + 7, (byte) 35);
+    }
+
+    private static void fillUpstem(byte[] gray, int x, int top, int bottom) {
+        for (int y = top; y <= bottom; y++)
+            Arrays.fill(gray, y * W + x - 1, y * W + x + 2, (byte) 35);
+    }
+
+    private static PrintedSlurContours.Bow syntheticBow(int left, int startY, int right, int endY) {
+        var points = new ArrayList<PrintedSlurContours.Point>();
+        for (int x = left; x <= right; x++) {
+            float t = (x - left) / (float) (right - left);
+            points.add(new PrintedSlurContours.Point(x, startY + (endY - startY) * t - 48 * t * (1 - t)));
+        }
+        return new PrintedSlurContours.Bow(points, true, 1, .025f);
+    }
 }
