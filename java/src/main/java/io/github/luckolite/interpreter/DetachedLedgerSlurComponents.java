@@ -756,19 +756,49 @@ final class DetachedLedgerSlurComponents {
 
     static List<PrintedSlurContours.ForeignRun> columns(
             RawNumeralComponents.Component component, int stride, float gap, int left, int topOffset) {
+        return columns(component, stride, gap, left, topOffset, 0);
+    }
+
+    static List<PrintedSlurContours.ForeignRun> columns(
+            RawNumeralComponents.Component component, int stride, float gap, int left, int topOffset,
+            int tipOcclusions) {
+        return columns(component, stride, gap, left, topOffset, tipOcclusions, null);
+    }
+
+    static List<PrintedSlurContours.ForeignRun> columns(
+            RawNumeralComponents.Component component, int stride, float gap, int left, int topOffset,
+            int tipOcclusions, StaffPitchTrack bottomRule) {
         int length = component.right - component.left + 1;
         int[] top = new int[length], bottom = new int[length], count = new int[length];
         Arrays.fill(top, Integer.MAX_VALUE);
+        int tipWidth = Math.round(gap * .75f);
+        float[] rule = bottomRule == null ? null : new float[length];
+        if (rule != null)
+            for (int i = 0; i < length; i++)
+                if (i <= tipWidth || length - i - 1 <= tipWidth)
+                    rule[i] = bottomRule.at(left + component.left + i)[0];
         for (int i = 0; i < component.size(); i++) {
             int index = component.pixel(i), column = index % stride - component.left, row = index / stride;
+            if (rule != null && rule[column] > 0 && Math.abs(row + topOffset - rule[column]) <= 2)
+                continue;
             top[column] = Math.min(top[column], row);
             bottom[column] = Math.max(bottom[column], row);
             count[column]++;
         }
         var result = new ArrayList<PrintedSlurContours.ForeignRun>(length);
-        for (int column = 0; column < length; column++) {
+        int start = 0, end = length - 1;
+        if (bottomRule != null) {
+            while (start <= tipWidth && start < end && count[start] == 0) start++;
+            while (length - 1 - end <= tipWidth && end > start && count[end] == 0) end--;
+        }
+        for (int column = start; column <= end; column++) {
             if (count[column] == 0 || count[column] != bottom[column] - top[column] + 1
-                    || count[column] > Math.round(gap * .42f)) return List.of();
+                    || count[column] > Math.round(gap * .42f)) {
+                if (column == start || column == end
+                        || Math.min(column, length - 1 - column) > tipWidth
+                        || tipOcclusions-- <= 0) return List.of();
+                continue;
+            }
             result.add(new PrintedSlurContours.ForeignRun(left + component.left + column,
                     List.of(new PrintedSlurContours.RawBand(topOffset + top[column], topOffset + bottom[column]))));
         }

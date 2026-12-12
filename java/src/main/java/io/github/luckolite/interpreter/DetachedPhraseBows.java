@@ -41,6 +41,13 @@ final class DetachedPhraseBows {
             List<? extends PrintedSlurPageCapture.Frame<?>> frames, List<ScoreNoteEvent> notes,
             byte[] raw, byte[] gray, int width, int height, List<MeasureRegion> measures,
             Set<PrintedSlurOwners.Tie> ties) {
+        return add(previous, page, frames, notes, raw, gray, width, height, measures, ties, null);
+    }
+
+    static PrintedSlurPageCapture.Result add(PrintedSlurPageCapture.Result previous, int page,
+            List<? extends PrintedSlurPageCapture.Frame<?>> frames, List<ScoreNoteEvent> notes,
+            byte[] raw, byte[] gray, int width, int height, List<MeasureRegion> measures,
+            Set<PrintedSlurOwners.Tie> ties, byte[] labels) {
         if (previous.limitReached() || raw == null || raw == gray || raw.length != gray.length)
             return previous;
         var current = previous.source();
@@ -58,6 +65,7 @@ final class DetachedPhraseBows {
         long[] crossBarBudget = {CrossBarPhraseBows.PIXEL_BUDGET};
         long[] deepBudget = {DEEP_PHRASE_BUDGET};
         long[] railBudget = {4_000_000L};
+        long[] symbolBudget = {8_000_000L};
         for (var frame : frames) {
             if (!measures.isEmpty() && crossBarBudget[0] > 0) {
                 for (var binding : CrossBarPhraseBows.find(page, frame, notes, measures,
@@ -162,6 +170,18 @@ final class DetachedPhraseBows {
                     }
                 }
             }
+            if (labels != null && labels.length == gray.length && symbolBudget[0] > 0) {
+                for (var binding : separatedSymbolPhrases(page, frame, heads, notes, occupied, ties,
+                        raw, gray, labels, width, height, symbolBudget)) {
+                    var span = binding.span().orElseThrow();
+                    var owners = new Owners(span.start().noteIndex(), span.end().noteIndex(),
+                            span.placement() == ScoreSlurSpan.Placement.ABOVE);
+                    if (occupied.add(owners)) {
+                        candidates.add(span);
+                        statuses.merge(binding.status(), 1, Integer::sum);
+                    }
+                }
+            }
         }
         if (spans.size() == current.spans().size() && candidates.size() == current.candidates().size())
             return previous;
@@ -174,6 +194,116 @@ final class DetachedPhraseBows {
         }
         var source = new ScoreSlurSource(spans, origins, candidates);
         return new PrintedSlurPageCapture.Result(source, statuses, false, previous.declined(), previous.pageEdges());
+    }
+
+    /** Staff rails and heads have separate roles in the symbol mask, even where the ink touches. */
+    private static List<PrintedSlurContours.Bow> isolatedSymbols(byte[] gray, byte[] labels,
+            int width, int height, int left, int top, int w, int h, StaffPitchTrack track,
+            float gap, long[] budget) {
+        var result = new ArrayList<PrintedSlurContours.Bow>();
+        for (var part : OuterRuleSlurInk.symbolComponents(gray, labels, width, left, top, w, h).components()) {
+            int span = part.right - part.left;
+            if (span < gap * 2.35f || span > gap * 44
+                    || part.left == 0 || part.right == w - 1 || part.top == 0 || part.bottom == h - 1)
+                continue;
+            var columns = DetachedLedgerSlurComponents.columns(part, w, gap * 1.24f, left, top);
+            var bow = PrintedSlurContours.fitPixelCells(columns, track);
+            if (bow == null && columns.isEmpty() && span <= gap * 6) {
+                var tipOcclusions = DetachedLedgerSlurComponents.columns(part, w, gap * 1.24f, left, top, 3);
+                var lower = PrintedSlurContours.fitPixelCells(tipOcclusions, track);
+                if (lower != null && !lower.above() && lower.rmsInGaps() > .065f
+                        && budget[0] >= 7L * Math.round(49 * gap * gap)) {
+                    budget[0] -= 7L * Math.round(49 * gap * gap);
+                    var local = calibratedTrack(gray, width, height, track,
+                            Math.round(lower.start().x() - .75f * gap),
+                            Math.round(lower.end().x() + .75f * gap), gap);
+                    if (local != null) {
+                        var clipped = DetachedLedgerSlurComponents.columns(part, w, gap * 1.24f, left, top, 3, local);
+                        lower = PrintedSlurContours.fitPixelCells(clipped, local);
+                    }
+                }
+                if (lower != null && !lower.above() && supportedTipGaps(lower, gray, labels, width))
+                    bow = lower;
+            }
+            if (bow != null && bow.rmsInGaps() <= .065f && bow.bendInGaps() >= .65f)
+                result.add(bow);
+        }
+        return result;
+    }
+
+    private static boolean supportedTipGaps(PrintedSlurContours.Bow bow, byte[] gray, byte[] labels, int width) {
+        var points = bow.points();
+        for (int i = 1; i < points.size(); i++) {
+            var before = points.get(i - 1);
+            var after = points.get(i);
+            for (int x = before.x() + 1; x < after.x(); x++) {
+                float fraction = (x - before.x()) / (float) (after.x() - before.x());
+                int y = Math.round(before.y() + fraction * (after.y() - before.y()));
+                boolean supported = false;
+                for (int dy = -2; dy <= 2; dy++) {
+                    int at = (y + dy) * width + x;
+                    if (at >= 0 && at < gray.length && labels[at] == OmrMeasurePostProcessor.SYMBOL
+                            && (gray[at] & 255) <= 150) supported = true;
+                }
+                if (!supported) return false;
+            }
+        }
+        return true;
+    }
+
+    private static List<PrintedSlurOwners.Binding> separatedSymbolPhrases(int page,
+            PrintedSlurPageCapture.Frame<?> frame, List<? extends PrintedSlurOwners.Location> heads,
+            List<ScoreNoteEvent> notes, Set<Owners> occupied, Set<PrintedSlurOwners.Tie> ties,
+            byte[] raw, byte[] gray, byte[] labels, int width, int height, long[] budget) {
+        if (heads.size() < 2 || heads.get(0).staffCount() < 2) return List.of();
+        float firstX = heads.get(0).x(), lastX = heads.get(heads.size() - 1).x();
+        var track = frame.track();
+        float gap = track.at((firstX + lastX) * .5f)[1];
+        int left = Math.max(0, Math.round(firstX - .75f * gap));
+        int right = Math.min(width - 1, Math.round(lastX + .75f * gap));
+        float minY = Float.POSITIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
+        for (var head : heads) {
+            minY = Math.min(minY, head.y());
+            maxY = Math.max(maxY, head.y());
+        }
+        int top = Math.max(0, Math.round(minY - 4.3f * gap));
+        int bottom = Math.min(height - 1, Math.round(maxY + 4.3f * gap));
+        int w = right - left + 1, h = bottom - top + 1;
+        long pixels = (long) w * h;
+        if (pixels > 650_000 || pixels * 2 > budget[0]) return List.of();
+        budget[0] -= pixels * 2;
+        var prepared = isolatedSymbols(gray, labels, width, height, left, top, w, h, track, gap, budget);
+        if (prepared.isEmpty()) return List.of();
+        var original = isolatedSymbols(raw, labels, width, height, left, top, w, h, track, gap, budget);
+        var bindings = new ArrayList<PrintedSlurOwners.Binding>();
+        for (var bow : prepared) {
+            if (original.stream().filter(other -> OuterRuleSlurInk.sameStroke(bow, other)).count() != 1)
+                continue;
+            var proof = PrintedSlurOwners.bindPixelCells("separated-symbol", page, bow,
+                    frame.heads(), gray, width, height, track);
+            var span = proof.span().orElse(null);
+            if (span == null) continue;
+            int start = span.start().noteIndex(), end = span.end().noteIndex();
+            int side = bow.above() ? -1 : 1;
+            var a = notes.get(start);
+            var b = notes.get(end);
+            if (occupied.contains(new Owners(start, end, true))
+                    || occupied.contains(new Owners(start, end, false))
+                    || a.kind() != ScoreNoteEvent.Kind.PITCHED || b.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || a.stemDirection() != side || b.stemDirection() != side
+                    || b.measureIndex() < a.measureIndex() || b.measureIndex() > a.measureIndex() + 1
+                    || ties.contains(new PrintedSlurOwners.Tie(start, end))) continue;
+            var first = heads.stream().filter(head -> head.owner() == start).findFirst().orElseThrow();
+            var last = heads.stream().filter(head -> head.owner() == end).findFirst().orElseThrow();
+            if (first.grace() || last.grace()
+                    || Math.abs(bow.start().x() - first.x()) > .4f * gap
+                    || Math.abs(bow.end().x() - last.x()) > .4f * gap
+                    || side * (bow.start().y() - first.y()) < .30f * gap
+                    || side * (bow.end().y() - last.y()) < .30f * gap) continue;
+            bindings.add(PrintedSlurOwners.geometryBinding("printed-page-" + page
+                    + "-separated-symbol-" + start + "-" + end, page, bow, first, last, width, height));
+        }
+        return bindings;
     }
 
     /** A long or deep bow can extend outside the ordinary phrase crop. */
@@ -276,24 +406,29 @@ final class DetachedPhraseBows {
         budget[0] -= 2L * (right - left + 1) * (bottom - top + 1) + 7L * Math.round(49 * gap * gap);
         if (budget[0] < 0) return null;
 
-        var samples = new ArrayList<float[]>();
-        for (int i = 0; i <= 6; i++) {
-            int x = left + (right - left) * i / 6;
-            var nominal = frame.track().at(x);
-            var rails = PrintedDirectionStaff.printedRules(raw, width, height, x, nominal[0], nominal[1]);
-            if (rails != null && Math.abs(rails[0] - nominal[0]) <= gap * .65f
-                    && Math.abs(rails[1] - gap) <= gap * .1f)
-                samples.add(new float[] {x, rails[0], rails[1]});
-        }
-        if (samples.size() < 5 || samples.get(0)[0] > first.x() + gap
-                || samples.get(samples.size() - 1)[0] < last.x() - gap) return null;
-        var track = StaffPitchTrack.fromVerifiedSamples(samples);
+        var track = calibratedTrack(raw, width, height, frame.track(), left, right, gap);
+        if (track == null || !track.verifiedAt(first.x() + gap) || !track.verifiedAt(last.x() - gap))
+            return null;
         var prepared = railBow(gray, width, height, frame, first, last, track,
                 gap, side, left, top, right, bottom);
         if (prepared == null) return null;
         var original = railBow(raw, width, height, frame, first, last, track,
                 gap, side, left, top, right, bottom);
         return original != null && singleCore(prepared, original, gap) ? prepared : null;
+    }
+
+    private static StaffPitchTrack calibratedTrack(byte[] raw, int width, int height,
+            StaffPitchTrack track, int left, int right, float gap) {
+        var samples = new ArrayList<float[]>();
+        for (int i = 0; i <= 6; i++) {
+            int x = left + (right - left) * i / 6;
+            var nominal = track.at(x);
+            var rails = PrintedDirectionStaff.printedRules(raw, width, height, x, nominal[0], nominal[1]);
+            if (rails != null && Math.abs(rails[0] - nominal[0]) <= gap * .65f
+                    && Math.abs(rails[1] - gap) <= gap * .1f)
+                samples.add(new float[] {x, rails[0], rails[1]});
+        }
+        return samples.size() >= 5 ? StaffPitchTrack.fromVerifiedSamples(samples) : null;
     }
 
     private static PrintedSlurContours.Bow railBow(byte[] gray, int width, int height,

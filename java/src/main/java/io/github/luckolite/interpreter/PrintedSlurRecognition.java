@@ -110,7 +110,7 @@ final class PrintedSlurRecognition {
             captured = CompactClosingSlur.append(physicalPage, score, gray, width, height,
                     staffs, heads, supplemented.unboundOwners(), supplemented.captured(),
                     Set.of(), true);
-            captured = appendDetached(captured, physicalPage, score, heads, prepared, staffs, originalInk, gray, width, height);
+            captured = appendDetached(captured, physicalPage, score, heads, prepared, staffs, originalInk, gray, width, height, labels);
             var source = captured.limitReached() ? captured.source()
                     : PairedBeamQuartetSlurs.append(captured.source(), score, physicalPage, heads, staffs,
                             prepared, originalInk, gray, width, height, Set.of(), true);
@@ -233,7 +233,7 @@ final class PrintedSlurRecognition {
                 staffs, heads, supplemented.unboundOwners(), supplemented.captured(), ties, false);
         var pairedFrames = captured.limitReached() ? prepared.frames()
                 : detachedFrames(score, heads, prepared, staffs, originalInk, gray, width, height);
-        captured = appendDetached(captured, physicalPage, score, pairedFrames, originalInk, gray, width, height, ties);
+        captured = appendDetached(captured, physicalPage, score, pairedFrames, originalInk, gray, width, height, ties, labels);
         var source = recoverShortRuleCrossings(captured.source(), score.notes(), physicalPage,
                 gray, originalInk, labels, width, height, prepared.frames());
         source = ShortLowerSlurs.append(source, physicalPage, score, heads, originalInk,
@@ -297,10 +297,10 @@ final class PrintedSlurRecognition {
     private static <T extends PrintedSlurOwners.Location> PrintedSlurPageCapture.Result appendDetached(
             PrintedSlurPageCapture.Result captured, int page, ScorePageInterpretation score,
             List<T> heads, PrintedSlurFrames.Result<T> prepared, List<PlayingTechniqueDetector.Staff> staffs,
-            byte[] raw, byte[] gray, int width, int height) {
+            byte[] raw, byte[] gray, int width, int height, byte[] labels) {
         if (captured.limitReached()) return captured;
         return appendDetached(captured, page, score,
-                detachedFrames(score, heads, prepared, staffs, raw, gray, width, height), raw, gray, width, height, Set.of());
+                detachedFrames(score, heads, prepared, staffs, raw, gray, width, height), raw, gray, width, height, Set.of(), labels);
     }
 
     private static <T extends PrintedSlurOwners.Location> List<PrintedSlurPageCapture.Frame<T>> detachedFrames(
@@ -320,10 +320,10 @@ final class PrintedSlurRecognition {
     private static <T extends PrintedSlurOwners.Location> PrintedSlurPageCapture.Result appendDetached(
             PrintedSlurPageCapture.Result captured, int page, ScorePageInterpretation score,
             List<PrintedSlurPageCapture.Frame<T>> frames, byte[] raw, byte[] gray, int width, int height,
-            Set<PrintedSlurOwners.Tie> ties) {
+            Set<PrintedSlurOwners.Tie> ties, byte[] labels) {
         if (captured.limitReached() || raw == null || raw == gray || raw.length != gray.length) return captured;
         var withDetached = DetachedPhraseBows.add(
-                captured, page, frames, score.notes(), raw, gray, width, height, score.measures(), ties);
+                captured, page, frames, score.notes(), raw, gray, width, height, score.measures(), ties, labels);
         return PrintedTripletBracket.exclude(withDetached, page, frames, raw, gray, width, height);
     }
 

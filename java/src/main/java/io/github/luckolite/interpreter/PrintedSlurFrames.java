@@ -122,7 +122,7 @@ final class PrintedSlurFrames {
         float gap = staff.gap();
         if (x < 0 || x >= width) return null;
         var prepared = PrintedDirectionStaff.printedRules(gray, width, height, x, staff.bottom(), gap);
-        if (prepared == null || Math.abs(prepared[0] - staff.bottom()) > gap * .24f
+        if (prepared == null || Math.abs(prepared[0] - staff.bottom()) > gap * .35f
                 || Math.abs(prepared[1] - gap) > gap * .07f) return null;
         var source = PrintedDirectionStaff.printedRules(raw, width, height, x, staff.bottom(), gap);
         if (source == null || Math.abs(source[0] - prepared[0]) > gap * .13f
