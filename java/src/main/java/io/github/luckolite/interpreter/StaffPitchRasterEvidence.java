@@ -132,10 +132,18 @@ final class StaffPitchRasterEvidence {
     static float[] broadStraightPitch(
             byte[] gray, int width, int height, float bottom, float gap, boolean correctionOnly,
             int[] rowCounts, int darkestAllowedCenter, int minimumContrast) {
+        return broadStraightPitch(gray, width, height, bottom, gap, correctionOnly,
+                rowCounts, darkestAllowedCenter, minimumContrast, null, width);
+    }
+
+    // Offsets map crop columns to the sheared view's first source row.
+    static float[] broadStraightPitch(
+            byte[] gray, int width, int height, float bottom, float gap, boolean correctionOnly,
+            int[] rowCounts, int darkestAllowedCenter, int minimumContrast, int[] offsets, int stride) {
         if (gray == null || gap < 8) return null;
         float[] rows = new float[5];
         int flank = Math.max(2, Math.round(gap * .3f));
-        int flankStride = flank * width;
+        int flankStride = flank * stride;
         int radius = Math.max(2, Math.round(gap * .35f));
         int[] support = null;
         for (int line = 0; line < 5; line++) {
@@ -149,12 +157,22 @@ final class StaffPitchRasterEvidence {
                 int count = rowCounts == null ? -1 : rowCounts[y] - 1;
                 if (count < 0) {
                     count = 0;
-                    int rowStart = y * width;
-                    for (int pixel = rowStart; pixel < rowStart + width; pixel++) {
-                        int ink = gray[pixel] & 255;
-                        if (ink <= darkestAllowedCenter
-                                && (gray[pixel - flankStride] & 255) > ink + minimumContrast
-                                && (gray[pixel + flankStride] & 255) > ink + minimumContrast) count++;
+                    int rowStart = y * stride;
+                    if (offsets != null) {
+                        for (int column = 0; column < width; column++) {
+                            int pixel = rowStart + offsets[column];
+                            int ink = gray[pixel] & 255;
+                            if (ink <= darkestAllowedCenter
+                                    && (gray[pixel - flankStride] & 255) > ink + minimumContrast
+                                    && (gray[pixel + flankStride] & 255) > ink + minimumContrast) count++;
+                        }
+                    } else {
+                        for (int pixel = rowStart; pixel < rowStart + width; pixel++) {
+                            int ink = gray[pixel] & 255;
+                            if (ink <= darkestAllowedCenter
+                                    && (gray[pixel - flankStride] & 255) > ink + minimumContrast
+                                    && (gray[pixel + flankStride] & 255) > ink + minimumContrast) count++;
+                        }
                     }
                     if (rowCounts != null) rowCounts[y] = count + 1;
                 }
