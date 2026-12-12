@@ -2040,6 +2040,53 @@ final class PrintedSlurContours {
                 + (shape.length == 4 ? shape[3] * t * Math.sqrt(Math.max(0, 1 - t * t)) : 0);
     }
 
+    /** A short trace that follows a continuous staff rule before peeling into another glyph. */
+    static boolean isStaffRailFragment(Bow bow, byte[] gray, int width, int height, StaffPitchTrack track) {
+        int left = bow.start().x(), right = bow.end().x();
+        int center = (left + right) / 2;
+        float[] staff = track.at(center);
+        float gap = staff[1];
+        if (right - left > gap * 3.5f || bow.bendInGaps() > .55f || !track.verifiedAt(center))
+            return false;
+
+        Point middle = bow.points().get(bow.points().size() / 2);
+        float phase = rulePhase(middle, track);
+        int rule = Math.round(phase);
+        if (rule < 0 || rule >= 5 || Math.abs(rule - phase) > .43f) return false;
+        float start = Math.abs(rulePhase(bow.start(), track) - phase);
+        float finish = Math.abs(rulePhase(bow.end(), track) - phase);
+        if (Math.max(start, finish) < .46f || Math.min(start, finish) > .20f) return false;
+
+        int followed = 0;
+        for (var point : bow.points())
+            if (Math.abs(rulePhase(point, track) - phase) <= .13f) followed++;
+        if (followed < (right - left) * .64f) return false;
+
+        int length = Math.round(gap * .85f);
+        return staffRailContinues(gray, width, height, track, phase, left - length - 1, left - 1)
+                && staffRailContinues(gray, width, height, track, phase, right + 1, right + length + 1);
+    }
+
+    private static float rulePhase(Point point, StaffPitchTrack track) {
+        float[] staff = track.at(point.x());
+        return (staff[0] - point.y()) / staff[1];
+    }
+
+    private static boolean staffRailContinues(byte[] gray, int width, int height, StaffPitchTrack track,
+            float phase, int left, int right) {
+        if (left < 0 || right >= width || !track.verifiedAt(left) || !track.verifiedAt(right)) return false;
+        int hits = 0;
+        for (int x = left; x <= right; x++) {
+            float[] staff = track.at(x);
+            int y = Math.round(staff[0] - phase * staff[1]);
+            if (y < 1 || y + 1 >= height) return false;
+            if (Math.min(gray[(y - 1) * width + x] & 255,
+                    Math.min(gray[y * width + x] & 255, gray[(y + 1) * width + x] & 255)) < 145)
+                hits++;
+        }
+        return hits >= (right - left + 1) * .8f;
+    }
+
     /** An abrupt switch between rails cannot supply the only returning shoulder of an arc. */
     private static boolean terminalRailStep(List<Point> runs, float gap, boolean first) {
         int count = runs.size(), stride = first ? 1 : -1;

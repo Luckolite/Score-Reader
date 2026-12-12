@@ -68,6 +68,28 @@ public class PrintedSlurContoursTest {
     }
 
     @Test
+    public void shallowRailFragmentNeedsAnIndependentlyContinuingRule() {
+        var gray = paper();
+        for (int x = 45; x <= 130; x++) gray[138 * W + x] = 0;
+        var points = new ArrayList<PrintedSlurContours.Point>();
+        for (int x = 65; x <= 92; x++) {
+            int y = x < 85 ? 138 : 138 + (x - 84);
+            points.add(new PrintedSlurContours.Point(x, y));
+        }
+        var fragment = new PrintedSlurContours.Bow(points, true, .38f, .086f, false);
+        assertTrue(PrintedSlurContours.isStaffRailFragment(fragment, gray, W, H, staff()));
+        assertFalse(PrintedSlurContours.isStaffRailFragment(fragment, paper(), W, H, staff()));
+
+        var curved = new ArrayList<PrintedSlurContours.Point>();
+        for (int x = 65; x <= 92; x++) {
+            double t = (x - 65) / 27.0;
+            curved.add(new PrintedSlurContours.Point(x, (float) (145 - 28 * t * (1 - t))));
+        }
+        var bow = new PrintedSlurContours.Bow(curved, true, .5f, .04f, false);
+        assertFalse(PrintedSlurContours.isStaffRailFragment(bow, gray, W, H, staff()));
+    }
+
+    @Test
     public void lowerBowHasIndependentPlacement() {
         var gray = paper();
         curve(gray, 40, 190, 188, 0, -14, false);

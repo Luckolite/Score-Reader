@@ -332,6 +332,8 @@ final class PrintedSlurPageCapture {
                     : List.<PrintedSlurContours.Bow>of();
             frameBows.addAll(complete);
             for (var bow : frameBows) {
+                if (PrintedSlurContours.isStaffRailFragment(bow, gray, width, height, frame.track()))
+                    continue;
                 boolean literal = complete.contains(bow);
                 String id =
                         literal
