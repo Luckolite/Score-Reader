@@ -76,7 +76,7 @@ final class ShortDownstemGrace {
         return false;
     }
 
-    private static int upFlag(byte[] gray, int width, int height, float x, float y, int stem, float gap) {
+    static int upFlag(byte[] gray, int width, int height, float x, float y, int stem, float gap) {
         int physical = SlashedGraceFlagInk.count(gray, width, height, x, y, stem, gap);
         if (physical != 0) return physical;
         // The adjacent inner edge can expose the returning flag when antialiasing moves

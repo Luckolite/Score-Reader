@@ -46,6 +46,16 @@ public class SlashedGraceFlagInkTest {
     }
 
     @Test
+    public void doubleFlagsDoNotProveACrossingSlash() {
+        line(100, 85, 100, 119, 1, 30);
+        flag();
+        line(100, 93, 109, 109, 1, 30);
+        line(32, 102, 166, 102, 1, 30);
+        assertFalse(SlashedGraceFlagInk.crossesUpstem(gray, W, H, 100, 85, 120, 16));
+        line(89, 108, 111, 92, 1, 30);
+        assertTrue(SlashedGraceFlagInk.crossesUpstem(gray, W, H, 100, 85, 120, 16));
+    }
+    @Test
     public void leftShaftEdgeRequiresARealFlagAndShaftInBothPlanes() {
         flag();
         slash();

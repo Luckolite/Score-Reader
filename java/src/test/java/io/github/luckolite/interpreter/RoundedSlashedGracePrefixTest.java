@@ -41,6 +41,20 @@ public class RoundedSlashedGracePrefixTest {
         return (ns.get(0).articulations() & NoteOrnament.GRACE) != 0;
     }
 
+    @Test
+    public void isolatedDoubleFlagWithLargerPrincipalKeepsItsSixteenthGraceValue() throws Exception {
+        var ink = new FadedGraceOwnershipTest();
+        ink.rect(104, 105, 85, 120, 30);
+        ink.line(104, 85, 116, 101, 1, 30);
+        ink.line(104, 93, 116, 108, 1, 30);
+        ink.line(116, 101, 115, 113, 1, 30);
+        var notes = ink.mark(List.of(ink.head(96, 120, 9, 7, 150), ink.head(133, 115, 14, 8, 360)),
+                List.of(ink.event(96, 2, 0), ink.event(133, 0, 0)), "markGraceHeads", true);
+        assertTrue(grace(notes));
+        assertFalse(ink.grace(notes.get(1)));
+        assertEquals(2, notes.get(0).beamCount());
+    }
+
     private List<ScoreNoteEvent> returningFlag(boolean hook, boolean opposingPrincipal)
             throws Exception {
         var h = new FadedGraceOwnershipTest();

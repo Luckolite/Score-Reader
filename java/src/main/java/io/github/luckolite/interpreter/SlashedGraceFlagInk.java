@@ -6,6 +6,48 @@ package io.github.luckolite.interpreter;
 final class SlashedGraceFlagInk {
     private SlashedGraceFlagInk() {}
 
+    /** A second flag stays to the right, while the printed slash rises across both sides. */
+    static boolean crossesUpstem(
+            byte[] gray, int width, int height, int stemX, int tipY, float headY, float gap) {
+        int wing = Math.round(gap * .64f), inset = Math.max(2, Math.round(gap * .28f));
+        int top = tipY + Math.round(gap * .25f);
+        int bottom = Math.round(headY - gap * .55f) - wing;
+        if (wing - inset < 2 || top > bottom || stemX - wing < 0 || stemX + wing >= width
+                || top - wing < 1 || bottom + wing >= height - 1) return false;
+        int threshold = Math.min(185, BeamInkThreshold.at(gray, width, height, stemX, tipY, bottom, gap));
+        int firstRow = top - wing - 1;
+        boolean[] rules = new boolean[bottom + wing + 2 - firstRow];
+        for (int row = 0; row < rules.length; row++)
+            rules[row] = FlagRootStaffRule.matches(
+                    gray, width, height, firstRow + row, stemX, gap, threshold);
+        for (int center = top; center <= bottom; center++) {
+            if ((gray[center * width + stemX] & 255) >= threshold) continue;
+            for (float slope : new float[] {.5f, .75f, 1f}) {
+                if (slashWing(gray, width, stemX, center, -1, slope, inset, wing, threshold, rules, firstRow)
+                        && slashWing(gray, width, stemX, center, 1, slope, inset, wing, threshold, rules, firstRow))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean slashWing(
+            byte[] gray, int width, int x, int y, int side, float slope, int inset, int wing,
+            int threshold, boolean[] rules, int firstRow) {
+        int hits = 0;
+        for (int offset = inset; offset <= wing; offset++) {
+            int row = y - Math.round(side * offset * slope);
+            int column = x + side * offset;
+            for (int test = row - 1; test <= row + 1; test++) {
+                if (!rules[test - firstRow] && (gray[test * width + column] & 255) < threshold) {
+                    hits++;
+                    break;
+                }
+            }
+        }
+        return hits >= wing - inset;
+    }
+
     static int count(
             byte[] gray, int width, int height, float headX, float headY, int stemX, float gap) {
         if (gray == null

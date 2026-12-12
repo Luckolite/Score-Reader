@@ -32344,7 +32344,10 @@ final class OmrScoreInterpreter {
                                                                                                         index)
                                                                                                 .head
                                                                                                 .area
-                                                                                        * 1.65f)))
+                                                                                        * 1.65f)
+                                        || prefix.size() == 1
+                                                && isolatedCompactSixteenth(
+                                                        labels, gray, source, width, height, first, next)))
                     for (int index : prefix)
                         events.set(
                                 index,
@@ -32361,6 +32364,24 @@ final class OmrScoreInterpreter {
         markTriplyBeamedGracePairs(gray, source, width, height, detected, events);
     }
 
+
+    /** A short, independently flagged cue may be wider than the smallest grace-head envelope. */
+    private static boolean isolatedCompactSixteenth(
+            byte[] labels, byte[] gray, byte[] source, int width, int height,
+            DetectedNote cue, DetectedNote principal) {
+        if (gray == null || !compactDoubleBeamedGraceHead(cue)
+                || principal.head.maxX - principal.head.minX + 1
+                        < (cue.head.maxX - cue.head.minX + 1) * 1.35f
+                || graceStemsShareBeam(labels, gray, width, height, cue.head, principal.head,
+                        cue.staffGap, true)) return false;
+        int[] stem = attachedRawStem(gray, width, height, cue.head, cue.staffGap * .65f);
+        if (stem == null || stem[2] >= 0 || cue.head.centerY - stem[1] > cue.staffGap * 2.65f)
+            return false;
+        return ShortDownstemGrace.upFlag(
+                        gray, width, height, cue.head.centerX, cue.head.centerY, stem[0], cue.staffGap) > 0
+                && (source == null || source == gray || ShortDownstemGrace.upFlag(
+                        source, width, height, cue.head.centerX, cue.head.centerY, stem[0], cue.staffGap) > 0);
+    }
 
     /** Two reduced notes with an independently printed three-rail cap form a grace pair. */
     private static void markTriplyBeamedGracePairs(byte[] prepared, byte[] original, int width, int height,
@@ -33163,6 +33184,12 @@ final class OmrScoreInterpreter {
                                 && (smallGraceHead(detected) || compactDetachedGraceHead(detected))
                                 && SlashedGraceFlagInk.detachedUpstemPrefix(
                                         gray, raw, width, height, x, y, detected.head.maxX, gap));
+            if (up && event.beamCount() > 1) {
+                int[] stem = attachedRawStem(gray, width, height, detected.head, gap * .65f);
+                up = stem != null && stem[2] < 0
+                        && SlashedGraceFlagInk.crossesUpstem(raw, width, height, stem[0], stem[1], y, gap)
+                        && SlashedGraceFlagInk.crossesUpstem(gray, width, height, stem[0], stem[1], y, gap);
+            }
             if (down || up) events.set(i, event.withArticulations(
                     event.articulations() | NoteOrnament.GRACE_SLASH));
         }
