@@ -722,7 +722,7 @@ final class PrintedSlurOwners {
                 && sharedChordStem(gray, width, height, outer, head, gap));
     }
 
-    private static boolean sharedChordStem(
+    static boolean sharedChordStem(
             byte[] gray, int width, int height, Location a, Location b, float gap) {
         if (!headBody(gray, width, height, a, gap) || !headBody(gray, width, height, b, gap))
             return false;

@@ -751,6 +751,12 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     tempo_restarts = tempo_restart_pages(document['pages'])
     from . import slur_export
     retained_slurs = slur_export.retained_spans(document['pages'], include_candidates=True)
+    confirmed_slurs_by_start = defaultdict(list)
+    candidate_slur_ids = {span['id'] for page in document['pages']
+                          for span in (page.get('score', {}).get('slurSource') or {}).get('candidates', [])}
+    for span, start, end in retained_slurs:
+        if span['id'] not in candidate_slur_ids:
+            confirmed_slurs_by_start[start].append(end)
     retained_slur_ties = set()
     requested_slur_owners = {owner for _, a, b in retained_slurs for owner in (a, b)}
     slur_attacks = {}
@@ -1695,6 +1701,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             bar_printed_rests = [span for span in printed_rests if a <= span[0] and span[1] <= b]
             claimed_rests = set()
             rest_voices = {max(1000, len(voice_ends))+i+1: row for i, row in enumerate(bar_rests)}
+            if not bar_printed_rests and not any(a < at < b for at in clef_changes):
+                voices = slur_export.voice_emission_order(voices, present, a, confirmed_slurs_by_start)
             voices.extend(rest_voices)
             for vi, voice in enumerate(voices):
                 if vi:

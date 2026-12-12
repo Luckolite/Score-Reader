@@ -264,6 +264,8 @@ final class PrintedSlurRecognition {
                 staffs, originalInk, gray, labels, width, height, ties, false);
         var ownedPhrases = promoteEqualPitchPhrases(
                 source, score.notes(), physicalPage, written, pitches, ties);
+        ownedPhrases = promoteCenteredChordPhrases(ownedPhrases, score.notes(), physicalPage, written,
+                heads, staffs, ties, gray, width, height);
         ownedPhrases = BeamedPairSlurs.append(ownedPhrases, score, physicalPage, heads, prepared.frames(),
                 originalInk, gray, labels, width, height, ties);
         ownedPhrases = ShortStaffCapSlurs.append(ownedPhrases, score, physicalPage, prepared.frames(),
@@ -482,6 +484,80 @@ final class PrintedSlurRecognition {
         var candidates = new ArrayList<>(source.candidates());
         candidates.removeAll(promoted);
         return new ScoreSlurSource(spans, source.noteOrigins(), candidates);
+    }
+
+    /** A centered bow over two independently attacked chords can repeat their outer pitch. */
+    static ScoreSlurSource promoteCenteredChordPhrases(ScoreSlurSource source,
+            List<ScoreNoteEvent> notes, int page, Map<Integer, ScoreNoteTiming.WrittenPlacement> written,
+            List<PrintedSlurOwners.Head> heads, List<PlayingTechniqueDetector.Staff> staffs,
+            Set<PrintedSlurOwners.Tie> ties, byte[] gray, int width, int height) {
+        if (source.candidates().isEmpty()) return source;
+        var byOwner = new HashMap<Integer, PrintedSlurOwners.Head>();
+        var byAttack = new HashMap<Long, List<PrintedSlurOwners.Head>>();
+        for (var head : heads) {
+            if (head.staffCount() != 1 || head.grace() || head.soundingPitch() < 0) continue;
+            byOwner.put(head.owner(), head);
+            byAttack.computeIfAbsent(head.attack(), key -> new ArrayList<>()).add(head);
+        }
+        var promoted = new ArrayList<ScoreSlurPages.Span>();
+        for (var span : source.candidates()) {
+            if (span.placement() != ScoreSlurSpan.Placement.ABOVE || span.start().pageIndex() != page
+                    || span.end().pageIndex() != page || span.evidence().size() != 1) continue;
+            var a = byOwner.get(span.start().noteIndex());
+            var b = byOwner.get(span.end().noteIndex());
+            if (a == null || b == null || a.soundingPitch() != b.soundingPitch()
+                    || ties.contains(new PrintedSlurOwners.Tie(a.owner(), b.owner()))) continue;
+            var first = notes.get(a.owner());
+            var last = notes.get(b.owner());
+            var from = written.get(a.owner());
+            var to = written.get(b.owner());
+            if (first.measureIndex() != last.measureIndex() || first.stemDirection() != -1
+                    || last.stemDirection() != -1 || last.tiedFromPrevious() || from == null || to == null
+                    || first.crossStaffBeam() || last.crossStaffBeam() || from.durationBeats() <= 0
+                    || Math.abs(from.onsetBeats() + from.durationBeats() - to.onsetBeats()) > 1e-6)
+                continue;
+            var ink = span.evidence().get(0);
+            for (var staff : staffs) {
+                float gap = staff.gap(), run = b.x() - a.x();
+                float leftDistance = a.y() - ink.startY() * height, rightDistance = b.y() - ink.endY() * height;
+                if (staff.count() != 1 || a.y() < staff.top() - gap * 1.4f || a.y() > staff.bottom()
+                        || run < gap * 3.3f || run > gap * 7.5f
+                        || Math.abs(a.x() - ink.startX() * width) > gap * .23f
+                        || Math.abs(b.x() - ink.endX() * width) > gap * .23f
+                        || leftDistance < gap * .65f || rightDistance < gap * .65f
+                        || leftDistance > gap * 1.45f || rightDistance > gap * 1.45f) continue;
+                var lowerStart = chordCompanion(a, byAttack.get(a.attack()), notes, written,
+                        gap, gray, width, height);
+                var lowerEnd = chordCompanion(b, byAttack.get(b.attack()), notes, written,
+                        gap, gray, width, height);
+                if (lowerStart != null && lowerEnd != null && lowerStart.soundingPitch() != lowerEnd.soundingPitch())
+                    promoted.add(span);
+                break;
+            }
+        }
+        if (promoted.isEmpty()) return source;
+        var spans = new ArrayList<>(source.spans());
+        var candidates = new ArrayList<>(source.candidates());
+        spans.addAll(promoted);
+        candidates.removeAll(promoted);
+        return new ScoreSlurSource(spans, source.noteOrigins(), candidates);
+    }
+
+    private static PrintedSlurOwners.Head chordCompanion(PrintedSlurOwners.Head outer,
+            List<PrintedSlurOwners.Head> attack, List<ScoreNoteEvent> notes,
+            Map<Integer, ScoreNoteTiming.WrittenPlacement> written, float gap,
+            byte[] gray, int width, int height) {
+        var clock = written.get(outer.owner());
+        if (attack.size() != 2) return null;
+        var inner = attack.get(attack.get(0).owner() == outer.owner() ? 1 : 0);
+        var note = notes.get(inner.owner());
+        var innerClock = written.get(inner.owner());
+        if (innerClock == null || innerClock.grace() || note.tiedFromPrevious() || note.crossStaffBeam()
+                || note.stemDirection() != -1 || Math.abs(outer.x() - inner.x()) > gap * .18f
+                || inner.y() - outer.y() < gap * .65f || inner.y() - outer.y() > gap * 3.5f
+                || Math.abs(innerClock.durationBeats() - clock.durationBeats()) > 1e-6
+                || !PrintedSlurOwners.sharedChordStem(gray, width, height, outer, inner, gap)) return null;
+        return inner;
     }
 
     private static boolean provesSingleLanePhrase(

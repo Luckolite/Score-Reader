@@ -61,6 +61,36 @@ public final class OccludedSlurEndpointsTest {
         assertEquals(2, found.get(0).second().owner());
     }
 
+    @Test public void centeredRepeatedOuterPitchCanPhraseAcrossChangingChordMembers() {
+        staff(174);
+        head(101, 110, 8, -1, 1);
+        head(101, 150, 3, -1, 1);
+        head(172, 110, 8, -1, 1);
+        head(172, 142, 4, -1, 1);
+        shaft(91, 93, 110, 190);
+        shaft(162, 164, 110, 182);
+        var span = new ScoreSlurPages.Span("original-centered-return", new ScoreSlurPages.Anchor(0, 0),
+                new ScoreSlurPages.Anchor(0, 2), ScoreSlurSpan.Placement.ABOVE, ScoreSlurSpan.LineType.SOLID,
+                List.of(new ScoreSlurSpan.ArcEvidence(0, 101f / WIDTH, 94f / HEIGHT, 172f / WIDTH, 94f / HEIGHT)));
+        var source = ScoreSlurSource.capture(List.of(), List.of(span), List.of(new ScoreSlurPages.Page(0, 4)));
+        var sounding = List.of(
+                new PrintedSlurOwners.Head(0, 101, 110, 0, 1, 0, 0, 0, 79),
+                new PrintedSlurOwners.Head(1, 101, 150, 0, 1, 0, 0, 0, 69),
+                new PrintedSlurOwners.Head(2, 172, 110, 0, 1, 0, 7560, 0, 79),
+                new PrintedSlurOwners.Head(3, 172, 142, 0, 1, 0, 7560, 0, 71));
+        var first = new ScoreNoteTiming.WrittenPlacement(0, .75, -1, 0, false, 0);
+        var end = new ScoreNoteTiming.WrittenPlacement(.75, .75, -1, 0, false, 0);
+        var clocks = java.util.Map.of(0, first, 1, first, 2, end, 3, end);
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(110, 174, 16, 0, 1));
+        var confirmed = PrintedSlurRecognition.promoteCenteredChordPhrases(
+                source, notes, 0, clocks, sounding, staffs, java.util.Set.of(), gray, WIDTH, HEIGHT);
+        assertEquals(List.of(span), confirmed.spans());
+        assertTrue(confirmed.candidates().isEmpty());
+        assertSame(source, PrintedSlurRecognition.promoteCenteredChordPhrases(source,
+                notes, 0, clocks, sounding, staffs, java.util.Set.of(new PrintedSlurOwners.Tie(0, 2)),
+                gray, WIDTH, HEIGHT));
+    }
+
     private static long[] budget() { return new long[] {500_000}; }
 
     private PrintedSlurPageCapture.Frame<PrintedSlurOwners.GeometryHead> frame(int bottom) {

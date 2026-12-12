@@ -65,6 +65,15 @@ class MusicXmlSlurTests(unittest.TestCase):
         notes=self.export(document(spans=[arc('first',0,1),arc('second',1,3)])).findall('.//note[pitch]')
         self.assertEqual([('stop','1'),('start','1')],[(n.get('type'),n.get('number')) for n in notes[1].findall('notations/slur')])
 
+    def test_reorders_only_the_voice_blocks_for_one_cross_voice_phrase(self):
+        value = document(events=[(0, 1, 60), (.5, 3, 62), (1, 3, 64), (3.5, .5, 65)],
+                         spans=[arc('upper-to-lower', 1, 2)])
+        root = self.export(value)
+        endpoints = [(note.findtext('voice'), end.get('type'))
+                     for note in root.findall('.//note')
+                     for end in note.findall('notations/slur')]
+        self.assertEqual([('2', 'start'), ('1', 'stop')], endpoints)
+
     def test_reverse_document_order_uses_full_endpoint_interval(self):
         value=document(events=[(0,1,60),(.5,3,62),(1,3,64),(3.5,.5,65)],
                        spans=[arc('reverse',1,2),arc('forward',0,3)])

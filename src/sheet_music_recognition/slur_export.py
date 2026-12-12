@@ -43,6 +43,30 @@ def retained_spans(pages, include_candidates=False):
             for span in spans if anchor(span['start']) in owners and anchor(span['end']) in owners]
 
 
+def voice_emission_order(voices, present, bar_start, slurs_by_start):
+    """Put a same-bar cross-voice phrase start before its stop when voice blocks permit it."""
+    if len(voices) < 2 or not slurs_by_start:
+        return voices
+    owners = {n['sourceIdentity']: n['voice'] for n in present if n['start'] >= bar_start}
+    precedes = {voice: set() for voice in voices}
+    for owner, first_voice in owners.items():
+        for end in slurs_by_start.get(owner, ()):
+            last_voice = owners.get(end)
+            if last_voice is not None and last_voice != first_voice:
+                precedes[last_voice].add(first_voice)
+    if not any(precedes.values()):
+        return voices
+    remaining = set(voices)
+    result = []
+    while remaining:
+        ready = next((v for v in voices if v in remaining and not precedes[v] & remaining), None)
+        if ready is None:
+            return voices
+        remaining.remove(ready)
+        result.append(ready)
+    return result
+
+
 def classify(spans, pages, events, ties, known_context, exported_parts=None):
     """Resolve retained geometry only from the actual assembled sounding owners."""
     candidate_ids = {span['id'] for page in pages
