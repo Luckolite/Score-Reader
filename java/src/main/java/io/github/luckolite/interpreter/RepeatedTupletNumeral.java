@@ -37,6 +37,10 @@ final class RepeatedTupletNumeral {
         return findWithOcclusion(gray, w, h, ref, x1, x3, y1, y3, gap, owner, true);
     }
 
+    // Only geometry failures can be reused. Ownership depends on the current caller.
+    record Miss(int refLeft, int refTop, int refRight, int refBottom,
+            float firstX, float lastX, float firstY, float lastY, float gap, boolean joined) {}
+
     private static int[] findWithOcclusion(
             byte[] gray,
             int w,
@@ -81,6 +85,11 @@ final class RepeatedTupletNumeral {
                 else if (v > 225) paper[np++] = yy * rw + xx;
             }
         if (ni < rw * rh * .12f || np < rw * rh * .25f) return null;
+        var page = RegionalStaffSeeds.boundGray(gray, w, h);
+        var miss = page == null ? null
+                : new Miss(ref[0], ref[1], ref[2], ref[3], x1, x3, y1, y3, gap, ownedJoined);
+        if (page != null && page.repeatedNumeralMisses.contains(miss)) return null;
+        boolean testedOwner = false;
         int cx = Math.round((x1 + x3) * .5f),
                 left = Math.max(0, Math.round(cx - gap * 1.2f - (ownedJoined ? rw * .5f : 0))),
                 right =
@@ -254,9 +263,13 @@ final class RepeatedTupletNumeral {
                 if (TupletNumeralNeighbors.joinedText(gray, w, h, x, y, x + rw - 1, y + rh - 1))
                     continue;
                 // Beam ownership is expensive. Reject non-numeral ink before proving it.
+                testedOwner = true;
                 if (!owner.test(box)) continue;
                 return box;
             }
+        }
+        if (page != null && !testedOwner && page.repeatedNumeralMisses.size() < 512) {
+            page.repeatedNumeralMisses.add(miss);
         }
         return null;
     }

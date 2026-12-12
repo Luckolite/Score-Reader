@@ -6,9 +6,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /** Recovers row-local staff seeds without changing the source coordinate frame. */
 final class RegionalStaffSeeds {
@@ -44,6 +46,7 @@ final class RegionalStaffSeeds {
         private final PageMemo previous;
         final Map<StaffPitchTrack.Query, Optional<StaffPitchTrack>> pitchTracks = new HashMap<>();
         List<RawStaffLineDetector.StaffLines> rawStaffLines;
+        final Set<RepeatedTupletNumeral.Miss> repeatedNumeralMisses = new HashSet<>();
         private final Map<Seed, Optional<StaffPitchTrack>> regionalTracks = new HashMap<>();
         private List<Evidence> evidence;
         private byte[] gray;
@@ -59,6 +62,7 @@ final class RegionalStaffSeeds {
             boolean newGray = this.gray != gray || this.width != width || this.height != height;
             if (newGray) {
                 pitchTracks.clear();
+                repeatedNumeralMisses.clear();
                 rawStaffLines = null;
             }
             if (newGray || this.labels != labels) {

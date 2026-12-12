@@ -9264,17 +9264,17 @@
     },
     "RegionalStaffSeeds.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RegionalStaffSeeds.java",
-      "source_sha256": "393112cd92582ae80285f365fad9fc6bc5c69a3db690511debe82fb23fe16fd2",
-      "source_normalized_sha256": "393112cd92582ae80285f365fad9fc6bc5c69a3db690511debe82fb23fe16fd2",
+      "source_sha256": "b939ec3f1766fa69bdb674b46bcea24ab4e7f3c26311a012d597e6c07d1b5371",
+      "source_normalized_sha256": "b939ec3f1766fa69bdb674b46bcea24ab4e7f3c26311a012d597e6c07d1b5371",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Regional staff recovery retains exact producer rows and rejects a shared established raw rule only when aggregate common-five and original per-line support are insufficient. Disjoint prior bands bound predecessor work; incomplete proof retains prior admission. Original Apache-2.0 geometry regressions only; no models, dependencies or wire layout changes.",
-      "standalone_sha256": "756a3c35a111d1392d23597acb878b7cd433bcda678e090e7a76070f3e959c69",
+      "standalone_sha256": "9a1aee2188083222015046d1591864646d4aea89bf18ce8b1490a3854e2be6cb",
       "license": "Apache-2.0",
       "scoped_reviewed_app_commit": "ad7ef113893dde7b2ab1aedfe377146525c37c52",
       "reviewed_app_state": "Recognition83 reviewed and committed; APK deferred during active goal.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RegionalStaffSeeds.java",
-      "standalone_normalized_sha256": "756a3c35a111d1392d23597acb878b7cd433bcda678e090e7a76070f3e959c69",
-      "reviewed_app_commit": "b1a23972ba2fcbbf0187303f3412e7622a4acfef",
+      "standalone_normalized_sha256": "9a1aee2188083222015046d1591864646d4aea89bf18ce8b1490a3854e2be6cb",
+      "reviewed_app_commit": "55051c0febff2a4bbac1fbdf3b354451c2bfa274",
       "app_optimization_port_review": "Reuses packed label counts and deskew projection in the app's existing regional recovery.",
       "regional_strip_tracking_review": {
         "reviewed_app_commit": "f6a88ca6d0dbc1f5a8a76b42557b084af60ae5ab",
@@ -9287,7 +9287,8 @@
         "scope": "Same gray-raster scope and invalidation for the raw-staff result, including nested page lifetimes."
       },
       "shared_detector_review": "Namespace-equivalent regional evidence. The rule proof uses bounded row scans and stops after both ink requirements are met.",
-      "parallel_interpreter_review": "Verified app/worker and standalone equality after the shared staff, meter crop and optical-grace moves."
+      "parallel_interpreter_review": "Verified app/worker and standalone equality after the shared staff, meter crop and optical-grace moves.",
+      "page_tuplet_miss_review": "Reuse only negative numeral geometry within the bound read-only page raster. Ownership failures remain caller-specific and are reevaluated."
     },
     "RepeatedCreditLetterConsensus.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/RepeatedCreditLetterConsensus.java",
@@ -9314,16 +9315,17 @@
     },
     "RepeatedTupletNumeral.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedTupletNumeral.java",
-      "source_sha256": "e4571ce97832c6ee9fad3fd829ac08ce5c09cf6eb301d307d84913b317e82092",
-      "source_normalized_sha256": "e4571ce97832c6ee9fad3fd829ac08ce5c09cf6eb301d307d84913b317e82092",
+      "source_sha256": "d5bd300b9362f36b628172d3dac5dac2454596b223170cee0ae169b65f93bbe9",
+      "source_normalized_sha256": "d5bd300b9362f36b628172d3dac5dac2454596b223170cee0ae169b65f93bbe9",
       "reviewed_source_state": "Equivalent localized stem evidence repair in app and standalone; paired rollout pending.",
       "review_note": "Short numeral windows retain extended stem ownership through three-quarter height coverage; original rectangle regressions cover upper/lower/gray shafts, independent glyph ink and masked rows.",
-      "standalone_sha256": "e868272092072f1bd9c568944af89e1cc2af19a5d52de0b3ab8e3ee39e2378e7",
-      "reviewed_app_commit": "084afcc44e6cb7a682e0987e370e0ebf38cc8cea",
+      "standalone_sha256": "ca520c71abfe2e525e753af4f0a524087f8c77496b364a450f1e2e6ecef873ed",
+      "reviewed_app_commit": "55051c0febff2a4bbac1fbdf3b354451c2bfa274",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatedTupletNumeral.java",
       "dense_decode_performance_review": "Indexes short vertical ink runs inside the searched window and preserves the direct scan for larger windows. The reference numeral, candidate order, occlusion bounds and ownership requirements are unchanged.",
       "shared_detector_review": "Shared repeated tuplet search prunes fully bounded arm samples once they cannot qualify.",
-      "standalone_normalized_sha256": "e868272092072f1bd9c568944af89e1cc2af19a5d52de0b3ab8e3ee39e2378e7"
+      "standalone_normalized_sha256": "ca520c71abfe2e525e753af4f0a524087f8c77496b364a450f1e2e6ecef873ed",
+      "page_tuplet_miss_review": "Reuse only negative numeral geometry within the bound read-only page raster. Ownership failures remain caller-specific and are reevaluated."
     },
     "RestComponentRuleDomain.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RestComponentRuleDomain.java",

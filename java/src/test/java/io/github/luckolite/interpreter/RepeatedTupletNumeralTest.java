@@ -261,4 +261,51 @@ public class RepeatedTupletNumeralTest {
         rect(g, 228, 100, 230, 121);
         assertNull(find(g, true));
     }
+    @Test
+    public void sameGeometryRetestsTheOwnerAfterARejection() {
+        byte[] g = pair();
+        try (var scope = RegionalStaffSeeds.memoizePage()) {
+            RegionalStaffSeeds.bindPreparedRasters(null, g, W, H);
+            assertNull(find(g, false));
+            assertTrue(scope.repeatedNumeralMisses.isEmpty());
+            assertNotNull(find(g, true));
+        }
+    }
+
+    @Test
+    public void geometryMissDoesNotSurviveAChangedPreparedRaster() {
+        byte[] missing = paper();
+        three(missing, 30, 25);
+        try (var scope = RegionalStaffSeeds.memoizePage()) {
+            RegionalStaffSeeds.bindPreparedRasters(null, missing, W, H);
+            assertNull(find(missing, true));
+            assertEquals(1, scope.repeatedNumeralMisses.size());
+            assertNull(find(missing, false));
+            assertEquals(1, scope.repeatedNumeralMisses.size());
+
+            byte[] complete = pair();
+            RegionalStaffSeeds.bindPreparedRasters(null, complete, W, H);
+            assertTrue(scope.repeatedNumeralMisses.isEmpty());
+            assertNotNull(find(complete, true));
+        }
+    }
+
+    @Test
+    public void nestedPageCannotConsumeAnOuterGeometryMiss() {
+        byte[] missing = paper();
+        three(missing, 30, 25);
+        try (var outer = RegionalStaffSeeds.memoizePage()) {
+            RegionalStaffSeeds.bindPreparedRasters(null, missing, W, H);
+            assertNull(find(missing, true));
+            assertEquals(1, outer.repeatedNumeralMisses.size());
+            byte[] complete = pair();
+            try (var inner = RegionalStaffSeeds.memoizePage()) {
+                RegionalStaffSeeds.bindPreparedRasters(null, complete, W, H);
+                assertTrue(inner.repeatedNumeralMisses.isEmpty());
+                assertNotNull(find(complete, true));
+            }
+            assertEquals(1, outer.repeatedNumeralMisses.size());
+        }
+        assertNull(RegionalStaffSeeds.boundGray(missing, W, H));
+    }
 }
