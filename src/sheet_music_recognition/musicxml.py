@@ -1127,7 +1127,10 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         from . import technique_export, bow_position_export
         bow_position_directions.extend(bow_position_export.plan(
             page, events[first_event:], bars[first_bar:]))
-        expressions.extend(technique_export.plan(page, events[first_event:], bars[first_bar:], f'page:{page_index}'))
+        instructions = technique_export.plan(page, events[first_event:], bars[first_bar:], f'page:{page_index}')
+        expressions.extend(instructions)
+        instruction_columns = {(mark['startTick'], mark['staffIndex'], mark['staffCount'],
+                                mark['evidence'][0]['printedText']) for mark in instructions}
         from . import dynamic_export
         expressions.extend(dynamic_export.plan(page, events[first_event:], bars[first_bar:], f'page:{page_index}'))
         from . import hairpin_export
@@ -1177,7 +1180,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             last['retainedParenthesisStop'] = dict(id=group_id, number=number, x=rx, y=ry, height=rh)
         for supplied in score.get('expressiveEvents', []):
             if (supplied.get('kind') == 'PARENTHESIZED_NOTE_GROUP'
-                    or dynamic_export.compound_binding(supplied) is not None):
+                    or dynamic_export.compound_binding(supplied) is not None
+                    or dynamic_export.floating_level_binding(supplied) is not None):
                 continue
             if supplied.get('kind') == 'NATURAL_HARMONIC':
                 if (supplied.get('scope') not in ('NOTE', 'UNRESOLVED')
@@ -1309,7 +1313,12 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             elif mark.get('scope') == 'UNRESOLVED':
                 mark['startTick'] = None
             if mark['startTick'] is not None:
-                expressions.append(mark)
+                duplicate_instruction = mark['kind'] == 'UNRESOLVED_DIRECTION' and any(
+                    row.get('sourceId') == 'printed-expression-word'
+                    and (mark['startTick'], mark['staffIndex'], mark['staffCount'], row.get('printedText'))
+                    in instruction_columns for row in mark.get('evidence', []))
+                if not duplicate_instruction:
+                    expressions.append(mark)
         offset += local_start
     if not bars:
         raise ValueError('No interpreted measures to export')

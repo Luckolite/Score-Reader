@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Original persistent playing-instruction export and source ownership contracts."""
 import copy
+import struct
 import tempfile
 import unittest
 from pathlib import Path
@@ -53,6 +54,20 @@ class TechniqueWrittenClockTests(unittest.TestCase):
         d=document();p=d['pages'][0]
         p['score']['techniqueChanges'].append(dict(p['score']['techniqueChanges'][0],positionInMeasure=.12))
         self.assertEqual([('pizz.',0)],self.xml(d))
+    def test_matching_printed_expression_and_technique_emit_once(self):
+        doc = document(.12, 2)
+        score = doc['pages'][0]['score']
+        score['expressiveEvents'] = []
+        for pos in (.12, .82):
+            bits = struct.unpack('>i', struct.pack('>f', pos))[0]
+            score['expressiveEvents'].append(dict(
+                kind='UNRESOLVED_DIRECTION', scope='UNRESOLVED', staffIndex=0, staffCount=1,
+                eventId=f'printed-word-{bits}', targetEventId=f'expression-column:0:0:1:{bits}',
+                qualifierText='cantabile',
+                evidence=[dict(sourceId='printed-expression-word', printedText='cantabile',
+                               staffIndex=0, staffCount=1, pageIndex=0, visualX=pos)]))
+        self.assertEqual([('cantabile', 0), ('cantabile', 2 * DIVISIONS)], self.xml(doc))
+
     def test_grace_budget_does_not_delay_instruction_on_written_principal(self):
         d=document(.15,0);p=d['pages'][0]
         p['score']['notes'].insert(0,dict(p['score']['notes'][0],positionInMeasure=.1,articulations=32768))

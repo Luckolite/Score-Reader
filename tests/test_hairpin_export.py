@@ -83,6 +83,25 @@ class HairpinExportTests(unittest.TestCase):
         word['eventId'] = f'lexical-dynamic:1:{position}:0:1:1'
         self.assertEqual(self.expected(), self.xml(doc))
 
+    def test_qualified_words_survive_a_zero_length_opening(self):
+        import struct
+        doc = document()
+        score = doc['pages'][0]['score']
+        change = score['dynamicChanges'][0]
+        change.update(positionInMeasure=.10, endPosition=.17)
+        bits = struct.unpack('>i', struct.pack('>f', .10))[0]
+        text = 'cresc. poco a poco'
+        score['expressiveEvents'] = [dict(eventId=f'lexical-dynamic:0:{bits}:0:1:1',
+            kind='CRESCENDO', scope='UNRESOLVED', staffIndex=0, staffCount=1, qualifierText=text,
+            evidence=[dict(sourceId='dynamic-word-ocr', pageIndex=0, staffIndex=0, staffCount=1,
+                           visualX=.10, printedText=text)])]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'score.musicxml'
+            write_musicxml(doc, path)
+            xml = ET.parse(path)
+        self.assertEqual([text], [row.text for row in xml.findall('.//direction-type/words')])
+        self.assertEqual([], xml.findall('.//direction-type/wedge'))
+
     def test_diminuendo_shape_is_preserved(self):
         doc = document(); doc['pages'][0]['score']['dynamicChanges'][0]['direction'] = -1
         self.assertEqual(self.expected(shape='diminuendo'), self.xml(doc))

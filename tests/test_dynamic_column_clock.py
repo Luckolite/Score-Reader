@@ -23,6 +23,22 @@ class DynamicColumnClockTests(unittest.TestCase):
     def test_first_column_at_zero(self):self.assertEqual([('P1',1,'ff',0)],self.xml(document()))
     def test_later_column_uses_written_three(self):self.assertEqual([('P1',1,'ff',3*DIVISIONS)],self.xml(document(.86)))
     def test_nearby_unsnapped_geometry_does_not_supply_clock(self):self.assertEqual([],self.xml(document(.8601)))
+    def test_proved_floating_level_keeps_literal_position(self):
+        import struct
+        doc = document(.5)
+        score = doc['pages'][0]['score']
+        key = struct.unpack('>i', struct.pack('>f', .5))[0]
+        source = 'printed-absolute-dynamic'
+        identity = f'{source}:0:{key}:0:1'
+        evidence = dict(sourceId=source, pageIndex=0, visualX=.5, staffIndex=0,
+                        staffCount=1, printedText='ff')
+        score['expressiveEvents'] = [dict(eventId=identity, targetEventId=identity,
+            kind='UNRESOLVED_DIRECTION', scope='UNRESOLVED', staffIndex=0, staffCount=1,
+            qualifierText='ff', evidence=[evidence])]
+        self.assertEqual([('P1', 1, 'ff', 2 * DIVISIONS)], self.xml(doc))
+        evidence['printedText'] = 'p'
+        self.assertEqual([], self.xml(doc))
+
     def test_edited_export_clock_is_used(self):
         d=document(.86);es=d['pages'][0]['events'];es[0]['durationBeats']=2;es[1].update(startBeat=2,durationBeats=2)
         self.assertEqual([('P1',1,'ff',2*DIVISIONS)],self.xml(d))

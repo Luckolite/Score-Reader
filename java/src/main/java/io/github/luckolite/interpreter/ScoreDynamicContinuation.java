@@ -85,6 +85,20 @@ public final class ScoreDynamicContinuation {
         return event.eventId();
     }
 
+    private static final String ABSOLUTE_LEVEL_SOURCE = "printed-absolute-dynamic";
+
+    static ScoreExpressiveEvent floatingLevelEvidence(PlayingTechniqueDetector.Word word,
+            PlayingTechniqueDetector.Staff staff, int measure, float position) {
+        String text = word.text().strip().toLowerCase(Locale.ROOT);
+        String id = ABSOLUTE_LEVEL_SOURCE + ":" + measure + ":" + Float.floatToIntBits(position)
+                + ":" + staff.index() + ":" + staff.count();
+        return new ScoreExpressiveEvent(id, ScoreExpressiveEvent.Kind.UNRESOLVED_DIRECTION,
+                Optional.empty(), Optional.empty(), ScoreExpressiveEvent.Scope.UNRESOLVED,
+                staff.index(), staff.count(), Optional.of(id), ScoreExpressiveEvent.Strength.UNSPECIFIED,
+                text, List.of(new ScoreExpressiveEvent.Evidence(ABSOLUTE_LEVEL_SOURCE, 0,
+                        (word.left() + word.right()) * .5f, staff.index(), staff.count(), text)));
+    }
+
     private static final String COMPOUND_SOURCE = "printed-fortepiano";
 
     private static String compoundIdentity(ScoreDynamicChange change) {

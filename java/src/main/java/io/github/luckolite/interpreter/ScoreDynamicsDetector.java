@@ -839,6 +839,7 @@ final class ScoreDynamicsDetector {
         var compactAttackWedges = new ArrayList<ScoreDynamicChange>();
         Map<ScoreDynamicChange, PlayingTechniqueDetector.Word> lexicalWords = new HashMap<>();
         Map<String, ScoreExpressiveEvent> hairpinCaptions = new LinkedHashMap<>();
+        var floatingLevels = new ArrayList<ScoreExpressiveEvent>();
         float minimumGap = Float.MAX_VALUE, maximumGap = 0;
         for (var staff : staffs)
             if (Float.isFinite(staff.gap()) && staff.gap() > 0) {
@@ -932,6 +933,10 @@ final class ScoreDynamicsDetector {
                 arrivalLevels.add(
                         new PrintedHairpinArrival.Level(
                                 word, target, at.measure, at.position, onset == 2));
+                if (added && onset != 2 && common == null
+                        && word.text().strip().matches("(?i)p{1,3}|mp|mf|f{1,3}"))
+                    floatingLevels.add(ScoreDynamicContinuation.floatingLevelEvidence(
+                            word, target, at.measure, at.position));
             }
         }
         if (gray != null && gray.length == width * height) {
@@ -1524,6 +1529,7 @@ final class ScoreDynamicsDetector {
         // soloist or every other part. Materialize those lanes in the existing wire format.
         List<ScoreDynamicChange> scoped = new ArrayList<>();
         List<ScoreExpressiveEvent> events = new ArrayList<>(hairpinCaptions.values());
+        events.addAll(floatingLevels);
         for (var c : result) {
             int first = scoped.size();
             if (c.sharedStaffs() && c.staffCount() > 2) {

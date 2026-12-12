@@ -1,6 +1,7 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 """Export admitted wedges using owned written clocks and explicit bar boundaries."""
+import re
 import struct
 
 from .technique_export import position
@@ -17,7 +18,11 @@ def _lexical_caption(score, measure, pos, staff, count, direction):
         if not isinstance(text, str):
             return False
         value = text.lower()
-        return (value[:-1] if value.endswith(('.', ',', ':', ';')) else value) in permitted
+        token = value[:-1] if value.endswith(('.', ',', ':', ';')) else value
+        if token in permitted:
+            return True
+        qualified = re.fullmatch(r'([a-z]+)\.?\s+poco\s+a\s+poco\.?', value)
+        return qualified is not None and qualified[1] in permitted
 
     for event in score.get('expressiveEvents', ()):
         if (event.get('eventId') != identity or event.get('kind') != kind
@@ -159,15 +164,18 @@ def plan(page, rendered, bars, page_identity):
                 continue
             if status == 'unowned':
                 stop = bars[end]['start'] + int(bars[end]['length'] * end_pos + .5)
+        lexical = _lexical_caption(score, m, start_pos, staff, count, direction)
         if stop <= start and start_status == 'unowned' and m == end and end_pos not in (0, 1):
             # With a proved opening chord, use its written clock if literal page spacing
             # would reverse an otherwise forward, exactly owned wedge.
             recovered = opening_attack(m, start_pos, end_pos, staff, count, timing)
             if recovered is not None:
                 start = recovered
-        if stop <= start:
+        if stop <= start and lexical is None:
             continue
-        lexical = _lexical_caption(score, m, start_pos, staff, count, direction)
+        # Words are an independent printed direction even if no playable ramp has length.
+        if stop <= start:
+            stop = None
         targets = sorted({n['staffIndex'] for n in notes
                           if type(n.get('staffIndex')) is int and 0 <= n['staffIndex'] < count
                           and type(n.get('staffCount')) is int and n['staffCount'] == count}) if shared else [staff]

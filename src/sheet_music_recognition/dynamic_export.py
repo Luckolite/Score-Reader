@@ -1,12 +1,28 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
-"""Absolute dynamics at explicitly owned, exact source note columns."""
+"""Absolute dynamics at owned note columns or independently proved printed positions."""
 import math
 import struct
 from .technique_export import position
 
 
 COMPOUND_SOURCE = 'printed-fortepiano'
+ABSOLUTE_LEVEL_SOURCE = 'printed-absolute-dynamic'
+
+
+def floating_level_binding(mark):
+    if (mark.get('kind') != 'UNRESOLVED_DIRECTION' or mark.get('scope') != 'UNRESOLVED'
+            or mark.get('start') is not None or mark.get('end') is not None):
+        return None
+    target, text = mark.get('targetEventId'), mark.get('qualifierText')
+    staff, count = mark.get('staffIndex'), mark.get('staffCount')
+    if (not isinstance(target, str) or not target.startswith(ABSOLUTE_LEVEL_SOURCE + ':')
+            or mark.get('eventId') != target or text not in ('ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff')
+            or not any(e.get('sourceId') == ABSOLUTE_LEVEL_SOURCE and e.get('printedText') == text
+                       and e.get('staffIndex') == staff and e.get('staffCount') == count
+                       for e in mark.get('evidence', []))):
+        return None
+    return target, text
 
 
 def compound_binding(mark):
@@ -33,6 +49,7 @@ def plan(page, rendered, bars, page_identity):
     score = page.get('score', {})
     bindings = {compound_binding(mark) for mark in score.get('expressiveEvents', [])}
     changes = score.get('dynamicChanges', [])
+    floating = {floating_level_binding(mark) for mark in score.get('expressiveEvents', [])}
     sustain_rows = set()
     for index, change in enumerate(changes):
         if index in sustain_rows:
@@ -64,9 +81,20 @@ def plan(page, rendered, bars, page_identity):
                 malformed = True
                 break
             owners.append(i)
-        if malformed or not owners:
+        if malformed:
             continue
+        name = ('ppp' if db <= -18 else 'pp' if db <= -12 else 'p' if db <= -8 else
+                'mp' if db <= -4 else 'mf' if db <= 0 else 'f' if db <= 4 else 'ff' if db <= 7 else 'fff')
         start, valid = None, True
+        if not owners:
+            # Only an independently printed level can use the literal visual placement.
+            bits = struct.unpack('>i', struct.pack('>f', p))[0]
+            identity = f'{ABSOLUTE_LEVEL_SOURCE}:{m}:{bits}:{staff}:{count}'
+            if (timing or change.get('endMeasureIndex') != m or position(change.get('endPosition')) != p
+                    or (identity, name) not in floating):
+                continue
+            bar = bars[m]
+            start = bar['start'] + int(bar['length'] * p + .5)
         for i in owners:
             source, event, row = notes[i], events[i], rendered[i]
             at = row['start']
@@ -82,8 +110,6 @@ def plan(page, rendered, bars, page_identity):
             start = at
         if not valid:
             continue
-        name = ('ppp' if db <= -18 else 'pp' if db <= -12 else 'p' if db <= -8 else
-                'mp' if db <= -4 else 'mf' if db <= 0 else 'f' if db <= 4 else 'ff' if db <= 7 else 'fff')
         if db == 3 and change.get('endMeasureIndex') == m and position(change.get('endPosition')) == p:
             bits = struct.unpack('>i', struct.pack('>f', p))[0]
             binding = f'{COMPOUND_SOURCE}:{m}:{bits}:{staff}:{count}'
