@@ -294,4 +294,46 @@ public class PrintedSlurPageCaptureTest {
             assertTrue(source.spans().isEmpty());
         }
     }
+    @Test
+    public void overhangingLongLowerPhraseNeedsAPrintedDivider() throws Exception {
+        int w = 430, h = 250, gap = 12, bottom = 135, barline = 316;
+        byte[] ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = bottom - 4 * gap; y <= bottom; y += gap)
+            Arrays.fill(ink, y * w + 15, y * w + 410, (byte) 0);
+        var heads = List.of(new PrintedSlurOwners.GeometryHead(0, 40, 174, 0, 1),
+                new PrintedSlurOwners.GeometryHead(1, 340, 151, 0, 1));
+        for (var head : heads)
+            for (int y = (int) head.y() - 4; y <= head.y() + 4; y++)
+                Arrays.fill(ink, y * w + (int) head.x() - 6, y * w + (int) head.x() + 7, (byte) 10);
+        var points = new ArrayList<PrintedSlurContours.Point>();
+        for (int x = 42; x <= 329; x++) {
+            float t = (x - 42) / 287f;
+            int y = Math.round(185 - 17 * t + 119 * t * (1 - t));
+            ink[y * w + x] = 20;
+            points.add(new PrintedSlurContours.Point(x, y));
+        }
+        var bow = new PrintedSlurContours.Bow(points, false, 2.5f, .025f);
+        var track = StaffPitchTrack.fromVerifiedSamples(List.of(
+                new float[] {0, bottom, gap}, new float[] {w - 1, bottom, gap}));
+        var frame = new PrintedSlurPageCapture.Frame<>(10, 55, 413, 232, track, heads);
+        var measures = List.of(new MeasureRegion(20f / w, 308f / w, .2f, .8f),
+                new MeasureRegion(321f / w, .95f, .2f, .8f));
+        var notes = List.of(new ScoreNoteEvent(0, .07f, -4, 0, 1, 174f / h, false, 0, 2),
+                new ScoreNoteEvent(1, .2f, 1, 0, 1, 151f / h, false, 1, 0)
+                        .withBeamDotsAndStem(0, 1, -1, 2));
+        var method = PrintedSlurPageCapture.class.getDeclaredMethod("longLowerPhraseEnd",
+                String.class, int.class, PrintedSlurContours.Bow.class, PrintedSlurPageCapture.Frame.class,
+                byte[].class, int.class, int.class, List.class, List.class);
+        method.setAccessible(true);
+        var absent = (PrintedSlurOwners.Binding) method.invoke(null, "no-divider", 0, bow, frame,
+                ink, w, h, notes, measures);
+        assertTrue(absent.span().isEmpty());
+        for (int y = bottom - 4 * gap; y <= bottom; y++) ink[y * w + barline] = 0;
+        var bound = (PrintedSlurOwners.Binding) method.invoke(null, "printed-divider", 0, bow, frame,
+                ink, w, h, notes, measures);
+        assertEquals(0, bound.span().orElseThrow().start().noteIndex());
+        assertEquals(1, bound.span().orElseThrow().end().noteIndex());
+    }
+
 }

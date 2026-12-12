@@ -28,7 +28,7 @@ public final class HairpinArrivalOriginalTest {
     }
 
     static PrintedHairpinArrival.Arrival resolve(PrintedHairpinArrival.Level... levels) {
-        return PrintedHairpinArrival.resolve(List.of(levels), STAFF, 300, 0, .48f, BARS, 1000, 200);
+        return PrintedHairpinArrival.resolve(List.of(levels), STAFF, 300, 0, .48f, BARS, 1000, 200, -1);
     }
 
     @Test
@@ -54,7 +54,7 @@ public final class HairpinArrivalOriginalTest {
                                 .95f,
                                 bars,
                                 1000,
-                                200)
+                                200, -1)
                         .column()
                         .orElseThrow());
     }
@@ -138,4 +138,17 @@ public final class HairpinArrivalOriginalTest {
         assertFalse(r.observed());
         assertTrue(r.column().isEmpty());
     }
+    @Test
+    public void closedWedgeWellBeforeTheDividerCannotBorrowANextBarLevel() {
+        var bars = List.of(new MeasureRegion(.1f, .34f, .1f, .6f),
+                new MeasureRegion(.341f, .7f, .1f, .6f));
+        var mark = level(.339f, .36f, 1, .08f, true, STAFF);
+        var result = PrintedHairpinArrival.resolve(List.of(mark), STAFF, 300, 0, .83f, bars, 1000, 200, -1);
+        assertFalse(result.observed());
+        assertTrue(result.column().isEmpty());
+        assertEquals(new PrintedHairpinArrival.Point(1, .08f),
+                PrintedHairpinArrival.resolve(List.of(mark), STAFF, 300, 0, .83f,
+                        bars, 1000, 200, 1).column().orElseThrow());
+    }
+
 }

@@ -240,4 +240,31 @@ public class PrintedSlurOwnersTest {
                         gray, W, H, track()).status());
     }
 
+    @Test
+    public void broadAlignedChordNeedsARealSharedShaftToOwnItsLowerSlur() {
+        var gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        for (int y : new int[] {80, 146, 140}) {
+            int x = y == 140 ? 156 : 60;
+            for (int row = y - 4; row <= y + 4; row++)
+                Arrays.fill(gray, row * W + x - 7, row * W + x + 8, (byte) 20);
+        }
+        for (int y = 72; y <= 146; y++)
+            Arrays.fill(gray, y * W + 65, y * W + 68, (byte) 25);
+        var lower = new PrintedSlurOwners.Head(0, 60, 146, 0, 1, 1, 0, 60);
+        var upper = new PrintedSlurOwners.Head(1, 60, 80, 0, 1, 1, 0, 79);
+        var finish = new PrintedSlurOwners.Head(2, 156, 140, 0, 1, 1, 100, 62);
+        var arc = new PrintedSlurContours.Bow(List.of(new PrintedSlurContours.Point(59, 156),
+                new PrintedSlurContours.Point(104, 174), new PrintedSlurContours.Point(155, 152)),
+                false, 1.5f, .02f);
+        var heads = List.of(lower, upper, finish);
+        var owned = PrintedSlurOwners.bind("broad-chord", 0, arc, heads, gray, W, H, track());
+        assertEquals(0, owned.span().orElseThrow().start().noteIndex());
+        assertEquals(2, owned.span().orElseThrow().end().noteIndex());
+        for (int y = 98; y <= 127; y++)
+            Arrays.fill(gray, y * W + 65, y * W + 68, (byte) 255);
+        assertEquals(PrintedSlurOwners.Status.AMBIGUOUS_START,
+                PrintedSlurOwners.bind("detached-heads", 0, arc, heads, gray, W, H, track()).status());
+    }
+
 }

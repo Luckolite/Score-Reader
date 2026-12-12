@@ -836,6 +836,7 @@ final class ScoreDynamicsDetector {
         List<CompleteFaintHairpinArms.Shape> completeFaintShapes = List.of();
         List<ShadedHairpinFragments.Shape> interruptedLongShapes = List.of();
         List<FlatClosing> flatClosingShapes = List.of();
+        var compactAttackWedges = new ArrayList<ScoreDynamicChange>();
         Map<ScoreDynamicChange, PlayingTechniqueDetector.Word> lexicalWords = new HashMap<>();
         Map<String, ScoreExpressiveEvent> hairpinCaptions = new LinkedHashMap<>();
         float minimumGap = Float.MAX_VALUE, maximumGap = 0;
@@ -984,8 +985,11 @@ final class ScoreDynamicsDetector {
                 // Compact hairpins beside a printed level can have a steeper opening.
                 // Isolated >/< still need the ordinary long, shallow shape.
                 boolean compactSize = w >= gap * 3 && w <= gap * 6 && h <= gap * 1.75f;
-                boolean qualifiedShort =
-                        compactSize && w >= h * 2.5f
+                boolean attackOwnedCompact = originalRaster && w >= gap * 4.2f && w <= gap * 6f
+                        && w >= h * 3.35f && w < h * 4f && h <= gap * 1.55f
+                        && top > owner.bottom() + gap
+                        && compactWedgeAttackRange(left, right, owner, measures, notes, width, height);
+                boolean qualifiedShort = compactSize && w >= h * 2.5f
                                 && precedingPrintedLevel(
                                         words, gray, width, height, left, top, bottom, gap);
                 float maxComponentInk = w * Math.max(8, gap);
@@ -1021,7 +1025,7 @@ final class ScoreDynamicsDetector {
                 int boundedEnd = CurvedHairpinInk.adjacentBarEnd(original, gray, width, height,
                         owner, measures, left, right, top, bottom, n);
                 if (!opposedCandidate && !faintPairCore && !shadedFragment && !possibleHairpin
-                        && !curved && boundedEnd < 0) continue;
+                        && !curved && boundedEnd < 0 && !attackOwnedCompact) continue;
                 int[] upper = new int[w], lower = new int[w];
                 Arrays.fill(upper, Integer.MAX_VALUE);
                 Arrays.fill(lower, Integer.MIN_VALUE);
@@ -1051,6 +1055,15 @@ final class ScoreDynamicsDetector {
                             continue;
                         }
                     }
+                }
+                if (attackOwnedCompact && openHairpinInterior(gray, width, left, upper, lower, gap)
+                        && (original == null || original == gray
+                                || pairedCompactHairpin(original, width, left, upper, lower, gap))) {
+                    int compactDirection = hairpinDirection(upper, lower, gap);
+                    if (compactDirection != 0 && GrandStaffDynamics.directionPart(shared, owner, top, bottom) == null)
+                        addWithArrival(compactAttackWedges, owner, left / (float) width,
+                                right / (float) width, 0, compactDirection, measures, notes, width,
+                                height, false, arrivalLevels, ownershipGray);
                 }
                 if (!possibleHairpin && !curved) continue;
                 int direction = 0;
@@ -1712,6 +1725,17 @@ final class ScoreDynamicsDetector {
                             wedge.decibels(), wedge.direction(), wedge.sharedStaffs(),
                             wedge.fixedTarget(), wedge.sharedTiming()));
             }
+        // A dark compact core can belong to a longer wedge with faint arms. Resolve all complete
+        // shapes first, then admit only compact wedges with an unclaimed span on this staff.
+        for (var change : compactAttackWedges) {
+            float start = change.measureIndex() + change.positionInMeasure();
+            float end = change.endMeasureIndex() + change.endPosition();
+            boolean claimed = scoped.stream().anyMatch(old -> old.direction() == change.direction()
+                    && old.staffIndex() == change.staffIndex() && old.staffCount() == change.staffCount()
+                    && old.measureIndex() + old.positionInMeasure() < end
+                    && old.endMeasureIndex() + old.endPosition() > start);
+            if (!claimed) scoped.add(change);
+        }
         scoped.sort(
                 Comparator.comparingInt(ScoreDynamicChange::measureIndex)
                         .thenComparingDouble(ScoreDynamicChange::positionInMeasure)
@@ -1812,6 +1836,42 @@ final class ScoreDynamicsDetector {
             if ((gray[((upper[x] + lower[x]) / 2) * width + left + x] & 255) >= 145) open++;
         }
         return eligible >= upper.length / 4 && open >= eligible * .8f;
+    }
+
+    /** Strong compact wedges still need multiple distinct written attacks in their span. */
+    private static boolean compactWedgeAttackRange(int left, int right,
+            PlayingTechniqueDetector.Staff staff, List<MeasureRegion> measures,
+            List<ScoreNoteEvent> notes, int width, int height) {
+        var first = slot(left / (float) width, staff, measures, notes, width, height);
+        var last = slot(right / (float) width, staff, measures, notes, width, height);
+        if (first == null || last == null || first.measure != last.measure) return false;
+        var bar = measures.get(first.measure);
+        float start = Float.POSITIVE_INFINITY, end = Float.NEGATIVE_INFINITY;
+        for (var note : notes) {
+            if (note.measureIndex() != first.measure || note.staffIndex() != staff.index()
+                    || note.staffCount() != staff.count() || ScoreNoteTiming.grace(note)) continue;
+            float x = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
+            if (x >= left - staff.gap() * .6f && x <= right + staff.gap() * .6f) {
+                start = Math.min(start, x);
+                end = Math.max(end, x);
+            }
+        }
+        return start - left <= staff.gap() * .85f && end - start >= staff.gap() * 1.35f;
+    }
+
+    private static boolean pairedCompactHairpin(byte[] gray, int width, int left,
+            int[] upper, int[] lower, float gap) {
+        if (!openHairpinInterior(gray, width, left, upper, lower, gap)) return false;
+        int tested = 0, both = 0;
+        for (int i = 0; i < upper.length; i++) {
+            if (upper[i] == Integer.MAX_VALUE || lower[i] - upper[i] < gap * .4f) continue;
+            int a = upper[i] * width + left + i, b = lower[i] * width + left + i;
+            if (a - width < 0 || b + width >= gray.length) continue;
+            tested++;
+            if (Math.min(gray[a] & 255, gray[a + width] & 255) < 160
+                    && Math.min(gray[b] & 255, gray[b - width] & 255) < 160) both++;
+        }
+        return tested >= upper.length / 3 && both >= tested * .75f;
     }
 
     private static boolean precedingPrintedLevel(
@@ -2772,7 +2832,7 @@ final class ScoreDynamicsDetector {
                             b.position,
                             measures,
                             width,
-                            height);
+                            height, direction);
             var column = arrival.column().orElse(null);
             if (column != null) {
                 b = new Slot(column.measure(), column.position());

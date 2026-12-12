@@ -205,7 +205,7 @@ final class PrintedSlurRecognition {
                         height,
                         prepared.frames(),
                         ties,
-                        score.notes(), score.measures());
+                        score.notes(), score.measures(), originalInk);
         // The bounded scanner discards all partial spans if its admission/run cap is reached.
         if (captured.limitReached())
             return new Result(

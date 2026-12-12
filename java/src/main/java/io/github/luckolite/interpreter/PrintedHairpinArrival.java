@@ -27,7 +27,7 @@ final class PrintedHairpinArrival {
             float endPosition,
             List<MeasureRegion> measures,
             int width,
-            int height) {
+            int height, int direction) {
         if (levels == null
                 || owner == null
                 || measures == null
@@ -38,6 +38,8 @@ final class PrintedHairpinArrival {
                 || owner.bottom() <= owner.top()
                 || endMeasure < 0
                 || endMeasure >= measures.size()) return new Arrival(Optional.empty(), false);
+        // A pointed closing tip well inside its bar cannot borrow the next bar’s level.
+        boolean nearDivider = measures.get(endMeasure).right() * width - right <= owner.gap() * 1.2f;
         Level first = null;
         float firstLeft = Float.POSITIVE_INFINITY;
         boolean ambiguous = false;
@@ -58,6 +60,7 @@ final class PrintedHairpinArrival {
                             > owner.gap() * 1.5f
                     || level.measure < endMeasure
                     || level.measure > endMeasure + 1
+                    || direction < 0 && level.measure > endMeasure && !nearDivider
                     || level.measure >= measures.size()
                     || level.position < 0
                     || level.position > 1

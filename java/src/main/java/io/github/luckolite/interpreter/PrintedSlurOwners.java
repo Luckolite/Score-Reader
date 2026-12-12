@@ -585,10 +585,15 @@ final class PrintedSlurOwners {
             var head = candidate.head();
             if (head.owner() == first.owner()) continue;
             float separation = Math.abs(head.y() - first.y()) / gap;
+            boolean longExteriorLowerHead = !above && head.staffCount() == 1
+                    && separation > 4.75f && separation <= 6f
+                    && Math.abs(cap.x() - first.x()) <= gap * .25f
+                    && cap.y() - Math.max(head.y(), first.y()) >= gap * .45f
+                    && cap.y() - Math.max(head.y(), first.y()) <= gap * 1.35f;
             if (head.grace() || first.grace() || head.staffIndex() != first.staffIndex()
                     || head.staffCount() != first.staffCount()
                     || Math.abs(head.x() - first.x()) > gap * .18f
-                    || separation < .7f || separation > 4.75f
+                    || separation < .7f || separation > 4.75f && !longExteriorLowerHead
                     || separation > 2.5f
                             && !sharedChordStem(gray, width, height, first, head, gap))
                 return values;

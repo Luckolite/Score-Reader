@@ -72,7 +72,7 @@ final class PrintedSlurPageCapture {
                 frames,
                 retainedTies,
                 false,
-                null, List.of());
+                null, List.of(), null);
     }
 
     static Result captureGeometry(
@@ -84,7 +84,7 @@ final class PrintedSlurPageCapture {
             int height,
             List<? extends Frame<? extends PrintedSlurOwners.Location>> frames) {
         return captureInternal(
-                physicalPage, noteCount, gray, labels, width, height, frames, Set.of(), true, null, List.of());
+                physicalPage, noteCount, gray, labels, width, height, frames, Set.of(), true, null, List.of(), null);
     }
 
     static Result capture(
@@ -107,7 +107,7 @@ final class PrintedSlurPageCapture {
                 frames,
                 retainedTies,
                 false,
-                sourceNotes, List.of());
+                sourceNotes, List.of(), null);
     }
 
     static Result captureGeometry(
@@ -129,7 +129,7 @@ final class PrintedSlurPageCapture {
                 frames,
                 Set.of(),
                 true,
-                sourceNotes, List.of());
+                sourceNotes, List.of(), null);
     }
 
     static Result capture(
@@ -138,7 +138,7 @@ final class PrintedSlurPageCapture {
             Set<PrintedSlurOwners.Tie> ties, List<ScoreNoteEvent> notes,
             List<MeasureRegion> measures) {
         return captureInternal(page, count, gray, labels, width, height, frames,
-                ties, false, notes, measures);
+                ties, false, notes, measures, null);
     }
 
     static Result captureGeometry(
@@ -146,8 +146,17 @@ final class PrintedSlurPageCapture {
             List<? extends Frame<? extends PrintedSlurOwners.Location>> frames,
             List<ScoreNoteEvent> notes, List<MeasureRegion> measures) {
         return captureInternal(page, count, gray, labels, width, height, frames,
-                Set.of(), true, notes, measures);
+                Set.of(), true, notes, measures, null);
     }
+    static Result capture(
+            int page, int count, byte[] gray, byte[] labels, int width, int height,
+            List<? extends Frame<? extends PrintedSlurOwners.Location>> frames,
+            Set<PrintedSlurOwners.Tie> ties, List<ScoreNoteEvent> notes,
+            List<MeasureRegion> measures, byte[] originalInk) {
+        return captureInternal(page, count, gray, labels, width, height, frames,
+                ties, false, notes, measures, originalInk);
+    }
+
     private static PrintedSlurOwners.Binding detachedUpstemStart(
             String id, int page, PrintedSlurContours.Bow bow,
             Frame<? extends PrintedSlurOwners.Location> frame,
@@ -208,7 +217,7 @@ final class PrintedSlurPageCapture {
             List<? extends Frame<? extends PrintedSlurOwners.Location>> frames,
             Set<PrintedSlurOwners.Tie> retainedTies,
             boolean geometryOnly,
-            List<ScoreNoteEvent> sourceNotes, List<MeasureRegion> measures) {
+            List<ScoreNoteEvent> sourceNotes, List<MeasureRegion> measures, byte[] originalInk) {
         if (physicalPage < 0
                 || noteCount < 0
                 || noteCount > ScoreSlurSource.MAX_NOTES
@@ -280,6 +289,11 @@ final class PrintedSlurPageCapture {
         long[] accidentalSlurPixels = {800_000};
         long[] junctionSlurPixels = {250_000};
         for (var frame : frames) {
+            var tieInk = new HashMap<PrintedSlurOwners.Tie, Optional<DenseTieArcProof.LongBowProfile>>();
+            Map<Integer, PrintedSlurOwners.Location> retainedHeads = new HashMap<>();
+            if (originalInk != null && originalInk.length == gray.length && labels != null)
+                for (var head : frame.heads())
+                    if (head.staffCount() == 1) retainedHeads.put(head.owner(), head);
             var hints =
                     PrintedSlurOwners.headEvidence(
                             frame.heads(), gray, width, height, frame.track());
@@ -383,10 +397,18 @@ final class PrintedSlurPageCapture {
                     bound = PrintedSlurOwners.geometryBinding(
                             id, physicalPage, bow, provedOwners.first(), provedOwners.second(), width, height);
                 if (sourceNotes != null && bound.status() == PrintedSlurOwners.Status.NO_END_OWNER) {
+                    var continuation = longLowerPhraseEnd(id, physicalPage, bow, frame, gray,
+                            width, height, sourceNotes, measures);
+                    if (continuation.span().isPresent()) bound = continuation;
+                }
+                if (sourceNotes != null && bound.status() == PrintedSlurOwners.Status.NO_END_OWNER) {
                     var cell = wideBeamedDyadPixelCells(id, physicalPage, bow, frame,
                             gray, width, height, sourceNotes);
                     if (cell.span().isPresent()) bound = cell;
                 }
+                if (!retainedHeads.isEmpty() && bound.span().isPresent()
+                        && bowIsPartOfRetainedTie(bow, bound.span().orElseThrow(), retainedTies, retainedHeads,
+                                tieInk, frame.track(), labels, gray, originalInk, width, height)) continue;
                 if (beam != null
                         && bound.span().isPresent()
                         && beam.ownsLedger(
@@ -833,6 +855,91 @@ final class PrintedSlurPageCapture {
     private static float ruleOffset(PrintedSlurContours.Point point, StaffPitchTrack track) {
         float[] frame = track.at(point.x());
         return point.y() - (frame[0] - 4 * frame[1]);
+    }
+
+    /** A detached fragment of the same physically proved held tie cannot decorate nearby heads. */
+    private static boolean bowIsPartOfRetainedTie(PrintedSlurContours.Bow bow,
+            ScoreSlurPages.Span candidate, Set<PrintedSlurOwners.Tie> ties,
+            Map<Integer, PrintedSlurOwners.Location> heads,
+            Map<PrintedSlurOwners.Tie, Optional<DenseTieArcProof.LongBowProfile>> cache,
+            StaffPitchTrack track, byte[] labels, byte[] gray, byte[] original, int width, int height) {
+        for (var tie : ties) {
+            var a = heads.get(tie.startOwner());
+            var b = heads.get(tie.endOwner());
+            if (a == null || b == null || a.staffIndex() != b.staffIndex()
+                    || tie.startOwner() == candidate.start().noteIndex()
+                            && tie.endOwner() == candidate.end().noteIndex()) continue;
+            float gap = track.at(a.x())[1];
+            float length = b.x() - a.x();
+            if (gap < 9 || gap > 29 || length < 8 * gap || length > 32 * gap
+                    || Math.abs(a.y() - b.y()) > gap * .35f
+                    || bow.start().x() < a.x() - gap * .5f || bow.end().x() > b.x() + gap * .2f
+                    || bow.start().x() - a.x() > gap * 2.55f) continue;
+            var proof = cache.computeIfAbsent(tie, t -> Optional.ofNullable(
+                    DenseTieArcProof.findLongReturningBow(labels, gray, original, width, height,
+                            a.x(), a.y(), b.x(), b.y(), gap))).orElse(null);
+            if (proof == null || bow.above() != (proof.bend() < 0)) continue;
+            int matched = 0;
+            for (var point : bow.points()) {
+                if (point.x() >= proof.left() && point.x() <= proof.right()
+                        && Math.abs(point.y() - proof.row(point.x())) <= gap * .20f) matched++;
+            }
+            if (matched >= bow.points().size() * .80f) return true;
+        }
+        return false;
+    }
+
+    /** One long lower phrase may close just after a divider, before its next held head. */
+    private static PrintedSlurOwners.Binding longLowerPhraseEnd(
+            String id, int page, PrintedSlurContours.Bow bow,
+            Frame<? extends PrintedSlurOwners.Location> frame, byte[] gray, int width, int height,
+            List<ScoreNoteEvent> notes, List<MeasureRegion> measures) {
+        var missing = new PrintedSlurOwners.Binding(PrintedSlurOwners.Status.NO_END_OWNER, Optional.empty());
+        var from = bow.start();
+        var to = bow.end();
+        float gap = frame.track().at(to.x())[1];
+        float span = to.x() - from.x();
+        if (bow.above() || bow.asymmetric() || gap < 8 || gap > 29 || span < 19 * gap
+                || bow.bendInGaps() < 1.5f || bow.bendInGaps() > 4f
+                || bow.rmsInGaps() > .065f || bow.points().size() < span * .90f) return missing;
+        var possible = PrintedSlurOwners.rawCapEvidence(from, false, true,
+                frame.heads(), gray, width, height, frame.track()).possibleOwners();
+        if (possible.isEmpty() || possible.size() > 2) return missing;
+        var start = frame.heads().stream().filter(h -> possible.contains(h.owner()))
+                .max(Comparator.comparingDouble(PrintedSlurOwners.Location::y)).orElse(null);
+        if (start == null || start.grace() || start.staffCount() != 1) return missing;
+        int before = notes.get(start.owner()).measureIndex();
+        if (before < 0 || before + 1 >= measures.size()) return missing;
+        var current = measures.get(before);
+        var next = measures.get(before + 1);
+        float previousEdge = current.right() * width, edge = next.left() * width;
+        if (edge < previousEdge || edge - previousEdge > gap * 2
+                || Math.abs(current.top() - next.top()) * height > gap * .4f
+                || to.x() - edge < gap * .35f || to.x() - edge > gap * 2.35f) return missing;
+        var rails = frame.track().at(edge);
+        int top = Math.round(rails[0] - 4 * rails[1]), bottom = Math.round(rails[0]);
+        if (top < 0 || bottom >= height) return missing;
+        boolean divider = false;
+        for (int x = Math.max(0, Math.round(previousEdge - .25f * gap));
+                x <= Math.min(width - 1, Math.round(edge + .25f * gap)) && !divider; x++)
+            divider = OmrMeasurePostProcessor.verticalRuleAt(gray, width, x, top, bottom, gap);
+        if (!divider) return missing;
+        PrintedSlurOwners.Location end = null;
+        for (var head : frame.heads()) {
+            var note = notes.get(head.owner());
+            float dx = head.x() - to.x(), dy = to.y() - head.y();
+            if (head.grace() || note.measureIndex() != before + 1 || note.beamCount() != 0
+                    || note.unbeamedDurationBeats() < 1f || note.stemDirection() != -1
+                    || head.staffIndex() != start.staffIndex() || head.staffCount() != start.staffCount()
+                    || dx < gap * .84f || dx > gap * 1.08f || dy < gap * .45f || dy > gap * 1.75f
+                    || !PrintedSlurOwners.headBody(gray, width, height, head, gap))
+                continue;
+            if (end != null) return missing;
+            end = head;
+        }
+        if (end == null || PrintedSlurOwners.followsParallelBeam(bow, gray, width, height, gap)) return missing;
+        return PrintedSlurOwners.bindBarlinePhrase(id, page, bow, frame.heads(), gray, width,
+                height, frame.track(), start.owner(), end.owner());
     }
 
     /** A detached bow cap occupies the full ink pixel beyond an adjacent written dyad. */

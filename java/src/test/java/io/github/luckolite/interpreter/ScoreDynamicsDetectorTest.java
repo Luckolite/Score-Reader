@@ -478,4 +478,21 @@ public class ScoreDynamicsDetectorTest {
             throw wrapper;
         }
     }
+    @Test public void compactWedgeWithoutPrintedLevelNeedsSeparateAttackColumns() {
+        int w = 600, h = 240;
+        byte[] gray = new byte[w * h];
+        Arrays.fill(gray, (byte) 255);
+        wedge(gray, w, 120, 166, 152, 12, false);
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(70, 110, 10, 0, 1));
+        var bars = List.of(new MeasureRegion(.1f, .9f, .20f, .52f));
+        var left = new ScoreNoteEvent(0, .125f, 4, 0, 1, .42f, false, 0, 2);
+        var right = new ScoreNoteEvent(0, .178f, 5, 0, 1, .41f, false, 0, 2);
+        var found = ScoreDynamicsDetector.detectWithEvidence(
+                List.of(), staffs, bars, List.of(left, right), gray, w, h, gray.clone()).changes();
+        assertEquals(1, found.size());
+        assertEquals(1, found.get(0).direction());
+        assertTrue(ScoreDynamicsDetector.detectWithEvidence(
+                List.of(), staffs, bars, List.of(left), gray, w, h, gray.clone()).changes().isEmpty());
+    }
+
 }
