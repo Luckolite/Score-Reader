@@ -54,6 +54,59 @@ final class ScoreWrittenVoiceClocks {
         return Math.abs(total - beats) < .001 ? onset : Double.NaN;
     }
 
+    /** A full written moving voice can start beside a laterally displaced held note. */
+    static double onsetBesideFullBarHold(
+            ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
+        if (voice.size() < 5 || !Double.isFinite(beats)) return Double.NaN;
+        var held = voice.get(0);
+        if (held.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(held)
+                || held.stemDirection() == 0 || held.beamCount() != 0 || held.crossStaffBeam()
+                || held.positionInMeasure() > .12f
+                || held.leadingRestBeats() != 0 || held.followingRestBeats() != 0
+                || Math.abs(ScoreNoteTiming.writtenDurationBeats(held) - beats) > .001)
+            return Double.NaN;
+        var moving = voice.subList(1, voice.size());
+        int stem = -held.stemDirection();
+        for (var note : moving) {
+            if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.stemDirection() != stem
+                    || note.beamCount() < 1
+                    || note.tupletDivisor() != 1 || note.crossStaffBeam() || ScoreNoteTiming.grace(note)
+                    || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0)
+                return Double.NaN;
+        }
+        var attacks = ScoreWrittenAttackClock.buildRhythmGroups(moving);
+        if (attacks.size() < 4) return Double.NaN;
+        double onset = target.equals(held) ? 0 : Double.NaN;
+        double time = 0, weights = 0;
+        double[] steps = new double[attacks.size() - 1];
+        for (int i = 0; i < attacks.size(); i++) {
+            var attack = attacks.get(i);
+            double duration = uniformLiteralDuration(attack);
+            if (!(duration > 0)) return Double.NaN;
+            if (attack.contains(target)) onset = time;
+            time += duration;
+            if (i < steps.length) {
+                steps[i] = Math.sqrt(duration);
+                weights += steps[i];
+            }
+        }
+        if (Math.abs(time - beats) > .001) return Double.NaN;
+        double first = attacks.get(0).position;
+        double last = attacks.get(attacks.size() - 1).position;
+        // Engravers compress longer values. Compare relative spacing without requiring it
+        // to scale linearly with duration; the printed values already fix the beat total.
+        double pulse = (last - first) / weights;
+        double typical = (last - first) / steps.length;
+        if (!(pulse > 0) || first - held.positionInMeasure() > typical * .6
+                || 1 - last > typical * 1.5) return Double.NaN;
+        for (int i = 0; i < steps.length; i++) {
+            double distance = attacks.get(i + 1).position - attacks.get(i).position;
+            double expected = steps[i] * pulse;
+            if (distance < expected * .7 || distance > expected * 1.3) return Double.NaN;
+        }
+        return onset;
+    }
+
     /** One printed head can own an independent unbeamed flag and an opposing double beam. */
     static boolean sharedOpeningFlagCandidate(ScoreNoteEvent note) {
         return note != null && note.staffIndex() == 0 && note.staffCount() == 2

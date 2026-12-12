@@ -1233,7 +1233,10 @@ public final class ScoreNoteTiming {
         // A hollow notehead may share an onset/staff with a faster independent voice.
         // Group rhythm repairs describe the attack clock, not that note's sounding length.
         if (target != null && notes != null && Float.isFinite(beatsPerMeasure)) {
-            var groups = rhythmGroups(measureVoice(target, notes));
+            var voice = measureVoice(target, notes);
+            if (Double.isFinite(ScoreWrittenVoiceClocks.onsetBesideFullBarHold(target, voice, beatsPerMeasure)))
+                return advanceDurationBeats(target);
+            var groups = rhythmGroups(voice);
             double[] dotted = ScoreRhythmGeometry.repeatedDottedSixteenths(groups, beatsPerMeasure);
             if (dotted != null)
                 for (int i = 0; i < groups.size(); i++)

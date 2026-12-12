@@ -187,4 +187,60 @@ public class CompleteOpposedWrittenClockTest {
             }
         }
     }
+    private static List<ScoreNoteEvent> beamedChordsBesideTiedHalf() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        notes.add(new ScoreNoteEvent(0, .04f, 5, 0, 1, .35f, true, 0, 0)
+                .withBeamDotsAndStem(0, 0, -1, 2));
+        for (int i = 0; i < 4; i++) {
+            float x = .08f + .26f * i;
+            notes.add(new ScoreNoteEvent(0, x, 2, 0, 1, .4f, false, 0, 1).withStemDirection(1));
+            notes.add(new ScoreNoteEvent(0, x + .001f, 7, 0, 1, .3f, false, 0, 1).withStemDirection(1));
+        }
+        return notes;
+    }
+
+    @Test
+    public void displacedFullBarHoldAllowsFourBeamedChordAttacks() {
+        var notes = beamedChordsBesideTiedHalf();
+        for (int i = 0; i < notes.size(); i++) {
+            double expected = i == 0 ? 0 : ((i - 1) / 2) * .5;
+            var written = ScoreNoteTiming.writtenPlacement(notes.get(i), notes, 2).orElseThrow();
+            assertEquals(expected, written.onsetBeats(), 1e-9);
+        }
+    }
+
+    @Test
+    public void printedRestOrMissingAttackPreventsFullBarProof() {
+        var notes = beamedChordsBesideTiedHalf();
+        notes.set(1, notes.get(1).withLeadingRest(.25f));
+        assertTrue(Double.isNaN(ScoreWrittenVoiceClocks.onsetBesideFullBarHold(notes.get(1), notes, 2)));
+        notes = beamedChordsBesideTiedHalf();
+        notes.subList(3, 5).clear();
+        assertTrue(Double.isNaN(ScoreWrittenVoiceClocks.onsetBesideFullBarHold(notes.get(1), notes, 2)));
+    }
+    @Test
+    public void untiedFullBarHoldKeepsMixedBeamedValues() {
+        float[] x = {.105f, .288f, .395f, .501f, .608f, .76f, .87f};
+        double[] durations = {.75, .25, .25, .25, .5, .25, .75};
+        var notes = new ArrayList<ScoreNoteEvent>();
+        notes.add(new ScoreNoteEvent(0, .05f, 5, 0, 1, .35f, false, 1, 0)
+                .withBeamDotsAndStem(0, 1, -1, 2));
+        for (int i = 0; i < x.length; i++) {
+            int dots = i == 0 || i == x.length - 1 ? 1 : 0;
+            int beams = durations[i] == .25 ? 2 : 1;
+            notes.add(new ScoreNoteEvent(0, x[i], 2 + i, 0, 1, .4f, false, dots, beams)
+                    .withStemDirection(1));
+        }
+        var playback = ScorePlacementMap.resolvePlayback(notes, 3f, List.of());
+        double onset = 0;
+        for (int i = 0; i < x.length; i++) {
+            var placement = ScoreNoteTiming.writtenPlacement(notes.get(i + 1), notes, 3).orElseThrow();
+            assertEquals(onset, placement.onsetBeats(), 1e-9);
+            assertEquals(durations[i], placement.durationBeats(), 1e-9);
+            assertEquals(onset, playback.get(i + 1).onsetBeats(), 1e-9);
+            assertEquals(durations[i], playback.get(i + 1).durationBeats(), 1e-9);
+            onset += durations[i];
+        }
+    }
+
 }
