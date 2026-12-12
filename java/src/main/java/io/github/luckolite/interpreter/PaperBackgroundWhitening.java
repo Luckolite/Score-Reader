@@ -242,11 +242,79 @@ public final class PaperBackgroundWhitening {
     private static byte[] close(byte[] source, int width, int height) {
         byte[] temporary = new byte[source.length];
         byte[] result = new byte[source.length];
+        if (width >= 64 && height >= 64 && Math.max(width, height) <= 16_384) {
+            int longest = Math.max(width, height);
+            byte[] strip = new byte[PAPER_STRIP_ROWS * longest];
+            byte[] prefixes = new byte[longest], suffixes = new byte[longest];
+            // The two minimum passes commute. Preserve the clipped rectangle.
+            filterBlocked(source, temporary, width, height, true, true, strip, prefixes, suffixes);
+            filterBlocked(temporary, result, height, width, true, false, strip, prefixes, suffixes);
+            filterBlocked(result, temporary, height, width, false, true, strip, prefixes, suffixes);
+            filterBlocked(temporary, result, width, height, false, false, strip, prefixes, suffixes);
+            return result;
+        }
         filter(source, temporary, width, height, false, true);
         filter(temporary, result, width, height, true, true);
         filter(result, temporary, width, height, false, false);
         filter(temporary, result, width, height, true, false);
         return result;
+    }
+
+    private static final int PAPER_STRIP_ROWS = 16;
+
+    private static void filterBlocked(byte[] source, byte[] output, int width, int height,
+            boolean maximum, boolean transpose, byte[] strip, byte[] prefixes, byte[] suffixes) {
+        // Negating an unsigned byte's order lets both passes use the same row kernel.
+        int invert = maximum ? 0 : 255;
+        for (int firstRow = 0; firstRow < height; firstRow += PAPER_STRIP_ROWS) {
+            int rows = Math.min(PAPER_STRIP_ROWS, height - firstRow);
+            for (int row = 0; row < rows; row++) {
+                int base = (firstRow + row) * width;
+                int dest = transpose ? row * width : base;
+                filterBlockRow(source, base, transpose ? strip : output,
+                        dest, width, invert, prefixes, suffixes);
+            }
+            if (transpose) {
+                for (int column = 0; column < width; column++) {
+                    int dest = column * height + firstRow;
+                    for (int row = 0, at = column; row < rows; row++, at += width)
+                        output[dest + row] = strip[at];
+                }
+            }
+        }
+    }
+
+    private static void filterBlockRow(byte[] source, int base, byte[] target,
+            int dest, int width, int invert, byte[] prefixes, byte[] suffixes) {
+        int diameter = 2 * RADIUS + 1;
+        // A complete window is the union of a suffix and a prefix from
+        // adjacent blocks, or exactly one whole block.
+        for (int left = 0; left < width; left += diameter) {
+            int right = Math.min(width, left + diameter);
+            int prefix = (source[base + left] & 255) ^ invert;
+            int suffix = (source[base + right - 1] & 255) ^ invert;
+            prefixes[left] = (byte) prefix;
+            suffixes[right - 1] = (byte) suffix;
+            for (int x = left + 1, y = right - 2; x < right; x++, y--) {
+                prefix = Math.max(prefix, (source[base + x] & 255) ^ invert);
+                suffix = Math.max(suffix, (source[base + y] & 255) ^ invert);
+                prefixes[x] = (byte) prefix;
+                suffixes[y] = (byte) suffix;
+            }
+        }
+        for (int x = 0; x < RADIUS; x++)
+            target[dest + x] = (byte) ((prefixes[x + RADIUS] & 255) ^ invert);
+        for (int x = RADIUS; x < width - RADIUS; x++) {
+            int left = suffixes[x - RADIUS] & 255, right = prefixes[x + RADIUS] & 255;
+            target[dest + x] = (byte) (Math.max(left, right) ^ invert);
+        }
+        // The final block's suffix already covers an interval clipped to it.
+        int lastBlock = (width - 1) / diameter * diameter;
+        for (int x = width - RADIUS; x < width; x++) {
+            int first = x - RADIUS;
+            int left = suffixes[first] & 255, right = prefixes[width - 1] & 255;
+            target[dest + x] = (byte) ((first >= lastBlock ? left : Math.max(left, right)) ^ invert);
+        }
     }
 
     private static float[] close(float[] source, int width, int height) {
