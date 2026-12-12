@@ -54,6 +54,23 @@ page output are checked separately before desktop release. A private comparison
 of 22 complete pages produced identical pixel-label hashes and every serialized
 page field; the source images and decoded private data are not distributed.
 
+## Exact 2× CPU upsampling
+
+The CPU adapter verifies the original model hash and applies a small checked
+recipe to the three 2× nearest-neighbor resize operators. Half-pixel and
+asymmetric coordinates both select floor(output / 2) with nearest-floor
+sampling at this scale. The recipe changes the coordinate attributes while
+preserving weights, inputs, outputs, and tile ownership.
+
+The generate_onnx_cpu_nearest_recipe.py script reproduces the stock and
+cropped CPU recipes with ONNX 1.19.1. The loader checks the source and
+derived graph hashes.
+
+In two Windows worker page pairs, segmentation took 0.83–0.87 seconds less
+with four inference threads and produced identical complete label masks and
+score guides. The paired LiteRT experiment at two threads measured changes
+under 0.3% on both Android model variants.
+
 ## Optional DirectML worker on Windows
 
 Use a separate Python environment with `onnxruntime-directml==1.23.0`, NumPy,

@@ -4169,17 +4169,18 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/FaintDirectionRails.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/FaintDirectionRails.java",
       "license": "Apache-2.0",
-      "source_sha256": "ebc0808bdfc1459fe8faea673e5d7158f3ccb4e6e080a78f853f022d844c75aa",
-      "source_normalized_sha256": "ebc0808bdfc1459fe8faea673e5d7158f3ccb4e6e080a78f853f022d844c75aa",
-      "reviewed_app_commit": "1fb82c7d95761c95656331c4ccb90e9a0858bf10",
+      "source_sha256": "6e33c8c2287c42e7a0b402944834523124ffdcc3894940d971d5c9c3143722c0",
+      "source_normalized_sha256": "6e33c8c2287c42e7a0b402944834523124ffdcc3894940d971d5c9c3143722c0",
+      "reviewed_app_commit": "0507d1807c3c04d94ebc85869894c1fa8241ef11",
       "scoped_reviewed_app_commit": "8cada5c76f75338925bc8e5e9bffc0a8b464ce67",
-      "standalone_sha256": "fe1cbec0f8f00266319e367ad1ceff4d330a31bed6f6c72e4b995639205e977a",
+      "standalone_sha256": "599af36b6ba121345eea635f9b3d2250fe641b079326f83d865a65310a77a5b4",
       "review_note": "Reviewed exposure-invariant bilateral five-rule contrast and exact nonempty printed-column membership; original synthetic regressions contain no private score material.",
       "reviewed_source_state": "Committed app source;236app and224standalone focused tests;actualfive-page native source acceptance. Clocks/modifier bindings and cumulative installed/Hub gates remain open.",
       "shared_compact_rail_review": "Android and Windows share compact closing-slur capture and cached printed rail reconstruction. Both runtimes matched the 64 standalone slur cases and 960 rail reads. 85 focused Java tests passed.",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "parallel_interpreter_review": "Direct staff rail call retargeted to shared raw staff raster evidence.",
-      "standalone_normalized_sha256": "fe1cbec0f8f00266319e367ad1ceff4d330a31bed6f6c72e4b995639205e977a"
+      "standalone_normalized_sha256": "599af36b6ba121345eea635f9b3d2250fe641b079326f83d865a65310a77a5b4",
+      "direct_rail_rows_review": "Read deskewed staff evidence directly from the original raster with identical geometry, contrast, and bilateral checks."
     },
     "FaintDynamicGlyphComponents.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/FaintDynamicGlyphComponents.java",
@@ -6123,14 +6124,16 @@
     },
     "NativeSegmentation.java": {
       "source_path": "tools/native-worker/NativeSegmentation.java",
-      "source_sha256": "c1f2eb230ff9e1a2a9009d578d4f72c1c4aa83e46df5b75a591872806645bfea",
-      "source_normalized_sha256": "c1f2eb230ff9e1a2a9009d578d4f72c1c4aa83e46df5b75a591872806645bfea",
-      "reviewed_app_commit": "3e6a18f83f5b708fd7376a26ab88711ea049255c",
+      "source_sha256": "aea01c44761540794974c191897db7d952051760c9393e4f273a1e4622d6f621",
+      "source_normalized_sha256": "65671d3463255d3f7321efc9f2f8b32f12fe94ca9c3b01275c3da076c9368abe",
+      "reviewed_app_commit": "66a3aae58c6bdcc3906fdef1620049f9ac9e5f20",
       "standalone_path": "optional/segmentation/java/io/github/luckolite/interpreter/NativeSegmentation.java",
-      "standalone_sha256": "bc62095dcb90bfd674b65740928aff1df62a7c4916b047e8f34a84ee7f971302",
+      "standalone_sha256": "a8f5be619fa62852db71448487c0b5b60e957020cc91e0ce54bf6985b4cb23c9",
       "review_note": "Shared stock overlap stitch retains the original Android loop. ONNX class validation runs in the adapter with a winning-label fallback for an invalid model prediction.",
-      "parallel_interpreter_review": "Namespace-identical ONNX binder retaining the existing stitch loop per build.",
-      "standalone_normalized_sha256": "bc62095dcb90bfd674b65740928aff1df62a7c4916b047e8f34a84ee7f971302"
+      "parallel_interpreter_review": "The existing standalone CLI chooses the cropped adapter. Both stock adapters open the same checked CPU graph.",
+      "standalone_normalized_sha256": "0590b32be8b077e39d2532f758937a43c27038385a6c943b7bb9297715aefa67",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source"
     },
     "SegmentationTiles.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SegmentationTiles.java",
@@ -8003,19 +8006,20 @@
     },
     "PrintedDirectionStaff.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedDirectionStaff.java",
-      "source_sha256": "ebe6619c74fce0737456c2795e708abbb1922d736d5daa7706eeb6af2068cf3b",
-      "source_normalized_sha256": "ebe6619c74fce0737456c2795e708abbb1922d736d5daa7706eeb6af2068cf3b",
+      "source_sha256": "3e1602863e3ca45255c60ef4cc24ede1408872e1591347ede74b740c09e8a28c",
+      "source_normalized_sha256": "3e1602863e3ca45255c60ef4cc24ede1408872e1591347ede74b740c09e8a28c",
       "reviewed_source_state": "working-tree; paired reviewed patch; grouped checks/publication pending",
       "review_note": "Preserve strict local staff proof, then permit independently supported faint five-rail evidence with bounded geometry and agreement across crop widths. When the original owner-required rail fit fails at the unique final written measure, a full-width strict window shifted inside that domain must retain the original query frame, all five query/link rails, unchanged bilateral contrast support and phase agreement. Legacy/interior rail APIs are unchanged.",
-      "reviewed_app_commit": "1fb82c7d95761c95656331c4ccb90e9a0858bf10",
+      "reviewed_app_commit": "0507d1807c3c04d94ebc85869894c1fa8241ef11",
       "reviewed_app_base_commit": "51fcc1c40fdaee203d09be6ac848665267f8cec9",
-      "standalone_sha256": "fb9e881b4f83a753e836d4f5b8221b5ddbec9772ce967a774f64310a4564d53f",
+      "standalone_sha256": "0f860305f6fcd33992c2fe8c4f0e452b4fbe10e164aeaa461118e7810030e9d6",
       "scoped_reviewed_app_commit": "8cada5c76f75338925bc8e5e9bffc0a8b464ce67",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedDirectionStaff.java",
       "shared_compact_rail_review": "Android and Windows share compact closing-slur capture and cached printed rail reconstruction. Both runtimes matched the 64 standalone slur cases and 960 rail reads. 85 focused Java tests passed.",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "parallel_interpreter_review": "Direct staff rail call retargeted to shared raw staff raster evidence.",
-      "standalone_normalized_sha256": "fb9e881b4f83a753e836d4f5b8221b5ddbec9772ce967a774f64310a4564d53f"
+      "standalone_normalized_sha256": "0f860305f6fcd33992c2fe8c4f0e452b4fbe10e164aeaa461118e7810030e9d6",
+      "direct_rail_rows_review": "Read deskewed staff evidence directly from the original raster with identical geometry, contrast, and bilateral checks."
     },
     "PrintedDirectionWordStaff.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedDirectionWordStaff.java",
@@ -9137,12 +9141,23 @@
       "app_optimization_port_review": "Shares row and strip work in existing measured staff recovery.",
       "optimization_port_review": "Reuses in-page staff evidence at the verified call sites."
     },
+    "DetachedPhraseBows.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/DetachedPhraseBows.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DetachedPhraseBows.java",
+      "license": "Apache-2.0",
+      "source_sha256": "8b549a1497bebd53eaef14ddfaac610f3332b5841211302401ec0ed4268442a9",
+      "source_normalized_sha256": "8b549a1497bebd53eaef14ddfaac610f3332b5841211302401ec0ed4268442a9",
+      "standalone_sha256": "b080c7461cc21fe6577b0f005c3fc409b3714200bc752f4f24163c11bf7bf5a0",
+      "standalone_normalized_sha256": "b080c7461cc21fe6577b0f005c3fc409b3714200bc752f4f24163c11bf7bf5a0",
+      "reviewed_app_commit": "9f2590ba0b6ff739bf1b30010aa3a0576c0bed8f",
+      "phrase_span_review": "Shares batched mask consumption and eight-connected horizontal-span traversal. Preserves seed order, phrase bounds, per-column totals, and unbatched behavior. Existing platform differences outside the reviewed region are preserved."
+    },
     "RawNumeralComponents.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RawNumeralComponents.java",
-      "source_sha256": "2099ac40af947ec57828c79cc0f6b4dfd0d48facf2b7ce141e9c708dc1634efd",
-      "source_normalized_sha256": "2099ac40af947ec57828c79cc0f6b4dfd0d48facf2b7ce141e9c708dc1634efd",
+      "source_sha256": "ed8d89bc324bbf6b6486535aae11432e0498ab1e2e6a628500691382db3c3961",
+      "source_normalized_sha256": "ed8d89bc324bbf6b6486535aae11432e0498ab1e2e6a628500691382db3c3961",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RawNumeralComponents.java",
-      "standalone_sha256": "e148d5b3bf3adfd60cdcc4175c4760d0384025d1b6af03f4f19fd2064d02f971",
+      "standalone_sha256": "1884d3383694c3e057f7cde8ee3bbfd7779c9bd77eb2bc12e84e201a06c02ca9",
       "license": "Apache-2.0",
       "review_note": "Shared source130 helper with namespace-only executable token adaptation, explicit native decoder selection and source-free original regressions. No model, private score, device, signing or app-history data.",
       "november_24_flesch_app_review": {
@@ -9157,10 +9172,12 @@
         "standalone_test": "RawNumeralComponentOrderTest.java",
         "standalone_test_lf_sha256": "94966e3e40715021adfa36e5462bab280e9bc203018afcdb5cd2bded30c4f56b"
       },
-      "reviewed_app_commit": "ff701948a60a8e9e3455c71e04189cd1f299540e",
+      "reviewed_app_commit": "91a640206bff74e36a0388d599bdc1c56cb7136f",
       "shared_traversal_review": "Exact connected-component traversal, including pixel order and budget callbacks, after namespace adaptation. The app retains its existing 0–255 threshold validation. Both runtimes matched 768 small cases and eight long graphs, and all six timed crop shapes were faster. 37 focused standalone tests passed.",
       "shared_numeral_scan_review": "Namespace-equivalent ordered breadth-first scan. The paired policy keeps its threshold validation and inline budget callbacks. The standalone policy retains selective budget charging and its original queue growth.",
-      "standalone_normalized_sha256": "e148d5b3bf3adfd60cdcc4175c4760d0384025d1b6af03f4f19fd2064d02f971"
+      "standalone_normalized_sha256": "1884d3383694c3e057f7cde8ee3bbfd7779c9bd77eb2bc12e84e201a06c02ca9",
+      "phrase_span_review": "Shares batched mask consumption and eight-connected horizontal-span traversal. Preserves seed order, phrase bounds, per-column totals, and unbatched behavior. Existing platform differences outside the reviewed region are preserved.",
+      "single_threshold_phrase_review": "Reuses the same bounded mask and span path for one valid threshold."
     },
     "RawPrimaryBeamAbsence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RawPrimaryBeamAbsence.java",
@@ -9316,17 +9333,17 @@
     },
     "RegionalStaffSeeds.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RegionalStaffSeeds.java",
-      "source_sha256": "393112cd92582ae80285f365fad9fc6bc5c69a3db690511debe82fb23fe16fd2",
-      "source_normalized_sha256": "393112cd92582ae80285f365fad9fc6bc5c69a3db690511debe82fb23fe16fd2",
+      "source_sha256": "b939ec3f1766fa69bdb674b46bcea24ab4e7f3c26311a012d597e6c07d1b5371",
+      "source_normalized_sha256": "b939ec3f1766fa69bdb674b46bcea24ab4e7f3c26311a012d597e6c07d1b5371",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Regional staff recovery retains exact producer rows and rejects a shared established raw rule only when aggregate common-five and original per-line support are insufficient. Disjoint prior bands bound predecessor work; incomplete proof retains prior admission. Original Apache-2.0 geometry regressions only; no models, dependencies or wire layout changes.",
-      "standalone_sha256": "756a3c35a111d1392d23597acb878b7cd433bcda678e090e7a76070f3e959c69",
+      "standalone_sha256": "9a1aee2188083222015046d1591864646d4aea89bf18ce8b1490a3854e2be6cb",
       "license": "Apache-2.0",
       "scoped_reviewed_app_commit": "ad7ef113893dde7b2ab1aedfe377146525c37c52",
       "reviewed_app_state": "Recognition83 reviewed and committed; APK deferred during active goal.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RegionalStaffSeeds.java",
-      "standalone_normalized_sha256": "756a3c35a111d1392d23597acb878b7cd433bcda678e090e7a76070f3e959c69",
-      "reviewed_app_commit": "b1a23972ba2fcbbf0187303f3412e7622a4acfef",
+      "standalone_normalized_sha256": "9a1aee2188083222015046d1591864646d4aea89bf18ce8b1490a3854e2be6cb",
+      "reviewed_app_commit": "55051c0febff2a4bbac1fbdf3b354451c2bfa274",
       "app_optimization_port_review": "Reuses packed label counts and deskew projection in the app's existing regional recovery.",
       "regional_strip_tracking_review": {
         "reviewed_app_commit": "f6a88ca6d0dbc1f5a8a76b42557b084af60ae5ab",
@@ -9339,7 +9356,8 @@
         "scope": "Same gray-raster scope and invalidation for the raw-staff result, including nested page lifetimes."
       },
       "shared_detector_review": "Namespace-equivalent regional evidence. The rule proof uses bounded row scans and stops after both ink requirements are met.",
-      "parallel_interpreter_review": "Verified app/worker and standalone equality after the shared staff, meter crop and optical-grace moves."
+      "parallel_interpreter_review": "Verified app/worker and standalone equality after the shared staff, meter crop and optical-grace moves.",
+      "page_tuplet_miss_review": "Reuse only negative numeral geometry within the bound read-only page raster. Ownership failures remain caller-specific and are reevaluated."
     },
     "RepeatedCreditLetterConsensus.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/RepeatedCreditLetterConsensus.java",
@@ -9366,16 +9384,18 @@
     },
     "RepeatedTupletNumeral.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedTupletNumeral.java",
-      "source_sha256": "e4571ce97832c6ee9fad3fd829ac08ce5c09cf6eb301d307d84913b317e82092",
-      "source_normalized_sha256": "e4571ce97832c6ee9fad3fd829ac08ce5c09cf6eb301d307d84913b317e82092",
-      "reviewed_source_state": "Equivalent localized stem evidence repair in app and standalone; paired rollout pending.",
+      "source_sha256": "dc56e48220e2293e5088b1a1b27098925140dbfef6768cfa6c6444b1c26afd11",
+      "source_normalized_sha256": "dc56e48220e2293e5088b1a1b27098925140dbfef6768cfa6c6444b1c26afd11",
+      "reviewed_source_state": "committed-app-source",
       "review_note": "Short numeral windows retain extended stem ownership through three-quarter height coverage; original rectangle regressions cover upper/lower/gray shafts, independent glyph ink and masked rows.",
-      "standalone_sha256": "e868272092072f1bd9c568944af89e1cc2af19a5d52de0b3ab8e3ee39e2378e7",
-      "reviewed_app_commit": "084afcc44e6cb7a682e0987e370e0ebf38cc8cea",
+      "standalone_sha256": "a250cc5e552549f2eaba806a9f524a0c03f38380884e64a59ad665e3c28207bd",
+      "reviewed_app_commit": "9d436a399895f0c1acaf3d482eabce33d4fbf0d4",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatedTupletNumeral.java",
       "dense_decode_performance_review": "Indexes short vertical ink runs inside the searched window and preserves the direct scan for larger windows. The reference numeral, candidate order, occlusion bounds and ownership requirements are unchanged.",
       "shared_detector_review": "Shared repeated tuplet search prunes fully bounded arm samples once they cannot qualify.",
-      "standalone_normalized_sha256": "e868272092072f1bd9c568944af89e1cc2af19a5d52de0b3ab8e3ee39e2378e7"
+      "standalone_normalized_sha256": "a250cc5e552549f2eaba806a9f524a0c03f38380884e64a59ad665e3c28207bd",
+      "page_tuplet_miss_review": "Reuse only negative numeral geometry within the bound read-only page raster. Ownership failures remain caller-specific and are reevaluated.",
+      "parallel_interpreter_review": "Both runtimes reuse exact joined-numeral crossing decisions on the same read-only raster before the ownership callback."
     },
     "RestComponentRuleDomain.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RestComponentRuleDomain.java",
@@ -14894,15 +14914,18 @@
     },
     "PaperBackgroundWhitening.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PaperBackgroundWhitening.java",
-      "source_sha256": "676d0a592b19333340dd7c2344ad2f6206fe87d53536065dc5a7c789a8c1d1a4",
-      "source_normalized_sha256": "6025df9065e0afbbfaa06baea6bd3f8c7381a0e29372ce5806d405628ffce00f",
+      "source_sha256": "e368b0c9415b5598b98949e5eab32e0f77a3b69cda40a9d1edd8f3d9e6ed852b",
+      "source_normalized_sha256": "e368b0c9415b5598b98949e5eab32e0f77a3b69cda40a9d1edd8f3d9e6ed852b",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PaperBackgroundWhitening.java",
-      "standalone_sha256": "60e82da5414a5e65fad385cc296687c0fbce09069ef67d17be1c0b2a5c258885",
+      "standalone_sha256": "eeb841bb7a6cc54f898be9270376cddd406ef7843ddc6107ea1755b74f0ca0f3",
       "license": "Apache-2.0",
       "recognition140_review_note": "Reviewed decoder-only illumination correction and namespace twins; original segmentation/OCR/annotation authority retained. Recognition140 cache invalidation, guide299/audio102 record layouts unchanged. Original synthetic regressions and model lineage only.",
-      "reviewed_app_commit": "bb0865e27c69d44138dbebae7441ac8589da9c82",
+      "reviewed_app_commit": "2d41ecde3b052ea9290c92c563f1936649c6decf",
       "paper_contrast_review_note": "Reviewed exact bounded axial contrast witnesses, full closing fallback, and synthetic boundary regressions; the Java app and standalone sources differ only by package.",
-      "paper_interpolation_review_note": "Reviewed shared sampling coordinates for paper and contrast restoration and a generated fractional-grid rounding regression."
+      "paper_interpolation_review_note": "Reviewed shared sampling coordinates for paper and contrast restoration and a generated fractional-grid rounding regression.",
+      "standalone_normalized_sha256": "eeb841bb7a6cc54f898be9270376cddd406ef7843ddc6107ea1755b74f0ca0f3",
+      "paper_block_closing_review": "Rectangular byte closing transposes strips for contiguous row scans and uses the same exact extrema for both contrast directions. Clipped bounds, prepared rasters, and full score guides were checked.",
+      "paper_threshold_mask_review": "Bitwise threshold closing preserves quantile classification, faded-stroke tests, and clipped-edge behavior. Verified complete prepared rasters, model inputs, and score guides across the shared implementation."
     },
     "PaperBackgroundWhiteningTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PaperBackgroundWhiteningTest.java",
@@ -15973,13 +15996,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrSessionCalls.java",
       "standalone_path": "optional/ocr/java/io/github/luckolite/interpreter/OnnxOcrSessionCalls.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "1bd495ecc3afed5855ae90c36929f0eef7c76a9d",
+      "reviewed_app_commit": "42623edd2ae81e7684981907151bf7814c515a92",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "Shared verified dictionary loading and session cleanup while retaining caller-owned runtime options.",
-      "source_sha256": "83d76c6638cad4b44253ad9983a812471309b4d9817675c012483c43335111f2",
-      "source_normalized_sha256": "83d76c6638cad4b44253ad9983a812471309b4d9817675c012483c43335111f2",
-      "standalone_sha256": "0edd4fe3533dde966b6f94db49b60fa1a9d0a7b261205c1337341d2c6c9e41f3",
-      "standalone_normalized_sha256": "0edd4fe3533dde966b6f94db49b60fa1a9d0a7b261205c1337341d2c6c9e41f3"
+      "parallel_interpreter_review": "Share the stock v5 detector layout policy and restore the default optimization level before recognition. Custom sessions retain caller-owned settings.",
+      "source_sha256": "908bc9d90b9bfea071e1a384b834acdd3ef4c97e39a12f8bc3a3ecee734ef3aa",
+      "source_normalized_sha256": "908bc9d90b9bfea071e1a384b834acdd3ef4c97e39a12f8bc3a3ecee734ef3aa",
+      "standalone_sha256": "672e3138bad02d297d01e8698cdb471632384381e1d530b6ac2c1a743790468d",
+      "standalone_normalized_sha256": "672e3138bad02d297d01e8698cdb471632384381e1d530b6ac2c1a743790468d"
     },
     "OpeningWordInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningWordInkTest.java",
@@ -16750,13 +16773,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffPitchRasterEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffPitchRasterEvidence.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "ee648c496748007175986e0e38fde217c6ff988b",
+      "reviewed_app_commit": "0507d1807c3c04d94ebc85869894c1fa8241ef11",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared straight staff-rule proofs, preserving the original stepping and packed raster reads.",
-      "source_sha256": "14905565c9a4cf15b266c1e3544378380f499ea2785ee153e20bf5d012459d7e",
-      "source_normalized_sha256": "14905565c9a4cf15b266c1e3544378380f499ea2785ee153e20bf5d012459d7e",
-      "standalone_sha256": "688a50f6cb47128b54254c0f746c169d295afcaf7793c26863394f6e3519d12c",
-      "standalone_normalized_sha256": "688a50f6cb47128b54254c0f746c169d295afcaf7793c26863394f6e3519d12c"
+      "source_sha256": "af6dc0cb633cbc9781c7e322443e4ce51b7cd2106620096e9d8b313afbcecf28",
+      "source_normalized_sha256": "af6dc0cb633cbc9781c7e322443e4ce51b7cd2106620096e9d8b313afbcecf28",
+      "standalone_sha256": "02cf3cd07b33e827e179725390c180f27f063ec750d6dcb6c6246553425e6511",
+      "standalone_normalized_sha256": "02cf3cd07b33e827e179725390c180f27f063ec750d6dcb6c6246553425e6511",
+      "direct_rail_rows_review": "Read deskewed staff evidence directly from the original raster with identical geometry, contrast, and bilateral checks."
     },
     "StaffPitchTracking.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffPitchTracking.java",
@@ -17226,13 +17250,13 @@
       "source_path": "tools/native-worker/NativeCroppedSegmentation.java",
       "standalone_path": "optional/segmentation/java/io/github/luckolite/interpreter/NativeCroppedSegmentation.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "41c91944231435c575bca7a268b9d2f5b386631b",
+      "reviewed_app_commit": "66a3aae58c6bdcc3906fdef1620049f9ac9e5f20",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "Reuse the Windows cropped ONNX binding and identical tile-start loop.",
-      "source_sha256": "b1b2af75b4b01e8d2f4910ed8968ae114ad096a56d68a36da1698438383aafa8",
-      "source_normalized_sha256": "b1b2af75b4b01e8d2f4910ed8968ae114ad096a56d68a36da1698438383aafa8",
-      "standalone_sha256": "ad086f2f04579fc7329e8961d20bde154e417ba989ce27f981825e7db3513737",
-      "standalone_normalized_sha256": "ad086f2f04579fc7329e8961d20bde154e417ba989ce27f981825e7db3513737"
+      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2× nearest-neighbor operations.",
+      "source_sha256": "5c0fefc5f4ef6beec70429abc64c488857bc504aac751226714c09a2bc8dd3e8",
+      "source_normalized_sha256": "00ed386f58f2d99d42dfed5e817252888fe1b1d40a39332d137e3d681e2140fd",
+      "standalone_sha256": "2f47bae9050dfa7cbccde6124e578272da4a6ec4c22375e62ad202b73695f910",
+      "standalone_normalized_sha256": "8adab17de957c938dc511aa5fcc91ad97639b4bbcb96e9c4e20fe55d9a522a02"
     },
     "BassLedgerQuarterTieTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BassLedgerQuarterTieTest.java",
@@ -17990,6 +18014,38 @@
       "standalone_sha256": "a676003aa69595402b2002dbd6cc8e2856cd0a1625a3b5467dbca6b140b7ca9f",
       "standalone_normalized_sha256": "a676003aa69595402b2002dbd6cc8e2856cd0a1625a3b5467dbca6b140b7ca9f",
       "historical_piano_opening_rhythm_review": "Uses the same two-plane proof for the opening treble rest and continuous bass sixteenth groups."
+    },
+    "OnnxCpuNearestRecipe.java": {
+      "source_path": "tools/native-worker/OnnxCpuNearestRecipe.java",
+      "standalone_path": "optional/segmentation/java/io/github/luckolite/interpreter/OnnxCpuNearestRecipe.java",
+      "reviewed_app_commit": "66a3aae58c6bdcc3906fdef1620049f9ac9e5f20",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2× nearest-neighbor operations.",
+      "source_sha256": "1e4b0f8e8d413467ad22221c22280ad867f57bfbd5d59d4cd93d4ed3e8527d6e",
+      "standalone_sha256": "d05adbb6c60b40a1562c9be0f7d3ae032d5dde73554cbba11d1c2c3632aa4f2f",
+      "source_normalized_sha256": "9340a5db0a51d71bb302e5dcf3ce08d8fc7fed3c1d8e40907700496e413a80d5",
+      "standalone_normalized_sha256": "9fef99ff088cea69b0843139df295ffbddfeb681d6ca71b3e347cfcbc4b335d1"
+    },
+    "asymmetric-stock.recipe": {
+      "source_path": "tools/native-worker/assets/asymmetric-stock.recipe",
+      "standalone_path": "src/sheet_music_recognition/asymmetric-stock.recipe",
+      "reviewed_app_commit": "66a3aae58c6bdcc3906fdef1620049f9ac9e5f20",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2× nearest-neighbor operations.",
+      "source_sha256": "42a486a8bcc2cf5feb7ac815f1432fbd30145d8add862ad02a2ef72341c8d9bb",
+      "standalone_sha256": "42a486a8bcc2cf5feb7ac815f1432fbd30145d8add862ad02a2ef72341c8d9bb"
+    },
+    "asymmetric-core.recipe": {
+      "source_path": "tools/native-worker/assets/asymmetric-core.recipe",
+      "standalone_path": "optional/segmentation/resources/io/github/luckolite/interpreter/asymmetric-core.recipe",
+      "reviewed_app_commit": "66a3aae58c6bdcc3906fdef1620049f9ac9e5f20",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2× nearest-neighbor operations.",
+      "source_sha256": "a12ee947d3f32ddb01fa179f14ea03bfe99697ef5b86f67363e8c9873b9f6229",
+      "standalone_sha256": "a12ee947d3f32ddb01fa179f14ea03bfe99697ef5b86f67363e8c9873b9f6229"
     }
   },
   "finite_curved_approach_review": {

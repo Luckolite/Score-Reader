@@ -27,9 +27,10 @@ final class NativeCroppedSegmentation {
             if (plan != null && plan.window == CroppedTilePlan.CORE) {
                 try (var recipe = NativeCroppedSegmentation.class.getResourceAsStream("core-192.recipe")) {
                     if (recipe != null) {
-                        var graph = OnnxCpuCoreRecipe.materialize(
-                                Files.readAllBytes(stock), recipe.readNBytes(32 * 1024 + 1));
-                        byte[] labels = cropped(stock, graph, gray, width, plan);
+                        byte[] stockGraph = Files.readAllBytes(stock);
+                        byte[] coreGraph = OnnxCpuCoreRecipe.materialize(stockGraph, recipe.readNBytes(32 * 1024 + 1));
+                        byte[] labels = cropped(OnnxCpuNearestRecipe.stock(stockGraph),
+                                OnnxCpuNearestRecipe.core(coreGraph), gray, width, plan);
                         if (labels != null) {
                             System.err.println("SEGMENTATION_CORE tiles=" + plan.croppedCount);
                             return labels;
@@ -46,10 +47,10 @@ final class NativeCroppedSegmentation {
         }
     }
 
-    private static byte[] cropped(Path stock, byte[] graph, byte[] gray, int width,
+    private static byte[] cropped(byte[] stock, byte[] graph, byte[] gray, int width,
             CroppedTilePlan plan) throws OrtException {
         var labels = new byte[gray.length];
-        try (var model = new Model(stock, null)) {
+        try (var model = new Model(stock, false)) {
             Arrays.fill(model.input, 255f);
             model.infer(0, 0);
             for (long value : model.output) if (value != 0) return null;
@@ -59,7 +60,7 @@ final class NativeCroppedSegmentation {
                 plan.copyAt(job, model.output, labels, CroppedTilePlan.TILE, 0, 0);
             }
         }
-        try (var model = new Model(stock, graph)) {
+        try (var model = new Model(graph, true)) {
             for (var job : plan.jobs) {
                 int top = job.cropTop();
                 if (top < 0) continue;
@@ -80,15 +81,13 @@ final class NativeCroppedSegmentation {
         final int tile, cells, inputCells;
         final boolean core;
 
-        Model(Path path, byte[] graph) throws OrtException {
+        Model(byte[] graph, boolean core) throws OrtException {
             try (var options = new OrtSession.SessionOptions()) {
                 options.setIntraOpNumThreads(Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors())));
-                session = graph == null
-                        ? environment.createSession(path.toString(), options)
-                        : environment.createSession(graph, options);
+                session = environment.createSession(graph, options);
             }
             tile = CroppedTilePlan.TILE;
-            core = graph != null;
+            this.core = core;
             name = "serving_default_raw_rgb:0";
             shape = new long[]{1, 3, tile, tile};
             inputCells = tile * tile;

@@ -37,6 +37,10 @@ final class RepeatedTupletNumeral {
         return findWithOcclusion(gray, w, h, ref, x1, x3, y1, y3, gap, owner, true);
     }
 
+    // Only geometry failures can be reused. Ownership depends on the current caller.
+    record Miss(int refLeft, int refTop, int refRight, int refBottom,
+            float firstX, float lastX, float firstY, float lastY, float gap, boolean joined) {}
+
     private static int[] findWithOcclusion(
             byte[] gray,
             int w,
@@ -81,6 +85,11 @@ final class RepeatedTupletNumeral {
                 else if (v > 225) paper[np++] = yy * rw + xx;
             }
         if (ni < rw * rh * .12f || np < rw * rh * .25f) return null;
+        var page = RegionalStaffSeeds.boundGray(gray, w, h);
+        var miss = page == null ? null
+                : new Miss(ref[0], ref[1], ref[2], ref[3], x1, x3, y1, y3, gap, ownedJoined);
+        if (page != null && page.repeatedNumeralMisses.contains(miss)) return null;
+        boolean testedOwner = false;
         int cx = Math.round((x1 + x3) * .5f),
                 left = Math.max(0, Math.round(cx - gap * 1.2f - (ownedJoined ? rw * .5f : 0))),
                 right =
@@ -128,6 +137,10 @@ final class RepeatedTupletNumeral {
                 offsets[i] = ink[i] / rw * scanWidth + ink[i] % rw;
         float requiredInk = ni * .93f;
         ThinRuleMask thinRules = null;
+        long crossingSlots = (long) scanHeight * candidates * 21;
+        boolean canMemoizeCrossings = ownedJoined && scanHeight > 0 && candidates > 0
+                && crossingSlots <= 262_144;
+        byte[] crossingMemo = null;
         for (int y = top; y <= bottom; y++) {
             if (y + rh >= y1 - gap && y <= y3 + gap) continue;
             long matches = matcher == null ? 0 : matcher.matches(y - top);
@@ -158,6 +171,8 @@ final class RepeatedTupletNumeral {
                 }
                 if (thinRules == null && maskCells > 0 && maskCells <= 262_144)
                     thinRules = ThinRuleMask.scan(gray, w, h, maskLeft, maskRight, maskTop, maskBottom, gap);
+                if (canMemoizeCrossings && crossingMemo == null)
+                    crossingMemo = new byte[(int) crossingSlots];
                 int[] box = {x, y, x + rw - 1, y + rh - 1};
                 boolean[] covered = new boolean[rh];
                 int hidden = 0;
@@ -179,14 +194,14 @@ final class RepeatedTupletNumeral {
                     for (int angle = -10; angle <= 10 && !covered[yy]; angle++) {
                         float slope = angle * .05f;
                         if (ownedJoined) {
-                            int inside = 0;
-                            for (int dx = 0; dx < rw; dx++) {
-                                int cy = Math.round(y + yy + slope * (dx - rw * .5f));
-                                if (cy >= 0 && cy < h && (gray[cy * w + x + dx] & 255) < 190)
-                                    inside++;
-                                if (inside + rw - dx - 1 < requiredCrossing)
-                                    continue angleCandidate;
+                            int slot = crossingMemo == null ? 0
+                                    : ((row - top) * candidates + x - left) * 21 + angle + 10;
+                            int crossing = crossingMemo == null ? 0 : crossingMemo[slot];
+                            if (crossing == 0) {
+                                crossing = crossesNumeral(gray, w, h, x, row, rw, slope, requiredCrossing) ? 1 : -1;
+                                if (crossingMemo != null) crossingMemo[slot] = (byte) crossing;
                             }
+                            if (crossing < 0) continue angleCandidate;
                         }
                         int valid = 0,
                                 total = 0,
@@ -254,11 +269,29 @@ final class RepeatedTupletNumeral {
                 if (TupletNumeralNeighbors.joinedText(gray, w, h, x, y, x + rw - 1, y + rh - 1))
                     continue;
                 // Beam ownership is expensive. Reject non-numeral ink before proving it.
+                testedOwner = true;
+                // The callback can observe or change evidence. Reuse only before it runs.
+                crossingMemo = null;
+                canMemoizeCrossings = false;
                 if (!owner.test(box)) continue;
                 return box;
             }
         }
+        if (page != null && !testedOwner && page.repeatedNumeralMisses.size() < 512) {
+            page.repeatedNumeralMisses.add(miss);
+        }
         return null;
+    }
+
+    private static boolean crossesNumeral(byte[] gray, int w, int h, int x, int row,
+            int rw, float slope, float requiredCrossing) {
+        int inside = 0;
+        for (int dx = 0; dx < rw; dx++) {
+            int cy = Math.round(row + slope * (dx - rw * .5f));
+            if (cy >= 0 && cy < h && (gray[cy * w + x + dx] & 255) < 190) inside++;
+            if (inside + rw - dx - 1 < requiredCrossing) return false;
+        }
+        return true;
     }
 
     private static boolean visibleBeyondLongStem(

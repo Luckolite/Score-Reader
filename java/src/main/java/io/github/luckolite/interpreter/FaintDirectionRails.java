@@ -36,34 +36,21 @@ final class FaintDirectionRails {
                 h = bottom - top + 1,
                 exclusion = Math.max(2, Math.round(gap * .5f));
         float[] accepted = null;
-        byte[] crop = new byte[w * h];
         int[] offsets = new int[w];
         int[] rowCounts = new int[h];
         float[] shifts = {0, -gap * .2f, gap * .2f};
         int flank = Math.max(2, Math.round(gap * .3f));
         int band = Math.max(1, Math.round(gap * .2f));
-        int flankStride = flank * w;
+        int flankStride = flank * width;
         for (float slope : SLOPES) {
             boolean valid = true;
-            if (slope == 0) {
-                for (int row = 0; row < h; row++)
-                    System.arraycopy(gray, (top + row) * width + left, crop, row * w, w);
-            } else {
-                for (int xx = left; xx <= right; xx++) {
-                    int dy = Math.round((xx - x) * slope);
-                    if (top + dy < 0 || bottom + dy >= height) {
-                        valid = false;
-                        break;
-                    }
-                    offsets[xx - left] = (top + dy) * width + xx;
+            for (int xx = left; xx <= right; xx++) {
+                int dy = Math.round((xx - x) * slope);
+                if (top + dy < 0 || bottom + dy >= height) {
+                    valid = false;
+                    break;
                 }
-                if (valid) {
-                    for (int row = 0, dest = 0; row < h; row++, dest += w) {
-                        int sourceOffset = row * width;
-                        for (int col = 0; col < w; col++)
-                            crop[dest + col] = gray[offsets[col] + sourceOffset];
-                    }
-                }
+                offsets[xx - left] = (top + dy) * width + xx;
             }
             if (!valid) continue;
             java.util.Arrays.fill(rowCounts, 0);
@@ -71,22 +58,22 @@ final class FaintDirectionRails {
             // Every allowed reference offset must still converge on the same complete raw rails.
             for (float shift : shifts) {
                 var found = StaffPitchRasterEvidence.broadStraightPitch(
-                        crop, w, h, hint - top + shift, gap, false, rowCounts, 255, 12);
+                        gray, w, h, hint - top + shift, gap, false, rowCounts, 255, 12, offsets, width);
                 if (found == null) continue;
                 boolean bilateral = true;
                 int samples = radius - exclusion;
                 for (int line = 0; line < 5 && bilateral; line++) {
                     int centerY = Math.round(found[0] - line * found[1]);
-                    int from = Math.max(flank, centerY - band) * w;
-                    int to = Math.min(h - 1 - flank, centerY + band) * w;
+                    int from = Math.max(flank, centerY - band) * width;
+                    int to = Math.min(h - 1 - flank, centerY + band) * width;
                     for (int side = -1; side <= 1; side += 2) {
                         int hits = 0;
                         for (int dx = exclusion + 1; dx <= radius; dx++) {
-                            int column = center + side * dx - left;
-                            for (int at = from + column; at <= to + column; at += w) {
-                                int tone = crop[at] & 255;
-                                if ((crop[at - flankStride] & 255) > tone + 12
-                                        && (crop[at + flankStride] & 255) > tone + 12) {
+                            int column = offsets[center + side * dx - left];
+                            for (int at = from + column; at <= to + column; at += width) {
+                                int tone = gray[at] & 255;
+                                if ((gray[at - flankStride] & 255) > tone + 12
+                                        && (gray[at + flankStride] & 255) > tone + 12) {
                                     hits++;
                                     break;
                                 }

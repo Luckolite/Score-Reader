@@ -11,7 +11,6 @@ import java.nio.FloatBuffer;
 import java.nio.LongBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
 import java.util.List;
 import java.util.Map;
 
@@ -32,20 +31,11 @@ public final class NativeSegmentation implements AutoCloseable {
 
     public NativeSegmentation(Path model) throws OrtException, IOException {
         if (!Files.isRegularFile(model)) throw new IOException("Segmentation model is missing");
-        try (var input = Files.newInputStream(model)) {
-            if (!MODEL_SHA256.equals(
-                    java.util.HexFormat.of()
-                            .formatHex(
-                                    MessageDigest.getInstance("SHA-256")
-                                            .digest(input.readAllBytes()))))
-                throw new IOException("Segmentation model checksum mismatch");
-        } catch (java.security.NoSuchAlgorithmException error) {
-            throw new IOException(error);
-        }
+        byte[] cpuGraph = OnnxCpuNearestRecipe.stock(Files.readAllBytes(model));
         try (var options = new OrtSession.SessionOptions()) {
             options.setIntraOpNumThreads(
                     Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors())));
-            session = environment.createSession(model.toString(), options);
+            session = environment.createSession(cpuGraph, options);
         }
         inputName = session.getInputNames().iterator().next();
     }

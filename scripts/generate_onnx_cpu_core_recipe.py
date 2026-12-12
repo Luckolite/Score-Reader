@@ -18,8 +18,8 @@ import onnx
 from onnx import TensorProto as T, helper as h, numpy_helper as nh
 
 STOCK_SHA256 = "e436efe12ddc598add9540378d6772622a2ad9d7bdb1f9d4c0ab87e3144402a7"
-CORE_SHA256 = "c798d856e00835a90b1e0dad162f7df29216069597eddbce658f3018fa85756c"
-RECIPE_SHA256 = "4d85461b07f70aefd0dcfa68c6f5928b7417c7fd917468e247c2bcd7fdae22e2"
+CORE_SHA256 = "baeb76d81d3a7f30594d0f4f1760281b62a60ef8bfe9dd6950297ecc869c8b1e"
+RECIPE_SHA256 = "5d040feb22750bb408a9aa2b949831ff2265bd4d09ee67dc062b41f2c2bdfbb1"
 
 
 def decoder_core(data):
@@ -43,23 +43,36 @@ def decoder_core(data):
         graph.initializer.append(nh.from_array(np.array(values,np.int64),name))
         return name
 
-    def gather(value, tag, length, factor, first=0):
-        for axis, coordinate in enumerate(('crop_row_block','crop_col_block'),2):
-            prefix=f'core_{tag}_{axis}'
-            indices=const(prefix+'_base',range(first,first+length))
-            if factor:
-                offset=coordinate
-                if factor!=1:
-                    offset=prefix+'_offset'
-                    graph.node.append(h.make_node('Mul',[coordinate,const(prefix+'_step',[factor])],
-                                                  [offset],name=offset))
-                shifted=prefix+'_indices'
-                graph.node.append(h.make_node('Add',[indices,offset],[shifted],name=shifted))
-                indices=shifted
-            out=prefix+'_out'
-            graph.node.append(h.make_node('Gather',[value,indices],[out],axis=axis,name=out))
-            value=out
-        return value
+    # Each block selects one contiguous rectangle, as in the Android OpenCL core.
+    axes = const("core_axes", [2, 3])
+    graph.node.append(h.make_node("Concat", ["crop_row_block", "crop_col_block"], ["core_xy"], axis=0))
+
+    def crop(value, tag, length, factor, first=0):
+        prefix = "core_" + tag
+        # Bounds are in feature-map pixels. The local skip has a fixed one-pixel inset.
+        if first or not factor:
+            origin = const(prefix + "_first", [first, first])
+        if factor:
+            start = "core_xy"
+            if factor != 1:
+                scale = const(prefix + "_scale", [factor])
+                graph.node.append(h.make_node("Mul", [start, scale], [prefix + "_scaled"]))
+                start = prefix + "_scaled"
+            if first:
+                graph.node.append(h.make_node("Add", [start, origin], [prefix + "_start"]))
+                start = prefix + "_start"
+            end = prefix + "_end"
+            extent = const(prefix + "_length", [length])
+            graph.node.append(h.make_node("Add", [start, extent], [end]))
+        else:
+            start = origin
+            end = const(prefix + "_end", [first + length] * 2)
+        out = prefix + "_out"
+        graph.node.append(h.make_node("Slice", [value, start, end, axes], [out], name=out))
+        # Dynamic offsets never change the output shape.
+        channels = {"root": 256, "local": 64, "skip0": 128, "skip1": 64, "skip2": 32}[tag]
+        graph.value_info.append(h.make_tensor_value_info(out, T.FLOAT, [1, channels, length, length]))
+        return out
 
     resize=0
     concat=0
@@ -70,9 +83,9 @@ def decoder_core(data):
         if n.op_type=='Resize':
             assert pending_convs==0 and len(n.input) in (3,4)
             if resize==0:
-                n.input[0]=gather(n.input[0],'root',28,1)
+                n.input[0]=crop(n.input[0],'root',28,1)
             elif resize==2:
-                n.input[0]=gather(n.input[0],'local',98,0,1)
+                n.input[0]=crop(n.input[0],'local',98,0,1)
             previous_resize=n.output[0]
             resize+=1
         elif n.op_type=='Concat':
@@ -80,7 +93,7 @@ def decoder_core(data):
             assert len(n.input)==2 and len(index)==1 and resize==concat+1
             skip=index[0]
             length,factor,first=[(56,2,0),(104,4,4),(196,8,14)][concat]
-            n.input[skip]=gather(n.input[skip],f'skip{concat}',length,factor,first)
+            n.input[skip]=crop(n.input[skip],f'skip{concat}',length,factor,first)
             pending_convs=2
             concat+=1
         elif n.op_type=='Conv' and pending_convs:
@@ -148,7 +161,7 @@ def reconstruct(original, compact):
 def make_recipe(stock, core):
     stock_records=initializer_spans(stock)
     core_records=initializer_spans(core)
-    assert len(stock_records)==37 and len(core_records)==53
+    assert len(stock_records)==37 and len(core_records)==49
     for a,b in zip(stock_records,core_records):
         assert stock[slice(*a)]==core[slice(*b)]
     for rows in (stock_records,core_records[:len(stock_records)]):

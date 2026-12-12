@@ -29,6 +29,14 @@ final class OnnxOcrSessionCalls {
         options.addConfigEntry("session.force_spinning_stop", "1");
     }
 
+    static boolean configureStockDetectorLayout(OrtSession.SessionOptions options, String detectorDigest)
+            throws OrtException {
+        // On the verified v5 CPU graph, layout conversion costs more than it saves.
+        if (!STOCK_DETECTOR_V5_SHA.equals(detectorDigest)) return false;
+        options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.EXTENDED_OPT);
+        return true;
+    }
+
     static float[][] detectDirect(
             OrtEnvironment environment, OrtSession detector, FloatBuffer input,
             int width, int height, OrtSession.RunOptions options) throws Exception {

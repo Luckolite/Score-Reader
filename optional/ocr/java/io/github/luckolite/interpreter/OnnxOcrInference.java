@@ -93,6 +93,8 @@ public final class OnnxOcrInference implements PortableOcr.ReusableDetectorInfer
         try {
             try (var options = new OrtSession.SessionOptions()) {
                 OnnxOcrSessionCalls.configureCpuThreads(options, 2);
+                boolean extendedDetector = packedLibrary == null && detectorLibrary == null
+                        && OnnxOcrSessionCalls.configureStockDetectorLayout(options, detectorDigest);
                 if (!recognizerOnly) {
                     if (fusedDetector) {
                         registeredDetectorOptions = new OrtSession.SessionOptions();
@@ -104,6 +106,9 @@ public final class OnnxOcrInference implements PortableOcr.ReusableDetectorInfer
                             detectorPath, registeredDetectorOptions == null ? options : registeredDetectorOptions);
                 }
                 if (packedLibrary == null) {
+                    if (extendedDetector) {
+                        options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
+                    }
                     options.setIntraOpNumThreads(4);
                     openedRecognizer = environment.createSession(recognizerPath, options);
                 } else {

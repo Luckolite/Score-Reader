@@ -296,22 +296,13 @@ final class DetachedPhraseBows {
         var found = new ArrayList<Stroke>();
         var batch = RawNumeralComponents.batchLongWindow(gray, width, height, l, t, r, b, levels);
         for (int threshold : levels) {
-            var ink = batch == null
-                    ? RawNumeralComponents.captureLongWindow(gray, width, height, l, t, r, b, threshold)
-                    : batch.captureNext();
-            for (var c : ink.components()) {
-                int span = c.right - c.left + 1;
-                if (span < Math.max(12, 1.23f * gap) || c.left == l || c.right == r
-                        || c.top == t || c.bottom == b || Math.abs(c.left - x0) > (omittedLimit > 1 ? .92f : .72f) * gap
-                        || Math.abs(c.right - x1) > .72f * gap) continue;
-                int[] min = new int[span], max = new int[span], count = new int[span];
-                Arrays.fill(min, height);
-                for (int i = 0; i < c.size(); i++) {
-                    int pixel = c.pixel(i), x = pixel % width - c.left, y = pixel / width;
-                    min[x] = Math.min(min[x], y);
-                    max[x] = Math.max(max[x], y);
-                    count[x]++;
-                }
+            var columns = batch == null
+                    ? phrasePixels(RawNumeralComponents.captureLongWindow(gray, width, height, l, t, r, b,
+                            threshold), width, height, l, t, r, b, x0, x1, gap, omittedLimit)
+                    : phraseRuns(batch.takeNext(), height, l, t, r, b, x0, x1, gap, omittedLimit);
+            for (var column : columns) {
+                int[] min = column.min(), max = column.max(), count = column.count();
+                int span = min.length;
                 var cols = new ArrayList<PrintedSlurContours.ForeignRun>(span);
                 int interruptions = 0;
                 for (int x = 0; x < span; x++) {
@@ -326,7 +317,7 @@ final class DetachedPhraseBows {
                         if (++interruptions > (omittedLimit == 1 ? 1 : 2)) break;
                         if (omittedLimit == 1 && x > 0 && x + 1 < span) continue;
                     }
-                    cols.add(new PrintedSlurContours.ForeignRun(c.left + x,
+                    cols.add(new PrintedSlurContours.ForeignRun(column.left() + x,
                             List.of(new PrintedSlurContours.RawBand(min[x], max[x]))));
                 }
                 int omitted = omittedLimit > 0 ? interruptions : 0;
@@ -355,6 +346,111 @@ final class DetachedPhraseBows {
             }
         }
         return found;
+    }
+
+
+    private record Columns(int left, int[] min, int[] max, int[] count) {}
+
+    private static boolean acceptColumns(int left, int top, int right, int bottom,
+            int l, int t, int r, int b, float x0, float x1, float gap, int omittedLimit) {
+        return !(right - left + 1 < Math.max(12, 1.23f * gap)
+                || left == l || right == r || top == t || bottom == b
+                || Math.abs(left - x0) > (omittedLimit > 1 ? .92f : .72f) * gap
+                || Math.abs(right - x1) > .72f * gap);
+    }
+
+    private static List<Columns> phrasePixels(RawNumeralComponents components, int width, int height,
+            int l, int t, int r, int b, float x0, float x1, float gap, int omittedLimit) {
+        var result = new ArrayList<Columns>();
+        for (var c : components.components()) {
+            if (!acceptColumns(c.left, c.top, c.right, c.bottom, l, t, r, b, x0, x1, gap, omittedLimit))
+                continue;
+            int span = c.right - c.left + 1;
+            int[] min = new int[span], max = new int[span], count = new int[span];
+            Arrays.fill(min, height);
+            for (int i = 0; i < c.size(); i++) {
+                int pixel = c.pixel(i), x = pixel % width - c.left, y = pixel / width;
+                min[x] = Math.min(min[x], y);
+                max[x] = Math.max(max[x], y);
+                count[x]++;
+            }
+            result.add(new Columns(c.left, min, max, count));
+        }
+        return result;
+    }
+
+    /** Phrase fitting uses unordered per-column totals, so each horizontal run can be visited once. */
+    private static List<Columns> phraseRuns(java.util.BitSet pending, int height,
+            int l, int t, int r, int b, float x0, float x1, float gap, int omittedLimit) {
+        if (pending == null) return List.of();
+        var result = new ArrayList<Columns>();
+        int width = r - l + 1, cells = width * (b - t + 1);
+        var queue = new SpanQueue(pending, width, cells);
+        for (int seed = pending.nextSetBit(0); seed >= 0; seed = pending.nextSetBit(seed + 1)) {
+            queue.size = 0;
+            queue.take(seed);
+            int left = width, right = -1, top = cells, bottom = -1;
+            for (int head = 0; head < queue.size; head++) {
+                long span = queue.spans[head];
+                int start = (int) (span >>> 32), end = (int) span;
+                int row = start - start % width;
+                int localLeft = start - row, localEnd = end - row;
+                left = Math.min(left, localLeft);
+                right = Math.max(right, localEnd - 1);
+                top = Math.min(top, row);
+                bottom = Math.max(bottom, row);
+                int from = Math.max(0, localLeft - 1), to = Math.min(width, localEnd + 1);
+                if (row > 0) queue.neighbors(row - width + from, row - width + to);
+                if (row + width < cells) queue.neighbors(row + width + from, row + width + to);
+            }
+            if (!acceptColumns(l + left, t + top / width, l + right, t + bottom / width,
+                    l, t, r, b, x0, x1, gap, omittedLimit)) continue;
+            int spanWidth = right - left + 1;
+            int[] min = new int[spanWidth], max = new int[spanWidth], count = new int[spanWidth];
+            Arrays.fill(min, height);
+            for (int i = 0; i < queue.size; i++) {
+                long span = queue.spans[i];
+                int start = (int) (span >>> 32), end = (int) span;
+                int row = start / width, rowStart = row * width + left;
+                int y = t + row;
+                for (int x = start - rowStart, limit = end - rowStart; x < limit; x++) {
+                    min[x] = Math.min(min[x], y);
+                    max[x] = Math.max(max[x], y);
+                    count[x]++;
+                }
+            }
+            result.add(new Columns(l + left, min, max, count));
+        }
+        return result;
+    }
+
+    private static final class SpanQueue {
+        final java.util.BitSet pending;
+        final int width, capacity;
+        long[] spans;
+        int size;
+
+        SpanQueue(java.util.BitSet pending, int width, int capacity) {
+            this.pending = pending;
+            this.width = width;
+            this.capacity = capacity;
+            spans = new long[Math.min(32, capacity)];
+        }
+
+        int take(int seed) {
+            int row = seed - seed % width;
+            int start = Math.max(row, pending.previousClearBit(seed - 1) + 1);
+            int end = Math.min(row + width, pending.nextClearBit(seed + 1));
+            pending.clear(start, end);
+            if (size == spans.length) spans = Arrays.copyOf(spans, Math.min(capacity, size * 2));
+            spans[size++] = ((long) start << 32) | end;
+            return end;
+        }
+
+        void neighbors(int from, int end) {
+            int seed = pending.nextSetBit(from);
+            while (seed >= 0 && seed < end) seed = pending.nextSetBit(take(seed));
+        }
     }
 
     /** Different intensity cuts can trim tips of the same trace. Compare their common ink. */
