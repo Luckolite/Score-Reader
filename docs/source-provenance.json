@@ -17020,10 +17020,11 @@
       "reviewed_app_commit": "323c99bea4d506873931e423534754f69d51be3d",
       "reviewed_source_state": "committed-app-source",
       "shared_detector_review": "Shared terminal note, rest and meter release evidence.",
-      "source_sha256": "7de9c8a89085cead88aea38d3e18ebe896e1d3cbb5473c7b4482dfdf918db470",
-      "source_normalized_sha256": "7de9c8a89085cead88aea38d3e18ebe896e1d3cbb5473c7b4482dfdf918db470",
-      "standalone_sha256": "e32cdfa0fca52dfe01414af69c3cd36754d4e0720fd3f0e374a6333294a4b42c",
-      "standalone_normalized_sha256": "e32cdfa0fca52dfe01414af69c3cd36754d4e0720fd3f0e374a6333294a4b42c"
+      "source_sha256": "92e8480337c39a6dcfbf036580e16dba7b1c8fc564e0248ce8dc6d8b641c3512",
+      "source_normalized_sha256": "92e8480337c39a6dcfbf036580e16dba7b1c8fc564e0248ce8dc6d8b641c3512",
+      "standalone_sha256": "c8706a3d18a4cb3030f0cef422c56d7623675b9f54c88f5022b7772a9bb1e9bf",
+      "standalone_normalized_sha256": "c8706a3d18a4cb3030f0cef422c56d7623675b9f54c88f5022b7772a9bb1e9bf",
+      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization."
     },
     "TitledOpeningRecognition.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TitledOpeningRecognition.java",
@@ -17068,10 +17069,11 @@
       "reviewed_app_commit": "1fb82c7d95761c95656331c4ccb90e9a0858bf10",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared contrast and local context in tuplet numeral search.",
-      "source_sha256": "ca667317c676eb3ced32e232d8cb3c8cfd25e4804fe02875b751d9bc4105af32",
-      "source_normalized_sha256": "ca667317c676eb3ced32e232d8cb3c8cfd25e4804fe02875b751d9bc4105af32",
-      "standalone_sha256": "639b1a3cde10d956e473edfcd1f0e66afa938e618b43b42aec2d79ad7e917587",
-      "standalone_normalized_sha256": "639b1a3cde10d956e473edfcd1f0e66afa938e618b43b42aec2d79ad7e917587"
+      "source_sha256": "449c06ca2dd842d4893266d4675f891cab7ac5171544a45fa1f680e979d2e2db",
+      "source_normalized_sha256": "449c06ca2dd842d4893266d4675f891cab7ac5171544a45fa1f680e979d2e2db",
+      "standalone_sha256": "da2fe83362fe468ffec5d34d43db277538de145c6ddf697c021380ebd3da39f3",
+      "standalone_normalized_sha256": "da2fe83362fe468ffec5d34d43db277538de145c6ddf697c021380ebd3da39f3",
+      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization."
     },
     "TupletNumeralShapes.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletNumeralShapes.java",

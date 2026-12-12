@@ -581,65 +581,24 @@ final class TupletNumeralSearch {
      */
     static boolean hasStackedFingering(
             byte[] gray, int width, int height, Glyph three, float gap) {
-        float cx = (three.left() + three.right()) * .5f;
-        int gh = three.bottom() - three.top() + 1;
-        int left = Math.max(0, Math.round(cx - gap)),
-                right = Math.min(width - 1, Math.round(cx + gap));
-        int top = Math.max(0, Math.round(three.top() - gap * 2.4f));
-        int bottom = Math.min(height - 1, Math.round(three.bottom() + gap * 2.4f));
-        int w = right - left + 1, h = bottom - top + 1;
-        boolean[] seen = new boolean[w * h];
-        int[] queue = new int[w * h];
-        for (int seed = 0; seed < w * h; seed++) {
-            if (seen[seed] || !TripletRhythmDetector.dark(gray, width, left + seed % w, top + seed / w)) continue;
-            int take = 0, size = 1, minX = width, maxX = -1, minY = height, maxY = -1;
-            queue[0] = seed;
-            seen[seed] = true;
-            while (take < size) {
-                int at = queue[take++], x = at % w, y = at / w;
-                minX = Math.min(minX, left + x);
-                maxX = Math.max(maxX, left + x);
-                minY = Math.min(minY, top + y);
-                maxY = Math.max(maxY, top + y);
-                for (int dy = -1; dy <= 1; dy++)
-                    for (int dx = -1; dx <= 1; dx++) {
-                        int nx = x + dx, ny = y + dy;
-                        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
-                        int next = ny * w + nx;
-                        if (!seen[next] && TripletRhythmDetector.dark(gray, width, left + nx, top + ny)) {
-                            seen[next] = true;
-                            queue[size++] = next;
-                        }
-                    }
-            }
-            if (minX <= left || maxX >= right || minY <= top || maxY >= bottom) continue;
-            int cw = maxX - minX + 1, ch = maxY - minY + 1;
-            if (ch < gap * .7f
-                    || ch > gap * 2.3f
-                    || ch < gh * .65f
-                    || ch > gh * 1.4f
-                    || cw < ch * .2f
-                    || cw > ch * .95f
-                    || size < cw * ch * .15f
-                    || size > cw * ch * .7f
-                    || Math.abs((minX + maxX) * .5f - cx) > gap * .35f) continue;
-            int separation =
-                    maxY < three.top()
-                            ? three.top() - maxY
-                            : minY > three.bottom() ? minY - three.bottom() : -1;
-            if (separation >= Math.max(2, gap * .2f) && separation <= gap) return true;
-        }
-        return false;
+        return hasFingering(gray, width, height, three, gap, true);
     }
 
     static boolean hasNearbyFour(
             byte[] gray, int width, int height, Glyph three, float gap) {
+        return hasFingering(gray, width, height, three, gap, false);
+    }
+
+    private static boolean hasFingering(
+            byte[] gray, int width, int height, Glyph three, float gap, boolean stacked) {
         float cx = (three.left() + three.right()) * .5f;
         int gh = three.bottom() - three.top() + 1;
-        int left = Math.max(0, Math.round(cx - gap * 11)),
-                right = Math.min(width - 1, Math.round(cx + gap * 11));
-        int top = Math.max(0, Math.round(three.top() - gap * .4f));
-        int bottom = Math.min(height - 1, Math.round(three.bottom() + gap * .4f));
+        float horizontal = stacked ? gap : gap * 11;
+        float vertical = gap * (stacked ? 2.4f : .4f);
+        int left = Math.max(0, Math.round(cx - horizontal));
+        int right = Math.min(width - 1, Math.round(cx + horizontal));
+        int top = Math.max(0, Math.round(three.top() - vertical));
+        int bottom = Math.min(height - 1, Math.round(three.bottom() + vertical));
         int w = right - left + 1, h = bottom - top + 1;
         boolean[] seen = new boolean[w * h];
         int[] queue = new int[w * h];
@@ -674,8 +633,17 @@ final class TupletNumeralSearch {
                     || cw < ch * .2f
                     || cw > ch * .95f
                     || size < cw * ch * .15f
-                    || size > cw * ch * .7f
-                    || Math.abs((minY + maxY - three.top() - three.bottom()) * .5f) > gap * .3f)
+                    || size > cw * ch * .7f) continue;
+            if (stacked) {
+                if (Math.abs((minX + maxX) * .5f - cx) > gap * .35f) continue;
+                int separation =
+                        maxY < three.top()
+                                ? three.top() - maxY
+                                : minY > three.bottom() ? minY - three.bottom() : -1;
+                if (separation >= Math.max(2, gap * .2f) && separation <= gap) return true;
+                continue;
+            }
+            if (Math.abs((minY + maxY - three.top() - three.bottom()) * .5f) > gap * .3f)
                 continue;
             if (Math.abs((minX + maxX) * .5f - cx) > gap * 1.5f
                     && TupletNumeralShapes.looksLikeFingerFour(gray, width, size, minX, maxX, minY, maxY)) return true;

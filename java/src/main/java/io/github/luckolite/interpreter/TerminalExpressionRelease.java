@@ -67,51 +67,7 @@ final class TerminalExpressionRelease {
             int width,
             int height,
             PlayingTechniqueDetector.Word word) {
-        if (width <= 0
-                || height <= 0
-                || !Float.isFinite(staff.top())
-                || !Float.isFinite(staff.bottom())
-                || !Float.isFinite(staff.gap())
-                || staff.gap() <= 0
-                || staff.top() >= staff.bottom()
-                || staff.top() < 0
-                || staff.bottom() > height
-                || staff.count() <= 0
-                || staff.index() < 0
-                || staff.index() >= staff.count()
-                || !Float.isFinite(word.left())
-                || !Float.isFinite(word.right())
-                || !Float.isFinite(word.top())
-                || !Float.isFinite(word.bottom())
-                || word.left() < 0
-                || word.right() > 1
-                || word.left() >= word.right()
-                || word.top() < 0
-                || word.bottom() > 1
-                || word.top() >= word.bottom()) return null;
-        float center = (staff.top() + staff.bottom()) * .5f / height;
-        float margin = staff.gap() / height;
-        if (!Float.isFinite(center) || !Float.isFinite(margin)) return null;
-        int measure = -1;
-        for (int i = 0; i < score.measures().size(); i++) {
-            var region = score.measures().get(i);
-            if (!Float.isFinite(region.left())
-                    || !Float.isFinite(region.right())
-                    || !Float.isFinite(region.top())
-                    || !Float.isFinite(region.bottom())
-                    || region.left() < 0
-                    || region.right() > 1
-                    || region.left() >= region.right()
-                    || region.top() < 0
-                    || region.bottom() > 1
-                    || region.top() >= region.bottom()) return null;
-            if (center < region.top() - margin
-                    || center > region.bottom() + margin
-                    || word.left() < region.left()
-                    || word.right() > region.right()) continue;
-            if (measure >= 0) return null;
-            measure = i;
-        }
+        int measure = measureForRelease(score, staff, width, height, word);
         if (measure < 0) return null;
         var region = score.measures().get(measure);
         ScoreNoteEvent terminal = null;
@@ -172,51 +128,7 @@ final class TerminalExpressionRelease {
             int width,
             int height,
             PlayingTechniqueDetector.Word word) {
-        if (width <= 0
-                || height <= 0
-                || !Float.isFinite(staff.top())
-                || !Float.isFinite(staff.bottom())
-                || !Float.isFinite(staff.gap())
-                || staff.gap() <= 0
-                || staff.top() >= staff.bottom()
-                || staff.top() < 0
-                || staff.bottom() > height
-                || staff.count() <= 0
-                || staff.index() < 0
-                || staff.index() >= staff.count()
-                || !Float.isFinite(word.left())
-                || !Float.isFinite(word.right())
-                || !Float.isFinite(word.top())
-                || !Float.isFinite(word.bottom())
-                || word.left() < 0
-                || word.right() > 1
-                || word.left() >= word.right()
-                || word.top() < 0
-                || word.bottom() > 1
-                || word.top() >= word.bottom()) return null;
-        float center = (staff.top() + staff.bottom()) * .5f / height;
-        float margin = staff.gap() / height;
-        if (!Float.isFinite(center) || !Float.isFinite(margin)) return null;
-        int measure = -1;
-        for (int i = 0; i < score.measures().size(); i++) {
-            var region = score.measures().get(i);
-            if (!Float.isFinite(region.left())
-                    || !Float.isFinite(region.right())
-                    || !Float.isFinite(region.top())
-                    || !Float.isFinite(region.bottom())
-                    || region.left() < 0
-                    || region.right() > 1
-                    || region.left() >= region.right()
-                    || region.top() < 0
-                    || region.bottom() > 1
-                    || region.top() >= region.bottom()) return null;
-            if (center < region.top() - margin
-                    || center > region.bottom() + margin
-                    || word.left() < region.left()
-                    || word.right() > region.right()) continue;
-            if (measure >= 0) return null;
-            measure = i;
-        }
+        int measure = measureForRelease(score, staff, width, height, word);
         if (measure < 0) return null;
         var region = score.measures().get(measure);
         ScoreRestEvent terminal = null;
@@ -273,5 +185,59 @@ final class TerminalExpressionRelease {
                     || Math.abs(position - terminal.positionInMeasure()) <= .018f) return null;
         }
         return terminal;
+    }
+
+    private static int measureForRelease(
+            ScorePageInterpretation score,
+            PlayingTechniqueDetector.Staff staff,
+            int width,
+            int height,
+            PlayingTechniqueDetector.Word word) {
+        if (width <= 0
+                || height <= 0
+                || !Float.isFinite(staff.top())
+                || !Float.isFinite(staff.bottom())
+                || !Float.isFinite(staff.gap())
+                || staff.gap() <= 0
+                || staff.top() >= staff.bottom()
+                || staff.top() < 0
+                || staff.bottom() > height
+                || staff.count() <= 0
+                || staff.index() < 0
+                || staff.index() >= staff.count()
+                || !Float.isFinite(word.left())
+                || !Float.isFinite(word.right())
+                || !Float.isFinite(word.top())
+                || !Float.isFinite(word.bottom())
+                || word.left() < 0
+                || word.right() > 1
+                || word.left() >= word.right()
+                || word.top() < 0
+                || word.bottom() > 1
+                || word.top() >= word.bottom()) return -1;
+        float center = (staff.top() + staff.bottom()) * .5f / height;
+        float margin = staff.gap() / height;
+        if (!Float.isFinite(center) || !Float.isFinite(margin)) return -1;
+        int measure = -1;
+        for (int i = 0; i < score.measures().size(); i++) {
+            var region = score.measures().get(i);
+            if (!Float.isFinite(region.left())
+                    || !Float.isFinite(region.right())
+                    || !Float.isFinite(region.top())
+                    || !Float.isFinite(region.bottom())
+                    || region.left() < 0
+                    || region.right() > 1
+                    || region.left() >= region.right()
+                    || region.top() < 0
+                    || region.bottom() > 1
+                    || region.top() >= region.bottom()) return -1;
+            if (center < region.top() - margin
+                    || center > region.bottom() + margin
+                    || word.left() < region.left()
+                    || word.right() > region.right()) continue;
+            if (measure >= 0) return -1;
+            measure = i;
+        }
+        return measure;
     }
 }
