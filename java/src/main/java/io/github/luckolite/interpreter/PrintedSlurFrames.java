@@ -69,9 +69,9 @@ final class PrintedSlurFrames {
         for (int slot : prior.unprovedStaffSlots()) {
             var staff = staffs.get(slot);
             float gap = staff.gap();
-            if (staff.count() != 1 || gap < 7 || gap > 36) continue;
+            if (gap < 7 || gap > 36) continue;
             var local = heads.stream().filter(head -> prior.unboundOwners().contains(head.owner())
-                            && head.staffCount() == 1
+                            && head.staffIndex() == staff.index() && head.staffCount() == staff.count()
                             && Math.abs(head.y() - staff.bottom()
                                     + notes.get(head.owner()).staffStep() * gap * .5f) <= gap * .65f)
                     .sorted(Comparator.comparingDouble(PrintedSlurOwners.Location::x)).toList();

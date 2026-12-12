@@ -79,6 +79,33 @@ public class PrintedSlurFramesTest {
     }
 
     @Test
+    public void pairedStaffFallbackBindsOnlyTheMatchingPhysicalPart() {
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(170, 210, 10, 0, 2),
+                new PlayingTechniqueDetector.Staff(470, 510, 10, 1, 2));
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 2; i++)
+            for (float position : new float[] {.15f, .35f, .6f})
+                notes.add(new ScoreNoteEvent(0, position, 0, i, 2,
+                        staffs.get(i).bottom() / H, false));
+        var geometry = PrintedSlurContext.geometryHeads(notes,
+                List.of(new MeasureRegion(0, 1, 0, 1)), W, H);
+        var prior = new PrintedSlurFrames.Result<PrintedSlurOwners.GeometryHead>(
+                List.of(), Set.of(0, 1, 2, 3, 4, 5), 2, Set.of(0, 1));
+        byte[] gray = page();
+        var frames = PrintedSlurFrames.proveDetachedStaffs(gray.clone(), gray, W, H, staffs,
+                notes, geometry, prior);
+        assertEquals(2, frames.size());
+        var owners = frames.stream().map(f -> f.heads().stream()
+                .map(PrintedSlurOwners.Location::owner).toList()).toList();
+        assertTrue(owners.contains(List.of(0, 1, 2)));
+        assertTrue(owners.contains(List.of(3, 4, 5)));
+        byte[] noRules = new byte[W * H];
+        Arrays.fill(noRules, (byte) 255);
+        assertTrue(PrintedSlurFrames.proveDetachedStaffs(noRules, gray, W, H, staffs,
+                notes, geometry, prior).isEmpty());
+    }
+
+    @Test
     public void stalePitchStepCannotMoveANoteToAnotherPrintedLine() {
         var n = new ScoreNoteEvent(0, .25f, 6, 0, 1, 170 / (float) H, false);
         var result =
