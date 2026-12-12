@@ -48611,7 +48611,8 @@ final class OmrScoreInterpreter {
             // Augmentation dots sit beside the head (with at most the usual line-to-space
             // engraving offset). A detached bowing/staccato mark near the next note is not a dot.
             if (Math.abs(dot.centerY - head.centerY) > gap * .65f) continue;
-            if (staccatoAtNextHead(dot, head, neighboringHeads, gap)) continue;
+            if (staccatoAtNextHead(dot, head, neighboringHeads, gap, gray, width, height, hollowHead))
+                continue;
             if (!hollowHead && gray != null
                     && followingPortatoOwnsDot(gray, width, height, head, dot, neighboringHeads, gap))
                 continue;
@@ -50062,7 +50063,8 @@ final class OmrScoreInterpreter {
     }
 
     private static boolean staccatoAtNextHead(
-            Component dot, Component head, List<Component> neighboringHeads, float gap) {
+            Component dot, Component head, List<Component> neighboringHeads, float gap,
+            byte[] gray, int width, int height, boolean hollowHead) {
         for (Component next : neighboringHeads)
             if (next != head
                     && next.maxX > head.maxX
@@ -50081,6 +50083,14 @@ final class OmrScoreInterpreter {
                                 && next.maxX - next.minX + 1 >= gap * .8f
                                 && next.centerY - dot.centerY > gap * .8f
                                 && next.centerY - dot.centerY < gap * 2.5f;
+                // A centered dot beside a downstem half can align with the head in an
+                // adjacent upstem voice. An upper staccato belongs beyond that upstem.
+                if (above && hollowHead && gray != null
+                        && Math.abs(dot.centerY - head.centerY) <= gap * .24f
+                        && PrintedStemDirection.detect(gray, width, height,
+                                head.centerX, head.centerY, gap) < 0
+                        && PrintedStemDirection.detect(gray, width, height,
+                                next.centerX, next.centerY, gap) > 0) continue;
                 if (below || above) return true;
             }
         return false;
