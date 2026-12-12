@@ -9087,12 +9087,23 @@
       "app_optimization_port_review": "Shares row and strip work in existing measured staff recovery.",
       "optimization_port_review": "Reuses in-page staff evidence at the verified call sites."
     },
+    "DetachedPhraseBows.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/DetachedPhraseBows.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DetachedPhraseBows.java",
+      "license": "Apache-2.0",
+      "source_sha256": "8b549a1497bebd53eaef14ddfaac610f3332b5841211302401ec0ed4268442a9",
+      "source_normalized_sha256": "8b549a1497bebd53eaef14ddfaac610f3332b5841211302401ec0ed4268442a9",
+      "standalone_sha256": "b080c7461cc21fe6577b0f005c3fc409b3714200bc752f4f24163c11bf7bf5a0",
+      "standalone_normalized_sha256": "b080c7461cc21fe6577b0f005c3fc409b3714200bc752f4f24163c11bf7bf5a0",
+      "reviewed_app_commit": "9f2590ba0b6ff739bf1b30010aa3a0576c0bed8f",
+      "phrase_span_review": "Shares batched mask consumption and eight-connected horizontal-span traversal. Preserves seed order, phrase bounds, per-column totals, and unbatched behavior. Existing platform differences outside the reviewed region are preserved."
+    },
     "RawNumeralComponents.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RawNumeralComponents.java",
-      "source_sha256": "2099ac40af947ec57828c79cc0f6b4dfd0d48facf2b7ce141e9c708dc1634efd",
-      "source_normalized_sha256": "2099ac40af947ec57828c79cc0f6b4dfd0d48facf2b7ce141e9c708dc1634efd",
+      "source_sha256": "335f40d10c2b845a62dc89504439c4eda1ffb45fd7aa0c51bb377fc4e66d7008",
+      "source_normalized_sha256": "335f40d10c2b845a62dc89504439c4eda1ffb45fd7aa0c51bb377fc4e66d7008",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RawNumeralComponents.java",
-      "standalone_sha256": "e148d5b3bf3adfd60cdcc4175c4760d0384025d1b6af03f4f19fd2064d02f971",
+      "standalone_sha256": "79181fcb01597f651ef7e62b09caa3a513389c66672db34a6bc8e07b20b3a77d",
       "license": "Apache-2.0",
       "review_note": "Shared source130 helper with namespace-only executable token adaptation, explicit native decoder selection and source-free original regressions. No model, private score, device, signing or app-history data.",
       "november_24_flesch_app_review": {
@@ -9107,10 +9118,11 @@
         "standalone_test": "RawNumeralComponentOrderTest.java",
         "standalone_test_lf_sha256": "94966e3e40715021adfa36e5462bab280e9bc203018afcdb5cd2bded30c4f56b"
       },
-      "reviewed_app_commit": "ff701948a60a8e9e3455c71e04189cd1f299540e",
+      "reviewed_app_commit": "9f2590ba0b6ff739bf1b30010aa3a0576c0bed8f",
       "shared_traversal_review": "Exact connected-component traversal, including pixel order and budget callbacks, after namespace adaptation. The app retains its existing 0–255 threshold validation. Both runtimes matched 768 small cases and eight long graphs, and all six timed crop shapes were faster. 37 focused standalone tests passed.",
       "shared_numeral_scan_review": "Namespace-equivalent ordered breadth-first scan. The paired policy keeps its threshold validation and inline budget callbacks. The standalone policy retains selective budget charging and its original queue growth.",
-      "standalone_normalized_sha256": "e148d5b3bf3adfd60cdcc4175c4760d0384025d1b6af03f4f19fd2064d02f971"
+      "standalone_normalized_sha256": "79181fcb01597f651ef7e62b09caa3a513389c66672db34a6bc8e07b20b3a77d",
+      "phrase_span_review": "Shares batched mask consumption and eight-connected horizontal-span traversal. Preserves seed order, phrase bounds, per-column totals, and unbatched behavior. Existing platform differences outside the reviewed region are preserved."
     },
     "RawPrimaryBeamAbsence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RawPrimaryBeamAbsence.java",

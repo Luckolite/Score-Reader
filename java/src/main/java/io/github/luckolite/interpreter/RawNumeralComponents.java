@@ -134,9 +134,13 @@ final class RawNumeralComponents {
         }
 
         RawNumeralComponents captureNext() {
+            return capturePending(takeNext(), width, height, left, top, right, bottom, w, cells);
+        }
+
+        BitSet takeNext() {
             BitSet bits = pending[next];
             pending[next++] = null;
-            return capturePending(bits, width, height, left, top, right, bottom, w, cells);
+            return bits;
         }
     }
 
