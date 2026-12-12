@@ -38,6 +38,8 @@ final class ParallelTripletClock {
         if (printed != null) return printed;
         Clock same = findSameStaff(target, bar, beats);
         if (same != null) return same;
+        var silentLanes = interleavedSixteenthClock(target, bar, beats);
+        if (silentLanes != null) return silentLanes;
         var prefix = PrintedTripletVoicePrefix.find(target, bar, beats);
         if (prefix == null) return null;
         var attacks = new ArrayList<Attack>();
@@ -344,11 +346,15 @@ final class ParallelTripletClock {
         }
         attacks = shifted;
         final var alignedAttacks = attacks;
+        boolean complete = totals.stream().allMatch(t -> Math.abs(t - beats) < .001)
+                && bar.stream().noneMatch(n -> n.tupletDivisor() != 1);
         int anchors = 0;
-        for (var a : lanes.get(0))
-            for (var b : lanes.get(1)) {
-                var first = a.get(0);
-                var second = b.get(0);
+        var down = lanes.get(0);
+        var up = lanes.get(1);
+        for (int i = 0; i < down.size(); i++)
+            for (int j = 0; j < up.size(); j++) {
+                var first = down.get(i).get(0);
+                var second = up.get(j).get(0);
                 double aa =
                         alignedAttacks.stream()
                                 .filter(x -> x.note() == first)
@@ -362,16 +368,115 @@ final class ParallelTripletClock {
                                 .orElseThrow()
                                 .onset();
                 float dx = first.positionInMeasure() - second.positionInMeasure();
-                if (Math.abs(dx) <= SAME) {
-                    if (Math.abs(aa - bb) > .001) return null;
-                    if (first.staffStep() != second.staffStep()
-                            && Float.isFinite(first.pageY())
-                            && Float.isFinite(second.pageY())
-                            && Math.abs(first.pageY() - second.pageY()) > .00001f) anchors++;
-                } else if (aa < bb - .001 && dx > 0 || bb < aa - .001 && dx < 0) return null;
+                if (Math.abs(dx) <= SAME && Math.abs(aa - bb) > .001) return null;
+                if (aa < bb - .001 && dx > 0 || bb < aa - .001 && dx < 0) return null;
+                if (Math.abs(aa - bb) <= .001
+                        && (Math.abs(dx) <= SAME || complete && !crossed
+                                && displacedAlignedColumns(down, up, i, j, Math.abs(dx)))
+                        && first.staffStep() != second.staffStep()
+                        && Float.isFinite(first.pageY()) && Float.isFinite(second.pageY())
+                        && Math.abs(first.pageY() - second.pageY()) > .00001f) anchors++;
             }
         if (anchors < 2) return null;
         return new Clock(List.of(), List.of(), Double.NaN, beats, List.copyOf(attacks));
+    }
+
+    private static boolean displacedAlignedColumns(List<List<ScoreNoteEvent>> down,
+            List<List<ScoreNoteEvent>> up, int i, int j, float offset) {
+        boolean opening = i == 0 && j == 0;
+        float allowance = opening ? .80f : .50f;
+        return offset <= .060f
+                && offset <= allowance * Math.min(adjacentColumnDistance(down, i), adjacentColumnDistance(up, j));
+    }
+
+    private static float adjacentColumnDistance(List<List<ScoreNoteEvent>> lane, int i) {
+        float x = lane.get(i).get(0).positionInMeasure();
+        float before = i > 0 ? x - lane.get(i - 1).get(0).positionInMeasure() : Float.POSITIVE_INFINITY;
+        float after = i + 1 < lane.size() ? lane.get(i + 1).get(0).positionInMeasure() - x : Float.POSITIVE_INFINITY;
+        return Math.min(before, after);
+    }
+
+    private record StemAttack(List<ScoreNoteEvent> notes, double duration, float x, int lane) {}
+
+    /** Resolve interleaved shorter attacks when engraved voice padding is invisible. */
+    private static Clock interleavedSixteenthClock(ScoreNoteEvent target, List<ScoreNoteEvent> bar,
+            double beats) {
+        if (target.staffCount() != 1 || bar.size() < 9 || Math.rint(beats * 4) != beats * 4)
+            return null;
+        var down = new ArrayList<ScoreNoteEvent>();
+        var up = new ArrayList<ScoreNoteEvent>();
+        for (var n : bar) {
+            if (n.staffCount() != 1 || n.stemDirection() == 0 || n.leadingRestBeats() != 0
+                    || n.followingRestBeats() != 0 || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(n)) return null;
+            (n.stemDirection() < 0 ? down : up).add(n);
+        }
+        var attacks = new ArrayList<StemAttack>();
+        var pulseSamples = new ArrayList<Float>();
+        for (int lane = 0; lane < 2; lane++) {
+            var groups = columns(lane == 0 ? down : up);
+            if (groups.size() < 3) return null;
+            double total = 0;
+            for (int i = 0; i < groups.size(); i++) {
+                var group = groups.get(i);
+                var first = group.get(0);
+                float x = first.positionInMeasure();
+                double duration = ScoreNoteTiming.writtenDurationBeats(first);
+                if (!(duration >= .25) || Math.rint(duration * 4) != duration * 4
+                        || group.stream().anyMatch(n -> ScoreNoteTiming.writtenDurationBeats(n) != duration))
+                    return null;
+                attacks.add(new StemAttack(group, duration, x, lane));
+                total += duration;
+                if (duration == .25 && i + 1 < groups.size())
+                    pulseSamples.add(groups.get(i + 1).get(0).positionInMeasure() - x);
+            }
+            if (total >= beats) return null;
+        }
+        if (pulseSamples.size() < 4) return null;
+        pulseSamples.sort(Float::compare);
+        float pulse = pulseSamples.get((pulseSamples.size() - 1) / 2);
+        if (pulse < .045f || pulse > .17f
+                || pulseSamples.stream().filter(p -> p >= pulse * .78f && p <= pulse * 1.24f).count() < 4)
+            return null;
+        attacks.sort(Comparator.comparingDouble(StemAttack::x));
+        if (attacks.get(0).x() > .13f) return null;
+        double[] end = {0, 0};
+        var result = new ArrayList<Attack>();
+        double lastOnset = -.25;
+        float lastX = Float.NaN;
+        int aligned = 0;
+        // A merged attack cannot precede either voice's previous written release.
+        for (int i = 0; i < attacks.size(); i++) {
+            var a = attacks.get(i);
+            StemAttack b = null;
+            if (i + 1 < attacks.size()) {
+                var next = attacks.get(i + 1);
+                if (a.lane() != next.lane() && next.x() - a.x() <= pulse * .60f) {
+                    if (i + 2 < attacks.size() && attacks.get(i + 2).x() - next.x() <= pulse * .60f)
+                        return null;
+                    b = next;
+                    aligned++;
+                    i++;
+                }
+            }
+            double onset = Math.max(lastOnset + .25, end[a.lane()]);
+            if (b != null) onset = Math.max(onset, end[b.lane()]);
+            float x = b == null ? a.x() : (a.x() + b.x()) * .5f;
+            if (Float.isFinite(lastX)) {
+                double expected = pulse * Math.sqrt((onset - lastOnset) * 4);
+                if (x - lastX < expected * .52 || x - lastX > expected * 1.55) return null;
+            }
+            for (var n : a.notes()) result.add(new Attack(n, onset));
+            end[a.lane()] = onset + a.duration();
+            if (b != null) {
+                for (var n : b.notes()) result.add(new Attack(n, onset));
+                end[b.lane()] = onset + b.duration();
+            }
+            lastOnset = onset;
+            lastX = x;
+        }
+        return aligned > 0 && lastX > .70f && Math.max(end[0], end[1]) == beats
+                ? new Clock(List.of(), List.of(), Double.NaN, beats, List.copyOf(result)) : null;
     }
 
     private static Clock findCrossStaff(

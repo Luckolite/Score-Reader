@@ -206,4 +206,38 @@ public class PrintedSlurOwnersTest {
         assertTrue(hint.closes(new PrintedSlurContours.Point(34, 140), 34, 152, true));
         assertFalse(hint.closes(new PrintedSlurContours.Point(32, 140), 34, 152, true));
     }
+    @Test
+    public void lowerSecondCanOwnASlurFromItsDisplacedInk() {
+        var gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        for (int y = 154; y <= 162; y++)
+            Arrays.fill(gray, y * W + 39, y * W + 51, (byte) 20);
+        for (int y = 149; y <= 153; y++)
+            Arrays.fill(gray, y * W + 52, y * W + 62, (byte) 20);
+        for (int y = 160; y <= 168; y++)
+            Arrays.fill(gray, y * W + 114, y * W + 127, (byte) 20);
+        var points = new ArrayList<PrintedSlurContours.Point>();
+        for (int x = 45; x <= 120; x++) {
+            float t = (x - 45) / 75f;
+            points.add(new PrintedSlurContours.Point(x, 169 + 5 * t + 48 * t * (1 - t)));
+        }
+        var arc = new PrintedSlurContours.Bow(points, false, 1f, .025f);
+        var lower = new PrintedSlurOwners.Head(0, 52, 158, 0, 1, 1, 0, 61);
+        var upper = new PrintedSlurOwners.Head(1, 52, 152, 0, 1, 1, 0, 63);
+        var ending = new PrintedSlurOwners.Head(2, 120, 164, 0, 1, 1, 100, 59);
+        var owned = PrintedSlurOwners.bind("displaced", 0, arc, List.of(lower, upper, ending),
+                gray, W, H, track());
+        assertEquals(PrintedSlurOwners.Status.GEOMETRY_OWNED, owned.status());
+        assertEquals(0, owned.span().orElseThrow().start().noteIndex());
+        assertEquals(2, owned.span().orElseThrow().end().noteIndex());
+        assertEquals(PrintedSlurOwners.Status.NO_START_OWNER,
+                PrintedSlurOwners.bind("without-second", 0, arc, List.of(lower, ending),
+                        gray, W, H, track()).status());
+        for (int y = 154; y <= 162; y++)
+            Arrays.fill(gray, y * W + 39, y * W + 51, (byte) 255);
+        assertEquals(PrintedSlurOwners.Status.NO_START_OWNER,
+                PrintedSlurOwners.bind("without-lower-head", 0, arc, List.of(lower, upper, ending),
+                        gray, W, H, track()).status());
+    }
+
 }

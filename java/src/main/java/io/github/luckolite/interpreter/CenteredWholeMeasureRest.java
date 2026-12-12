@@ -412,6 +412,7 @@ final class CenteredWholeMeasureRest {
         for (var group : page.multiRestGroups())
             occupied.set(group.firstMeasureIndex(),group.firstMeasureIndex()+group.measureCount());
         ArrayList<ScoreRestEvent> result = qualifyNarrowRests(page, gray, source, width, height);
+        result = qualifyLowerVoiceRests(page, result, gray, source, width, height);
         int terminal = page.measures().size() - 1, owner = -1;
         if (terminal >= 0 && labels != null && !page.rests().isEmpty()
                 && page.rests().get(page.rests().size() - 1).measureIndex() == terminal
@@ -465,6 +466,56 @@ final class CenteredWholeMeasureRest {
         return page.withRests(result).withClockContextSource(after);
     }
 
+    /** A whole rest hung below the ordinary staff belongs to its silent voice. */
+    private static ArrayList<ScoreRestEvent> qualifyLowerVoiceRests(ScorePageInterpretation page,
+            ArrayList<ScoreRestEvent> result, byte[] gray, byte[] source, int width, int height) {
+        for (int i = 0; i < page.rests().size(); i++) {
+            var rest = page.rests().get(i);
+            int index = rest.measureIndex();
+            if (rest.staffCount() != 1 || rest.staffIndex() != 0 || rest.isFullMeasure()
+                    || rest.durationBeats() != 4 || index < 0 || index >= page.measures().size()
+                    || Math.abs(rest.positionInMeasure() - .5f) > .055f) continue;
+            var bar = page.measures().get(index);
+            float gap = (bar.bottom() - bar.top()) * height / 8.15f;
+            float left = bar.left() * width, right = bar.right() * width;
+            if (gap < 8 || gap > 28 || right - left < 6 * gap || bar.cadenceQuarterBeats() != 0
+                    || page.rests().stream().filter(r -> r.measureIndex() == index).limit(2).count() != 1)
+                continue;
+            var original = lowerVoicePlate(rest, source, width, height, left, right, gap);
+            if (original == null) continue;
+            var prepared = gray == source ? original : lowerVoicePlate(rest, gray, width, height, left, right, gap);
+            if (prepared == null || Math.abs(original.x() - prepared.x()) > .26f * gap
+                    || Math.abs(original.y() - prepared.y()) > .25f * gap) continue;
+            var notes = page.notes().stream().filter(n -> n.measureIndex() == index).toList();
+            if (notes.isEmpty() || notes.get(0).positionInMeasure() > .20f
+                    || notes.stream().anyMatch(n -> n.staffCount() != 1 || n.staffIndex() != 0
+                            || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.stemDirection() != 1
+                            || ScoreNoteTiming.grace(n) || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                            || n.pageY() * height >= original.staffBottom() - 2 * original.staffGap()))
+                continue;
+            var attacks = ScoreWrittenAttackClock.buildRhythmGroups(notes);
+            double beats = 0;
+            for (var attack : attacks) beats += ScoreWrittenVoiceClocks.uniformLiteralDuration(attack);
+            if (!(beats >= 2 && beats <= 4) || Math.rint(beats * 2) != beats * 2) continue;
+            if (result == null) result = new ArrayList<>(page.rests());
+            result.set(i, ScoreRestEvent.fullMeasure(index, rest.positionInMeasure(), rest.pageY(),
+                    rest.pageHeight(), rest.staffIndex(), rest.staffCount()));
+        }
+        return result;
+    }
+
+    private static Plate lowerVoicePlate(ScoreRestEvent rest, byte[] ink, int width, int height,
+            float left, float right, float gap) {
+        float x = left + (right - left) * rest.positionInMeasure(), y = rest.pageY() * height;
+        float hint = y - .29f * gap;
+        var rails = printedRules(ink, width, height, x, hint, gap);
+        var plate = plate(ink, width, height, left, right, hint, gap, rails, 155, 0);
+        if (plate == null || Math.abs(x - plate.x()) > .30f * plate.staffGap()
+                || Math.abs(y - plate.y()) > .26f * plate.staffGap()
+                || !hasClosingRule(ink, width, height, right, plate)) return null;
+        return plate;
+    }
+
     private static boolean overlapsAnotherLane(
             ScorePageInterpretation page,int index,MeasureRegion region,float gap) {
         for (int i = 0; i < page.measures().size(); i++) {
@@ -493,10 +544,15 @@ final class CenteredWholeMeasureRest {
 
     private static Plate plate(byte[] gray, int w, int h, float left, float right, float hint, float gap,
             float[] rails, int threshold) {
+        return plate(gray, w, h, left, right, hint, gap, rails, threshold, 3);
+    }
+
+    private static Plate plate(byte[] gray, int w, int h, float left, float right, float hint, float gap,
+            float[] rails, int threshold, int ruleFromBottom) {
         float center = (left + right) * .5f;
         if (rails == null || Math.abs(rails[0]-hint) > gap*.52f) return null;
         gap = rails[1];
-        int rule = Math.round(rails[0]-3*gap);
+        int rule = Math.round(rails[0] - ruleFromBottom * gap);
         int searchLeft = Math.round(center-(right-left)*.18f), searchRight = Math.round(center+(right-left)*.18f);
         if (searchLeft < 0 || searchRight >= w || rule-gap*.5f < 0 || rule+gap >= h) return null;
         Plate best = null;

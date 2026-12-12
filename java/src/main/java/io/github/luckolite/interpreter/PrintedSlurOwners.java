@@ -309,6 +309,8 @@ final class PrintedSlurOwners {
         if (start.isEmpty() && end.size() == 1) {
             Location finish = end.get(0).head();
             Location opening = openingChordSlurStart(bow, finish, heads, gray, width, height, track);
+            if (opening == null)
+                opening = displacedLowerChordSlurStart(bow, finish, heads, gray, width, height, track);
             if (opening != null && !followsParallelBeam(bow, gray, width, height, gap))
                 return geometryBinding(id, page, bow, opening, finish, width, height);
         }
@@ -920,6 +922,67 @@ final class PrintedSlurOwners {
                     && clearance >= .95f * gap && clearance <= 1.85f * gap) return top;
         }
         return null;
+    }
+
+    /** The lower member of a second can be displaced left of its logical attack column. */
+    private static Location displacedLowerChordSlurStart(PrintedSlurContours.Bow bow,
+            Location finish, List<? extends Location> heads, byte[] gray, int width, int height,
+            StaffPitchTrack track) {
+        if (bow.above() || bow.asymmetric() || finish.grace()) return null;
+        var cap = bow.start();
+        float gap = track.at(cap.x())[1], span = bow.end().x() - cap.x();
+        if (gap < 8 || gap > 32 || span < 4 * gap || span > 9 * gap
+                || bow.bendInGaps() < .55f || bow.bendInGaps() > 1.30f
+                || bow.rmsInGaps() > .055f || bow.points().size() < span * .88f) return null;
+        Location opening = null;
+        for (var head : heads) {
+            float offset = head.x() - cap.x(), clearance = cap.y() - head.y();
+            if (head.grace() || head.staffIndex() != finish.staffIndex()
+                    || head.staffCount() != finish.staffCount() || offset < gap * .45f
+                    || offset > gap * .90f || clearance < gap * .65f || clearance > gap * 1.45f)
+                continue;
+            boolean second = false;
+            for (var upper : heads) {
+                float step = head.y() - upper.y();
+                if (!upper.grace() && upper.staffIndex() == head.staffIndex()
+                        && upper.staffCount() == head.staffCount()
+                        && Math.abs(upper.x() - head.x()) <= gap * .14f
+                        && step >= gap * .35f && step <= gap * .65f
+                        && headBody(gray, width, height, upper, gap)) {
+                    second = true;
+                    break;
+                }
+            }
+            if (!second || !displacedBodyOwnsCap(cap, head, gray, width, height, gap)) continue;
+            if (opening != null) return null;
+            opening = head;
+        }
+        return opening;
+    }
+
+    private static boolean displacedBodyOwnsCap(PrintedSlurContours.Point cap, Location head,
+            byte[] gray, int width, int height, float gap) {
+        int left = Math.round(head.x() - gap * 1.65f);
+        int right = Math.round(head.x() + gap * .12f);
+        int top = Math.round(head.y() - gap * .25f);
+        int bottom = Math.round(head.y() + gap * .25f);
+        int thick = Math.round(gap * .41f);
+        if (left < 0 || right >= width || top < 0 || bottom >= height) return false;
+        int first = -1, last = -1, dense = 0;
+        for (int x = left; x <= right; x++) {
+            int dark = 0;
+            for (int y = top; y <= bottom; y++)
+                if ((gray[y * width + x] & 255) < 145) dark++;
+            if (dark < thick) continue;
+            if (first < 0) first = x;
+            last = x;
+            dense++;
+        }
+        if (dense < gap * .60f || dense > gap * 1.27f || last - first + 1 != dense) return false;
+        float center = (first + last) * .5f;
+        float shift = head.x() - center, dx = cap.x() - center;
+        return shift >= gap * .40f && shift <= gap * .95f
+                && dx >= -gap * .12f && dx <= gap * .35f;
     }
 
     /** A proved grace-to-grace bow may finish beside the right edge of its small final head.

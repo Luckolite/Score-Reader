@@ -243,4 +243,65 @@ public class CompleteOpposedWrittenClockTest {
         }
     }
 
+    @Test
+    public void heldChordMayPrintJustAfterTheFirstMovingHead() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        notes.add(new ScoreNoteEvent(0, .055f, 2, 0, 1, .4f, false, 0, 1).withStemDirection(1));
+        notes.add(new ScoreNoteEvent(0, .100f, 5, 0, 1, .35f, false, 0, 0)
+                .withBeamDotsAndStem(0, 0, -1, 2));
+        notes.add(new ScoreNoteEvent(0, .101f, 8, 0, 1, .25f, false, 0, 0)
+                .withBeamDotsAndStem(0, 0, -1, 2));
+        for (int i = 1; i <= 3; i++)
+            notes.add(new ScoreNoteEvent(0, .28f * i, 2, 0, 1, .4f, false, 0, 1).withStemDirection(1));
+        for (int i = 0; i < notes.size(); i++) {
+            double expected = i < 3 ? 0 : (i - 2) * .5;
+            assertEquals(expected, ScoreNoteTiming.writtenPlacement(notes.get(i), notes, 2)
+                    .orElseThrow().onsetBeats(), 1e-9);
+        }
+    }
+
+    @Test
+    public void twoCompleteVoicesCanAlignNearbyDisplacedColumns() throws Exception {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        notes.add(new ScoreNoteEvent(0, .08f, 7, 0, 1, .25f, false, 1, 1).withStemDirection(-1));
+        notes.add(new ScoreNoteEvent(0, .33f, 8, 0, 1, .24f, false, 1, 1).withStemDirection(-1));
+        notes.add(new ScoreNoteEvent(0, .53f, 9, 0, 1, .23f, false, 1, 0)
+                .withBeamDotsAndStem(0, 1, -1, 1));
+        notes.add(new ScoreNoteEvent(0, .105f, 2, 0, 1, .4f, false, 1, 0)
+                .withBeamDotsAndStem(0, 1, 1, 1));
+        for (float x : new float[] {.558f, .72f, .88f})
+            notes.add(new ScoreNoteEvent(0, x, 3, 0, 1, .38f, false, 0, 1).withStemDirection(1));
+        assertNotNull(proof(notes));
+        placements(notes, new double[] {0, .75, 1.5, 0, 1.5, 2, 2.5});
+        notes.set(4, replace(notes.get(4), "positionInMeasure", .62f));
+        assertNull(proof(notes));
+    }
+
+    private static void placements(List<ScoreNoteEvent> notes, double[] expected) {
+        for (int i = 0; i < notes.size(); i++) {
+            var p = ScoreNoteTiming.writtenPlacement(notes.get(i), notes, 3).orElseThrow();
+            assertEquals(expected[i], p.onsetBeats(), 1e-9);
+        }
+    }
+
+    @Test
+    public void interleavedVoicesRetainTheirSilentSlotsAndWrittenValues() throws Exception {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        float[] x = {.064f, .163f, .264f, .364f, .504f, .603f};
+        for (int i = 0; i < x.length; i++)
+            notes.add(new ScoreNoteEvent(0, x[i], 2 + i, 0, 1, .4f, false, 0, 2).withStemDirection(1));
+        notes.add(new ScoreNoteEvent(0, .455f, 9, 0, 1, .27f, false, 0, 1).withStemDirection(-1));
+        notes.add(new ScoreNoteEvent(0, .704f, 8, 0, 1, .28f, false, 1, 1).withStemDirection(-1));
+        notes.add(new ScoreNoteEvent(0, .873f, 7, 0, 1, .29f, false, 1, 1).withStemDirection(-1));
+        placements(notes, new double[] {0, .25, .5, .75, 1, 1.25, 1, 1.5, 2.25});
+        var playback = ScorePlacementMap.resolvePlayback(notes, 3f, List.of());
+        assertEquals(.5, playback.get(6).durationBeats(), 1e-9);
+        assertEquals(.75, playback.get(8).durationBeats(), 1e-9);
+        notes.set(5, replace(notes.get(5), "positionInMeasure", .530f));
+        var proof = ParallelTripletClock.class.getDeclaredMethod(
+                "interleavedSixteenthClock", ScoreNoteEvent.class, List.class, double.class);
+        proof.setAccessible(true);
+        assertNull(proof.invoke(null, notes.get(0), notes, 3d));
+    }
+
 }

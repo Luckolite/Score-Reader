@@ -58,25 +58,35 @@ final class ScoreWrittenVoiceClocks {
     static double onsetBesideFullBarHold(
             ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
         if (voice.size() < 5 || !Double.isFinite(beats)) return Double.NaN;
-        var held = voice.get(0);
-        if (held.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(held)
-                || held.stemDirection() == 0 || held.beamCount() != 0 || held.crossStaffBeam()
-                || held.positionInMeasure() > .12f
-                || held.leadingRestBeats() != 0 || held.followingRestBeats() != 0
-                || Math.abs(ScoreNoteTiming.writtenDurationBeats(held) - beats) > .001)
-            return Double.NaN;
-        var moving = voice.subList(1, voice.size());
+        ScoreNoteEvent held = null;
+        for (var note : voice) {
+            if (note.positionInMeasure() > .12f) break;
+            if (fullBarHold(note, beats)) {
+                held = note;
+                break;
+            }
+        }
+        if (held == null) return Double.NaN;
+        var moving = new ArrayList<ScoreNoteEvent>();
         int stem = -held.stemDirection();
-        for (var note : moving) {
+        boolean targetHeld = false;
+        for (var note : voice) {
+            if (note.stemDirection() == held.stemDirection()
+                    && Math.abs(note.positionInMeasure() - held.positionInMeasure()) <= SAME_ONSET_POSITION
+                    && fullBarHold(note, beats)) {
+                targetHeld |= note.equals(target);
+                continue;
+            }
             if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.stemDirection() != stem
-                    || note.beamCount() < 1
                     || note.tupletDivisor() != 1 || note.crossStaffBeam() || ScoreNoteTiming.grace(note)
                     || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0)
                 return Double.NaN;
+            moving.add(note);
         }
         var attacks = ScoreWrittenAttackClock.buildRhythmGroups(moving);
-        if (attacks.size() < 4) return Double.NaN;
-        double onset = target.equals(held) ? 0 : Double.NaN;
+        if (attacks.size() < 4 || attacks.stream().filter(a -> a.notes.get(0).beamCount() > 0).count() < 3)
+            return Double.NaN;
+        double onset = targetHeld ? 0 : Double.NaN;
         double time = 0, weights = 0;
         double[] steps = new double[attacks.size() - 1];
         for (int i = 0; i < attacks.size(); i++) {
@@ -97,14 +107,26 @@ final class ScoreWrittenVoiceClocks {
         // to scale linearly with duration; the printed values already fix the beat total.
         double pulse = (last - first) / weights;
         double typical = (last - first) / steps.length;
-        if (!(pulse > 0) || first - held.positionInMeasure() > typical * .6
-                || 1 - last > typical * 1.5) return Double.NaN;
+        double tailWeight = Math.sqrt(uniformLiteralDuration(attacks.get(attacks.size() - 1)));
+        if (!(pulse > 0) || Math.abs(first - held.positionInMeasure()) > typical * .68
+                || 1 - last > Math.max(typical, pulse * tailWeight) * 1.5) return Double.NaN;
+        int wideGaps = 0;
         for (int i = 0; i < steps.length; i++) {
             double distance = attacks.get(i + 1).position - attacks.get(i).position;
             double expected = steps[i] * pulse;
-            if (distance < expected * .7 || distance > expected * 1.3) return Double.NaN;
+            double lower = i == 0 ? .60 : .70;
+            double upper = i == 0 && held.positionInMeasure() > first ? 1.60 : 1.30;
+            if (distance < expected * lower || distance > expected * 1.75) return Double.NaN;
+            if (distance > expected * upper && ++wideGaps > 1) return Double.NaN;
         }
         return onset;
+    }
+
+    private static boolean fullBarHold(ScoreNoteEvent note, double beats) {
+        return note.kind() == ScoreNoteEvent.Kind.PITCHED && !ScoreNoteTiming.grace(note)
+                && note.stemDirection() != 0 && note.beamCount() == 0 && !note.crossStaffBeam()
+                && note.leadingRestBeats() == 0 && note.followingRestBeats() == 0
+                && Math.abs(ScoreNoteTiming.writtenDurationBeats(note) - beats) <= .001;
     }
 
     /** One printed head can own an independent unbeamed flag and an opposing double beam. */

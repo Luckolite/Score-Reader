@@ -193,4 +193,23 @@ public final class CenteredWholeMeasureRestTest {
                 Arrays.fill(image, y * WIDTH + CENTER - 10, y * WIDTH + CENTER + 11, (byte) 0);
         return image;
     }
+    @Test public void retainsAWholeMeasureRestUnderAnIndependentUpperVoice() {
+        byte[] original = raster(false, true);
+        byte[] printed = original.clone();
+        for (int y = BOTTOM; y <= BOTTOM + 8; y++)
+            Arrays.fill(printed, y * WIDTH + CENTER - 10, y * WIDTH + CENTER + 11, (byte) 0);
+        var bar = new MeasureRegion(OPEN / (float) WIDTH, CLOSE / (float) WIDTH,
+                .1f, .1f + 8.15f * GAP / HEIGHT, 0);
+        var note = new ScoreNoteEvent(0, .13f, 9, 0, 1, (TOP - 5f) / HEIGHT, false, 1, 0)
+                .withBeamDotsAndStem(0, 1, 1, 2);
+        var rest = new ScoreRestEvent(0, .5f, (BOTTOM + 4f) / HEIGHT, 9f / HEIGHT, 0, 1, 4);
+        var page = new ScorePageInterpretation(List.of(bar), List.of(note), 1, List.of(),
+                List.of(), List.of(new ScoreMeterChange(0, 6, 8)), List.of(rest));
+        var result = CenteredWholeMeasureRest.recover(page, printed.clone(), printed, WIDTH, HEIGHT);
+        assertEquals(List.of(note), result.notes());
+        assertTrue(result.rests().get(0).isFullMeasure());
+        assertEquals(3, result.rests().get(0).resolvedDurationBeats(3), 0);
+        assertSame(page, CenteredWholeMeasureRest.recover(page, printed, original, WIDTH, HEIGHT));
+    }
+
 }
