@@ -1766,6 +1766,36 @@
     }
   },
   "files": {
+    "ShortDownstemGrace.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/ShortDownstemGrace.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ShortDownstemGrace.java",
+      "source_sha256": "2ff8e8647297ea9b0443d2c8b891071531caeadfc34c0510fc1c631d2455e503",
+      "source_normalized_sha256": "f4e173ecdc0723f387694a0da6d70f485a44275ee41c1c4525e30ae8774b12be",
+      "standalone_sha256": "89885ccc9be4711009cb7da9e9908fc6d9a836b882a0287308bbc3fbc94b3b3e",
+      "standalone_normalized_sha256": "d818d969662da4845e2fcb39b61d30a077ca06199d548ac59759f41f222c63f0",
+      "license": "Apache-2.0",
+      "review_note": "Mapped the existing standalone peer after confirming exact namespace-normalized parity for the portable change."
+    },
+    "DetachedPrintedBow.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/DetachedPrintedBow.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DetachedPrintedBow.java",
+      "source_sha256": "b5f627487b8f5b24a3ed5d6d496d637df92d4b560a5bc3d53d6dc2f5698ea283",
+      "source_normalized_sha256": "a69c9e5a0de28a99aceaa51a08fa14ae32fe01dd6438e466398908edc50a5e83",
+      "standalone_sha256": "53e844355a3e14b60887ab4eaacc807495d335ebd4cf50afa54c6a37711d8c59",
+      "standalone_normalized_sha256": "eca2410462c0299bff44c16b74d6c9e595c6207957a730388ef8d9538e8c7af7",
+      "license": "Apache-2.0",
+      "review_note": "Mapped the existing standalone peer after confirming exact namespace-normalized parity for the portable change."
+    },
+    "DetachedLedgerSlurComponents.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/DetachedLedgerSlurComponents.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DetachedLedgerSlurComponents.java",
+      "source_sha256": "69f7346756724b5b3942761cdc1377972d42dc74068e4687855cf6ba34eb0ded",
+      "source_normalized_sha256": "4707cff48a8741d26da582ed14113fdecc296ee85a659731a45a0976e499eed9",
+      "standalone_sha256": "47b5e7e2522159948741c7ae8b8f6f529adee0d652646b6df19ab5487eea585d",
+      "standalone_normalized_sha256": "bf52f916149e30d77cb84b239c70bc587591b1ea79801251c0a5351c5aefbcec",
+      "license": "Apache-2.0",
+      "review_note": "Mapped the existing standalone peer after confirming exact namespace-normalized parity for the portable change."
+    },
     "CrossStaffBassAccompaniment.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CrossStaffBassAccompaniment.java",
       "source_sha256": "2b8f9967f746ffbc59e66e32d2234842ef478fd17dee9675fab1594c3d21de3a",

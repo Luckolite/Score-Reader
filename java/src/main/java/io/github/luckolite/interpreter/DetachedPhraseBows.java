@@ -506,9 +506,9 @@ final class DetachedPhraseBows {
         for (int level : CORE_LEVELS) {
             int[] cutoff = {level};
             var original = read(raw, width, height, track, first, last, cropGap, side, cutoff, trim);
+            if (original.size() != 1 || original.get(0).error() > .057f) continue;
             var prepared = read(gray, width, height, track, first, last, cropGap, side, cutoff, trim);
-            if (original.size() != 1 || prepared.size() != 1
-                    || original.get(0).error() > .057f || prepared.get(0).error() > .057f) continue;
+            if (prepared.size() != 1 || prepared.get(0).error() > .057f) continue;
             var a = original.get(0).bow();
             var b = prepared.get(0).bow();
             if (singleCore(a, b, gap)) return a;
