@@ -60293,9 +60293,11 @@ final class OmrScoreInterpreter {
             float dy = other.centerY - head.centerY;
             if (other == head
                     || Math.abs(dy) < gap * .75f
-                    || Math.abs(dy) > gap * 1.3f
-                    || Math.abs(other.centerX - head.centerX) > gap * .3f) continue;
+                    || Math.abs(dy) > gap * 1.3f) continue;
             Component upper = dy > 0 ? head : other, lower = dy > 0 ? other : head;
+            // The engraver may shift the downstem head a little left to clear the upstem voice.
+            float offset = upper.centerX - lower.centerX;
+            if (offset < -gap * .3f || offset > gap * .5f) continue;
             int[] up = directionalVoiceShaft(gray, width, height, upper, gap, -1);
             int[] down = directionalVoiceShaft(gray, width, height, lower, gap, 1);
             if (up != null && down != null && up[0] - down[0] > gap * .7f)

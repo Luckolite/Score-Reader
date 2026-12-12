@@ -21,9 +21,10 @@ public class StaccatoBelowNeighborTest {
         var type = current.getClass();
         var method =
                 OmrScoreInterpreter.class.getDeclaredMethod(
-                        "staccatoAtNextHead", type, type, List.class, float.class);
+                        "staccatoAtNextHead", type, type, List.class, float.class,
+                        byte[].class, int.class, int.class, boolean.class);
         method.setAccessible(true);
-        return (boolean) method.invoke(null, dot, current, heads, GAP);
+        return (boolean) method.invoke(null, dot, current, heads, GAP, null, 0, 0, false);
     }
 
     @Test
