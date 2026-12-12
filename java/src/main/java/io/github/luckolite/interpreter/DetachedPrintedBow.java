@@ -34,12 +34,12 @@ final class DetachedPrintedBow {
     }
 
     static PrintedSlurContours.Bow phrase(byte[] gray, int width, int height, StaffPitchTrack track,
-            float startX, float startY, float endX, float endY, float gap, int side) {
+            float startX, float startY, float endX, float endY, float gap, int side, int threshold) {
         return fit(gray, width, height, track, startX, startY, endX, endY, gap, side,
                 Math.round(startX - gap * .55f),
                 Math.round(Math.min(startY, endY) + gap * (side < 0 ? -3f : .25f)),
                 Math.round(endX + gap * .55f),
-                Math.round(Math.max(startY, endY) + gap * (side < 0 ? -.25f : 3f)), 130);
+                Math.round(Math.max(startY, endY) + gap * (side < 0 ? -.25f : 3f)), threshold);
     }
 
     private static PrintedSlurContours.Bow fit(byte[] gray, int width, int height, StaffPitchTrack track,

@@ -57,6 +57,7 @@ final class DetachedPhraseBows {
         long budget = PIXEL_BUDGET, coreBudget = CORE_AGREEMENT_BUDGET;
         long[] crossBarBudget = {CrossBarPhraseBows.PIXEL_BUDGET};
         long[] deepBudget = {DEEP_PHRASE_BUDGET};
+        long[] railBudget = {4_000_000L};
         for (var frame : frames) {
             if (!measures.isEmpty() && crossBarBudget[0] > 0) {
                 for (var binding : CrossBarPhraseBows.find(page, frame, notes, measures,
@@ -151,7 +152,7 @@ final class DetachedPhraseBows {
             }
             if (deepBudget[0] > 0) {
                 for (var binding : deepPhrases(page, frame, heads, notes, occupied, ties,
-                        raw, gray, width, height, deepBudget)) {
+                        raw, gray, width, height, deepBudget, railBudget)) {
                     var span = binding.span().orElseThrow();
                     var owners = new Owners(span.start().noteIndex(), span.end().noteIndex(),
                             span.placement() == ScoreSlurSpan.Placement.ABOVE);
@@ -179,7 +180,7 @@ final class DetachedPhraseBows {
     private static List<PrintedSlurOwners.Binding> deepPhrases(int page,
             PrintedSlurPageCapture.Frame<?> frame, List<? extends PrintedSlurOwners.Location> heads,
             List<ScoreNoteEvent> notes, Set<Owners> occupied, Set<PrintedSlurOwners.Tie> ties,
-            byte[] raw, byte[] gray, int width, int height, long[] budget) {
+            byte[] raw, byte[] gray, int width, int height, long[] budget, long[] railBudget) {
         var bindings = new ArrayList<PrintedSlurOwners.Binding>();
         for (int i = 0; i + 2 < heads.size(); i++) {
             var first = heads.get(i);
@@ -199,16 +200,32 @@ final class DetachedPhraseBows {
                         || a.diatonicPitchIdentity() == b.diatonicPitchIdentity()
                         || first.staffIndex() != last.staffIndex() || first.staffCount() != last.staffCount()
                         || ties.contains(new PrintedSlurOwners.Tie(first.owner(), last.owner()))) continue;
-                budget[0] -= 2L * (long) Math.ceil(length + gap * 1.1f + 2)
+                budget[0] -= 3L * (long) Math.ceil(length + gap * 1.1f + 2)
                         * (long) Math.ceil(Math.abs(first.y() - last.y()) + gap * 2.75f + 2);
                 if (budget[0] < 0) return List.of();
+                int threshold = 130;
                 var bow = DetachedPrintedBow.phrase(gray, width, height, frame.track(),
-                        first.x(), first.y(), last.x(), last.y(), gap, side);
-                if (bow == null || bow.rmsInGaps() > .055f || bow.bendInGaps() < 1.2f) continue;
-                var original = DetachedPrintedBow.phrase(raw, width, height, frame.track(),
-                        first.x(), first.y(), last.x(), last.y(), gap, side);
-                if (original == null || original.rmsInGaps() > .055f || !singleCore(bow, original, gap))
-                    continue;
+                        first.x(), first.y(), last.x(), last.y(), gap, side, threshold);
+                if (bow == null) {
+                    threshold = 100;
+                    bow = DetachedPrintedBow.phrase(gray, width, height, frame.track(),
+                            first.x(), first.y(), last.x(), last.y(), gap, side, threshold);
+                }
+                if (bow != null && bow.rmsInGaps() <= .055f && bow.bendInGaps() >= 1.2f) {
+                    var original = DetachedPrintedBow.phrase(raw, width, height, frame.track(),
+                            first.x(), first.y(), last.x(), last.y(), gap, side, threshold);
+                    if (original == null || original.rmsInGaps() > .055f || !singleCore(bow, original, gap))
+                        bow = null;
+                } else {
+                    bow = null;
+                }
+                int lowStep = Math.min(a.staffStep(), b.staffStep());
+                int highStep = Math.max(a.staffStep(), b.staffStep());
+                boolean nearOuterRule = side < 0 ? highStep >= 6 && lowStep <= 7 : lowStep <= 0 && highStep >= 0;
+                if (bow == null && railBudget[0] > 0 && nearOuterRule && a.beamCount() > 0 && b.beamCount() > 0
+                        && inkBeyondOuterRail(gray, width, height, frame.track(), first, last, gap, side))
+                    bow = calibratedRailBow(gray, raw, width, height, frame, first, last, gap, side, railBudget);
+                if (bow == null) continue;
                 var binding = PrintedSlurOwners.bindPixelCells("printed-page-" + page + "-deep-"
                                 + first.owner() + "-" + last.owner(),
                         page, bow, frame.heads(), gray, width, height, frame.track());
@@ -218,6 +235,86 @@ final class DetachedPhraseBows {
             }
         }
         return bindings;
+    }
+
+    /** A deep rail-crossing phrase leaves thin ink outside the staff on either side of its crown. */
+    private static boolean inkBeyondOuterRail(byte[] gray, int width, int height, StaffPitchTrack track,
+            PrintedSlurOwners.Location first, PrintedSlurOwners.Location last, float gap, int side) {
+        int flank = Math.max(2, Math.round(gap * .30f));
+        for (int eighths = 3; eighths <= 5; eighths++) {
+            float fraction = eighths / 8f;
+            int x = Math.round(first.x() + fraction * (last.x() - first.x()));
+            float head = first.y() + fraction * (last.y() - first.y());
+            var staff = track.at(x);
+            float outer = side < 0 ? staff[0] - staff[1] * 4 : staff[0];
+            int near = Math.round(head + side * gap * 1.3f);
+            int far = Math.round(head + side * gap * 4);
+            boolean found = false;
+            for (int y = near; y != far; y += side) {
+                if (y < flank || y + flank >= height || side * (y - outer) < gap * .45f) continue;
+                int index = y * width + x;
+                if ((gray[index] & 255) <= 130
+                        && (gray[index - flank * width] & 255) >= 155
+                        && (gray[index + flank * width] & 255) >= 155) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) return false;
+        }
+        return true;
+    }
+
+    private static PrintedSlurContours.Bow calibratedRailBow(byte[] gray, byte[] raw,
+            int width, int height, PrintedSlurPageCapture.Frame<?> frame,
+            PrintedSlurOwners.Location first, PrintedSlurOwners.Location last, float gap, int side,
+            long[] budget) {
+        int left = Math.round(first.x() - .7f * gap), right = Math.round(last.x() + .7f * gap);
+        int top = Math.round(Math.min(first.y(), last.y()) + (side < 0 ? -4.3f : -.25f) * gap);
+        int bottom = Math.round(Math.max(first.y(), last.y()) + (side < 0 ? .25f : 4.3f) * gap);
+        if (left < 0 || top < 0 || right >= width || bottom >= height) return null;
+        budget[0] -= 2L * (right - left + 1) * (bottom - top + 1) + 7L * Math.round(49 * gap * gap);
+        if (budget[0] < 0) return null;
+
+        var samples = new ArrayList<float[]>();
+        for (int i = 0; i <= 6; i++) {
+            int x = left + (right - left) * i / 6;
+            var nominal = frame.track().at(x);
+            var rails = PrintedDirectionStaff.printedRules(raw, width, height, x, nominal[0], nominal[1]);
+            if (rails != null && Math.abs(rails[0] - nominal[0]) <= gap * .65f
+                    && Math.abs(rails[1] - gap) <= gap * .1f)
+                samples.add(new float[] {x, rails[0], rails[1]});
+        }
+        if (samples.size() < 5 || samples.get(0)[0] > first.x() + gap
+                || samples.get(samples.size() - 1)[0] < last.x() - gap) return null;
+        var track = StaffPitchTrack.fromVerifiedSamples(samples);
+        var prepared = railBow(gray, width, height, frame, first, last, track,
+                gap, side, left, top, right, bottom);
+        if (prepared == null) return null;
+        var original = railBow(raw, width, height, frame, first, last, track,
+                gap, side, left, top, right, bottom);
+        return original != null && singleCore(prepared, original, gap) ? prepared : null;
+    }
+
+    private static PrintedSlurContours.Bow railBow(byte[] gray, int width, int height,
+            PrintedSlurPageCapture.Frame<?> frame, PrintedSlurOwners.Location first,
+            PrintedSlurOwners.Location last, StaffPitchTrack track, float gap, int side,
+            int left, int top, int right, int bottom) {
+        var hints = PrintedSlurOwners.headEvidence(frame.heads(), gray, width, height, track);
+        var scan = PrintedSlurContours.findOuterRuleCrossing(gray, null, width, height,
+                left, top, right, bottom, track, hints);
+        if (scan.limitReached()) return null;
+        PrintedSlurContours.Bow selected = null;
+        for (var bow : scan.bows()) {
+            if (bow.above() != (side < 0) || bow.rmsInGaps() > .065f || bow.bendInGaps() < 1.3f
+                    || Math.abs(bow.start().x() - first.x()) > gap * .40f
+                    || Math.abs(bow.end().x() - last.x()) > gap * .40f
+                    || side * (bow.start().y() - first.y()) < gap * .30f
+                    || side * (bow.end().y() - last.y()) < gap * .30f) continue;
+            if (selected != null) return null;
+            selected = bow;
+        }
+        return selected;
     }
 
     /** An isolated arch over two adjacent upper heads can own both attacks on this page. */
