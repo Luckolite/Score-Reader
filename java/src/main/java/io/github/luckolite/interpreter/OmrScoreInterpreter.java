@@ -63869,6 +63869,9 @@ final class OmrScoreInterpreter {
                 tied = quarterToHollowChordTie(labels, guideGray, annotationGray, width, height,
                         result.get(previousIndex), current, result, currentIndex);
             if (!tied && previousIndex >= 0)
+                tied = longReturningHeldTie(labels, guideGray, annotationGray, width, height,
+                        result.get(previousIndex), current);
+            if (!tied && previousIndex >= 0)
                 tied = longHalfToBeamedTie(labels, guideGray, annotationGray, width, height,
                         result.get(previousIndex), current);
             if (tied && previousIndex >= 0) {
@@ -64226,6 +64229,30 @@ final class OmrScoreInterpreter {
     }
 
     /** A wide returning bow may connect a held half to the next bar's beamed attack. */
+    /** Connect long dotted values from the whole printed bow, even through other voices. */
+    private static boolean longReturningHeldTie(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, DetectedNote before, DetectedNote after) {
+        var first = before.event;
+        var last = after.event;
+        float gap = (before.staffGap + after.staffGap) * .5f;
+        float span = after.head.centerX - before.head.centerX;
+        int barDistance = last.measureIndex() - first.measureIndex();
+        if (!sameRaster(gray, raw) || gap < 10 || gap > 26
+                || first.staffCount() != 1 || last.staffCount() != 1
+                || first.beamCount() != 0 || first.augmentationDots() != 1
+                || first.unbeamedDurationBeats() < ScoreNoteEvent.DURATION_QUARTER
+                || last.augmentationDots() != 1 || span < gap * 11 || span > gap * 32
+                || Math.abs(before.head.centerY - after.head.centerY) > gap * .14f
+                || !ScoreTiePitchGuard.sameContinuingStaff(first, last)) return false;
+        if (barDistance == 0) {
+            if (last.beamCount() != 1 || !first.tiedFromPrevious()) return false;
+        } else if (barDistance != 1 || last.beamCount() != 0
+                || last.unbeamedDurationBeats() < ScoreNoteEvent.DURATION_HALF
+                || last.positionInMeasure() > .22f) return false;
+        return DenseTieArcProof.hasLongReturningBow(labels, gray, raw, width, height,
+                before.head.centerX, before.head.centerY, after.head.centerX, after.head.centerY, gap);
+    }
+
     private static boolean longHalfToBeamedTie(byte[] labels, byte[] gray, byte[] raw,
             int width, int height, DetectedNote previous, DetectedNote current) {
         if (!sameRaster(gray, raw) || gray == raw

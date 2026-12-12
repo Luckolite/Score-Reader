@@ -210,4 +210,24 @@ public class IndependentTieVoiceTest {
         assertTrue(Boolean.TRUE.equals(proof.invoke(null, gray, W, H, track, first, last, 14f)));
         assertFalse(Boolean.TRUE.equals(proof.invoke(null, close, W, H, track, first, last, 14f)));
     }
+
+    @Test public void wideHeldBowRemainsConnectedThroughCrossingInk() {
+        byte[] straight = gray.clone();
+        byte[] blank = gray.clone();
+        for (int x = 106; x <= 440; x++) {
+            float t = (x - 106) / 334f;
+            int y = Math.round(103 + 21 * 4 * t * (1 - t));
+            for (int row = y - 1; row <= y + 1; row++) gray[row * W + x] = 0;
+            y = Math.round(103 + 18 * t);
+            for (int row = y - 1; row <= y + 1; row++) straight[row * W + x] = 0;
+        }
+        for (int row = 92; row <= 142; row++)
+            Arrays.fill(gray, row * W + 192, row * W + 199, (byte) 0);
+        assertTrue(DenseTieArcProof.hasLongReturningBow(labels, gray, gray, W, H,
+                100, 92, 450, 92, 16));
+        assertFalse(DenseTieArcProof.hasLongReturningBow(labels, gray, blank, W, H,
+                100, 92, 450, 92, 16));
+        assertFalse(DenseTieArcProof.hasLongReturningBow(labels, straight, straight, W, H,
+                100, 92, 450, 92, 16));
+    }
 }
