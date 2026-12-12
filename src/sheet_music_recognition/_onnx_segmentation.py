@@ -4,6 +4,7 @@
 
 import hashlib
 from pathlib import Path
+import struct
 from threading import Lock
 
 import numpy as np
@@ -26,6 +27,31 @@ def _read_model(path, digest, *compatible_digests):
     if hashlib.sha256(model).hexdigest() not in (digest, *compatible_digests):
         raise ValueError("ONNX segmentation model checksum mismatch")
     return model
+
+
+def _asymmetric_cpu_model(model):
+    # For nearest-neighbor 2×, both coordinate modes select floor(output / 2).
+    # The checked recipe updates only the coordinate attributes in the pinned graph.
+    recipe = Path(__file__).with_name("asymmetric-stock.recipe").read_bytes()
+    if hashlib.sha256(recipe).hexdigest() != "42a486a8bcc2cf5feb7ac815f1432fbd30145d8add862ad02a2ef72341c8d9bb":
+        raise ValueError("ONNX nearest-neighbor recipe checksum mismatch")
+    magic, source_sha, output_sha, count = struct.unpack_from(">4s32s32sI", recipe)
+    if magic != b"ONX1" or count != 4 or hashlib.sha256(model).digest() != source_sha:
+        raise ValueError("ONNX nearest-neighbor recipe model mismatch")
+    source = memoryview(model)
+    chunks = []
+    cursor, previous = 72, 0
+    for _ in range(count):
+        offset, removed, length = struct.unpack_from(">IHH", recipe, cursor)
+        cursor += 8
+        chunks.extend((source[previous:offset], recipe[cursor:cursor + length]))
+        cursor += length
+        previous = offset + removed
+    chunks.append(source[previous:])
+    result = b"".join(chunks)
+    if cursor != len(recipe) or hashlib.sha256(result).digest() != output_sha:
+        raise ValueError("ONNX nearest-neighbor output checksum mismatch")
+    return result
 
 
 def _open_session(ort, model, threads, adapter=None, *, cpu_arena=True, crop=None):
@@ -114,7 +140,7 @@ class OnnxTileSegmentation:
             # Guarded GPU runs use CPU inference only for individual ambiguous tiles.
             # Release those work buffers before the rest of the page is decoded.
             self._cpu = _open_session(
-                self._ort, self._stock_model, self._threads, cpu_arena=self._adapter is None
+                self._ort, _asymmetric_cpu_model(self._stock_model), self._threads, cpu_arena=self._adapter is None
             )
             self._stock_model = None
         return self._cpu

@@ -37,7 +37,13 @@ def main():
     recipe_bytes = recipe.read_bytes()
     if hashlib.sha256(recipe_bytes).hexdigest() != "5d040feb22750bb408a9aa2b949831ff2265bd4d09ee67dc062b41f2c2bdfbb1":
         parser.error("CPU core recipe checksum mismatch")
-    (classes / "io/github/luckolite/interpreter/core-192.recipe").write_bytes(recipe_bytes)
+    resources = classes / "io/github/luckolite/interpreter"
+    (resources / "core-192.recipe").write_bytes(recipe_bytes)
+    for nearest_recipe in (
+        ROOT / "src/sheet_music_recognition/asymmetric-stock.recipe",
+        recipe.with_name("asymmetric-core.recipe"),
+    ):
+        (resources / nearest_recipe.name).write_bytes(nearest_recipe.read_bytes())
     classpath = str(classes) + os.pathsep + classpath
     print("Segmentation classpath: " + classpath, flush=True)
     subprocess.run([str(args.java.resolve()) if args.java else jdk_tool("java"),

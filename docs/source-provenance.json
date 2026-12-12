@@ -6092,14 +6092,16 @@
     },
     "NativeSegmentation.java": {
       "source_path": "tools/native-worker/NativeSegmentation.java",
-      "source_sha256": "c1f2eb230ff9e1a2a9009d578d4f72c1c4aa83e46df5b75a591872806645bfea",
-      "source_normalized_sha256": "c1f2eb230ff9e1a2a9009d578d4f72c1c4aa83e46df5b75a591872806645bfea",
-      "reviewed_app_commit": "3e6a18f83f5b708fd7376a26ab88711ea049255c",
+      "source_sha256": "aea01c44761540794974c191897db7d952051760c9393e4f273a1e4622d6f621",
+      "source_normalized_sha256": "65671d3463255d3f7321efc9f2f8b32f12fe94ca9c3b01275c3da076c9368abe",
+      "reviewed_app_commit": "66a3aae58c6bdcc3906fdef1620049f9ac9e5f20",
       "standalone_path": "optional/segmentation/java/io/github/luckolite/interpreter/NativeSegmentation.java",
-      "standalone_sha256": "bc62095dcb90bfd674b65740928aff1df62a7c4916b047e8f34a84ee7f971302",
+      "standalone_sha256": "a8f5be619fa62852db71448487c0b5b60e957020cc91e0ce54bf6985b4cb23c9",
       "review_note": "Shared stock overlap stitch retains the original Android loop. ONNX class validation runs in the adapter with a winning-label fallback for an invalid model prediction.",
-      "parallel_interpreter_review": "Namespace-identical ONNX binder retaining the existing stitch loop per build.",
-      "standalone_normalized_sha256": "bc62095dcb90bfd674b65740928aff1df62a7c4916b047e8f34a84ee7f971302"
+      "parallel_interpreter_review": "The existing standalone CLI chooses the cropped adapter. Both stock adapters open the same checked CPU graph.",
+      "standalone_normalized_sha256": "0590b32be8b077e39d2532f758937a43c27038385a6c943b7bb9297715aefa67",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source"
     },
     "SegmentationTiles.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SegmentationTiles.java",
@@ -17172,13 +17174,13 @@
       "source_path": "tools/native-worker/NativeCroppedSegmentation.java",
       "standalone_path": "optional/segmentation/java/io/github/luckolite/interpreter/NativeCroppedSegmentation.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "41c91944231435c575bca7a268b9d2f5b386631b",
+      "reviewed_app_commit": "66a3aae58c6bdcc3906fdef1620049f9ac9e5f20",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "Reuse the Windows cropped ONNX binding and identical tile-start loop.",
-      "source_sha256": "b1b2af75b4b01e8d2f4910ed8968ae114ad096a56d68a36da1698438383aafa8",
-      "source_normalized_sha256": "b1b2af75b4b01e8d2f4910ed8968ae114ad096a56d68a36da1698438383aafa8",
-      "standalone_sha256": "ad086f2f04579fc7329e8961d20bde154e417ba989ce27f981825e7db3513737",
-      "standalone_normalized_sha256": "ad086f2f04579fc7329e8961d20bde154e417ba989ce27f981825e7db3513737"
+      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2× nearest-neighbor operations.",
+      "source_sha256": "5c0fefc5f4ef6beec70429abc64c488857bc504aac751226714c09a2bc8dd3e8",
+      "source_normalized_sha256": "00ed386f58f2d99d42dfed5e817252888fe1b1d40a39332d137e3d681e2140fd",
+      "standalone_sha256": "2f47bae9050dfa7cbccde6124e578272da4a6ec4c22375e62ad202b73695f910",
+      "standalone_normalized_sha256": "8adab17de957c938dc511aa5fcc91ad97639b4bbcb96e9c4e20fe55d9a522a02"
     },
     "BassLedgerQuarterTieTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BassLedgerQuarterTieTest.java",
@@ -17936,6 +17938,38 @@
       "standalone_sha256": "a676003aa69595402b2002dbd6cc8e2856cd0a1625a3b5467dbca6b140b7ca9f",
       "standalone_normalized_sha256": "a676003aa69595402b2002dbd6cc8e2856cd0a1625a3b5467dbca6b140b7ca9f",
       "historical_piano_opening_rhythm_review": "Uses the same two-plane proof for the opening treble rest and continuous bass sixteenth groups."
+    },
+    "OnnxCpuNearestRecipe.java": {
+      "source_path": "tools/native-worker/OnnxCpuNearestRecipe.java",
+      "standalone_path": "optional/segmentation/java/io/github/luckolite/interpreter/OnnxCpuNearestRecipe.java",
+      "reviewed_app_commit": "66a3aae58c6bdcc3906fdef1620049f9ac9e5f20",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2× nearest-neighbor operations.",
+      "source_sha256": "1e4b0f8e8d413467ad22221c22280ad867f57bfbd5d59d4cd93d4ed3e8527d6e",
+      "standalone_sha256": "d05adbb6c60b40a1562c9be0f7d3ae032d5dde73554cbba11d1c2c3632aa4f2f",
+      "source_normalized_sha256": "9340a5db0a51d71bb302e5dcf3ce08d8fc7fed3c1d8e40907700496e413a80d5",
+      "standalone_normalized_sha256": "9fef99ff088cea69b0843139df295ffbddfeb681d6ca71b3e347cfcbc4b335d1"
+    },
+    "asymmetric-stock.recipe": {
+      "source_path": "tools/native-worker/assets/asymmetric-stock.recipe",
+      "standalone_path": "src/sheet_music_recognition/asymmetric-stock.recipe",
+      "reviewed_app_commit": "66a3aae58c6bdcc3906fdef1620049f9ac9e5f20",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2× nearest-neighbor operations.",
+      "source_sha256": "42a486a8bcc2cf5feb7ac815f1432fbd30145d8add862ad02a2ef72341c8d9bb",
+      "standalone_sha256": "42a486a8bcc2cf5feb7ac815f1432fbd30145d8add862ad02a2ef72341c8d9bb"
+    },
+    "asymmetric-core.recipe": {
+      "source_path": "tools/native-worker/assets/asymmetric-core.recipe",
+      "standalone_path": "optional/segmentation/resources/io/github/luckolite/interpreter/asymmetric-core.recipe",
+      "reviewed_app_commit": "66a3aae58c6bdcc3906fdef1620049f9ac9e5f20",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2× nearest-neighbor operations.",
+      "source_sha256": "a12ee947d3f32ddb01fa179f14ea03bfe99697ef5b86f67363e8c9873b9f6229",
+      "standalone_sha256": "a12ee947d3f32ddb01fa179f14ea03bfe99697ef5b86f67363e8c9873b9f6229"
     }
   },
   "finite_curved_approach_review": {
