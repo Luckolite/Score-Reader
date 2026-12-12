@@ -149,7 +149,7 @@ final class CompleteOpposedHairpinPair {
             if (direction == 0
                     || !ScoreDynamicsDetector.openHairpinInterior(
                             raw, width, left, upper, lower, gap)) return null;
-            int found = 0;
+            int found = 0, bridgedColumns = 0;
             double axis = 0;
             // Every literal core pixel is accounted for. Open columns have exactly two rails;
             // foreign interior islands, extra arms, solid triangles and broken rails refuse.
@@ -169,9 +169,10 @@ final class CompleteOpposedHairpinPair {
                 int at = x - left;
                 if (first != upper[at]
                         || last != lower[at]
-                        || runs < 1
-                        || runs > 2
-                        || last - first >= gap * .5f && runs != 2) return null;
+                        || runs < 1 || runs > 2) return null;
+                if (last - first >= gap * .5f && runs != 2
+                        && (!ordinaryLong || at < 2 || at + 2 >= w
+                                || last - first > gap * .75f || ++bridgedColumns > 1)) return null;
                 // Each arm itself follows the existing one-column/two-row raw adjacency;
                 // a surviving rail cannot hide a missing opposite arm inside an average bin.
                 if (at > 0

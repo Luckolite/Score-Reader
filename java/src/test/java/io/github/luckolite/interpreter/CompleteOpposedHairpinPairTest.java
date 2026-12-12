@@ -101,6 +101,15 @@ public final class CompleteOpposedHairpinPairTest {
     }
 
     @Test
+    public void oneNarrowInkBridgeInAnAcceptedLongWedgeKeepsTheOpposedShort() {
+        var f = new Fixture(false, false);
+        line(f.raw, 273, 185, 273, 193);
+        assertEquals(1, f.run().size());
+        line(f.raw, 274, 185, 274, 193);
+        assertTrue(f.run().isEmpty());
+    }
+
+    @Test
     public void isolatedShortAndTwoShortTextOperatorsCannotBootstrap() {
         var f = new Fixture(false, false);
         var c = new CompleteOpposedHairpinPair.Collector(f.raw, W, H);
