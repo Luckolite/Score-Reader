@@ -18230,6 +18230,7 @@ final class OmrScoreInterpreter {
                 continue;
             }
             List<Component> regular = splitRegularStack(labels, width, component, staff, lineage);
+            if (regular.isEmpty()) regular = splitTouchingMixedVoices(labels, gray, width, height, component, staff);
             if (!regular.isEmpty()) {
                 result.addAll(regular);
                 continue;
@@ -18869,6 +18870,32 @@ final class OmrScoreInterpreter {
         if (parts.stream().noneMatch(part -> Math.abs(part.centerY - left.centerY) < gap * .3f))
             return List.of();
         return List.of(left, parts.get(0), parts.get(1));
+    }
+
+    /** Separate touching filled and hollow heads only when each retains its own oval. */
+    private static List<Component> splitTouchingMixedVoices(
+            byte[] labels, byte[] gray, int width, int height, Component source, Staff staff) {
+        if (gray == null || staff == null) return List.of();
+        float gap = staff.pitchGap;
+        int w = source.maxX - source.minX + 1, h = source.maxY - source.minY + 1;
+        if (w < gap * 2.15f || w > gap * 3 || h < gap * .85f || h > gap * 1.25f) return List.of();
+        int split = (source.minX + source.maxX) / 2;
+        Component first = horizontalHeadSlice(labels, width, source, source.minX, split);
+        Component last = horizontalHeadSlice(labels, width, source, split + 1, source.maxX);
+        if (first == null || last == null || !plausibleHead(first, gap) || !plausibleHead(last, gap))
+            return List.of();
+        float dx = Math.abs(last.centerX - first.centerX), dy = Math.abs(last.centerY - first.centerY);
+        if (dx < gap * .85f || dx > gap * 1.42f || dy > gap * .22f) return List.of();
+        boolean openFirst = hasOpenCenter(labels, gray, width, height, first, gap);
+        boolean openLast = hasOpenCenter(labels, gray, width, height, last, gap);
+        if (openFirst == openLast) return List.of();
+        var hollow = openFirst ? first : last;
+        var filled = openFirst ? last : first;
+        if (!printedOpenOval(labels, gray, width, height, hollow, gap)
+                || !printedFilledOval(gray, width, filled, gap)) return List.of();
+        int stem = Math.max(attachedStemReach(labels, width, height, filled, gap, true),
+                attachedStemReach(labels, width, height, filled, gap, false));
+        return stem >= gap * .94f ? List.of(first, last) : List.of();
     }
 
     /**

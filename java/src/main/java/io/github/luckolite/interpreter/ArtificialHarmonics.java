@@ -373,6 +373,8 @@ final class ArtificialHarmonics {
                     pairedTouch = upper;
                     break;
                 }
+            if (pairedTouch != null && ownsIndependentDot(n, pairedTouch, m, gray, original, w, h, gap))
+                continue;
             if (pairedTouch != null && original != null && original.length == gray.length
                     && (beamedTouchAlias(n, pairedTouch, notes, m, original, gray, w, h, x, y, gap)
                             || singleBeamedLedgerTouch(n, pairedTouch, m, original, gray, w, h,
@@ -570,6 +572,25 @@ final class ArtificialHarmonics {
         OctaveAccidentalCarry.restoreStoppedPitches(notes, accidentalCarries, removedAccidentalOwners, replacements);
         for (var n : notes) if (!remove.contains(n)) result.add(replacements.getOrDefault(n, n));
         return List.copyOf(result);
+    }
+
+    /** A separately dotted half can share the beam column without supplying a touch diamond. */
+    private static boolean ownsIndependentDot(ScoreNoteEvent stopped, ScoreNoteEvent upper,
+            MeasureRegion bar, byte[] normalized, byte[] original, int width, int height, float gap) {
+        if (stopped.beamCount() == 0 || stopped.augmentationDots() != 0 || upper.beamCount() != 0
+                || upper.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_HALF
+                || upper.augmentationDots() != 1 || original == null || original.length != normalized.length)
+            return false;
+        float x = (bar.left() + upper.positionInMeasure() * (bar.right() - bar.left())) * width;
+        float y = upper.pageY() * height;
+        float edge = x + 2.55f * gap;
+        var prepared = LegacyTripletDotInk.uniqueDotCore(normalized, width, height, x, y, edge, gap);
+        if (prepared == null) return false;
+        var raw = LegacyTripletDotInk.uniqueDotCore(original, width, height, x, y, edge, gap);
+        return raw != null && Math.abs(raw.left() - prepared.left()) <= 1
+                && Math.abs(raw.right() - prepared.right()) <= 1
+                && Math.abs(raw.top() - prepared.top()) <= 1
+                && Math.abs(raw.bottom() - prepared.bottom()) <= 1;
     }
 
     /** Shared-stem hollow chord heads can give a false fourth-diamond contour. */

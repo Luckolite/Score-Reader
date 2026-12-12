@@ -246,6 +246,27 @@ public class ArtificialHarmonicsTest {
     }
 
     @Test
+    public void printedIndependentHalfDotKeepsItsOwnSustainedVoice() {
+        shape(true);
+        for (int rail : new int[] {Y - 48, Y - 40})
+            for (int y = rail; y < rail + 4; y++)
+                for (int x = 20; x < 220; x++) gray[y * W + x] = 0;
+        var withoutDot = gray.clone();
+        for (int dy = -3; dy <= 3; dy++)
+            for (int dx = -3; dx <= 3; dx++)
+                if (dx * dx + dy * dy <= 11) gray[(Y - 32 + dy) * W + X + 27 + dx] = 0;
+        var stopped = beamedStopped();
+        var upper = heldUpper().withBeamDotsAndStem(0, 1, 0);
+        var notes = List.of(stopped, upper);
+        var measures = List.of(new MeasureRegion(0, 1, 0, 1));
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(80, 160, G, 0, 1));
+        assertEquals(notes, ArtificialHarmonics.apply(null, gray, gray.clone(), W, H, measures, notes, staffs));
+        var unmatched = ArtificialHarmonics.apply(null, gray, withoutDot, W, H, measures, notes, staffs);
+        assertEquals(1, unmatched.size());
+        assertEquals(2, unmatched.get(0).octaveShift());
+    }
+
+    @Test
     public void crowdedOrdinaryHollowFourthRemainsTwoNotes() {
         shape(false);
         for (int rule : new int[] {Y - 48, Y - 40})
