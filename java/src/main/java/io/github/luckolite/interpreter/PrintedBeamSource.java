@@ -843,6 +843,7 @@ public final class PrintedBeamSource {
             }
         }
         retainTerminalBeamlets(groups, columns, nodes, notes, ink, width, height);
+        retainStrongSecondaryRails(groups, columns, nodes, notes, ink, width, height);
         retainIsolatedSecondaryHooks(groups, columns, nodes, notes, ink, width, height);
         return groups;
     }
@@ -879,6 +880,50 @@ public final class PrintedBeamSource {
         }
     }
 
+    /** Recover a second rail only where both independently dark strips remain separated. */
+    private static void retainStrongSecondaryRails(List<PrintedBeamGeometry.Group> groups,
+            List<PrintedBeamGeometry.Column> columns, Map<Integer, Node> nodes,
+            List<ScoreNoteEvent> notes, byte[] ink, int width, int height) {
+        var shafts = new HashMap<Integer, PrintedBeamGeometry.Column>();
+        for (var column : columns) shafts.put(column.id(), column);
+        int remaining = 64;
+        for (int i = 0; i < groups.size() && remaining > 0; i++) {
+            var group = groups.get(i);
+            var bridges = group.bridges();
+            if (bridges.contains(7)) continue;
+            for (int j = 0; j < bridges.size() && remaining > 0; j++) {
+                if (bridges.get(j) != 1) continue;
+                var a = shafts.get(group.columns().get(j));
+                var b = shafts.get(group.columns().get(j + 1));
+                if (a.maximumRails() != 2 || b.maximumRails() != 2 || a.direction() != b.direction()
+                        || !ordinaryBeamColumn(a, nodes, notes) || !ordinaryBeamColumn(b, nodes, notes)
+                        || group.hooks().stream().anyMatch(hook -> hook.level() == 2
+                                && (hook.columnId() == a.id() || hook.columnId() == b.id()))) continue;
+                float gap = (float) ((a.gap() + b.gap()) * .5);
+                int ax = (a.left() + a.right()) / 2, bx = (b.left() + b.right()) / 2;
+                if (gap < 10 || gap > 26 || bx - ax < 1.3f * gap || bx - ax > 9 * gap
+                        || Math.abs(a.cap() - b.cap()) > (bx - ax) * .25f) continue;
+                remaining--;
+                if (!straightDarkRail(ink, width, height, a, b, ax, bx, gap, .19f)
+                        || !straightDarkRail(ink, width, height, a, b, ax, bx, gap, .94f)
+                        || !separatedBeamRails(ink, width, height, a, b, ax, bx, gap))
+                    continue;
+                if (bridges == group.bridges()) bridges = new ArrayList<>(bridges);
+                bridges.set(j, 3);
+            }
+            if (bridges != group.bridges())
+                groups.set(i, new PrintedBeamGeometry.Group(group.columns(), bridges, group.hooks()));
+        }
+    }
+
+    private static boolean separatedBeamRails(byte[] ink, int width, int height,
+            PrintedBeamGeometry.Column a, PrintedBeamGeometry.Column b, int ax, int bx, float gap) {
+        int clear = 0;
+        for (int x = ax + 2; x <= bx - 2; x++)
+            if (!darkBeamCore(ink, width, height, a, b, ax, bx, x, gap * .56f, 2)) clear++;
+        return clear >= (bx - ax - 3) * .68f;
+    }
+
     /** Retain a short secondary hook after the primary rail and both shafts were proved. */
     private static void retainIsolatedSecondaryHooks(List<PrintedBeamGeometry.Group> groups,
             List<PrintedBeamGeometry.Column> columns, Map<Integer, Node> nodes,
@@ -888,33 +933,40 @@ public final class PrintedBeamSource {
         int remaining = 64;
         for (int i = 0; i < groups.size() && remaining > 0; i++) {
             var group = groups.get(i);
-            int lastBridge = group.bridges().size() - 1;
-            var hooks = group.hooks();
-            for (int side : new int[] {1, -1}) {
-                int index = side > 0 ? 0 : lastBridge;
-                if (remaining == 0 || group.bridges().get(index) != 1) continue;
-                var a = shafts.get(group.columns().get(index));
-                var b = shafts.get(group.columns().get(index + 1));
-                var end = side > 0 ? a : b;
-                var neighbor = side > 0 ? b : a;
-                if (end.maximumRails() != 2 || neighbor.maximumRails() != 1
-                        || end.direction() != neighbor.direction()
-                        || hooks.stream().anyMatch(hook -> hook.columnId() == end.id()
-                                && hook.level() == 2)
+            var bridges = group.bridges();
+            List<PrintedBeamGeometry.Hook> candidates = null;
+            for (int j = 0; j < bridges.size() && remaining > 0; j++) {
+                if (bridges.get(j) != 1) continue;
+                var a = shafts.get(group.columns().get(j));
+                var b = shafts.get(group.columns().get(j + 1));
+                int side = a.maximumRails() == 2 && b.maximumRails() == 1 ? 1
+                        : a.maximumRails() == 1 && b.maximumRails() == 2 ? -1 : 0;
+                if (side == 0 || a.direction() != b.direction()
                         || !ordinaryBeamColumn(a, nodes, notes) || !ordinaryBeamColumn(b, nodes, notes))
                     continue;
+                var end = side > 0 ? a : b;
+                int opposite = j - side;
+                if (opposite >= 0 && opposite < bridges.size() && (bridges.get(opposite) & 2) != 0
+                        || group.hooks().stream().anyMatch(hook -> hook.columnId() == end.id()
+                                && hook.level() == 2)) continue;
                 float gap = (float) ((a.gap() + b.gap()) * .5);
                 int ax = (a.left() + a.right()) / 2, bx = (b.left() + b.right()) / 2;
                 if (gap < 10 || gap > 26 || bx - ax < gap * 1.65f || bx - ax > gap * 11.5f
-                        || Math.abs(a.cap() - b.cap()) > (bx - ax) * .20f) continue;
+                        || Math.abs(a.cap() - b.cap()) > (bx - ax) * .27f) continue;
                 remaining--;
                 if (!straightDarkRail(ink, width, height, a, b, ax, bx, gap, .19f)
-                        || !straightStub(ink, width, height, a, b, ax, bx, gap, side, 1.35f)) continue;
-                if (hooks == group.hooks()) hooks = new ArrayList<>(hooks);
-                hooks.add(new PrintedBeamGeometry.Hook(end.id(), 2, side));
+                        || !straightStub(ink, width, height, a, b, ax, bx, gap, side, 1.35f,
+                                Math.round(gap * .27f))) continue;
+                if (candidates == null) candidates = new ArrayList<>();
+                candidates.add(new PrintedBeamGeometry.Hook(end.id(), 2, side));
             }
-            if (hooks != group.hooks())
-                groups.set(i, new PrintedBeamGeometry.Group(group.columns(), group.bridges(), hooks));
+            if (candidates == null) continue;
+            var hooks = new ArrayList<>(group.hooks());
+            for (var hook : candidates)
+                if (candidates.stream().filter(item -> item.columnId() == hook.columnId()).limit(2).count() == 1)
+                    hooks.add(hook);
+            if (hooks.size() != group.hooks().size())
+                groups.set(i, new PrintedBeamGeometry.Group(group.columns(), bridges, hooks));
         }
     }
 
@@ -962,17 +1014,17 @@ public final class PrintedBeamSource {
     private static boolean straightStub(byte[] ink, int width, int height,
             PrintedBeamGeometry.Column a, PrintedBeamGeometry.Column b, int ax, int bx,
             float gap, int direction) {
-        return straightStub(ink, width, height, a, b, ax, bx, gap, direction, 1.18f);
+        return straightStub(ink, width, height, a, b, ax, bx, gap, direction, 1.18f, 2);
     }
 
     private static boolean straightStub(byte[] ink, int width, int height,
             PrintedBeamGeometry.Column a, PrintedBeamGeometry.Column b, int ax, int bx,
-            float gap, int direction, float maximumExtent) {
+            float gap, int direction, float maximumExtent, int maximumDepthShift) {
         int run = bx - ax;
         if (run < gap * 1.45f) return false;
         int origin = direction > 0 ? ax : bx;
         int thickness = Math.max(3, Math.round(gap * .20f));
-        for (int shift = -1; shift <= 2; shift++) {
+        for (int shift = -1; shift <= maximumDepthShift; shift++) {
             float depth = gap * .77f + shift;
             int step = 2;
             while (step <= run - 3
@@ -2233,7 +2285,12 @@ public final class PrintedBeamSource {
             } else {
                 PrintedBeamRuleWitness.Witness left = null, right = null;
                 int lx = 0, rx = 0;
-                for (int d = 1; d <= 16 && (left == null || right == null); d++) {
+                // A long beam can cover the nearby staff rules. Only a beamed head in the
+                // candidate lane may look beyond the usual range for two visible witnesses.
+                int radius = note.beamCount() >= 1 && note.stemDirection() != 0
+                        && Math.abs(head.y() - (s.bottom() - note.staffStep() * s.gap() * .5f))
+                                <= s.gap() * 1.4f ? 56 : 16;
+                for (int d = 1; d <= radius && (left == null || right == null); d++) {
                     int step = Math.max(1, Math.round(s.gap() * .8f * d));
                     int a = Math.round(head.x()) - step, b = Math.round(head.x()) + step;
                     budget.take((long) Math.ceil(s.gap() * 12));
