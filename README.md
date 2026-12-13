@@ -46,8 +46,8 @@ score-reader score.pdf -o score.json --mp3 score.mp3
 
 | Input image | Recognized score |
 | --- | --- |
-| ![Original two-measure scale](https://raw.githubusercontent.com/Luckolite/Sheet-Music-Recognition/main/examples/scale.png) | ![Engraved MusicXML from the conversion](https://raw.githubusercontent.com/Luckolite/Sheet-Music-Recognition/main/examples/review/scale-rendered.png) |
-[Listen to preview](https://raw.githubusercontent.com/Luckolite/Sheet-Music-Recognition/main/examples/review/scale.mp3) · [Inspect notes](https://github.com/Luckolite/Score-Reader/tree/main/examples/review) · [Download MusicXML](https://raw.githubusercontent.com/Luckolite/Sheet-Music-Recognition/main/examples/review/scale.musicxml)
+| ![Original two-measure scale](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/scale.png) | ![Engraved MusicXML from the conversion](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/review/scale-rendered.png) |
+[Listen to preview](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/review/scale.mp3) · [Inspect notes](https://github.com/Luckolite/Score-Reader/tree/main/examples/review) · [Download MusicXML](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/review/scale.musicxml)
 
 Processing runs locally. Run `score-reader --help` for all options. 
 
