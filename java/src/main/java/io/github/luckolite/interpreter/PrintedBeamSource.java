@@ -827,7 +827,7 @@ public final class PrintedBeamSource {
                         owners.add(b.id());
                         bridges.add(1);
                         if (hooks.stream().noneMatch(hook -> hook.columnId() == a.id() && hook.level() == 2)
-                                && straightForwardStub(ink, width, height, a, b, ax, bx, gap))
+                                && straightStub(ink, width, height, a, b, ax, bx, gap, 1))
                             hooks.add(new PrintedBeamGeometry.Hook(a.id(), 2, 1));
                         membership.put(b.id(), at);
                     } else {
@@ -842,7 +842,40 @@ public final class PrintedBeamSource {
                 unlinked.remove(b.id());
             }
         }
+        retainTerminalBeamlets(groups, columns, nodes, notes, ink, width, height);
         return groups;
+    }
+
+    /** A terminal sixteenth after two eighths owns an isolated inward secondary stub. */
+    private static void retainTerminalBeamlets(List<PrintedBeamGeometry.Group> groups,
+            List<PrintedBeamGeometry.Column> columns, Map<Integer, Node> nodes,
+            List<ScoreNoteEvent> notes, byte[] ink, int width, int height) {
+        var shafts = new HashMap<Integer, PrintedBeamGeometry.Column>();
+        for (var column : columns) shafts.put(column.id(), column);
+        for (int i = 0; i < groups.size(); i++) {
+            var group = groups.get(i);
+            if (group.columns().size() != 3 || !group.bridges().equals(List.of(1, 1))
+                    || !group.hooks().isEmpty()) continue;
+            var entries = group.columns().stream().map(shafts::get).toList();
+            if (entries.stream().anyMatch(column -> column.staffCount() != 1
+                    || nodes.get(column.id()).owners.size() != 1)) continue;
+            var values = entries.stream().map(column -> notes.get(nodes.get(column.id()).owners.get(0))).toList();
+            if (values.get(0).beamCount() != 1 || values.get(1).beamCount() != 1
+                    || values.get(2).beamCount() != 2 || values.stream().anyMatch(note ->
+                            note.augmentationDots() != 0 || note.crossStaffBeam()
+                                    || (note.articulations() & NoteOrnament.GRACE) != 0)) continue;
+            var a = entries.get(1);
+            var b = entries.get(2);
+            float gap = (float) ((a.gap() + b.gap()) * .5);
+            int ax = (a.left() + a.right()) / 2, bx = (b.left() + b.right()) / 2;
+            if (a.direction() != b.direction() || gap < 10 || gap > 26
+                    || bx - ax > gap * 3.7f || bx - ax < gap * 1.75f
+                    || Math.abs(a.cap() - b.cap()) > (bx - ax) * .15f
+                    || !straightDarkRail(ink, width, height, a, b, ax, bx, gap, .19f)
+                    || !straightStub(ink, width, height, a, b, ax, bx, gap, -1)) continue;
+            groups.set(i, new PrintedBeamGeometry.Group(group.columns(), group.bridges(),
+                    List.of(new PrintedBeamGeometry.Hook(b.id(), 2, -1))));
+        }
     }
 
     private static boolean independentSustain(ScoreNoteEvent owner, PrintedBeamGeometry.Column shaft,
@@ -876,19 +909,25 @@ public final class PrintedBeamSource {
         return false;
     }
 
-    private static boolean straightForwardStub(byte[] ink, int width, int height,
-            PrintedBeamGeometry.Column a, PrintedBeamGeometry.Column b, int ax, int bx, float gap) {
-        if (bx - ax < gap * 1.45f) return false;
+    private static boolean straightStub(byte[] ink, int width, int height,
+            PrintedBeamGeometry.Column a, PrintedBeamGeometry.Column b, int ax, int bx,
+            float gap, int direction) {
+        int run = bx - ax;
+        if (run < gap * 1.45f) return false;
+        int origin = direction > 0 ? ax : bx;
         int thickness = Math.max(3, Math.round(gap * .20f));
         for (int shift = -1; shift <= 2; shift++) {
             float depth = gap * .77f + shift;
-            int x = ax + 2;
-            while (x <= bx - 3 && darkBeamCore(ink, width, height, a, b, ax, bx, x, depth, thickness))
-                x++;
-            if (x - ax >= gap * .47f && x - ax <= gap * 1.18f && bx - x >= gap * .43f
-                    && !darkBeamCore(ink, width, height, a, b, ax, bx, x + 2, depth, thickness)
-                    && !darkBeamCore(ink, width, height, a, b, ax, bx, bx - 3, depth, thickness))
-                return true;
+            int step = 2;
+            while (step <= run - 3
+                    && darkBeamCore(ink, width, height, a, b, ax, bx,
+                            origin + direction * step, depth, thickness))
+                step++;
+            if (step >= gap * .47f && step <= gap * 1.18f && run - step >= gap * .43f
+                    && !darkBeamCore(ink, width, height, a, b, ax, bx,
+                            origin + direction * (step + 2), depth, thickness)
+                    && !darkBeamCore(ink, width, height, a, b, ax, bx,
+                            origin + direction * (run - 3), depth, thickness)) return true;
         }
         return false;
     }
