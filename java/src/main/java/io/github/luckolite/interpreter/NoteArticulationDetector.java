@@ -1852,6 +1852,15 @@ final class NoteArticulationDetector {
                                 && compactDotUnderAccent(glyph, note, originalGlyphs, claimedAccents,
                                         gray, sourceGray, width))
                             candidate = NoteArticulation.STACCATO;
+                        boolean aboveWedge = glyph.y() < note.y;
+                        boolean stemOwnedWedge = completeRawBody && dy <= 7.2f && (candidate == NoteArticulation.STACCATISSIMO || candidate == 0)
+                                && engravedWedge(glyph, width, note.gap, aboveWedge)
+                                && wedgeBeyondPrintedStem(glyph, note, gray, width, height, aboveWedge)
+                                && (sourceGray == gray || wedgeBeyondPrintedStem(glyph, note, sourceGray, width, height, aboveWedge));
+                        if (candidate == 0 && (stemOwnedWedge || completeRawBody && glyph.y() < note.y
+                                && dx <= .34f && dy <= 2.4f && engravedWedge(glyph, width, note.gap, true)
+                                && printedBodyContrast(glyph, sourceGray, width, height)))
+                            candidate = NoteArticulation.STACCATISSIMO;
                         if (raw && dy > 2.5f && sourceGray != gray
                                 && (candidate == NoteArticulation.STACCATO
                                         || candidate == NoteArticulation.STACCATISSIMO
@@ -1934,10 +1943,12 @@ final class NoteArticulationDetector {
                                         && !stemOwnedAccent
                                         && !stemOwnedDot
                                         && !stemOwnedMarcato
+                                        && !stemOwnedWedge
                                         && !staffOwnedAccent
                                 || dy > 5.5f
                                         && !stemOwnedAccent
                                         && candidate != NoteArticulation.MARCATO
+                                        && !stemOwnedWedge
                                         && !stemOwnedDot
                                         && !staffOwnedAccent) continue;
                         if (raw
@@ -1998,7 +2009,7 @@ final class NoteArticulationDetector {
                                 && (!raw
                                         || (candidate != NoteArticulation.STACCATO
                                                 && (candidate != NoteArticulation.STACCATISSIMO
-                                                        || !filledTaper(
+                                                        || !stemOwnedWedge && !filledTaper(
                                                                 glyph, width, glyph.y() < note.y)))
                                         || nearHead(glyph, notes))) continue;
                         if (raw
@@ -2182,6 +2193,7 @@ final class NoteArticulationDetector {
                         if (raw && !joinedOwners.containsKey(glyph))
                             compoundClaims.eligible(glyph, n, candidate, note, gray, width, height);
                         double score = dx * 3 + dy;
+                        if (stemOwnedWedge) score -= 1.25;
                         if (score < distance) {
                             distance = score;
                             best = n;
@@ -2217,7 +2229,7 @@ final class NoteArticulationDetector {
                         if (note.staff == owner.staff
                                 && Math.abs(note.x - owner.x) < owner.gap * .45f
                                 && (mark != NoteArticulation.TENUTO || !ownedLedgerDash(note, glyph))
-                                && ((mark & (NoteArticulation.ACCENT | NoteArticulation.TENUTO)) == 0
+                                && ((mark & (NoteArticulation.ACCENT | NoteArticulation.TENUTO | NoteArticulation.STACCATISSIMO)) == 0
                                         || !opposedMarkAttack(owner, note, glyph.y(), gray, sourceGray, width, height))
                                 && (mark != NoteArticulation.STACCATO
                                         || !outwardDotOnIndependentVoice(owner, note, glyph.y(),
@@ -6315,6 +6327,44 @@ final class NoteArticulationDetector {
                 long[].class, java.nio.ByteOrder.nativeOrder());
         static final long BYTE_ONES = 0x0101010101010101L;
         static final long HIGH_BITS = 0x8080808080808080L;
+    }
+
+    /** A full engraved wedge can have a concave broad edge and a low area-to-box ratio. */
+    private static boolean engravedWedge(Glyph glyph, int width, float gap, boolean above) {
+        int w = glyph.right - glyph.left + 1, h = glyph.bottom - glyph.top + 1;
+        if (w < gap * .44f || w > gap * .67f || h < gap * .86f || h > gap * 1.26f
+                || h < 1.5f * w || glyph.count < .36f * w * h || glyph.count > .59f * w * h
+                || !wedge(glyph, width, above)) return false;
+        if (filledTaper(glyph, width, above)) return true;
+        int broad = above ? glyph.top : glyph.bottom;
+        int inner = broad + (above ? 1 : -1);
+        int edgeCount = 0, innerCount = 0;
+        int innerLeft = glyph.right, innerRight = glyph.left;
+        for (int pixel : glyph.pixels) {
+            int y = pixel / width;
+            if (y == broad) edgeCount++;
+            else if (y == inner) {
+                innerCount++;
+                innerLeft = Math.min(innerLeft, pixel % width);
+                innerRight = Math.max(innerRight, pixel % width);
+            }
+        }
+        if (edgeCount >= innerCount || edgeCount >= w || innerCount < w - 1
+                || innerLeft - glyph.left > 1 || glyph.right - innerRight > 1) return false;
+        int[] core = new int[glyph.count - edgeCount];
+        int next = 0;
+        for (int pixel : glyph.pixels)
+            if (pixel / width != broad) core[next++] = pixel;
+        return filledTaper(new Glyph(glyph.left, above ? inner : glyph.top, glyph.right,
+                above ? glyph.bottom : inner, core.length, core), width, above);
+    }
+
+    private static boolean wedgeBeyondPrintedStem(Glyph glyph, Anchor note, byte[] ink, int width,
+            int height, boolean above) {
+        var shaft = PairedTremoloInk.stem(ink, width, height, note.x, note.y, note.gap, above ? 1 : -1);
+        if (shaft == null || Math.abs(glyph.x() - shaft.x()) > note.gap * .33f) return false;
+        float separation = above ? shaft.endY() - glyph.bottom : glyph.top - shaft.endY();
+        return separation >= note.gap * .35f && separation <= note.gap * 1.35f;
     }
 
     private static boolean wedge(Glyph g, int width, boolean above) {

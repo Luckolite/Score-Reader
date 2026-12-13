@@ -733,7 +733,8 @@ final class NoteSlideDetector {
             if (shaft == null) continue;
             int cut = shaft[0] - 1;
             int xmin = cut - Math.round(gap * 2.4f);
-            int ymin = Math.round(target.y + gap * .28f), ymax = Math.round(target.y + gap * 1.95f);
+            // The crop stays left of the shaft and includes the rising tip beside the head.
+            int ymin = Math.round(target.y + gap * .10f), ymax = Math.round(target.y + gap * 1.95f);
             if (xmin < 1 || cut >= w - 1 || ymin < 1 || ymax >= h - 1
                     || ymax > staffs.get(target.staff).top() - gap * .2f) continue;
             int columns = cut - xmin;
