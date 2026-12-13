@@ -40,6 +40,18 @@ final class DetachedPrintedBow {
         int top = Math.round(stem.endY() - gap * 1.35f);
         int right = Math.round(endX + gap * .55f);
         int bottom = Math.round(endY - gap * .28f);
+        if (track != null && !track.verifiedAt(stem.x()) && track.verifiedAt(endX)) {
+            // The printed rules can extend left of the sampled track alongside the grace shaft.
+            var samples = new ArrayList<float[]>(3);
+            for (float x : new float[] {stem.x(), (stem.x() + endX) * .5f, endX}) {
+                var hint = track.at(x);
+                var rules = PrintedDirectionStaff.printedRules(gray, width, height, x, hint[0], hint[1]);
+                if (rules == null || Math.abs(rules[0] - hint[0]) > gap * .25f
+                        || Math.abs(rules[1] - hint[1]) > gap * .1f) return null;
+                samples.add(new float[] {x, rules[0], rules[1]});
+            }
+            track = StaffPitchTrack.fromVerifiedSamples(samples);
+        }
         for (int threshold : new int[] {100, 75}) {
             var bow = fit(gray, width, height, track, stem.x(), startY, endX, endY, gap, -1,
                     left, top, right, bottom, threshold, 2.7f);
