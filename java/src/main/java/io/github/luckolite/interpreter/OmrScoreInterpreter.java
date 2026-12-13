@@ -5654,6 +5654,10 @@ final class OmrScoreInterpreter {
                         && anotherHeadOwnsVoiceShaft(joined, printed, gap, beamed, false)) continue;
             }
             if (markedSharedHead) {
+                // An independently printed note deeper along either shaft already owns that voice.
+                if (n.stemDirection() != 0
+                        && (anotherHeadOwnsVoiceShaft(joined, printed, gap, up, false)
+                                || anotherHeadOwnsVoiceShaft(joined, printed, gap, down, false))) continue;
                 if (upBeams != 2 || downBeams != 2
                         || !sharedBeamTouchesHead(gray, width, height, h, frame, gap, up)
                         || !sharedBeamTouchesHead(gray, width, height, h, frame, gap, down)
