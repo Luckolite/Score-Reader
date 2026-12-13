@@ -2,40 +2,27 @@
 # SPDX-License-Identifier: Apache-2.0
 """Project decoded note events through the production Java route, without re-inference."""
 import copy
-import json
 import math
 import struct
-import subprocess
-import tempfile
 import warnings
 from bisect import bisect_left, bisect_right
-from pathlib import Path
-from .runtime import java_executable
+from ._java_export_bridge import pack_measure_beats, run_json_bridge
 from .semantic_wire import encode
 from .slide_performance import mark_linear_slide_visits
 from .typed_events import event_kind, validate_unpitched
 
 
 def _bridge(data):
-    jar = Path(__file__).with_name('interpreter.jar')
-    if not jar.is_file():
-        raise RuntimeError('Build the Java interpreter before exporting navigation')
-    if len(data) > 64*1024*1024:
-        raise ValueError('Navigation request too large')
-    with tempfile.TemporaryDirectory(prefix='sheet-navigation-') as folder:
-        request, result = Path(folder)/'request.nav', Path(folder)/'route.json'
-        request.write_bytes(data)
-        run = subprocess.run([java_executable(), '-Xmx512m', '-cp', str(jar),
-            'io.github.luckolite.interpreter.NavigationBridge', str(request), str(result)],
-            capture_output=True, text=True, encoding='utf-8', timeout=60)
-        if run.returncode:
-            raise ValueError('Navigation engine rejected decoded input: '+run.stderr.strip())
-        return json.loads(result.read_text(encoding='utf-8'))
+    return run_json_bridge(
+        data, 'NavigationBridge', request_name='request.nav', output_name='route.json',
+        temp_prefix='sheet-navigation-', request_label='Navigation', engine_label='Navigation',
+        missing_jar_error='Build the Java interpreter before exporting navigation',
+    )
 
 
 def _route(beats, directions):
     data = struct.pack('>ii', 0x4e415632, len(beats))
-    data += b''.join(struct.pack('>d', value) for value in beats)
+    data += pack_measure_beats(beats)
     return _bridge(data+encode(directions, [], len(beats)))
 
 
@@ -59,7 +46,7 @@ def _requires_route(page):
 
 def _document_route(beats, directions, pages):
     data = bytearray(struct.pack('>ii', 0x4e415634, len(beats)))
-    data += b''.join(struct.pack('>d', value) for value in beats)
+    data += pack_measure_beats(beats)
     directions_wire = encode(directions, [], len(beats))
     data += directions_wire[:-4] + struct.pack('>i', len(pages))
     for i, page in enumerate(pages):
@@ -235,7 +222,7 @@ def require_retained_navigation(pages, occurrences):
 
 
 def arrangement_ranges(pages):
-    data = struct.pack('>ii', 0x4e415031, len(pages))
+    data = bytearray(struct.pack('>ii', 0x4e415031, len(pages)))
     for page in pages:
         data += struct.pack('>ii', len(page['measureBeats']),
                             page.get('score', {}).get('firstMeasureNumber', 0))

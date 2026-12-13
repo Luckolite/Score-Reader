@@ -135,3 +135,86 @@ def duration_parts(duration, events=()):
         parts.append(value)
         remaining -= value
     return tuple(parts)
+
+
+def nested_sextuplets(ordered, literal_edges):
+    """Validate the one-rest outer triplet and six explicitly scaled inner attacks."""
+    groups = {}
+    member = DIVISIONS // 9
+    eighth = DIVISIONS // 3
+    for i in range(1, len(ordered) - 5):
+        first = ordered[i][0][0]
+        rest = first - eighth
+        if ordered[i - 1][0][1] != rest or rest not in literal_edges or first not in literal_edges:
+            continue
+        for j, ((start, end), heads) in enumerate(ordered[i:i+6]):
+            if (len(heads) != 1 or (start, end) != (first + j * member, first + (j + 1) * member)
+                    or heads[0]['start'] != start or heads[0]['end'] != end
+                    or not heads[0]['retainedTupletRatio']
+                    or (heads[0].get('tupletActualNotes'), heads[0].get('tupletNormalNotes')) != (9, 4)):
+                break
+        else:
+            groups[first] = rest, first + 6 * member
+    return groups
+
+
+def nested_tuplet_mark(note, number, edge, counts=None, base_type=None):
+    notation = note.find('notations')
+    if notation is None:
+        notation = element(note, 'notations')
+    mark = element(notation, 'tuplet', type=edge, number=number)
+    if counts:
+        mark.set('show-number', 'actual')
+        mark.set('bracket', 'yes' if number == 1 else 'no')
+        for field, count in zip(('tuplet-actual', 'tuplet-normal'), counts):
+            count_node = element(mark, field)
+            element(count_node, 'tuplet-number', count)
+            element(count_node, 'tuplet-type', base_type)
+
+
+def write_inferred_tuplets(elements, eligible):
+    """Give complete, contiguous ratio groups explicit visual endpoints."""
+    group = []
+    ratio = None
+    elapsed = 0
+    printed = False
+    for note in elements:
+        if note.tag == 'note' and (note.find('chord') is not None or note.find('grace') is not None):
+            continue
+        mark = note.find('notations/tuplet')
+        modification = note.find('time-modification')
+        candidate = None
+        if mark is not None:
+            printed = mark.get('type') == 'start'
+        elif (note.tag == 'note' and not printed and modification is not None
+              and (note in eligible or note.find('rest') is not None)):
+            actual = int(modification.findtext('actual-notes'))
+            normal = int(modification.findtext('normal-notes'))
+            if actual != normal:
+                candidate = actual, normal
+        if candidate != ratio or candidate is None:
+            group.clear()
+            elapsed = 0
+            ratio = candidate
+        if candidate is None:
+            continue
+        group.append(note)
+        elapsed += int(note.findtext('duration'))
+        denominator, remainder = divmod(DIVISIONS * 4 * candidate[1], elapsed)
+        # Require an exact binary base unit. Mixed written values may add up to
+        # that unit, including tied fragments and rests.
+        if (len(group) >= 2 and not remainder and denominator in (1, 2, 4, 8, 16, 32, 64)
+                and any(member in eligible for member in group)):
+            normal_type = ('whole', 'half', 'quarter', 'eighth', '16th', '32nd',
+                           '64th')[denominator.bit_length() - 1]
+            for member in group:
+                if member.findtext('type') != normal_type or member.find('dot') is not None:
+                    element(member.find('time-modification'), 'normal-type', normal_type)
+            for endpoint, kind in ((group[0], 'start'), (group[-1], 'stop')):
+                notations = endpoint.find('notations')
+                if notations is None:
+                    notations = element(endpoint, 'notations')
+                attrs = {'bracket': 'yes', 'show-number': 'actual'} if kind == 'start' else {}
+                element(notations, 'tuplet', type=kind, number=1, **attrs)
+            group.clear()
+            elapsed = 0

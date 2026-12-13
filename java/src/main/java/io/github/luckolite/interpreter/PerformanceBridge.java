@@ -4,7 +4,6 @@ package io.github.luckolite.interpreter;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
 import java.util.*;
 
 /** Bounded decoded-data bridge; shares the app's expressive policy and navigation projection. */
@@ -28,13 +27,9 @@ public final class PerformanceBridge {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 2)
-            throw new IllegalArgumentException("Usage: PerformanceBridge request.expr output.json");
-        var path = Path.of(args[0]);
-        if (Files.size(path) > 64L * 1024 * 1024)
-            throw new IOException("Performance request too large");
         Map<String, Object> output;
-        try (var in = new DataInputStream(Files.newInputStream(path))) {
+        try (var in = ExportBridgeFiles.openRequest(
+                args, "Usage: PerformanceBridge request.expr output.json", "Performance")) {
             if (in.readInt() != 0x45585031) throw new IOException("Not an EXP1 request");
             double bpm = in.readDouble();
             int measures = count(in, 100000);
@@ -139,6 +134,6 @@ public final class PerformanceBridge {
             output.put("performedBeats", performed.performedBeats());
             output.put("durationSeconds", performed.durationSeconds());
         }
-        Files.writeString(Path.of(args[1]), Main.json(output) + "\n", StandardCharsets.UTF_8);
+        ExportBridgeFiles.writeResult(args[1], output);
     }
 }

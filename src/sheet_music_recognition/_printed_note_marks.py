@@ -4,8 +4,6 @@
 import math
 import struct
 
-from .typed_events import event_kind
-
 
 def target(note, prefix):
     """Canonical raw note identity; never a nearest note or chord-wide attachment."""
@@ -141,18 +139,4 @@ class PrintedNoteMark:
         return i
 
 
-def unique_event_indexes(events):
-    """Map each source index to its event position, or None when ambiguous."""
-    indexes = {}
-    for index, event in enumerate(events):
-        owner = event.get('sourceNoteIndex')
-        if type(owner) is int:
-            indexes[owner] = index if owner not in indexes else None
-    return indexes
-
-
-def same_full_pitched_note(note, event):
-    return (event_kind(note) == 'PITCHED' and event_kind(event) == 'PITCHED'
-            and note.get('visualSize', 'FULL') == 'FULL'
-            and all(key in event and key in note and event[key] == note[key]
-                    for key in ('measureIndex', 'staffIndex', 'staffCount')))
+#END

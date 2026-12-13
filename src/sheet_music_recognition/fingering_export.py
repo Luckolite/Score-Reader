@@ -4,7 +4,7 @@
 from collections import defaultdict
 import xml.etree.ElementTree as ET
 
-from ._printed_note_marks import same_full_pitched_note, unique_event_indexes
+from .typed_events import same_full_pitched_note, unique_event_indexes
 
 
 def retained(page):

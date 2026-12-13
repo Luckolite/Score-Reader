@@ -1,0 +1,267 @@
+# Copyright 2026 Luckolite
+# SPDX-License-Identifier: Apache-2.0
+"""Resolve written voice owners from terminal chords and parallel rest evidence."""
+from collections import defaultdict
+from itertools import accumulate
+import math
+
+from .musicxml_notation import DIVISIONS, ticks
+from .rest_kinds import rest_kind
+
+
+def terminal_opposed_quarter_voices(page, source_notes, written_clocks):
+    regions = page['score'].get('measures', [])
+    last = len(page['measureBeats']) - 1
+    if last < 0 or len(regions) != last + 1 or regions[-1].get('cadenceQuarterBeats') != 1:
+        return {}
+    members = [i for i, n in enumerate(page['events']) if n.get('measureIndex') == last]
+    if not 2 <= len(members) <= 8:
+        return {}
+    voices, positions = {}, []
+    onset = written_clocks[members[0]][0]
+    for i in members:
+        event = page['events'][i]
+        owner = event.get('sourceNoteIndex', i)
+        if type(owner) is not int or not 0 <= owner < len(source_notes):
+            return {}
+        note = source_notes[owner]
+        position = note.get('positionInMeasure')
+        direction = note.get('stemDirection')
+        if (written_clocks[i] != (onset, DIVISIONS, False) or event.get('staffIndex') != 1
+                or note.get('measureIndex') != last or note.get('staffIndex') != 1 or note.get('staffCount') != 2
+                or type(direction) is not int or direction not in (-1, 1)
+                or not isinstance(position, (float, int)) or not 0 <= position <= 1
+                or note.get('unbeamedDurationBeats') != 1 or note.get('beamCount', 0) != 0
+                or note.get('augmentationDots', 0) != 0 or note.get('tupletDivisor', 1) != 1
+                or note.get('kind', 'PITCHED') != 'PITCHED' or note.get('visualSize', 'FULL') != 'FULL'
+                or note.get('writtenAccidental', 2) != 2 or note.get('openStringTouch') is not None
+                or note.get('articulations', 0) & (1 << 15 | 7 << 16)
+                or any(note.get(key) for key in ('crossStaffBeam', 'tiedFromPrevious', 'boundaryTies',
+                        'leadingRestBeats', 'followingRestBeats', 'harmonicSemitones', 'octaveShift',
+                        'compactOpening'))):
+            return {}
+        positions.append(position)
+        voices[i] = -direction
+    return voices if set(voices.values()) == {-1, 1} and max(positions) - min(positions) <= .04 else {}
+
+
+def parallel_lower_rest_owners(page, source_notes, written_clocks):
+    # Keep the bass staff and recover the printed second voice from its closed clock.
+    rests_by_bar = defaultdict(list)
+    for rest in page['score'].get('rests', []):
+        if rest.get('staffIndex') == 1 and rest.get('staffCount') == 2:
+            rests_by_bar[rest.get('measureIndex')].append(rest)
+    if not rests_by_bar or len(page['events']) != len(source_notes):
+        return set()
+    bar_starts = list(accumulate(page['measureBeats'], initial=0))
+    lanes = defaultdict(list)
+    for index, event in enumerate(page['events']):
+        owner = event.get('sourceNoteIndex', index)
+        if type(owner) is not int or not 0 <= owner < len(source_notes):
+            return set()
+        note = source_notes[owner]
+        if note.get('staffIndex') == 1 and note.get('staffCount') == 2:
+            lanes[note.get('measureIndex')].append((index, owner, note, event))
+    owners = set()
+    for bar, rests in rests_by_bar.items():
+        if (type(bar) is not int or not 0 <= bar < len(page['measureBeats'])
+                or page['measureBeats'][bar] != 4 or len(rests) != 1):
+            continue
+        rest = rests[0]
+        if (rest_kind(rest) != 'LITERAL' or rest.get('durationBeats') != 2
+                or not all(isinstance(rest.get(k), (int, float)) and math.isfinite(rest[k])
+                           for k in ('pageHeight', 'pageY', 'positionInMeasure'))
+                or rest['pageHeight'] <= 0):
+            continue
+        entries = lanes[bar]
+        if len(entries) != len({owner for _, owner, _, _ in entries}):
+            continue
+        quarters, halves = [], []
+        for index, _, note, event in entries:
+            if (event.get('staffIndex') != 1 or event.get('staffCount') != 2
+                    or event.get('measureIndex') != bar or event.get('durationFallback')
+                    or note.get('kind', 'PITCHED') != 'PITCHED' or note.get('beamCount', 0) != 0
+                    or note.get('augmentationDots', 0) != 0 or note.get('tupletDivisor', 1) != 1
+                    or note.get('articulations', 0) & (1 << 15)
+                    or not all(isinstance(note.get(k), (int, float)) and math.isfinite(note[k])
+                               for k in ('pageY', 'positionInMeasure', 'staffStep'))
+                    or any(note.get(k) for k in ('leadingRestBeats', 'followingRestBeats', 'crossStaffBeam'))):
+                break
+            duration = note.get('unbeamedDurationBeats')
+            if duration == 1 and note.get('staffStep', -1) >= 7:
+                quarters.append((index, note))
+            elif duration == 2:
+                halves.append((index, note))
+            else:
+                break
+        else:
+            low = [(i, note) for i, note in halves if note.get('staffStep', 1) <= 0]
+            if len(quarters) != 2 or not 3 <= len(halves) <= 6 or len(low) != 1:
+                continue
+            quarters.sort(key=lambda pair: pair[1]['positionInMeasure'])
+            (first_i, first), (second_i, second) = quarters
+            (low_i, lower), = low
+            x1, x2, x3 = (note['positionInMeasure'] for note in (first, second, lower))
+            rest_y = rest['pageY']
+            start = ticks(bar_starts[bar])
+            if (first.get('stemDirection') != 1 or second.get('stemDirection', 0) < 0
+                    or abs(x1 - rest['positionInMeasure']) > .08 or x2 - x1 < .10 or x3 - x2 < .08
+                    or max(first['pageY'], second['pageY']) >= rest_y or not lower['pageY'] > rest_y
+                    or written_clocks[first_i] != (start, DIVISIONS, False)
+                    or written_clocks[second_i] != (start + DIVISIONS, DIVISIONS, False)):
+                continue
+            if all(
+                abs(note['positionInMeasure'] - x3) <= .018
+                and (i == low_i or (note['staffStep'] >= lower['staffStep'] + 4
+                    and note['pageY'] < rest_y - rest['pageHeight'] * .5))
+                and written_clocks[i] == (start + 2 * DIVISIONS, 2 * DIVISIONS, False)
+                for i, note in halves
+            ):
+                owners.add(low_i)
+    return owners
+
+
+def printed_parallel_sixteenth_voices(page, source_notes, clocks, beam_groups):
+    """Keep two exact sixteenth lanes when each has its own four printed double rails."""
+    slots = 16
+    step = DIVISIONS // 4
+    quartets = {
+        tuple(column[0] for column in columns)
+        for columns, bridges, hooks in beam_groups
+        if len(columns) == 4 and all(len(column) == 1 for column in columns)
+        and bridges == [3, 3, 3] and not hooks
+    }
+    if not quartets:
+        return {}
+
+    by_staff = defaultdict(list)
+    for i, event in enumerate(page['events']):
+        key = tuple(event.get(k) for k in ('measureIndex', 'staffIndex', 'staffCount'))
+        by_staff[key].append(i)
+    starts = [ticks(beat) for beat in accumulate(page['measureBeats'], initial=0)]
+    voices = {}
+    for (measure, staff, count), lane in by_staff.items():
+        if (len(lane) != 2 * slots or type(measure) is not int
+                or not 0 <= measure < len(page['measureBeats']) or page['measureBeats'][measure] != 4):
+            continue
+        sides = {-1: {}, 1: {}}
+        owners = set()
+        for i in lane:
+            owner = page['events'][i].get('sourceNoteIndex')
+            if type(owner) is not int or not 0 <= owner < len(source_notes) or owner in owners:
+                break
+            owners.add(owner)
+            note = source_notes[owner]
+            direction = note.get('stemDirection')
+            start, duration, grace = clocks[i]
+            offset = start - starts[measure]
+            if (grace or not 0 <= offset < slots * step or offset % step or duration != step
+                    or direction not in sides or offset in sides[direction]
+                    or (note.get('measureIndex'), note.get('staffIndex'), note.get('staffCount')) != (measure, staff, count)
+                    or note.get('kind', 'PITCHED') != 'PITCHED' or note.get('visualSize', 'FULL') != 'FULL'
+                    or note.get('beamCount') != 2 or note.get('augmentationDots', 0)
+                    or note.get('tupletDivisor', 1) != 1 or note.get('articulations', 0) & (1 << 15 | 7 << 16)
+                    or any(note.get(k) for k in ('crossStaffBeam', 'leadingRestBeats', 'followingRestBeats'))):
+                break
+            sides[direction][offset] = i
+        else:
+            order = {direction: [lane_at[offset] for offset in sorted(lane_at)]
+                     for direction, lane_at in sides.items()}
+            if all(len(lane_at) == slots and all(tuple(lane_at[i:i + 4]) in quartets
+                   for i in range(0, slots, 4)) for lane_at in order.values()):
+                voices.update((i, -direction) for direction, lane_at in order.items() for i in lane_at)
+    return voices
+
+
+def displaced_short_rests(page, source_notes, written_clocks, bars):
+    """Bind a displaced rest to the written clock of the independently sounding voice."""
+    rests = [r for r in page['score'].get('rests', []) if rest_kind(r) == 'LITERAL'
+             and r.get('durationBeats') in (.5, 1)]
+    if not rests:
+        return
+    keys = {tuple(r.get(k) for k in ('measureIndex', 'staffIndex', 'staffCount')) for r in rests}
+    lanes = defaultdict(list)
+    for event, (start, duration, grace) in zip(page['events'], written_clocks):
+        owner = event.get('sourceNoteIndex')
+        if (grace or event.get('durationFallback') or type(owner) is not int
+                or not 0 <= owner < len(source_notes)):
+            continue
+        note = source_notes[owner]
+        if (note.get('kind', 'PITCHED') != 'PITCHED' or note.get('crossStaffBeam')
+                or not all(isinstance(note.get(k), (int, float)) and math.isfinite(note[k])
+                           for k in ('pageY', 'positionInMeasure', 'staffStep', 'clefBottomDiatonic'))):
+            continue
+        key = tuple(note.get(k) for k in ('measureIndex', 'staffIndex', 'staffCount'))
+        if key in keys:
+            lanes[key].append((start, duration, note))
+
+    for rest in rests:
+        if (not all(isinstance(rest.get(k), (int, float)) and math.isfinite(rest[k])
+                           for k in ('pageY', 'pageHeight', 'positionInMeasure'))
+                or not rest['pageHeight'] > 0):
+            continue
+        key = tuple(rest.get(k) for k in ('measureIndex', 'staffIndex', 'staffCount'))
+        m = key[0]
+        if type(m) is not int or not 0 <= m < len(bars):
+            continue
+        lane = lanes[key]
+        rest_duration = ticks(rest['durationBeats'])
+
+        def lower_witness(start, duration, note):
+            separation = rest['pageY'] - note['pageY']
+            if rest_duration != DIVISIONS // 2 or separation <= 1.25 * rest['pageHeight']:
+                return False
+            beam = note.get('beamCount')
+            if not (beam == 1 and duration == rest_duration
+                    or beam == 0 and duration == DIVISIONS and note.get('tiedFromPrevious')):
+                return False
+            below = [(s, d, lower) for s, d, lower in lane if lower.get('stemDirection', 0) < 0
+                     and lower['clefBottomDiatonic'] == note['clefBottomDiatonic']
+                     and lower['staffStep'] <= note['staffStep'] - 2]
+            if not any(s + d == start and lower.get('beamCount') in (1, 2)
+                       and d == DIVISIONS // (1 << lower['beamCount']) for s, d, lower in below):
+                return False
+            return beam == 1 or any(s == start + rest_duration for s, _, _ in below)
+
+        def upper_witness(start, duration, note):
+            beam = note.get('beamCount')
+            if (beam not in (1, 2) or duration != DIVISIONS // (1 << beam)
+                    or note['pageY'] - rest['pageY'] <= 1.75 * rest['pageHeight']):
+                return False
+            if rest_duration == DIVISIONS and not (beam == 1 and any(
+                    s + d == start and other.get('stemDirection', 0) > 0
+                    and other['staffStep'] >= note['staffStep'] + 2 for s, d, other in lane)):
+                return False
+            return duration == rest_duration or any(
+                s == start + duration and s + d == start + rest_duration
+                and other.get('beamCount') == beam and other.get('stemDirection', 0) < 0
+                for s, d, other in lane)
+
+        matches = [
+            (start, duration, note) for start, duration, note in lane
+            if abs(note['positionInMeasure'] - rest['positionInMeasure']) < .008
+            and (note.get('stemDirection', 0) < 0 and upper_witness(start, duration, note)
+                 or note.get('stemDirection', 0) > 0 and lower_witness(start, duration, note))
+        ]
+        if not matches or len({(start, duration, note['stemDirection'], note['clefBottomDiatonic'])
+                               for start, duration, note in matches}) != 1:
+            continue
+        start, _, note = min(matches, key=lambda x: abs(x[2]['pageY'] - rest['pageY']))
+        end = start + rest_duration
+        bar = bars[m]
+        if not bar['start'] <= start < end <= bar['start'] + bar['length']:
+            continue
+        half_gaps = []
+        for _, _, other in lane:
+            steps = other['staffStep'] - note['staffStep']
+            if steps and other['clefBottomDiatonic'] == note['clefBottomDiatonic']:
+                half_gap = (note['pageY'] - other['pageY']) / steps
+                if .10 * rest['pageHeight'] < half_gap < .50 * rest['pageHeight']:
+                    half_gaps.append(half_gap)
+        if len(half_gaps) < 2:
+            continue
+        half_gaps.sort()
+        step = note['staffStep'] + round((note['pageY'] - rest['pageY']) / half_gaps[len(half_gaps) // 2])
+        plausible_step = 10 <= step <= 24 if note['stemDirection'] < 0 else -10 <= step <= 0
+        if plausible_step:
+            yield dict(rest, start=start, end=end, restDisplay=note['clefBottomDiatonic'] + step)

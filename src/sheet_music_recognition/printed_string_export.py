@@ -5,8 +5,7 @@ from collections import defaultdict
 import math
 import xml.etree.ElementTree as ET
 
-from ._printed_note_marks import same_full_pitched_note, unique_event_indexes
-from .typed_events import event_kind
+from .typed_events import event_kind, same_full_pitched_note, unique_event_indexes
 
 
 ROMAN_NUMBERS = {'I': 1, 'II': 2, 'III': 3, 'IV': 4}

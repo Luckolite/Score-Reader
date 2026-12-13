@@ -2,15 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """Expressive previews through the shared Java policy, preserving the written document."""
 import copy
-import json
 import math
 import struct
-import subprocess
-import tempfile
 from bisect import bisect_left
 from collections import defaultdict
-from pathlib import Path
-from .runtime import java_executable
+from ._java_export_bridge import pack_measure_beats, run_json_bridge
 from .navigation import (arrangement_ranges, require_retained_navigation, _caption_navigation,
                          _document_route, _first_full_repeat_visits, _repeat_witnesses,
                          _second_only_owners, _auxiliary_staff_continuations)
@@ -29,18 +25,11 @@ SUPPORTED = _TEMPO_ONSET | {'FERMATA', 'BREATH', 'CAESURA', 'SFORZANDO',
 
 
 def _bridge(data):
-    if len(data) > 64*1024*1024:
-        raise ValueError('Expressive performance request too large')
-    jar = Path(__file__).with_name('interpreter.jar')
-    with tempfile.TemporaryDirectory(prefix='sheet-expression-') as directory:
-        request, output = Path(directory)/'request.expr', Path(directory)/'performance.json'
-        request.write_bytes(data)
-        result = subprocess.run([java_executable(), '-Xmx512m', '-cp', str(jar),
-            'io.github.luckolite.interpreter.PerformanceBridge', str(request), str(output)],
-            capture_output=True, text=True, encoding='utf-8', timeout=60)
-        if result.returncode:
-            raise ValueError('Expressive engine rejected decoded input: '+result.stderr.strip())
-        return json.loads(output.read_text(encoding='utf-8'))
+    return run_json_bridge(
+        data, 'PerformanceBridge', request_name='request.expr', output_name='performance.json',
+        temp_prefix='sheet-expression-', request_label='Expressive performance',
+        engine_label='Expressive',
+    )
 
 
 def _text(value):
@@ -468,8 +457,7 @@ def _perform_one(pages, bpm, slide_group=0):
             directions.append(direction)
         beats.extend(local); offset += starts[-1]
     data = bytearray(struct.pack('>idi', 0x45585031, bpm, len(beats)))
-    for value in beats:
-        data += struct.pack('>d', value)
+    data += pack_measure_beats(beats)
     data += struct.pack('>i', len(numeric))
     for change in numeric:
         data += struct.pack('>ifdd', change['measureIndex'], change['positionInMeasure'],

@@ -1,6 +1,6 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
-"""Export validation for legacy pitched and explicitly typed unpitched events."""
+"""Decoded note kinds, validation, and source ownership for export."""
 
 
 def event_kind(event):
@@ -55,3 +55,20 @@ def display_position(event, flats=False):
     midi = event['midi']
     letters = (0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6) if flats else (0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6)
     return (midi // 12 - 1) * 7 + letters[midi % 12]
+
+
+def unique_event_indexes(events):
+    """Map each source index to its event position, or None when ambiguous."""
+    indexes = {}
+    for index, event in enumerate(events):
+        owner = event.get('sourceNoteIndex')
+        if type(owner) is int:
+            indexes[owner] = index if owner not in indexes else None
+    return indexes
+
+
+def same_full_pitched_note(note, event):
+    return (event_kind(note) == 'PITCHED' and event_kind(event) == 'PITCHED'
+            and note.get('visualSize', 'FULL') == 'FULL'
+            and all(key in event and key in note and event[key] == note[key]
+                    for key in ('measureIndex', 'staffIndex', 'staffCount')))

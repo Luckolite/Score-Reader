@@ -2,9 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 """Project retained printed beams onto the MusicXML notes that own their stems."""
 
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from dataclasses import dataclass
+from itertools import accumulate
 from xml.etree.ElementTree import Element
+
+from .musicxml_notation import note_type
+from .typed_events import unique_event_indexes
 
 _BEAM_LEVELS = {
     name: index for index, name in enumerate(
@@ -20,11 +25,7 @@ def bind(source, events):
     for index, origin in enumerate(source['noteOrigins']):
         if origin is not None:
             origins[origin['pageIndex'], origin['noteIndex']].append(index)
-    emitted = defaultdict(list)
-    for index, event in enumerate(events):
-        owner = event.get('sourceNoteIndex')
-        if type(owner) is int:
-            emitted[owner].append(index)
+    emitted = unique_event_indexes(events)
     groups = []
     for group in source['groups']:
         columns = []
@@ -32,15 +33,68 @@ def bind(source, events):
             identities = []
             for anchor in column['members']:
                 owners = origins[anchor['pageIndex'], anchor['noteIndex']]
-                if len(owners) != 1 or len(emitted[owners[0]]) != 1:
+                if len(owners) != 1:
                     break
-                identities.append(emitted[owners[0]][0])
+                event = emitted.get(owners[0])
+                if event is None:
+                    break
+                identities.append(event)
             else:
                 columns.append(tuple(identities))
                 continue
             columns.append(())
         groups.append((columns, group['bridges'], group['hooks']))
     return groups
+
+
+def retain_voices(beams, groups, bar_starts, bar_ends):
+    # Greedy assignment may switch voices after an independent sustain releases.
+    # A whole printed run may stay in one of its current voices if that voice is free.
+    if not beams:
+        return
+    chords = sorted(groups.items())
+    starts = [key[0] for key, _ in chords]
+    running_ends = list(accumulate((key[1] for key, _ in chords), max))
+    owners = {frozenset(n['sourceIdentity'] for n in chord): i
+              for i, (_, chord) in enumerate(chords)}
+    for columns, bridges, _ in beams:
+        if len(columns) < 2 or not all(mask & 1 for mask in bridges):
+            continue
+        members = [owners.get(frozenset(column)) for column in columns]
+        if any(i is None for i in members) or len(set(members)) != len(columns):
+            continue
+        run = [chords[i] for i in members]
+        start, end = run[0][0][0], run[-1][0][1]
+        bar = bisect_right(bar_starts, start) - 1
+        voices = list(dict.fromkeys(chord[0]['voice'] for _, chord in run))
+        if (len(voices) == 1 or bar < 0 or end > bar_ends[bar]
+                or any(left[0][1] != right[0][0] for left, right in zip(run, run[1:]))):
+            continue
+        states = (n for _, chord in run for n in chord)
+        if any(n.get('durationFallback') or n.get('retainedTremolo')
+               or n.get('retainedVisualSize') == 'CUE'
+               or n.get('tie_start') or n.get('tie_stop') for n in states):
+            continue
+        for (attack, release, *_), chord in run:
+            for note in chord:
+                probe = Element('note')
+                note_type(probe, release - attack, note)
+                if probe.findtext('type') not in ('eighth', '16th', '32nd', '64th',
+                                                  '128th', '256th', '512th', '1024th'):
+                    break
+            else:
+                continue
+            break
+        else:
+            members = set(members)
+            reserved = {chords[i][1][0]['voice']
+                        for i in range(bisect_right(running_ends, start), bisect_left(starts, end))
+                        if i not in members and chords[i][0][1] > start}
+            voice = next((v for v in voices if v not in reserved), None)
+            if voice is not None:
+                for _, chord in run:
+                    for note in chord:
+                        note['voice'] = voice
 
 
 @dataclass(frozen=True)

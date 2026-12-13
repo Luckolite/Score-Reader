@@ -1,7 +1,7 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 """MusicXML 4.0 concert-pitch export of the decoded performance (not source engraving)."""
-from bisect import bisect_left, bisect_right
+from bisect import bisect_right
 from collections import defaultdict
 from decimal import Decimal
 from itertools import accumulate
@@ -11,15 +11,26 @@ import xml.etree.ElementTree as ET
 
 from . import (
     articulation_export, beam_export, bow_export, clef_export, cue_caption, fingering_export,
-    grace_export, grand_staff_export, guitar_export, harmonic_export, ornament_export,
+    grace_export, grand_staff_export, harmonic_export, ornament_export,
     parenthesized_note_group, printed_string_export, slide_numbering, spelling_export,
     printed_tab_export, straight_slide, tremolo_export, visual_size,
 )
+from ._musicxml_elements import (
+    emit_note, emit_rest_gap, expression_direction, is_staff_technique,
+    metric_pulse as metric_pulse, tempo_mark,
+)
+from ._musicxml_voice_evidence import (
+    displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
+    terminal_opposed_quarter_voices,
+)
 from .beam_source import checked as checked_beams
 from .fall_off_notation import MARK as FALL_OFF_MARK
-from .musicxml_notation import DIVISIONS, duration_parts, element, exact_written_parts, note_type, ticks
+from .musicxml_notation import (
+    DIVISIONS, duration_parts, element, exact_written_parts as exact_written_parts,
+    nested_sextuplets, nested_tuplet_mark, note_type as note_type, ticks, write_inferred_tuplets,
+)
 from .natural_harmonic_notation import MARK as NATURAL_HARMONIC_MARK
-from .printed_chord_export import owns as owns_chord, write_harmony
+from .printed_chord_export import owns as owns_chord
 from .printed_staff_labels import opening_labels, owns as owns_staff_label
 from .rest_kinds import rest_kind, full_measure_span
 from .typed_events import event_kind, validate_unpitched, notation_order, display_position
@@ -56,538 +67,6 @@ def _printed_note_owners(expression_marks, source_notes):
             expression_owners[mark_index] = owner_index
             owner_counts[kind, owner_index] += 1
     return expression_owners, owner_counts
-
-
-def _retain_printed_beam_voices(beams, groups, bar_starts, bar_ends):
-    # Greedy assignment may switch voices after an independent sustain releases.
-    # A whole printed run may stay in one of its current voices if that voice is free.
-    if not beams:
-        return
-    chords = sorted(groups.items())
-    starts = [key[0] for key, _ in chords]
-    running_ends = list(accumulate((key[1] for key, _ in chords), max))
-    owners = {frozenset(n['sourceIdentity'] for n in chord): i
-              for i, (_, chord) in enumerate(chords)}
-    for columns, bridges, _ in beams:
-        if len(columns) < 2 or not all(mask & 1 for mask in bridges):
-            continue
-        members = [owners.get(frozenset(column)) for column in columns]
-        if any(i is None for i in members) or len(set(members)) != len(columns):
-            continue
-        run = [chords[i] for i in members]
-        start, end = run[0][0][0], run[-1][0][1]
-        bar = bisect_right(bar_starts, start) - 1
-        voices = list(dict.fromkeys(chord[0]['voice'] for _, chord in run))
-        if (len(voices) == 1 or bar < 0 or end > bar_ends[bar]
-                or any(left[0][1] != right[0][0] for left, right in zip(run, run[1:]))):
-            continue
-        states = (n for _, chord in run for n in chord)
-        if any(n.get('durationFallback') or n.get('retainedTremolo')
-               or n.get('retainedVisualSize') == 'CUE'
-               or n.get('tie_start') or n.get('tie_stop') for n in states):
-            continue
-        for (attack, release, *_), chord in run:
-            for note in chord:
-                probe = ET.Element('note')
-                note_type(probe, release - attack, note)
-                if probe.findtext('type') not in ('eighth', '16th', '32nd', '64th',
-                                                  '128th', '256th', '512th', '1024th'):
-                    break
-            else:
-                continue
-            break
-        else:
-            members = set(members)
-            reserved = {chords[i][1][0]['voice']
-                        for i in range(bisect_right(running_ends, start), bisect_left(starts, end))
-                        if i not in members and chords[i][0][1] > start}
-            voice = next((v for v in voices if v not in reserved), None)
-            if voice is not None:
-                for _, chord in run:
-                    for note in chord:
-                        note['voice'] = voice
-
-
-def metric_pulse(value):
-    for i, name in enumerate(('whole', 'half', 'quarter', 'eighth', '16th', '32nd')):
-        for dots, scale in enumerate((1, 1.5, 1.75)):
-            if value == math.ldexp(4, -i)*scale:
-                return name, dots
-    raise ValueError('Unsupported MusicXML metric pulse')
-
-
-def tempo_mark(tempo):
-    """Printed pulse and rate; sound tempo remains quarter notes per minute."""
-    bpm, pulse = tempo['bpm'], tempo.get('beatUnit', 1)
-    if (type(bpm) not in (int, float) or not math.isfinite(bpm) or not 15 <= bpm <= 1600
-            or type(pulse) not in (int, float) or not math.isfinite(pulse) or not 0 < pulse <= 4):
-        raise ValueError('Invalid printed tempo')
-    names = ('whole', 'half', 'quarter', 'eighth', '16th', '32nd', '64th',
-             '128th', '256th', '512th', '1024th')
-    for i, name in enumerate(names):
-        for dots, scale in enumerate((1, 1.5, 1.75)):
-            unit = math.ldexp(4, -i) * scale
-            if abs(unit - pulse) < 1e-9:
-                return name, dots, bpm / unit
-    # Match ScoreTempoMark: unsupported pulses use an equivalent quarter mark.
-    return 'quarter', 0, bpm
-
-
-def _is_staff_technique(mark):
-    evidence = mark.get('evidence', [])
-    return (mark.get('kind') == 'UNRESOLVED_DIRECTION'
-            and mark.get('qualifierText') in ('staff-text-below', 'staff-text-above')
-            and len(evidence) == 1 and evidence[0].get('sourceId') == 'printed-expression-word'
-            and (evidence[0].get('printedText') or '').strip().casefold()
-            in ('jeté', 'slap', 'port.', 'solo', 'tutti')
-            and evidence[0].get('staffIndex') == mark.get('staffIndex')
-            and evidence[0].get('staffCount') == mark.get('staffCount'))
-
-
-def expression_direction(measure, mark, offset, *, playback_bpm=None):
-    if write_harmony(measure, mark, offset):
-        return
-    kind = mark['kind']
-    caption = mark.get('_neutralRestCaption', False)
-    below_bow_caption = kind == 'UNRESOLVED_DIRECTION' and any(
-        row.get('sourceId') == 'printed-expression-below-bow-caption'
-        and row.get('printedText', '').strip().lower() == 'segue'
-        and row.get('staffIndex') == mark.get('staffIndex')
-        and row.get('staffCount') == mark.get('staffCount')
-        for row in mark.get('evidence', []))
-    hairpin_caption = (kind == 'UNRESOLVED_DIRECTION'
-                       and (mark.get('eventId') or '').startswith('printed-hairpin-caption:'))
-    below = (caption or below_bow_caption or hairpin_caption or kind in ('PEDAL_DOWN', 'PEDAL_UP')
-             or _is_staff_technique(mark) and mark['qualifierText'] == 'staff-text-below')
-    direction = element(measure, 'direction', placement='below' if below else 'above')
-    type_node = element(direction, 'direction-type')
-    if mark.get('_hairpin'):
-        direction.set('placement', 'below')
-        element(type_node, 'wedge', type=mark['_hairpin'], number=mark['_hairpinNumber'],
-                **mark.get('_hairpinGeometry', {}))
-    elif mark.get('_lexicalHairpin'):
-        direction.set('placement', 'below')
-        element(type_node, 'words', mark['_lexicalHairpin'])
-    elif mark.get('_absoluteDynamic'):
-        direction.set('placement', 'below')
-        caption = mark.get('_suddenDynamic')
-        if caption and caption['before']:
-            element(type_node, 'words', caption['qualifier']+' ')
-            type_node = element(direction, 'direction-type')
-        element(element(type_node, 'dynamics'), mark['_absoluteDynamic'])
-        if caption and not caption['before']:
-            element(element(direction, 'direction-type'), 'words', ' '+caption['qualifier'])
-    elif kind in ('PEDAL_DOWN', 'PEDAL_UP'):
-        literal = (mark.get('targetEventId') or '').startswith('expression-column:') and any(
-            e.get('sourceId') == 'printed-expression-word' for e in mark.get('evidence', []))
-        if literal:
-            printed = next((e['printedText'] for e in mark.get('evidence', []) if e.get('printedText')), None)
-            if not printed:
-                measure.remove(direction)
-                return
-            element(type_node, 'words', printed)
-        else:
-            element(type_node, 'pedal', type='start' if kind == 'PEDAL_DOWN' else 'stop', line='yes', sign='no')
-    elif kind == 'METRIC_MODULATION':
-        fields = mark.get('qualifierText', '').split(':')
-        if len(fields) != 3 or fields[0] != 'metric-pulse-v1':
-            raise ValueError('Metric relationship has no explicit pulse pair')
-        metronome = element(type_node, 'metronome')
-        for encoded in fields[1:]:
-            name, dots = metric_pulse(float(encoded))
-            element(metronome, 'beat-unit', name)
-            for _ in range(dots):
-                element(metronome, 'beat-unit-dot')
-    elif kind in ('SFORZANDO', 'SFORZATO', 'SFORZANDO_PIANO'):
-        name = {'SFORZANDO': 'sf', 'SFORZATO': 'sfz', 'SFORZANDO_PIANO': 'sfp'}[kind]
-        if kind == 'SFORZATO' and any(
-                evidence.get('printedText', '').strip().casefold() == 'fz' for evidence in mark.get('evidence', ())):
-            name = 'fz'
-        element(element(type_node, 'dynamics'), name)
-    else:
-        fallback = {'RITARDANDO': 'rit.', 'RALLENTANDO': 'rall.', 'RITENUTO': 'ritenuto',
-                    'ACCELERANDO': 'accel.', 'A_TEMPO': 'a tempo', 'TEMPO_PRIMO': 'tempo primo',
-                    'SAME_TEMPO': "l'istesso tempo", 'FERMATA': 'fermata', 'BREATH': 'breath', 'CAESURA': 'caesura'}
-        printed = next((e['printedText'] for e in mark.get('evidence', []) if e.get('printedText')), fallback.get(kind))
-        if printed is None:
-            measure.remove(direction)
-            return
-        element(type_node, 'words', printed)
-    offset_node = element(direction, 'offset', offset)
-    if playback_bpm is not None:
-        offset_node.set('sound', 'yes')
-        element(direction, 'sound', tempo=str(playback_bpm))
-
-
-def emit_note(measure, duration, voice, event=None, chord=False, stop=False, start=False, flats=False,
-              gliss_start=False, gliss_stop=False, slide_start=False, slide_stop=False, fragment_end=None, rest_symbols=(), full_measure=False,
-              articulation_flags=0, attack_fragment=True, grace=None, bow_direction=None,
-              hidden_rest=False):
-    artificial = event.get('retainedArtificialHarmonic') if event else None
-    open_touch = event.get('retainedCompoundOpenHarmonic') if event else None
-    written_harmonic = artificial or open_touch
-    third = event.get('artificialHarmonicThird') is True if event else False
-    fourth_stem = event.get('retainedCompoundFourthStem') if event else None
-    fourth_touch_stem = event.get('retainedCompoundFourthTouchStem') if event else None
-    beamed_fourth = event and event.get('beamedArtificialHarmonicFourth') is True
-    beamed_triplet = beamed_fourth and harmonic_export.beamed_fourth_triplet(event)
-    dotted_fourth = beamed_fourth and harmonic_export.dotted_beamed_fourth(event)
-    third_hook_fourth = beamed_fourth and harmonic_export.third_hook_fourth(event)
-    beamed_open = bool(open_touch and event.get('beamedOpenStringHarmonic') is True)
-    closing_half = bool(artificial and event.get('closingHarmonicHalf') is True)
-    whole_fourth = bool(artificial and event.get('stemlessWholeArtificialHarmonicFourth') is True)
-    if written_harmonic:
-        harmonic_duration = (DIVISIONS // 3 if beamed_triplet else 3 * DIVISIONS // 8 if dotted_fourth
-                             else DIVISIONS // 8 if third_hook_fourth
-                             else 4 * DIVISIONS if whole_fourth
-                             else 2 * DIVISIONS if closing_half
-                             else ticks(event['durationBeats']) if beamed_open
-                             else DIVISIONS // 4 if beamed_fourth else DIVISIONS)
-        if (duration != harmonic_duration or duration != event['end'] - event['start']
-                or chord and not (third or fourth_stem or open_touch) or stop or start or grace is not None
-                or not attack_fragment or event.get('durationFallback') or event.get('retainedTremolo')):
-            raise ValueError('Printed harmonic requires one complete written attack')
-        carrier = element(measure, 'note', **{'print-object': 'no'})
-        if chord:
-            element(carrier, 'chord')
-        harmonic_export.pitch_element(carrier, artificial[2] if artificial else open_touch[1])
-        element(carrier, 'duration', duration)
-        element(carrier, 'voice', voice)
-        if beamed_triplet or dotted_fourth or third_hook_fourth or beamed_open or closing_half or whole_fourth:
-            note_type(carrier, duration, event)
-        else:
-            element(carrier, 'type', '16th' if beamed_fourth else 'quarter')
-        harmonic_export.harmonic_role(carrier, 'artificial' if artificial else 'natural', 'sounding-pitch')
-    node = element(measure, 'note', **({'print-object': 'no'} if hidden_rest else {}))
-    if written_harmonic:
-        # The hidden carriers sound; full-size cue notes retain the printed heads.
-        element(node, 'cue')
-        element(node, 'chord')
-    if grace is not None:
-        marker = element(node, 'grace')
-        if not chord:
-            marker.set('steal-time-previous' if grace['afterGrace'] else 'steal-time-following',
-                       str(grace['stealPercent']))
-        if grace.get('graceSlash'):
-            marker.set('slash', 'yes')
-    if chord and not written_harmonic:
-        element(node, 'chord')
-    if event is None:
-        element(node, 'rest', **({'measure': 'yes'} if full_measure else {}))
-    elif event_kind(event) == 'UNPITCHED':
-        identity = element(node, 'unpitched')
-        element(identity, 'display-step', event['displayStep'])
-        element(identity, 'display-octave', event['displayOctave'])
-    else:
-        midi = event['midi']
-        names = (('C', 0), ('D', -1), ('D', 0), ('E', -1), ('E', 0), ('F', 0),
-                 ('G', -1), ('G', 0), ('A', -1), ('A', 0), ('B', -1), ('B', 0)) if flats else (
-                 ('C', 0), ('C', 1), ('D', 0), ('D', 1), ('E', 0), ('F', 0),
-                 ('F', 1), ('G', 0), ('G', 1), ('A', 0), ('A', 1), ('B', 0))
-        step, alter = names[midi % 12]
-        step, alter, octave = event.get('retainedSpelling') or (step, alter, midi // 12 - 1)
-        harmonic_export.pitch_element(node, written_harmonic[0] if written_harmonic else (step, alter, octave))
-    if grace is None:
-        element(node, 'duration', duration)
-    for active, kind in ((stop, 'stop'), (start, 'start')):
-        if active:
-            element(node, 'tie', type=kind)
-    if event and event.get('durationFallback'):
-        element(node, 'footnote', 'Estimated duration from interpretation')
-    element(node, 'voice', voice)
-    if full_measure:
-        element(node, 'type', 'whole')
-    else:
-        paired = event.get('retainedTremolo') if event else None
-        if paired and (grace is not None or stop or start or duration != event['end'] - event['start']):
-            raise ValueError('Paired tremolo requires an unsplit original endpoint')
-        note_type(node, duration * 2 if paired else duration, event)
-        if paired and paired.get('canonicalClockPolicy'):
-            modification = node.find('time-modification')
-            if modification is None:
-                modification = element(node, 'time-modification')
-                element(modification, 'actual-notes', 2)
-                element(modification, 'normal-notes', 1)
-            else:
-                actual_node = modification.find('actual-notes')
-                actual_node.text = str(int(actual_node.text) * 2)
-
-    if event and event.get('retainedVisualSize') == 'CUE' and node.find('type') is not None:
-        node.find('type').set('size', 'grace-cue' if grace is not None else 'cue')
-    if grace is not None and node.find('type') is None:
-        raise ValueError('Grace note has no exact written type')
-    if event and attack_fragment and event.get('retainedAccidental') is not None:
-        mark = ET.Element('accidental')
-        mark.text = event['retainedAccidental']
-        modification = node.find('time-modification')
-        node.insert(list(node).index(modification) if modification is not None else len(node), mark)
-    mixed = event and event.get('mixedHarmonicQuarter') is True
-    closing_stem = 'up' if event and (event.get('closingHarmonicQuarter') is True or closing_half) else None
-    printed_stem = event.get('retainedMixedHarmonicStem', 'down') if mixed else (event.get('retainedBeamedHarmonicStem') if beamed_fourth
-                                         else fourth_stem or fourth_touch_stem or closing_stem)
-    if event and event.get('retainedPrintedVoiceSide'):
-        printed_stem = 'up' if event['retainedPrintedVoiceSide'] < 0 else 'down'
-    if printed_stem or beamed_open:
-        element(node, 'stem', printed_stem or event['retainedBeamedOpenStem'])
-    if event and (event.get('retainedTremolo') or {}).get('printedFilled'):
-        if event['retainedTremolo'].get('printedStem') in (-1, 1):
-            element(node, 'stem', 'down' if event['retainedTremolo']['printedStem'] < 0 else 'up')
-        element(node, 'notehead', 'normal', filled='yes')
-    if event is not None and event_kind(event) == 'UNPITCHED':
-        element(node, 'notehead', 'x')
-    effect = event.get('guitarEffect') if event and attack_fragment else None
-    ornament_flags = event.get('retainedOrnamentFlags', 0) if event and attack_fragment else 0
-    trill_wave_start = event.get('trillWaveStart') if event and attack_fragment else None
-    trill_wave_stop = event.get('trillWaveStop') if event else None
-    if trill_wave_stop and fragment_end != event['end']:
-        trill_wave_stop = None
-    symbols = [mark for mark in (event.get('releaseSymbols', []) if event else rest_symbols)
-               if mark['release'] == fragment_end]
-    paired = event.get('retainedTremolo') if event else None
-    arpeggio = bool(event and event.get('retainedArpeggio') and attack_fragment and grace is None)
-    natural_harmonic = bool(event and event.get('retainedNaturalHarmonic') and attack_fragment and grace is None)
-    fall_off = bool(event and event.get('retainedFallOff') and fragment_end == event['end'] and grace is None)
-    parenthesis_left = event.get('retainedParenthesisStart') if event and attack_fragment and grace is None else None
-    parenthesis_right = (event.get('retainedParenthesisStop')
-                         if event and event.get('retainedParenthesisStop') and grace is None
-                         and fragment_end == event['end'] else None)
-    fingering = event.get('retainedFingering') if event and attack_fragment and grace is None else None
-    if stop or start or effect or symbols or gliss_start or gliss_stop or slide_start or slide_stop or articulation_flags or ornament_flags or trill_wave_start or trill_wave_stop or paired or arpeggio or natural_harmonic or fall_off or parenthesis_left or parenthesis_right or bow_direction is not None or fingering is not None:
-        notation = element(node, 'notations')
-        if arpeggio:
-            element(notation, 'arpeggiate')
-        for endpoint, left in ((parenthesis_left, True), (parenthesis_right, False)):
-            if endpoint is not None:
-                f32 = parenthesized_note_group.f32
-                decimal = lambda value: format(Decimal(str(f32(value))), 'f')
-                # The reference staff is 7 mm high. MusicXML font sizes use points.
-                size_points = endpoint['height'] / 1.6 * (7 * 72 / 25.4)
-                element(notation, 'other-notation', 'music-sheets-parenthesis-group:' + endpoint['id'],
-                        type='start' if left else 'stop', number=endpoint['number'],
-                        id=endpoint['id'] + ('-left' if left else '-right'),
-                        smufl='noteheadParenthesisLeft' if left else 'noteheadParenthesisRight',
-                        **{'relative-x': decimal(endpoint['x'] * 10),
-                           'relative-y': decimal(-endpoint['y'] * 10),
-                           'font-size': decimal(size_points)})
-        if natural_harmonic:
-            element(element(notation, 'technical'), 'harmonic')
-            element(notation.find('technical/harmonic'), 'natural')
-        if fall_off:
-            articulations = notation.find('articulations')
-            if articulations is None:
-                articulations = element(notation, 'articulations')
-            element(articulations, 'falloff', **{'line-shape': 'curved', 'line-type': 'solid'})
-        if paired and not chord:
-            element(element(notation, 'ornaments'), 'tremolo', paired['strokes'], type=paired['type'])
-        for active, kind in ((stop, 'stop'), (start, 'start')):
-            if active:
-                element(notation, 'tied', type=kind)
-        for active, kind in ((gliss_stop, 'stop'), (gliss_start, 'start')):
-            if active:
-                element(notation, 'glissando', type=kind,
-                        number=event['gliss_'+kind], **{'line-type':'wavy'})
-        for active, kind in ((slide_stop, 'stop'), (slide_start, 'start')):
-            if active:
-                element(notation, 'slide', type=kind, number=event['slide_'+kind], **{'line-type':'solid'})
-        if effect:
-            guitar_export.write(notation, effect)
-        if articulation_flags:
-            articulation_export.write(notation, articulation_flags)
-        if bow_direction is not None:
-            bow_export.write(notation, bow_direction)
-        if fingering is not None:
-            fingering_export.write(notation, fingering)
-        if ornament_flags or trill_wave_start or trill_wave_stop:
-            ornament_export.write(notation, ornament_flags, trill_wave_start, trill_wave_stop)
-        for symbol in symbols:
-            kind = symbol['kind']
-            if kind == 'FERMATA':
-                element(notation, 'fermata', type='inverted' if symbol.get('inverted') else 'upright')
-            else:
-                articulations = notation.find('articulations')
-                if articulations is None:
-                    articulations = element(notation, 'articulations')
-                element(articulations, 'caesura' if kind == 'CAESURA' else 'breath-mark',
-                        None if kind == 'CAESURA' else symbol.get('value', 'comma'))
-    if event and event.get('retainedTabFret') is not None:
-        printed_tab_export.write(node, event['retainedTabFret'])
-    fingers = (event.get('retainedMixedHarmonicFingering')
-               or event.get('retainedCompoundHarmonicFingering')) if event else None
-    if open_touch:
-        node.find('type').set('size', 'full')
-        head = ET.Element('notehead', {'filled': 'no'})
-        head.text = 'diamond'
-        notations = node.find('notations')
-        node.insert(list(node).index(notations) if notations is not None else len(node), head)
-        technical = harmonic_export.harmonic_role(node, 'natural', 'touching-pitch')
-        if fingers:
-            base_finger, touch_finger, side = fingers
-            element(technical, 'fingering', touch_finger, placement=side)
-            element(technical, 'fingering', base_finger, placement=side)
-        elif beamed_open:
-            element(technical, 'fingering', '0', placement='below')
-        elif (mixed or fourth_touch_stem and technical.find('fingering') is None
-              and not event.get('retainedNaturalHarmonicWithoutZero')):
-            element(technical, 'fingering', '0',
-                    placement='below' if (event.get('mixedHarmonicLowerZero')
-                                          or event.get('retainedCompoundFourthLowerZero')) else 'above')
-    if artificial:
-        node.find('type').set('size', 'full')
-        base_technical = harmonic_export.harmonic_role(node, 'artificial', 'base-pitch')
-        if fingers:
-            element(base_technical, 'fingering', fingers[0], placement=fingers[2])
-        touched = element(measure, 'note')
-        if 'retainedHarmonicHeadOffset' in event:
-            offset = str(event['retainedHarmonicHeadOffset'])
-            node.set('relative-x', offset)
-            touched.set('relative-x', offset)
-        element(touched, 'cue')
-        element(touched, 'chord')
-        harmonic_export.pitch_element(touched, artificial[1])
-        element(touched, 'duration', duration)
-        element(touched, 'voice', voice)
-        if beamed_triplet or dotted_fourth or third_hook_fourth or closing_half or whole_fourth:
-            note_type(touched, duration, event)
-            touched.find('type').set('size', 'full')
-        else:
-            element(touched, 'type', '16th' if beamed_fourth else 'quarter', size='full')
-        if beamed_fourth and event.get('retainedHarmonicTouchAccidental') is not None:
-            mark = element(touched, 'accidental', event['retainedHarmonicTouchAccidental'])
-            if beamed_triplet:
-                touched.remove(mark)
-                touched.insert(list(touched).index(touched.find('time-modification')), mark)
-        elif mixed and fingers and not third and not event.get('retainedReversedStoppedPair'):
-            element(touched, 'accidental', 'sharp')
-        if mixed or fourth_stem or beamed_fourth or closing_stem:
-            element(touched, 'stem', printed_stem)
-        element(touched, 'notehead', 'diamond',
-                **({'filled': 'no'} if mixed or fourth_stem or beamed_fourth or closing_stem or whole_fourth
-                   else {'filled': 'yes'} if third else {}))
-        technical = harmonic_export.harmonic_role(touched, 'artificial', 'touching-pitch')
-        if fingers:
-            element(technical, 'fingering', fingers[1], placement=fingers[2])
-    return node
-
-
-def emit_rest_gap(measure, start, end, voice, symbols, literal_edges=(), *,
-                  sounding=(), primary=True, printed_rests=(), claimed_rests=None, display_rests=None):
-    printed = [span for span in printed_rests
-               if start <= span[0] < span[1] <= end and span not in claimed_rests] if claimed_rests is not None else []
-    if printed:
-        claimed_rests.update(printed)
-    boundaries = ({start, end}
-                  | {value for symbol in symbols for value in (symbol['start'], symbol['release'])
-                     if start < value < end}
-                  | {value for value in literal_edges if start < value < end})
-    audible = [(max(start, a), min(end, b)) for a, b in sounding if a < end and b > start]
-    edges = sorted(boundaries | {value for span in audible for value in span})
-    run_start, hidden = start, None
-    for a, b in zip(edges, edges[1:]):
-        has_ink = (any(first <= a and b <= last for first, last in printed)
-                   or any(symbol['start'] <= a and b <= symbol['release'] for symbol in symbols))
-        next_hidden = not has_ink and (not primary or any(first < b and last > a for first, last in audible))
-        if hidden is not None and (hidden != next_hidden or a in boundaries):
-            _emit_rest_span(measure, run_start, a, voice, symbols, hidden, display_rests)
-            run_start = a
-        hidden = next_hidden
-    if hidden is not None:
-        _emit_rest_span(measure, run_start, end, voice, symbols, hidden, display_rests)
-
-
-def _emit_rest_span(measure, start, end, voice, symbols, hidden, display_rests=None):
-    for duration in duration_parts(end - start):
-        at = start
-        start += duration
-        note = emit_note(measure, duration, voice, fragment_end=start, rest_symbols=symbols, hidden_rest=hidden)
-        display = display_rests.get((at, start)) if display_rests and not hidden else None
-        if display is not None:
-            octave, step = divmod(display, 7)
-            rest = note.find('rest')
-            element(rest, 'display-step', 'CDEFGAB'[step])
-            element(rest, 'display-octave', octave)
-
-
-def _nested_sextuplets(ordered, literal_edges):
-    """Validate the one-rest outer triplet and six explicitly scaled inner attacks."""
-    groups = {}
-    member = DIVISIONS // 9
-    eighth = DIVISIONS // 3
-    for i in range(1, len(ordered) - 5):
-        first = ordered[i][0][0]
-        rest = first - eighth
-        if ordered[i - 1][0][1] != rest or rest not in literal_edges or first not in literal_edges:
-            continue
-        for j, ((start, end), heads) in enumerate(ordered[i:i+6]):
-            if (len(heads) != 1 or (start, end) != (first + j * member, first + (j + 1) * member)
-                    or heads[0]['start'] != start or heads[0]['end'] != end
-                    or not heads[0]['retainedTupletRatio']
-                    or (heads[0].get('tupletActualNotes'), heads[0].get('tupletNormalNotes')) != (9, 4)):
-                break
-        else:
-            groups[first] = rest, first + 6 * member
-    return groups
-
-
-def _nested_tuplet_mark(note, number, edge, counts=None, base_type=None):
-    notation = note.find('notations')
-    if notation is None:
-        notation = element(note, 'notations')
-    mark = element(notation, 'tuplet', type=edge, number=number)
-    if counts:
-        mark.set('show-number', 'actual')
-        mark.set('bracket', 'yes' if number == 1 else 'no')
-        for field, count in zip(('tuplet-actual', 'tuplet-normal'), counts):
-            count_node = element(mark, field)
-            element(count_node, 'tuplet-number', count)
-            element(count_node, 'tuplet-type', base_type)
-
-
-def _write_inferred_tuplets(elements, eligible):
-    """Give complete, contiguous ratio groups explicit visual endpoints."""
-    group = []
-    ratio = None
-    elapsed = 0
-    printed = False
-    for note in elements:
-        if note.tag == 'note' and (note.find('chord') is not None or note.find('grace') is not None):
-            continue
-        mark = note.find('notations/tuplet')
-        modification = note.find('time-modification')
-        candidate = None
-        if mark is not None:
-            printed = mark.get('type') == 'start'
-        elif (note.tag == 'note' and not printed and modification is not None
-              and (note in eligible or note.find('rest') is not None)):
-            actual = int(modification.findtext('actual-notes'))
-            normal = int(modification.findtext('normal-notes'))
-            if actual != normal:
-                candidate = actual, normal
-        if candidate != ratio or candidate is None:
-            group.clear()
-            elapsed = 0
-            ratio = candidate
-        if candidate is None:
-            continue
-        group.append(note)
-        elapsed += int(note.findtext('duration'))
-        denominator, remainder = divmod(DIVISIONS * 4 * candidate[1], elapsed)
-        # Require an exact binary base unit. Mixed written values may add up to
-        # that unit, including tied fragments and rests.
-        if (len(group) >= 2 and not remainder and denominator in (1, 2, 4, 8, 16, 32, 64)
-                and any(member in eligible for member in group)):
-            normal_type = ('whole', 'half', 'quarter', 'eighth', '16th', '32nd',
-                           '64th')[denominator.bit_length() - 1]
-            for member in group:
-                if member.findtext('type') != normal_type or member.find('dot') is not None:
-                    element(member.find('time-modification'), 'normal-type', normal_type)
-            for endpoint, kind in ((group[0], 'start'), (group[-1], 'stop')):
-                notations = endpoint.find('notations')
-                if notations is None:
-                    notations = element(endpoint, 'notations')
-                attrs = {'bracket': 'yes', 'show-number': 'actual'} if kind == 'start' else {}
-                element(notations, 'tuplet', type=kind, number=1, **attrs)
-            group.clear()
-            elapsed = 0
 
 
 def _printed_repeat_barlines(score, measure_count):
@@ -667,264 +146,6 @@ def _join_printed_measures(bars, continuations, full_rests, rest_groups):
     for group in rest_groups:
         group['firstBar'] = physical_to_output[group['firstBar']]
     return projected, physical_to_output
-
-
-def _terminal_opposed_quarter_voices(page, source_notes, written_clocks):
-    regions = page['score'].get('measures', [])
-    last = len(page['measureBeats']) - 1
-    if last < 0 or len(regions) != last + 1 or regions[-1].get('cadenceQuarterBeats') != 1:
-        return {}
-    members = [i for i, n in enumerate(page['events']) if n.get('measureIndex') == last]
-    if not 2 <= len(members) <= 8:
-        return {}
-    voices, positions = {}, []
-    onset = written_clocks[members[0]][0]
-    for i in members:
-        event = page['events'][i]
-        owner = event.get('sourceNoteIndex', i)
-        if type(owner) is not int or not 0 <= owner < len(source_notes):
-            return {}
-        note = source_notes[owner]
-        position = note.get('positionInMeasure')
-        direction = note.get('stemDirection')
-        if (written_clocks[i] != (onset, DIVISIONS, False) or event.get('staffIndex') != 1
-                or note.get('measureIndex') != last or note.get('staffIndex') != 1 or note.get('staffCount') != 2
-                or type(direction) is not int or direction not in (-1, 1)
-                or not isinstance(position, (float, int)) or not 0 <= position <= 1
-                or note.get('unbeamedDurationBeats') != 1 or note.get('beamCount', 0) != 0
-                or note.get('augmentationDots', 0) != 0 or note.get('tupletDivisor', 1) != 1
-                or note.get('kind', 'PITCHED') != 'PITCHED' or note.get('visualSize', 'FULL') != 'FULL'
-                or note.get('writtenAccidental', 2) != 2 or note.get('openStringTouch') is not None
-                or note.get('articulations', 0) & (1 << 15 | 7 << 16)
-                or any(note.get(key) for key in ('crossStaffBeam', 'tiedFromPrevious', 'boundaryTies',
-                        'leadingRestBeats', 'followingRestBeats', 'harmonicSemitones', 'octaveShift',
-                        'compactOpening'))):
-            return {}
-        positions.append(position)
-        voices[i] = -direction
-    return voices if set(voices.values()) == {-1, 1} and max(positions) - min(positions) <= .04 else {}
-
-
-def _printed_parallel_sixteenth_voices(page, source_notes, clocks, beam_groups):
-    """Keep two exact sixteenth lanes when each has its own four printed double rails."""
-    slots = 16
-    step = DIVISIONS // 4
-    quartets = {
-        tuple(column[0] for column in columns)
-        for columns, bridges, hooks in beam_groups
-        if len(columns) == 4 and all(len(column) == 1 for column in columns)
-        and bridges == [3, 3, 3] and not hooks
-    }
-    if not quartets:
-        return {}
-
-    by_staff = defaultdict(list)
-    for i, event in enumerate(page['events']):
-        key = tuple(event.get(k) for k in ('measureIndex', 'staffIndex', 'staffCount'))
-        by_staff[key].append(i)
-    starts = [ticks(beat) for beat in accumulate(page['measureBeats'], initial=0)]
-    voices = {}
-    for (measure, staff, count), lane in by_staff.items():
-        if (len(lane) != 2 * slots or type(measure) is not int
-                or not 0 <= measure < len(page['measureBeats']) or page['measureBeats'][measure] != 4):
-            continue
-        sides = {-1: {}, 1: {}}
-        owners = set()
-        for i in lane:
-            owner = page['events'][i].get('sourceNoteIndex')
-            if type(owner) is not int or not 0 <= owner < len(source_notes) or owner in owners:
-                break
-            owners.add(owner)
-            note = source_notes[owner]
-            direction = note.get('stemDirection')
-            start, duration, grace = clocks[i]
-            offset = start - starts[measure]
-            if (grace or not 0 <= offset < slots * step or offset % step or duration != step
-                    or direction not in sides or offset in sides[direction]
-                    or (note.get('measureIndex'), note.get('staffIndex'), note.get('staffCount')) != (measure, staff, count)
-                    or note.get('kind', 'PITCHED') != 'PITCHED' or note.get('visualSize', 'FULL') != 'FULL'
-                    or note.get('beamCount') != 2 or note.get('augmentationDots', 0)
-                    or note.get('tupletDivisor', 1) != 1 or note.get('articulations', 0) & (1 << 15 | 7 << 16)
-                    or any(note.get(k) for k in ('crossStaffBeam', 'leadingRestBeats', 'followingRestBeats'))):
-                break
-            sides[direction][offset] = i
-        else:
-            order = {direction: [lane_at[offset] for offset in sorted(lane_at)]
-                     for direction, lane_at in sides.items()}
-            if all(len(lane_at) == slots and all(tuple(lane_at[i:i + 4]) in quartets
-                   for i in range(0, slots, 4)) for lane_at in order.values()):
-                voices.update((i, -direction) for direction, lane_at in order.items() for i in lane_at)
-    return voices
-
-
-def _parallel_lower_rest_owners(page, source_notes, written_clocks):
-    # Keep the bass staff and recover the printed second voice from its closed clock.
-    rests_by_bar = defaultdict(list)
-    for rest in page['score'].get('rests', []):
-        if rest.get('staffIndex') == 1 and rest.get('staffCount') == 2:
-            rests_by_bar[rest.get('measureIndex')].append(rest)
-    if not rests_by_bar or len(page['events']) != len(source_notes):
-        return set()
-    bar_starts = list(accumulate(page['measureBeats'], initial=0))
-    lanes = defaultdict(list)
-    for index, event in enumerate(page['events']):
-        owner = event.get('sourceNoteIndex', index)
-        if type(owner) is not int or not 0 <= owner < len(source_notes):
-            return set()
-        note = source_notes[owner]
-        if note.get('staffIndex') == 1 and note.get('staffCount') == 2:
-            lanes[note.get('measureIndex')].append((index, owner, note, event))
-    owners = set()
-    for bar, rests in rests_by_bar.items():
-        if (type(bar) is not int or not 0 <= bar < len(page['measureBeats'])
-                or page['measureBeats'][bar] != 4 or len(rests) != 1):
-            continue
-        rest = rests[0]
-        if (rest_kind(rest) != 'LITERAL' or rest.get('durationBeats') != 2
-                or not all(isinstance(rest.get(k), (int, float)) and math.isfinite(rest[k])
-                           for k in ('pageHeight', 'pageY', 'positionInMeasure'))
-                or rest['pageHeight'] <= 0):
-            continue
-        entries = lanes[bar]
-        if len(entries) != len({owner for _, owner, _, _ in entries}):
-            continue
-        quarters, halves = [], []
-        for index, _, note, event in entries:
-            if (event.get('staffIndex') != 1 or event.get('staffCount') != 2
-                    or event.get('measureIndex') != bar or event.get('durationFallback')
-                    or note.get('kind', 'PITCHED') != 'PITCHED' or note.get('beamCount', 0) != 0
-                    or note.get('augmentationDots', 0) != 0 or note.get('tupletDivisor', 1) != 1
-                    or note.get('articulations', 0) & (1 << 15)
-                    or not all(isinstance(note.get(k), (int, float)) and math.isfinite(note[k])
-                               for k in ('pageY', 'positionInMeasure', 'staffStep'))
-                    or any(note.get(k) for k in ('leadingRestBeats', 'followingRestBeats', 'crossStaffBeam'))):
-                break
-            duration = note.get('unbeamedDurationBeats')
-            if duration == 1 and note.get('staffStep', -1) >= 7:
-                quarters.append((index, note))
-            elif duration == 2:
-                halves.append((index, note))
-            else:
-                break
-        else:
-            low = [(i, note) for i, note in halves if note.get('staffStep', 1) <= 0]
-            if len(quarters) != 2 or not 3 <= len(halves) <= 6 or len(low) != 1:
-                continue
-            quarters.sort(key=lambda pair: pair[1]['positionInMeasure'])
-            (first_i, first), (second_i, second) = quarters
-            (low_i, lower), = low
-            x1, x2, x3 = (note['positionInMeasure'] for note in (first, second, lower))
-            rest_y = rest['pageY']
-            start = ticks(bar_starts[bar])
-            if (first.get('stemDirection') != 1 or second.get('stemDirection', 0) < 0
-                    or abs(x1 - rest['positionInMeasure']) > .08 or x2 - x1 < .10 or x3 - x2 < .08
-                    or max(first['pageY'], second['pageY']) >= rest_y or not lower['pageY'] > rest_y
-                    or written_clocks[first_i] != (start, DIVISIONS, False)
-                    or written_clocks[second_i] != (start + DIVISIONS, DIVISIONS, False)):
-                continue
-            if all(
-                abs(note['positionInMeasure'] - x3) <= .018
-                and (i == low_i or (note['staffStep'] >= lower['staffStep'] + 4
-                    and note['pageY'] < rest_y - rest['pageHeight'] * .5))
-                and written_clocks[i] == (start + 2 * DIVISIONS, 2 * DIVISIONS, False)
-                for i, note in halves
-            ):
-                owners.add(low_i)
-    return owners
-
-
-def _displaced_short_rests(page, source_notes, written_clocks, bars):
-    """Bind a displaced rest to the written clock of the independently sounding voice."""
-    rests = [r for r in page['score'].get('rests', []) if rest_kind(r) == 'LITERAL'
-             and r.get('durationBeats') in (.5, 1)]
-    if not rests:
-        return
-    keys = {tuple(r.get(k) for k in ('measureIndex', 'staffIndex', 'staffCount')) for r in rests}
-    lanes = defaultdict(list)
-    for event, (start, duration, grace) in zip(page['events'], written_clocks):
-        owner = event.get('sourceNoteIndex')
-        if (grace or event.get('durationFallback') or type(owner) is not int
-                or not 0 <= owner < len(source_notes)):
-            continue
-        note = source_notes[owner]
-        if (note.get('kind', 'PITCHED') != 'PITCHED' or note.get('crossStaffBeam')
-                or not all(isinstance(note.get(k), (int, float)) and math.isfinite(note[k])
-                           for k in ('pageY', 'positionInMeasure', 'staffStep', 'clefBottomDiatonic'))):
-            continue
-        key = tuple(note.get(k) for k in ('measureIndex', 'staffIndex', 'staffCount'))
-        if key in keys:
-            lanes[key].append((start, duration, note))
-
-    for rest in rests:
-        if (not all(isinstance(rest.get(k), (int, float)) and math.isfinite(rest[k])
-                           for k in ('pageY', 'pageHeight', 'positionInMeasure'))
-                or not rest['pageHeight'] > 0):
-            continue
-        key = tuple(rest.get(k) for k in ('measureIndex', 'staffIndex', 'staffCount'))
-        m = key[0]
-        if type(m) is not int or not 0 <= m < len(bars):
-            continue
-        lane = lanes[key]
-        rest_duration = ticks(rest['durationBeats'])
-
-        def lower_witness(start, duration, note):
-            separation = rest['pageY'] - note['pageY']
-            if rest_duration != DIVISIONS // 2 or separation <= 1.25 * rest['pageHeight']:
-                return False
-            beam = note.get('beamCount')
-            if not (beam == 1 and duration == rest_duration
-                    or beam == 0 and duration == DIVISIONS and note.get('tiedFromPrevious')):
-                return False
-            below = [(s, d, lower) for s, d, lower in lane if lower.get('stemDirection', 0) < 0
-                     and lower['clefBottomDiatonic'] == note['clefBottomDiatonic']
-                     and lower['staffStep'] <= note['staffStep'] - 2]
-            if not any(s + d == start and lower.get('beamCount') in (1, 2)
-                       and d == DIVISIONS // (1 << lower['beamCount']) for s, d, lower in below):
-                return False
-            return beam == 1 or any(s == start + rest_duration for s, _, _ in below)
-
-        def upper_witness(start, duration, note):
-            beam = note.get('beamCount')
-            if (beam not in (1, 2) or duration != DIVISIONS // (1 << beam)
-                    or note['pageY'] - rest['pageY'] <= 1.75 * rest['pageHeight']):
-                return False
-            if rest_duration == DIVISIONS and not (beam == 1 and any(
-                    s + d == start and other.get('stemDirection', 0) > 0
-                    and other['staffStep'] >= note['staffStep'] + 2 for s, d, other in lane)):
-                return False
-            return duration == rest_duration or any(
-                s == start + duration and s + d == start + rest_duration
-                and other.get('beamCount') == beam and other.get('stemDirection', 0) < 0
-                for s, d, other in lane)
-
-        matches = [
-            (start, duration, note) for start, duration, note in lane
-            if abs(note['positionInMeasure'] - rest['positionInMeasure']) < .008
-            and (note.get('stemDirection', 0) < 0 and upper_witness(start, duration, note)
-                 or note.get('stemDirection', 0) > 0 and lower_witness(start, duration, note))
-        ]
-        if not matches or len({(start, duration, note['stemDirection'], note['clefBottomDiatonic'])
-                               for start, duration, note in matches}) != 1:
-            continue
-        start, _, note = min(matches, key=lambda x: abs(x[2]['pageY'] - rest['pageY']))
-        end = start + rest_duration
-        bar = bars[m]
-        if not bar['start'] <= start < end <= bar['start'] + bar['length']:
-            continue
-        half_gaps = []
-        for _, _, other in lane:
-            steps = other['staffStep'] - note['staffStep']
-            if steps and other['clefBottomDiatonic'] == note['clefBottomDiatonic']:
-                half_gap = (note['pageY'] - other['pageY']) / steps
-                if .10 * rest['pageHeight'] < half_gap < .50 * rest['pageHeight']:
-                    half_gaps.append(half_gap)
-        if len(half_gaps) < 2:
-            continue
-        half_gaps.sort()
-        step = note['staffStep'] + round((note['pageY'] - rest['pageY']) / half_gaps[len(half_gaps) // 2])
-        plausible_step = 10 <= step <= 24 if note['stemDirection'] < 0 else -10 <= step <= 0
-        if plausible_step:
-            yield dict(rest, start=start, end=end, restDisplay=note['clefBottomDiatonic'] + step)
 
 
 def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
@@ -1141,7 +362,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         if local_start != nominal_end:
             bars[-1]['length'] = local_start - last_measure_start
         known_rest_spans = {(r['start'], r['end'], r['staffIndex'], r['staffCount']) for r in literal_rests}
-        for rest in _displaced_short_rests(page, source_notes, written_clocks,
+        for rest in displaced_short_rests(page, source_notes, written_clocks,
                 [dict(row, start=row['start']-offset) for row in bars[first_bar:]]):
             shift = dict(rest, start=rest['start']+offset, end=rest['end']+offset)
             identity = (shift['start'], shift['end'], shift['staffIndex'], shift['staffCount'])
@@ -1174,9 +395,9 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             page, source_notes, compound_open, fourth_partners)
         compound_open.update(independent_open)
         compound_open.update(opening_open)
-        printed_voice_sides = _terminal_opposed_quarter_voices(page, source_notes, written_clocks)
-        printed_voice_sides.update(_printed_parallel_sixteenth_voices(page, source_notes, written_clocks, groups))
-        parallel_lower_rest = _parallel_lower_rest_owners(page, source_notes, written_clocks)
+        printed_voice_sides = terminal_opposed_quarter_voices(page, source_notes, written_clocks)
+        printed_voice_sides.update(printed_parallel_sixteenth_voices(page, source_notes, written_clocks, groups))
+        parallel_lower_rest = parallel_lower_rest_owners(page, source_notes, written_clocks)
         for note_index, (n, clock) in enumerate(zip(page['events'], written_clocks, strict=True)):
             if event_kind(n) == 'PITCHED' and (not isinstance(n['midi'], int) or not 0 <= n['midi'] <= 127):
                 raise ValueError('MusicXML note pitch must be a MIDI integer in 0..127')
@@ -1430,7 +651,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 continue  # A source-owned note symbol, never a generic words direction.
             mark = _resolve_pedal(dict(supplied), page)
             mark.pop('_neutralRestCaption', None)
-            string_caption = _is_staff_technique(mark)
+            string_caption = is_staff_technique(mark)
             if string_caption and (mark.get('targetEventId') or '').startswith('expression-rest-column:'):
                 identity = _rest_identity(mark, 'expression-rest-column:')
                 span = (_rest_column_span(page, *identity, .018)
@@ -1719,7 +940,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 voice_ends[voice] = end
             for n in chord:
                 n['voice'] = voice + 1
-        _retain_printed_beam_voices(printed_beams, groups, bar_starts, bar_ends)
+        beam_export.retain_voices(printed_beams, groups, bar_starts, bar_ends)
         by_source = {n['sourceIdentity']: n for n in notes}
         mixed_edges = {}
         mixed_bars = set()
@@ -1902,7 +1123,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                     if n['voice'] == voice:
                         segments[max(a,n['start']),min(b,n['end'])].append(n)
                 ordered = sorted(segments.items())
-                nested = _nested_sextuplets(ordered, literal_edges)
+                nested = nested_sextuplets(ordered, literal_edges)
                 nested_releases = {end for _, end in nested.values()}
                 pair_edges = {}
                 for i, ((start, end), chord) in enumerate(ordered[:-1]):
@@ -1926,7 +1147,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                             raise ValueError('Nested tuplet rest overlaps another event')
                         printed_rest = emit_note(measure, start - rest, voice, fragment_end=start,
                                                  rest_symbols=rest_symbols)
-                        _nested_tuplet_mark(printed_rest, 1, 'start', (3, 2), 'eighth')
+                        nested_tuplet_mark(printed_rest, 1, 'start', (3, 2), 'eighth')
                     elif start > cursor:
                         if start - cursor == 2 * DIVISIONS and any(n['parallelLowerRest'] for n in chord):
                             emit_note(measure, start - cursor, voice, fragment_end=start, rest_symbols=rest_symbols)
@@ -1952,10 +1173,10 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                       fragment_end=fragment_end, articulation_flags=articulation_flags[ci],
                                       attack_fragment=fragment_start==n['start'], bow_direction=bow_directions[ci])
                             if ci == 0 and fragment_start in nested:
-                                _nested_tuplet_mark(emitted, 2, 'start', (6, 4), '16th')
+                                nested_tuplet_mark(emitted, 2, 'start', (6, 4), '16th')
                             if ci == 0 and fragment_end in nested_releases:
-                                _nested_tuplet_mark(emitted, 2, 'stop')
-                                _nested_tuplet_mark(emitted, 1, 'stop')
+                                nested_tuplet_mark(emitted, 2, 'stop')
+                                nested_tuplet_mark(emitted, 1, 'stop')
                             mark = n.get('retainedPrintedString')
                             if fragment_start == n['start'] and mark is not None:
                                 owner = n['sourceIdentity']
@@ -2018,7 +1239,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                     else:
                         emit_rest_gap(measure, cursor, b, voice, rest_symbols, literal_edges, **gap_options)
                 if eligible_tuplets:
-                    _write_inferred_tuplets(measure[first_voice_element:], eligible_tuplets)
+                    write_inferred_tuplets(measure[first_voice_element:], eligible_tuplets)
             if bar['rightRepeat'] is not None:
                 repeat_barline = element(measure, 'barline', location='right')
                 element(repeat_barline, 'bar-style', 'light-heavy')

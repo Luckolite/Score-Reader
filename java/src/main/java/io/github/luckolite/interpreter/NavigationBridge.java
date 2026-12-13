@@ -3,26 +3,27 @@
 package io.github.luckolite.interpreter;
 
 import java.io.*;
-import java.nio.file.*;
 import java.util.*;
 
 /** Decoded-data bridge to the same navigation engine, without pixels or inference. */
 public final class NavigationBridge {
+    private static final int NAV1 = 0x4e415631;
+    private static final int NAV2 = 0x4e415632;
+    private static final int NAV3 = 0x4e415633;
+    private static final int NAV4 = 0x4e415634;
+    private static final int NAP1 = 0x4e415031;
+    private static final int NAR4 = 0x4e415234;
+    private static final int NAR5 = 0x4e415235;
+
     private NavigationBridge() {}
 
     static ScoreNavigationPlan read(DataInputStream input) throws IOException {
         int version = input.readInt();
-        boolean exact = version == 0x4e415632;
-        if (!exact && version != 0x4e415631) throw new IOException("Not a navigation request");
+        boolean exact = version == NAV2;
+        if (!exact && version != NAV1) throw new IOException("Not a navigation request");
         int count = input.readInt();
         if (count < 0 || count > 100000) throw new IOException("Invalid source measure count");
-        var durations = new ArrayList<Double>(count);
-        for (int m = 0; m < count; m++) {
-            double beats = exact ? input.readDouble() : input.readFloat();
-            if (!Double.isFinite(beats) || beats < .125 || beats > 128)
-                throw new IOException("Invalid measure beats");
-            durations.add(beats);
-        }
+        var durations = readDurations(input, count, exact);
         var directions = ScoreSemanticWire.readDirections(input, count);
         if (!ScoreSemanticWire.readExpressions(input, count).isEmpty())
             throw new IOException("Navigation request contains expressive realization");
@@ -31,21 +32,27 @@ public final class NavigationBridge {
                 count, directions, ScoreMeterMap.fromExactPerformedDurations(durations));
     }
 
-    record DocumentRoute(ScoreNavigationTraversal.Result route, List<ScorePlaybackDirection> recoveredDirections) {}
-
-    static DocumentRoute readDocument(DataInputStream input) throws IOException {
-        int version = input.readInt();
-        boolean sourceProof = version == 0x4e415634;
-        if (!sourceProof && version != 0x4e415633) throw new IOException("Not a NAV3 or NAV4 request");
-        int count = input.readInt();
-        if (count < 0 || count > 100000) throw new IOException("Invalid source measure count");
+    private static List<Double> readDurations(DataInputStream input, int count, boolean exact)
+            throws IOException {
         var durations = new ArrayList<Double>(count);
         for (int m = 0; m < count; m++) {
-            double beats = input.readDouble();
+            double beats = exact ? input.readDouble() : input.readFloat();
             if (!Double.isFinite(beats) || beats < .125 || beats > 128)
                 throw new IOException("Invalid measure beats");
             durations.add(beats);
         }
+        return durations;
+    }
+
+    record DocumentRoute(ScoreNavigationTraversal.Result route, List<ScorePlaybackDirection> recoveredDirections) {}
+
+    static DocumentRoute readDocument(DataInputStream input) throws IOException {
+        int version = input.readInt();
+        boolean sourceProof = version == NAV4;
+        if (!sourceProof && version != NAV3) throw new IOException("Not a NAV3 or NAV4 request");
+        int count = input.readInt();
+        if (count < 0 || count > 100000) throw new IOException("Invalid source measure count");
+        var durations = readDurations(input, count, true);
         var directions = ScoreSemanticWire.readDirections(input, count);
         int pageCount = input.readInt();
         if (pageCount < 1 || pageCount > 100000) throw new IOException("Invalid source page count");
@@ -90,7 +97,7 @@ public final class NavigationBridge {
 
     static Map<Integer, List<ScorePlaybackDirection>> readRepeatCaptions(DataInputStream input)
             throws IOException {
-        if (input.readInt() != 0x4e415234) throw new IOException("Not a NAR4 request");
+        if (input.readInt() != NAR4) throw new IOException("Not a NAR4 request");
         int size = input.readInt();
         if (size < 2 || size > 100000) throw new IOException("Invalid caption page count");
         int[] counts = new int[size], starts = new int[size];
@@ -164,7 +171,7 @@ public final class NavigationBridge {
 
     static Map<Integer, ScorePlaybackDirection> readSameDocumentSegno(DataInputStream input)
             throws IOException {
-        if (input.readInt() != 0x4e415235) throw new IOException("Not a NAR5 request");
+        if (input.readInt() != NAR5) throw new IOException("Not a NAR5 request");
         int size = input.readInt();
         if (size < 2 || size > 10000) throw new IOException("Invalid edition page count");
         int[] counts = new int[size], starts = new int[size];
@@ -229,7 +236,7 @@ public final class NavigationBridge {
     }
 
     static Object readArrangements(DataInputStream input) throws IOException {
-        if (input.readInt() != 0x4e415031) throw new IOException("Not a NAP1 request");
+        if (input.readInt() != NAP1) throw new IOException("Not a NAP1 request");
         int pages = input.readInt();
         if (pages < 0 || pages > 100000) throw new IOException("Invalid source page count");
         int[] counts = new int[pages], starts = new int[pages];
@@ -246,31 +253,24 @@ public final class NavigationBridge {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 2)
-            throw new IllegalArgumentException("Usage: NavigationBridge request.nav output.json");
-        var path = Path.of(args[0]);
-        if (Files.size(path) > 64L * 1024 * 1024)
-            throw new IOException("Navigation request too large");
         Object result;
-        try (var input = new DataInputStream(Files.newInputStream(path))) {
+        try (var input = ExportBridgeFiles.openRequest(
+                args, "Usage: NavigationBridge request.nav output.json", "Navigation")) {
+            input.mark(Integer.BYTES);
             int magic = input.readInt();
-            if (magic == 0x4e415031) {
-                try (var mappingInput = new DataInputStream(Files.newInputStream(path))) {
-                    result = readArrangements(mappingInput);
+            input.reset();
+            result = switch (magic) {
+                case NAP1 -> readArrangements(input);
+                case NAV3, NAV4 -> readDocument(input);
+                case NAR4 -> readRepeatCaptions(input);
+                case NAR5 -> readSameDocumentSegno(input);
+                default -> {
+                    var route = read(input).traversal();
+                    route.requirePerformanceQualified();
+                    yield route;
                 }
-            } else {
-                try (var routeInput = new DataInputStream(Files.newInputStream(path))) {
-                    if (magic == 0x4e415633 || magic == 0x4e415634) result = readDocument(routeInput);
-                    else if (magic == 0x4e415234) result = readRepeatCaptions(routeInput);
-                    else if (magic == 0x4e415235) result = readSameDocumentSegno(routeInput);
-                    else {
-                        var route = read(routeInput).traversal();
-                        route.requirePerformanceQualified();
-                        result = route;
-                    }
-                }
-            }
+            };
         }
-        Files.writeString(Path.of(args[1]), Main.json(result) + "\n");
+        ExportBridgeFiles.writeResult(args[1], result);
     }
 }
