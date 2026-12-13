@@ -198,6 +198,16 @@ public class ObservedBeamSlurOriginalsTest {
     }
 
     @Test
+    public void extraRailBeyondTheHigherCountShaftOwnsTheMixedPrimaryBeam() {
+        var f = new Field(1, false, 1, 0);
+        f.notes.set(1, f.note(1, 2, -1, 0, 0, 1));
+        for (int x = 164; x <= 179; x++)
+            for (int y = 166; y <= 173; y++)
+                f.gray[f.physical(y) * f.w + x] = 20;
+        assertTrue(f.owned());
+    }
+
+    @Test
     public void contraryStemDirectionRemainsUnknown() {
         var f = new Field(1, false, 1, 0);
         f.notes.set(1, f.note(1, 1, 1, 0, 0, 1));

@@ -298,13 +298,13 @@ final class ObservedStemBeam {
                 || !take(heads.size() * 32L + 64)) return false;
         var na = notes.get(ai);
         var nb = notes.get(bi);
-        // Prove only the rails shared by both shafts; an additional inner beam may end
-        // at either attack without changing the ownership of the continuous primary rail.
         int count = Math.min(na.beamCount(), nb.beamCount()), direction = bow.above() ? -1 : 1;
+        boolean mixedCount = na.beamCount() != nb.beamCount();
         boolean compactTriplePair = count == 3
                 && ((na.stemDirection() == 0) != (nb.stemDirection() == 0));
         if (count < 1
                 || count > 4
+                || (mixedCount && (count != 1 || Math.max(na.beamCount(), nb.beamCount()) != 2))
                 || na.kind() != ScoreNoteEvent.Kind.PITCHED
                 || nb.kind() != ScoreNoteEvent.Kind.PITCHED
                 || na.crossStaffBeam()
@@ -409,6 +409,11 @@ final class ObservedStemBeam {
                 top[beam][x - first] = band[0];
                 bottom[beam][x - first] = band[1];
             }
+        }
+        if (mixedCount) {
+            boolean left = na.beamCount() == 2;
+            double slope = (bottom[0][n - 1] - bottom[0][0]) / (double) (n - 1);
+            if (!secondaryRailBeyondShaft(left ? sa : sb, left, slope, gap, direction)) return false;
         }
         var certificates = new ArrayList<FiniteParallelBeamBand>();
         var thicknesses = new ArrayList<Integer>();
@@ -790,6 +795,35 @@ final class ObservedStemBeam {
         }
         if (right < left || right - left + 1 > Math.max(3, gap * .35f)) return null;
         return new Stem(left, right, end, start);
+    }
+
+    /** Mixed metadata can suppress a bow only when the extra rail continues past its shaft. */
+    private boolean secondaryRailBeyondShaft(
+            Stem stem, boolean left, double slope, float gap, int direction) {
+        int edge = left ? stem.left : stem.right;
+        int step = left ? -1 : 1;
+        int length = Math.max(3, Math.round(gap * .65f));
+        int radius = Math.max(1, Math.round(gap * .24f));
+        int minThickness = Math.max(2, (int) Math.ceil(gap * .25f));
+        int end = edge + step * length;
+        if (end < 1 || end >= w - 1 || !take(length * (2L * radius + 3))) return false;
+
+        int separated = 0;
+        for (int offset = 1; offset <= length; offset++) {
+            int x = edge + step * offset;
+            double primaryEnd = stem.end + step * offset * slope;
+            int center = (int) Math.round(primaryEnd - gap);
+            if (center - radius < 1 || center + radius >= h - 1) return false;
+            int run = 0, longest = 0;
+            for (int y = center - radius; y <= center + radius; y++) {
+                run = raw(x, y, direction) < 165 ? run + 1 : 0;
+                longest = Math.max(longest, run);
+            }
+            if (longest < minThickness) return false;
+            int gutter = (int) Math.round(primaryEnd - gap * .62f);
+            if (raw(x, gutter, direction) >= 175) separated++;
+        }
+        return separated >= Math.ceil(length * .7);
     }
 
     private boolean contact(Stem stem, int top, int bottom, boolean left, int direction) {
