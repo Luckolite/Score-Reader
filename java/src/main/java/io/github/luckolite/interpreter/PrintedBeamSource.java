@@ -2142,7 +2142,13 @@ public final class PrintedBeamSource {
             } catch (FaintQuarterRestInk.Refusal refused) {
                 throw new Limit();
             }
-            if (frame == null) continue;
+            if (frame == null) {
+                var recovered = bindBesideTrack(head, note, lane, raw, w, h, budget);
+                if (recovered == null) continue;
+                if (found != null) return null;
+                found = recovered;
+                continue;
+            }
             if (!frame.matches(
                     pixelFrame, score, raw, w, h, page, head, note, staff, contextBudget))
                 throw new PrintedBeamShaftPixels.IdentityFault();
@@ -2152,6 +2158,46 @@ public final class PrintedBeamSource {
         }
 
         return found;
+    }
+
+    /** Bracket a head outside the verified track with two raw five-rule samples on the open side. */
+    private static Binding bindBesideTrack(PrintedSlurOwners.Location head,
+            ScoreNoteEvent note, Lane lane, byte[] raw, int width, int height, Work work) {
+        var track = lane.track();
+        var staff = lane.staff();
+        float nominal = staff.gap();
+        if (track == null || track.verifiedAt(head.x())
+                || note.beamCount() < 1 || note.stemDirection() == 0
+                || (note.articulations() & NoteOrnament.GRACE) != 0) return null;
+
+        for (int side : new int[] {-1, 1}) {
+            for (int distance = 1; distance <= 8; distance++) {
+                int trackX = Math.round(head.x() + side * nominal * .8f * distance);
+                if (!track.verifiedAt(trackX)) continue;
+                int sample = Math.round(head.x() - side * nominal * .8f);
+                int confirm = Math.round(head.x() - side * nominal * 1.6f);
+                if (Math.min(sample, confirm) < 0 || Math.max(sample, confirm) >= width)
+                    return null;
+                work.take((long) Math.ceil(nominal * 24));
+                var nearest = PrintedBeamContrastWitness.at(
+                        raw, width, height, sample, staff.bottom(), nominal, work::take);
+                var confirmation = PrintedBeamContrastWitness.at(
+                        raw, width, height, confirm, staff.bottom(), nominal, work::take);
+                if (nearest == null || confirmation == null
+                        || Math.abs(nearest.bottom() - confirmation.bottom()) > nominal * .18f
+                        || Math.abs(nearest.gap() - confirmation.gap()) > nominal * .06f) return null;
+                var verified = track.at(trackX);
+                if (Math.abs(verified[0] - nearest.bottom()) > nominal * .55f
+                        || Math.abs(verified[1] - nearest.gap()) > nominal * .08f) return null;
+                float fraction = (head.x() - trackX) / (sample - trackX);
+                float bottom = (float) (verified[0] + (nearest.bottom() - verified[0]) * fraction);
+                float gap = (float) (verified[1] + (nearest.gap() - verified[1]) * fraction);
+                if (Math.abs(head.y() - (bottom - note.staffStep() * gap * .5f)) > gap * .45f)
+                    return null;
+                return new Binding(lane, bottom, gap);
+            }
+        }
+        return null;
     }
 
     // Retained default entry: identical float arithmetic, acceptance and work prices.
