@@ -90,6 +90,286 @@ final class ShortLowerSlurs {
                         List.of(new ScoreSlurPages.Page(page, notes.size())));
     }
 
+    /** Recovers a detached lower phrase when the upper heads share each of its three attacks. */
+    static ScoreSlurSource appendChordTriosBelow(
+            ScoreSlurSource source, int page, List<ScoreNoteEvent> notes,
+            List<PrintedSlurOwners.Head> heads,
+            byte[] original, byte[] prepared, int width, int height) {
+        if (original == null || original.length != prepared.length || prepared.length != (long) width * height)
+            return source;
+        var spans = new ArrayList<>(source.spans());
+        var candidates = new ArrayList<>(source.candidates());
+        var columns = new java.util.TreeMap<Long, List<PrintedSlurOwners.Head>>();
+        for (var head : heads) {
+            if (head.staffCount() == 1 && !head.grace() && head.soundingPitch() >= 0)
+                columns.computeIfAbsent(head.attack(), key -> new ArrayList<>()).add(head);
+        }
+        var attacks = new ArrayList<>(columns.values());
+        for (int i = 2; i < attacks.size(); i++) {
+            var first = lowerChordHead(attacks.get(i - 2), notes);
+            var middle = lowerChordHead(attacks.get(i - 1), notes);
+            var last = lowerChordHead(attacks.get(i), notes);
+            if (first == null || middle == null || last == null) continue;
+            var a = notes.get(first.owner());
+            var b = notes.get(middle.owner());
+            var c = notes.get(last.owner());
+            float firstGap = chordGap(attacks.get(i - 2), notes);
+            float middleGap = chordGap(attacks.get(i - 1), notes);
+            float lastGap = chordGap(attacks.get(i), notes);
+            float gap = (firstGap + middleGap + lastGap) / 3, run = last.x() - first.x();
+            if (a.measureIndex() != b.measureIndex() || b.measureIndex() != c.measureIndex()
+                    || first.soundingPitch() == last.soundingPitch() || gap < 10 || gap > 30
+                    || run < gap * 4.6f || run > gap * 8.1f
+                    || middle.x() - first.x() < gap || last.x() - middle.x() < gap) continue;
+            if (spans.stream().anyMatch(mark -> connects(mark, page, first.owner(), last.owner())
+                    && mark.placement() == ScoreSlurSpan.Placement.BELOW)) continue;
+            float floor = first.y() + a.staffStep() * gap * .5f;
+            float middleFloor = middle.y() + b.staffStep() * gap * .5f;
+            float endFloor = last.y() + c.staffStep() * gap * .5f;
+            if (Math.abs(middleFloor - floor) > gap * .15f || Math.abs(endFloor - floor) > gap * .15f
+                    || Math.abs(firstGap - gap) > gap * .08f || Math.abs(lastGap - gap) > gap * .08f) continue;
+            int left = Math.max(0, Math.round(first.x() - gap * .6f));
+            int right = Math.min(width - 1, Math.round(last.x() + gap * .6f));
+            float reference = (floor + middleFloor + endFloor) / 3;
+            PrintedStaffAdmission.Rules rails = (line, x) -> reference - (4 - line) * gap;
+            var visible = PrintedStaffAdmission.railEvidence(original, width, height, left, right, gap, rails);
+            var aligned = PrintedStaffAdmission.railEvidence(prepared, width, height, left, right, gap, rails);
+            if (visible.alignedColumns() < visible.columns() * .62f
+                    || aligned.alignedColumns() < aligned.columns() * .62f) continue;
+            var track = StaffPitchTrack.fromVerifiedSamples(List.of(
+                    new float[] {left, reference, gap}, new float[] {first.x(), reference, gap},
+                    new float[] {middle.x(), reference, gap}, new float[] {last.x(), reference, gap},
+                    new float[] {right, reference, gap}));
+            var raw = readChordTrioBelow(original, width, height, track, first, last, gap);
+            if (raw == null) continue;
+            var decoded = readChordTrioBelow(prepared, width, height, track, first, last, gap);
+            if (decoded == null || Math.abs(raw.start().x() - decoded.start().x()) > gap * .15f
+                    || Math.abs(raw.end().x() - decoded.end().x()) > gap * .15f
+                    || Math.abs(raw.start().y() - decoded.start().y()) > gap * .15f
+                    || Math.abs(raw.end().y() - decoded.end().y()) > gap * .15f
+                    || Math.abs(raw.bendInGaps() - decoded.bendInGaps()) > .12f) continue;
+            spans.add(PrintedSlurOwners.geometryBinding(
+                    "printed-page-" + page + "-chord-trio-below-" + first.owner(),
+                    page, raw, first, last, width, height).span().orElseThrow());
+            candidates.removeIf(mark -> connects(mark, page, first.owner(), last.owner())
+                    && mark.placement() == ScoreSlurSpan.Placement.BELOW);
+        }
+        return spans.size() == source.spans().size() ? source : ScoreSlurSource.capture(
+                spans, candidates, List.of(new ScoreSlurPages.Page(page, notes.size())));
+    }
+
+    private static PrintedSlurOwners.Head lowerChordHead(
+            List<PrintedSlurOwners.Head> heads, List<ScoreNoteEvent> notes) {
+        if (heads.size() != 2) return null;
+        var lower = heads.get(0).y() > heads.get(1).y() ? heads.get(0) : heads.get(1);
+        var upper = heads.get(0) == lower ? heads.get(1) : heads.get(0);
+        float gap = chordGap(heads, notes);
+        var a = notes.get(lower.owner());
+        var b = notes.get(upper.owner());
+        if (gap < 10 || gap > 30 || Math.abs(lower.x() - upper.x()) > gap * .16f
+                || lower.y() - upper.y() < gap * .68f || lower.y() - upper.y() > gap * 2f
+                || a.stemDirection() != 1 || b.stemDirection() != 1 || a.beamCount() != b.beamCount()
+                || a.crossStaffBeam() || b.crossStaffBeam() || a.tiedFromPrevious()
+                || a.leadingRestBeats() != 0 || a.followingRestBeats() != 0)
+            return null;
+        return lower;
+    }
+
+    private static float chordGap(List<PrintedSlurOwners.Head> heads, List<ScoreNoteEvent> notes) {
+        var a = heads.get(0);
+        var b = heads.get(1);
+        int steps = notes.get(a.owner()).staffStep() - notes.get(b.owner()).staffStep();
+        return steps == 0 ? 0 : 2 * (b.y() - a.y()) / steps;
+    }
+
+    private static PrintedSlurContours.Bow readChordTrioBelow(
+            byte[] ink, int width, int height, StaffPitchTrack track,
+            PrintedSlurOwners.Head first, PrintedSlurOwners.Head last, float gap) {
+        int left = Math.round(first.x() - gap * .35f), right = Math.round(last.x() + gap * .35f);
+        if (left < 0 || right >= width || Math.max(first.y(), last.y()) + gap * 3 >= height) return null;
+        var columns = new ArrayList<PrintedSlurContours.ForeignRun>();
+        for (int x = left; x <= right; x++) {
+            float fraction = (x - first.x()) / (last.x() - first.x());
+            float expected = first.y() + (last.y() - first.y()) * fraction;
+            float[] rule = track.at(x);
+            int top = Math.round(expected + gap * .60f), bottom = Math.round(expected + gap * 2.6f);
+            var bands = new ArrayList<PrintedSlurContours.RawBand>();
+            int begin = -1;
+            for (int y = top; y <= bottom + 1; y++) {
+                float phase = (rule[0] - y) / rule[1];
+                boolean onRule = phase >= 0 && phase <= 4.2f && Math.abs(phase - Math.round(phase)) <= .12f;
+                boolean dark = y <= bottom && !onRule && (ink[y * width + x] & 255) < 145;
+                if (dark && begin < 0) begin = y;
+                if (!dark && begin >= 0) {
+                    if (y - begin <= gap * .45f) bands.add(new PrintedSlurContours.RawBand(begin, y - 1));
+                    begin = -1;
+                }
+            }
+            if (bands.size() == 1) columns.add(new PrintedSlurContours.ForeignRun(x, bands));
+        }
+        if (columns.size() < (last.x() - first.x()) * .88f) return null;
+        var bow = PrintedSlurContours.fitPixelCells(columns, track);
+        if (bow == null || bow.above() || bow.rmsInGaps() > .085f || bow.bendInGaps() < .80f
+                || bow.bendInGaps() > 1.5f || Math.abs(bow.start().x() - first.x()) > gap * .4f
+                || Math.abs(bow.end().x() - last.x()) > gap * .4f) return null;
+        float leftDepth = bow.start().y() - first.y(), rightDepth = bow.end().y() - last.y();
+        return leftDepth >= gap * .62f && leftDepth <= gap * 1.4f
+                && rightDepth >= gap * .62f && rightDepth <= gap * 1.4f ? bow : null;
+    }
+
+    private record Dyad(PrintedSlurOwners.Head lower, PrintedSlurOwners.Head upper) {}
+
+    /** Proves fully disconnected arcs around three tightly grouped engraved chord attacks. */
+    static ScoreSlurSource appendDetachedChordTrios(
+            ScoreSlurSource source, int page, List<ScoreNoteEvent> notes,
+            List<PrintedSlurOwners.Head> heads, byte[] original, byte[] prepared, int width, int height) {
+        if (original == null || original.length != prepared.length || prepared.length != (long) width * height)
+            return source;
+        var attacks = new java.util.TreeMap<Long, List<PrintedSlurOwners.Head>>();
+        for (var head : heads) {
+            if (head.staffCount() == 1 && !head.grace() && head.soundingPitch() >= 0)
+                attacks.computeIfAbsent(head.attack(), key -> new ArrayList<>()).add(head);
+        }
+        var columns = new ArrayList<>(attacks.values());
+        var spans = new ArrayList<>(source.spans());
+        var candidates = new ArrayList<>(source.candidates());
+        int remaining = 40;
+        for (int i = 2; i < columns.size() && remaining > 0; i++) {
+            var a = dyad(columns.get(i - 2));
+            var b = dyad(columns.get(i - 1));
+            var c = dyad(columns.get(i));
+            if (a == null || b == null || c == null) continue;
+            var first = notes.get(a.lower().owner());
+            var middle = notes.get(b.lower().owner());
+            var last = notes.get(c.lower().owner());
+            if (first.measureIndex() != middle.measureIndex() || middle.measureIndex() != last.measureIndex()
+                    || first.beamCount() != 2 || middle.beamCount() != 2 || last.beamCount() != 0
+                    || first.stemDirection() != 1 || first.tiedFromPrevious()
+                    || middle.tiedFromPrevious() || last.tiedFromPrevious()
+                    || first.crossStaffBeam() || middle.crossStaffBeam() || last.crossStaffBeam()) continue;
+            boolean contrary = middle.stemDirection() == -1 && last.stemDirection() == -1
+                    && octave(a) && octave(b) && octave(c)
+                    && notes.get(a.upper().owner()).stemDirection() == 1
+                    && notes.get(b.upper().owner()).stemDirection() == -1
+                    && notes.get(c.upper().owner()).stemDirection() == -1;
+            boolean displaced = middle.stemDirection() == 1 && last.stemDirection() == 1
+                    && first.staffStep() - middle.staffStep() == 1
+                    && middle.staffStep() - last.staffStep() == 1
+                    && notes.get(a.upper().owner()).staffStep() - first.staffStep() == 1
+                    && notes.get(b.upper().owner()).staffStep() - middle.staffStep() == 1;
+            if (!contrary && !displaced || spans.stream().anyMatch(mark ->
+                    connects(mark, page, a.lower().owner(), c.lower().owner())
+                            || connects(mark, page, a.upper().owner(), c.upper().owner()))) continue;
+            float gap = chordGap(columns.get(i), notes);
+            float run = c.lower().x() - a.lower().x();
+            if (gap < 10 || gap > 28 || run < gap * 3.9f || run > gap * 6.8f
+                    || b.lower().x() - a.lower().x() < gap
+                    || c.lower().x() - b.lower().x() < gap) continue;
+            float floor = a.lower().y() + first.staffStep() * gap * .5f;
+            float endFloor = c.lower().y() + last.staffStep() * gap * .5f;
+            if (Math.abs(endFloor - floor) > gap * .15f) continue;
+            int left = Math.max(0, Math.round(a.lower().x() - gap * 1.25f));
+            int right = Math.min(width - 1, Math.round(c.lower().x() + gap * 1.25f));
+            PrintedStaffAdmission.Rules rails = (line, x) -> floor - (4 - line) * gap;
+            var visible = PrintedStaffAdmission.railEvidence(original, width, height, left, right, gap, rails);
+            var aligned = PrintedStaffAdmission.railEvidence(prepared, width, height, left, right, gap, rails);
+            float railSupport = contrary ? .56f : .62f;
+            if (visible.alignedColumns() < visible.columns() * railSupport
+                    || aligned.alignedColumns() < aligned.columns() * railSupport) continue;
+            remaining--;
+            var track = StaffPitchTrack.fromVerifiedSamples(List.of(
+                    new float[] {left, floor, gap}, new float[] {a.lower().x(), floor, gap},
+                    new float[] {c.lower().x(), floor, gap}, new float[] {right, floor, gap}));
+            var low = readDetachedTrio(original, prepared, width, height, track, gap,
+                    a.lower(), c.lower(), false, contrary);
+            if (low == null) continue;
+            if (contrary) {
+                var high = readDetachedTrio(original, prepared, width, height, track, gap,
+                        a.upper(), c.upper(), true, true);
+                if (high == null) continue;
+                appendTrio(spans, candidates, page, width, height, high, a.upper(), c.upper());
+            }
+            appendTrio(spans, candidates, page, width, height, low, a.lower(), c.lower());
+        }
+        return spans.size() == source.spans().size() ? source : ScoreSlurSource.capture(
+                spans, candidates, List.of(new ScoreSlurPages.Page(page, notes.size())));
+    }
+
+    private static Dyad dyad(List<PrintedSlurOwners.Head> column) {
+        if (column.size() != 2) return null;
+        var a = column.get(0);
+        var b = column.get(1);
+        return a.y() > b.y() ? new Dyad(a, b) : new Dyad(b, a);
+    }
+
+    private static boolean octave(Dyad chord) {
+        return chord.upper().soundingPitch() - chord.lower().soundingPitch() == 12
+                && Math.abs(chord.upper().x() - chord.lower().x()) < 3;
+    }
+
+    private static void appendTrio(List<ScoreSlurPages.Span> spans, List<ScoreSlurPages.Span> candidates,
+            int page, int width, int height, PrintedSlurContours.Bow bow,
+            PrintedSlurOwners.Head first, PrintedSlurOwners.Head last) {
+        var span = PrintedSlurOwners.geometryBinding(
+                "printed-page-" + page + "-detached-chord-trio-" + first.owner(),
+                page, bow, first, last, width, height).span().orElseThrow();
+        spans.add(span);
+        candidates.removeIf(mark -> connects(mark, page, first.owner(), last.owner())
+                && mark.placement() == span.placement());
+    }
+
+    private static PrintedSlurContours.Bow readDetachedTrio(byte[] visible, byte[] prepared,
+            int width, int height, StaffPitchTrack track, float gap, PrintedSlurOwners.Head a,
+            PrintedSlurOwners.Head b, boolean above, boolean contrary) {
+        int left = Math.max(0, Math.round(a.x() - gap * 1.4f));
+        int right = Math.min(width - 1, Math.round(b.x() + gap * 1.4f));
+        int top = Math.round(above ? Math.min(a.y(), b.y()) - gap * 3f
+                : a.y() + gap * (contrary ? .95f : .58f));
+        int bottom = Math.round(above ? Math.min(a.y(), b.y()) - gap * .24f
+                : Math.max(a.y(), b.y()) + gap * (contrary ? 4.8f : 3.4f));
+        if (top < 0 || bottom >= height || top >= bottom || left >= right) return null;
+        var raw = findDetachedTrio(visible, width, height, track, gap, a, b, above, contrary,
+                left, top, right, bottom, 145);
+        if (raw == null) return null;
+        var core = findDetachedTrio(prepared, width, height, track, gap, a, b, above, contrary,
+                left, top, right, bottom, 120);
+        if (core == null || Math.abs(raw.start().x() - core.start().x()) > 2
+                || Math.abs(raw.start().y() - core.start().y()) > 2
+                || Math.abs(raw.end().x() - core.end().x()) > 2
+                || Math.abs(raw.end().y() - core.end().y()) > 2
+                || Math.abs(raw.bendInGaps() - core.bendInGaps()) > .12f) return null;
+        return raw;
+    }
+
+    private static PrintedSlurContours.Bow findDetachedTrio(byte[] ink, int width, int height,
+            StaffPitchTrack track, float gap, PrintedSlurOwners.Head a, PrintedSlurOwners.Head b,
+            boolean above, boolean contrary, int left, int top, int right, int bottom, int threshold) {
+        var graph = RawNumeralComponents.capture(ink, width, height, left, top, right, bottom,
+                threshold, () -> {}, () -> {});
+        PrintedSlurContours.Bow result = null;
+        for (var component : graph.components()) {
+            if (component.left <= left || component.right >= right || component.top <= top
+                    || component.bottom >= bottom || component.right - component.left < gap * 3.2f
+                    || Math.abs(component.left - a.x()) > gap * (above ? 1.48f : .72f)
+                    || Math.abs(component.right - b.x()) > gap * (contrary && !above ? 1.18f : .62f))
+                continue;
+            var bow = PrintedSlurContours.fitPixelCells(
+                    DetachedLedgerSlurComponents.columns(component, width, gap, 0, 0, 2), track);
+            if (bow == null || bow.above() != above || bow.rmsInGaps() > .065f
+                    || bow.bendInGaps() < (contrary && !above ? 1.2f : .56f)
+                    || bow.bendInGaps() > (contrary && !above ? 2f : 1.27f)) continue;
+            float start = above ? a.y() - bow.start().y() : bow.start().y() - a.y();
+            float end = above ? b.y() - bow.end().y() : bow.end().y() - b.y();
+            if (start < gap * (above ? 2f : contrary ? 1.25f : .7f)
+                    || start > gap * (above ? 3.2f : contrary ? 2.1f : 1.25f)
+                    || end < gap * (contrary && !above ? 2.3f : .64f)
+                    || end > gap * (contrary && !above ? 3.65f : 1.35f)) continue;
+            if (result != null) return null;
+            result = bow;
+        }
+        return result;
+    }
+
     private static boolean connects(ScoreSlurPages.Span arc, int page, int first, int last) {
         return arc.start().pageIndex() == page && arc.end().pageIndex() == page
                 && arc.start().noteIndex() == first && arc.end().noteIndex() == last;

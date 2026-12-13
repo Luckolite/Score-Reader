@@ -966,6 +966,11 @@ final class ScoreDynamicsDetector {
                 if (paperProposals && originalRaster && w < h)
                     recoverOpeningPiano(result, arrivalLevels, words, shared, measures, notes,
                             gray, original, width, height, left, right, top, bottom, n);
+                if (originalRaster && w >= minimumGap && w < maximumGap * 4.15f
+                        && h >= minimumGap * .85f && h <= maximumGap * 1.45f) {
+                    retainShortPrintedWedge(compactAttackWedges, staffs, measures, notes, arrivalLevels, gray, original,
+                            width, height, queue, n, left, right, top, bottom);
+                }
                 var owner = directionFloors.componentOwner(top, bottom);
                 if (owner == null
                         && w >= minimumGap * 3
@@ -1792,10 +1797,25 @@ final class ScoreDynamicsDetector {
                     && old.endMeasureIndex() + old.endPosition() > start);
             if (!claimed) scoped.add(change);
         }
+        var printedSides = new java.util.HashMap<ScoreDynamicChange, Integer>();
+        for (var observed : arrivalLevels) {
+            var staff = observed.owner();
+            var word = observed.word();
+            if (staff.count() != 1 || !observed.actualColumn()) continue;
+            int side = word.top() * height > staff.bottom() ? -1
+                    : word.bottom() * height < staff.top() ? 1 : 0;
+            float level = level(word.text());
+            if (side == 0 || !Float.isFinite(level)) continue;
+            var mark = new ScoreDynamicChange(observed.measure(), observed.position(), staff.index(),
+                    1, observed.measure(), observed.position(), level, 0);
+            printedSides.merge(mark, side, (first, second) -> first.equals(second) ? first : 0);
+        }
+        // Shared-staff exports place the second of two coincident levels above the staff.
         scoped.sort(
                 Comparator.comparingInt(ScoreDynamicChange::measureIndex)
                         .thenComparingDouble(ScoreDynamicChange::positionInMeasure)
-                        .thenComparingInt(c -> c.direction() == 0 ? 0 : 1));
+                        .thenComparingInt(c -> c.direction() == 0 ? 0 : 1)
+                        .thenComparingInt(c -> printedSides.getOrDefault(c, 0)));
         if (PairedDynamicWedges.RETAIN_IN_DETECTOR && paperProposals)
             PairedDynamicWedges.retain(events, arrivalLevels, measures, notes,
                     ownershipGray, width, height);
@@ -1981,6 +2001,75 @@ final class ScoreDynamicsDetector {
         return start - left <= staff.gap() * .85f && end - start >= staff.gap() * 1.35f;
     }
 
+    /** A thin opening wedge can be engraved at less than one attack interval. */
+    private static void retainShortPrintedWedge(
+            List<ScoreDynamicChange> candidates, List<PlayingTechniqueDetector.Staff> staffs,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
+            List<PrintedHairpinArrival.Level> levels, byte[] gray, byte[] original,
+            int width, int height, int[] pixels, int size, int left, int right, int top, int bottom) {
+        if (original == null || original.length != gray.length) return;
+        PlayingTechniqueDetector.Staff staff = null;
+        for (var lane : staffs) {
+            float clearance = top - lane.bottom();
+            if (clearance >= lane.gap() * 1.05f && clearance <= lane.gap() * 7.3f
+                    && (staff == null || lane.bottom() > staff.bottom())) staff = lane;
+        }
+        if (staff == null || staff.count() != 1) return;
+        float gap = staff.gap();
+        int span = right - left + 1, rise = bottom - top + 1;
+        boolean compactOpening = span >= gap && span <= gap * 2.45f;
+        boolean shortClosing = span >= gap * 3.1f && span < gap * 4.15f && span >= rise * 2.7f;
+        if ((!compactOpening && !shortClosing) || rise < gap * .85f
+                || rise > gap * 1.45f || size > span * gap * .32f) return;
+        for (var lane : staffs) {
+            if (lane.top() > staff.bottom() && lane.top() < bottom + gap * .85f) return;
+        }
+        var from = slot(left / (float) width, staff, measures, notes, width, height);
+        var to = slot(right / (float) width, staff, measures, notes, width, height);
+        if (from == null || to == null || from.measure() != to.measure()) return;
+        var bar = measures.get(from.measure());
+        if (left < bar.left() * width - gap * .3f || right > bar.right() * width + gap * .35f)
+            return;
+        boolean voiced = false, nearAttack = false, coveredAttack = false;
+        float lowest = staff.bottom(), first = Float.POSITIVE_INFINITY;
+        for (var note : notes) {
+            if (note.measureIndex() != from.measure() || note.staffCount() != 1
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(note)) continue;
+            lowest = Math.max(lowest, note.pageY() * height);
+            float x = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
+            first = Math.min(first, x);
+            if (x <= right + gap * .4f) voiced = true;
+            if (Math.abs(left - x) <= gap * 1.85f) nearAttack = true;
+            if (x >= left && x <= right) coveredAttack = true;
+        }
+        if (!voiced || top - lowest > gap * 4.5f || shortClosing && !nearAttack) return;
+        if (compactOpening) {
+            boolean barOpening = Math.abs(first - left) <= gap * 1.45f;
+            boolean deepBelowAttack = top - staff.bottom() > gap * 4.5f && nearAttack && !coveredAttack;
+            if (!barOpening && !deepBelowAttack
+                    && !detachedLevelPrefix(left, right, top, bottom, staff, levels, measures, notes, width, height))
+                return;
+        }
+        int[] upper = new int[span], lower = new int[span];
+        Arrays.fill(upper, Integer.MAX_VALUE);
+        Arrays.fill(lower, Integer.MIN_VALUE);
+        for (int i = 0; i < size; i++) {
+            int pixel = pixels[i], y = pixel / width, x = pixel % width - left;
+            upper[x] = Math.min(upper[x], y);
+            lower[x] = Math.max(lower[x], y);
+        }
+        int direction = hairpinDirection(upper, lower, gap);
+        if (direction != (compactOpening ? 1 : -1)
+                || !pairedCompactHairpin(gray, width, left, upper, lower, gap)
+                || !pairedCompactHairpin(original, width, left, upper, lower, gap)) return;
+        if (from.position() >= to.position()) {
+            float barWidth = (bar.right() - bar.left()) * width;
+            from = new Slot(from.measure(), Math.max(0, (left - bar.left() * width) / barWidth));
+            to = new Slot(to.measure(), Math.min(1, (right - bar.left() * width) / barWidth));
+        }
+        addChange(candidates, staff, from, to, 0, direction, false);
+    }
+
     private static boolean pairedCompactHairpin(byte[] gray, int width, int left,
             int[] upper, int[] lower, float gap) {
         if (!openHairpinInterior(gray, width, left, upper, lower, gap)) return false;
@@ -2006,7 +2095,7 @@ final class ScoreDynamicsDetector {
         boolean prefix = levels.stream().anyMatch(level -> level.owner().equals(owner)
                 && level.measure() == from.measure && level.actualColumn()
                 && left - level.word().right() * width >= gap * .45f
-                && left - level.word().right() * width <= gap * 3.4f
+                && left - level.word().right() * width <= gap * 3.4f + 1
                 && Math.abs((top + bottom - (level.word().top() + level.word().bottom()) * height) * .5f)
                         <= gap * 1.65f);
         if (!prefix) return false;

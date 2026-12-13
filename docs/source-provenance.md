@@ -10,6 +10,15 @@ and font notices are retained in [NOTICE](../NOTICE),
 Model lineage, evaluation and checksums are documented separately in
 [the model card](../models/MODEL_CARD.md) and `models/artifacts.json`.
 
+## Recognition 219 score fidelity
+
+The Android, Windows and standalone interpreters share the local staff, beam,
+tie, articulation, dynamic and phrase evidence. The changes keep the existing
+models and guide layouts. Both MusicXML paths preserve a positive width when an
+owned opening wedge ends at the first printed note. The Android viewer also
+retains independently observed printed accidentals in its export score.
+Regression fixtures are original procedural marks.
+
 ## App and desktop optimization port
 
 Music Sheets app source `cddbd144d0d9ee40de9003832da9c0f283f74a93` carries the

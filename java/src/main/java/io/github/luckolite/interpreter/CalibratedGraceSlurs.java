@@ -571,6 +571,96 @@ final class CalibratedGraceSlurs {
     }
 
     /** The underside of a compact, descending grace trio can meet the local lower rules. */
+    /** The printed grace and its written principal can share the same upwards stem direction. */
+    static ScoreSlurSource appendBelowRailGrace(
+            ScoreSlurSource source, int page, List<ScoreNoteEvent> notes,
+            Map<Integer, ScoreNoteTiming.WrittenPlacement> written,
+            List<PrintedSlurPageCapture.Frame<PrintedSlurOwners.Head>> frames,
+            byte[] original, byte[] prepared, int width, int height) {
+        if (original == null || original.length != prepared.length || prepared.length != (long) width * height)
+            return source;
+        var spans = new ArrayList<>(source.spans());
+        var candidates = new ArrayList<>(source.candidates());
+        for (var frame : frames) {
+            for (var grace : frame.heads()) {
+                if (!grace.grace()) continue;
+                var ornament = notes.get(grace.owner());
+                var clock = written.get(grace.owner());
+                if (clock == null || !clock.grace() || clock.afterGrace() || ornament.staffCount() != 1
+                        || ornament.stemDirection() != 1 || ornament.beamCount() != 2
+                        || (ornament.articulations() & NoteOrnament.GRACE_SLASH) != 0) continue;
+                int target = clock.principalIndex();
+                var principal = frame.heads().stream().filter(head -> head.owner() == target)
+                        .findFirst().orElse(null);
+                if (principal == null || principal.grace() || target <= grace.owner()) continue;
+                var note = notes.get(target);
+                float[] rule = frame.track().at(grace.x());
+                float gap = rule[1], span = principal.x() - grace.x();
+                if (note.measureIndex() != ornament.measureIndex() || note.stemDirection() != 1
+                        || note.crossStaffBeam() || note.beamCount() != 1 || note.augmentationDots() != 1
+                        || ornament.staffStep() - note.staffStep() != 1 || gap < 10 || gap > 28
+                        || span < gap * 1.65f || span > gap * 2.75f || principal.y() <= grace.y()) continue;
+                if (spans.stream().anyMatch(s -> ownsBelowRailGrace(s, page, grace.owner(), target))) continue;
+                var raw = readBelowRailGrace(original, width, height, frame.track(), grace, principal, gap);
+                if (raw == null) continue;
+                var decoded = readBelowRailGrace(prepared, width, height, frame.track(), grace, principal, gap);
+                if (decoded == null || Math.abs(raw.start().x() - decoded.start().x()) > 1
+                        || Math.abs(raw.end().x() - decoded.end().x()) > 1
+                        || Math.abs(raw.start().y() - decoded.start().y()) > gap * .16f
+                        || Math.abs(raw.end().y() - decoded.end().y()) > gap * .16f
+                        || Math.abs(raw.bendInGaps() - decoded.bendInGaps()) > .11f) continue;
+                spans.add(PrintedSlurOwners.geometryBinding(
+                        "printed-page-" + page + "-below-rail-grace-" + grace.owner(), page,
+                        raw, grace, principal, width, height).span().orElseThrow());
+                candidates.removeIf(s -> ownsBelowRailGrace(s, page, grace.owner(), target));
+            }
+        }
+        return spans.size() == source.spans().size() ? source : ScoreSlurSource.capture(
+                spans, candidates, List.of(new ScoreSlurPages.Page(page, notes.size())));
+    }
+
+    private static boolean ownsBelowRailGrace(ScoreSlurPages.Span span, int page, int first, int last) {
+        return span.start().pageIndex() == page && span.start().noteIndex() == first
+                && span.end().pageIndex() == page && span.end().noteIndex() == last
+                && span.placement() == ScoreSlurSpan.Placement.BELOW;
+    }
+
+    private static PrintedSlurContours.Bow readBelowRailGrace(
+            byte[] gray, int width, int height, StaffPitchTrack track, PrintedSlurOwners.Location grace,
+            PrintedSlurOwners.Location principal, float gap) {
+        int left = Math.round(grace.x() - gap * .18f), right = Math.round(principal.x() + gap * .23f);
+        int bottom = Math.round(principal.y() + gap * 1.63f);
+        if (left < 0 || right >= width || bottom >= height || grace.y() < 0) return null;
+        var columns = new ArrayList<PrintedSlurContours.ForeignRun>();
+        for (int x = left; x <= right; x++) {
+            float fraction = (x - grace.x()) / (principal.x() - grace.x());
+            int top = Math.round(grace.y() + (principal.y() - grace.y()) * fraction + gap * .59f);
+            float[] rule = track.at(x);
+            int first = -1, last = -1, ink = 0;
+            for (int y = top; y <= bottom; y++) {
+                float phase = (rule[0] - y) / rule[1];
+                if (phase >= 0 && phase <= 4.2f && Math.abs(phase - Math.round(phase)) <= .12f) continue;
+                if ((gray[y * width + x] & 255) >= 145) continue;
+                if (first < 0) first = y;
+                last = y;
+                ink++;
+            }
+            if (ink > 0 && last - first + 1 == ink && ink <= gap * .46f) {
+                columns.add(new PrintedSlurContours.ForeignRun(
+                        x, List.of(new PrintedSlurContours.RawBand(first, last))));
+            }
+        }
+        if (columns.size() < (principal.x() - grace.x()) * .90f) return null;
+        var bow = PrintedSlurContours.fitPixelCells(columns, track);
+        if (bow == null || bow.above() || bow.bendInGaps() < .44f || bow.bendInGaps() > .88f
+                || bow.rmsInGaps() > .085f || Math.abs(bow.start().x() - grace.x()) > gap * .18f
+                || Math.abs(bow.end().x() - principal.x()) > gap * .18f
+                || bow.start().y() - grace.y() < gap * .65f || bow.start().y() - grace.y() > gap
+                || bow.end().y() - principal.y() < gap || bow.end().y() - principal.y() > gap * 1.40f)
+            return null;
+        return bow;
+    }
+
     static ScoreSlurSource appendLowerGraceTrios(ScoreSlurSource source, ScorePageInterpretation score,
             int page, List<PrintedSlurOwners.Head> heads, List<PlayingTechniqueDetector.Staff> staffs,
             byte[] original, byte[] prepared, byte[] labels, int w, int h,

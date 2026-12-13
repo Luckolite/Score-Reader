@@ -13,9 +13,6 @@ import io.github.luckolite.interpreter.DynamicGlyphEvidence.Match;
 
 /** Desktop equivalent of the app's asset-backed dynamic glyph comparison. */
 final class NativeDynamicGlyphs {
-    private static final int W = DynamicGlyphEvidence.MASK_WIDTH;
-    private static final int H = DynamicGlyphEvidence.MASK_HEIGHT;
-
     record Template(String text, float aspect, float[] mask) {}
 
     private static final boolean TRACE = "1".equals(System.getenv("NATIVE_MUSICAL_OCR_TRACE"));
@@ -92,7 +89,7 @@ final class NativeDynamicGlyphs {
                                     int bottom = Math.round(candidate.bottom() * height);
                                     if (CompoundDynamicEvidence.literal(candidate)) {
                                         float aspect = (right - left) / (float) (bottom - top);
-                                        float[] crop = mask(gray, width, left, top, right, bottom);
+                                        float[] crop = DynamicGlyphEvidence.mask(gray, width, left, top, right, bottom);
                                         var fp = match(aspect, compounds.get(), () -> crop);
                                         if (fp.score() < .55f) return false;
                                         var proof = match(aspect, levels.get(), () -> crop);
@@ -209,14 +206,19 @@ final class NativeDynamicGlyphs {
             java.util.regex.Pattern.compile("ppp|pp|p|mp|mf|f|ff|fff");
 
     private Match match(byte[] gray, int width, int left, int top, int right, int bottom) {
-        return match(gray, width, left, top, right, bottom, levels.get());
+        var templates = levels.get();
+        var tight = match(gray, width, left, top, right, bottom, templates);
+        if (!DynamicGlyphEvidence.retryMezzoBorder(tight) || left == 0 || top == 0
+                || right == width || bottom == gray.length / width) return tight;
+        var padded = match(gray, width, left - 1, top - 1, right + 1, bottom + 1, templates);
+        return DynamicGlyphEvidence.retainMezzoBorder(tight, padded);
     }
 
     private Match match(
             byte[] gray, int width, int left, int top, int right, int bottom,
             List<Template> choices) {
         float aspect = (right - left) / (float) (bottom - top);
-        return match(aspect, choices, () -> mask(gray, width, left, top, right, bottom));
+        return match(aspect, choices, () -> DynamicGlyphEvidence.mask(gray, width, left, top, right, bottom));
     }
 
     private static Match match(float aspect, List<Template> choices, Supplier<float[]> crop) {
@@ -251,44 +253,7 @@ final class NativeDynamicGlyphs {
             image.getRGB(0, y, w, 1, row, 0, w);
             for (int x = 0; x < w; x++) gray[dest + x] = (byte) (row[x] >>> 16);
         }
-        return mask(gray, w, 0, 0, w, h);
+        return DynamicGlyphEvidence.mask(gray, w, 0, 0, w, h);
     }
 
-    private static float[] mask(byte[] gray, int width, int left, int top, int right, int bottom) {
-        float[] result = new float[W * H];
-        int[] histogram = new int[256];
-        int[] columns = new int[W];
-        int[] nextColumns = new int[W];
-        float[] fractions = new float[W];
-        float sourceWidth = right - left, sourceHeight = bottom - top;
-        for (int x = 0; x < W; x++) {
-            float sx = left + (x + .5f) * sourceWidth / W - .5f;
-            int x0 = Math.max(left, Math.min(right - 1, (int) Math.floor(sx)));
-            columns[x] = x0;
-            nextColumns[x] = Math.min(right - 1, x0 + 1);
-            fractions[x] = Math.max(0, Math.min(1, sx - x0));
-        }
-        for (int y = 0; y < H; y++) {
-            float sy = top + (y + .5f) * sourceHeight / H - .5f;
-            int y0 = Math.max(top, Math.min(bottom - 1, (int) Math.floor(sy)));
-            int y1 = Math.min(bottom - 1, y0 + 1);
-            float fy = Math.max(0, Math.min(1, sy - y0));
-            float upperWeight = 1 - fy;
-            int upper = y0 * width, lower = y1 * width, dest = y * W;
-            for (int x = 0; x < W; x++) {
-                int x0 = columns[x], x1 = nextColumns[x];
-                float fx = fractions[x];
-                float leftWeight = 1 - fx;
-                float value =
-                        (gray[upper + x0] & 255) * leftWeight * upperWeight
-                                + (gray[upper + x1] & 255) * fx * upperWeight
-                                + (gray[lower + x0] & 255) * leftWeight * fy
-                                + (gray[lower + x1] & 255) * fx * fy;
-                result[dest + x] = value;
-                histogram[Math.max(0, Math.min(255, Math.round(value)))]++;
-            }
-        }
-        GlyphInkContrast.maskInPlace(result, histogram);
-        return result;
-    }
 }

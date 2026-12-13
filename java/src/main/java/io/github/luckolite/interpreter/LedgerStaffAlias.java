@@ -67,11 +67,30 @@ final class LedgerStaffAlias {
             return printedColumns >= 3 * candidateColumns;
         // Dense beam runs can mask the flanks of one genuinely printed rail. A broad
         // four-rail body can still disprove a shifted frame with almost no fifth rail.
-        if (offset >= 0 || (long) printedColumns * stride < width * .33f
-                || (long) candidateColumns * stride > width * .015f) return false;
+        if (offset >= 0 || (long) printedColumns * stride < width * .33f) return false;
         var body = PrintedStaffAdmission.railEvidence(
                 gray, width, height, 0, width - 1, printedGap, printed);
-        return body.printed() && body.alignedColumns() >= width * .65f;
+        if (!body.printed() || body.alignedColumns() < width * .65f) return false;
+        if ((long) candidateColumns * stride <= width * .015f) return true;
+        // Hairpin arms over three shared rails can briefly make a five-rail frame.
+        // Its two extra rails must lack an upright connecting them to the shared body.
+        return offset == -2 && (long) candidateColumns * stride <= width * .12f
+                && printedColumns >= 3 * candidateColumns
+                && !hasUpperFrameBarline(gray, width, height, alias);
+    }
+
+    private static boolean hasUpperFrameBarline(
+            byte[] gray, int width, int height, PrintedStaffAdmission.Rules frame) {
+        for (int x = 0; x < width; x++) {
+            int top = Math.round(frame.y(0, x)), bottom = Math.round(frame.y(2, x));
+            if (top < 0 || bottom >= height || bottom - top < 8) continue;
+            int missing = 0, allowance = Math.max(1, Math.round((bottom - top) * .12f));
+            for (int y = top; y <= bottom && missing <= allowance; y++) {
+                if ((gray[y * width + x] & 255) > 180) missing++;
+            }
+            if (missing <= allowance) return true;
+        }
+        return false;
     }
 
 

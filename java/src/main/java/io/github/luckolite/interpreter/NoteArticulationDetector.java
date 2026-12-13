@@ -1382,6 +1382,9 @@ final class NoteArticulationDetector {
         boolean raw = gray != null && gray.length == labels.length;
         byte[] sourceGray = annotationGray != null && annotationGray.length == labels.length
                 ? annotationGray : gray;
+        var beamedAccents = raw && sourceGray != gray && current == null
+                ? beamedAccents(notes, gray, sourceGray, width, height)
+                : List.<BeamedAccent>of();
         java.util.BitSet octaveDashInk = null;
         GlyphFloodScratch scratch = new GlyphFloodScratch(labels.length);
         int[] queue = scratch.queue;
@@ -2067,6 +2070,10 @@ final class NoteArticulationDetector {
                     if (pass == 0 && acceptedCaretBodies != null) acceptedCaretBodies.add(glyph);
                     compoundClaims.claim(glyph, best, mark);
                     Anchor owner = notes.get(best);
+                    if (mark == NoteArticulation.ACCENT && beamedAccents.stream().anyMatch(owned ->
+                            owned.owner().staff() != owner.staff()
+                                    && Math.abs(owned.x() - glyph.x()) <= owner.gap() * .25f
+                                    && Math.abs(owned.y() - glyph.y()) <= owner.gap() * .25f)) continue;
                     for (int n = 0; n < notes.size(); n++) {
                         Anchor note = notes.get(n);
                         if (note.staff == owner.staff
@@ -2143,7 +2150,120 @@ final class NoteArticulationDetector {
             if (legacyResult == null) throw refusal;
             return legacyResult;
         }
+        for (var accent : beamedAccents)
+            for (int i = 0; i < notes.size(); i++) {
+                var head = notes.get(i);
+                var owner = accent.owner();
+                if (head.staff() == owner.staff() && Math.abs(head.x() - owner.x()) < owner.gap() * .45f
+                        && !opposedMarkAttack(owner, head, accent.y(), gray, sourceGray, width, height))
+                    result[i] |= NoteArticulation.ACCENT;
+            }
         return result;
+    }
+
+    private record BeamedAccent(Anchor owner, float x, float y) {}
+
+    /** A long intact upstem locates the side of the outer beam where an accent may touch it. */
+    private static List<BeamedAccent> beamedAccents(List<Anchor> notes, byte[] prepared, byte[] original,
+            int width, int height) {
+        var result = new ArrayList<BeamedAccent>();
+        for (var note : notes) {
+            float gap = note.gap();
+            if (note.staffCount() != 1 || gap < 10 || gap > 28 || note.x() < gap * 4
+                    || note.x() > width - gap * 4 || note.y() < gap * 10.5f || note.y() >= height
+                    || !Float.isFinite(note.staffTop() + note.staffBottom())) continue;
+            var raw = beamedAccent(note, original, width, height);
+            if (raw == null) continue;
+            var decoded = beamedAccent(note, prepared, width, height);
+            if (decoded != null && Math.abs(decoded.x() - raw.x()) <= gap * .13f
+                    && Math.abs(decoded.y() - raw.y()) <= gap * .13f) result.add(raw);
+        }
+        return result;
+    }
+
+    private record BeamEdge(int x, float y, float slope, int support) {}
+
+    private static BeamedAccent beamedAccent(Anchor note, byte[] ink, int width, int height) {
+        float gap = note.gap();
+        int head = Math.round(note.y() - gap * .3f);
+        int center = Math.round(note.x());
+        int longest = 0, shaftX = 0, shaftTop = 0;
+        for (int x = center + Math.round(gap * .36f); x <= center + Math.round(gap * .83f); x++) {
+            int top = head, inkRows = 0;
+            for (int y = head, blanks = 0; y >= head - Math.round(gap * 7.8f); y--) {
+                if ((ink[y * width + x] & 255) < 155) {
+                    blanks = 0;
+                    top = y;
+                    inkRows++;
+                } else if (++blanks > 2) break;
+            }
+            if (head - top >= gap * 3.02f && inkRows >= (head - top) * .96f
+                    && head - top > longest) {
+                longest = head - top;
+                shaftX = x;
+                shaftTop = top;
+            }
+        }
+        if (longest == 0) return null;
+        var edge = outerBeam(ink, width, shaftX, shaftTop, gap);
+        if (edge == null) return null;
+        int left = Math.round(note.x() - gap * 1.12f);
+        int right = Math.round(note.x() + gap * 1.12f);
+        int top = Math.round(edge.y() - gap * 2.8f);
+        int bottom = Math.round(edge.y() + gap * .34f);
+        if (top < 0 || bottom >= height) return null;
+        int cropWidth = right - left + 1, cropHeight = bottom - top + 1;
+        var crop = new byte[cropWidth * cropHeight];
+        Arrays.fill(crop, (byte) 255);
+        for (int x = left; x <= right; x++) {
+            int last = Math.min(bottom, (int) Math.floor(edge.y() + edge.slope() * (x - edge.x()) - .8f));
+            for (int y = top; y <= last; y++) crop[(y - top) * cropWidth + x - left] = ink[y * width + x];
+        }
+        var graph = RawNumeralComponents.capture(crop, cropWidth, cropHeight, 0, 0, cropWidth - 1,
+                cropHeight - 1, 145, () -> {}, () -> {});
+        BeamedAccent found = null;
+        for (var body : graph.components()) {
+            float x = left + (body.left + body.right) * .5f;
+            float y = top + (body.top + body.bottom) * .5f;
+            if (body.left < 2 || body.right >= cropWidth - 2 || body.top < 2
+                    || Math.abs(x - note.x()) > gap * .25f || note.y() - y < gap * 5f
+                    || body.right - body.left < gap * 1.15f || body.right - body.left > gap * 1.67f
+                    || body.bottom - body.top < gap * .57f || body.bottom - body.top > gap * 1.04f) continue;
+            int[] pixels = new int[body.size()];
+            for (int i = 0; i < pixels.length; i++) pixels[i] = body.pixel(i);
+            var glyph = new Glyph(body.left, body.top, body.right, body.bottom, pixels.length, pixels);
+            if (classify(glyph, cropWidth, gap, true) != NoteArticulation.ACCENT
+                    && roundedAngular(glyph, cropWidth, gap, true) != NoteArticulation.ACCENT) continue;
+            if (found != null) return null;
+            found = new BeamedAccent(note, x, y);
+        }
+        return found;
+    }
+
+    private static BeamEdge outerBeam(byte[] ink, int width, int x, int top, float gap) {
+        int span = Math.round(gap * 1.6f), thickness = Math.max(3, Math.round(gap * .20f));
+        for (int y = Math.max(2, top - Math.round(gap * .77f)); y <= top + 2; y++) {
+            BeamEdge best = null;
+            for (int side : new int[] {-1, 1}) for (int rise = -4; rise <= 4; rise++) {
+                float slope = rise / (float) span;
+                int supported = 0, outer = 0;
+                for (int offset = 3; offset <= span; offset++) {
+                    int xx = x + side * offset;
+                    int row = Math.round(y + slope * side * offset);
+                    boolean solid = true;
+                    for (int t = 0; t < thickness; t++) solid &= (ink[(row + t) * width + xx] & 255) < 145;
+                    if (solid) {
+                        supported++;
+                        if ((ink[(row - 2) * width + xx] & 255) >= 145) outer++;
+                    }
+                }
+                if (supported >= (span - 2) * .88f && outer >= supported * .7f
+                        && (best == null || supported > best.support()))
+                    best = new BeamEdge(x, y, slope, supported);
+            }
+            if (best != null) return best;
+        }
+        return null;
     }
 
     /** Share a mark across a chord, while keeping it on its own opposing voice. */

@@ -26,6 +26,7 @@ public final class ScoreHairpinClock {
                         retained,
                         beats);
         if (exact.isPresent()) return exact;
+        if (openingWidth(change, notes, retained, beats).isPresent()) return OptionalDouble.of(0);
         var opening = openingAttack(change, notes, retained, beats);
         if (opening.isPresent()) return opening;
         // A whole-bar held column starts at zero even when its centered whole heads
@@ -66,8 +67,45 @@ public final class ScoreHairpinClock {
             return OptionalDouble.empty();
         if (change.endPosition() == 1) return OptionalDouble.of(beats);
         if (change.endPosition() == 0) return OptionalDouble.of(0);
+        var width = openingWidth(change, notes, retained, beats);
+        if (width.isPresent()) return width;
         return column(
                 change, change.endMeasureIndex(), change.endPosition(), notes, retained, beats);
+    }
+
+    /** Keep a short opening wedge visible when its closing tip sits on the first attack column. */
+    private static OptionalDouble openingWidth(ScoreDynamicChange change,
+            List<ScoreNoteEvent> notes, Map<Integer, ScoreNoteTiming.WrittenPlacement> retained, float beats) {
+        float start = change.positionInMeasure(), end = change.endPosition();
+        if (change.measureIndex() != change.endMeasureIndex() || start > .13f
+                || end > .23f || end - start < .02f || end - start > .12f)
+            return OptionalDouble.empty();
+        float first = Float.POSITIVE_INFINITY, second = Float.POSITIVE_INFINITY;
+        for (var note : notes) {
+            if (note.measureIndex() != change.measureIndex() || note.staffCount() != change.staffCount()
+                    || !change.sharedTiming() && note.staffIndex() != change.staffIndex()
+                    || ScoreNoteTiming.grace(note)) continue;
+            float position = note.positionInMeasure();
+            if (position < first - .006f) {
+                second = first;
+                first = position;
+            } else if (position > first + .006f && position < second) {
+                second = position;
+            }
+        }
+        if (!Float.isFinite(first) || start >= first || Math.abs(end - first) > .006f)
+            return OptionalDouble.empty();
+        var firstAttack = column(change, change.measureIndex(), first, notes, retained, beats);
+        if (firstAttack.isEmpty() || firstAttack.getAsDouble() != 0) return OptionalDouble.empty();
+        float geometricWidth = (end - start) * beats;
+        if (!Float.isFinite(second)) return OptionalDouble.of(geometricWidth);
+        var secondAttack = column(change, change.measureIndex(), second, notes, retained, beats);
+        if (secondAttack.isPresent()) {
+            double later = secondAttack.getAsDouble();
+            if (later >= geometricWidth * .72f && later <= geometricWidth * 1.45f)
+                return OptionalDouble.of(later);
+        }
+        return OptionalDouble.of(geometricWidth);
     }
 
     /** The visual margin before beat one can exceed the written time of the second attack. */

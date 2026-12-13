@@ -104,6 +104,24 @@ public class LedgerStaffAliasTest {
                 GAP, aliasRules, GAP, printedRules, -2, -1, -1));
     }
 
+    @Test
+    public void weakSharedFrameNeedsAnUprightJoiningItsExtraRails() {
+        byte[] gray = paper();
+        staff(gray, LOWER, 26, W - 26);
+        int interrupted = LOWER + 2 * GAP;
+        for (int row = interrupted + 2; row <= interrupted + 7; row++) rail(gray, row, 25, 405);
+        int aliasTop = LOWER - 2 * GAP;
+        rail(gray, aliasTop, 480, 555);
+        rail(gray, aliasTop + GAP, 484, 552);
+        PrintedStaffAdmission.Rules aliasRules = (line, x) -> aliasTop + line * GAP;
+        PrintedStaffAdmission.Rules printedRules = (line, x) -> LOWER + line * GAP;
+        assertTrue(LedgerStaffAlias.weakerPhase(gray, W, H,
+                GAP, aliasRules, GAP, printedRules, -2, -1, -1));
+        for (int y = aliasTop; y <= LOWER; y++) gray[y * W + 510] = 0;
+        assertFalse(LedgerStaffAlias.weakerPhase(gray, W, H,
+                GAP, aliasRules, GAP, printedRules, -2, -1, -1));
+    }
+
     private static boolean alias(byte[] gray, int upper) {
         return LedgerStaffAlias.unsupported(gray, W, H,
                 GAP, (line, x) -> upper + line * GAP,

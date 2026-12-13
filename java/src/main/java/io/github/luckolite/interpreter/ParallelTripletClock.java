@@ -304,7 +304,7 @@ final class ParallelTripletClock {
                         || (n.articulations() & NoteOrnament.GRACE) != 0) return null;
                 if (n.stemDirection() == direction) notes.add(n);
             }
-            if (notes.size() < 2) return null;
+            if (notes.isEmpty() || crossed && notes.size() < 2) return null;
             var groups = columns(notes);
             lanes.add(groups);
             double cursor = groups.get(0).get(0).leadingRestBeats();
@@ -351,6 +351,13 @@ final class ParallelTripletClock {
         int anchors = 0;
         var down = lanes.get(0);
         var up = lanes.get(1);
+        if (down.size() == 1 || up.size() == 1) {
+            if (!complete || crossed || target.staffCount() != 1) return null;
+            var held = down.size() == 1 ? down : up;
+            var running = held == down ? up : down;
+            if (!openingFullBarSustain(held, running, beats)) return null;
+            return new Clock(List.of(), List.of(), Double.NaN, beats, List.copyOf(attacks));
+        }
         for (int i = 0; i < down.size(); i++)
             for (int j = 0; j < up.size(); j++) {
                 var first = down.get(i).get(0);
@@ -381,11 +388,33 @@ final class ParallelTripletClock {
         return new Clock(List.of(), List.of(), Double.NaN, beats, List.copyOf(attacks));
     }
 
+    private static boolean openingFullBarSustain(
+            List<List<ScoreNoteEvent>> held, List<List<ScoreNoteEvent>> running, double beats) {
+        if (running.size() < 3 || held.get(0).size() != 1) return false;
+        var sustain = held.get(0).get(0);
+        var opening = running.get(0).get(0);
+        float offset = Math.abs(sustain.positionInMeasure() - opening.positionInMeasure());
+        if (sustain.leadingRestBeats() != 0 || sustain.followingRestBeats() != 0
+                || opening.leadingRestBeats() != 0 || sustain.beamCount() != 0
+                || sustain.unbeamedDurationBeats() < 2
+                || Math.abs(ScoreNoteTiming.writtenDurationBeats(sustain) - beats) > .001
+                || offset > .09f || offset > .50f * adjacentColumnDistance(running, 0)) return false;
+        int separation = Integer.signum(opening.staffStep() - sustain.staffStep());
+        for (var column : running) {
+            for (var note : column) {
+                if ((note.staffStep() - sustain.staffStep()) * separation < 5
+                        || !Float.isFinite(note.pageY()) || !Float.isFinite(sustain.pageY())
+                        || (sustain.pageY() - note.pageY()) * separation <= 0) return false;
+            }
+        }
+        return true;
+    }
+
     private static boolean displacedAlignedColumns(List<List<ScoreNoteEvent>> down,
             List<List<ScoreNoteEvent>> up, int i, int j, float offset) {
         boolean opening = i == 0 && j == 0;
-        float allowance = opening ? .80f : .50f;
-        return offset <= .060f
+        float allowance = opening ? .80f : .60f;
+        return offset <= .105f
                 && offset <= allowance * Math.min(adjacentColumnDistance(down, i), adjacentColumnDistance(up, j));
     }
 

@@ -27,6 +27,61 @@ final class DynamicGlyphEvidence {
         }
     }
 
+    static float[] mask(byte[] gray, int width, int left, int top, int right, int bottom) {
+        int W = MASK_WIDTH, H = MASK_HEIGHT;
+        float[] result = new float[W * H];
+        int[] histogram = new int[256];
+        int[] columns = new int[W];
+        int[] nextColumns = new int[W];
+        float[] fractions = new float[W];
+        float sourceWidth = right - left, sourceHeight = bottom - top;
+        for (int x = 0; x < W; x++) {
+            float sx = left + (x + .5f) * sourceWidth / W - .5f;
+            int x0 = Math.max(left, Math.min(right - 1, (int) Math.floor(sx)));
+            columns[x] = x0;
+            nextColumns[x] = Math.min(right - 1, x0 + 1);
+            fractions[x] = Math.max(0, Math.min(1, sx - x0));
+        }
+        for (int y = 0; y < H; y++) {
+            float sy = top + (y + .5f) * sourceHeight / H - .5f;
+            int y0 = Math.max(top, Math.min(bottom - 1, (int) Math.floor(sy)));
+            int y1 = Math.min(bottom - 1, y0 + 1);
+            float fy = Math.max(0, Math.min(1, sy - y0));
+            float upperWeight = 1 - fy;
+            int upper = y0 * width, lower = y1 * width, dest = y * W;
+            for (int x = 0; x < W; x++) {
+                int x0 = columns[x], x1 = nextColumns[x];
+                float fx = fractions[x];
+                float leftWeight = 1 - fx;
+                float value =
+                        (gray[upper + x0] & 255) * leftWeight * upperWeight
+                                + (gray[upper + x1] & 255) * fx * upperWeight
+                                + (gray[lower + x0] & 255) * leftWeight * fy
+                                + (gray[lower + x1] & 255) * fx * fy;
+                result[dest + x] = value;
+                histogram[Math.max(0, Math.min(255, Math.round(value)))]++;
+            }
+        }
+        GlyphInkContrast.maskInPlace(result, histogram);
+        return result;
+    }
+
+    static Match preferPrintedMezzo(Match platform, Match printed) {
+        boolean mezzo = printed.text().equals("mp") || printed.text().equals("mf");
+        return mezzo && printed.accepted() && printed.score() >= .59f && printed.margin() >= .105f
+                && (!platform.accepted() || platform.text().equals("mp") || platform.text().equals("mf"))
+                ? printed : platform;
+    }
+
+    static boolean retryMezzoBorder(Match tight) {
+        return !tight.accepted() && (tight.text().equals("mp") || tight.text().equals("mf"))
+                && tight.score() >= .53f && tight.margin() >= .025f;
+    }
+
+    static Match retainMezzoBorder(Match tight, Match padded) {
+        return tight.text().equals(padded.text()) && padded.accepted() ? padded : tight;
+    }
+
     static boolean corroborated(String glyph, float score, float margin, String literal) {
         return (glyph.equals("mf") || glyph.equals("mp"))
                 && glyph.equals(literal)

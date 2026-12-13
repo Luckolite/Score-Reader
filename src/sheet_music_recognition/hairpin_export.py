@@ -134,6 +134,27 @@ def plan(page, rendered, bars, page_identity):
         status, start = column(measure, first, staff, count, shared)
         return start if status == 'exact' and start == bars[measure]['start'] else None
 
+    def short_opening_width(measure, start_pos, end_pos, staff, count, shared):
+        if start_pos > .13 or end_pos > .23 or not .02 <= end_pos - start_pos <= .12:
+            return None
+        positions = sorted({p for i, n in enumerate(notes)
+                            if scoped(n, measure, staff, count, shared)
+                            and n.get('staffCount') == count and not rendered[i].get('grace', False)
+                            and (p := position(n.get('positionInMeasure'))) is not None})
+        if not positions or start_pos >= positions[0] or abs(end_pos - positions[0]) > .006:
+            return None
+        bar = bars[measure]
+        status, attack = column(measure, positions[0], staff, count, shared)
+        if status != 'exact' or attack != bar['start']:
+            return None
+        width = (end_pos - start_pos) * bar['length']
+        second = next((p for p in positions if p - positions[0] > .006), None)
+        if second is not None:
+            status, later = column(measure, second, staff, count, shared)
+            if status == 'exact' and width * .72 <= later - attack <= width * 1.45:
+                return later
+        return attack + max(1, int(width + .5))
+
     result, seen = [], set()
     for index, change in enumerate(score.get('dynamicChanges', [])):
         m, end, staff, count = (change.get(k) for k in
@@ -165,6 +186,10 @@ def plan(page, rendered, bars, page_identity):
             if status == 'unowned':
                 stop = bars[end]['start'] + int(bars[end]['length'] * end_pos + .5)
         lexical = _lexical_caption(score, m, start_pos, staff, count, direction)
+        if stop <= start and m == end and end_pos not in (0, 1):
+            later = short_opening_width(m, start_pos, end_pos, staff, count, timing)
+            if later is not None:
+                start, stop = bars[m]['start'], later
         if stop <= start and start_status == 'unowned' and m == end and end_pos not in (0, 1):
             # With a proved opening chord, use its written clock if literal page spacing
             # would reverse an otherwise forward, exactly owned wedge.

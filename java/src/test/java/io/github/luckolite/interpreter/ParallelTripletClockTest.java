@@ -139,4 +139,25 @@ public class ParallelTripletClockTest {
         notes.set(9, notes.get(9).withTupletRatio(2, 2));
         assertNull(ParallelTripletClock.find(notes.get(0), notes, 4));
     }
+    @Test
+    public void aDisplacedFullMeasureSustainKeepsTheOtherVoiceOnItsWrittenClock() {
+        var held = new ScoreNoteEvent(0, .145f, -2, 0, 1, .62f, true, 1, 0, 2, 2)
+                .withStemDirection(1);
+        var first = new ScoreNoteEvent(0, .07f, 12, 0, 1, .40f, false, 0, 2)
+                .withStemDirection(-1);
+        var second = new ScoreNoteEvent(0, .24f, 13, 0, 1, .38f, false, 0, 2)
+                .withStemDirection(-1);
+        var third = new ScoreNoteEvent(0, .36f, 12, 0, 1, .40f, false, 0, 1)
+                .withStemDirection(-1);
+        var fourth = new ScoreNoteEvent(0, .51f, 11, 0, 1, .42f, false, 0, 0, 2, 2)
+                .withStemDirection(-1);
+        var notes = List.of(held, first, second, third, fourth);
+        assertEquals(0, ScoreNoteTiming.beatInMeasure(first, notes, 3), .001);
+        assertEquals(.25, ScoreNoteTiming.beatInMeasure(second, notes, 3), .001);
+        assertEquals(.5, ScoreNoteTiming.beatInMeasure(third, notes, 3), .001);
+        assertEquals(1, ScoreNoteTiming.beatInMeasure(fourth, notes, 3), .001);
+        assertEquals(2, ScoreNoteTiming.resolvedWrittenDurationBeats(fourth, notes, 3), .001);
+        assertNull(ParallelTripletClock.find(first, List.of(
+                held.withPositionInMeasure(.30f), first, second, third, fourth), 3));
+    }
 }
