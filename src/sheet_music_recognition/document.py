@@ -137,7 +137,7 @@ def interpret_document(engine, source, *, pages=None, meter=(4, 4), bpm=120,
             import pypdfium2 as pdfium
         except ImportError as error:
             raise ValueError("PDF input needs the pdf extra: pip install 'score-reader[pdf]'") from error
-        from .pdf_annotations import tab_words, tuning_header
+        from .pdf_annotations import direction_words, tab_words, tuning_header
 
         pdf = pdfium.PdfDocument(source_bytes)
         try:
@@ -167,7 +167,10 @@ def interpret_document(engine, source, *, pages=None, meter=(4, 4), bpm=120,
                         with bitmap.to_pil() as image:
                             if annotations is None:
                                 native_words = tab_words(page, header)
-                                supplied = {"tabWords": native_words} if native_words else None
+                                literal = direction_words(page)
+                                supplied = {"tabWords": native_words} if native_words or literal else None
+                                if literal:
+                                    supplied["_nativeDirections"] = literal
                             else:
                                 supplied = annotations[index]
                             return consume(image, supplied)

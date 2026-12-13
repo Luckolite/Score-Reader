@@ -628,6 +628,10 @@ class Interpreter:
             words = self._ocr_words(gray)
         if annotations is None:
             return page_annotations(words, [])
+        if annotations.get("_nativeDirections"):
+            from .pdf_annotations import prefer_direction_words
+            words = prefer_direction_words(words, annotations["_nativeDirections"])
+            annotations = {key: value for key, value in annotations.items() if key != "_nativeDirections"}
         return dict(page_annotations(words, annotations["tabWords"]), **annotations)
 
     def _predict_prepared_page(self, gray):

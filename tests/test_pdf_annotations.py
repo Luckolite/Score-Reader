@@ -7,7 +7,9 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
-from sheet_music_recognition.pdf_annotations import _navigation_words, tab_words, tuning_header
+from sheet_music_recognition.pdf_annotations import (
+    _navigation_words, direction_words, prefer_direction_words, tab_words, tuning_header,
+)
 
 
 def fixture(stream=None):
@@ -37,6 +39,22 @@ class PdfTextTest(unittest.TestCase):
                     self.assertEqual(2,sum(w['text']=='5' for w in words))
                     self.assertFalse(any(w['text']=='55' for w in words))
                 finally:page.close()
+    def test_literal_directions_split_joined_dynamics_and_replace_overlapping_ocr(self):
+        import pypdfium2 as pdfium
+        stream = (b"BT /F1 12 Tf 40 370 Td (mfmp) Tj ET\n"
+                  b"BT /F1 12 Tf 40 290 Td (port.) Tj ET\n"
+                  b"BT /F1 12 Tf 40 210 Td (mp) Tj ET\n"
+                  b"BT /F1 12 Tf 40 130 Td (example) Tj ET")
+        with closing(pdfium.PdfDocument(bytes(fixture(stream)))) as doc:
+            with closing(doc[0]) as page:
+                exact = direction_words(page)
+        self.assertEqual(["mf", "mp", "port.", "mp"], [word["text"] for word in exact])
+        self.assertLessEqual(exact[0]["right"], exact[1]["left"])
+        port = exact[2]
+        shifted = dict(port, left=port["left"] - .006)
+        other_system = dict(port, top=port["top"] + .09, bottom=port["bottom"] + .09)
+        self.assertEqual([other_system] + exact, prefer_direction_words([shifted, other_system], exact))
+
     def test_header_and_normalized_fret_boxes(self):
         import pypdfium2 as pdfium
         with tempfile.TemporaryDirectory() as folder:

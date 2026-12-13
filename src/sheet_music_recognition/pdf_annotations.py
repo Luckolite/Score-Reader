@@ -1,6 +1,6 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
-"""Optional native PDF tablature text; geometry and symbol semantics remain in Java."""
+"""Positioned native PDF text for annotations that the decoder checks against the page."""
 import ctypes
 import re
 from functools import lru_cache
@@ -65,6 +65,68 @@ def _navigation_words(textpage, text, width, height):
                 words.append(dict(text=symbol, left=left / width, top=1 - top / height,
                                   right=right / width, bottom=1 - bottom / height))
     return words
+
+
+
+_DIRECTION_TOKENS = re.compile(
+    r"(?<!\w)(?:(?P<dynamic>(?:mp|mf){1,4})(?P<caption>jeté|slap|port\.|pizz\.?|arco)?"
+    r"|(?P<plain>jeté|slap|port\.|pizz\.?|arco))(?!\w)", re.IGNORECASE)
+
+
+def direction_words(page):
+    """Get separate literal bounds for adjacent captions and mezzo dynamics."""
+    from pypdfium2 import raw
+
+    textpage = page.get_textpage()
+    try:
+        width, height = page.get_width(), page.get_height()
+        # Keep glyph indices even when PDFium drops a character from its text stream.
+        text = "".join(chr(value) if 0 < value <= 0x10ffff else "\ufffd"
+                       for value in (raw.FPDFText_GetUnicode(textpage.raw, i)
+                                     for i in range(textpage.count_chars())))
+        tokens = []
+        for match in _DIRECTION_TOKENS.finditer(text):
+            if match["dynamic"]:
+                start, end = match.span("dynamic")
+                tokens.extend((i, i + 2) for i in range(start, end, 2))
+            caption = "caption" if match["caption"] else "plain"
+            if match[caption]:
+                tokens.append(match.span(caption))
+        result = []
+        for start, end in tokens:
+            boxes = [textpage.get_charbox(i) for i in range(start, end)]
+            left, bottom = min(b[0] for b in boxes), min(b[1] for b in boxes)
+            right, top = max(b[2] for b in boxes), max(b[3] for b in boxes)
+            letters = [box for char, box in zip(text[start:end], boxes) if char.isalpha()]
+            min_glyph_height = min(b[3] - b[1] for b in letters)
+            if (not 0 <= left < right <= width or not 0 <= bottom < top <= height
+                    or min_glyph_height <= 0 or right - left > 6 * (top - bottom)):
+                continue
+            centers = [(b[1] + b[3]) / 2 for b in letters]
+            if max(centers) - min(centers) > min_glyph_height:
+                continue
+            result.append(dict(text=text[start:end].lower(), left=left / width, top=1 - top / height,
+                               right=right / width, bottom=1 - bottom / height))
+        return result
+    finally:
+        textpage.close()
+
+
+def prefer_direction_words(optical, literal):
+    """Replace overlapping reads of the same glyphs while preserving nearby distinct marks."""
+    def same_ink(exact, other):
+        if exact["text"].rstrip(".").casefold() != other["text"].rstrip(".").casefold():
+            return False
+        width = exact["right"] - exact["left"]
+        height = exact["bottom"] - exact["top"]
+        return (min(exact["right"], other["right"]) - max(exact["left"], other["left"]) >= width * .25
+                and min(exact["bottom"], other["bottom"]) - max(exact["top"], other["top"]) >= height * .25
+                and abs(exact["left"] - other["left"]) <= width * .85
+                and abs(exact["bottom"] - other["bottom"]) <= height)
+
+    if not literal:
+        return optical
+    return [word for word in optical if not any(same_ink(exact, word) for exact in literal)] + literal
 
 
 def tab_words(page, header=""):

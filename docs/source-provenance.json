@@ -24813,5 +24813,21 @@
       "visual_tab": "Only the app and desktop app writer create a dedicated visual TAB staff. Standalone preserves the verified string/fret values on its existing pitched staff."
     },
     "verification": "Exact bounded source and event replays, source note and rest reconciliation, MusicXML schema validation, desktop reopen, and original procedural regression controls. Existing comparison-only differences outside these reviewed source changes remain recorded."
+  },
+  "literal_pdf_directions_review": {
+    "license": "Apache-2.0",
+    "reviewed_app_commit": "223f7dccfca9f510ed7d2878833512892ab5b123",
+    "app_adapters": {
+      "app/src/main/java/com/musicsheets/app/pdf/PdfDirectionWords.java": "63977d077a6c45c780a9df6846343aa18f9d533902ebb1a02b48f2f21127c237",
+      "tools/guide-sources/templates/OmrMeasureAnalyzer.java.in": "14a40c112d51b67d10385414da6a3637f066aa9d322b789aafc2e6a8e0c34d22",
+      "tools/native-worker/process_page.py": "3084d48eb5e289f27ccb6597e39897b7d507daeb0b065bcd3f76ee1e823d8d8d"
+    },
+    "standalone_sources": {
+      "src/sheet_music_recognition/pdf_annotations.py": "1bd0f697814013dcccc802839576e81a1e9111c228b571f16ffd01d99945da9a",
+      "src/sheet_music_recognition/document.py": "5641ca53a42907b6b537bded062220c0995a27658fb1b151acaa85d8fc5c4d9a",
+      "src/sheet_music_recognition/reader.py": "9160861d546fdea46d38ebfafec78fdebc72cc896e9b7a47bca422151f034d15"
+    },
+    "scope": "Original digital PDF text is admitted with its own physical glyph bounds. Android obtains bounds from PdfRenderer. The Windows worker imports the same PDFium functions as standalone. Each retains OCR fallback and validates ownership against the score.",
+    "regression": "test_literal_directions_split_joined_dynamics_and_replace_overlapping_ocr"
   }
 }
