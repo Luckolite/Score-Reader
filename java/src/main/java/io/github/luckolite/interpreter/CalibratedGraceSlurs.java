@@ -7,6 +7,52 @@ import java.util.*;
 /** Additive recognition of isolated grace-to-principal bows in an exact staff contrast field.
  * This derived feature view never erases source ink, changes a head, or grants background ownership. */
 final class CalibratedGraceSlurs {
+    /** Read the separately printed short bow beside an isolated slashed upstem. */
+    static ScoreSlurSource appendSingleSlashedGrace(ScoreSlurSource source, ScorePageInterpretation score,
+            int page, List<? extends PrintedSlurPageCapture.Frame<? extends PrintedSlurOwners.Location>> frames,
+            byte[] original, byte[] gray, int width, int height) {
+        if (original == null || original.length != gray.length) return source;
+        var pending = new ArrayList<>(source.candidates());
+        int remaining = 24;
+        for (var frame : frames) {
+            var heads = frame.heads().stream()
+                    .sorted(Comparator.comparingDouble(PrintedSlurOwners.Location::x)).toList();
+            for (int i = 1; i < heads.size(); i++) {
+                var a = heads.get(i - 1);
+                var b = heads.get(i);
+                var grace = score.notes().get(a.owner());
+                var note = score.notes().get(b.owner());
+                if (!a.grace() || b.grace() || a.staffCount() < 2 || a.staffIndex() != b.staffIndex()
+                        || grace.measureIndex() != note.measureIndex() || grace.beamCount() != 1
+                        || grace.kind() != ScoreNoteEvent.Kind.PITCHED || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || grace.stemDirection() < 0 || note.stemDirection() != -1
+                        || (grace.articulations() & NoteOrnament.GRACE_SLASH) == 0) continue;
+                float gap = frame.track().at(a.x())[1], span = b.x() - a.x();
+                if (gap < 10 || gap > 22 || span < gap * 1.9f || span > gap * 2.55f
+                        || b.y() - a.y() < gap * .38f || b.y() - a.y() > gap * .62f
+                        || java.util.stream.Stream.concat(source.spans().stream(), pending.stream())
+                                .anyMatch(arc -> arc.start().noteIndex() == a.owner()
+                                        && arc.end().noteIndex() == b.owner()
+                                        && arc.placement() == ScoreSlurSpan.Placement.ABOVE)) continue;
+                if (remaining <= 0) break;
+                remaining--;
+                var first = PairedTremoloInk.stem(gray, width, height, a.x(), a.y(), gap * .62f, 1);
+                var second = PairedTremoloInk.stem(original, width, height, a.x(), a.y(), gap * .62f, 1);
+                if (first == null || second == null || Math.abs(first.x() - second.x()) > 1
+                        || Math.abs(first.endY() - second.endY()) > 1) continue;
+                var raw = DetachedPrintedBow.aboveSingleGraceShaft(
+                        original, width, height, frame.track(), second, a.y(), b.x(), b.y(), gap);
+                var prepared = DetachedPrintedBow.aboveSingleGraceShaft(
+                        gray, width, height, frame.track(), first, a.y(), b.x(), b.y(), gap);
+                if (raw == null || !OuterRuleSlurInk.sameStroke(raw, prepared)) continue;
+                String id = "printed-page-" + page + "-short-grace-shaft-arc-" + a.owner();
+                pending.add(PrintedSlurOwners.geometryBinding(id, page, raw, a, b, width, height).span().orElseThrow());
+            }
+        }
+        return pending.size() == source.candidates().size() ? source
+                : ScoreSlurSource.capture(source.spans(), pending,
+                        List.of(new ScoreSlurPages.Page(page, score.notes().size())));
+    }
     record Observed(
             PrintedSlurPageCapture.Frame<?> frame,
             PrintedSlurContours.Bow bow,

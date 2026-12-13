@@ -67,6 +67,19 @@ final class DetachedPrintedBow {
         return null;
     }
 
+    /** A single upright grace can own a short returning stroke beside its shaft. */
+    static PrintedSlurContours.Bow aboveSingleGraceShaft(byte[] gray, int width, int height,
+            StaffPitchTrack track, PairedTremoloInk.Stem stem, float startY, float endX, float endY, float gap) {
+        var bow = fit(gray, width, height, track, stem.x(), startY, endX, endY, gap, -1,
+                stem.x() + 1, stem.endY() - Math.round(gap * .48f),
+                Math.round(endX + gap * .25f), Math.round(endY - gap * .48f), 150, 2.7f, true);
+        if (bow == null || bow.asymmetric() || bow.rmsInGaps() > .068f
+                || bow.bendInGaps() < .38f || bow.bendInGaps() > .88f
+                || bow.end().x() - bow.start().x() < gap * 1.35f
+                || bow.end().y() - bow.start().y() < gap * .9f) return null;
+        return bow;
+    }
+
     static PrintedSlurContours.Bow phrase(byte[] gray, int width, int height, StaffPitchTrack track,
             float startX, float startY, float endX, float endY, float gap, int side, int threshold) {
         return fit(gray, width, height, track, startX, startY, endX, endY, gap, side,
@@ -124,6 +137,14 @@ final class DetachedPrintedBow {
     private static PrintedSlurContours.Bow fit(byte[] gray, int width, int height, StaffPitchTrack track,
             float startX, float startY, float endX, float endY, float gap, int side,
             int left, int top, int right, int bottom, int threshold, float maximumStartClearance) {
+        return fit(gray, width, height, track, startX, startY, endX, endY, gap, side,
+                left, top, right, bottom, threshold, maximumStartClearance, false);
+    }
+
+    private static PrintedSlurContours.Bow fit(byte[] gray, int width, int height, StaffPitchTrack track,
+            float startX, float startY, float endX, float endY, float gap, int side,
+            int left, int top, int right, int bottom, int threshold, float maximumStartClearance,
+            boolean steepGrace) {
         if (track == null || !track.verifiedAt(startX) || !track.verifiedAt(endX)
                 || left < 0 || right >= width || top < 0 || bottom >= height
                 || left >= right || top >= bottom) return null;
@@ -143,8 +164,15 @@ final class DetachedPrintedBow {
             }
             var runs = new ArrayList<PrintedSlurContours.ForeignRun>();
             for (int x = 0; x < span; x++) {
-                if (count[x] == 0 || count[x] != last[x] - first[x] + 1
-                        || count[x] > gap * .47f) break;
+                if (count[x] == 0 || count[x] != last[x] - first[x] + 1) break;
+                double depth = count[x];
+                if (steepGrace && count[x] > gap * .47f) {
+                    int a = Math.max(0, x - 2), b = Math.min(span - 1, x + 2);
+                    if (count[a] == 0 || count[b] == 0 || b == a || count[x] > gap * .76f) break;
+                    float slope = (first[b] + last[b] - first[a] - last[a]) * .5f / (b - a);
+                    depth /= Math.sqrt(1 + slope * slope);
+                }
+                if (depth > gap * .47f) break;
                 runs.add(new PrintedSlurContours.ForeignRun(ink.left + x,
                         List.of(new PrintedSlurContours.RawBand(first[x], last[x]))));
             }

@@ -1829,14 +1829,14 @@
     "DetachedPrintedBow.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DetachedPrintedBow.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DetachedPrintedBow.java",
-      "source_sha256": "0cfc06f40c8b69f9b873b72b282a2a23e73dcc1d738d6241d1267873f73187cd",
-      "source_normalized_sha256": "f484716c823a6e5376d69512443a85f49009c2f56611c5b909d1c14e10f14f6c",
-      "standalone_sha256": "8f8c825a852a15d631d3756360c8347dfc5606a3175d8cd0cf3df6ef7a6a5cb0",
-      "standalone_normalized_sha256": "040ce6acaf261080f8cb81d24cf60846b0ea95440406cbe6644754e31ac08830",
+      "source_sha256": "0c77efd6253419aefb1d5f019211ac222a6e1ef4e84d08b2090eb152f1068e3a",
+      "source_normalized_sha256": "b28199763f4a682ba556d2d3ab115b680fdf2869fcb5536b5c459c968029d663",
+      "standalone_sha256": "d860d73e76ec784a756661696ba0b6ed49782e2cc39cc005996b880df3284427",
+      "standalone_normalized_sha256": "2a778b6106b63e7e97e5d8a8c8a42e308d5cc0184dcf6d370a9355aabbe3359f",
       "license": "Apache-2.0",
       "review_note": "Mapped the existing standalone peer after confirming exact namespace-normalized parity for the portable change.",
-      "reviewed_app_commit": "4d065eaf",
-      "current_source_review": "The combined audit sources match after normalizing line endings and the Java namespace."
+      "reviewed_app_commit": "b73a03968352f0e99c8c75de04c8dddebd264776",
+      "current_source_review": "Both readers qualify the short grace curve on two rasters, measuring the narrow printed stroke perpendicular to its slope."
     },
     "DetachedLedgerSlurComponents.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DetachedLedgerSlurComponents.java",
@@ -2888,14 +2888,15 @@
     },
     "CalibratedGraceSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CalibratedGraceSlurs.java",
-      "source_sha256": "636e4d26a56637cac227168ecb854121e09e74dcbbb80262f657f08e1f884501",
-      "source_normalized_sha256": "c25dcd624e10f2f3b24b2b36521a3ae74c6bbfa55abd4b2332700978d996890e",
+      "source_sha256": "bd808a68175fa4c996b23f530114f13649d8a0339c248c00e302decb9ba7499c",
+      "source_normalized_sha256": "9ba7455b98a2f0890dad4bb858202ad3f635b43aeafc13435343f4b7b9378da3",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CalibratedGraceSlurs.java",
-      "standalone_sha256": "524babc2176e0f9996f24300eecbbf9ce589d265913dca7dee40f992fb864c00",
+      "standalone_sha256": "41707866657d3d740f4f06bce7760bc4601446c93da28276b5d44d82ca93bf71",
       "license": "Apache-2.0",
       "review_note": "Shared source130 helper with namespace-only executable token adaptation, explicit native decoder selection and source-free original regressions. No model, private score, device, signing or app-history data.",
-      "reviewed_app_commit": "4d065eaf",
-      "current_source_review": "The combined audit sources match after normalizing line endings and the Java namespace."
+      "reviewed_app_commit": "b73a03968352f0e99c8c75de04c8dddebd264776",
+      "current_source_review": "Both readers bind an independently verified short curve to one reduced slashed grace and its adjacent principal on the same staff.",
+      "standalone_normalized_sha256": "189fc11d8285ee3bd4bd0ae84cff9666e11797176ea234f591168077f2b1d43c"
     },
     "CapFringeRehearsalFTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CapFringeRehearsalFTest.java",
@@ -8780,17 +8781,17 @@
     },
     "PrintedSlurRecognition.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedSlurRecognition.java",
-      "source_sha256": "9e2d323d2a702910f3d8d0d476f4509e851a9e52ca043c4abc355f733c5248a1",
-      "source_normalized_sha256": "c0e1df49b489f9cc3696f31c1a2230aadadecb35c44e7bb4eba7435d48537f2b",
-      "reviewed_app_commit": "38fe12f0b9ddbef0ffd169b6517994d1c9ee47d0",
+      "source_sha256": "2361382639f59f011c9247322a7066d82d5d3a75dce01b214613a0cb6389d423",
+      "source_normalized_sha256": "263834be80514df1697d0c197c88e65dedb6bdbdc6417a89835d792518c30fc8",
+      "reviewed_app_commit": "b73a03968352f0e99c8c75de04c8dddebd264776",
       "scoped_reviewed_app_commit": "eb6ea2eeb554232ed604da2894e4e3d1b46c848f",
       "reviewed_source_state": "Reviewed committed recognition138 violin-score repair.",
       "review_note": "Shared recognition and playback-direction changes ported with standalone adapters. Redistributable synthetic regressions cover the changed ink and direction rules.",
-      "standalone_sha256": "ec936926e65931ae368765432ec2a5259a5e6490a6a36ab88744233d981b2b27",
+      "standalone_sha256": "706a9d7b665f5c62151015a6daef7bd1a33658cd6c4f777bb9a8bfc952dcc020",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedSlurRecognition.java",
       "release130_review_note": "Namespace-normalized executable tokens or Python AST are equivalent after existing flat-module/package imports.",
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "d823aff718929d3c28d3885e573c0615fad8eb97fc9a1096d435f83dc2d546ab",
+      "standalone_normalized_sha256": "90e49883f1c6f570b33cb374d8615b4f8e62fa6a180b194f8ad624fce0260bed",
       "whole_staff_slur_review": "Slur-only supplemental capture after complete legacy capture uses unique raw whole-width five-rule/no-sixth proof on failed staff slots. Source-sealed, independently bounded, atomic refusal and valid larger-page legacy preservation. Default frame consumers and existing source IDs remain unchanged; existing broad head-row tolerance confers no new pitch/clock authority.",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
       "recognition139_review_note": "Reviewed namespace-equivalent source port.",
@@ -8800,7 +8801,7 @@
         "app_commit": "e38a322249e904db3443511d26b1965ab300689f",
         "scope": "Identical normalized faded-entrance and continued slur recognition. Verified raw/prepared endpoint and contour controls."
       },
-      "current_source_review": "Both readers use the same staff-local grouped phrase repair and independently observed original ink."
+      "current_source_review": "Both readers add the short slashed-grace repair without displacing existing phrase ownership."
     },
     "PrintedStaffAdmission.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedStaffAdmission.java",
@@ -15737,10 +15738,10 @@
       "shared_rest_and_cache_review": "Build-specific recognition cache revision. Existing compiled constants and record formats are preserved.",
       "source_sha256": "aa9a74f36f32fef46eb21e1addb0a106b488229bda06c36658eab087933003d3",
       "source_normalized_sha256": "b73de6c0c430ced8298c411ec2a61aec3afa1b476b41786117e0690d706a0fc4",
-      "standalone_sha256": "b3662153f66a8b421743a337ae8d57802279ec26e4e9720797fc73c2e6fb0eef",
-      "standalone_normalized_sha256": "a10e1fae1c8b46f555a549ccc7499ef90c59c1d17a9aa38b4c139c5a3840d08c",
+      "standalone_sha256": "6df4885faea97febe104484af7ec6bda3475df94683f6c97b7a71e9e90d00174",
+      "standalone_normalized_sha256": "40dd6a6826af89805ca6a949c52f848daff71049b3231c250ab6a8534b9439fc",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
-      "current_source_review": "Standalone recognition 221 invalidates cached engravings. The app and paired Windows worker retain their staged recognition 181."
+      "current_source_review": "Standalone recognition 222 invalidates cached short grace slurs. Music Sheets and its paired Windows worker use recognition 181."
     },
     "GrandStaffBarlineInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffBarlineInk.java",
@@ -17204,10 +17205,10 @@
       "parallel_interpreter_review": "Retains Windows worker Guide 315 revision 176 and existing standalone Guide 302 revision 197 defaults.",
       "source_sha256": "1c6cb7707aac994a6e82dfb5e1b74e1eff2091d87d559801f1ca11e539162f32",
       "source_normalized_sha256": "73713fc67443206f822bb3262dcdd31136f70b5a3092dc4bd26b02be16948cab",
-      "standalone_sha256": "1d330782c6db0b40c4e4cdc9db0c796806f7355ca79b859c3f3e6745d3bc9199",
-      "standalone_normalized_sha256": "cf8a1ff2dcd6ac775128e58f55b877ee7dbfffa4c5e1a707d5e0b5eff9c4c328",
+      "standalone_sha256": "9f3373d7c1a8bdc9b9a57fffee2e5cc471b3591e852608d79ac7814c656fdf8d",
+      "standalone_normalized_sha256": "a92cc234156b9ce542dbb8465534966d23a3c5bd962207134ce731736dce8172",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
-      "current_source_review": "The public writer records its independent recognition 221 and preserves the existing guide wire versions."
+      "current_source_review": "Standalone increments its independent recognition cache epoch to 222 and retains existing wire versions."
     },
     "ParenthesizedSecondPass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParenthesizedSecondPass.java",

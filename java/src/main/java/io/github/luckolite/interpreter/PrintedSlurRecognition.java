@@ -123,6 +123,9 @@ final class PrintedSlurRecognition {
             if (!captured.limitReached())
                 source = BeamedPairSlurs.appendGroupedDescendingPairs(
                         source, score.notes(), physicalPage, prepared.frames(), originalInk, gray, width, height);
+            if (!captured.limitReached())
+                source = CalibratedGraceSlurs.appendSingleSlashedGrace(
+                        source, score, physicalPage, prepared.frames(), originalInk, gray, width, height);
             var result = captured.limitReached() || source.candidates().isEmpty() && captured.pageEdges().isEmpty()
                     ? score : score.withSlurSource(source);
             return Optional.of(
@@ -281,6 +284,8 @@ final class PrintedSlurRecognition {
                 originalInk, gray, labels, width, height, ties);
         ownedPhrases = BeamedPairSlurs.appendGroupedDescendingPairs(
                 ownedPhrases, score.notes(), physicalPage, prepared.frames(), originalInk, gray, width, height);
+        ownedPhrases = CalibratedGraceSlurs.appendSingleSlashedGrace(
+                ownedPhrases, score, physicalPage, prepared.frames(), originalInk, gray, width, height);
         ownedPhrases = ShortStaffCapSlurs.append(ownedPhrases, score, physicalPage, prepared.frames(),
                 originalInk, gray, labels, width, height, ties);
         if (!captured.limitReached())
