@@ -89,11 +89,104 @@ final class OmrMeasurePostProcessor {
         recoverIndependentGrandStaffBars(systems, labels, gray, width, height);
         recoverFaintConnectedBars(systems, labels, gray, width, height);
         recoverWideGrandStaffRepeats(systems, gray, width, height);
+        if (gray != null && source != null && source.length == labels.length)
+            removeUnsharedBeamCuts(systems, labels, source, width, height);
         if (gray != null)
             for (int i = systems.size() - 2; i >= 0; i--)
                 if (isUpperOssia(systems.get(i), systems.get(i + 1), labels, width, height))
                     systems.remove(i);
         return new StaffSystems(systems, gray, width, height);
+    }
+
+    /** Keep a shared bar grid when one staff mistakes an uninterrupted double beam for a rule. */
+    private static void removeUnsharedBeamCuts(
+            List<SystemRun> systems, byte[] labels, byte[] source, int width, int height) {
+        for (var system : systems) {
+            var members = system.members;
+            var boundaries = system.boundaries;
+            if (members.size() < 3 || boundaries.size() < 4) continue;
+            // The closing barline can corroborate a short row with one shared interior bar.
+            long shared = boundaries.subList(1, boundaries.size()).stream()
+                    .filter(x -> members.stream().allMatch(staff -> ownsBoundary(staff, x)))
+                    .limit(2).count();
+            if (shared < 2) continue;
+
+            var retained = new ArrayList<>(boundaries);
+            for (int i = 1; i < boundaries.size() - 1; i++) {
+                Integer cut = boundaries.get(i);
+                StaffRun owner = null;
+                for (var staff : members) {
+                    if (!ownsBoundary(staff, cut)) continue;
+                    if (owner != null) {
+                        owner = null;
+                        break;
+                    }
+                    owner = staff;
+                }
+                if (owner == null || members.stream().noneMatch(
+                        staff -> doubleBeamAcrossCut(source, width, height, staff, cut))) continue;
+                final int radius = Math.max(2, Math.round(owner.gap * .4f));
+                boolean divider = false;
+                for (var staff : members) {
+                    for (int x = cut - radius; x <= cut + radius; x++) {
+                        if (x > 0 && x < width - 1 && hasSourceDivider(labels, source, width, height, x, staff)) {
+                            divider = true;
+                            break;
+                        }
+                    }
+                    if (divider) break;
+                }
+                if (!divider) retained.remove(cut);
+            }
+            if (retained.size() != boundaries.size()) system.boundaries = List.copyOf(retained);
+        }
+    }
+
+    private static boolean doubleBeamAcrossCut(byte[] gray, int width, int height, StaffRun staff, int cut) {
+        float[] local = staff.track == null ? null : staff.track.at(cut);
+        float gap = local == null ? staff.gap : local[1];
+        int radius = Math.round(gap * .68f);
+        if (gap < 8 || gap > 32 || cut - radius < 0 || cut + radius >= width) return false;
+        float shift = staff.slope * (cut - width * .5f);
+        float floor = local == null ? staff.bottom + shift : local[0];
+        int first = Math.max(0, Math.round(floor - 6 * gap));
+        int last = Math.min(height - 1, Math.round(floor + 2 * gap));
+        int beamThickness = Math.max(3, Math.round(gap * .32f));
+        int runStart = -1, priorEnd = -1;
+        for (int y = first; y <= last; y++) {
+            int ink = 0;
+            for (int x = cut - radius; x <= cut + radius; x++)
+                if ((gray[y * width + x] & 255) < 185) ink++;
+            if (ink >= (2 * radius + 1) * .94f) {
+                if (runStart < 0) runStart = y;
+                continue;
+            }
+            if (runStart >= 0 && y - runStart >= beamThickness && y - runStart <= gap * .8f) {
+                int separation = runStart - priorEnd;
+                if (priorEnd >= 0 && separation >= gap * .12f && separation <= gap * .55f) return true;
+                priorEnd = y;
+            }
+            runStart = -1;
+        }
+        return false;
+    }
+
+    private static boolean ownsBoundary(StaffRun staff, int x) {
+        return staff.boundaries.stream().anyMatch(bar -> Math.abs(bar - x) <= staff.gap * .68f);
+    }
+
+    private static boolean hasSourceDivider(
+            byte[] labels, byte[] gray, int width, int height, int x, StaffRun staff) {
+        int[] rows = regularStaffFrame(staff).rows();
+        float shift = staff.slope * (x - width * .5f);
+        if (FiniteBarlineEvidence.provesFiniteBarline(labels, gray, width, height, x, rows, staff.gap, shift)) return true;
+        // A dark illustration may leave no flank bright enough for the absolute rule test.
+        int top = Math.round(rows[0] + shift), bottom = Math.round(rows[4] + shift);
+        int margin = Math.round(staff.gap * 1.5f);
+        return top >= margin && bottom + margin < height
+                && verticalRuleAt(gray, width, x, top, bottom, staff.gap)
+                && !headTouchesColumn(labels, gray, width, height, x,
+                        top - margin, bottom + margin, rows, staff.gap, shift);
     }
 
     /** Paper correction can lighten image texture enough to admit unsupported edge rows. */
