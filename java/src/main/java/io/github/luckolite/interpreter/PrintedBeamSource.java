@@ -843,6 +843,7 @@ public final class PrintedBeamSource {
             }
         }
         retainTerminalBeamlets(groups, columns, nodes, notes, ink, width, height);
+        retainIsolatedSecondaryHooks(groups, columns, nodes, notes, ink, width, height);
         return groups;
     }
 
@@ -876,6 +877,55 @@ public final class PrintedBeamSource {
             groups.set(i, new PrintedBeamGeometry.Group(group.columns(), group.bridges(),
                     List.of(new PrintedBeamGeometry.Hook(b.id(), 2, -1))));
         }
+    }
+
+    /** Retain a short secondary hook after the primary rail and both shafts were proved. */
+    private static void retainIsolatedSecondaryHooks(List<PrintedBeamGeometry.Group> groups,
+            List<PrintedBeamGeometry.Column> columns, Map<Integer, Node> nodes,
+            List<ScoreNoteEvent> notes, byte[] ink, int width, int height) {
+        var shafts = new HashMap<Integer, PrintedBeamGeometry.Column>();
+        for (var column : columns) shafts.put(column.id(), column);
+        int remaining = 64;
+        for (int i = 0; i < groups.size() && remaining > 0; i++) {
+            var group = groups.get(i);
+            int lastBridge = group.bridges().size() - 1;
+            var hooks = group.hooks();
+            for (int side : new int[] {1, -1}) {
+                int index = side > 0 ? 0 : lastBridge;
+                if (remaining == 0 || group.bridges().get(index) != 1) continue;
+                var a = shafts.get(group.columns().get(index));
+                var b = shafts.get(group.columns().get(index + 1));
+                var end = side > 0 ? a : b;
+                var neighbor = side > 0 ? b : a;
+                if (end.maximumRails() != 2 || neighbor.maximumRails() != 1
+                        || end.direction() != neighbor.direction()
+                        || hooks.stream().anyMatch(hook -> hook.columnId() == end.id()
+                                && hook.level() == 2)
+                        || !ordinaryBeamColumn(a, nodes, notes) || !ordinaryBeamColumn(b, nodes, notes))
+                    continue;
+                float gap = (float) ((a.gap() + b.gap()) * .5);
+                int ax = (a.left() + a.right()) / 2, bx = (b.left() + b.right()) / 2;
+                if (gap < 10 || gap > 26 || bx - ax < gap * 1.65f || bx - ax > gap * 11.5f
+                        || Math.abs(a.cap() - b.cap()) > (bx - ax) * .20f) continue;
+                remaining--;
+                if (!straightDarkRail(ink, width, height, a, b, ax, bx, gap, .19f)
+                        || !straightStub(ink, width, height, a, b, ax, bx, gap, side, 1.35f)) continue;
+                if (hooks == group.hooks()) hooks = new ArrayList<>(hooks);
+                hooks.add(new PrintedBeamGeometry.Hook(end.id(), 2, side));
+            }
+            if (hooks != group.hooks())
+                groups.set(i, new PrintedBeamGeometry.Group(group.columns(), group.bridges(), hooks));
+        }
+    }
+
+    private static boolean ordinaryBeamColumn(PrintedBeamGeometry.Column column,
+            Map<Integer, Node> nodes, List<ScoreNoteEvent> notes) {
+        for (int owner : nodes.get(column.id()).owners) {
+            var note = notes.get(owner);
+            if (note.stemDirection() != -column.direction() || note.crossStaffBeam()
+                    || (note.articulations() & NoteOrnament.GRACE) != 0) return false;
+        }
+        return true;
     }
 
     private static boolean independentSustain(ScoreNoteEvent owner, PrintedBeamGeometry.Column shaft,
@@ -912,6 +962,12 @@ public final class PrintedBeamSource {
     private static boolean straightStub(byte[] ink, int width, int height,
             PrintedBeamGeometry.Column a, PrintedBeamGeometry.Column b, int ax, int bx,
             float gap, int direction) {
+        return straightStub(ink, width, height, a, b, ax, bx, gap, direction, 1.18f);
+    }
+
+    private static boolean straightStub(byte[] ink, int width, int height,
+            PrintedBeamGeometry.Column a, PrintedBeamGeometry.Column b, int ax, int bx,
+            float gap, int direction, float maximumExtent) {
         int run = bx - ax;
         if (run < gap * 1.45f) return false;
         int origin = direction > 0 ? ax : bx;
@@ -923,7 +979,7 @@ public final class PrintedBeamSource {
                     && darkBeamCore(ink, width, height, a, b, ax, bx,
                             origin + direction * step, depth, thickness))
                 step++;
-            if (step >= gap * .47f && step <= gap * 1.18f && run - step >= gap * .43f
+            if (step >= gap * .47f && step <= gap * maximumExtent && run - step >= gap * .43f
                     && !darkBeamCore(ink, width, height, a, b, ax, bx,
                             origin + direction * (step + 2), depth, thickness)
                     && !darkBeamCore(ink, width, height, a, b, ax, bx,
@@ -2222,6 +2278,9 @@ public final class PrintedBeamSource {
             Node a, Node b, int x, int y, byte[] labels, byte[] raw, int w, int h, Work work) {
         var lane = a.binding.lane();
         if (lane.id() != b.binding.lane().id()) return 0;
+        // Keep an independently dark beam core where rule subtraction would erase the crossing.
+        // The finite strip still has to connect to both owned shafts.
+        if (darkBeamCrossing(labels, raw, w, h, x, y)) return 0;
         boolean verified = lane.track() != null && lane.track().verifiedAt(x);
         if (verified) {
             int original = raw[y * w + x] & 255;
@@ -2268,6 +2327,14 @@ public final class PrintedBeamSource {
             if (line >= 0 && line <= 4 && Math.abs(y - top - line * gap) <= gap * .35) return -1;
         }
         return 0;
+    }
+
+    private static boolean darkBeamCrossing(byte[] labels, byte[] raw, int w, int h, int x, int y) {
+        if (y == 0 || y + 1 >= h) return false;
+        int pixel = y * w + x;
+        return labels[pixel] == 5 && (raw[pixel] & 255) < 85
+                && labels[pixel - w] == 5 && (raw[pixel - w] & 255) < 100
+                && labels[pixel + w] == 5 && (raw[pixel + w] & 255) < 100;
     }
 
     private static int carrierStrict(
