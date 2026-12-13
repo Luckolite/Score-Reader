@@ -420,6 +420,18 @@ final class NoteArticulationDetector {
                     continue;
                 }
             }
+            if (owner < 0 && !ambiguous && aspect <= 1.65f && glyphWidth >= 9 && glyphWidth <= 36
+                    && glyphHeight >= 10 && glyphHeight <= 40) {
+                work += 16L * notes.size() + 64L * g.count
+                        + 32L * (long) (glyphWidth + 6) * (long) (glyphHeight + 6);
+                if (work > 256_000_000L) return List.of();
+                int below = lowerVoiceUpBowOwner(g, width, height, notes, events, staffs, gray, original);
+                if (below >= 0) {
+                    result.add(new BowMark(below, ScoreTechniqueChange.UP_BOW,
+                            ScoreTechniqueChange.BowPlacement.BELOW));
+                    continue;
+                }
+            }
             if (owner < 0 && !ambiguous && aspect <= 1.5f && !lowerAnchors.isEmpty()
                     && glyphWidth >= 9 && glyphWidth <= 35 && glyphHeight >= 10 && glyphHeight <= 40) {
                 work += 12L * lowerAnchors.size() + 24L * g.count + 64L * glyphHeight + 128;
@@ -657,6 +669,119 @@ final class NoteArticulationDetector {
 
     private static final java.util.regex.Pattern PROSE_WORD =
             java.util.regex.Pattern.compile("[\\p{L}][\\p{L}'â€™]+");
+
+    /** Below-staff up-bow detached from the printed shaft of the lower voice. */
+    private static int lowerVoiceUpBowOwner(Glyph glyph, int width, int height,
+            List<Anchor> notes, List<ScoreNoteEvent> events, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] gray, byte[] original) {
+        int found = -1;
+        for (int i = 0; i < notes.size(); i++) {
+            var note = notes.get(i);
+            var event = events.get(i);
+            float gap = note.gap;
+            if (note.staff < 0 || note.staff >= staffs.size() || gap < 9 || gap > 26
+                    || event.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || event.stemDirection() != -1 || event.beamCount() < 1 || event.crossStaffBeam()
+                    || (event.articulations() & NoteOrnament.GRACE) != 0
+                    || Math.abs(glyph.x() - note.x) > .35f * gap || glyph.top - note.y < 2.8f * gap
+                    || glyph.top - note.y > 4.45f * gap
+                    || glyph.top - staffs.get(note.staff).bottom() < .8f * gap
+                    || glyph.top - staffs.get(note.staff).bottom() > 2.8f * gap
+                    || glyph.right - glyph.left + 1 < .85f * gap || glyph.right - glyph.left + 1 > 1.6f * gap
+                    || glyph.bottom - glyph.top + 1 < .95f * gap || glyph.bottom - glyph.top + 1 > 1.7f * gap)
+                continue;
+            if (found >= 0) return -1;
+            found = i;
+        }
+        if (found < 0 || !upBowShape(glyph, width) || !connectedEngravedBowRows(glyph, width)
+                || original != gray && !certifiedLowerBow(original, width, height, glyph)
+                || !printedBodyContrast(glyph, gray, width, height)
+                || original != gray && !printedBodyContrast(glyph, original, width, height)) return -1;
+        var note = notes.get(found);
+        var event = events.get(found);
+        boolean opposed = false;
+        for (int i = 0; i < notes.size(); i++) {
+            var other = notes.get(i);
+            var peer = events.get(i);
+            if (other.staff == note.staff && peer.measureIndex() == event.measureIndex()
+                    && peer.kind() == ScoreNoteEvent.Kind.PITCHED && peer.stemDirection() == 1
+                    && Math.abs(other.x - note.x) <= .35f * note.gap && note.y - other.y >= note.gap
+                    && note.y - other.y <= note.gap * 4.4f) {
+                opposed = true;
+                break;
+            }
+        }
+        if (!opposed) return -1;
+        for (byte[] ink : original == gray ? new byte[][] {gray} : new byte[][] {gray, original}) {
+            var shaft = PairedTremoloInk.stem(ink, width, height, note.x, note.y, note.gap, -1);
+            if (shaft == null || glyph.top - shaft.endY() < .14f * note.gap
+                    || glyph.top - shaft.endY() > .9f * note.gap) return -1;
+        }
+        return found;
+    }
+
+    private static boolean certifiedLowerBow(byte[] ink, int width, int height, Glyph glyph) {
+        int left = glyph.left - 3, top = glyph.top - 3;
+        int right = glyph.right + 3, bottom = glyph.bottom + 3;
+        if (left < 0 || top < 0 || right >= width || bottom >= height) return false;
+        var window = RawNumeralComponents.captureLongWindow(ink, width, height,
+                left, top, right, bottom, 155);
+        for (var part : window.components()) {
+            if (Math.abs(part.left - glyph.left) > 2 || Math.abs(part.right - glyph.right) > 2
+                    || Math.abs(part.top - glyph.top) > 2 || Math.abs(part.bottom - glyph.bottom) > 2)
+                continue;
+            int[] pixels = new int[part.size()];
+            for (int i = 0; i < pixels.length; i++) pixels[i] = part.pixel(i);
+            var alternate = new Glyph(part.left, part.top, part.right, part.bottom, pixels.length, pixels);
+            if (upBowShape(alternate, width) && connectedEngravedBowRows(alternate, width)) return true;
+        }
+        return false;
+    }
+
+    private static boolean connectedEngravedBowRows(Glyph glyph, int width) {
+        int rows = glyph.bottom - glyph.top + 1, columns = glyph.right - glyph.left + 1;
+        if (columns < 3 || columns > 62) return false;
+        long[] ink = new long[rows];
+        for (int pixel : glyph.pixels) {
+            int x = pixel % width - glyph.left, y = pixel / width - glyph.top;
+            ink[y] |= 1L << x;
+        }
+        long previousLeft = 0, previousRight = 0;
+        int pairs = 0;
+        boolean closed = false;
+        for (int y = 0; y < rows; y++) {
+            long row = ink[y];
+            if (row == 0) return false;
+            int leftStart = Long.numberOfTrailingZeros(row);
+            int run = Long.numberOfTrailingZeros(~(row >>> leftStart));
+            long left = ((1L << run) - 1) << leftStart;
+            long right = row ^ left;
+            if (right == 0) {
+                if (pairs == 0) {
+                    if (y > 1) return false;
+                } else {
+                    if ((adjacent(left) & previousLeft) == 0
+                            || !closed && (adjacent(left) & previousRight) == 0) return false;
+                    closed = true;
+                }
+            } else {
+                long normalized = right >>> Long.numberOfTrailingZeros(right);
+                if (closed || (normalized & (normalized + 1)) != 0) return false;
+                if (pairs == 0) {
+                    if (leftStart > 2 || Long.numberOfLeadingZeros(right) > 64 - columns + 2) return false;
+                } else if ((adjacent(left) & previousLeft) == 0
+                        || (adjacent(right) & previousRight) == 0) return false;
+                pairs++;
+            }
+            previousLeft = left;
+            previousRight = right;
+        }
+        return closed && pairs >= rows * .45f && pairs <= rows * .85f;
+    }
+
+    private static long adjacent(long row) {
+        return row | row << 1 | row >>> 1;
+    }
 
     private static int invertedLowerBowOwner(Glyph glyph, int width, List<Anchor> notes,
             List<ScoreNoteEvent> events, List<Integer> lowerAnchors) {
