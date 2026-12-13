@@ -69,7 +69,8 @@ def expression_direction(measure, mark, offset, *, playback_bpm=None):
     type_node = element(direction, 'direction-type')
     if mark.get('_hairpin'):
         direction.set('placement', 'below')
-        element(type_node, 'wedge', type=mark['_hairpin'], number=mark['_hairpinNumber'],
+        tip = {'niente': 'yes'} if mark.get('_niente') and mark['_hairpin'] == 'crescendo' else {}
+        element(type_node, 'wedge', type=mark['_hairpin'], number=mark['_hairpinNumber'], **tip,
                 **mark.get('_hairpinGeometry', {}))
     elif mark.get('_lexicalHairpin'):
         direction.set('placement', 'below')

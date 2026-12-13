@@ -92,8 +92,12 @@ final class PrintedHairpinArrival {
                     && (first.measure != level.measure || first.position != level.position))
                 ambiguous = true;
         }
+        // A level already assigned to the next bar's opening supplies a written clock
+        // when the open jaws reach the divider, even if the glyph misses the first head.
+        boolean openingLevel = first != null && direction > 0 && nearDivider
+                && first.measure == endMeasure + 1 && first.position == 0;
         return new Arrival(
-                first == null || ambiguous || overlapping || !first.actualColumn
+                first == null || ambiguous || overlapping || !(first.actualColumn || openingLevel)
                         ? Optional.empty()
                         : Optional.of(new Point(first.measure, first.position)),
                 observed);

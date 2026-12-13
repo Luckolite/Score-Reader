@@ -1822,7 +1822,38 @@ final class ScoreDynamicsDetector {
         if (PairedDynamicWedges.RETAIN_IN_DETECTOR && paperProposals)
             PairedDynamicWedges.retain(events, arrivalLevels, measures, notes,
                     ownershipGray, width, height);
+        for (var change : scoped) {
+            if (change.direction() == 0) continue;
+            retainNiente(events, change, staffs, measures, ownershipGray, original, width, height);
+        }
         return new Detection(scoped, events);
+    }
+
+    private static void retainNiente(List<ScoreExpressiveEvent> events, ScoreDynamicChange change,
+            List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> measures,
+            byte[] gray, byte[] original, int width, int height) {
+        int barIndex = change.direction() < 0 ? change.endMeasureIndex() : change.measureIndex();
+        float position = change.direction() < 0 ? change.endPosition() : change.positionInMeasure();
+        if (position <= 0 || position >= 1) return;
+        var bar = measures.get(barIndex);
+        int x = Math.round((bar.left() + position * (bar.right() - bar.left())) * width);
+        for (var staff : staffs) {
+            float gap = staff.gap();
+            if (staff.index() != change.staffIndex() || staff.count() != change.staffCount()
+                    || staff.top() < bar.top() * height - gap || staff.bottom() > bar.bottom() * height + gap)
+                continue;
+            for (boolean below : new boolean[] {true, false}) {
+                int near = Math.round(below ? staff.bottom() + gap * .4f : staff.top() - gap * .4f);
+                int far = Math.round(below ? staff.bottom() + gap * 4 : staff.top() - gap * 3);
+                int q = change.direction(), from = Math.min(near, far), to = Math.max(near, far);
+                if (NienteInk.inBand(gray, width, height, x, from, to, gap, q)
+                        && (original == null || original == gray
+                            || NienteInk.inBand(original, width, height, x, from, to, gap, q))) {
+                    ScoreDynamicContinuation.addNiente(events, change, x / (float) width);
+                    return;
+                }
+            }
+        }
     }
 
     private static void joinAdjacentHairpins(List<ScoreDynamicChange> result,

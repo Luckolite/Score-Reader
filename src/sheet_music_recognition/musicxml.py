@@ -1080,8 +1080,9 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                         element(dash, 'offset', mark['startTick']-a)
                 elif action == 'wedge':
                     stop = element(measure, 'direction', placement='below')
+                    tip = {'niente': 'yes'} if mark.get('_niente') and mark['_hairpin'] == 'diminuendo' else {}
                     element(element(stop, 'direction-type'), 'wedge', type='stop',
-                            number=mark['_hairpinNumber'], **mark.get('_hairpinGeometry', {}))
+                            number=mark['_hairpinNumber'], **mark.get('_hairpinGeometry', {}), **tip)
                     element(stop, 'offset', mark['endTick']-a)
                 else:
                     dash = element(measure, 'direction', placement='above')

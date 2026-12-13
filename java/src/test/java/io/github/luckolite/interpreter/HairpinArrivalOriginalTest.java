@@ -67,6 +67,18 @@ public final class HairpinArrivalOriginalTest {
     }
 
     @Test
+    public void printedLevelAtNextBarOpeningOwnsAReachedDivider() {
+        var mark = level(.514f, .534f, 1, 0, false, STAFF);
+        assertEquals(new PrintedHairpinArrival.Point(1, 0),
+                PrintedHairpinArrival.resolve(List.of(mark), STAFF, 490, 0, .975f,
+                        BARS, 1000, 200, 1).column().orElseThrow());
+        assertTrue(PrintedHairpinArrival.resolve(List.of(mark), STAFF, 480, 0, .95f,
+                BARS, 1000, 200, 1).column().isEmpty());
+        assertTrue(PrintedHairpinArrival.resolve(List.of(mark), STAFF, 490, 0, .975f,
+                BARS, 1000, 200, -1).column().isEmpty());
+    }
+
+    @Test
     public void unknownFirstLevelCannotBeSkippedForLaterOne() {
         var r =
                 resolve(

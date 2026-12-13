@@ -117,6 +117,30 @@ class HairpinExportTests(unittest.TestCase):
         doc = document(); doc['pages'][0]['score']['dynamicChanges'][0]['direction'] = -1
         self.assertEqual(self.expected(shape='diminuendo'), self.xml(doc))
 
+    def test_niente_marks_only_the_closed_tip_of_the_owned_wedge(self):
+        import struct
+        bits = struct.unpack('>i', struct.pack('>f', .17))[0]
+        source = 'printed-hairpin-niente'
+        for direction, kind, expected in ((1, 'CRESCENDO', ['yes', None]),
+                                          (-1, 'DIMINUENDO', [None, 'yes'])):
+            with self.subTest(direction=direction), tempfile.TemporaryDirectory() as folder:
+                doc = document()
+                score = doc['pages'][0]['score']
+                score['dynamicChanges'][0]['direction'] = direction
+                evidence = dict(sourceId=source, staffIndex=0, staffCount=1)
+                score['expressiveEvents'] = [
+                    dict(eventId=f'{source}:lexical-dynamic:0:{bits}:0:1:{direction}',
+                         kind=kind, scope='UNRESOLVED', staffIndex=0, staffCount=1,
+                         evidence=[evidence])]
+                path = Path(folder) / 'score.musicxml'
+                write_musicxml(doc, path)
+                wedges = ET.parse(path).findall('.//direction-type/wedge')
+                self.assertEqual(expected, [w.get('niente') for w in wedges])
+                evidence['staffIndex'] = 1
+                write_musicxml(doc, path)
+                wedges = ET.parse(path).findall('.//direction-type/wedge')
+                self.assertEqual([None, None], [w.get('niente') for w in wedges])
+
     def test_opposed_alternatives_keep_their_printed_rows_and_written_clocks(self):
         doc = document()
         score = doc['pages'][0]['score']

@@ -8,6 +8,7 @@ import java.util.*;
 public final class ScoreDynamicContinuation {
     private static final String WORD_SOURCE = "dynamic-word-ocr";
     private static final String WORD_ID = "lexical-dynamic:";
+    private static final String NIENTE = "printed-hairpin-niente";
 
     private ScoreDynamicContinuation() {}
 
@@ -77,8 +78,39 @@ public final class ScoreDynamicContinuation {
         return events.stream().anyMatch(event -> lexicalBinding(change, event));
     }
 
+    static void addNiente(List<ScoreExpressiveEvent> events, ScoreDynamicChange change, float visualX) {
+        events.add(new ScoreExpressiveEvent(NIENTE + ":" + identity(change), wedgeKind(change),
+                Optional.empty(), Optional.empty(), ScoreExpressiveEvent.Scope.UNRESOLVED,
+                change.staffIndex(), change.staffCount(), Optional.empty(),
+                ScoreExpressiveEvent.Strength.UNSPECIFIED, "",
+                List.of(new ScoreExpressiveEvent.Evidence(
+                        NIENTE, 0, visualX, change.staffIndex(), change.staffCount(), ""))));
+    }
+
+    static boolean niente(ScoreDynamicChange change, List<ScoreExpressiveEvent> events) {
+        return change.direction() != 0 && events.stream().anyMatch(e -> nienteBinding(change, e));
+    }
+
+    private static boolean nienteBinding(ScoreDynamicChange change, ScoreExpressiveEvent e) {
+        return e.eventId().replaceFirst("^page:[0-9]+/", "").equals(NIENTE + ":" + identity(change))
+                && e.kind() == wedgeKind(change) && e.scope() == ScoreExpressiveEvent.Scope.UNRESOLVED
+                && e.staffIndex() == change.staffIndex() && e.staffCount() == change.staffCount()
+                && e.evidence().stream().anyMatch(v -> NIENTE.equals(v.sourceId())
+                        && v.staffIndex() == change.staffIndex() && v.staffCount() == change.staffCount());
+    }
+
+    private static ScoreExpressiveEvent.Kind wedgeKind(ScoreDynamicChange change) {
+        return change.direction() > 0 ? ScoreExpressiveEvent.Kind.CRESCENDO
+                : ScoreExpressiveEvent.Kind.DIMINUENDO;
+    }
+
     static String remapLexicalId(ScoreExpressiveEvent event, List<ScoreDynamicChange> before,
             List<ScoreDynamicChange> after) {
+        if (event.eventId().startsWith(NIENTE + ":")) {
+            for (int i = 0; i < before.size(); i++)
+                if (nienteBinding(before.get(i), event)) return NIENTE + ":" + identity(after.get(i));
+            return event.eventId();
+        }
         if (!event.eventId().startsWith(WORD_ID)) return event.eventId();
         for (int i = 0; i < before.size(); i++)
             if (lexicalBinding(before.get(i), event)) return identity(after.get(i));
@@ -382,13 +414,15 @@ public final class ScoreDynamicContinuation {
     /** Namespace generated page-local evidence while preserving independently authored semantics. */
     private static String offsetLexicalId(ScoreExpressiveEvent event, int offset) {
         String id = event.eventId();
-        if (!id.startsWith(WORD_ID) || event.evidence().stream().noneMatch(e -> e.sourceId().equals(WORD_SOURCE)))
+        boolean niente = id.startsWith(NIENTE + ":");
+        if (!niente && (!id.startsWith(WORD_ID)
+                || event.evidence().stream().noneMatch(e -> e.sourceId().equals(WORD_SOURCE))))
             return id;
-        String[] fields = id.split(":", -1);
+        String[] fields = (niente ? id.substring(NIENTE.length() + 1) : id).split(":", -1);
         if (fields.length != 6) return id;
         try {
             fields[1] = Integer.toString(Math.addExact(Integer.parseInt(fields[1]), offset));
-            return String.join(":", fields);
+            return (niente ? NIENTE + ":" : "") + String.join(":", fields);
         } catch (NumberFormatException invalid) {
             return id;
         }
@@ -444,6 +478,7 @@ public final class ScoreDynamicContinuation {
             return ScoreFermataDetector.offsetEvidence(event, offset, page);
         boolean compound = ownsCompound(event);
         if (!compound && !event.eventId().startsWith(HAIRPIN_EDGE)
+                && !event.eventId().startsWith(NIENTE + ":")
                 && (!event.eventId().startsWith(WORD_ID)
                 || event.evidence().stream().noneMatch(e -> e.sourceId().equals(WORD_SOURCE))))
             return event.offset(offset);

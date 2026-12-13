@@ -38,6 +38,21 @@ def _lexical_caption(score, measure, pos, staff, count, direction):
     return None
 
 
+def _niente_tip(score, measure, pos, staff, count, direction):
+    field = struct.unpack('>i', struct.pack('>f', pos))[0]
+    source = 'printed-hairpin-niente'
+    identity = f'{source}:lexical-dynamic:{measure}:{field}:{staff}:{count}:{direction}'
+    kind = 'CRESCENDO' if direction > 0 else 'DIMINUENDO'
+    return any(
+        re.sub(r'^page:[0-9]+/', '', event.get('eventId', '')) == identity
+        and event.get('kind') == kind and event.get('scope') == 'UNRESOLVED'
+        and event.get('staffIndex') == staff and event.get('staffCount') == count
+        and any(e.get('sourceId') == source and e.get('staffIndex') == staff
+                and e.get('staffCount') == count for e in event.get('evidence', ()))
+        for event in score.get('expressiveEvents', ())
+    )
+
+
 def _printed_alternatives(score):
     source = 'printed-alternative-hairpin'
     groups = {}
@@ -186,6 +201,7 @@ def plan(page, rendered, bars, page_identity, *, single_shared_direction=False):
             if status == 'unowned':
                 stop = bars[end]['start'] + int(bars[end]['length'] * end_pos + .5)
         lexical = _lexical_caption(score, m, start_pos, staff, count, direction)
+        niente = _niente_tip(score, m, start_pos, staff, count, direction)
         if stop <= start and m == end and end_pos not in (0, 1):
             later = short_opening_width(m, start_pos, end_pos, staff, count, timing)
             if later is not None:
@@ -215,7 +231,7 @@ def plan(page, rendered, bars, page_identity, *, single_shared_direction=False):
             result.append(dict(identity=f'{page_identity}/hairpin:{index}:{target}',
                 kind='CRESCENDO' if direction == 1 else 'DIMINUENDO', scope='PART',
                 staffIndex=target, staffCount=count, startTick=start, endTick=stop,
-                ownerIds=[], evidence=[], _lexicalHairpin=lexical,
+                ownerIds=[], evidence=[], _lexicalHairpin=lexical, _niente=niente,
                 _hairpin=None if lexical else ('crescendo' if direction == 1 else 'diminuendo'),
                 _hairpinStartBarStart=bars[m]['start'], _hairpinEndBarStart=bars[end]['start']))
     for (measure, first, last), pair in _printed_alternatives(page.get('score', {})):
