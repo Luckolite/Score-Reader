@@ -119,17 +119,50 @@ final class ParallelSixteenthBeams {
                 var displaced = n.withPositionInMeasure(n.positionInMeasure() - direction * offset);
                 stem = OpposedSixteenthVoice.sourceStem(displaced, bar, plane, width, height, gap, direction);
             }
+            if (stem == null) {
+                float offset = .58f * gap / barWidth;
+                var displaced = n.withPositionInMeasure(n.positionInMeasure() - direction * offset);
+                stem = OpposedSixteenthVoice.sourceStem(displaced, bar, plane, width, height, gap, direction);
+            }
             if (stem == null || i > 0 && stem.x() - stems[i - 1].x() < gap) return false;
             stems[i] = stem;
         }
         for (int first = 0; first < COLUMNS; first += BEAM_SIZE) {
             int last = first + BEAM_SIZE - 1;
             if (!OpposedSixteenthVoice.doubleRails(
-                    plane, width, height, gap, direction, stems, first, last, 3, .24f, 160)) return false;
+                    plane, width, height, gap, direction, stems, first, last, 3, .24f, 160)
+                    && !trimmedQuartet(plane, width, height, gap, direction, stems, first, last, true)
+                    && !trimmedQuartet(plane, width, height, gap, direction, stems, first, last, false))
+                return false;
             if (first > 0 && !breakAfter(stems[first - 1], stems[first], gap, direction, plane, width, height))
                 return false;
         }
         return true;
+    }
+
+    /** Use the other three observed caps when an end shaft runs into adjacent ink. */
+    private static boolean trimmedQuartet(byte[] plane, int width, int height, float gap, int direction,
+            PairedTremoloInk.Stem[] stems, int first, int last, boolean trimFirst) {
+        int end = trimFirst ? first : last;
+        var stem = stems[end];
+        var a = stems[trimFirst ? first + 1 : first];
+        var b = stems[trimFirst ? last : last - 1];
+        var middle = stems[trimFirst ? first + 2 : last - 2];
+        float slope = (b.endY() - a.endY()) / (float) (b.x() - a.x());
+        if (Math.abs(slope) > .24f
+                || Math.abs(middle.endY() - (a.endY() + slope * (middle.x() - a.x()))) > gap * .25f)
+            return false;
+        int cap = Math.round(a.endY() + slope * (stem.x() - a.x()));
+        int inward = (cap - stem.endY()) * direction;
+        if (inward < gap * .22f || inward > gap * .82f
+                || cap < 0 || cap >= height || (plane[cap * width + stem.x()] & 255) >= 160) return false;
+        stems[end] = new PairedTremoloInk.Stem(stem.x(), stem.headY(), cap);
+        if (OpposedSixteenthVoice.doubleRails(
+                plane, width, height, gap, direction, stems, first, last, 3, .24f, 160)) {
+            return true;
+        }
+        stems[end] = stem;
+        return false;
     }
 
     private static boolean breakAfter(PairedTremoloInk.Stem left, PairedTremoloInk.Stem right,
