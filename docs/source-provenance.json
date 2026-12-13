@@ -1766,6 +1766,16 @@
     }
   },
   "files": {
+    "LedgerStaffAlias.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/LedgerStaffAlias.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/LedgerStaffAlias.java",
+      "license": "Apache-2.0",
+      "review_note": "Shared portable staff admission and sole-lane ownership.",
+      "source_sha256": "51d9abc2179090945244e61bc32636101d12ac1bf3cb3d59e9e06690ba7bbb99",
+      "source_normalized_sha256": "51d9abc2179090945244e61bc32636101d12ac1bf3cb3d59e9e06690ba7bbb99",
+      "standalone_sha256": "0551d6429e6ccbb82743338a24c4895766a1fa54b2a4e8a5ef66feed39f05eda",
+      "standalone_normalized_sha256": "0551d6429e6ccbb82743338a24c4895766a1fa54b2a4e8a5ef66feed39f05eda"
+    },
     "NestedHairpinInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NestedHairpinInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NestedHairpinInk.java",
@@ -1914,6 +1924,16 @@
       },
       "standalone_sha256": "1f820fe3f7358d8c09311fecd86cf2744489e4b806d36851fa75be9e89bae5b6",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace."
+    },
+    "ShortLowerSlurs.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/ShortLowerSlurs.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ShortLowerSlurs.java",
+      "license": "Apache-2.0",
+      "review_note": "Shared geometry ownership for short returning printed slurs.",
+      "source_sha256": "d1b23bf95cbfbb563f65e3380df13f9e5a88477a808b10d04d68c420b04ff09c",
+      "source_normalized_sha256": "d1b23bf95cbfbb563f65e3380df13f9e5a88477a808b10d04d68c420b04ff09c",
+      "standalone_sha256": "2e8628bfe925a4c59a91ad6984127c1c861537836401c1891fd65d888c072a07",
+      "standalone_normalized_sha256": "2e8628bfe925a4c59a91ad6984127c1c861537836401c1891fd65d888c072a07"
     },
     "WrappedTripletDotInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/WrappedTripletDotInk.java",
