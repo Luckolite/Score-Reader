@@ -129,7 +129,14 @@ public final class ExpressiveDirectionText {
                 && event.evidence().get(0).sourceId().equals("printed-expression-word")
                 && event.evidence().get(0).staffIndex() == event.staffIndex()
                 && event.evidence().get(0).staffCount() == event.staffCount()
-                && isStringCaption(event.evidence().get(0).printedText());
+                && (isStringCaption(event.evidence().get(0).printedText())
+                    || isVoiceTechniqueCaption(event.evidence().get(0).printedText()));
+    }
+
+    static boolean isVoiceTechniqueCaption(String text) {
+        String caption = text.strip();
+        return caption.equalsIgnoreCase("pizz") || caption.equalsIgnoreCase("pizz.")
+                || caption.equalsIgnoreCase("arco");
     }
 
     static String stringCaptionText(String text) {

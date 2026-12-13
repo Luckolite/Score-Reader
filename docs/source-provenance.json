@@ -4181,19 +4181,19 @@
     },
     "ExpressiveDirectionText.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ExpressiveDirectionText.java",
-      "source_sha256": "0bbf350d739b3d74c1dd9be6e2c097365e7209a2f9fdf71c90c0933f2e634323",
-      "source_normalized_sha256": "0bbf350d739b3d74c1dd9be6e2c097365e7209a2f9fdf71c90c0933f2e634323",
+      "source_sha256": "18744e4804d15d6a9e56fd58f9aa74b3525f59391a4fb14129652266d07c4c5a",
+      "source_normalized_sha256": "08170eed8d0792d2ba585f8b8e316cb643367cc5771af9434f3e69d9267b2d37",
       "review_note": "Shared recognition and playback-direction changes ported with standalone adapters. Redistributable synthetic regressions cover the changed ink and direction rules.",
       "reviewed_app_base_commit": "51fcc1c40fdaee203d09be6ac848665267f8cec9",
-      "standalone_sha256": "051d84d718718b5e6c26743e7eebd4874985ba5451b0ff66a37dca1c1f7b7994",
-      "reviewed_app_commit": "780c7d496545ff18ba45f6e850f4a46e86d5907f",
+      "standalone_sha256": "f14027662e189a118b46841f309cfef16268f9b9733a56d7a1acd9565f51875b",
+      "reviewed_app_commit": "08c84a5188cf1b439eadc73dec90e89aadec1c72",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ExpressiveDirectionText.java",
       "license": "Apache-2.0",
       "recognition93_review_note": "Reviewed recognition93: complete same-owner accent/returning-slur partitions carry their proven chevron classification through the ordinary caller; dot recognition and subsequent contrast/text/numeral/semantic guards remain. The released slur fit and complete finite-strip proof are retained, with one prepaid weighted8M search ledger and at most8 bounded strip certificates; no absolute CPU cap claim. One independent high-arch synthetic rendering remains uncovered. Complete legato directions preserve original unresolved expressive text, without a new performance policy. Tuplet five reads its terminal raster band. A new full-depth bulb-only rest scan requires a complete two-bulb sixteenth and existing note/raw-beam/staff/text ownership. Original procedural regressions only; models, Guide291/audio97 and record layouts unchanged.",
       "reviewed_app_state": "Reviewed recognition108 source committed; cumulative matched rollout deferred during active goal.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
       "recognition98_review_note": "Complete observed hairpin aperture fallback with BAR extent containment and exact half-open score-geometry overlap; app conversion policy stays app-only. Complete-line Sweetly literal joins existing neutral character grammar. No inferred sound/model/wire/audio change. The existing character lexicon also feeds text-ink admission and neutral-mode qualifiers; cached stage/export proofs do not constitute fresh end-to-end recognition evaluation.",
-      "standalone_normalized_sha256": "051d84d718718b5e6c26743e7eebd4874985ba5451b0ff66a37dca1c1f7b7994",
+      "standalone_normalized_sha256": "0c7864278dfcb809801d323338b5922fff04ad136a2bfbe1d216cc9d52e41771",
       "reviewed_source_state": "Reviewed committed recognition138 violin-score repair.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -4205,7 +4205,8 @@
       "verbal_tempo_marking_note": "Recognize complete Presto, Adagio and Allegro words as typed tempo markings.",
       "midbar_written_tempo_note": "Recognize complete named tempo words and retain the mild strength of slightly slower.",
       "historical_tempo_caption_note": "Recognize bounded historical tempo captions and give optically separated headings their printed section boundary.",
-      "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace."
+      "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
+      "current_source_review": "Both readers keep the scope and placement of voice-specific text captions in the existing expression records."
     },
     "ExpressiveWordBodyInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ExpressiveWordBodyInk.java",
@@ -15738,10 +15739,10 @@
       "shared_rest_and_cache_review": "Build-specific recognition cache revision. Existing compiled constants and record formats are preserved.",
       "source_sha256": "aa9a74f36f32fef46eb21e1addb0a106b488229bda06c36658eab087933003d3",
       "source_normalized_sha256": "b73de6c0c430ced8298c411ec2a61aec3afa1b476b41786117e0690d706a0fc4",
-      "standalone_sha256": "e7716e6c63d4d7b4429ad370542bd872b52328858a2e68fc6316441a754e3d09",
-      "standalone_normalized_sha256": "5e18baa2ec501b647556e6f4ca099f63e8c5fbc386e6b0254fd05c3f8ed522e6",
+      "standalone_sha256": "5060031ed1660334e6843c866caac2accf38362e74f7db50128f7c686f8930f7",
+      "standalone_normalized_sha256": "4d0617e3d8f6a1689fcc11e6a1f06e04f89fa0fe2be8bf9b2cd6082642ca3811",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
-      "current_source_review": "Standalone recognition 223 invalidates cached short grace slurs. Music Sheets and its paired Windows worker use recognition 181."
+      "current_source_review": "Standalone recognition 224 invalidates cached short grace slurs. Music Sheets and its paired Windows worker use recognition 181."
     },
     "GrandStaffBarlineInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffBarlineInk.java",
@@ -17205,10 +17206,10 @@
       "parallel_interpreter_review": "Retains Windows worker Guide 315 revision 176 and existing standalone Guide 302 revision 197 defaults.",
       "source_sha256": "1c6cb7707aac994a6e82dfb5e1b74e1eff2091d87d559801f1ca11e539162f32",
       "source_normalized_sha256": "73713fc67443206f822bb3262dcdd31136f70b5a3092dc4bd26b02be16948cab",
-      "standalone_sha256": "71abbca5842be1eb68f3dd3e4cd40cb912789f9a27ffca1b1e0fbdac3adc84cd",
-      "standalone_normalized_sha256": "bc4adccfb5b2aaf48bf82a13d5d6ea145d32112c6226f2c8491a818c980544d3",
+      "standalone_sha256": "c37535545bbed07a2ebae80761413d8eb4f2a7b773aa118e0a66ab65157bc68d",
+      "standalone_normalized_sha256": "a8279cece9bcfe3a711118b4c3504cf1c2a48da2e7e6a3f36221eba722f3fce8",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
-      "current_source_review": "Standalone increments its independent recognition cache epoch to 223 and retains existing wire versions."
+      "current_source_review": "Standalone increments its independent recognition cache epoch to 224 and retains existing wire versions."
     },
     "ParenthesizedSecondPass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParenthesizedSecondPass.java",
@@ -17307,14 +17308,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedExpressionRecognition.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedExpressionRecognition.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "4d065eaf",
+      "reviewed_app_commit": "08c84a5188cf1b439eadc73dec90e89aadec1c72",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared optical expression and glyph-recognition pass.",
-      "source_sha256": "e65b346d776af2b4a7fdf07d875f53752835f31e8982332fae673d6b62ea744e",
-      "source_normalized_sha256": "aa657b2e2df9215bdfaaf81a54386d834486aed20cf0faefcd6d7ee2394712d7",
-      "standalone_sha256": "56bc86cfc9e86dbe8f09c674b2050f9d0c4fa7f285afd3fd8f3cee316658b8b0",
-      "standalone_normalized_sha256": "81fa3a8af4b9da761624be95924b0bac749544f2678ad2a4071a3edc74b0561c",
-      "current_source_review": "The combined audit sources match after normalizing line endings and the Java namespace."
+      "source_sha256": "ff5661c7010916cad8e9ebee83511e4cf354dafeeadb8d075b1027dc1a206d49",
+      "source_normalized_sha256": "d0401a9abb0b5a63ac8cea7d4e42bbe864baa8e7ccf84e13c8a142b94583b8b2",
+      "standalone_sha256": "a457f7fddd0a1d4fde9ed6ce71dfaa2bb00c6e75d07ee9a58553e6852ac157e4",
+      "standalone_normalized_sha256": "5b5e81604a7af09d99987ccbe0ff282ea994b8ce7428084895dc6b199b128e49",
+      "current_source_review": "Both readers bind isolated pizzicato below the staff and high arco above the staff to independently proved opposing written voices on one staff."
     },
     "PrintedRepeatGlyphPolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatGlyphPolicy.java",
@@ -24829,5 +24830,12 @@
     },
     "scope": "Original digital PDF text is admitted with its own physical glyph bounds. Android obtains bounds from PdfRenderer. The Windows worker imports the same PDFium functions as standalone. Each retains OCR fallback and validates ownership against the score. Positioned technique captions retain their overlapping optical bounds as independent evidence in the existing printed-rest guard.",
     "regression": "test_literal_directions_split_joined_dynamics_and_replace_overlapping_ocr"
+  },
+  "voiced_technique_captions_review": {
+    "license": "Apache-2.0",
+    "reviewed_app_commit": "08c84a5188cf1b439eadc73dec90e89aadec1c72",
+    "android_source": "tools/guide-sources/templates/OmrMeasureAnalyzer.java.in",
+    "android_source_normalized_sha256": "0951cbf302f14b49b2b2671b5f769b957b4b5d7bbcbc548c75b60962d070ade9",
+    "scope": "Existing expression records carry printed words and placement. The voice geometry check requires opposed written stems and keeps these captions separate from persistent instrument instructions."
   }
 }

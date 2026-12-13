@@ -55,6 +55,11 @@ final class PrintedExpressionRecognition {
             if (binding != null) printedBindings.add(binding);
         }
         for (var original : stringCaptionWords(words, gray, width, height)) {
+            var technique = voiceTechnique(score, staffs, original, gray, width, height);
+            if (technique != null) {
+                if (events.stream().noneMatch(old -> old.eventId().equals(technique.eventId()))) events.add(technique);
+                continue;
+            }
             var coda = PrintedDirectionOwnership.codaCharacterCaption(score, original, staffs, gray, width, height);
             var candidate = coda == null ? original : coda.word();
             boolean shortBowCaption;
@@ -489,6 +494,73 @@ final class PrintedExpressionRecognition {
                 gray,
                 width,
                 height);
+    }
+
+    /** Above and below labels can explicitly distinguish the simultaneous bowed and plucked voices. */
+    private static ScoreExpressiveEvent voiceTechnique(ScorePageInterpretation score,
+            List<PlayingTechniqueDetector.Staff> staffs, PlayingTechniqueDetector.Word word,
+            byte[] gray, int width, int height) {
+        if (gray == null || !ExpressiveDirectionText.isVoiceTechniqueCaption(word.text())
+                || !ScoreDynamicsDetector.containsInk(word, gray, width, height)) return null;
+        boolean below = !word.text().strip().equalsIgnoreCase("arco");
+        String caption = below ? "pizz." : "arco";
+        int direction = below ? -1 : 1;
+        float x = (word.left() + (word.right() - word.left()) / 3) * width;
+        float top = word.top() * height, bottom = word.bottom() * height;
+        ScoreNoteEvent owner = null;
+        for (var staff : staffs) {
+            float gap = staff.gap();
+            if (!(gap > 0) || (word.right() - word.left()) * width > 5 * gap
+                    || bottom - top > 2.4f * gap) continue;
+            var frame = PrintedDirectionStaff.local(staff, score.measures(), score.notes(),
+                    gray, width, height, x);
+            if (frame == null) continue;
+            float clearance = below ? (top - frame.bottom()) / gap : (frame.top() - bottom) / gap;
+            if (below ? clearance < .5f || clearance > 4.3f : clearance < 3.6f || clearance > 7.5f)
+                continue;
+            var lane = score.notes().stream().filter(note -> note.staffIndex() == staff.index()
+                    && note.staffCount() == staff.count() && !note.crossStaffBeam()
+                    && note.kind() == ScoreNoteEvent.Kind.PITCHED
+                    && (note.articulations() & NoteOrnament.GRACE) == 0
+                    && note.pageY() * height >= frame.top() - 6 * gap
+                    && note.pageY() * height <= frame.bottom() + 3 * gap).toList();
+            ScoreNoteEvent candidate = null;
+            float distance = .8f * gap;
+            for (var note : lane) {
+                if (note.stemDirection() != direction) continue;
+                var bar = score.measures().get(note.measureIndex());
+                float nx = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
+                float delta = Math.abs(x - nx);
+                if (delta > distance) continue;
+                candidate = note;
+                distance = delta;
+            }
+            if (candidate == null || !hasOpposedVoice(candidate, lane, score.measures(), width, gap))
+                continue;
+            if (owner != null) return null;
+            owner = candidate;
+        }
+        if (owner == null) return null;
+        String target = target(owner.measureIndex(), owner.staffIndex(), owner.staffCount(),
+                owner.positionInMeasure(), false);
+        return new ScoreExpressiveEvent("printed-voice-technique:" + target + ":" + caption,
+                Kind.UNRESOLVED_DIRECTION, Optional.empty(), Optional.empty(), Scope.UNRESOLVED,
+                owner.staffIndex(), owner.staffCount(), Optional.of(target), Strength.UNSPECIFIED,
+                below ? "staff-text-below" : "staff-text-above",
+                List.of(new Evidence(SOURCE, 0, word.left(), owner.staffIndex(), owner.staffCount(), caption)));
+    }
+
+    private static boolean hasOpposedVoice(ScoreNoteEvent owner, List<ScoreNoteEvent> lane,
+            List<MeasureRegion> measures, int width, float gap) {
+        var bar = measures.get(owner.measureIndex());
+        float span = (bar.right() - bar.left()) * width;
+        return lane.stream().filter(note -> note.measureIndex() == owner.measureIndex()
+                && note.stemDirection() == owner.stemDirection()
+                && Math.abs(note.positionInMeasure() - owner.positionInMeasure()) * span <= 9 * gap)
+                .anyMatch(note -> lane.stream().anyMatch(opposite -> opposite.measureIndex() == note.measureIndex()
+                        && opposite.stemDirection() == -note.stemDirection()
+                        && opposite.staffStep() != note.staffStep()
+                        && Math.abs(opposite.positionInMeasure() - note.positionInMeasure()) * span < .4f * gap));
     }
 
     private static final class CaptionPatterns {
