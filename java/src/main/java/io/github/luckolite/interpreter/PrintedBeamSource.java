@@ -1151,9 +1151,8 @@ public final class PrintedBeamSource {
                             score, gray, width, height, page, work::take, true);
             if (evidence != null) evidence.bind(pixelFrame);
             var coreFrame = pixelFrame;
-            var heads =
-                    PrintedSlurContext.geometryHeads(
-                            score.notes(), score.measures(), width, height);
+            var heads = new ArrayList<>(PrintedSlurContext.geometryHeads(
+                    score.notes(), score.measures(), width, height));
             List<Lane> lanes = new ArrayList<>();
             for (int i = 0; i < staffs.size(); i++) {
                 var staff = Objects.requireNonNull(staffs.get(i));
@@ -1181,6 +1180,7 @@ public final class PrintedBeamSource {
             }
             Binding[] bindings = new Binding[count];
             boolean[] body = new boolean[count];
+            boolean[] displaced = new boolean[count];
             List<Candidate> candidates = new ArrayList<>();
             int[] choices = new int[count];
             for (var head : heads) {
@@ -1225,8 +1225,16 @@ public final class PrintedBeamSource {
                         PrintedSlurOwners.headBody(gray, width, height, head, glyphGap)
                                 && wideBody(gray, width, height, head, glyphGap);
                 if (!body[owner]) {
-                    row.put("status", "no body");
-                    continue;
+                    var shifted = displacedChordHead(
+                            head, note, score.notes(), labels, gray, width, height, glyphGap, work);
+                    if (shifted == null) {
+                        row.put("status", "no body");
+                        continue;
+                    }
+                    head = shifted;
+                    heads.set(owner, shifted);
+                    body[owner] = true;
+                    displaced[owner] = true;
                 }
                 bodies++;
                 var coreShafts =
@@ -1376,6 +1384,20 @@ public final class PrintedBeamSource {
                             touched = true;
                             break;
                         }
+                    }
+                    if (touched && displaced[head.owner()] && choices[head.owner()] == 0
+                            && n.stemDirection() == 0 && node.owners.size() >= 2
+                            && ((shaft.left() + shaft.right()) * .5f - head.x()) * shaft.direction()
+                                    >= contextGap * .35f
+                            && node.owners.stream().allMatch(i -> {
+                                var chordHead = score.notes().get(i);
+                                return chordHead.positionInMeasure() == n.positionInMeasure()
+                                        && chordHead.beamCount() == n.beamCount();
+                            })) {
+                        // This head has its own ink body and reaches the same shaft from across it.
+                        node.owners.add(head.owner());
+                        choices[head.owner()] = 1;
+                        continue;
                     }
                     if (touched) {
                         node.rival = true;
@@ -1959,6 +1981,51 @@ public final class PrintedBeamSource {
             for (var y : b.shaft().columns())
                 if (x.x() == y.x() && x.endY() == y.endY()) return true;
         return false;
+    }
+
+    /** The written attack x can be the shared shaft instead of either displaced head center. */
+    private static PrintedSlurOwners.GeometryHead displacedChordHead(
+            PrintedSlurOwners.GeometryHead head, ScoreNoteEvent note, List<ScoreNoteEvent> notes,
+            byte[] labels, byte[] raw, int width, int height, float gap, Work work) {
+        if (head.grace() || note.beamCount() < 1 || note.crossStaffBeam()
+                || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                || note.visualSize() != ScoreNoteEvent.VisualSize.FULL) return null;
+        work.take(notes.size());
+        int chordMates = 0;
+        for (int i = 0; i < notes.size(); i++) {
+            if (i == head.owner()) continue;
+            var other = notes.get(i);
+            if (other.measureIndex() == note.measureIndex() && other.staffIndex() == note.staffIndex()
+                    && other.staffCount() == note.staffCount() && other.beamCount() == note.beamCount()
+                    && other.positionInMeasure() == note.positionInMeasure()
+                    && other.staffStep() != note.staffStep()) {
+                chordMates++;
+                if (chordMates == 2) break;
+            }
+        }
+        if (chordMates < 2) return null;
+        PrintedSlurOwners.GeometryHead result = null;
+        for (int side : new int[] {-1, 1}) {
+            if (note.stemDirection() == side) continue;
+            float x = head.x() + side * gap * .58f;
+            int center = Math.round(x), py = Math.round(head.y());
+            if (center < 1 || center + 1 >= width || py < 1 || py + 1 >= height) continue;
+            int labelPixels = 0;
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++) {
+                    int at = (py + dy) * width + center + dx;
+                    if (labels[at] == OmrMeasurePostProcessor.NOTEHEAD && (raw[at] & 255) < 145) labelPixels++;
+                }
+            if (labelPixels < 5) continue;
+            var candidate = new PrintedSlurOwners.GeometryHead(
+                    head.owner(), x, head.y(), head.staffIndex(), head.staffCount(), false);
+            work.take((long) Math.ceil(gap * gap * 3));
+            if (!PrintedSlurOwners.headBody(raw, width, height, candidate, gap)
+                    || !wideBody(raw, width, height, candidate, gap)) continue;
+            if (result != null) return null;
+            result = candidate;
+        }
+        return result;
     }
 
     private static boolean wideBody(
