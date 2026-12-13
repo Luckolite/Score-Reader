@@ -54,6 +54,9 @@ class PdfTextTest(unittest.TestCase):
         shifted = dict(port, left=port["left"] - .006)
         other_system = dict(port, top=port["top"] + .09, bottom=port["bottom"] + .09)
         self.assertEqual([other_system] + exact, prefer_direction_words([shifted, other_system], exact))
+        literal_slap = dict(port, text="slap")
+        ocr_slap = dict(shifted, text="slap")
+        self.assertEqual([ocr_slap, literal_slap], prefer_direction_words([ocr_slap], [literal_slap]))
 
     def test_header_and_normalized_fret_boxes(self):
         import pypdfium2 as pdfium

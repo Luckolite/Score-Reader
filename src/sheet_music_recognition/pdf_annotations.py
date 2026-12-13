@@ -113,7 +113,8 @@ def direction_words(page):
 
 
 def prefer_direction_words(optical, literal):
-    """Replace overlapping reads of the same glyphs while preserving nearby distinct marks."""
+    """Prefer positioned directions while retaining OCR evidence for rest ownership."""
+    rest_captions = {"jeté", "jete", "slap", "pizz"}
     def same_ink(exact, other):
         if exact["text"].rstrip(".").casefold() != other["text"].rstrip(".").casefold():
             return False
@@ -126,7 +127,8 @@ def prefer_direction_words(optical, literal):
 
     if not literal:
         return optical
-    return [word for word in optical if not any(same_ink(exact, word) for exact in literal)] + literal
+    replaceable = [word for word in literal if word["text"].rstrip(".") not in rest_captions]
+    return [word for word in optical if not any(same_ink(exact, word) for exact in replaceable)] + literal
 
 
 def tab_words(page, header=""):
