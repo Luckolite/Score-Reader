@@ -123,8 +123,8 @@ final class TechniqueWordRestOwnership {
             if (!(x > word.left() && x < word.right()
                     && y - half >= word.top() && y + half <= word.bottom())) continue;
             int letters = (int) word.text().codePoints().filter(Character::isLetter).count();
-            int left = Math.round(word.left() * width), right = Math.round(word.right() * width);
-            int top = Math.round(word.top() * height), bottom = Math.round(word.bottom() * height);
+            int left = Math.round(word.left() * width) - 1, right = Math.round(word.right() * width) + 1;
+            int top = Math.round(word.top() * height) - 1, bottom = Math.round(word.bottom() * height) + 1;
             if (left < 0 || top < 0 || right >= width || bottom >= height || top >= bottom || left >= right)
                 continue;
             if (letterBodies(gray, width, height, left, top, right, bottom, x * width, y * height, letters)
