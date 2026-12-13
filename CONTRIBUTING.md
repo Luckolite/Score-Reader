@@ -6,6 +6,11 @@ For a fix, add a regression when practical. Use rules that work across scores an
 
 Contributions are under Apache-2.0. By submitting material, you confirm you have the rights to contribute it under that license.
 
+## Find the code
+
+Start with the [source map](docs/README.md#source-map) to find the entry point,
+its downstream modules, and the relevant test or benchmark directory.
+
 ## Build from source
 
 Clone the repository and activate a Python 3.10 or 3.11 virtual environment.

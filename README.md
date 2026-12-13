@@ -96,7 +96,8 @@ The bundled v4 model comes from our own synthetic training lineage, without pret
 weights or commercial score scans. See the [model card](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/models/MODEL_CARD.md), [evaluation](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/models/evaluation.json),
 [training guide](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/training/README.md) and [source origins](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/source-provenance.md).
 
-See the [contributor guide](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/CONTRIBUTING.md) for source builds, tests, and bug reports.
+See the [repository layout](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/README.md#repository-layout) to find code, tests, models, and integrations.
+The [contributor guide](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/CONTRIBUTING.md) covers source builds, tests, and bug reports.
 
 ## Optional engraved PDF Preview
 

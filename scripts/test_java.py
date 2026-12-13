@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 import time
 from pathlib import Path
-from build_java import ROOT, jdk_tool
+from build_java import ROOT, jdk_tool, write_java_arguments
 
 
 def print_diagnostic(message):
@@ -60,9 +60,7 @@ def run_parallel(java, class_path, class_names, root, jobs, heap_mb):
                      '-Djava.io.tmpdir=' + str(temporary.resolve()), '-cp', class_path,
                      'org.junit.runner.JUnitCore', *names]
         argument_file = batch_dir / 'args.txt'
-        argument_file.write_text(
-            '\n'.join('"' + argument.replace('\\', '\\\\').replace('"', '\\"') + '"'
-                      for argument in arguments), encoding='utf-8')
+        write_java_arguments(argument_file, arguments)
         plans.append({'batch': index, 'classes': names, 'argumentFile': str(argument_file),
                       'log': str(batch_dir / 'junit.log')})
     # Save planned coverage before any JVM starts, including failed-launch cases.
@@ -150,8 +148,7 @@ def main(argv=None):
         shutil.copytree(resources, classes, dirs_exist_ok=True)
     cp = os.pathsep.join(map(str, [ROOT / 'build/classes', *jars]))
     source_list = ROOT / 'build/test-sources.txt'
-    source_list.write_text('\n'.join('"' + p.relative_to(ROOT).as_posix() + '"' for p in sources),
-                           encoding='utf-8')
+    write_java_arguments(source_list, (source.relative_to(ROOT).as_posix() for source in sources))
     subprocess.run([jdk_tool('javac'), '--release', '17', '-encoding', 'UTF-8', '-cp', cp,
                     *compiler_options,
                     '-d', str(classes), '@' + str(source_list)], cwd=ROOT, check=True)
@@ -164,8 +161,7 @@ def main(argv=None):
                  'org.junit.runner.JUnitCore',
                  *class_names]
     runner_list = ROOT / 'build/test-runner-args.txt'
-    runner_list.write_text('\n'.join('"' + argument.replace('\\', '\\\\').replace('"', '\\"') + '"'
-                                    for argument in arguments), encoding='utf-8')
+    write_java_arguments(runner_list, arguments)
     subprocess.run([jdk_tool('java'), '@' + str(runner_list)], check=True)
 
 

@@ -41,14 +41,19 @@ def jdk_tool(name):
     return found
 
 
+def write_java_arguments(path, arguments):
+    """Write a Java launcher or compiler argument file."""
+    # Java argument files use their own quoting rules, not shell quoting.
+    path.write_text('\n'.join('"' + argument.replace('\\', '\\\\')
+                                      .replace('"', '\\"') + '"'
+                                      for argument in arguments), encoding='utf-8')
+
+
 def compile_sources(sources, classes, argument_file):
     """Keep the javac command bounded even in long Windows checkout paths."""
     arguments = ['--release', '17', '-encoding', 'UTF-8', '-d', str(classes),
                  *map(str, sources)]
-    # javac argument files use their own quoting rules, not shell quoting.
-    argument_file.write_text('\n'.join('"' + argument.replace('\\', '\\\\')
-                                      .replace('"', '\\"') + '"'
-                                      for argument in arguments), encoding='utf-8')
+    write_java_arguments(argument_file, arguments)
     subprocess.run([jdk_tool('javac'), '@' + str(argument_file)], check=True)
 
 
