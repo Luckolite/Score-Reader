@@ -1271,7 +1271,9 @@ public final class SheetInterpreter {
                 terminalCadence, gray, annotationGray, labels, width, height, physicalPage);
         terminalCadence = ClosedSixteenthDyads.retainAttachedOctaveQuartets(
                 terminalCadence, gray, annotationGray, width, height, physicalPage);
-        var ledgerThirds = ClosedLedgerThirdRow.repair(terminalCadence, inheritedMeter, labels,
+        var figures = PrintedRhythmFigures.apply(terminalCadence, annotationGray, width, height);
+        var singleLine = PrintedSingleLineRhythm.apply(figures, gray, annotationGray, width, height);
+        var ledgerThirds = ClosedLedgerThirdRow.repair(singleLine, inheritedMeter, labels,
                 annotationGray, gray, width, height, physicalPage, provedDyadAccidentals::add);
         if (ledgerThirds != terminalCadence)
             terminalCadence = ledgerThirds.withClockContextSource(ScoreClockContextCapture.capture(

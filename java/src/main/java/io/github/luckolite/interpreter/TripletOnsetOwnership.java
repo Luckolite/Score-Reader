@@ -19,6 +19,8 @@ abstract class TripletOnsetOwnership {
         if (gray == null || gray.length != (long) width * height || notes.isEmpty()) return notes;
         var result = new ArrayList<>(notes);
         var groups = onsets(notes);
+        var weakPairs = new ArrayList<Integer>();
+        boolean printedPair = false;
         for (int i = 0; i + 1 < groups.size(); i++) {
             var a = groups.get(i);
             var b = groups.get(i + 1);
@@ -55,11 +57,71 @@ abstract class TripletOnsetOwnership {
                                         numeral, first, notes, bar, gray, width, height, gap, distance);
                     },
                     numeral -> false);
-            if (glyph == null) continue;
+            if (glyph == null) {
+                // A broken numeral alone must never establish duplet timing.
+                if (neutralStaffClock(groups, notes, first) < 3 && first.staffCount() == 1
+                        && brokenTwo(gray, width, height, (x1 + x2) * .5f, (y1 + y2) * .5f, gap,
+                                first.stemDirection())) weakPairs.add(i);
+                continue;
+            }
+            printedPair = true;
             result.set(ai, first.withTupletRatio(2, 2));
             result.set(bi, last.withTupletRatio(2, 2));
         }
+        if (printedPair) {
+            for (int i : weakPairs) {
+                int left = groups.get(i).indices().get(0), right = groups.get(i + 1).indices().get(0);
+                if (result.get(left).tupletDivisor() != 1 || result.get(right).tupletDivisor() != 1) continue;
+                result.set(left, result.get(left).withTupletRatio(2, 2));
+                result.set(right, result.get(right).withTupletRatio(2, 2));
+            }
+        }
         return BracketedDuplets.resolve(List.copyOf(result), meters, openingPickup);
+    }
+
+    /** The diagonal of a small two can break where it crosses a ruling or meets its base. */
+    private static boolean brokenTwo(byte[] gray, int width, int height,
+            float center, float y, float gap, int direction) {
+        if (gap < 7 || gap > 40) return false;
+        center += direction * gap * .6f;
+        int left = Math.round(center - gap), right = Math.round(center + gap);
+        int top = Math.round(y - direction * gap * 4.9f - gap * 1.8f);
+        int bottom = Math.round(y - direction * gap * 4.9f + gap * 1.8f);
+        if (left < 0 || right >= width || top < 0 || bottom >= height) return false;
+        int w = right - left + 1, h = bottom - top + 1;
+        byte[] crop = new byte[w * h];
+        for (int j = 0; j < h; j++) {
+            int row = (top + j) * width + left;
+            int total = 0;
+            for (int x = 0; x < w; x++) if ((gray[row + x] & 255) <= 180) total++;
+            if (total >= w * .75f) java.util.Arrays.fill(crop, j*w, j*w+w, (byte)255);
+            else System.arraycopy(gray, row, crop, j*w, w);
+        }
+        // A curved cap, descending diagonal and flat base must all survive ruling removal.
+        var components = RawNumeralComponents.captureLongWindow(crop, w, h, 0, 0, w-1, h-1, 185).components();
+        for (var cap : components) {
+            if (cap.top == 0 || cap.right - cap.left < gap * .31f || cap.right - cap.left > gap * .92f
+                    || Math.abs((cap.left + cap.right) * .5f - gap) > gap * .39f) continue;
+            for (var base : components) {
+                if (base.top <= cap.bottom || base.bottom - base.top > gap * .35f
+                        || base.right - base.left < gap * .39f || base.right - base.left > gap * .97f
+                        || base.bottom - cap.top < gap * .95f || base.bottom - cap.top > gap * 1.62f
+                        || base.left > cap.left || base.left < cap.left - gap * .48f
+                        || base.right >= cap.right) continue;
+                int upper = 0, lower = 0, stem = 0;
+                for (int row = cap.top; row < base.top; row++) {
+                    float fraction = (row - cap.top) / (float)(base.bottom - cap.top);
+                    for (int x = base.left; x <= cap.right; x++) {
+                        if ((crop[row*w+x] & 255) > 185) continue;
+                        if (fraction > .15f && fraction < .48f && x > cap.right - gap * .26f) upper++;
+                        if (fraction > .48f && fraction < .84f && x < cap.right - gap * .24f) lower++;
+                        if (fraction > .48f && x >= cap.right - gap * .08f) stem++;
+                    }
+                }
+                if (upper >= gap * .28f && lower >= gap * .17f && stem < gap * .18f) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean ordinaryBeamedEighth(ScoreNoteEvent note) {

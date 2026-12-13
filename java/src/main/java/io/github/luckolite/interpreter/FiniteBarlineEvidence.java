@@ -16,6 +16,90 @@ import static io.github.luckolite.interpreter.OmrMeasurePostProcessor.isVertical
 final class FiniteBarlineEvidence {
     private FiniteBarlineEvidence() {}
 
+    /** Paper between a full rule and an adjacent head or pencil mark defeats the head veto.
+     * Require a narrow continuous axis across all four spaces, including pale scanned rules. */
+    static boolean detachedRule(byte[] labels, byte[] gray, int width, int height, int x, int[] rows,
+            float gap, float shift) {
+        int flank = Math.round(gap * .43f);
+        if (gap < 9 || gap > 28 || x < flank || x + flank >= width) return false;
+        int top = Math.round(rows[0] + shift), bottom = Math.round(rows[4] + shift);
+        if (top < gap || bottom + gap >= height) return false;
+        for (int space = 0; space < 4; space++) {
+            int y = Math.round((rows[space] + rows[space + 1]) * .5f + shift);
+            int index = y * width + x;
+            int ink = gray[index] & 255;
+            if (ink > 219 || (gray[index - flank] & 255) < ink + 32
+                    || (gray[index + flank] & 255) < ink + 32
+                    || (gray[index - 1] & 255) + 15 < ink
+                    || (gray[index + 1] & 255) + 15 < ink) return false;
+        }
+        int radius = Math.round(gap * .7f);
+        boolean clearOfHeads = countLabel(labels, width, height, NOTEHEAD,
+                x - radius, x + radius, top - radius * 2, bottom + radius * 2) <= gap * gap * .16f;
+        int darkLeft = 0, darkRight = 0;
+        for (int y = top; y <= bottom; y++) {
+            int index = y * width + x;
+            if ((gray[index - flank] & 255) < 190) darkLeft++;
+            if ((gray[index + flank] & 255) < 190) darkRight++;
+        }
+        if (!clearOfHeads && Math.max(darkLeft, darkRight) > gap * 1.15f) return false;
+        if (countLabel(labels, width, height, NOTEHEAD, x - flank, x + flank, top, bottom)
+                > gap * gap * .16f) return false;
+        int[] edges = {top, bottom};
+        for (int edge : edges) {
+            int direction = edge == top ? -1 : 1;
+            boolean paper = false;
+            for (int step = 1; step <= Math.round(gap * .28f); step++) {
+                int index = (edge + step * direction) * width + x;
+                int minimum = clearOfHeads ? 148 : 210;
+                int contrast = (gray[index] & 255) >= 200 ? 40 : 24;
+                if ((gray[index] & 255) >= minimum && (gray[index - 1] & 255) >= minimum - 20
+                        && (gray[index + 1] & 255) >= minimum - 20
+                        && (gray[index] & 255) >= (gray[index - flank] & 255) - contrast
+                        && (gray[index] & 255) >= (gray[index + flank] & 255) - contrast) paper = true;
+            }
+            if (!paper) return false;
+        }
+        int missing = 0, faint = 0, solid = 0;
+        for (int y = top + 1; y < bottom; y++) {
+            int tone = gray[y * width + x] & 255;
+            if (tone > 220 && ++missing > 1) return false;
+            if (tone >= 180) faint++;
+            if (tone < 85) solid++;
+        }
+        if (solid >= gap * 3.3f) return true;
+        return clearOfHeads && (faint >= gap * 2.7f || solid + faint <= gap * .8f);
+    }
+
+    /** A down-stem can span the full staff from a ledger head into a beam at the last rule. */
+    static boolean beamedLedgerStem(byte[] gray, int width, int height, int x, int[] rows,
+            float gap, float shift) {
+        int top = Math.round(rows[0] + shift), bottom = Math.round(rows[4] + shift);
+        int reach = Math.round(gap * .9f);
+        if (gap < 9 || gap > 28 || x < reach || x + reach >= width
+                || top <= reach || bottom + reach >= height) return false;
+        int head = 0, opposite = 0, samples = 0;
+        for (int y = top - Math.round(gap * .68f); y <= top - Math.round(gap * .16f); y++) {
+            for (int dx = Math.round(gap * .25f); dx <= reach; dx++) {
+                if ((gray[y * width + x + dx] & 255) < 165) head++;
+                if ((gray[y * width + x - dx] & 255) < 165) opposite++;
+                samples++;
+            }
+        }
+        if (head < samples * .62f || opposite > samples * .3f) return false;
+        for (int side = -1; side <= 1; side += 2) {
+            int thickness = 0;
+            for (int y = bottom - reach; y <= bottom + reach; y++) {
+                int ink = 0;
+                for (int dx = 0; dx <= reach; dx++)
+                    if ((gray[y * width + x + side * dx] & 255) < 165) ink++;
+                thickness = ink >= (reach + 1) * .87f ? thickness + 1 : 0;
+                if (thickness >= gap * .28f) return true;
+            }
+        }
+        return false;
+    }
+
     /** Checks the printed rule before letting nearby symbols veto its boundary. */
     static boolean provesFiniteBarline(byte[] labels, byte[] gray, int width, int height,
             int center, int[] rows, float gap, float shift) {

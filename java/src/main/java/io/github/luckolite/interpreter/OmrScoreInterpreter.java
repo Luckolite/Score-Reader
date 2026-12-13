@@ -58613,8 +58613,9 @@ final class OmrScoreInterpreter {
             byte[] source, int width, int height, Component head, Staff staff, List<Component> heads, boolean illustrated) {
         float gap = staff.gap;
         if (gap < 6 || gap > 64) return false;
-        int darkest = minimumBodyInk(source, width, head, 112);
-        if (darkest < 112) return false;
+        boolean ledger = head.centerY < staff.top - gap || head.centerY > staff.bottom + gap;
+        int darkest = minimumBodyInk(source, width, head, illustrated && ledger ? 75 : 112);
+        if (darkest < 112 && !(illustrated && ledger && darkest >= 75)) return false;
         int radius = Math.round(gap * 3);
         int x = Math.round(head.centerX), y = Math.round(head.centerY);
         if (!illustrated && !PrintedPageArtworkPolicy.hasArtworkTexture(source, width,
@@ -58630,7 +58631,13 @@ final class OmrScoreInterpreter {
                     || neighbor.maxY - neighbor.minY + 1 < gap * .50f) continue;
             if (minimumBodyInk(source, width, neighbor, 78) < 78 && ++witnessed >= 3) break;
         }
-        if (witnessed < 3) return false;
+        if (illustrated && ledger && witnessed > 0
+                && head.area <= gap * gap * .8f
+                && !LedgerRuleContrast.proved(source, width, height, head.minX, head.maxX,
+                        head.centerY, gap, darkest - 24)
+                && attachedRawStem(source, width, height, head, gap,
+                        Math.max(1, Math.round(gap * .16f)), darkest - 24) == null) return true;
+        if (darkest < 112 || witnessed < 3) return false;
         int ink = darkest - 24;
         if (attachedRawStem(source, width, height, head, gap,
                 Math.max(1, Math.round(gap * .16f)), ink) != null) return false;

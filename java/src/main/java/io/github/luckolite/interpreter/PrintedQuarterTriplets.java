@@ -16,7 +16,7 @@ final class PrintedQuarterTriplets {
                 || source.length != gray.length) return score;
         var numerals = words.stream().filter(word -> word.text().strip().equals("3")).toList();
         var notes = score.notes();
-        if (notes.size() < (numerals.isEmpty() ? 7 : 3)) return score;
+        if (notes.size() < 3) return score;
         var lanes = new ArrayList<List<Integer>>(score.measures().size());
         for (int i = 0; i < score.measures().size(); i++) lanes.add(new ArrayList<>());
         for (int i = 0; i < notes.size(); i++) {
@@ -31,6 +31,14 @@ final class PrintedQuarterTriplets {
         for (int m = 0; m < lanes.size(); m++) {
             var indices = lanes.get(m);
             if (rests.get(m)) continue;
+            if (indices.size() == 3 && indices.stream().map(notes::get)
+                    .allMatch(n -> isTriplet(n) && !ineligible(n, -1))
+                    && textOwnsNumeral(score.measures().get(m), notes.get(indices.get(0)),
+                            notes.get(indices.get(1)), notes.get(indices.get(2)), words, source, width, height)) {
+                if (corrected == null) corrected = new ArrayList<>(notes);
+                for (int i : indices) corrected.set(i, notes.get(i).withTupletRatio(1, 1));
+                continue;
+            }
             int first = 0;
             if (indices.size() == 7 && beginsWithTiedHalf(notes.get(indices.get(0)), notes.get(indices.get(1))))
                 first = 1;
@@ -67,6 +75,24 @@ final class PrintedQuarterTriplets {
         }
         return corrected == null ? score : score.withNotes(corrected,
                 IntStream.range(0, notes.size()).boxed().toList()).withClockContextSource(score.clockContextSource());
+    }
+
+    /** A continuous instruction over the group can mimic the two arms of a bracket. */
+    private static boolean textOwnsNumeral(MeasureRegion bar, ScoreNoteEvent a, ScoreNoteEvent b,
+            ScoreNoteEvent c, List<PlayingTechniqueDetector.Word> words, byte[] source, int width, int height) {
+        float gap = (bar.bottom() - bar.top()) * height / 8;
+        float first = x(bar, a, width), middle = x(bar, b, width), last = x(bar, c, width);
+        float above = Math.min(a.pageY(), Math.min(b.pageY(), c.pageY())) * height;
+        if (gap < 6 || last - first < gap * 4) return false;
+        boolean text = false;
+        for (var word : words) {
+            if (word.bottom() * height < above - gap * 3 || word.top() * height > above) continue;
+            if (word.text().strip().equals("3") && word.left() * width <= middle + gap
+                    && word.right() * width >= middle - gap) return false;
+            if (word.left() * width < first + gap && word.right() * width > last - gap
+                    && word.text().chars().filter(Character::isLetter).count() >= 6) text = true;
+        }
+        return text && !PrintedTripletBracket.witnesses(source, width, height, first, last, above, gap);
     }
 
     private static boolean beginsWithTiedHalf(ScoreNoteEvent half, ScoreNoteEvent first) {

@@ -8,6 +8,21 @@ import static org.junit.Assert.*;
 
 /** Original geometry only; no score scans, glyph fonts or model assets. */
 public class CommonTimeMeterTest {
+    @Test
+    public void inlineCommonTimeRequiresBothBarlinesWithoutAClef() {
+        var p = new HeaderSymbolNormalizationTest.Page(false, false);
+        // The staff rules can hide the thin connections to both right terminals.
+        for (int y = 88; y <= 136; y++)
+            for (int x = 122; x <= 129; x++) p.gray[y * p.w + x] = (byte) 255;
+        p.staff();
+        for (int y = 80; y <= 144; y++) p.gray[y * p.w + 99] = 0;
+        assertTrue(CommonTimeMeter.candidates(p.labels, p.gray, p.w, p.h, 80, 16, 0).isEmpty());
+        for (int y = 80; y <= 144; y++) p.gray[y * p.w + 93] = 0;
+        var readings = CommonTimeMeter.candidates(p.labels, p.gray, p.w, p.h, 80, 16, 0);
+        assertEquals(1, readings.size());
+        assertEquals(4, readings.get(0).numerator());
+    }
+
     private HeaderSymbolNormalizationTest.Page page(boolean cut) {
         return new HeaderSymbolNormalizationTest.Page(cut, true);
     }

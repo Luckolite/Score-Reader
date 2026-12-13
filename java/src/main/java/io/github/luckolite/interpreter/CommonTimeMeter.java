@@ -69,12 +69,25 @@ final class CommonTimeMeter {
                 } else if (++blanks > maxBlank) break;
             }
             int span = last - left + 1;
+            // Removing the staff rules can disconnect the thin top and bottom of the C.
+            if (span >= gap * .4f && span < gap * .9f
+                    && afterDoubleBar(gray, width, height, left, firstLine, gap, shifts)) {
+                int shoulder = last + 1;
+                while (shoulder < to && shoulder - last <= gap * .75f && columns[shoulder] < 2)
+                    shoulder++;
+                if (shoulder < to && shoulder - last <= gap * .75f) {
+                    while (shoulder + 1 < to && columns[shoulder + 1] >= 2) shoulder++;
+                    last = shoulder;
+                    span = last - left + 1;
+                }
+            }
             if ((from != 0 && left == from) || (to != width && last == to - 1)
                     || span < gap * .9f
-                    || span > gap * 2.7f
-                    || !precedingClef(labels, width, height, left, firstLine, gap, shifts)) continue;
+                    || span > gap * 2.7f) continue;
+            boolean header = precedingClef(labels, width, height, left, firstLine, gap, shifts);
+            if (!header && !afterDoubleBar(gray, width, height, left, firstLine, gap, shifts)) continue;
             int meter = read(gray, width, height, left, last, firstLine, gap, slope);
-            if (meter == 0) continue;
+            if (meter == 0 || (!header && meter != 4)) continue;
             if (meter == 2) {
                 if (repeatColumns == null)
                     repeatColumns = PrintedRepeatGlyphs.provedColumns(
@@ -697,6 +710,31 @@ final class CommonTimeMeter {
                 && total[1] > 0
                 && supported[0] >= total[0] * .65f
                 && supported[1] >= total[1] * .65f;
+    }
+
+    /** An inline common-time sign can follow a double bar without a new clef. */
+    private static boolean afterDoubleBar(
+            byte[] gray, int width, int height, int left, int top, float gap, int[] shifts) {
+        int first = Math.round(top + .15f * gap);
+        int last = Math.round(top + 3.85f * gap);
+        int rightEdge = -1;
+        int previous = -1;
+        for (int x = left - 1; x >= Math.max(0, left - 1.9f * gap); x--) {
+            int shift = shifts == null ? 0 : shifts[x];
+            if (first + shift < 0 || last + shift >= height) return false;
+            int ink = 0;
+            for (int y = first + shift; y <= last + shift; y++)
+                if ((gray[y * width + x] & 255) < 155) ink++;
+            if (ink < .9f * (last - first + 1)) continue;
+            if (rightEdge < 0) {
+                if (left - x < .3f * gap || left - x > 1.3f * gap) return false;
+                rightEdge = x;
+            } else if (previous - x > 1) {
+                return previous - x >= .18f * gap && rightEdge - x <= .85f * gap;
+            }
+            previous = x;
+        }
+        return false;
     }
 
     private static boolean precedingClef(

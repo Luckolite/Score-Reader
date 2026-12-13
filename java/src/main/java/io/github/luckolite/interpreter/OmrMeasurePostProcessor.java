@@ -1939,6 +1939,13 @@ final class OmrMeasurePostProcessor {
                                 Math.round(rows[0] + shift),
                                 Math.round(rows[4] + shift),
                                 gap);
+            if (gray != null && semanticCandidate && (attachedHead || !semanticBar)
+                    && FiniteBarlineEvidence.detachedRule(labels, gray, width, height, x, rows, gap, shift)) {
+                columns.set(x - left - 1);
+                continue;
+            }
+            if (gray != null && semanticBar && !attachedHead
+                    && FiniteBarlineEvidence.beamedLedgerStem(gray, width, height, x, rows, gap, shift)) continue;
             if ((!semanticBar || attachedHead)
                     && MultiMeasureRestDetector.afterWideRestBar(gray, width, height, x, rows, gap, shift)) {
                 columns.set(x - left - 1);

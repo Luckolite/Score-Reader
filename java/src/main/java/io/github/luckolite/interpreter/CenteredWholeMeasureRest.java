@@ -41,8 +41,9 @@ final class CenteredWholeMeasureRest {
         var currentRests = restored == null ? rests : List.copyOf(restored);
         currentRests = recoverGrandStaffSilence(currentNotes, currentRests, measures, staffs,
                 gray, source, width, height, 1);
-        return new OwnedSilence(currentNotes, recoverGrandStaffSilence(currentNotes, currentRests,
-                measures, staffs, gray, source, width, height, 0));
+        currentRests = recoverGrandStaffSilence(currentNotes, currentRests,
+                measures, staffs, gray, source, width, height, 0);
+        return PrintedRestColumns.apply(currentNotes, currentRests, measures, source, width, height);
     }
 
     /** A centered plate can silence either staff while the other staff plays. */

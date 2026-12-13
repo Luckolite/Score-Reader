@@ -170,6 +170,14 @@ final class WrittenMeasureRowPreservation {
                             .filter(r -> sameRow(anchor, r))
                             .sorted(Comparator.comparingDouble(MeasureRegion::left))
                             .toList();
+            // Expanded multimeasure rests share a rectangle. Their centers are not cuts.
+            if (hasOverlappingBars(proposed)) continue;
+            if (printedRowWins(original, proposed, gray, width, height)) {
+                int index = result.indexOf(proposed.get(0));
+                result.removeAll(proposed);
+                result.addAll(index, original);
+                continue;
+            }
             if (proposed.size() < original.size()
                     || Math.abs(proposed.get(0).left() - anchor.left()) > .006f
                     || Math.abs(
@@ -224,6 +232,108 @@ final class WrittenMeasureRowPreservation {
             result.addAll(at, original);
         }
         return List.copyOf(result);
+    }
+
+    private static boolean hasOverlappingBars(List<MeasureRegion> row) {
+        for (int i = 1; i < row.size(); i++)
+            if (row.get(i).left() < row.get(i - 1).right()) return true;
+        return false;
+    }
+
+    /** Count fitting can erase a short written bar and bisect a wide beam on the same line.
+     * Judge only the disputed cuts. Other accepted bars may be crossed by a tie or a slur. */
+    private static boolean printedRowWins(List<MeasureRegion> original, List<MeasureRegion> proposed,
+            byte[] gray, int width, int height) {
+        if (proposed.isEmpty() || original.equals(proposed)
+                || Math.abs(original.get(0).left() - proposed.get(0).left()) > .002f
+                || Math.abs(original.get(original.size() - 1).right()
+                        - proposed.get(proposed.size() - 1).right()) > .002f) return false;
+        var anchor = original.get(0);
+        float gap = (anchor.bottom() - anchor.top()) * height / 8.2f;
+        if (gap < 7 || gap > 32) return false;
+        float floor = anchor.bottom() * height - gap * 2.1f;
+        int restored = 0;
+        for (int i = 1; i < original.size(); i++) {
+            float center = cutCenter(original, i, width);
+            if (hasCut(proposed, center, gap, width)) continue;
+            if (!writtenRule(gray, width, height, center, floor, gap)) return false;
+            restored++;
+        }
+        int rejected = 0;
+        for (int i = 1; i < proposed.size(); i++) {
+            float center = cutCenter(proposed, i, width);
+            if (hasCut(original, center, gap, width)) continue;
+            if (!unprintedCut(gray, width, height, center, floor, gap, restored > 0)) return false;
+            rejected++;
+        }
+        return restored > 0 || rejected > 0;
+    }
+
+    private static float cutCenter(List<MeasureRegion> row, int i, int width) {
+        return (row.get(i - 1).right() + row.get(i).left()) * .5f * width;
+    }
+
+    private static boolean hasCut(List<MeasureRegion> row, float center, float gap, int width) {
+        for (int i = 1; i < row.size(); i++)
+            if (Math.abs(cutCenter(row, i, width) - center) < gap * .5f) return true;
+        return false;
+    }
+
+    private static float[] localRules(byte[] gray, int width, int height, float center, float floor, float gap) {
+        int[] rows = new int[5];
+        for (int i = 0; i < rows.length; i++) rows[i] = Math.round(floor - (4 - i) * gap);
+        var staff = FiniteBarlineEvidence.connectionStaffRows(gray, width, height, Math.round(center), rows, gap, 0);
+        if (staff != null) return new float[] {staff[4], (staff[4] - staff[0]) * .25f};
+        return PrintedDirectionStaff.printedRules(gray, width, height, center, floor, gap);
+    }
+
+    private static boolean writtenRule(byte[] gray, int width, int height,
+            float center, float floor, float gap) {
+        var rails = localRules(gray, width, height, center, floor, gap);
+        if (rails == null || Math.abs(rails[0] - floor) > gap * .55f) return false;
+        int bottom = Math.round(rails[0]), top = Math.round(rails[0] - 4 * rails[1]);
+        int reach = Math.round(gap * .38f);
+        if (top < reach || bottom + reach >= height || center < 2 * reach
+                || center + 2 * reach >= width) return false;
+        for (int x = Math.round(center) - reach; x <= Math.round(center) + reach; x++) {
+            int covered = 0;
+            for (int y = top; y <= bottom; y++)
+                if ((gray[y * width + x] & 255) < 180) covered++;
+            if (covered < (bottom - top + 1) * .95f) continue;
+            int clear = 0;
+            for (int space = 0; space < 4; space++) {
+                int index = Math.round(rails[0] - (space + .5f) * rails[1]) * width + x;
+                if ((gray[index - reach] & 255) > 185 && (gray[index + reach] & 255) > 185) clear++;
+            }
+            if (clear >= 3 && (gray[(top - reach) * width + x] & 255) >= 175
+                    && (gray[(bottom + reach) * width + x] & 255) >= 175) return true;
+        }
+        return false;
+    }
+
+    private static boolean unprintedCut(byte[] gray, int width, int height,
+            float center, float floor, float gap, boolean replacingRule) {
+        var rails = localRules(gray, width, height, center, floor, gap);
+        if (rails == null || Math.abs(rails[0] - floor) > gap * .55f) return false;
+        int bottom = Math.round(rails[0]), top = Math.round(rails[0] - 4 * rails[1]);
+        int radius = Math.round(gap * .6f);
+        int x0 = Math.round(center) - radius, x1 = Math.round(center) + radius;
+        if (x0 < 0 || x1 >= width || top < gap * 2 || bottom + gap * 2 >= height) return false;
+        for (int x = x0; x <= x1; x++) {
+            int covered = 0;
+            for (int y = top; y <= bottom; y++) if ((gray[y * width + x] & 255) < 200) covered++;
+            if (covered >= (bottom - top + 1) * .93f) return false;
+        }
+        if (replacingRule) return true;
+        // A dark ribbon through a proposed divider belongs to the note group.
+        int run = 0;
+        for (int y = top - Math.round(gap * 2); y <= bottom + gap * 2; y++) {
+            int ink = 0;
+            for (int x = x0; x <= x1; x++) if ((gray[y * width + x] & 255) < 160) ink++;
+            run = ink >= (x1 - x0 + 1) * .9f ? run + 1 : 0;
+            if (run >= gap * .3f) return true;
+        }
+        return false;
     }
 
     /** Keep a proven printed separator when count fitting only shifted a two-bar division. */

@@ -3076,11 +3076,11 @@
     },
     "CommonTimeMeter.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CommonTimeMeter.java",
-      "source_sha256": "0ec309bb2f2c037db80b02172366d480b3e319c8ee9f54ee05db5b8b1c7a053f",
-      "source_normalized_sha256": "0ec309bb2f2c037db80b02172366d480b3e319c8ee9f54ee05db5b8b1c7a053f",
-      "reviewed_source_state": "committed-app-source",
+      "source_sha256": "d965967003cbba1c1958c608109798de2621aa3121435c39715871750d44bba0",
+      "source_normalized_sha256": "e1e8e705cf44d995f2edeada9b0b71a6c04e08b30e7c8bb349a7801030e6c973",
+      "reviewed_source_state": "Updated paired rhythm sources match after Java namespace and line-ending normalization.",
       "review_note": "Reviewed paired recognition57 source; namespace-only Java adaptation or relative Python imports. Guide287 supports end-boundary signatures; audio90 invalidates derived playback.",
-      "standalone_sha256": "a860a93e0b7e1aef2a42e8ee812d45c2d30f8930d18b0d01e9672c750cca08df",
+      "standalone_sha256": "edd9fb1b433851a507c3bb39a3a28000f623aeaa93bddcef3463de9e2e6510c3",
       "reviewed_app_commit": "b1058c2aeee0ac4859b603c5e10f29bab979bb4c",
       "scoped_reviewed_app_commit": "12034958635c26f1fcff333a408d7a106cdde98f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CommonTimeMeter.java",
@@ -3097,7 +3097,8 @@
       },
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
-      "standalone_normalized_sha256": "b4b36915575c4eedac0bbfdd86fca55d81e62269284ce59b2a8593ea207a245c"
+      "standalone_normalized_sha256": "d3c4c2406a82ef7697bfd9eb2c383c6758336797dc45d2254506ba5dff1e1e65",
+      "rhythm_figure_review": "Open common-time glyphs after a double bar can start a new meter without a clef."
     },
     "CompactApproachStrokes.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CompactApproachStrokes.java",
@@ -15132,16 +15133,17 @@
     "CenteredWholeMeasureRest.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CenteredWholeMeasureRest.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CenteredWholeMeasureRest.java",
-      "source_sha256": "398e572914febb5b18f27a2f486d940341cea888b35bd69f5225bff286401019",
-      "source_normalized_sha256": "398e572914febb5b18f27a2f486d940341cea888b35bd69f5225bff286401019",
-      "standalone_sha256": "276eb610a5f4fde7c518dc919a7c973e66fba5a6c2958127f3f6f0adb188756f",
-      "standalone_normalized_sha256": "276eb610a5f4fde7c518dc919a7c973e66fba5a6c2958127f3f6f0adb188756f",
-      "reviewed_source_state": "committed-app-source",
+      "source_sha256": "bfdd2690e2e7686bf4a157137e604313efef65fdf29746849c5bc10a2cb67f9c",
+      "source_normalized_sha256": "825640efb8d6cbe08a506635edee10d61c61f1ad0697b54f2ae00c33cb5213ca",
+      "standalone_sha256": "ba510c56109844386828dca7c6877e72a0e3e182acab70a9646fd4cccfa21d1a",
+      "standalone_normalized_sha256": "f7c58d4bab0f67d50ac99c45f62af77d48ba54264dd0598effac4711bb1b608e",
+      "reviewed_source_state": "Updated paired rhythm sources match after Java namespace and line-ending normalization.",
       "reviewed_app_commit": "e4bf3b6203f4609c40c81c42114c8000fc349b56",
       "license": "Apache-2.0",
       "benchmark_review_note": "Equivalent after package declaration. Both rails and a centered hanging whole-rest glyph prove a single written bar.",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
-      "historical_piano_grace_rest_bass_review": "Exact shared Java body. Paired plate and staff evidence admit the silent upper lane and promote the matching literal rest."
+      "historical_piano_grace_rest_bass_review": "Exact shared Java body. Paired plate and staff evidence admit the silent upper lane and promote the matching literal rest.",
+      "rhythm_figure_review": "Both readers reconcile single-line printed rest columns after grand staff silence."
     },
     "CompactTrebleClef.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CompactTrebleClef.java",
@@ -16100,12 +16102,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/FiniteBarlineEvidence.java",
       "license": "Apache-2.0",
       "reviewed_app_commit": "676b79bb44c8520370ae8f55b9d9ceee0d3ecaf8",
-      "reviewed_source_state": "committed-app-source",
+      "reviewed_source_state": "Updated paired rhythm sources match after Java namespace and line-ending normalization.",
       "parallel_interpreter_review": "Finite printed-barline bounds, line crossing, and skewed stem evidence shared across source layouts.",
-      "source_sha256": "178641a418c1651184acb58819d5c45fa78102d5f8e274c041d18593a24941cf",
-      "source_normalized_sha256": "178641a418c1651184acb58819d5c45fa78102d5f8e274c041d18593a24941cf",
-      "standalone_sha256": "5f2192e00c378a3bb309e009d03fa0f28ed8be00b52b43eb11bfda9a84898063",
-      "standalone_normalized_sha256": "5f2192e00c378a3bb309e009d03fa0f28ed8be00b52b43eb11bfda9a84898063"
+      "source_sha256": "e3d463532d73e684ebaf7559a9dbfc7ad2f7db8fcb206bf43c02b7f2b0c5f7aa",
+      "source_normalized_sha256": "d62e4cee97d8bbea778b8a154cababfa45eac019302a7f06a9494efa4ff2d601",
+      "standalone_sha256": "17f4bce2e8581138ad6015633d23b53913291aacaa352fca4d7b8953b0c7d95d",
+      "standalone_normalized_sha256": "5870b0c2ee35f902d93a3cbd0e381a684527082a1518abc420dcbec24cb87cbb",
+      "rhythm_figure_review": "Checks printed stems and beam continuity at candidate boundaries."
     },
     "StaffLabelProjection.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffLabelProjection.java",
@@ -16268,12 +16271,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/WrittenMeasureRowPreservation.java",
       "license": "Apache-2.0",
       "reviewed_app_commit": "a66b5524f8d92b1737215cc9752b0da4a8a28df6",
-      "reviewed_source_state": "committed-app-source",
+      "reviewed_source_state": "Updated paired rhythm sources match after Java namespace and line-ending normalization.",
       "parallel_interpreter_review": "Shared verification of complete written measures and rows.",
-      "source_sha256": "e84a49af4314ffe9c090cea59354acff8ab35b7d460e2bb9b92037aabe8d4898",
-      "source_normalized_sha256": "e84a49af4314ffe9c090cea59354acff8ab35b7d460e2bb9b92037aabe8d4898",
-      "standalone_sha256": "f463ba446caea956b7f34da4b5491eb49b9119f9fbe6cc689d359e07b8a5c5b1",
-      "standalone_normalized_sha256": "f463ba446caea956b7f34da4b5491eb49b9119f9fbe6cc689d359e07b8a5c5b1"
+      "source_sha256": "7dd4dd52db828225b44a5c974a3b148b9acd3f608c7bf117ac9dee868a49c1b9",
+      "source_normalized_sha256": "16e2bd33895fdfe3796518ef0eae7e627944bb20a95cb4baded84077bec1cd6f",
+      "standalone_sha256": "9e4e62c6fedbd4b51628a9c7e2d93f22e140e6cec39c33699726efa1ea454caf",
+      "standalone_normalized_sha256": "8a2130314f6550c5e8b66e37b86379557d48f548186702505ef0f41b89e7f5c6",
+      "rhythm_figure_review": "Cross-checks recovered boundaries against the printed row."
     },
     "MeasureRhythmSourcePolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeasureRhythmSourcePolicy.java",
@@ -17159,12 +17163,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TripletOnsetOwnership.java",
       "license": "Apache-2.0",
       "reviewed_app_commit": "bc96b611bde22a68c82000cf6fe82e1088bd5c7a",
-      "reviewed_source_state": "committed-app-source",
+      "reviewed_source_state": "Updated paired rhythm sources match after Java namespace and line-ending normalization.",
       "parallel_interpreter_review": "Shared neutral printed-pair proofs with the original matching order and raster work.",
-      "source_sha256": "3027366f7df8b330a36ddb5bf94668e4613aa39aa1a3eceba3d811da86142a65",
-      "source_normalized_sha256": "3027366f7df8b330a36ddb5bf94668e4613aa39aa1a3eceba3d811da86142a65",
-      "standalone_sha256": "3b4343576c7b5da21f1db0673e8355471261cc68e2506873648e32d314b91279",
-      "standalone_normalized_sha256": "3b4343576c7b5da21f1db0673e8355471261cc68e2506873648e32d314b91279"
+      "source_sha256": "43ec7ab15b82b0f6b72c88db7d1db9460e63ffb6949125c900a6a250001c1048",
+      "source_normalized_sha256": "8aab0e9a28769a7fb01fe3f1963215217204296b466e5db4369cea8e7233b925",
+      "standalone_sha256": "c1a1e39a31de151ea47e4f661911253b5e9a56321309936ab1179d97c17a6aa5",
+      "standalone_normalized_sha256": "d534e27ae3318beb99c87890919514bd6b8d27103d3f5f9d568e94efbc2e9667",
+      "rhythm_figure_review": "Preserves rhythmic ownership through mixed tuplet groups."
     },
     "TripletRestAliases.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TripletRestAliases.java",
@@ -18502,6 +18507,116 @@
       "source_normalized_sha256": "b51b3a50d8af65f8c99bac8da4c8e1c49eb33daae793cb9c337392a867615b93",
       "reviewed_app_commit": "38fe12f0b9ddbef0ffd169b6517994d1c9ee47d0",
       "current_source_review": "Both readers share the octave-sharp and preceding-flag geometry. The standalone writer filters its independent accidental list, while the app filters the guide."
+    },
+    "PrintedRestColumns.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRestColumns.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRestColumns.java",
+      "license": "Apache-2.0",
+      "rhythm_figure_review": "Single-staff rest glyphs and matching note pauses are reconciled together before tuplet recognition.",
+      "source_sha256": "f33e14b4582914ba5622ac906dbc1ab794752c9945075e17f92681b3a1c05600",
+      "source_normalized_sha256": "ce4768a29988c704478652e6da318298cd653b63dce633f62dff666fa983236c",
+      "standalone_sha256": "6d6b833a63255edd6ad685f98842aa73497cc992dcd33f445cbd81dbbd7c08f6",
+      "standalone_normalized_sha256": "2334a2387e3fc71a1a2373c06344787c29914146cf5accfe3827a834ad1c2ea8"
+    },
+    "PrintedRhythmFigures.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRhythmFigures.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRhythmFigures.java",
+      "license": "Apache-2.0",
+      "rhythm_figure_review": "Checks small grace heads, slur aliases and rhythm slashes against source ink.",
+      "source_sha256": "41e7be69787d4225391d90bca95d3f3ea472100ec6e3f7919c7505987385a33d",
+      "source_normalized_sha256": "b4074588671d634a1b5e9b6053b239de1cf2dfbc1a7230b5cde33201aac2a811",
+      "standalone_sha256": "29152f334d4bb1863309cc458aed48d177074e7b069aafcdcdbb0a2294a6635d",
+      "standalone_normalized_sha256": "d05fdf5e29ea80c0a6e5ff960dec387481b58f24e353e05441bac47a29575c70"
+    },
+    "PrintedSingleLineRhythm.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedSingleLineRhythm.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedSingleLineRhythm.java",
+      "license": "Apache-2.0",
+      "rhythm_figure_review": "Checks duration outliers in single-line bars against the original and prepared rasters.",
+      "source_sha256": "5a531dbbd77e822dbd0b162540b9a6d0e34891e341dd139389bb3096fc2fef70",
+      "source_normalized_sha256": "392509fdb1e0481dc85b9867feb5b0d3fae65542679a01019ab2973f7e359882",
+      "standalone_sha256": "20ea630aa7ef37bedd4cd4153996968c1a7768ffefebb22f029f3f6a388cd71d",
+      "standalone_normalized_sha256": "3ad268a50131a77126079562d56dc07c30b54945f2a29de572fefa63844029f6"
+    },
+    "PrintedTupletGroups.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTupletGroups.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedTupletGroups.java",
+      "license": "Apache-2.0",
+      "rhythm_figure_review": "Checks the span of mixed note and rest groups against printed tuplets.",
+      "source_sha256": "80dcdb543ccbdc4bf6516717431e698f308d8c7150146ac782b5828c1d6d622d",
+      "source_normalized_sha256": "fcb19af0bba24b9c7ff3f2bbbc400a49dd833f0aacf273674379f438eacc0200",
+      "standalone_sha256": "266d4beea7f8d1c8fd5a35e2fd5f0bb081c15b0949f5a286298cd1fa798e3f9b",
+      "standalone_normalized_sha256": "978247fe7c1b788efec231dcbb7747af888c6e481fa04992308de52a2ea27a97"
+    },
+    "PrintedRhythmFiguresTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedRhythmFiguresTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedRhythmFiguresTest.java",
+      "license": "Apache-2.0",
+      "rhythm_figure_review": "Procedural rhythm slashes, grace heads, rest columns and pause ownership cases.",
+      "source_sha256": "def078a0fa42a0542ef8078f670b2975441960937259382fca6bcfec384ce7e5",
+      "source_normalized_sha256": "590c558c946ddd02b261c3c4e2666eb1939654db7b19f471d33956b22baa55a4",
+      "standalone_sha256": "b77a72168b1fe4868aff306feec9e679cb3a38f4a6da2ec16c53d5de550ee6b6",
+      "standalone_normalized_sha256": "b1f7108bde37f4adcd3d9cfa895d89b2d7845460336e65f04cb82c515226298a"
+    },
+    "PrintedSingleLineRhythmTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedSingleLineRhythmTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedSingleLineRhythmTest.java",
+      "license": "Apache-2.0",
+      "rhythm_figure_review": "Procedural tests of rhythmic values, noteheads, beams and false attacks.",
+      "source_sha256": "062c98234b2e2f95d388a8aa1448d38db3d473e6e0f10770965af6ad55928297",
+      "source_normalized_sha256": "f4bc4960e551d77a982601001313c59e947285ef007af74ae779ac1ee6cdf37d",
+      "standalone_sha256": "2a415d88a61fa134aa2a22a2a60faf880d81a15e22d216d72fd3af47670e4862",
+      "standalone_normalized_sha256": "d481a849cc38b54f0773a66995e4e150a0cf84673fdce6d7761d8f6c43b16a56"
+    },
+    "PrintedTupletGroupsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedTupletGroupsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedTupletGroupsTest.java",
+      "license": "Apache-2.0",
+      "rhythm_figure_review": "Procedural tests of printed mixed-duration tuplet groups.",
+      "source_sha256": "1865d80f9428eacc4c31a7d43ab4cc3398b59a03ec854c6af41017c51c48c2d6",
+      "source_normalized_sha256": "c481e38156f27e753e10170d18217a29b2a8c094a15d5c21f32cfbf7edbc2cb6",
+      "standalone_sha256": "8703b377186698b1150f14b27f6caacf6791b51b110cc9c5e95700c849ec00f7",
+      "standalone_normalized_sha256": "a9c020cdbc42d8f486a9f61ae6a3a36b2bcd0b6ed9fd9e80869d117b0d817a18"
+    },
+    "WrittenStaffBoundaryTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/WrittenStaffBoundaryTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/WrittenStaffBoundaryTest.java",
+      "license": "Apache-2.0",
+      "rhythm_figure_review": "Procedural controls for real barlines and shafts inside continuous phrases.",
+      "source_sha256": "9ece22bebe964328002fae5d101bbb0424473ac22424e0783dbadf4b9bbccc90",
+      "source_normalized_sha256": "82dbbb0fd8f05f0e28ea4cf2ec3820fa5aa732320b7258832dd61cb3aac0b444",
+      "standalone_sha256": "8ee28b3db5fe3c3e8ae6b44bd0c00dd5816a2d5865f01ca6901550fe731be893",
+      "standalone_normalized_sha256": "c6085af35a9d548b73541cbf3a27e2cd16fecca570a061b06f7f7087635b0985"
+    },
+    "PrintedQuarterTriplets.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedQuarterTriplets.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedQuarterTriplets.java",
+      "license": "Apache-2.0",
+      "rhythm_figure_review": "Printed quarter triplets retain their duration beside grace ornaments.",
+      "source_sha256": "0bd7514700ee09989a3735135c502f072aac074db736dce998ff091aa8e49105",
+      "source_normalized_sha256": "d701648706e08e4fefa383d38e3f39f00b3d441e09b2c0fd17d00fe84b0913fd",
+      "standalone_sha256": "367cbc0233d3b1b0d5a6465d2a60fe8a3f23db63dab93579513a4ad1ce7aaea3",
+      "standalone_normalized_sha256": "ab8d05cb8b8e290c4b352511d94f2e29a20027c41ed04495d85bb493735873ae"
+    },
+    "BracketedGraceBarlines.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/BracketedGraceBarlines.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BracketedGraceBarlines.java",
+      "license": "Apache-2.0",
+      "rhythm_figure_review": "Restores boundaries obscured by small lead-in notes.",
+      "source_sha256": "8ed4df7de2ac2ea997037f55e6536b969b1035698098a4c665f0921fe52e4084",
+      "source_normalized_sha256": "ce54581b0a6e2b851d1d0517457c6c85d4d5c6dfff8dc942b3c7f2e2c9d07fa5",
+      "standalone_sha256": "51df3eea1832f9a6963b708dbec990b213460e0b967dc9d5dcfffaa9335ee7cc",
+      "standalone_normalized_sha256": "b4531553e772748aeadb5b416c2ca1c9343b4d1f830ba6dc067e796199852d87"
+    },
+    "IllustratedLedgerHeadTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/IllustratedLedgerHeadTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/IllustratedLedgerHeadTest.java",
+      "license": "Apache-2.0",
+      "rhythm_figure_review": "Generated illustrated-background controls distinguish unsupported ledger noise from printed heads.",
+      "source_sha256": "1be011b0bf347f7b75d771b059e027e51728affb11c8b8b88b549d9b3703cadb",
+      "source_normalized_sha256": "03f3a9b0e37567cc9de8cfa2120dc0969ad0e929e0b2f2058a1707f59ac4ad33",
+      "standalone_sha256": "3986af44716aee0c8f0c66dd65fd92133dd84951ec23339847a5a43babd9e4d9",
+      "standalone_normalized_sha256": "169f78e56b87a2734cd53370990a8435d338f8512ad5c3bcfc91fc03439f4b27"
     }
   },
   "finite_curved_approach_review": {

@@ -179,6 +179,7 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
             byte[] gray, byte[] sourceGray, int width, int height) {
         if (rests == null || rests.isEmpty()) {
             var marked = apply(notes, measures, gray, width, height);
+            marked = PrintedTupletGroups.recover(marked, measures, notes.size(), sourceGray, width, height);
             return new Rhythm(markMovingSeptuplets(marked, notes.size(), measures, gray, sourceGray, width, height), rests);
         }
         var printedStaffs = new PrintedStaffs();
@@ -226,6 +227,7 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
         if (sourceGray != gray)
             marked = markHookedRestTriplets(marked, notes.size(), rests, restIndices, measures,
                     gray, sourceGray, width, height);
+        marked = PrintedTupletGroups.recover(marked, measures, notes.size(), sourceGray, width, height);
         marked = markMovingSeptuplets(marked, notes.size(), measures, gray, sourceGray, width, height);
         List<ScoreRestEvent> scaled = new ArrayList<>(rests);
         for (int i = 0; i < restIndices.size(); i++) {
