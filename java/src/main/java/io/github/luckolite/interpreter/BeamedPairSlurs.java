@@ -4,6 +4,7 @@ package io.github.luckolite.interpreter;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
@@ -102,6 +103,58 @@ final class BeamedPairSlurs {
                 spans, pending, List.of(new ScoreSlurPages.Page(page, notes.size())));
     }
 
+    /** Read the same outer-to-inner curve when other staves interleave the head roster. */
+    static ScoreSlurSource appendGroupedDescendingPairs(ScoreSlurSource source, List<ScoreNoteEvent> notes,
+            int page, List<? extends PrintedSlurPageCapture.Frame<? extends PrintedSlurOwners.Location>> frames,
+            byte[] original, byte[] prepared, int width, int height) {
+        if (original == null || original.length != prepared.length) return source;
+        var pending = new ArrayList<>(source.candidates());
+        int remaining = 24;
+        for (var frame : frames) {
+            var heads = frame.heads().stream().sorted(Comparator.comparingDouble(PrintedSlurOwners.Location::x)).toList();
+            for (int i = 1; i < heads.size(); i++) {
+                var a = heads.get(i - 1);
+                var b = heads.get(i);
+                var first = notes.get(a.owner());
+                var last = notes.get(b.owner());
+                if (!groupedDownstem(a, first) || !groupedDownstem(b, last)
+                        || first.measureIndex() != last.measureIndex() || first.staffIndex() != last.staffIndex()
+                        || first.staffCount() != last.staffCount() || first.staffStep() - last.staffStep() != 2
+                        || last.tiedFromPrevious() || approachingChord(heads, i - 1, i, frame.track())) continue;
+                float gap = frame.track().at(a.x())[1], span = (b.x() - a.x()) / gap;
+                if (!frame.track().verified() || gap < 11 || gap > 19 || span < 6 || span > 7.6f
+                        || source.spans().stream().anyMatch(s -> connects(s, page, a, b))
+                        || pending.stream().anyMatch(s -> connects(s, page, a, b))) continue;
+                if (remaining-- == 0)
+                    return ScoreSlurSource.capture(source.spans(), pending, List.of(new ScoreSlurPages.Page(page, notes.size())));
+                var track = localRules(original, prepared, width, height, a.x(), b.x(),
+                        a.y() + first.staffStep() * gap * .5f, b.y() + last.staffStep() * gap * .5f, gap);
+                if (track == null || !pairedHeadBodies(original, prepared, width, height, a, b, gap)) continue;
+                var raw = readDescendingPair(original, width, height, track, a, b, gap);
+                if (raw == null || !OuterRuleSlurInk.sameStroke(
+                        raw, readDescendingPair(prepared, width, height, track, a, b, gap))) continue;
+                String id = "printed-page-" + page + "-grouped-descending-arc-" + a.owner();
+                pending.add(PrintedSlurOwners.geometryBinding(id, page, raw, a, b, width, height).span().orElseThrow());
+            }
+        }
+        return pending.size() == source.candidates().size() ? source
+                : ScoreSlurSource.capture(source.spans(), pending, List.of(new ScoreSlurPages.Page(page, notes.size())));
+    }
+
+    private static boolean groupedDownstem(PrintedSlurOwners.Location head, ScoreNoteEvent note) {
+        return !head.grace() && head.staffCount() > 1 && note.kind() == ScoreNoteEvent.Kind.PITCHED
+                && note.visualSize() == ScoreNoteEvent.VisualSize.FULL && !note.crossStaffBeam()
+                && note.stemDirection() == -1 && note.beamCount() == 2
+                && (note.articulations() & NoteArticulation.STACCATO) == 0;
+    }
+
+    private static boolean approachingChord(List<? extends PrintedSlurOwners.Location> heads,
+            int first, int last, StaffPitchTrack track) {
+        float a = heads.get(first).x(), b = heads.get(last).x();
+        return first > 0 && a - heads.get(first - 1).x() < track.at(a)[1] * .65f
+                || last + 1 < heads.size() && heads.get(last + 1).x() - b < track.at(b)[1] * .65f;
+    }
+
     /** Recover only a complete off-rail contour above adjacent descending, double-beamed heads. */
     private static void appendDescendingPairs(int page, List<ScoreNoteEvent> notes,
             List<PrintedSlurOwners.Head> heads,
@@ -146,7 +199,7 @@ final class BeamedPairSlurs {
     }
 
     static PrintedSlurContours.Bow readDescendingPair(byte[] ink, int width, int height,
-            StaffPitchTrack track, PrintedSlurOwners.Head a, PrintedSlurOwners.Head b, float gap) {
+            StaffPitchTrack track, PrintedSlurOwners.Location a, PrintedSlurOwners.Location b, float gap) {
         int left = Math.round(a.x() - gap * .25f), right = Math.round(b.x() + gap * .25f);
         if (left < 1 || right >= width - 1 || a.y() < gap * 3 || b.y() >= height) return null;
         var columns = new ArrayList<PrintedSlurContours.ForeignRun>();
@@ -239,7 +292,7 @@ final class BeamedPairSlurs {
     }
 
     private static boolean connects(ScoreSlurPages.Span span, int page,
-            PrintedSlurOwners.Head a, PrintedSlurOwners.Head b) {
+            PrintedSlurOwners.Location a, PrintedSlurOwners.Location b) {
         return span != null && span.start().pageIndex() == page
                 && span.start().noteIndex() == a.owner() && span.end().noteIndex() == b.owner();
     }
@@ -376,7 +429,7 @@ final class BeamedPairSlurs {
 
 
     private static boolean pairedHeadBodies(byte[] raw, byte[] prepared, int width, int height,
-            PrintedSlurOwners.Head first, PrintedSlurOwners.Head last, float gap) {
+            PrintedSlurOwners.Location first, PrintedSlurOwners.Location last, float gap) {
         return PrintedSlurOwners.headBody(raw, width, height, first, gap)
                 && PrintedSlurOwners.headBody(raw, width, height, last, gap)
                 && PrintedSlurOwners.headBody(prepared, width, height, first, gap)

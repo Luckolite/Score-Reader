@@ -1396,6 +1396,55 @@ final class NoteArticulationDetector {
         return detect(labels, gray, width, height, notes, gray);
     }
 
+    /** The top rule can cut the caret directly over a low note's long closing beam stem. */
+    static ScorePageInterpretation restoreClosingBeamMarcato(ScorePageInterpretation score,
+            byte[] gray, byte[] raw, int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (gray == null || raw == null || gray.length != (long) width * height
+                || raw.length != gray.length || score.beamSource().groups().isEmpty()) return score;
+        var notes = new ArrayList<>(score.notes());
+        boolean changed = false;
+        for (var group : score.beamSource().resolve().groups()) {
+            int last = group.columns().size() - 1;
+            var terminal = group.columns().get(last);
+            if ((group.bridgeMask(last - 1) & 3) != 3 || terminal.owners().size() != 1) continue;
+            int owner = terminal.owners().get(0);
+            var note = notes.get(owner);
+            if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || note.staffCount() < 2 || note.staffStep() != -4 || note.stemDirection() != 1
+                    || note.crossStaffBeam() || (note.articulations() & (NoteArticulation.MARCATO | NoteOrnament.GRACE)) != 0)
+                continue;
+            var bar = score.measures().get(note.measureIndex());
+            float x = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
+            float y = note.pageY() * height;
+            for (var staff : staffs) {
+                float gap = staff.gap();
+                if (staff.index() != note.staffIndex() || staff.count() != note.staffCount() || gap < 9 || gap > 26
+                        || Math.abs(y + note.staffStep() * gap * .5f - staff.bottom()) > gap * .5f) continue;
+                if (closingBeamCaret(gray, width, height, x, y, staff)
+                        && (gray == raw || closingBeamCaret(raw, width, height, x, y, staff))) {
+                    notes.set(owner, note.withArticulations(note.articulations() | NoteArticulation.MARCATO));
+                    changed = true;
+                }
+                break;
+            }
+        }
+        return changed ? score.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                : score;
+    }
+
+    private static boolean closingBeamCaret(byte[] ink, int width, int height, float x, float y,
+            PlayingTechniqueDetector.Staff staff) {
+        var rails = PrintedDirectionStaff.printedRules(ink, width, height, x, staff.bottom(), staff.gap());
+        if (rails == null) return false;
+        float gap = rails[1], staffTop = rails[0] - 4 * gap;
+        var shaft = PairedTremoloInk.stem(ink, width, height, x, y, gap, 1);
+        if (shaft == null || y - shaft.endY() < gap * 4.65f || y - shaft.endY() > gap * 5.65f)
+            return false;
+        int center = Math.round(x), top = Math.round(staffTop - gap * .22f), half = Math.round(gap * .22f);
+        return marcatoAtHead(ink, width, height,
+                center - half, top - half, center + half, top + half, gap, true);
+    }
+
     static int[] detect(
             byte[] labels, byte[] gray, int width, int height, List<Anchor> notes,
             byte[] annotationGray) {

@@ -727,6 +727,11 @@ public final class Main {
             var proved = PrintedLocalAccidentalInk.find(score, existingMarks::contains,
                     gray, decoderGray == null ? gray : decoderGray, width, height);
             accidentals = SourceLocalAccidental.includeProvedLocalMarks(accidentals, proved, score.notes());
+            var printedScore = score;
+            byte[] annotationInk = gray, printedInk = decoderGray == null ? gray : decoderGray;
+            accidentals = accidentals.stream().filter(mark -> mark.accidental() != ScoreNoteEvent.ACCIDENTAL_NATURAL
+                    || !PrintedLocalAccidentalInk.flagAlias(printedScore, mark.noteIndex(),
+                            annotationInk, printedInk, width, height)).toList();
         }
         if (!accidentals.isEmpty()) {
             result.put("printedAccidentals", accidentals.stream().map(mark -> {

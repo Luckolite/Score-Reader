@@ -277,6 +277,60 @@ final class ObservedStemBeam {
         return frame[0] - step * frame[1] * .5f;
     }
 
+    /** A main-voice beam can pass under a detached upper grace group. */
+    boolean ownsRailUnderGrace(PrintedSlurContours.Bow bow, ScoreSlurPages.Span span,
+            List<? extends PrintedSlurOwners.Location> heads, StaffPitchTrack track, byte[] original) {
+        if (bow.above() || !track.verified() || original == null || original.length != gray.length) return false;
+        int start = span.start().noteIndex(), end = span.end().noteIndex();
+        var grace = notes.get(start);
+        var principal = notes.get(end);
+        if ((grace.articulations() & NoteOrnament.GRACE) == 0
+                || (principal.articulations() & NoteOrnament.GRACE) != 0
+                || principal.stemDirection() != -1 || principal.beamCount() < 1
+                || grace.measureIndex() != principal.measureIndex()
+                || grace.staffIndex() != principal.staffIndex() || grace.staffCount() != principal.staffCount())
+            return false;
+        float gap = track.at(bow.start().x())[1];
+        if (gap < 8 || gap > 28 || !take(heads.size() * 8L + (long) (gap * gap * 24))) return false;
+        PrintedSlurOwners.Location previous = null, landing = null;
+        for (var head : heads) {
+            if (head.owner() == end) {
+                landing = head;
+                continue;
+            }
+            var note = notes.get(head.owner());
+            if (head.x() >= bow.start().x() || bow.start().x() - head.x() > 2.5f * gap
+                    || head.grace() || note.stemDirection() != -1 || note.beamCount() < 1
+                    || note.crossStaffBeam() || note.measureIndex() != principal.measureIndex()
+                    || note.staffIndex() != principal.staffIndex() || note.staffCount() != principal.staffCount())
+                continue;
+            if (previous == null || head.x() > previous.x()) previous = head;
+        }
+        return previous != null && landing != null && !principal.crossStaffBeam()
+                && coversLowerRail(bow, previous, landing, gap, gray)
+                && (gray == original || coversLowerRail(bow, previous, landing, gap, original));
+    }
+
+    private boolean coversLowerRail(PrintedSlurContours.Bow bow, PrintedSlurOwners.Location previous,
+            PrintedSlurOwners.Location landing, float gap, byte[] ink) {
+        var a = PairedTremoloInk.stem(ink, w, h, previous.x(), previous.y(), gap, -1);
+        var b = PairedTremoloInk.stem(ink, w, h, landing.x(), landing.y(), gap, -1);
+        if (a == null || b == null || b.x() - a.x() < gap * 2 || b.x() - a.x() > gap * 7
+                || Math.abs(b.endY() - a.endY()) > gap * .8f
+                || Math.abs(bow.end().x() - b.x()) > gap * .3f) return false;
+        int inset = Math.round(gap * .23f);
+        if (!BeamInkConnectivity.connected(ink, w, h, a.x(), a.endY() - inset,
+                b.x(), b.endY() - inset, gap)) return false;
+        for (var point : bow.points()) {
+            int x = point.x(), y = Math.round(point.y());
+            if (x < a.x() || x > b.x() + 1 || x >= w || y < 1 || y >= h) return false;
+            float edge = a.endY() + (b.endY() - a.endY()) * (x - a.x()) / (float) (b.x() - a.x());
+            if (y > edge + 1 || y < edge - gap * .65f
+                    || Math.min(ink[y * w + x] & 255, ink[(y - 1) * w + x] & 255) > 175) return false;
+        }
+        return true;
+    }
+
     boolean owns(
             PrintedSlurContours.Bow bow,
             ScoreSlurPages.Span span,

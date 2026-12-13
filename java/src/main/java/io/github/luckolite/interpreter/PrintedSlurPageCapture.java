@@ -177,8 +177,15 @@ final class PrintedSlurPageCapture {
             int page, int count, byte[] gray, byte[] labels, int width, int height,
             List<? extends Frame<? extends PrintedSlurOwners.Location>> frames,
             List<ScoreNoteEvent> notes, List<MeasureRegion> measures) {
+        return captureGeometry(page, count, gray, labels, width, height, frames, notes, measures, null);
+    }
+
+    static Result captureGeometry(
+            int page, int count, byte[] gray, byte[] labels, int width, int height,
+            List<? extends Frame<? extends PrintedSlurOwners.Location>> frames,
+            List<ScoreNoteEvent> notes, List<MeasureRegion> measures, byte[] originalInk) {
         return captureInternal(page, count, gray, labels, width, height, frames,
-                Set.of(), true, notes, measures, null);
+                Set.of(), true, notes, measures, originalInk);
     }
     static Result capture(
             int page, int count, byte[] gray, byte[] labels, int width, int height,
@@ -492,8 +499,9 @@ final class PrintedSlurPageCapture {
                                 tieInk, frame.track(), labels, gray, originalInk, width, height)) continue;
                 if (beam != null
                         && bound.span().isPresent()
-                        && beam.ownsLedger(
-                                bow, bound.span().orElseThrow(), frame.heads(), frame.track()))
+                        && (beam.ownsLedger(bow, bound.span().orElseThrow(), frame.heads(), frame.track())
+                                || beam.ownsRailUnderGrace(
+                                        bow, bound.span().orElseThrow(), frame.heads(), frame.track(), originalInk)))
                     continue;
                 if (admitJoins && !literal) {
                     if (pieces.size() == 4096) {

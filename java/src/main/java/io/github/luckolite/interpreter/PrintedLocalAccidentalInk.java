@@ -10,6 +10,58 @@ import java.util.function.IntPredicate;
 final class PrintedLocalAccidentalInk {
     private PrintedLocalAccidentalInk() {}
 
+    /** A proved flag on the previous shaft can supply a natural-shaped slice of ink. */
+    static boolean flagAlias(ScorePageInterpretation score, int owner,
+            byte[] raw, byte[] gray, int width, int height) {
+        var notes = score.notes();
+        var note = notes.get(owner);
+        if (note.staffCount() < 2 || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || (note.articulations() & NoteOrnament.GRACE) != 0) return false;
+        var bar = score.measures().get(note.measureIndex());
+        float x = headX(bar, note, width), y = note.pageY() * height;
+        float nearest = Float.NEGATIVE_INFINITY;
+        ScoreNoteEvent previous = null;
+        for (int i = Math.max(0, owner - 8); i < owner; i++) {
+            var other = notes.get(i);
+            if (other.staffIndex() != note.staffIndex() || other.staffCount() != note.staffCount()
+                    || other.measureIndex() != note.measureIndex() || other.kind() != ScoreNoteEvent.Kind.PITCHED)
+                continue;
+            float otherX = headX(bar, other, width);
+            if (otherX < x - 4 && otherX > nearest) {
+                previous = other;
+                nearest = otherX;
+            }
+        }
+        if (previous == null || previous.stemDirection() != 1 || previous.beamCount() != 2
+                || previous.crossStaffBeam() || (previous.articulations() & NoteOrnament.GRACE) != 0) return false;
+        int steps = note.staffStep() - previous.staffStep();
+        if (steps < 3 || steps > 7 || previous.clefBottomDiatonic() != note.clefBottomDiatonic()) return false;
+        float previousY = previous.pageY() * height, gap = 2 * (previousY - y) / steps;
+        if (gap < 10 || gap > 25 || x - nearest < gap * 2.65f || x - nearest > gap * 3.45f) return false;
+        return onlyPreviousFlag(gray, width, height, nearest, previousY, x, y, gap)
+                && (gray == raw || onlyPreviousFlag(raw, width, height, nearest, previousY, x, y, gap));
+    }
+
+    private static boolean onlyPreviousFlag(byte[] ink, int width, int height, float headX, float headY,
+            float noteX, float noteY, float gap) {
+        var shaft = PairedTremoloInk.stem(ink, width, height, headX, headY, gap, 1);
+        if (shaft == null || ShortDownstemGrace.upFlag(ink, width, height, headX, headY, shaft.x(), gap) == 0)
+            return false;
+        int left = Math.round(shaft.x() + gap * 1.12f), right = Math.round(noteX - gap * .62f);
+        int top = Math.round(noteY - gap * 1.55f), bottom = Math.round(noteY + gap * 1.55f);
+        if (left < 0 || right >= width || right - left < gap * .65f || top < 0 || bottom >= height)
+            return false;
+        // The open space to the right of the curved flag has no independent natural spine.
+        for (int x = left; x <= right; x++) {
+            int run = 0;
+            for (int y = top; y <= bottom; y++) {
+                if ((ink[y * width + x] & 255) >= 155) run = 0;
+                else if (++run >= gap * .85f) return false;
+            }
+        }
+        return true;
+    }
+
     static List<SourceLocalAccidental.ProvedMark> find(ScorePageInterpretation score,
             IntPredicate alreadyPrinted, byte[] raw, byte[] gray, int width, int height) {
         if (width <= 0 || height <= 0 || raw == null || gray == null
@@ -19,7 +71,13 @@ final class PrintedLocalAccidentalInk {
         var proved = new ArrayList<SourceLocalAccidental.ProvedMark>();
         for (int owner = 0; owner < notes.size(); owner++) {
             var note = notes.get(owner);
-            if (alreadyPrinted.test(owner) || !eligible(note)) continue;
+            if (alreadyPrinted.test(owner)) continue;
+            if (note.staffCount() > 1) {
+                if (pairedOctaveSharp(score, owner, alreadyPrinted, raw, gray, width, height))
+                    proved.add(new SourceLocalAccidental.ProvedMark(note, ScoreNoteEvent.ACCIDENTAL_SHARP, false));
+                continue;
+            }
+            if (!eligible(note)) continue;
             var bar = score.measures().get(note.measureIndex());
             float gap = (bar.bottom() - bar.top()) * height / 8.2f;
             if (gap < 9 || gap > 27) continue;
@@ -62,6 +120,33 @@ final class PrintedLocalAccidentalInk {
             }) proved.add(new SourceLocalAccidental.ProvedMark(note, sign, false));
         }
         return proved;
+    }
+
+    private static boolean pairedOctaveSharp(ScorePageInterpretation score, int owner,
+            IntPredicate alreadyPrinted, byte[] raw, byte[] gray, int width, int height) {
+        var note = score.notes().get(owner);
+        if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP
+                || (note.articulations() & NoteOrnament.GRACE) != 0) return false;
+        var bar = score.measures().get(note.measureIndex());
+        float x = headX(bar, note, width), y = note.pageY() * height;
+        for (int i = Math.max(0, owner - 8); i < Math.min(score.notes().size(), owner + 9); i++) {
+            var other = score.notes().get(i);
+            if (!alreadyPrinted.test(i) || other.measureIndex() != note.measureIndex()
+                    || other.staffIndex() != note.staffIndex() || other.staffCount() != note.staffCount()
+                    || other.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || other.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP
+                    || Math.abs(other.diatonicPitchIdentity() - note.diatonicPitchIdentity()) != 7
+                    || (other.articulations() & NoteOrnament.GRACE) != 0) continue;
+            float otherX = headX(bar, other, width), otherY = other.pageY() * height;
+            float gap = Math.abs(otherY - y) / 3.5f;
+            if (gap < 9 || gap > 27 || Math.abs(x - otherX) > gap * .15f) continue;
+            int sharp = ScoreNoteEvent.ACCIDENTAL_SHARP;
+            if (agree(raw, gray, width, height, x, y, gap, Float.NEGATIVE_INFINITY, 2.1f, 1.05f, sharp)
+                    && agree(raw, gray, width, height, otherX, otherY, gap, Float.NEGATIVE_INFINITY,
+                            2.1f, 1.05f, sharp)) return true;
+        }
+        return false;
     }
 
     /** A ledger head can sit close to the natural's lower right spine. */

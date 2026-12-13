@@ -147,6 +147,7 @@ final class PortableNoteOrnaments {
         for (var found : detect(recognizer, labels, gray, w, h, staffs, anchors, trills))
             if (notes.get(found.noteIndex()).kind() == ScoreNoteEvent.Kind.PITCHED)
                 marks[found.noteIndex()] |= found.marks();
+        restoreGraceResolutionTrills(recognizer, gray, w, h, staffs, anchors, notes, marks);
         var slideStaffs =
                 staffs.stream()
                         .map(s -> new NoteSlideDetector.Staff(s.top(), s.bottom(), s.gap()))
@@ -209,6 +210,49 @@ final class PortableNoteOrnaments {
             result.add(note.withArticulations(retained | added));
         }
         return List.copyOf(result);
+    }
+
+    /** A detached trill can sit in the small gap above the grace resolution. */
+    private static void restoreGraceResolutionTrills(PortableOrnamentGlyphs recognizer, byte[] gray,
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs, List<Anchor> anchors,
+            List<ScoreNoteEvent> notes, int[] marks) {
+        int remaining = 24;
+        for (int i = 1; i < notes.size() && remaining > 0; i++) {
+            var note = notes.get(i);
+            var anchor = anchors.get(i);
+            if (anchor.staff < 0 || note.kind() != ScoreNoteEvent.Kind.PITCHED || note.staffCount() < 2
+                    || anchor.gap < 9 || anchor.gap > 24
+                    || (note.articulations() & NoteOrnament.GRACE) != 0
+                    || NoteOrnament.type(note.articulations() | marks[i]) != NoteOrnament.NONE) continue;
+            boolean hasGrace = false;
+            for (int j = i - 1; j >= Math.max(0, i - 7); j--) {
+                var grace = notes.get(j);
+                var before = anchors.get(j);
+                float distance = anchor.x - before.x;
+                if (before.staff == anchor.staff && before.measure == anchor.measure
+                        && distance >= anchor.gap * 1.3f && distance <= anchor.gap * 2.65f
+                        && grace.kind() == ScoreNoteEvent.Kind.PITCHED
+                        && (grace.articulations() & NoteOrnament.GRACE_SLASH) != 0) {
+                    hasGrace = true;
+                    break;
+                }
+            }
+            if (!hasGrace) continue;
+            var staff = staffs.get(anchor.staff);
+            float gap = anchor.gap;
+            int left = Math.round(anchor.x - gap), right = Math.round(anchor.x + gap * 2.15f);
+            int top = Math.round(anchor.y - gap * 5.05f);
+            int bottom = Math.round(Math.min(anchor.y - gap * 2.75f, staff.top() - gap * .22f));
+            if (left < 0 || right > width || top < 0 || bottom > height || bottom <= top) continue;
+            remaining--;
+            var ink = inkBounds(gray, width, new Bounds(left, top, right, bottom));
+            if (ink == null || ink.left <= left || ink.right >= right || ink.top <= top || ink.bottom >= bottom
+                    || ink.width() < gap * 1.45f || ink.width() > gap * 2.75f
+                    || ink.height() < gap * 1.2f || ink.height() > gap * 2.05f) continue;
+            var match = recognizer.match(gray, width, ink);
+            if (match.kind() == NoteOrnament.TRILL && match.score() >= .49f && match.margin() >= .16f)
+                marks[i] = NoteOrnament.TRILL;
+        }
     }
 
     static void applySameStaffPortamentoWords(

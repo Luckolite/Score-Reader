@@ -6,6 +6,45 @@ package io.github.luckolite.interpreter;
 final class SlashedGraceFlagInk {
     private SlashedGraceFlagInk() {}
 
+    /** A compressed upstem needs the slash checked at the printed grace size. */
+    static ScorePageInterpretation restoreCompactUpstems(ScorePageInterpretation score,
+            byte[] gray, byte[] raw, int width, int height, java.util.List<PlayingTechniqueDetector.Staff> staffs) {
+        if (gray == null || raw == null || gray.length != (long) width * height || raw.length != gray.length)
+            return score;
+        var notes = new java.util.ArrayList<>(score.notes());
+        boolean changed = false;
+        for (int i = 0; i < notes.size(); i++) {
+            var note = notes.get(i);
+            if ((note.articulations() & NoteOrnament.GRACE) == 0
+                    || (note.articulations() & NoteOrnament.GRACE_SLASH) != 0
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED || note.staffCount() < 2
+                    || note.beamCount() != 1 || note.stemDirection() != 1 || note.crossStaffBeam()) continue;
+            var bar = score.measures().get(note.measureIndex());
+            float barWidth = (bar.right() - bar.left()) * width;
+            float x = bar.left() * width + note.positionInMeasure() * barWidth, y = note.pageY() * height;
+            for (var staff : staffs) {
+                float gap = staff.gap();
+                if (staff.index() != note.staffIndex() || staff.count() != note.staffCount()
+                        || gap < 11 || gap > 23
+                        || Math.abs(y + note.staffStep() * gap * .5f - staff.bottom()) > gap * .6f) continue;
+                if (compactCrossing(gray, width, height, x, y, gap)
+                        && (gray == raw || compactCrossing(raw, width, height, x, y, gap))) {
+                    notes.set(i, note.withArticulations(note.articulations() | NoteOrnament.GRACE_SLASH));
+                    changed = true;
+                }
+                break;
+            }
+        }
+        return changed ? score.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                : score;
+    }
+
+    private static boolean compactCrossing(byte[] gray, int width, int height, float x, float y, float gap) {
+        var shaft = PairedTremoloInk.stem(gray, width, height, x, y, gap * .62f, 1);
+        return shaft != null && y - shaft.endY() <= gap * 2.15f
+                && crossesUpstem(gray, width, height, shaft.x(), shaft.endY(), y, gap * .56f);
+    }
+
     /** A second flag stays to the right, while the printed slash rises across both sides. */
     /** A slash on the first member of a paired upstem grace shows ink on both sides of its outer rail. */
     static boolean crossesFirstPairedUpstem(byte[] prepared, byte[] original, int width, int height,

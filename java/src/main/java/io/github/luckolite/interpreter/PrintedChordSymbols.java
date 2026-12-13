@@ -132,7 +132,7 @@ final class PrintedChordSymbols {
                 column.position(), column.rest());
     }
 
-    private static Name parse(String text) {
+    static Name parse(String text) {
         if (text == null) return null;
         var m = TEXT.matcher(text.strip());
         if (!m.matches()) return null;

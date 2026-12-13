@@ -92,7 +92,11 @@ final class PrintedBarlineStyles {
             local = TerminalDirectionRails.read(
                     gray, width, height, right - gap * 2, hint, gap,
                     region.left(), region.right());
-        var style = local == null ? null : styleAt(gray, width, height, boundary, right, interior, local, false);
+        var style = local == null ? null : styleAt(gray, width, height, boundary, right, interior, local, false, false);
+        if (style == null && local != null && !interior) {
+            // The measure segment can stop at the inner edge of a narrow terminal pair.
+            style = styleAt(gray, width, height, right + gap * .65f, right, false, local, false, true);
+        }
         float slot = right - region.left() * width;
         if (style == null && source != null && source.length == gray.length && interior
                 && region.cadenceQuarterBeats() == 1 && slot >= gap * 2.75f && slot <= gap * 4.25f
@@ -103,19 +107,19 @@ final class PrintedBarlineStyles {
                     source, width, height, Math.round(right - .55f * gap), hint, gap);
             if (rails != null && sourceRails != null && Math.abs(rails[0] - sourceRails[0]) <= 1
                     && Math.abs(rails[1] - sourceRails[1]) <= .25f
-                    && "light-light".equals(styleAt(gray, width, height, boundary, right, true, rails, true))
-                    && "light-light".equals(styleAt(source, width, height, boundary, right, true, sourceRails, true)))
+                    && "light-light".equals(styleAt(gray, width, height, boundary, right, true, rails, true, false))
+                    && "light-light".equals(styleAt(source, width, height, boundary, right, true, sourceRails, true, false)))
                 style = "light-light";
         }
         return style;
     }
 
     static boolean terminalRule(byte[] gray, int width, int height, float right, float[] rails) {
-        return "light-heavy".equals(styleAt(gray, width, height, right, right, false, rails, false));
+        return "light-heavy".equals(styleAt(gray, width, height, right, right, false, rails, false, false));
     }
 
     private static String styleAt(byte[] gray, int width, int height, float boundary,
-            float regionRight, boolean interior, float[] rails, boolean compactCadence) {
+            float regionRight, boolean interior, float[] rails, boolean compactCadence, boolean shiftedTerminal) {
         float gap = rails[1], bottom = rails[0], top = bottom - 4 * gap;
         int a = Math.round(top), b = Math.round(bottom);
         int left = Math.round(boundary - 1.1f * gap);
@@ -150,6 +154,7 @@ final class PrintedBarlineStyles {
                 || ClosedHeadBarlineGuard.attached(gray, width, height, Math.round(thin.center()), a, b, gap)
                 || ClosedHeadBarlineGuard.attached(gray, width, height, Math.round(outer.center()), a, b, gap))
             return null;
+        if (shiftedTerminal && !endsStaff(gray, width, outer.last(), top, gap)) return null;
         // Small thickness differences occur even on equal printed rules. The
         // widened outer stroke must be optically distinct before using light-heavy.
         boolean heavy = outer.width() >= thin.width() + Math.max(3, gap * .19f)

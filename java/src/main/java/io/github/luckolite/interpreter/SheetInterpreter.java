@@ -1347,6 +1347,10 @@ public final class SheetInterpreter {
         complete = OverlappingTripletChordClock.restore(
                 complete, inheritedMeter, gray, annotationGray, width, height);
         complete = PrintedBeamCompletion.apply(complete, gray, annotationGray, width, height, staffs);
+        complete = NoteArticulationDetector.restoreClosingBeamMarcato(
+                complete, gray, annotationGray, width, height, staffs);
+        complete = SlashedGraceFlagInk.restoreCompactUpstems(
+                complete, gray, annotationGray, width, height, staffs);
         return new AnalyzedPage(
                 complete,
                 clockAnalysis.notes(),

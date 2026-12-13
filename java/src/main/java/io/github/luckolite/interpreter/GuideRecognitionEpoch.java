@@ -6,5 +6,5 @@ package io.github.luckolite.interpreter;
 final class GuideRecognitionEpoch {
     private GuideRecognitionEpoch() {}
 
-    static final int RECOGNITION_REVISION = 220;
+    static final int RECOGNITION_REVISION = 221;
 }

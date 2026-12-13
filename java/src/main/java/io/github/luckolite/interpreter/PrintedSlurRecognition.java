@@ -92,7 +92,7 @@ final class PrintedSlurRecognition {
                             width,
                             height,
                             prepared.frames(),
-                            score.notes(), score.measures());
+                            score.notes(), score.measures(), originalInk);
             var supplemented =
                     WholeStaffSlurRules.append(
                             physicalPage,
@@ -120,6 +120,9 @@ final class PrintedSlurRecognition {
             if (!captured.limitReached())
                 source = LongTerminalPhrase.appendFadedEntrance(source, score, physicalPage, heads, staffs,
                         originalInk, gray, width, height, Set.of());
+            if (!captured.limitReached())
+                source = BeamedPairSlurs.appendGroupedDescendingPairs(
+                        source, score.notes(), physicalPage, prepared.frames(), originalInk, gray, width, height);
             var result = captured.limitReached() || source.candidates().isEmpty() && captured.pageEdges().isEmpty()
                     ? score : score.withSlurSource(source);
             return Optional.of(
@@ -276,6 +279,8 @@ final class PrintedSlurRecognition {
                 heads, staffs, ties, gray, width, height);
         ownedPhrases = BeamedPairSlurs.append(ownedPhrases, score, physicalPage, heads, prepared.frames(),
                 originalInk, gray, labels, width, height, ties);
+        ownedPhrases = BeamedPairSlurs.appendGroupedDescendingPairs(
+                ownedPhrases, score.notes(), physicalPage, prepared.frames(), originalInk, gray, width, height);
         ownedPhrases = ShortStaffCapSlurs.append(ownedPhrases, score, physicalPage, prepared.frames(),
                 originalInk, gray, labels, width, height, ties);
         if (!captured.limitReached())
