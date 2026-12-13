@@ -34,10 +34,10 @@ sheet-interpreter = "score_reader.cli:main"
 sheet-music-recognition = "score_reader.cli:main"
 
 [project.urls]
-Documentation = "https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/README.md"
-Repository = "https://github.com/Luckolite/Sheet-Music-Recognition"
-Issues = "https://github.com/Luckolite/Sheet-Music-Recognition/issues"
-Downloads = "https://github.com/Luckolite/Sheet-Music-Recognition/releases"
+Documentation = "https://github.com/Luckolite/Score-Reader/blob/main/docs/README.md"
+Repository = "https://github.com/Luckolite/Score-Reader"
+Issues = "https://github.com/Luckolite/Score-Reader/issues"
+Downloads = "https://github.com/Luckolite/Score-Reader/releases"
 
 [tool.setuptools.packages.find]
 where = ["src"]

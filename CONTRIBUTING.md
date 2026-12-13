@@ -1,6 +1,6 @@
 # Contributing
 
-When [reporting a bug](https://github.com/Luckolite/Sheet-Music-Recognition/issues), include a small reproducer, what you expected, and what happened. For recognition bugs, name the page and measure and give the expected notes or rhythms. Use a synthetic, public-domain, or licensed example and include its source and license. Keep private scores, libraries, logs, and credentials out of public reports.
+When [reporting a bug](https://github.com/Luckolite/Score-Reader/issues), include a small reproducer, what you expected, and what happened. For recognition bugs, name the page and measure and give the expected notes or rhythms. Use a synthetic, public-domain, or licensed example and include its source and license. Keep private scores, libraries, logs, and credentials out of public reports.
 
 For a fix, add a regression when practical. Use rules that work across scores and keep formatting changes separate. Describe what you tested on generated examples and on real scores.
 

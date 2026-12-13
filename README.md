@@ -1,24 +1,24 @@
-# Sheet-Music-Recognition — Optical Music Recognition
+# Score Reader — Optical Music Recognition
 
 Convert sheet-music images and scanned PDFs to **MusicXML, MIDI, JSON, MP3 and engraved PDF**
-with offline optical music recognition (OMR). Sheet-Music-Recognition includes downloadable
+with offline optical music recognition (OMR). Score Reader includes downloadable
 model weights, a Java decoder and a Python API and command-line tool, available
 as **`score-reader`** (PyPI package and command) and **`score_reader`** (Python import).
 
-[![Build and test](https://github.com/Luckolite/Sheet-Music-Recognition/actions/workflows/ci.yml/badge.svg)](https://github.com/Luckolite/Sheet-Music-Recognition/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/LICENSE)
+[![Build and test](https://github.com/Luckolite/Score-Reader/actions/workflows/ci.yml/badge.svg)](https://github.com/Luckolite/Score-Reader/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/Luckolite/Score-Reader/blob/main/LICENSE)
 
-[Quick start](#install--use) · [Review demo](https://github.com/Luckolite/Sheet-Music-Recognition/tree/main/examples/review) · [Benchmarks](#benchmarks) · [Documentation](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/README.md) · [Python / Java API](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/integration.md) · [Downloads](https://github.com/Luckolite/Sheet-Music-Recognition/releases)
+[Quick start](#install--use) · [Review demo](https://github.com/Luckolite/Score-Reader/tree/main/examples/review) · [Benchmarks](#benchmarks) · [Documentation](https://github.com/Luckolite/Score-Reader/blob/main/docs/README.md) · [Python / Java API](https://github.com/Luckolite/Score-Reader/blob/main/docs/integration.md) · [Downloads](https://github.com/Luckolite/Score-Reader/releases)
 
 **Code and weights are Apache-2.0 licensed, including commercial and closed-source use.**
-You don't need to publish your own code. [License and notice requirements](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/licensing.md).
+You don't need to publish your own code. [License and notice requirements](https://github.com/Luckolite/Score-Reader/blob/main/docs/licensing.md).
 
 ## What it supports
 - Printed staff notation for piano, violin, ensembles, and independently barred staves.
 - Notes, chords, rests, clefs, accidentals, ties, slurs, grace notes, dynamics, repeats and endings, changes in key, meter, and tempo.
-- MIDI and synthesized MP3 previews can follow recognized ritardandos, fermatas, tremolos, and piano pedal brackets. [Playback](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/expressive-performance.md)
-- Six- and seven-string guitar tabs with tuning headers, written rhythms including triplets, and effects such as hammer-ons, pull-offs, slides, bends, and vibrato. When rhythm is missing, the reader estimates it. [Tab details](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/guitar-tabs.md) · [Guitar effects](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/tab-gestures.md)
-- MusicXML export reconstructs an editable concert-pitch score and leaves out the original page layout and tab placement. JSON includes note events and page geometry. [Export formats](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/integration.md)
+- MIDI and synthesized MP3 previews can follow recognized ritardandos, fermatas, tremolos, and piano pedal brackets. [Playback](https://github.com/Luckolite/Score-Reader/blob/main/docs/expressive-performance.md)
+- Six- and seven-string guitar tabs with tuning headers, written rhythms including triplets, and effects such as hammer-ons, pull-offs, slides, bends, and vibrato. When rhythm is missing, the reader estimates it. [Tab details](https://github.com/Luckolite/Score-Reader/blob/main/docs/guitar-tabs.md) · [Guitar effects](https://github.com/Luckolite/Score-Reader/blob/main/docs/tab-gestures.md)
+- MusicXML export reconstructs an editable concert-pitch score and leaves out the original page layout and tab placement. JSON includes note events and page geometry. [Export formats](https://github.com/Luckolite/Score-Reader/blob/main/docs/integration.md)
 
 ## Install & Use
 
@@ -47,7 +47,7 @@ score-reader score.pdf -o score.json --mp3 score.mp3
 | Input image | Recognized score |
 | --- | --- |
 | ![Original two-measure scale](https://raw.githubusercontent.com/Luckolite/Sheet-Music-Recognition/main/examples/scale.png) | ![Engraved MusicXML from the conversion](https://raw.githubusercontent.com/Luckolite/Sheet-Music-Recognition/main/examples/review/scale-rendered.png) |
-[Listen to preview](https://raw.githubusercontent.com/Luckolite/Sheet-Music-Recognition/main/examples/review/scale.mp3) · [Inspect notes](https://github.com/Luckolite/Sheet-Music-Recognition/tree/main/examples/review) · [Download MusicXML](https://raw.githubusercontent.com/Luckolite/Sheet-Music-Recognition/main/examples/review/scale.musicxml)
+[Listen to preview](https://raw.githubusercontent.com/Luckolite/Sheet-Music-Recognition/main/examples/review/scale.mp3) · [Inspect notes](https://github.com/Luckolite/Score-Reader/tree/main/examples/review) · [Download MusicXML](https://raw.githubusercontent.com/Luckolite/Sheet-Music-Recognition/main/examples/review/scale.musicxml)
 
 Processing runs locally. Run `score-reader --help` for all options. 
 
@@ -61,7 +61,7 @@ Processing runs locally. Run `score-reader --help` for all options.
 | `--bpm 90` | Initial quarter-note tempo (default 120 BPM) |
 | `--instrument violin` | Resolve printed open-string harmonics using standard violin tuning |
 
-[API and output details](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/integration.md) · [Standalone JAR and model downloads](https://github.com/Luckolite/Sheet-Music-Recognition/releases)
+[API and output details](https://github.com/Luckolite/Score-Reader/blob/main/docs/integration.md) · [Standalone JAR and model downloads](https://github.com/Luckolite/Score-Reader/releases)
 
 ## Benchmarks
 
@@ -83,21 +83,21 @@ The [full benchmark report](benchmarks/corpus/BASELINE.md) includes scores and t
 ## Integration and model
 
 Use `Interpreter` and `write_musicxml` from Python, or `SheetInterpreter.analyze()`
-from Java. See [API examples and output format](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/integration.md).
-An optional [native Java decoding service](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/native-decoder.md) supports
+from Java. See [API examples and output format](https://github.com/Luckolite/Score-Reader/blob/main/docs/integration.md).
+An optional [native Java decoding service](https://github.com/Luckolite/Score-Reader/blob/main/docs/native-decoder.md) supports
 bounded, source-matched geometry and analysis requests from local workers.
 The Python reader runs bundled-model OCR automatically on images and scanned PDFs.
-The separate [shared Java OCR pipeline](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/portable-ocr.md) and optional ONNX
+The separate [shared Java OCR pipeline](https://github.com/Luckolite/Score-Reader/blob/main/docs/portable-ocr.md) and optional ONNX
 binding remain available for cross-platform evaluation. The optional
-[desktop ONNX segmentation adapter](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/portable-segmentation.md) uses the pinned
+[desktop ONNX segmentation adapter](https://github.com/Luckolite/Score-Reader/blob/main/docs/portable-segmentation.md) uses the pinned
 v3 conversion without changing the default Python model.
 
 The bundled v4 model comes from our own synthetic training lineage, without pretrained
-weights or commercial score scans. See the [model card](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/models/MODEL_CARD.md), [evaluation](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/models/evaluation.json),
-[training guide](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/training/README.md) and [source origins](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/source-provenance.md).
+weights or commercial score scans. See the [model card](https://github.com/Luckolite/Score-Reader/blob/main/models/MODEL_CARD.md), [evaluation](https://github.com/Luckolite/Score-Reader/blob/main/models/evaluation.json),
+[training guide](https://github.com/Luckolite/Score-Reader/blob/main/training/README.md) and [source origins](https://github.com/Luckolite/Score-Reader/blob/main/docs/source-provenance.md).
 
-See the [repository layout](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/docs/README.md#repository-layout) to find code, tests, models, and integrations.
-The [contributor guide](https://github.com/Luckolite/Sheet-Music-Recognition/blob/main/CONTRIBUTING.md) covers source builds, tests, and bug reports.
+See the [repository layout](https://github.com/Luckolite/Score-Reader/blob/main/docs/README.md#repository-layout) to find code, tests, models, and integrations.
+The [contributor guide](https://github.com/Luckolite/Score-Reader/blob/main/CONTRIBUTING.md) covers source builds, tests, and bug reports.
 
 ## Optional engraved PDF Preview
 
