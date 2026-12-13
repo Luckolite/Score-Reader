@@ -66,6 +66,7 @@ public class NaturalCrossbarOwnershipTest {
                 OmrScoreInterpreter.class.getDeclaredMethod(
                         "naturalCrossbarHeads",
                         byte[].class,
+                        byte[].class,
                         int.class,
                         int.class,
                         List.class,
@@ -76,6 +77,7 @@ public class NaturalCrossbarOwnershipTest {
                 fn.invoke(
                         null,
                         gray,
+                        gray.clone(),
                         W,
                         H,
                         List.of(candidate, following),
