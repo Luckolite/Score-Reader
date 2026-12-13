@@ -1716,15 +1716,15 @@ final class ArtificialHarmonics {
             if (Math.abs(touchX - x) > gap * .52f
                     || Math.abs(touchY - (y - 1.5f * gap)) > gap * .5f) continue;
 
-            // A solid, equally beamed chord member can share a shaft and outline with a staff rule.
-            // Require the filled center on both rasters before keeping it as an ordinary notehead.
-            if (upper.visualSize() == ScoreNoteEvent.VisualSize.FULL
+            // A staff rule can fill the sampled center of a hollow touch.
+            // Require the same shaft and a hollow outline on the original raster to override a filled core.
+            boolean filledTouch = upper.visualSize() == ScoreNoteEvent.VisualSize.FULL
                     && upper.stemDirection() == direction
                     && upper.beamCount() == stopped.beamCount()
                     && upper.beamCount() >= 2
                     && original != null && original.length == gray.length
                     && filledQuarterCore(gray, width, height, touchX, touchY, gap)
-                    && filledQuarterCore(original, width, height, touchX, touchY, gap)) continue;
+                    && filledQuarterCore(original, width, height, touchX, touchY, gap);
             for (int offset = Math.round(gap * .35f); offset <= Math.round(gap * .85f); offset++) {
                 int shaft = Math.round(x) + direction * offset;
                 if (!darkRun(gray, width, height, shaft, touchY - gap * .18f, y - gap * .2f))
@@ -1734,6 +1734,13 @@ final class ArtificialHarmonics {
                         : darkRun(gray, width, height, shaft, y + gap * .2f, y + gap * 1.15f);
                 if (!stemTail || !shaftCrossedDiamond(gray, width, height, touchX, touchY,
                         gap, shaft, direction)) continue;
+                // An opening inside the diamond sits away from the shaft. A pocket between
+                // a filled head, the shaft and a rule can otherwise mimic a hollow outline.
+                if (filledTouch && (!enclosedCounter(original, width, height,
+                        shaft - direction * gap * .58f, touchY, gap * .76f, gap * .4f)
+                        || !darkRun(original, width, height, shaft, touchY - gap * .18f, y - gap * .2f)
+                        || !shaftCrossedDiamond(original, width, height, touchX, touchY,
+                                gap, shaft, direction))) continue;
                 if (found != null) return null;
                 found = upper;
                 break;

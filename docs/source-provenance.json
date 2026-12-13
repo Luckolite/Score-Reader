@@ -2457,6 +2457,16 @@
         "scope": "Direct owner substitution for wrapped ledger evidence. Earlier whole-file standalone provenance is retained."
       }
     },
+    "ShaftOwnedHarmonicTouchTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ShaftOwnedHarmonicTouchTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ShaftOwnedHarmonicTouchTest.java",
+      "license": "Apache-2.0",
+      "review_note": "Original procedural drawings check a staff-rule-crossed hollow touch, source-only filled evidence, and an ordinary filled chord with a pocket beside its stem.",
+      "source_sha256": "12ab9e00c6c05dd97e5ff1ccd9b6a0dd7cb7cf6ddad6b540aa251e5d867a0ec7",
+      "source_normalized_sha256": "f704c1b2865daaefb5d6f6d492aac4b1d5c067641e1eccd5e39fd4485f289f4b",
+      "standalone_sha256": "d7aa75f74e2fa1c2ff214dd961cda3059d1c98de295416a364fcac3b13397a91",
+      "standalone_normalized_sha256": "4fdba9a5b42ab589f185043d0a2a88663faa28eaf20adc861774a77450ba563d"
+    },
     "ArtificialHarmonics.java": {
       "unlabelled_harmonic_touch_review": {
         "reviewed_app_commit": "6dd91dd984d49f549d1916941090eae5643c3653",
