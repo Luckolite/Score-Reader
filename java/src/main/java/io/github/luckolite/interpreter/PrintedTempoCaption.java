@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 final class PrintedTempoCaption {
     record Caption(String text, int measureIndex) {}
     private static final Pattern LINE = Pattern.compile(
-            "^([\\p{L}][\\p{L}\\p{M} ,.'’–—-]{1,79}?)\\s+([♩♪♫♬•●J√])([.·]{0,2})\\s*=\\s*([0-9]{2,3})\\s*$");
+            "^([\\p{L}][\\p{L}\\p{M} ,.'’–—-]{1,79}?)\\s+([♩♪♫♬•●Jq√])([.·]{0,2})\\s*=\\s*([0-9]{2,3})\\s*$");
     private PrintedTempoCaption() {}
     static boolean isCandidate(String text) {
         return text != null && LINE.matcher(text.trim()).matches();
@@ -28,7 +28,7 @@ final class PrintedTempoCaption {
             case "♩" -> 1;
             case "♪", "♫" -> .5;
             case "♬" -> .25;
-            default -> Double.NaN; // OCR dots/stems need the existing optical tempo proof.
+            default -> Double.NaN; // OCR and PDF aliases need the existing optical tempo proof.
         };
         writtenUnit *= 2 - Math.pow(.5, match.group(3).length());
         Caption result = null;

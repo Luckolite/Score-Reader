@@ -1535,7 +1535,7 @@ final class OmrScoreInterpreter {
         heads.removeAll(embeddedNaturalCrossbars(gray, annotationGray, width, height, heads,
                 staffs, accidentalCandidates, embeddedNaturalOwners));
         heads.removeAll(
-                naturalCrossbarHeads(gray, width, height, heads, staffs, accidentalCandidates));
+                naturalCrossbarHeads(gray, annotationGray, width, height, heads, staffs, accidentalCandidates));
         // Recovered boxes have no semantic area measurement. Comparing their
         // rectangular area with a clipped semantic head can falsely demote that
         // neighboring real note to a dot. Keep the existing semantic evidence
@@ -5570,7 +5570,7 @@ final class OmrScoreInterpreter {
             }
             boolean markedSharedHead = n.articulations() != 0
                     && (n.articulations() & ~NoteArticulation.ARTICULATIONS) == 0
-                    && n.stemDirection() == 0 && n.beamCount() == 2;
+                    && n.beamCount() == 2;
             if (gray == null
                     || n.kind() != ScoreNoteEvent.Kind.PITCHED
                     || n.beamCount() < 1
@@ -37783,6 +37783,7 @@ final class OmrScoreInterpreter {
 
     private static List<Component> naturalCrossbarHeads(
             byte[] gray,
+            byte[] raw,
             int width,
             int height,
             List<Component> heads,
@@ -37835,7 +37836,14 @@ final class OmrScoreInterpreter {
                 }
                 if (owned) break;
             }
-            if (owned) result.add(candidate);
+            if (!owned) continue;
+            // An independently flagged grace head can sit beside the natural.
+            if (ShortDownstemGrace.unslashedDoubleUpFlags(
+                            gray, width, height, candidate.centerX, candidate.centerY, gap)
+                    && (raw == null || raw == gray || (raw.length == gray.length
+                            && ShortDownstemGrace.unslashedDoubleUpFlags(
+                                    raw, width, height, candidate.centerX, candidate.centerY, gap)))) continue;
+            result.add(candidate);
         }
         return result;
     }

@@ -43,6 +43,10 @@ final class PlayingTechniqueDetector {
 
     private PlayingTechniqueDetector() {}
 
+    static boolean isDynamicToken(String text) {
+        return DYNAMIC_TOKEN.matcher(text).matches();
+    }
+
     static int technique(String word) {
         if (word == null) return -1;
         String text = word.trim().toLowerCase(Locale.ROOT);
@@ -56,7 +60,7 @@ final class PlayingTechniqueDetector {
         // A dynamic and an expression can share one OCR line. Accept only a
         // complete two-token direction, never arbitrary prose or negation.
         String[] phrase = TOKEN_SPACE.split(clean);
-        if (phrase.length == 2 && DYNAMIC_TOKEN.matcher(phrase[0]).matches())
+        if (phrase.length == 2 && isDynamicToken(phrase[0]))
             clean = TOKEN_PUNCTUATION.matcher(phrase[1]).replaceAll("");
         if (phrase.length == 2) {
             int mode = singleTechnique(TOKEN_PUNCTUATION.matcher(phrase[0]).replaceAll(""));

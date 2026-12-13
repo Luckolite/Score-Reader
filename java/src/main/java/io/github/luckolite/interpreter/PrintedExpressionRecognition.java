@@ -717,8 +717,13 @@ final class PrintedExpressionRecognition {
             float attackX = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
             float center = text.equals("port.") ? left - gap
                     : text.equals("solo") || text.equals("tutti") ? attackX : x;
-            for (float delta : new float[] {0, 1, -1, 2, -2, 3, -3, 4, -4}) {
+            // Two beam bands can obscure the upper rails around the caption's attack.
+            int reach = text.equals("jeté") && note.beamCount() >= 2 ? 7 : 4;
+            for (int sampleIndex = 0; sampleIndex <= 2 * reach; sampleIndex++) {
+                int delta = sampleIndex % 2 == 0 ? -sampleIndex / 2 : (sampleIndex + 1) / 2;
                 float sample = center + delta * gap;
+                if (Math.abs(delta) > 4 && (sample < bar.left() * width || sample > bar.right() * width))
+                    continue;
                 var printed = PrintedDirectionStaff.local(
                         staff, score.measures(), score.notes(), gray, width, height, sample);
                 if (printed == null) continue;

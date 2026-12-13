@@ -6,6 +6,12 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 /** Original text and procedural staff evidence; no private score phrase or raster. */
 public class PrintedTempoCaptionTest {
+    @Test
+    public void pdfPulseAliasStillNeedsVerifiedTempo() {
+        assertEquals("With relaxed swing", printed(detect("With relaxed swing q = 120", score(), rails())));
+        assertTrue(detect("With relaxed swing q = 121", score(), rails()).expressiveEvents().isEmpty());
+    }
+
     static final int W=500,H=300;
     static byte[] rails(){var g=new byte[W*H];Arrays.fill(g,(byte)255);
         for(int y=100;y<=164;y+=16)for(int x=20;x<460;x++)g[y*W+x]=0;return g;}
