@@ -719,7 +719,8 @@ final class CommonTimeMeter {
         int last = Math.round(top + 3.85f * gap);
         int rightEdge = -1;
         int previous = -1;
-        for (int x = left - 1; x >= Math.max(0, left - 1.9f * gap); x--) {
+        boolean paired = false;
+        for (int x = left - 1; x >= Math.max(0, left - 2.2f * gap); x--) {
             int shift = shifts == null ? 0 : shifts[x];
             if (first + shift < 0 || last + shift >= height) return false;
             int ink = 0;
@@ -730,11 +731,13 @@ final class CommonTimeMeter {
                 if (left - x < .3f * gap || left - x > 1.3f * gap) return false;
                 rightEdge = x;
             } else if (previous - x > 1) {
-                return previous - x >= .18f * gap && rightEdge - x <= .85f * gap;
+                if (paired || previous - x < .18f * gap || rightEdge - x > .85f * gap)
+                    return false;
+                paired = true;
             }
             previous = x;
         }
-        return false;
+        return paired;
     }
 
     private static boolean precedingClef(

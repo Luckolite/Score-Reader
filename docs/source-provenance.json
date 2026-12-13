@@ -3076,11 +3076,11 @@
     },
     "CommonTimeMeter.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CommonTimeMeter.java",
-      "source_sha256": "d965967003cbba1c1958c608109798de2621aa3121435c39715871750d44bba0",
-      "source_normalized_sha256": "e1e8e705cf44d995f2edeada9b0b71a6c04e08b30e7c8bb349a7801030e6c973",
+      "source_sha256": "0e2f9b7669dff282a0af5e14fcd74b9bae4af2c152a0b71cf836ce00fb575842",
+      "source_normalized_sha256": "e0f619884e820d1b9cc126b6c962c3388c77e6f8631600edcb5c309555a9d8ff",
       "reviewed_source_state": "Updated paired rhythm sources match after Java namespace and line-ending normalization.",
       "review_note": "Reviewed paired recognition57 source; namespace-only Java adaptation or relative Python imports. Guide287 supports end-boundary signatures; audio90 invalidates derived playback.",
-      "standalone_sha256": "edd9fb1b433851a507c3bb39a3a28000f623aeaa93bddcef3463de9e2e6510c3",
+      "standalone_sha256": "fd9d986e021b53babc0e5355c85dd37cc1c051cf32c8c81b5a5c9b7cce2d746a",
       "reviewed_app_commit": "b1058c2aeee0ac4859b603c5e10f29bab979bb4c",
       "scoped_reviewed_app_commit": "12034958635c26f1fcff333a408d7a106cdde98f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CommonTimeMeter.java",
@@ -3097,7 +3097,7 @@
       },
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
-      "standalone_normalized_sha256": "d3c4c2406a82ef7697bfd9eb2c383c6758336797dc45d2254506ba5dff1e1e65",
+      "standalone_normalized_sha256": "3132c324279b1fae4f9ce086ffd72dfb7031d61d78d11cac1af9537c7643a48d",
       "rhythm_figure_review": "Open common-time glyphs after a double bar can start a new meter without a clef."
     },
     "CompactApproachStrokes.java": {
@@ -16104,10 +16104,10 @@
       "reviewed_app_commit": "676b79bb44c8520370ae8f55b9d9ceee0d3ecaf8",
       "reviewed_source_state": "Updated paired rhythm sources match after Java namespace and line-ending normalization.",
       "parallel_interpreter_review": "Finite printed-barline bounds, line crossing, and skewed stem evidence shared across source layouts.",
-      "source_sha256": "e3d463532d73e684ebaf7559a9dbfc7ad2f7db8fcb206bf43c02b7f2b0c5f7aa",
-      "source_normalized_sha256": "d62e4cee97d8bbea778b8a154cababfa45eac019302a7f06a9494efa4ff2d601",
-      "standalone_sha256": "17f4bce2e8581138ad6015633d23b53913291aacaa352fca4d7b8953b0c7d95d",
-      "standalone_normalized_sha256": "5870b0c2ee35f902d93a3cbd0e381a684527082a1518abc420dcbec24cb87cbb",
+      "source_sha256": "ed2323ed0077a775201f1f24ec4a327e22f454c30523f3448e7782dd98e40139",
+      "source_normalized_sha256": "12f2289f6aa283cc0394d35787e703bc5a4e78558a3b084c44e1485479a4c1dc",
+      "standalone_sha256": "313d169e292b9fe96150c2e24769555999a14f568fa0b86c451e4540f3c8480d",
+      "standalone_normalized_sha256": "f925ea0e4eb3ae03fd65e65e08090fd94a6defdede550a1305c4ee8776b34553",
       "rhythm_figure_review": "Checks printed stems and beam continuity at candidate boundaries."
     },
     "StaffLabelProjection.java": {

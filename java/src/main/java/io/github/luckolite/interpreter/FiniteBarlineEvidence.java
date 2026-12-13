@@ -45,6 +45,29 @@ final class FiniteBarlineEvidence {
         if (!clearOfHeads && Math.max(darkLeft, darkRight) > gap * 1.15f) return false;
         if (countLabel(labels, width, height, NOTEHEAD, x - flank, x + flank, top, bottom)
                 > gap * gap * .16f) return false;
+        // A fragment on a repeat rail needs the repeat detector's dot proof.
+        // A head joined across a space still owns the stroke, even if it is small.
+        if (countLabel(labels, width, height, NOTEHEAD, x - radius, x + radius, top, bottom) > 0) {
+            if (x < gap || x + gap >= width) return false;
+            for (int side : new int[] {-1, 1}) {
+                for (int dx = flank; dx <= gap; dx++) {
+                    int column = x + side * dx;
+                    int ink = 0;
+                    for (int y = top; y <= bottom; y++)
+                        if ((gray[y * width + column] & 255) < 155) ink++;
+                    if (ink >= gap * 3.7f) return false;
+                }
+                for (int y = top + 1; y < bottom; y++) {
+                    float line = (y - top) / gap;
+                    if (Math.abs(line - Math.round(line)) < .2f) continue;
+                    for (int dx = 1; dx <= gap; dx++) {
+                        int p = y * width + x + side * dx;
+                        if ((gray[p] & 255) >= 155) break;
+                        if (dx >= flank && labels[p] == NOTEHEAD) return false;
+                    }
+                }
+            }
+        }
         int[] edges = {top, bottom};
         for (int edge : edges) {
             int direction = edge == top ? -1 : 1;
@@ -87,6 +110,8 @@ final class FiniteBarlineEvidence {
             }
         }
         if (head < samples * .62f || opposite > samples * .3f) return false;
+        // A separate parallel shaft can be only a pixel away from a genuine rule.
+        if (!joinedLedgerHead(gray, width, x, top, rows, gap, shift)) return false;
         for (int side = -1; side <= 1; side += 2) {
             int thickness = 0;
             for (int y = bottom - reach; y <= bottom + reach; y++) {
@@ -95,6 +120,29 @@ final class FiniteBarlineEvidence {
                     if ((gray[y * width + x + side * dx] & 255) < 165) ink++;
                 thickness = ink >= (reach + 1) * .87f ? thickness + 1 : 0;
                 if (thickness >= gap * .28f) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean joinedLedgerHead(
+            byte[] gray, int width, int x, int top, int[] rows, float gap, float shift) {
+        for (int offset = 0; offset <= 2; offset++) {
+            if (offset > 0) {
+                // As in headTouchesPrintedStroke, check the spaces between staff lines
+                // before crossing an antialiased fringe toward the darker shaft.
+                int joined = 0;
+                for (int i = 1; i < 5; i++) {
+                    int y = Math.round((rows[i - 1] + rows[i]) * .5f + shift);
+                    if ((gray[y * width + x + offset] & 255) <= OmrMeasurePostProcessor.RAW_BARLINE_DARK)
+                        joined++;
+                }
+                if (joined < 3) return false;
+            }
+            for (int y = top - Math.round(gap * .5f); y < top; y++) {
+                int dx = offset;
+                while (dx <= gap * .4f && (gray[y * width + x + dx] & 255) < 165) dx++;
+                if (dx > gap * .4f) return true;
             }
         }
         return false;
