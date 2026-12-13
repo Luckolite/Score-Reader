@@ -164,8 +164,13 @@ final class BeamedPairSlurs {
                 last = y;
             }
             if (last < first) continue;
-            if (last - first + 1 > gap * .65f
-                    || !columns.isEmpty() && x != columns.get(columns.size() - 1).x() + 1) return null;
+            if (last - first + 1 > gap * .65f) return null;
+            if (!columns.isEmpty()) {
+                var previous = columns.get(columns.size() - 1);
+                if (x > previous.x() + 1
+                        && !crossesPrintedRule(ink, width, height, track, previous, x, first, last, gap))
+                    return null;
+            }
             // The staff mask cannot supply a column or join unrelated dark bands across paper.
             for (int y = first; y <= last; y++)
                 if ((ink[y * width + x] & 255) > INK_LIMIT) return null;
@@ -183,6 +188,30 @@ final class BeamedPairSlurs {
         float start = topRuleDepth(bow.start(), track), end = topRuleDepth(bow.end(), track);
         return start >= gap * .40f && start <= gap * .92f
                 && end >= gap * 1.35f && end <= gap * 2.04f ? bow : null;
+    }
+
+    /** Ignore a short rail occlusion only when both visible arms cross the same inked rule. */
+    private static boolean crossesPrintedRule(byte[] gray, int width, int height, StaffPitchTrack track,
+            PrintedSlurContours.ForeignRun previous, int x, int first, int last, float gap) {
+        int left = previous.x(), missing = x - left - 1;
+        if (missing > Math.max(1, Math.round(gap * .24f))) return false;
+        var band = previous.members().get(0);
+        float y0 = (band.first() + band.last()) * .5f;
+        float y1 = (first + last) * .5f;
+        float[] atLeft = track.at(left), atRight = track.at(x);
+        for (int line = 0; line < 5; line++) {
+            float from = y0 - (atLeft[0] - line * atLeft[1]);
+            float to = y1 - (atRight[0] - line * atRight[1]);
+            if (from * to >= 0 || Math.abs(from) > gap * .30f || Math.abs(to) > gap * .30f)
+                continue;
+            for (int column = left + 1; column < x; column++) {
+                float[] at = track.at(column);
+                int y = Math.round(at[0] - line * at[1]);
+                if (y < 0 || y >= height || (gray[y * width + column] & 255) > 165) return false;
+            }
+            return true;
+        }
+        return false;
     }
 
     private static boolean onRule(float[] staff, int y) {

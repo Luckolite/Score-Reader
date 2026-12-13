@@ -1643,7 +1643,7 @@ final class PrintedSlurContours {
                 continue;
             }
             if (present) {
-                if (blank >= 2 && Math.abs(slope) >= .45
+                if (blank >= 1 && Math.abs(slope) >= .45
                         && detachedHorizontalMark(gray, width, height, x, y, radius, gap))
                     return true;
                 blank = 0;
@@ -1671,8 +1671,8 @@ final class PrintedSlurContours {
             if (span < gap * .65f || span > maxWidth) continue;
             int center = (left + right) / 2;
             int top = row, bottom = row;
-            while (row - top < maxHeight && (gray[(top - 1) * width + center] & 255) <= 165) top--;
-            while (bottom - row < maxHeight && (gray[(bottom + 1) * width + center] & 255) <= 165) bottom++;
+            while (row - top < maxHeight && (gray[(top - 1) * width + center] & 255) <= 205) top--;
+            while (bottom - row < maxHeight && (gray[(bottom + 1) * width + center] & 255) <= 205) bottom++;
             if (bottom - top + 1 > maxHeight) continue;
             int clearAbove = 0, clearBelow = 0;
             for (int column = left; column <= right; column++) {

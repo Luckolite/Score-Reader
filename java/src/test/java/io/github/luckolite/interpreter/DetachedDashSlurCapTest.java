@@ -38,6 +38,10 @@ public class DetachedDashSlurCapTest {
         for (int y = 81; y <= 83; y++) Arrays.fill(gray, y * width + 181, y * width + 199, (byte) 10);
         assertTrue((boolean) capped.invoke(null, gray, null, width, height, bow, track, false, null, frames));
 
+        Arrays.fill(gray, 80 * width + 181, 80 * width + 199, (byte) 10);
+        Arrays.fill(gray, 83 * width + 181, 83 * width + 199, (byte) 190);
+        assertTrue((boolean) capped.invoke(null, gray, null, width, height, bow, track, false, null, frames));
+
         for (int dx = 1; dx <= 3; dx++) gray[(76 + dx) * width + 185 + dx] = 10;
         assertFalse((boolean) capped.invoke(null, gray, null, width, height, bow, track, false, null, frames));
     }
