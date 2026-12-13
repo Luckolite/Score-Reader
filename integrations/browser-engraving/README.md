@@ -28,8 +28,8 @@ For optional Node source controls, provide the test-only `xml-js` package in the
 environment, or set `MUSIC_SHEETS_XML_JS` to an existing module directory:
 
 ```sh
-node browser/engraving/tests/compatibility35.cjs
-node browser/engraving/tests/ottava99.cjs
+node integrations/browser-engraving/tests/compatibility35.cjs
+node integrations/browser-engraving/tests/ottava99.cjs
 ```
 
 Set `MUSIC_SHEETS_TEST_OUTPUT` to keep JSON receipts in a chosen directory;

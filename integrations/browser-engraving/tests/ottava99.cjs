@@ -1,8 +1,13 @@
 // Copyright 2026 Luckolite; SPDX-License-Identifier: Apache-2.0
 // Synthetic XML controls only; no private scores/native execution.
-const fs=require('fs'),path=require('path'),vm=require('vm'),crypto=require('crypto'),{parse}=require('./readonly_dom.cjs');
-const W=path.join(__dirname,'..'),A=W,H=b=>crypto.createHash('sha256').update(b).digest('hex');
-const O=process.env.MUSIC_SHEETS_TEST_OUTPUT || path.join(require('os').tmpdir(),'sheet-engraving-'+process.pid);fs.mkdirSync(O,{recursive:true});
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { parse } = require('./readonly_dom.cjs');
+const { outputDirectory, sha256: H } = require('./control_support.cjs');
+
+const W = path.join(__dirname, '..');
+const O = outputDirectory();
 const ctx=vm.createContext({});vm.runInContext(fs.readFileSync(path.join(W,'hairpin-source.js'),'utf8'),ctx);vm.runInContext(fs.readFileSync(path.join(W,'hairpin-identity.js'),'utf8'),ctx);
 const attr=(staves=1)=>`<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>${staves}</staves></attributes>`;
 const direction=(type,size=8,extra='',number=1,staff=1)=>`<direction><direction-type><octave-shift type="${type}"${size===null?'':` size="${size}"`} number="${number}"/></direction-type><voice>1</voice>${staff===null?'':`<staff>${staff}</staff>`}${extra}</direction>`;

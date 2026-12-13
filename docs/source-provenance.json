@@ -1592,35 +1592,35 @@
     "files": [
       {
         "license": "Apache-2.0",
-        "path": "browser/engraving/hairpin-source.js",
+        "path": "integrations/browser-engraving/hairpin-source.js",
         "sha256": "cf15883f146d667c6cb2e069f9abaae074bdaeaa9c6a14bd50c63971589cb2fd",
         "source_path": "app/src/youtube/assets/musescore/hairpin-source.js",
         "reviewed_app_commit": "1db8e31c89a9eb945ba431d74ef8cb7a66634ece"
       },
       {
         "license": "Apache-2.0",
-        "path": "browser/engraving/hairpin-identity.js",
+        "path": "integrations/browser-engraving/hairpin-identity.js",
         "sha256": "b2d37cfd8ad3632677a54dce11f09948067a4fa59fe7aa9c859e239b73de263e",
         "source_path": "app/src/youtube/assets/musescore/hairpin-identity.js",
         "reviewed_app_commit": "1db8e31c89a9eb945ba431d74ef8cb7a66634ece"
       },
       {
         "license": "Apache-2.0",
-        "path": "browser/engraving/hairpin-native.js",
+        "path": "integrations/browser-engraving/hairpin-native.js",
         "sha256": "6a5b45bf0fc5bc33c4d4e5a37c7a4b6c8db65eeccb76fa19dc7f4ad142240395",
         "source_path": "app/src/youtube/assets/musescore/hairpin-native.js",
         "reviewed_app_commit": "1db8e31c89a9eb945ba431d74ef8cb7a66634ece"
       },
       {
         "license": "Apache-2.0",
-        "path": "browser/engraving/hairpin-layout.js",
+        "path": "integrations/browser-engraving/hairpin-layout.js",
         "sha256": "287a428d2eea0987377f4ea7a26f9a9e285cb8c56bbc51f041c9bbc0ce3d594e",
         "source_path": "app/src/youtube/assets/musescore/hairpin-layout.js",
         "reviewed_app_commit": "1db8e31c89a9eb945ba431d74ef8cb7a66634ece"
       },
       {
         "license": "Apache-2.0",
-        "path": "browser/engraving/hairpin-export.js",
+        "path": "integrations/browser-engraving/hairpin-export.js",
         "sha256": "e901e50a2253f0e4a77efe14612cbb5619aa901524152fc33d07d16634b85cf4",
         "source_path": "app/src/youtube/assets/musescore/hairpin-export.js",
         "reviewed_app_commit": "1db8e31c89a9eb945ba431d74ef8cb7a66634ece"
@@ -1628,7 +1628,7 @@
     ],
     "gplImplementationCopied": false,
     "license": "Apache-2.0",
-    "proceduralControls": "browser/engraving/tests/hairpins.test.html",
+    "proceduralControls": "integrations/browser-engraving/tests/hairpins.test.html",
     "scope": "Original browser adapters; separately licensed GPL renderer implementation is published by Sheet-Music-Hub."
   },
   "engraving_grace_contract_review": {
@@ -1641,7 +1641,7 @@
   },
   "engraving_ottava_identity_review": {
     "reviewed_app_commit": "1db8e31c89a9eb945ba431d74ef8cb7a66634ece",
-    "documentation_path": "browser/engraving/README.md",
+    "documentation_path": "integrations/browser-engraving/README.md",
     "license": "Apache-2.0",
     "gpl_implementation_copied": false,
     "private_score_or_device_data_included": false,
@@ -12919,7 +12919,7 @@
       "source_path": "app/src/youtube/assets/musescore/hairpin-export.js",
       "source_sha256": "e901e50a2253f0e4a77efe14612cbb5619aa901524152fc33d07d16634b85cf4",
       "source_normalized_sha256": "e901e50a2253f0e4a77efe14612cbb5619aa901524152fc33d07d16634b85cf4",
-      "standalone_path": "browser/engraving/hairpin-export.js",
+      "standalone_path": "integrations/browser-engraving/hairpin-export.js",
       "standalone_sha256": "e901e50a2253f0e4a77efe14612cbb5619aa901524152fc33d07d16634b85cf4",
       "standalone_normalized_sha256": "e901e50a2253f0e4a77efe14612cbb5619aa901524152fc33d07d16634b85cf4",
       "reviewed_app_commit": "1db8e31c89a9eb945ba431d74ef8cb7a66634ece",
@@ -12930,7 +12930,7 @@
       "source_path": "app/src/youtube/assets/musescore/hairpin-identity.js",
       "source_sha256": "b2d37cfd8ad3632677a54dce11f09948067a4fa59fe7aa9c859e239b73de263e",
       "source_normalized_sha256": "e4c2fb05432d660e6c2d0fab86294e2f3389bc86ee787e93a07c0bd915a9c1de",
-      "standalone_path": "browser/engraving/hairpin-identity.js",
+      "standalone_path": "integrations/browser-engraving/hairpin-identity.js",
       "standalone_sha256": "b2d37cfd8ad3632677a54dce11f09948067a4fa59fe7aa9c859e239b73de263e",
       "standalone_normalized_sha256": "e4c2fb05432d660e6c2d0fab86294e2f3389bc86ee787e93a07c0bd915a9c1de",
       "reviewed_app_commit": "1db8e31c89a9eb945ba431d74ef8cb7a66634ece",
@@ -12941,7 +12941,7 @@
       "source_path": "app/src/youtube/assets/musescore/hairpin-layout.js",
       "source_sha256": "287a428d2eea0987377f4ea7a26f9a9e285cb8c56bbc51f041c9bbc0ce3d594e",
       "source_normalized_sha256": "c5dbb86ffa72195573e34ed9ba99e5729525471a8030cf34dd22c320051213a3",
-      "standalone_path": "browser/engraving/hairpin-layout.js",
+      "standalone_path": "integrations/browser-engraving/hairpin-layout.js",
       "standalone_sha256": "287a428d2eea0987377f4ea7a26f9a9e285cb8c56bbc51f041c9bbc0ce3d594e",
       "standalone_normalized_sha256": "c5dbb86ffa72195573e34ed9ba99e5729525471a8030cf34dd22c320051213a3",
       "reviewed_app_commit": "1db8e31c89a9eb945ba431d74ef8cb7a66634ece",
@@ -12952,7 +12952,7 @@
       "source_path": "app/src/youtube/assets/musescore/hairpin-native.js",
       "source_sha256": "6a5b45bf0fc5bc33c4d4e5a37c7a4b6c8db65eeccb76fa19dc7f4ad142240395",
       "source_normalized_sha256": "6a5b45bf0fc5bc33c4d4e5a37c7a4b6c8db65eeccb76fa19dc7f4ad142240395",
-      "standalone_path": "browser/engraving/hairpin-native.js",
+      "standalone_path": "integrations/browser-engraving/hairpin-native.js",
       "standalone_sha256": "6a5b45bf0fc5bc33c4d4e5a37c7a4b6c8db65eeccb76fa19dc7f4ad142240395",
       "standalone_normalized_sha256": "6a5b45bf0fc5bc33c4d4e5a37c7a4b6c8db65eeccb76fa19dc7f4ad142240395",
       "reviewed_app_commit": "1db8e31c89a9eb945ba431d74ef8cb7a66634ece",
@@ -12963,7 +12963,7 @@
       "source_path": "app/src/youtube/assets/musescore/hairpin-source.js",
       "source_sha256": "cf15883f146d667c6cb2e069f9abaae074bdaeaa9c6a14bd50c63971589cb2fd",
       "source_normalized_sha256": "6b6f02ccb6ece3b177d8c3e54db59a7ce0503bce64c61dfb717fbb0d14d47248",
-      "standalone_path": "browser/engraving/hairpin-source.js",
+      "standalone_path": "integrations/browser-engraving/hairpin-source.js",
       "standalone_sha256": "cf15883f146d667c6cb2e069f9abaae074bdaeaa9c6a14bd50c63971589cb2fd",
       "standalone_normalized_sha256": "6b6f02ccb6ece3b177d8c3e54db59a7ce0503bce64c61dfb717fbb0d14d47248",
       "reviewed_app_commit": "1db8e31c89a9eb945ba431d74ef8cb7a66634ece",
