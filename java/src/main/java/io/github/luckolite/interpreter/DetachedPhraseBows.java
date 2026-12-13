@@ -273,14 +273,16 @@ final class DetachedPhraseBows {
                     || bow.bendInGaps() < 1.6f || bow.bendInGaps() > 6
                     || Math.abs(bow.start().x() - a.x()) > gap * .8f
                     || !terminalCapBesideShaft(ink, width, height, bow.end(), b, gap)) continue;
-            var bound = PrintedSlurOwners.bind("wide-stem-optical-owners", 0, bow,
+            var entrance = wideShaftEntrance(ink, width, height, track, a, bow, gap);
+            if (entrance == null) continue;
+            var completeBow = new PrintedSlurContours.Bow(
+                    entrance, true, bow.bendInGaps(), bow.rmsInGaps());
+            var bound = PrintedSlurOwners.bind("wide-stem-optical-owners", 0, completeBow,
                     frame.heads(), ink, width, height, track).span();
             if (bound.isEmpty() || bound.orElseThrow().start().noteIndex() != first.owner()
                     || bound.orElseThrow().end().noteIndex() != last.owner()) continue;
-            var entrance = wideShaftEntrance(ink, width, height, track, a, bow, gap);
-            if (entrance == null) continue;
             if (selected != null) return null;
-            selected = new PrintedSlurContours.Bow(entrance, true, bow.bendInGaps(), bow.rmsInGaps());
+            selected = completeBow;
         }
         return selected;
     }
