@@ -50,6 +50,27 @@ public class TabErasureEvidenceOriginalTest {
     }
 
     @Test
+    public void interruptedTabRailSurvivesShortFretInkBetweenTheRules() {
+        byte[] gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        for (int y = 25; y <= 65; y += 10)
+            Arrays.fill(gray, y * W + 20, y * W + 310, (byte) 0);
+        for (int y = 80; y <= 180; y += 20)
+            Arrays.fill(gray, y * W + 20, y * W + 310, (byte) 0);
+        for (int x = 46; x < 270; x += 40)
+            Arrays.fill(gray, 140 * W + x, 140 * W + x + 8, (byte) 255);
+        Arrays.fill(gray, 129 * W + 115, 129 * W + 168, (byte) 0);
+        for (int y = 80; y <= 180; y++)
+            for (int x : new int[] {20, 170, 309}) gray[y * W + x] = 0;
+
+        var tabs = TablatureDecoder.detect(gray, W, H);
+        assertEquals(1, tabs.size());
+        assertEquals(80, tabs.get(0).top(), 0);
+        assertEquals(25, tabs.get(0).standardTop(), 0);
+        assertEquals(List.of(20f, 170f, 309f), tabs.get(0).bars());
+    }
+
+    @Test
     public void rejectsHalfSpacedTabOverIndependentStandardRules() {
         byte[] gray = new byte[W * H];
         Arrays.fill(gray, (byte) 255);

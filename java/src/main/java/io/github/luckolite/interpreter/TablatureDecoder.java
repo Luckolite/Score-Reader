@@ -128,7 +128,9 @@ public final class TablatureDecoder {
             int maxBands = (h + 1) / 2;
             bands = new LineBands(new int[maxBands], new int[maxBands], new int[maxBands]);
         }
-        for (float coverage : new float[] {.55f, .06f})
+        // Moderately interrupted rails can fall below the strong pass while short fret ink
+        // still splits the sequence of candidate rows in the low-coverage pass.
+        for (float coverage : new float[] {.55f, .42f, .06f})
             for (int threshold : TablaturePlatform.USE_OPTIMIZED_PATHS ? thresholds : new int[] {180, 200, 220, 235, 245, 248})
                 for (var staff : TablaturePlatform.USE_OPTIMIZED_PATHS
                         ? detectAtThreshold(gray, w, h, threshold, coverage, rowCounts[threshold], bands, barlines)

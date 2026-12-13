@@ -470,9 +470,7 @@ final class ArtificialHarmonics {
                                     && !n.crossStaffBeam()
                                     && labelledTouchRegion(labels, gray, w, h, x, y - 1.5f * gap, gap))
                     && n.stemDirection() != 0
-                    && (HarmonicTouchSourcePolicy.THIRD_BEAM_VETO
-                            ? unlabelledShaftTouch(gray, w, h, x, y, gap, n, m, notes)
-                            : unlabelledShaftTouch(gray, w, h, x, y, gap, n.stemDirection()));
+                    && unlabelledShaftTouch(gray, w, h, x, y, gap, n, m, notes);
 
             boolean ledgerFourth = (pairedTouch == null
                             || pairedTouch.beamCount() == n.beamCount()

@@ -36,6 +36,16 @@ public final class MusicalOcrExpressionEvidenceTest {
     }
 
     @Test
+    public void ocrAdapterRetainsCaptionsForStaffAndTempoGeometry() {
+        for (String phrase : List.of("jeté", "slap f", "port.", "solo", "tutti", "Quickly ♩ = 116")) {
+            var extracted = words(phrase);
+            assertEquals(phrase, 1, extracted.size());
+            assertEquals(phrase, extracted.get(0).text());
+        }
+        assertTrue(words("Quickly = 116").isEmpty());
+    }
+
+    @Test
     public void directionMatchingKeepsDefaultRegexBoundariesAndPrintedBoxes() {
         String[] phrases = {
             "non pizzicato",

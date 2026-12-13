@@ -88,7 +88,10 @@ final class MusicalOcrEvidence {
                                         box.right / scale / width,
                                         (top + box.bottom / scale) / height));
                 }
-                if (!ExpressiveDirectionText.parse(line.getText()).isEmpty()) {
+                if (!ExpressiveDirectionText.parse(line.getText()).isEmpty()
+                        || ExpressiveDirectionText.isStringCaption(line.getText())
+                        || ExpressiveDirectionText.compoundStringCaption(line.getText()) != null
+                        || PrintedTempoCaption.isCandidate(line.getText())) {
                     var box = line.getBoundingBox();
                     if (box != null)
                         words.add(
@@ -124,6 +127,7 @@ final class MusicalOcrEvidence {
                 }
                 for (var element : line.getElements()) {
                     if (PlayingTechniqueDetector.technique(element.getText()) < 0
+                            && !ExpressiveDirectionText.isStringCaption(element.getText())
                             && OctaveMarkDetector.shift(element.getText()) == 0
                             && ScoreNavigationDetector.kind(element.getText()) == null
                             && !FingeringAnnotationFilter.isFingering(element.getText())

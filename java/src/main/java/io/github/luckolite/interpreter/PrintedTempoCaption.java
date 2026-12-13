@@ -8,6 +8,10 @@ final class PrintedTempoCaption {
     private static final Pattern LINE = Pattern.compile(
             "^([\\p{L}][\\p{L}\\p{M} ,.'’–—-]{1,79}?)\\s+([♩♪♫♬•●J√])([.·]{0,2})\\s*=\\s*([0-9]{2,3})\\s*$");
     private PrintedTempoCaption() {}
+    static boolean isCandidate(String text) {
+        return text != null && LINE.matcher(text.trim()).matches();
+    }
+
     static Caption from(PlayingTechniqueDetector.Word word, ScorePageInterpretation score) {
         if (word == null || score == null || word.text() == null
                 || !Float.isFinite(word.left()) || !Float.isFinite(word.right())
