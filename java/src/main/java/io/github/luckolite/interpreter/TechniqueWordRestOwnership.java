@@ -5,7 +5,7 @@ package io.github.luckolite.interpreter;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/** Letter-shaped eighth rest aliases may be rejected only inside complete technique text. */
+/** Rejects eighth-rest proposals that reuse verified printed directions or bow marks. */
 final class TechniqueWordRestOwnership {
     private static final Pattern TECHNIQUE = Pattern.compile(
             "(?:pizz\\.?|slap|jet[eé])(?:\\s+(?:pizz\\.?|slap|jet[eé]))*",
@@ -16,19 +16,91 @@ final class TechniqueWordRestOwnership {
     static ScorePageInterpretation remove(
             ScorePageInterpretation score, List<PlayingTechniqueDetector.Word> words,
             byte[] gray, byte[] raw, int width, int height) {
-        if (score.rests().isEmpty() || words.isEmpty() || gray == null || raw == null
+        if (score.rests().isEmpty() || gray == null || raw == null
                 || gray.length != (long) width * height || raw.length != gray.length) return score;
         var techniques = words.stream()
                 .filter(word -> TECHNIQUE.matcher(word.text().strip()).matches()).toList();
-        if (techniques.isEmpty()) return score;
+
+        float forteLevel = ScoreDynamicsDetector.level("f");
+        var fortes = score.dynamicChanges().stream()
+                .filter(change -> change.direction() == 0 && change.decibels() == forteLevel).toList();
+        var lowerBows = score.techniqueChanges().stream()
+                .filter(change -> change.technique() == ScoreTechniqueChange.UP_BOW
+                        && change.placement() == ScoreTechniqueChange.BowPlacement.BELOW).toList();
+        if (techniques.isEmpty() && fortes.isEmpty() && lowerBows.isEmpty()) return score;
         var retained = score.rests().stream().filter(rest -> !owned(
-                rest, score.measures(), techniques, gray, raw, width, height)).toList();
+                rest, score.measures(), techniques, gray, raw, width, height)
+                && !ownedByForteOrLowerBow(rest, score, fortes, lowerBows, gray, raw, width, height)).toList();
         return retained.size() == score.rests().size() ? score
-                : removeCaptionSilence(score, retained, gray, width, height);
+                : removeRestAliases(score, retained, gray, width, height);
     }
 
-    /** Remove a proved caption's contribution only when the source rest sum explains the saved hint. */
-    private static ScorePageInterpretation removeCaptionSilence(ScorePageInterpretation score,
+    private static boolean ownedByForteOrLowerBow(ScoreRestEvent rest, ScorePageInterpretation score,
+            List<ScoreDynamicChange> fortes, List<ScoreTechniqueChange> lowerBows, byte[] gray, byte[] raw, int width, int height) {
+        if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .5
+                || rest.measureIndex() < 0 || rest.measureIndex() >= score.measures().size()
+                || !Float.isFinite(rest.pageY()) || !Float.isFinite(rest.pageHeight())
+                || rest.pageHeight() <= 0) return false;
+        var bar = score.measures().get(rest.measureIndex());
+        float barWidth = (bar.right() - bar.left()) * width;
+        float position = rest.positionInMeasure();
+        int x = Math.round(bar.left() * width + position * barWidth), y = Math.round(rest.pageY() * height);
+        var bows = lowerBows.stream().filter(change ->
+                change.measureIndex() == rest.measureIndex() && change.staffIndex() == rest.staffIndex()
+                        && change.staffCount() == rest.staffCount()
+                        && Math.abs(position - change.positionInMeasure()) * barWidth < 10).toList();
+        boolean nearbyForte = fortes.stream().anyMatch(change ->
+                change.measureIndex() == rest.measureIndex() && change.staffIndex() == rest.staffIndex()
+                        && change.staffCount() == rest.staffCount()
+                        && Math.abs(position - change.positionInMeasure()) * barWidth < 24);
+        if (bows.isEmpty() && !nearbyForte) return false;
+        var lane = score.notes().stream().filter(note -> note.kind() == ScoreNoteEvent.Kind.PITCHED
+                && note.measureIndex() == rest.measureIndex() && note.staffIndex() == rest.staffIndex()
+                && note.staffCount() == rest.staffCount()).toList();
+        var nearest = lane.stream().min(java.util.Comparator.comparingDouble(
+                note -> Math.abs(note.positionInMeasure() - position))).orElse(null);
+        if (nearest == null) return false;
+        float gap = localGap(nearest, lane, height);
+        if (!(gap >= 9 && gap <= 28)) return false;
+        if (nearbyForte && coversForte(gray, width, height, x, y, gap)
+                && (gray == raw || coversForte(raw, width, height, x, y, gap))) return true;
+        for (var bow : bows) {
+            boolean lowerVoice = lane.stream().anyMatch(note ->
+                    ScoreTechniqueChange.attackOf(note).equals(bow.attack()) && note.stemDirection() == -1
+                            && Math.abs(position - note.positionInMeasure()) * barWidth < gap * .35f
+                            && y - note.pageY() * height >= gap * 3.3f && y - note.pageY() * height <= gap * 5.2f);
+            if (!lowerVoice) continue;
+            int tip = y + Math.round(rest.pageHeight() * height * .35f);
+            if (NoteArticulationDetector.upBowAtHead(gray, width, height, x - 2, tip - 1, x + 2, tip + 1, gap)
+                    && (gray == raw || NoteArticulationDetector.upBowAtHead(
+                    raw, width, height, x - 2, tip - 1, x + 2, tip + 1, gap))) return true;
+        }
+        return false;
+    }
+
+    private static boolean coversForte(byte[] ink, int width, int height, int x, int y, float gap) {
+        int span = Math.round(2.8f * gap);
+        int left = x - span, right = x + span, top = y - span, bottom = y + span;
+        if (left < 0 || top < 0 || right >= width || bottom >= height) return false;
+        for (var glyph : RawNumeralComponents.captureLongWindow(
+                ink, width, height, left, top, right, bottom, 155).components()) {
+            if (x < glyph.left || x > glyph.right || y < glyph.top || y > glyph.bottom
+                    || glyph.left <= left || glyph.right >= right || glyph.top <= top || glyph.bottom >= bottom)
+                continue;
+            int w = glyph.right - glyph.left + 1, h = glyph.bottom - glyph.top + 1;
+            if (w > 3f * gap || h > 3.8f * gap) continue;
+            byte[] mask = new byte[w * h];
+            for (int i = 0; i < glyph.size(); i++) {
+                int pixel = glyph.pixel(i);
+                mask[(pixel / width - glyph.top) * w + pixel % width - glyph.left] = 1;
+            }
+            if (ForteInkShape.matches(mask, w, 0, w - 1, 0, h - 1, Math.min(gap, w * .48f))) return true;
+        }
+        return false;
+    }
+
+    /** Remove a proved alias only when the original rest sum explains the saved rhythm hint. */
+    private static ScorePageInterpretation removeRestAliases(ScorePageInterpretation score,
             List<ScoreRestEvent> retained, byte[] gray, int width, int height) {
         record Lane(int measure, int staff, int count) {}
         var dropped = new java.util.HashSet<>(score.rests());
