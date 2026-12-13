@@ -86,6 +86,25 @@ final class StemStrokeEvidence {
         return true;
     }
 
+    /** A narrow rule must continue past the local wings, with no added diagonal ink. */
+    static boolean narrowContinuousRule(
+            byte[] gray, int width, int height, int shaft, int row, float gap) {
+        if (!FlagRootStaffRule.matches(gray, width, height, row, shaft, gap, 145)) return false;
+        int inner = Math.round(gap * .38f), outer = Math.round(gap * 1.1f);
+        int radius = Math.round(gap * .33f), thickness = Math.max(2, Math.round(gap * .23f));
+        if (shaft - outer < 0 || shaft + outer >= width || row - radius < 0 || row + radius >= height)
+            return false;
+        for (int direction : new int[] {-1, 1}) {
+            for (int offset = inner; offset <= outer; offset++) {
+                int x = shaft + direction * offset, dark = 0;
+                for (int y = row - radius; y <= row + radius; y++)
+                    if ((gray[y * width + x] & 255) < 145) dark++;
+                if (dark == 0 || dark > thickness) return false;
+            }
+        }
+        return true;
+    }
+
     static boolean boundedStrokeWing(
             byte[] gray, int width, int height, int stemX, float center, float gap, int side) {
         return strokeWingKey(gray, width, height, stemX, center, gap, side) >= 0;

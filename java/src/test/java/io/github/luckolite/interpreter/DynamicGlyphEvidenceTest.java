@@ -7,6 +7,32 @@ import static org.junit.Assert.*;
 
 public class DynamicGlyphEvidenceTest {
     @Test
+    public void strongPackagedMezzoCanResolveCompetingPlatformShapes() {
+        var printed = new DynamicGlyphEvidence.Match("mp", .61f, .12f);
+        var platform = new DynamicGlyphEvidence.Match("mf", .59f, .08f);
+        assertSame(printed, DynamicGlyphEvidence.preferPrintedMezzo(platform, printed));
+        assertSame(platform, DynamicGlyphEvidence.preferPrintedMezzo(platform,
+                new DynamicGlyphEvidence.Match("mp", .61f, .09f)));
+        var unrelated = new DynamicGlyphEvidence.Match("ff", .71f, .17f);
+        assertSame(unrelated, DynamicGlyphEvidence.preferPrintedMezzo(unrelated, printed));
+    }
+
+    @Test
+    public void aMezzoRetryNeedsAnIndependentAcceptedReadingOfTheSameLetters() {
+        var tight = new DynamicGlyphEvidence.Match("mp", .556f, .036f);
+        var padded = new DynamicGlyphEvidence.Match("mp", .528f, .080f);
+        assertTrue(DynamicGlyphEvidence.retryMezzoBorder(tight));
+        assertSame(padded, DynamicGlyphEvidence.retainMezzoBorder(tight, padded));
+        assertSame(tight, DynamicGlyphEvidence.retainMezzoBorder(tight,
+                new DynamicGlyphEvidence.Match("mf", .56f, .09f)));
+        assertSame(tight, DynamicGlyphEvidence.retainMezzoBorder(tight,
+                new DynamicGlyphEvidence.Match("mp", .535f, .04f)));
+        assertFalse(DynamicGlyphEvidence.retryMezzoBorder(new DynamicGlyphEvidence.Match("mp", .46f, .04f)));
+        assertFalse(DynamicGlyphEvidence.retryMezzoBorder(new DynamicGlyphEvidence.Match("p", .556f, .036f)));
+    }
+
+
+    @Test
     public void exactIndependentMezzoReadingCorroborates() {
         assertTrue(DynamicGlyphEvidence.corroborated("mf", .45f, .11f, "mf"));
     }

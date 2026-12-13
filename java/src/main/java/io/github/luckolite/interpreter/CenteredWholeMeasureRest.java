@@ -63,7 +63,7 @@ final class CenteredWholeMeasureRest {
             var rest = rests.get(i);
             int bar = rest.measureIndex();
             if (rest.staffCount() != 2 || rest.staffIndex() != silent || bar < 0) continue;
-            if (silent != 0 || rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != 4
+            if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != 4
                     || literal.putIfAbsent(bar, i) != null) occupied.set(bar);
         }
         playing.andNot(occupied);

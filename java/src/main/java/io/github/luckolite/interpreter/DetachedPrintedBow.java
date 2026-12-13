@@ -76,6 +76,44 @@ final class DetachedPrintedBow {
                 Math.round(Math.max(startY, endY) + gap * (side < 0 ? -.25f : 3f)), threshold);
     }
 
+    record ReturningBelowRule(int first, int firstY, int last, int lastY, int peakX) {}
+
+    static ReturningBelowRule returningBelowRule(byte[] gray, int width, int height, int start,
+            int end, float gap, PrintedStaffAdmission.Rules floor) {
+        if (start < 0 || end >= width) return null;
+        int[] depth = new int[end - start + 1];
+        int first = end + 1, last = start - 1, peak = 0, peakX = start;
+        for (int x = start; x <= end; x++) {
+            int rule = Math.round(floor.y(4, x));
+            int bottom = rule + Math.round(gap);
+            if (rule < 0 || bottom >= height) return null;
+            int ink = 0;
+            // Ignore the body of the bottom rule, including its antialiased edge.
+            for (int y = rule + Math.max(2, Math.round(gap * .16f)); y <= bottom; y++) {
+                if ((gray[y * width + x] & 255) >= 145) continue;
+                ink++;
+                if (ink > gap * .43f) return null;
+                depth[x - start] = y - rule;
+            }
+            if (ink == 0) continue;
+            if (last >= start && x - last > 1) return null;
+            if (last >= start && Math.abs(depth[x - start] - depth[last - start]) > gap * .22f)
+                return null;
+            first = Math.min(first, x);
+            last = x;
+            if (depth[x - start] > peak) {
+                peak = depth[x - start];
+                peakX = x;
+            }
+        }
+        if (first <= start || last >= end || last - first < gap * 2.3f
+                || peakX < first + gap * .42f || peakX > last - gap * .42f
+                || peak < gap * .55f || peak - depth[first - start] < gap * .33f
+                || peak - depth[last - start] < gap * .27f) return null;
+        return new ReturningBelowRule(first, Math.round(floor.y(4, first)) + depth[first - start],
+                last, Math.round(floor.y(4, last)) + depth[last - start], peakX);
+    }
+
     private static PrintedSlurContours.Bow fit(byte[] gray, int width, int height, StaffPitchTrack track,
             float startX, float startY, float endX, float endY, float gap, int side,
             int left, int top, int right, int bottom, int threshold) {

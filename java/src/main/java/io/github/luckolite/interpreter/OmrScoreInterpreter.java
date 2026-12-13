@@ -1476,6 +1476,7 @@ final class OmrScoreInterpreter {
         shortTies.addAll(graceSlurHeads(gray, width, height, heads, staffs));
         shortTies.addAll(openingSlurHookHeads(gray, width, height, heads, staffs));
         shortTies.addAll(stemmedSlurHeads(gray, width, height, heads, staffs));
+        shortTies.addAll(returningSlurTips(gray, annotationGray, width, height, heads, staffs));
         heads.removeAll(shortTies);
         rejectedSlurHeads.addAll(shortTies);
         // A bright paper halo can enlarge a printed augmentation dot enough for the model to label it
@@ -2860,6 +2861,10 @@ final class OmrScoreInterpreter {
                             localPitch[0], localGap, tremolo[2])) tremolo = new int[] {0, 0};
             if (!unpitched && beamCount >= 2 && tremolo.length == 6 && tremolo[5] == -1
                     && longCurveOnStrokeRule(gray, annotationGray, width, height, tremolo[3], tremolo[2], localGap))
+                tremolo = new int[] {0, 0};
+            if (!unpitched && beamCount >= 2 && tremolo.length == 6
+                    && crossedInnerStaffRule(gray, annotationGray, width, height, head,
+                            physicalStaff, tremolo))
                 tremolo = new int[] {0, 0};
             beamCount = Math.max(0, beamCount - tremolo[1]);
             if (!unpitched && backwardHookOwners.contains(head)) beamCount = 3;
@@ -5362,6 +5367,7 @@ final class OmrScoreInterpreter {
                                                     ? 0
                                                     : printedDirection));
         }
+        recoverDisplacedLowerVoiceDots(joined, voicedNotes, gray, annotationGray, width, height);
         recoverDottedUpperBeamHook(joined, voicedNotes, gray, annotationGray,
                 width, height, printedValueAdmissions, printedValueRoutes);
         recoverCounterVoiceEighthChords(joined, voicedNotes, gray, annotationGray,
@@ -11767,6 +11773,89 @@ final class OmrScoreInterpreter {
                 break;
             }
         }
+    }
+
+    /** Resolve a displaced lower dot independently of an adjacent upper flag. */
+    private static void recoverDisplacedLowerVoiceDots(
+            List<DetectedNote> heads, List<ScoreNoteEvent> notes, byte[] prepared, byte[] original, int width, int height) {
+        if (original == prepared || !sameRaster(prepared, original)) return;
+        for (int i = 0; i < notes.size(); i++) {
+            var lower = heads.get(i);
+            var note = notes.get(i);
+            float gap = lower.staffGap();
+            if (gap < 9 || gap > 28 || note.staffCount() != 1 || note.stemDirection() != 1
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED || note.augmentationDots() != 0
+                    || note.visualSize() != ScoreNoteEvent.VisualSize.FULL || note.tupletDivisor() != 1
+                    || note.beamCount() > 1 || note.beamCount() == 0 && note.unbeamedDurationBeats() != 1
+                    || NoteOrnament.tremoloBeams(note.articulations()) != 0
+                    || (note.articulations() & NoteOrnament.GRACE) != 0) continue;
+            for (int j = Math.max(0, i - 4); j < Math.min(notes.size(), i + 5); j++) {
+                var upper = heads.get(j);
+                var peer = notes.get(j);
+                float dx = upper.head().centerX - lower.head().centerX;
+                float dy = lower.head().centerY - upper.head().centerY;
+                if (peer.measureIndex() != note.measureIndex() || peer.staffCount() != 1
+                        || peer.stemDirection() != -1 || peer.beamCount() != 1 || peer.augmentationDots() != 1
+                        || dx < gap * 1.25f || dx > gap * 1.95f
+                        || dy < gap * 2.0f || dy > gap * 5.0f) continue;
+                if (note.beamCount() == 0) {
+                    if (directionalVoiceShaft(prepared, width, height, lower.head(), gap, -1) == null
+                            || directionalVoiceShaft(original, width, height, lower.head(), gap, -1) == null)
+                        continue;
+                } else if (!unflaggedDisplacedUpstem(prepared, width, height, lower.head(), upper.head(), gap)
+                        || !unflaggedDisplacedUpstem(original, width, height, lower.head(), upper.head(), gap)) {
+                    continue;
+                }
+                var cleaned = sharedDisplacedDotColumn(prepared, width, height, upper.head(), lower.head(), gap);
+                var printed = sharedDisplacedDotColumn(original, width, height, upper.head(), lower.head(), gap);
+                if (cleaned == null || printed == null
+                        || Math.abs(cleaned.centerX - printed.centerX) > gap * .17f
+                        || Math.abs(cleaned.centerY - printed.centerY) > gap * .17f) continue;
+                notes.set(i, note.withBeamDotsAndStem(0, 1, 1, 1));
+                break;
+            }
+        }
+    }
+
+    private static boolean unflaggedDisplacedUpstem(byte[] ink, int width, int height,
+            Component lower, Component upper, float gap) {
+        var up = directionalVoiceShaft(ink, width, height, lower, gap, -1);
+        var down = directionalVoiceShaft(ink, width, height, upper, gap, 1);
+        if (up == null || down == null || up[1] < 1 || up[1] + gap * 1.25f >= height
+                || lower.centerY - up[1] < gap * 2.7f
+                || lower.centerY - up[1] > gap * 4.0f) return false;
+        int left = up[0] + Math.max(2, Math.round(gap * .17f));
+        int right = Math.min(down[0] - Math.max(2, Math.round(gap * .12f)),
+                up[0] + Math.round(gap * .45f));
+        if (left < 0 || right >= width || right <= left) return false;
+        int bridges = 0;
+        for (int y = up[1]; y <= up[1] + Math.round(gap * 1.25f); y++) {
+            int blocked = 0;
+            for (int x = left; x <= right; x++) {
+                if ((ink[y * width + x] & 255) < 145) blocked++;
+            }
+            if (blocked >= Math.max(2, right - left)
+                    && !FlagRootStaffRule.matches(ink, width, height, y, up[0], gap, 145)
+                    && ++bridges >= 2) return false;
+        }
+        return true;
+    }
+
+    private static Component sharedDisplacedDotColumn(
+            byte[] ink, int width, int height, Component upper, Component lower, float gap) {
+        for (var topDot : findDarkDotComponents(ink, width, height, upper, gap)) {
+            if (!floatingSmallDot(topDot, gap) || Math.abs(topDot.centerY - upper.centerY) > gap * .67f
+                    || topDot.centerX - upper.centerX > gap * 1.62f) continue;
+            int left = Math.max(0, Math.round(topDot.centerX - gap * .55f));
+            int right = Math.min(width - 1, Math.round(topDot.centerX + gap * .55f));
+            int top = Math.max(0, Math.round(lower.centerY - gap));
+            int bottom = Math.min(height - 1, Math.round(lower.centerY + gap));
+            for (var dot : darkDotComponentsInBox(ink, width, left, right, top, bottom, gap, 145)) {
+                if (floatingSmallDot(dot, gap) && Math.abs(dot.centerX - topDot.centerX) <= gap * .19f
+                        && Math.abs(dot.centerY - lower.centerY) <= gap * .66f) return dot;
+            }
+        }
+        return null;
     }
 
     private static boolean singleBeamChordDotMember(ScoreNoteEvent note, int dots) {
@@ -29280,6 +29369,59 @@ final class OmrScoreInterpreter {
         return result;
     }
 
+    private static List<Component> returningSlurTips(
+            byte[] gray, byte[] original, int width, int height, List<Component> heads, List<Staff> staffs) {
+        List<Component> result = new ArrayList<>();
+        if (gray == null || original == null) return result;
+        for (Component head : heads) {
+            Staff staff = nearestHeadStaff(staffs, head.centerY);
+            if (staff != null && staff.gap >= 8 && staff.gap <= 32
+                    && returningSlurTip(gray, original, width, height, head, staff, heads, staffs)) {
+                result.add(head);
+            }
+        }
+        return result;
+    }
+
+    /** A lower slur can cross the bottom rule and leave a head-sized label at its returning tip. */
+    private static boolean returningSlurTip(
+            byte[] gray, byte[] original, int width, int height, Component head, Staff staff,
+            List<Component> heads, List<Staff> staffs) {
+        float gap = staff.gap;
+        int x = Math.round(head.centerX);
+        float belowRule = head.centerY - staffRuleAt(staff, 4, x, width);
+        if (belowRule < gap * .20f || belowRule > gap * .50f
+                || head.area > gap * gap * .42f
+                || head.maxX - head.minX + 1 > gap || head.maxY - head.minY + 1 > gap * .72f
+                || attachedRawStem(gray, width, height, head, gap * .65f) != null) return false;
+        Component left = null, right = null;
+        for (Component neighbor : heads) {
+            float dy = head.centerY - neighbor.centerY;
+            float dx = neighbor.centerX - head.centerX;
+            if (dy < gap * 1.1f || dy > gap * 2.75f || Math.abs(dx) > gap * 3.65f
+                    || neighbor.area < gap * gap * .70f
+                    || nearestHeadStaff(staffs, neighbor.centerY) != staff) continue;
+            if (dx <= -gap * 2.15f && (left == null || neighbor.centerX > left.centerX)) left = neighbor;
+            if (dx >= gap * .48f && dx <= gap * 1.12f
+                    && (right == null || neighbor.centerX < right.centerX)) right = neighbor;
+        }
+        if (left == null || right == null
+                || attachedRawStem(gray, width, height, left, gap * .65f) == null
+                || attachedRawStem(gray, width, height, right, gap * .65f) == null) return false;
+        int start = Math.round(left.centerX), end = Math.round(right.centerX);
+        return thinReturningBowl(gray, width, height, head, staff, start, end)
+                && thinReturningBowl(original, width, height, head, staff, start, end);
+    }
+
+    private static boolean thinReturningBowl(
+            byte[] gray, int width, int height, Component head, Staff staff, int start, int end) {
+        float gap = staff.gap;
+        var bow = DetachedPrintedBow.returningBelowRule(gray, width, height, start, end, gap,
+                (line, x) -> staffRuleAt(staff, line, x, width));
+        return bow != null && bow.first() < head.minX - gap && bow.last() >= head.maxX - 1
+                && bow.peakX() < head.centerX - gap * .42f;
+    }
+
     /** An independently stemmed note at each end owns a returning lower slur. */
     private static List<Component> stemmedSlurHeads(
             byte[] gray, int width, int height, List<Component> heads, List<Staff> staffs) {
@@ -33279,10 +33421,7 @@ final class OmrScoreInterpreter {
                     && (event.articulations() & NoteOrnament.GRACE) != 0
                     && event.beamCount() <= 1 && event.stemDirection() >= 0
                     && (smallGraceHead(painted) || compactDetachedGraceHead(painted))
-                    && ShortDownstemGrace.unslashedDoubleUpFlags(gray, width, height,
-                            painted.head.centerX, painted.head.centerY, painted.staffGap)
-                    && ShortDownstemGrace.unslashedDoubleUpFlags(source, width, height,
-                            painted.head.centerX, painted.head.centerY, painted.staffGap)) {
+                    && pairedUnslashedDoubleFlag(gray, source, width, height, painted)) {
                 events.set(i, event.withArticulations(event.articulations() & ~NoteOrnament.GRACE_SLASH)
                         .withBeamAndStem(2, event.stemDirection(), 0));
                 continue;
@@ -33322,6 +33461,18 @@ final class OmrScoreInterpreter {
                 if (down != up) events.set(i, event.withBeamAndStem(1, event.stemDirection(), 0));
             }
         }
+    }
+
+    private static boolean pairedUnslashedDoubleFlag(
+            byte[] prepared, byte[] original, int width, int height, DetectedNote note) {
+        float x = note.head.centerX, y = note.head.centerY, gap = note.staffGap;
+        // A one-pixel rail rounding can split the two flag roots at this head size.
+        for (float scale : new float[] {1f, 1.035f, .965f}) {
+            if (ShortDownstemGrace.unslashedDoubleUpFlags(prepared, width, height, x, y, gap * scale)
+                    && ShortDownstemGrace.unslashedDoubleUpFlags(original, width, height, x, y, gap * scale))
+                return true;
+        }
+        return false;
     }
 
     /** A compact grace can sit on a shortened first ledger even when staff phase rounds to the space above it. */
@@ -51298,6 +51449,21 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    /** A long downstem can cross a thin interior staff rule on its way to an owned beam. */
+    private static boolean crossedInnerStaffRule(byte[] gray, byte[] raw, int width, int height,
+            Component head, Staff staff, int[] tremolo) {
+        if (tremolo[5] != 1 || !sameRaster(gray, raw)) return false;
+        int shaft = tremolo[3], row = tremolo[2];
+        float gap = staff.pitchGap;
+        float top = staffRuleAt(staff, 0, shaft, width), bottom = staffRuleAt(staff, 4, shaft, width);
+        if (head.maxY >= top - gap * .2f || tremolo[4] <= bottom + gap * .25f) return false;
+        for (int line = 1; line <= 3; line++)
+            if (Math.abs(staffRuleAt(staff, line, shaft, width) - row) <= gap * .18f)
+                return StemStrokeEvidence.narrowContinuousRule(gray, width, height, shaft, row, gap)
+                        && StemStrokeEvidence.narrowContinuousRule(raw, width, height, shaft, row, gap);
+        return false;
+    }
+
     /** A narrow curve merging with a continuous staff rule can look like finite tremolo wings. */
     private static boolean longCurveOnStrokeRule(
             byte[] gray, byte[] raw, int width, int height, int shaft, int stroke, float gap) {
@@ -64148,9 +64314,12 @@ final class OmrScoreInterpreter {
                 tied = longHalfToBeamedTie(labels, guideGray, annotationGray, width, height,
                         result.get(previousIndex), current);
             if (!tied) {
-                int wide = longWholeBarTie(guideGray, annotationGray, width, height, result, currentIndex);
-                if (wide >= 0) {
-                    previousIndex = wide;
+                int proved = longWholeBarTie(guideGray, annotationGray, width, height, result, currentIndex);
+                if (proved < 0)
+                    proved = repeatedQuarterVoiceTie(
+                            labels, guideGray, annotationGray, width, height, result, currentIndex);
+                if (proved >= 0) {
+                    previousIndex = proved;
                     tied = true;
                 }
             }
@@ -64664,6 +64833,51 @@ final class OmrScoreInterpreter {
                     || Math.abs(after.head.centerY - before.head.centerY) > .22f * gap) return -1;
             return wideWholeBarTwice(gray, raw, width, height, before.head.centerX, before.head.centerY,
                     after.head.centerX, after.head.centerY, gap) ? index : -1;
+        }
+        return -1;
+    }
+
+    /** Prove a returning tie underneath an independently moving, upstem voice. */
+    private static int repeatedQuarterVoiceTie(byte[] labels, byte[] prepared, byte[] original,
+            int width, int height, List<DetectedNote> notes, int currentIndex) {
+        var last = notes.get(currentIndex);
+        var after = last.event;
+        float gap = last.staffGap;
+        if (prepared == original || !sameRaster(prepared, original) || !sameRaster(labels, prepared)
+                || after.staffCount() != 1 || after.beamCount() != 0 || after.augmentationDots() != 1
+                || after.unbeamedDurationBeats() != 1 || after.staffStep() > -1 || gap < 9 || gap > 26)
+            return -1;
+        for (int i = currentIndex - 1; i >= 0; i--) {
+            var first = notes.get(i);
+            var before = first.event;
+            float separation = last.head.centerX - first.head.centerX;
+            if (before.measureIndex() != after.measureIndex() || separation > gap * 16) break;
+            if (before.diatonicPitchIdentity() != after.diatonicPitchIdentity()
+                    || !ScoreTiePitchGuard.sameContinuingStaff(before, after)) continue;
+            if (separation < gap * 9 || before.beamCount() != 0 || before.augmentationDots() != 0
+                    || before.unbeamedDurationBeats() != 1
+                    || before.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || Math.abs(last.head.centerY - first.head.centerY) > gap * .20f) break;
+            if (PrintedStemDirection.detect(prepared, width, height, first.head.centerX, first.head.centerY, gap) != -1
+                    || PrintedStemDirection.detect(prepared, width, height, last.head.centerX, last.head.centerY, gap) != -1)
+                break;
+            int otherAttacks = 0;
+            float recent = first.head.centerX;
+            for (int j = i + 1; j < currentIndex; j++) {
+                var between = notes.get(j);
+                if (between.event.beamCount() < 2 || between.head.centerX <= recent + gap * .60f
+                        || last.head.centerX - between.head.centerX <= gap * .60f
+                        || PrintedStemDirection.detect(prepared, width, height,
+                                between.head.centerX, between.head.centerY, gap) != 1) continue;
+                recent = between.head.centerX;
+                otherAttacks++;
+            }
+            if (otherAttacks < 2) break;
+            var bow = DenseTieArcProof.findLongReturningBow(labels, prepared, original, width, height,
+                    first.head.centerX, first.head.centerY, last.head.centerX, last.head.centerY, gap);
+            if (bow != null && bow.bend() > gap * .7f && bow.start() > first.head.centerY
+                    && bow.end() > last.head.centerY) return i;
+            break;
         }
         return -1;
     }

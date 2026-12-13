@@ -70,6 +70,20 @@ public final class CenteredWholeMeasureRestTest {
         assertEquals(2.0, rest.resolvedDurationBeats(2), 0);
     }
 
+    @Test public void promotesExistingLowerStaffWholeRestInSixEight() {
+        byte[] printed = raster(200, true, true);
+        var existing = new ScoreRestEvent(0, .5f, (200 + GAP + 4f) / HEIGHT, 9f / HEIGHT, 1, 2, 4);
+        var notes = List.of(ALIAS);
+        var upgraded = reconcileGrand(notes, List.of(existing), printed.clone(), printed);
+        assertEquals(notes, upgraded.notes());
+        assertEquals(1, upgraded.rests().size());
+        var rest = upgraded.rests().get(0);
+        assertTrue(rest.isFullMeasure());
+        assertEquals(3.0, rest.resolvedDurationBeats(3), 0);
+        var erased = raster(200, false, true);
+        assertEquals(List.of(existing), reconcileGrand(notes, List.of(existing), printed, erased).rests());
+    }
+
     @Test public void silentBassRequiresBothPlanesAndAnEmptyLane() {
         byte[] printed = raster(200, true, true);
         assertTrue(reconcileGrand(List.of(), List.of(), printed, printed).rests().isEmpty());

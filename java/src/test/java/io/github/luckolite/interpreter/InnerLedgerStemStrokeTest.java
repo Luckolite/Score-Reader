@@ -43,6 +43,22 @@ public final class InnerLedgerStemStrokeTest {
         assertFalse(owns(noStaff, original));
     }
 
+    @Test
+    public void aThinStaffRuleOwnsTheCrossingUnlessItAlsoCarriesASlash() {
+        int row = BOTTOM - 2 * (int) GAP;
+        byte[] original = new byte[W * H];
+        Arrays.fill(original, (byte) 255);
+        box(original, 20, row - 1, 200, row + 1, 0);
+        box(original, X, row - 28, X, row + 27, 0);
+        assertTrue(StemStrokeEvidence.narrowContinuousRule(original, W, H, X, row, GAP));
+        byte[] slash = original.clone();
+        for (int x = X - 16; x <= X + 16; x++) {
+            int y = row - Math.round((x - X) * .29f);
+            box(slash, x, y - 2, x, y + 2, 0);
+        }
+        assertFalse(StemStrokeEvidence.narrowContinuousRule(slash, W, H, X, row, GAP));
+    }
+
     private static boolean owns(byte[] prepared, byte[] original) throws Exception {
         var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var ctor = type.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class,

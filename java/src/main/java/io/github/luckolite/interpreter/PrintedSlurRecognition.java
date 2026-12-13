@@ -234,10 +234,18 @@ final class PrintedSlurRecognition {
         var pairedFrames = captured.limitReached() ? prepared.frames()
                 : detachedFrames(score, heads, prepared, staffs, originalInk, gray, width, height);
         captured = appendDetached(captured, physicalPage, score, pairedFrames, originalInk, gray, width, height, ties, labels);
-        var source = recoverShortRuleCrossings(captured.source(), score.notes(), physicalPage,
+        var heldOpeningPhrases = retainHeldOpeningPhrases(captured.source(), captured.declined(),
+                score, physicalPage, written, originalInk, width, height, ties);
+        var source = recoverShortRuleCrossings(heldOpeningPhrases, score.notes(), physicalPage,
                 gray, originalInk, labels, width, height, prepared.frames());
+        source = CalibratedGraceSlurs.appendBelowRailGrace(source, physicalPage, score.notes(), written,
+                prepared.frames(), originalInk, gray, width, height);
         source = ShortLowerSlurs.append(source, physicalPage, score, heads, originalInk,
                 gray, labels, width, height);
+        source = ShortLowerSlurs.appendChordTriosBelow(source, physicalPage, score.notes(), heads,
+                originalInk, gray, width, height);
+        source = ShortLowerSlurs.appendDetachedChordTrios(source, physicalPage, score.notes(), heads,
+                originalInk, gray, width, height);
         source = CalibratedGraceSlurs.appendLowerGraceTrios(source, score, physicalPage, heads, staffs,
                 originalInk, gray, labels, width, height, ties);
         source = DetachedLedgerSlurComponents.recoverSingleBeamedTrios(source, score.notes(), physicalPage,
@@ -326,7 +334,150 @@ final class PrintedSlurRecognition {
         if (captured.limitReached() || raw == null || raw == gray || raw.length != gray.length) return captured;
         var withDetached = DetachedPhraseBows.add(
                 captured, page, frames, score.notes(), raw, gray, width, height, score.measures(), ties, labels);
-        return PrintedTripletBracket.exclude(withDetached, page, frames, raw, gray, width, height);
+        var withReturningSlurs = recoverBottomRulePhrases(
+                withDetached, page, score.notes(), frames, raw, gray, width, height);
+        return PrintedTripletBracket.exclude(withReturningSlurs, page, frames, raw, gray, width, height);
+    }
+
+    /** Recover a short returning slur at the bottom rule from both raster planes. */
+    static PrintedSlurPageCapture.Result recoverBottomRulePhrases(
+            PrintedSlurPageCapture.Result captured, int page, List<ScoreNoteEvent> notes,
+            List<? extends PrintedSlurPageCapture.Frame<?>> frames,
+            byte[] raw, byte[] gray, int width, int height) {
+        var source = captured.source();
+        List<ScoreSlurPages.Span> spans = null, candidates = null;
+        for (var frame : frames) {
+            var heads = frame.heads().stream()
+                    .sorted(Comparator.comparingDouble(PrintedSlurOwners.Location::x)).toList();
+            for (int i = 1; i < heads.size(); i++) {
+                var first = heads.get(i - 1);
+                var last = heads.get(i);
+                if (first.grace() || last.grace() || first.staffIndex() != last.staffIndex()
+                        || first.staffCount() != last.staffCount() || first.owner() >= last.owner()) continue;
+                var a = notes.get(first.owner());
+                var b = notes.get(last.owner());
+                if (a.kind() != ScoreNoteEvent.Kind.PITCHED || b.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || a.measureIndex() != b.measureIndex() || a.beamCount() != 2 || b.beamCount() != 2
+                        || a.stemDirection() != 1 || b.stemDirection() != 1 || b.tiedFromPrevious()
+                        || a.diatonicPitchIdentity() == b.diatonicPitchIdentity()
+                        || a.crossStaffBeam() || b.crossStaffBeam()) continue;
+                var track = frame.track();
+                float[] center = track.at((first.x() + last.x()) * .5f);
+                float gap = center[1], span = last.x() - first.x();
+                if (gap < 8 || gap > 28 || span < gap * 3.0f || span > gap * 4.3f
+                        || !track.verifiedAt(first.x()) || !track.verifiedAt(last.x())
+                        || Math.abs(track.at(first.x())[0] - first.y() - a.staffStep() * gap * .5f) > gap * .24f
+                        || Math.abs(track.at(last.x())[0] - last.y() - b.staffStep() * gap * .5f) > gap * .24f) continue;
+                if (source.spans().stream().anyMatch(mark -> sameLowerPhrase(mark, page, first.owner(), last.owner())))
+                    continue;
+                PrintedStaffAdmission.Rules floor = (line, x) -> track.at(x)[0];
+                int left = Math.round(first.x()), right = Math.round(last.x());
+                var printed = DetachedPrintedBow.returningBelowRule(raw, width, height, left, right, gap, floor);
+                if (printed == null || printed.first() - left > gap * .70f
+                        || right - printed.last() > gap * .60f) continue;
+                var prepared = DetachedPrintedBow.returningBelowRule(gray, width, height, left, right, gap, floor);
+                if (prepared == null || Math.abs(prepared.first() - printed.first()) > gap * .20f
+                        || Math.abs(prepared.last() - printed.last()) > gap * .20f
+                        || Math.abs(prepared.peakX() - printed.peakX()) > gap * .35f) continue;
+                if (spans == null) {
+                    spans = new ArrayList<>(source.spans());
+                    candidates = new ArrayList<>(source.candidates());
+                }
+                if (spans.stream().anyMatch(mark -> sameLowerPhrase(mark, page, first.owner(), last.owner())))
+                    continue;
+                candidates.removeIf(mark -> sameLowerPhrase(mark, page, first.owner(), last.owner()));
+                var evidence = new ScoreSlurSpan.ArcEvidence(page,
+                        printed.first() / (float) width, printed.firstY() / (float) height,
+                        printed.last() / (float) width, printed.lastY() / (float) height);
+                spans.add(new ScoreSlurPages.Span(
+                        "printed-page-" + page + "-bottom-rule-" + first.owner() + "-" + last.owner(),
+                        new ScoreSlurPages.Anchor(page, first.owner()), new ScoreSlurPages.Anchor(page, last.owner()),
+                        ScoreSlurSpan.Placement.BELOW, ScoreSlurSpan.LineType.SOLID, List.of(evidence)));
+            }
+        }
+        if (spans == null) return captured;
+        return new PrintedSlurPageCapture.Result(
+                ScoreSlurSource.capture(spans, candidates, List.of(new ScoreSlurPages.Page(page, notes.size()))),
+                captured.statuses(), captured.limitReached(), captured.declined(), captured.pageEdges());
+    }
+
+    private static boolean sameLowerPhrase(ScoreSlurPages.Span span, int page, int first, int last) {
+        return span.placement() == ScoreSlurSpan.Placement.BELOW
+                && span.start().pageIndex() == page && span.end().pageIndex() == page
+                && span.start().noteIndex() == first && span.end().noteIndex() == last;
+    }
+
+    /** The upper opening sustain can own an outward cap beyond the ordinary head window. */
+    private static ScoreSlurSource retainHeldOpeningPhrases(
+            ScoreSlurSource source, List<PrintedSlurPageCapture.Declined> declined,
+            ScorePageInterpretation score, int page, Map<Integer, ScoreNoteTiming.WrittenPlacement> written,
+            byte[] original, int width, int height, Set<PrintedSlurOwners.Tie> ties) {
+        if (original == null || original.length != (long) width * height || declined.isEmpty()) return source;
+        var spans = new ArrayList<>(source.spans());
+        var candidates = new ArrayList<>(source.candidates());
+        for (var drop : declined) {
+            var bow = drop.bow();
+            float gap = drop.frame().track().at(bow.start().x())[1];
+            int length = bow.end().x() - bow.start().x();
+            if (drop.status() != PrintedSlurOwners.Status.NO_START_OWNER || !bow.above()
+                    || length < gap * 6 || length > gap * 10 || bow.rmsInGaps() > .065f
+                    || bow.bendInGaps() < .75f || bow.bendInGaps() > 1.45f
+                    || bow.points().size() < length * .9f) continue;
+            PrintedSlurOwners.Location first = null, last = null;
+            for (var head : drop.frame().heads()) {
+                if (head.staffCount() != 1 || head.grace()) continue;
+                var note = score.notes().get(head.owner());
+                var clock = written.get(head.owner());
+                if (clock == null || clock.grace() || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || note.crossStaffBeam() || note.tiedFromPrevious()) continue;
+                float startX = bow.start().x() - head.x(), startY = head.y() - bow.start().y();
+                if (startX >= gap * .8f && startX <= gap * 1.12f
+                        && startY >= gap * .55f && startY <= gap * 1.22f
+                        && clock.onsetBeats() == 0 && note.stemDirection() == 1 && note.beamCount() == 0
+                        && note.unbeamedDurationBeats() == 2 && note.augmentationDots() == 1) {
+                    if (first != null) { first = null; break; }
+                    first = head;
+                }
+                float endY = head.y() - bow.end().y();
+                if (Math.abs(bow.end().x() - head.x()) <= gap * .22f
+                        && endY >= gap * .58f && endY <= gap * 1.35f
+                        && clock.onsetBeats() > 0 && note.stemDirection() == -1 && note.beamCount() >= 2) {
+                    if (last != null) { last = null; break; }
+                    last = head;
+                }
+            }
+            if (first == null || last == null || first.owner() >= last.owner()) continue;
+            int from = first.owner(), to = last.owner();
+            var a = score.notes().get(from);
+            var b = score.notes().get(to);
+            if (a.measureIndex() != b.measureIndex() || a.diatonicPitchIdentity() == b.diatonicPitchIdentity()
+                    || written.get(to).onsetBeats() >= written.get(from).durationBeats()
+                    || ties.contains(new PrintedSlurOwners.Tie(from, to))
+                    || spans.stream().anyMatch(s -> s.start().pageIndex() == page
+                            && s.start().noteIndex() == from && s.end().noteIndex() == to)) continue;
+            var column = first;
+            boolean independentOpening = drop.frame().heads().stream().anyMatch(other ->
+                    other.owner() != from && Math.abs(other.x() - column.x()) <= gap * .18f
+                    && other.y() >= column.y() + gap && score.notes().get(other.owner()).stemDirection() == -1);
+            if (!independentOpening) continue;
+            int supported = 0;
+            for (var point : bow.points()) {
+                int y = Math.round(point.y()), x = point.x();
+                if (y < 1 || y >= height - 1 || x < 0 || x >= width) continue;
+                for (int row = y - 1; row <= y + 1; row++) {
+                    if ((original[row * width + x] & 255) < 155) { supported++; break; }
+                }
+            }
+            if (supported < bow.points().size() * .92f) continue;
+            var recovery = PrintedSlurOwners.geometryBinding(
+                    "printed-page-" + page + "-held-opening-" + from + "-" + to,
+                    page, bow, first, last, width, height).span().orElseThrow();
+            spans.add(recovery);
+            candidates.removeIf(s -> s.start().pageIndex() == page
+                    && s.start().noteIndex() == from && s.end().noteIndex() == to);
+        }
+        return spans.size() == source.spans().size() ? source : ScoreSlurSource.capture(
+                spans, candidates, List.of(new ScoreSlurPages.Page(page, score.notes().size())));
     }
 
     /** Trace a short descending bow in the source when the prepared rail splits its contour. */
@@ -522,9 +673,9 @@ final class PrintedSlurRecognition {
                 float leftDistance = a.y() - ink.startY() * height, rightDistance = b.y() - ink.endY() * height;
                 if (staff.count() != 1 || a.y() < staff.top() - gap * 1.4f || a.y() > staff.bottom()
                         || run < gap * 3.3f || run > gap * 7.5f
-                        || Math.abs(a.x() - ink.startX() * width) > gap * .23f
-                        || Math.abs(b.x() - ink.endX() * width) > gap * .23f
-                        || leftDistance < gap * .65f || rightDistance < gap * .65f
+                        || Math.abs(a.x() - ink.startX() * width) > gap * .28f
+                        || Math.abs(b.x() - ink.endX() * width) > gap * .28f
+                        || leftDistance < gap * .48f || rightDistance < gap * .48f
                         || leftDistance > gap * 1.45f || rightDistance > gap * 1.45f) continue;
                 var lowerStart = chordCompanion(a, byAttack.get(a.attack()), notes, written,
                         gap, gray, width, height);

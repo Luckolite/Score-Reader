@@ -50,6 +50,17 @@ class HairpinExportTests(unittest.TestCase):
         change['positionInMeasure'] = .18
         self.assertEqual([], self.xml(doc))
 
+    def test_short_head_aligned_opening_retains_positive_printed_width(self):
+        doc = document()
+        page = doc['pages'][0]
+        page['events'][0]['durationBeats'] = .25
+        page['events'][1].update(startBeat=.25, durationBeats=3.75)
+        change = page['score']['dynamicChanges'][0]
+        change.update(positionInMeasure=.10, endPosition=.17)
+        self.assertEqual(self.expected(.25), self.xml(doc))
+        change['positionInMeasure'] = .02
+        self.assertEqual([], self.xml(doc))
+
     def test_edited_written_clock_changes_stop(self):
         doc = document(); events = doc['pages'][0]['events']
         events[0]['durationBeats'] = 2

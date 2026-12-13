@@ -8,6 +8,29 @@ import static org.junit.Assert.*;
 
 public class ScoreDynamicsDetectorTest {
     @Test
+    public void shortPrintedOpeningSurvivesBesideAnAccent() {
+        int width = 330, height = 260;
+        byte[] paper = new byte[width * height];
+        Arrays.fill(paper, (byte) 255);
+        for (int x = 90; x <= 126; x++) {
+            int opening = Math.round((x - 90) * .26f);
+            paper[(147 - opening) * width + x] = 0;
+            paper[(148 + opening) * width + x] = 0;
+            paper[(116 - opening) * width + 234 - x] = 0;
+            paper[(117 + opening) * width + 234 - x] = 0;
+        }
+        var staff = new PlayingTechniqueDetector.Staff(40, 112, 18, 0, 1);
+        var bar = new MeasureRegion(.1f, .9f, .10f, .49f);
+        var note = new ScoreNoteEvent(0, .21f, 0, 0, 1, .42f, false, 0, 2);
+        var changes = ScoreDynamicsDetector.detectWithEvidence(List.of(), List.of(staff),
+                List.of(bar), List.of(note), paper, width, height, paper.clone()).changes();
+        assertEquals(1, changes.size());
+        assertEquals(1, changes.get(0).direction());
+        assertTrue(changes.get(0).endPosition() > changes.get(0).positionInMeasure());
+    }
+
+
+    @Test
     public void fullDecrescendoSurvivesOcrAndEndsAtTheNextLevel() {
         int width = 400, height = 200;
         byte[] gray = new byte[width * height];
