@@ -92,6 +92,18 @@ public class TechniqueTextRegionsTest {
         assertEquals(STAFF, TechniqueTextRegions.local(STAFF, 900, regions));
     }
 
+    @Test
+    public void raisedPizzicatoNeedsNearbyWrittenAttack() {
+        var word = new PlayingTechniqueDetector.Word("pizz.", .372f, .136f, .396f, .156f);
+        var result = PlayingTechniqueDetector.detect(
+                List.of(word), List.of(STAFF), MEASURES, List.of(note(.4f, 2, 240)), 1000, 1000);
+        assertEquals(1, result.size());
+        assertEquals(ScoreTechniqueChange.PIZZICATO, result.get(0).technique());
+        assertEquals(.4f, result.get(0).positionInMeasure(), .00001f);
+        assertTrue(PlayingTechniqueDetector.detect(
+                List.of(word), List.of(STAFF), MEASURES, List.of(note(.6f, 2, 240)), 1000, 1000).isEmpty());
+    }
+
     private static OcrText reading(String lineText, String token, OcrText.Box box) {
         var line =
                 new OcrText.Line(

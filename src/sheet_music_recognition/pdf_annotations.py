@@ -128,7 +128,7 @@ def prefer_direction_words(optical, literal):
     if not literal:
         return optical
     replaceable = [word for word in literal if word["text"].rstrip(".") not in rest_captions]
-    return [word for word in optical if not any(same_ink(exact, word) for exact in replaceable)] + literal
+    return literal + [word for word in optical if not any(same_ink(exact, word) for exact in replaceable)]
 
 
 def tab_words(page, header=""):

@@ -152,12 +152,19 @@ final class PlayingTechniqueDetector {
             float top = word.top * height, bottom = word.bottom * height;
             Staff owner = null;
             float best = Float.MAX_VALUE, second = Float.MAX_VALUE;
-            boolean ownerBelow = false;
+            boolean ownerBelow = false, distantPizzicato = false;
+            boolean shortPizzicato = technique == ScoreTechniqueChange.PIZZICATO
+                    && word.text.strip().matches("(?i)pizz[.]?");
             for (Staff staff : staffs) {
                 var frame = TechniqueTextRegions.local(staff, x, localRegions);
                 float above = (frame.top - bottom) / staff.gap;
                 float below = (top - frame.bottom) / staff.gap;
-                boolean upper = above >= -.6f && above <= 4.2f;
+                // Some engraved pizzicato captions sit above the regular direction band
+                // to clear stems or other text. The wider band needs a nearby written head.
+                boolean outerPizzicato = shortPizzicato && above > 4.2f && above <= 4.6f
+                        && (word.right - word.left) * width <= staff.gap * 4.5f
+                        && bottom - top <= staff.gap * 2.5f;
+                boolean upper = above >= -.6f && (above <= 4.2f || outerPizzicato);
                 // OCR boxes and the row-wide staff frame can differ by half a gap.
                 // Require the expression to extend beyond the bottom rule too.
                 boolean lower =
@@ -173,11 +180,12 @@ final class PlayingTechniqueDetector {
                     best = distance;
                     owner = staff;
                     ownerBelow = isBelow;
+                    distantPizzicato = outerPizzicato;
                 } else second = Math.min(second, distance);
             }
             // A below-staff expression must have an unambiguous nearest lane.
             // Keep the established above-staff attachment behavior otherwise.
-            if (owner == null || ownerBelow && second-best < .6f) {
+            if (owner == null || (ownerBelow || distantPizzicato) && second-best < .6f) {
                 if (technique == ScoreTechniqueChange.CANTABILE) {
                     var raised = elevatedCantabile(word,staffs,localRegions,measures,notes,width,height);
                     if (raised != null && !result.contains(raised)) {
@@ -228,7 +236,11 @@ final class PlayingTechniqueDetector {
             // Engravers center labels slightly to the right of the first affected head.
             // Snap to that head only within one staff gap; otherwise retain the printed slot.
             float nearest = horizontalGap / (region.right() - region.left());
-            float printedPosition = position;
+            if (distantPizzicato) nearest *= .65f;
+            boolean snapped = false;
+            float printedPosition = distantPizzicato
+                    ? position + (word.right - word.left) / (3 * (region.right() - region.left()))
+                    : position;
             if (index && notesByStaff == null) {
                 notesByStaff = new HashMap<>();
                 for (var note : notes) {
@@ -245,8 +257,10 @@ final class PlayingTechniqueDetector {
                 if (d <= nearest) {
                     nearest = d;
                     position = note.positionInMeasure();
+                    snapped = true;
                 }
             }
+            if (distantPizzicato && !snapped) continue;
             var change =
                     new ScoreTechniqueChange(
                             measure, position, owner.index, owner.count, technique);

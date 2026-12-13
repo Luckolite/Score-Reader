@@ -7469,19 +7469,19 @@
     },
     "PlayingTechniqueDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PlayingTechniqueDetector.java",
-      "source_sha256": "2440b860b2b776793dd3c926318bf5419f5e77911a0b8925a0cc148c879fe998",
-      "source_normalized_sha256": "cd7040a5b082022af05eb6f8663b852aedbefa095f14addee0a9335330bd74f1",
+      "source_sha256": "5b0fcd4137ce5d03cb6fa8d6c7ca1b877836d74ae938efe44f1ce19a6779f287",
+      "source_normalized_sha256": "49092dd8c7021183f7ba056f5da4027365c151eec9da221c3c1642fc820545b3",
       "reviewed_source_state": "Reviewed working-tree bow291/recognition85 delta; final grouped source publication and packaged rollout pending",
       "review_note": "Preserve process-local visually qualified fp admission; recognize a physical arco/pizzicato mode followed by one complete existing character qualifier without consuming expressive text. Prose, negation, unknown qualifiers and a second technique remain excluded.",
-      "standalone_sha256": "1ec365e05e064bce4623161797f867c7ebe89c9589216e094bb617261680e0b3",
-      "reviewed_app_commit": "4d065eaf",
+      "standalone_sha256": "0050ae437c9fff58013b81a12874cc20922bbf945406e7674450c54e6adbade0",
+      "reviewed_app_commit": "eced414bd5f908a31b0e0642773a36374a8de824",
       "license": "Apache-2.0",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "bow291_review_note": "Add attack-local bow detection after unchanged word technique acquisition; do not interpret bow directions as persistent character or instrument modes.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PlayingTechniqueDetector.java",
       "shared_detector_review": "Namespace-equivalent technique parsing and attachment. TechniqueOwnershipPolicy preserves the existing deduplication of raised cantabile. ASCII single tokens avoid regular-expression work while multiword and Unicode text retain the original parser.",
-      "standalone_normalized_sha256": "23994517f7ab2ea93a4fc112d5fb2b3cd86e225d59d77c595dd1854fc398e660",
-      "current_source_review": "The combined audit sources match after normalizing line endings and the Java namespace."
+      "standalone_normalized_sha256": "90aa3c52fcefef63ed6f50a9124a303f230f12725af3e8c434f56f97ba175ff9",
+      "current_source_review": "The portable and app readers share the expanded upper pizzicato band, requiring a small printed label, unique staff and nearby written attack."
     },
     "PolyphonicHalfRests.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PolyphonicHalfRests.java",
@@ -15738,10 +15738,10 @@
       "shared_rest_and_cache_review": "Build-specific recognition cache revision. Existing compiled constants and record formats are preserved.",
       "source_sha256": "aa9a74f36f32fef46eb21e1addb0a106b488229bda06c36658eab087933003d3",
       "source_normalized_sha256": "b73de6c0c430ced8298c411ec2a61aec3afa1b476b41786117e0690d706a0fc4",
-      "standalone_sha256": "6df4885faea97febe104484af7ec6bda3475df94683f6c97b7a71e9e90d00174",
-      "standalone_normalized_sha256": "40dd6a6826af89805ca6a949c52f848daff71049b3231c250ab6a8534b9439fc",
+      "standalone_sha256": "e7716e6c63d4d7b4429ad370542bd872b52328858a2e68fc6316441a754e3d09",
+      "standalone_normalized_sha256": "5e18baa2ec501b647556e6f4ca099f63e8c5fbc386e6b0254fd05c3f8ed522e6",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
-      "current_source_review": "Standalone recognition 222 invalidates cached short grace slurs. Music Sheets and its paired Windows worker use recognition 181."
+      "current_source_review": "Standalone recognition 223 invalidates cached short grace slurs. Music Sheets and its paired Windows worker use recognition 181."
     },
     "GrandStaffBarlineInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffBarlineInk.java",
@@ -17205,10 +17205,10 @@
       "parallel_interpreter_review": "Retains Windows worker Guide 315 revision 176 and existing standalone Guide 302 revision 197 defaults.",
       "source_sha256": "1c6cb7707aac994a6e82dfb5e1b74e1eff2091d87d559801f1ca11e539162f32",
       "source_normalized_sha256": "73713fc67443206f822bb3262dcdd31136f70b5a3092dc4bd26b02be16948cab",
-      "standalone_sha256": "9f3373d7c1a8bdc9b9a57fffee2e5cc471b3591e852608d79ac7814c656fdf8d",
-      "standalone_normalized_sha256": "a92cc234156b9ce542dbb8465534966d23a3c5bd962207134ce731736dce8172",
+      "standalone_sha256": "71abbca5842be1eb68f3dd3e4cd40cb912789f9a27ffca1b1e0fbdac3adc84cd",
+      "standalone_normalized_sha256": "bc4adccfb5b2aaf48bf82a13d5d6ea145d32112c6226f2c8491a818c980544d3",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
-      "current_source_review": "Standalone increments its independent recognition cache epoch to 222 and retains existing wire versions."
+      "current_source_review": "Standalone increments its independent recognition cache epoch to 223 and retains existing wire versions."
     },
     "ParenthesizedSecondPass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParenthesizedSecondPass.java",
@@ -24816,14 +24816,14 @@
   },
   "literal_pdf_directions_review": {
     "license": "Apache-2.0",
-    "reviewed_app_commit": "223f7dccfca9f510ed7d2878833512892ab5b123",
+    "reviewed_app_commit": "eced414bd5f908a31b0e0642773a36374a8de824",
     "app_adapters": {
-      "app/src/main/java/com/musicsheets/app/pdf/PdfDirectionWords.java": "63977d077a6c45c780a9df6846343aa18f9d533902ebb1a02b48f2f21127c237",
+      "app/src/main/java/com/musicsheets/app/pdf/PdfDirectionWords.java": "2fff79ba16a8a4c41ec4c37f00527010a084e4ed12227c1e5a2b8f28b86d8715",
       "tools/guide-sources/templates/OmrMeasureAnalyzer.java.in": "14a40c112d51b67d10385414da6a3637f066aa9d322b789aafc2e6a8e0c34d22",
       "tools/native-worker/process_page.py": "3084d48eb5e289f27ccb6597e39897b7d507daeb0b065bcd3f76ee1e823d8d8d"
     },
     "standalone_sources": {
-      "src/sheet_music_recognition/pdf_annotations.py": "5b51bdeb07423c1156a130a64b883372c8c81cf706c59a98320c3af2f4dcd8d6",
+      "src/sheet_music_recognition/pdf_annotations.py": "f607e945b638eacd9799570e80c70df770cd0b849d1a05d5924ca00bda5513da",
       "src/sheet_music_recognition/document.py": "5641ca53a42907b6b537bded062220c0995a27658fb1b151acaa85d8fc5c4d9a",
       "src/sheet_music_recognition/reader.py": "9160861d546fdea46d38ebfafec78fdebc72cc896e9b7a47bca422151f034d15"
     },
