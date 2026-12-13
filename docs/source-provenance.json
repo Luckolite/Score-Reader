@@ -18372,10 +18372,13 @@
     "ParallelSixteenthBeams.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParallelSixteenthBeams.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ParallelSixteenthBeams.java",
-      "source_sha256": "135359d9209b8917cc10a0fdab71db1501e94515db987cc9e4814576eeddd807",
-      "source_normalized_sha256": "135359d9209b8917cc10a0fdab71db1501e94515db987cc9e4814576eeddd807",
-      "standalone_sha256": "b4a55d1e2b19364af3e64aa46f3bd0b8c7c38858a72795bef9bf74393373306e",
-      "license": "Apache-2.0"
+      "source_sha256": "9f640c5f7d96ed08e5b06c4ffa0262fcae238d1a40c4507b5681fb4273766695",
+      "source_normalized_sha256": "28d4c425ae2044244a4ac7cfdc3202132e0b7fa688314a869f385929b40d4ea2",
+      "standalone_sha256": "a422488fa5b84974645379e877cafee94ee262aab07c329bc019c7f967dd4a2c",
+      "license": "Apache-2.0",
+      "standalone_normalized_sha256": "75afb35978d2ed0522b7611aa09dfcdb2947a5a2c5453e3e0d41d3de890b88ef",
+      "reviewed_app_commit": "c3b8ab9e31d37f3267ec279cc9e92d813ec32ff9",
+      "current_source_review": "The shared decoder proves displaced heads and corrected terminal caps across both image planes. The only app-only method exposes certified stem sides to the Java MusicXML writer."
     },
     "PrintedTabCapo.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTabCapo.java",
