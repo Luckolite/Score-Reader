@@ -141,4 +141,89 @@ public class PianoHookAndBeamAliasesTest {
         assertEquals(2, PianoHookAndBeamAliases.apply(source, ink, erased, W, height).rests().size());
     }
 
+
+    private static ScoreNoteEvent treble(int x, int step, int beams) {
+        return new ScoreNoteEvent(0, x / (float) W, step, 0, 2, (200 - 10 * step) / 360f, false, 0, beams,
+                2, beams == 0 ? 1 : 0, 1, 0, 0, 30, false, 0, false, 0, 0, 1).withStemDirection(1);
+    }
+
+    @Test public void pairedHooksRecoverInteriorRestOnlyInAnUnbrokenRun() {
+        var notes = new ArrayList<>(List.of(treble(20, 0, 0), treble(20, 1, 0)));
+        int x = 132;
+        for (int step : new int[]{0,3,5,7,5,3,0}) {
+            notes.add(treble(x, step, 2));
+            x += 28;
+        }
+        notes.add(treble(332, 0, 0));
+        notes.add(treble(332, 1, 0));
+        var input = score(notes);
+        byte[] ink = new byte[W * 360];
+        Arrays.fill(ink, (byte) 230);
+        for (int i = 0; i < 2; i++) {
+            int cx = 112 - 2 * i, cy = 150 + 20 * i;
+            box(ink, cx - 3, cy - 3, 7, 7);
+            box(ink, cx + 14, cy - 4, 2, 10);
+            box(ink, cx + 2, cy + 2, 13, 4);
+        }
+        var fixed = PianoHookAndBeamAliases.apply(input, ink, ink.clone(), W, 360);
+        assertEquals(1, fixed.rests().size());
+        assertEquals(.25, fixed.rests().get(0).durationBeats(), 0);
+        assertEquals(1, fixed.clockContextSource().restCount());
+        assertEquals(notes.size(), fixed.notes().size());
+        for (int i = 0; i < notes.size(); i++) {
+            assertEquals(i < 2 ? .25 : 0, fixed.notes().get(i).followingRestBeats(), 0);
+        }
+        assertTrue(fixed == PianoHookAndBeamAliases.apply(fixed, ink, ink.clone(), W, 360));
+        for (int[] p : new int[][]{{112,150},{110,170},{126,150},{124,170},{119,154},{117,174}}) {
+            var raw = ink.clone();
+            for (int y = p[1] - 3; y <= p[1] + 3; y++)
+                Arrays.fill(raw, y * W + p[0] - 2, y * W + p[0] + 3, (byte) 230);
+            assertTrue(input == PianoHookAndBeamAliases.apply(input, raw, ink, W, 360));
+            assertTrue(input == PianoHookAndBeamAliases.apply(input, ink, raw, W, 360));
+        }
+        notes.set(3, treble(160, 3, 1));
+        var broken = score(notes);
+        assertTrue(broken == PianoHookAndBeamAliases.apply(broken, ink, ink.clone(), W, 360));
+    }
+
+
+    @Test public void closingQuarterNeedsBothShaftsAndASeparateDoubleBeam() {
+        int height = 380;
+        byte[] ink = new byte[height * W];
+        Arrays.fill(ink, (byte) 250);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 4; i++) notes.add(note(height, 16 + i * 28, 280 - 20 * i, 2 * i, 2, 1));
+        notes.set(3, notes.get(3).withBeamDotsAndStem(2, 1, 0));
+        notes.add(note(height, 140, 210, 7, 0, -1).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP));
+        notes.add(note(height, 210, 200, 8, 0, -1));
+        for (int i = 0; i < 4; i++) {
+            int x = 275 + i * 32, y = 190 + 10 * i;
+            notes.add(note(height, x, y, 9 - i, 2, i == 0 ? 0 : -1));
+            box(ink, x - 9, y, 2, 280 - y);
+        }
+        box(ink, 283, 130, 2, 61);
+        box(ink, 266, 270, 98, 10);
+        box(ink, 266, 255, 98, 10);
+        var unresolved = new ArrayList<>(notes);
+        unresolved.set(4, notes.get(4).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY));
+        var missingCross = score(unresolved);
+        assertSame(missingCross, PianoHookAndBeamAliases.apply(missingCross, ink, ink.clone(), W, height));
+        var original = score(notes);
+        var fixed = PianoHookAndBeamAliases.apply(original, ink, ink.clone(), W, height);
+        assertEquals(11, fixed.notes().size());
+        assertEquals(0, fixed.notes().get(3).augmentationDots());
+        assertEquals(-1, fixed.notes().get(6).stemDirection());
+        var sustained = fixed.notes().get(7);
+        assertEquals(1, sustained.stemDirection());
+        var placement = ScoreNoteTiming.writtenPlacement(sustained, fixed.notes(), 4).orElseThrow();
+        assertEquals(3, placement.onsetBeats(), 0);
+        assertEquals(1, placement.durationBeats(), 0);
+        assertSame(fixed, PianoHookAndBeamAliases.apply(fixed, ink, ink.clone(), W, height));
+        for (int[] rect : List.of(new int[]{282,143,5,30}, new int[]{266,255,98,10}, new int[]{265,210,5,35})) {
+            var erased = ink.clone();
+            for (int y = rect[1]; y < rect[1] + rect[3]; y++)
+                Arrays.fill(erased, y * W + rect[0], y * W + rect[0] + rect[2], (byte) 250);
+            assertSame(original, PianoHookAndBeamAliases.apply(original, ink, erased, W, height));
+        }
+    }
 }

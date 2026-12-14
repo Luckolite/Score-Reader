@@ -1480,4 +1480,179 @@ final class ClosedOctaveTripletBars {
                 && (note.tupletDivisor() == 1 && note.tupletNormalNotes() == 1
                         || note.tupletDivisor() == 3 && note.tupletNormalNotes() == 2);
     }
+
+    /** When the second half repeats one octave lower across a clef change,
+     * the new clef dots can inflate the rest and break the second triplet. */
+    static ScorePageInterpretation restoreRepeatedOctaves(ScorePageInterpretation score,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (raw == gray) return score;
+        ArrayList<ScoreNoteEvent> changed = null;
+        ArrayList<ScoreRestEvent> rests = null;
+        var revised = new HashSet<Integer>();
+        var notes = score.notes();
+        int budget = 32;
+        for (int r = 0; r < score.rests().size(); r++) {
+            var rest = score.rests().get(r);
+            int m = rest.measureIndex();
+            if (m < 0 || m >= score.measures().size() || rest.staffCount() != 2 || rest.staffIndex() != 0
+                    || rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .875
+                    || rest.positionInMeasure() < .53f || rest.positionInMeasure() > .78f
+                    || score.clockContextSource().ownsRest(r, m)) continue;
+            if (--budget < 0) break;
+            var bar = score.measures().get(m);
+            float gap = (bar.bottom() - bar.top()) * height / 18;
+            float span = (bar.right() - bar.left()) * width;
+            if (!Float.isFinite(gap + span) || gap < 12 || gap > 26 || span < 20 * gap) continue;
+            var top = new ArrayList<Integer>();
+            var bass = new ArrayList<Integer>();
+            for (int i = 0; i < notes.size(); i++) {
+                var note = notes.get(i);
+                if (note.measureIndex() == m) (note.staffIndex() == 0 ? top : bass).add(i);
+            }
+            if (top.size() != 20 || bass.size() != 10) continue;
+            var byX = Comparator.comparingDouble((Integer i) -> notes.get(i).positionInMeasure());
+            top.sort(byX);
+            bass.sort(byX);
+            var upper = top.stream().map(notes::get).toList();
+            var lower = bass.stream().map(notes::get).toList();
+            if (!mirroredOctaves(upper, lower, span, gap)
+                    || rest.positionInMeasure() <= upper.get(12).positionInMeasure()
+                    || rest.positionInMeasure() >= upper.get(13).positionInMeasure()) continue;
+            boolean proved = true;
+            for (var ink : List.of(gray, raw)) {
+                for (int k : new int[]{0, 10}) {
+                    if (!opposedOctaveInk(upper, k, bar, ink, width, height, gap)) proved = false;
+                }
+            }
+            if (!proved) continue;
+            if (changed == null) {
+                changed = new ArrayList<>(notes);
+                rests = new ArrayList<>(score.rests());
+            }
+            for (int i = 10; i <= 12; i++)
+                changed.set(top.get(i), upper.get(i).withFollowingRest(.5f));
+            for (int i = 14; i < 20; i++)
+                changed.set(top.get(i), upper.get(i).withBeamAndStem(1, 1, 0).withTupletRatio(3, 2));
+            for (int k : new int[]{0, 10}) {
+                int high = Math.max(upper.get(k + 4).staffStep(), upper.get(k + 5).staffStep());
+                changed.set(top.get(k + 3), upper.get(k + 3).withStaffStep(high - 2).withBeamAndStem(0, -1, 1));
+                revised.add(top.get(k + 3));
+            }
+            revised.addAll(top.subList(10, 20));
+            if (lower.get(7).augmentationDots() == 1) {
+                changed.set(bass.get(7), lower.get(7).withBeamDotsAndStem(2, 0, lower.get(7).stemDirection()));
+                revised.add(bass.get(7));
+            }
+            rests.set(r, new ScoreRestEvent(m, rest.positionInMeasure(), rest.pageY(), rest.pageHeight(),
+                    0, 2, .5, rest.kind()));
+        }
+        return changed == null ? score : score.withNotes(changed,
+                java.util.stream.IntStream.range(0, notes.size()).boxed().toList()).withRests(rests)
+                .withClockContextSource(score.clockContextSource().withoutNoteObservations(revised));
+    }
+
+    private static boolean mirroredOctaves(List<ScoreNoteEvent> upper, List<ScoreNoteEvent> bass,
+            float span, float gap) {
+        for (int i = 0; i < 3; i++) {
+            int expected = upper.get(i).diatonicPitchIdentity() - 7;
+            if (upper.subList(10, 13).stream().noneMatch(n -> n.diatonicPitchIdentity() == expected)) return false;
+        }
+        for (int i = 0; i < 5; i++) {
+            var a = bass.get(i);
+            var b = bass.get(i + 5);
+            if (!repeatedTone(a) || !repeatedTone(b) || a.tupletDivisor() != 1 || b.tupletDivisor() != 1 || a.beamCount() != (i < 3 ? 2 : 1)
+                    || a.beamCount() != b.beamCount() || a.augmentationDots() != 0
+                    || b.augmentationDots() > (i == 2 ? 1 : 0)
+                    || i < 3 && a.diatonicPitchIdentity() - b.diatonicPitchIdentity() != 7) return false;
+        }
+        for (int i = 3; i <= 4; i++) {
+            int lower = bass.get(i).diatonicPitchIdentity() - 7;
+            if (bass.get(8).diatonicPitchIdentity() != lower && bass.get(9).diatonicPitchIdentity() != lower)
+                return false;
+        }
+        for (int k : new int[]{0, 10}) {
+            var inner = upper.get(k + 3);
+            if (!repeatedTone(inner) || inner.stemDirection() > 0 || inner.beamCount() < 1
+                    || inner.beamCount() > 2 || inner.augmentationDots() != 0 || inner.tupletDivisor() != 1
+                    || inner.clefBottomDiatonic() != (k == 0 ? ScoreNoteEvent.CLEF_TREBLE : ScoreNoteEvent.CLEF_BASS))
+                return false;
+            for (int j = k; j < k + 3; j++) {
+                var chord = upper.get(j);
+                if (!repeatedTone(chord) || chord.beamCount() != 1 || chord.augmentationDots() != 0
+                        || chord.followingRestBeats() != (k == 0 ? .5 : .875)
+                        || Math.abs(chord.positionInMeasure() - upper.get(k).positionInMeasure()) * span > .28f * gap)
+                    return false;
+            }
+            for (int j = k + 4; j < k + 10; j += 2) {
+                var a = upper.get(j);
+                var b = upper.get(j + 1);
+                if (Math.abs(a.staffStep() - b.staffStep()) != 7
+                        || Math.abs(a.positionInMeasure() - b.positionInMeasure()) * span > .23f * gap) return false;
+                for (var n : List.of(a, b)) {
+                    if (!repeatedTone(n) || n.stemDirection() != 1 || n.beamCount() < 1 || n.beamCount() > 2
+                            || n.augmentationDots() != 0 || n.clefBottomDiatonic() != inner.clefBottomDiatonic()
+                            || n.tupletDivisor() != (k == 0 ? 3 : 1)) return false;
+                }
+                int high = Math.max(a.staffStep(), b.staffStep());
+                if (j == k + 4) {
+                    if (high - inner.staffStep() != (k == 0 ? 2 : 3)) return false;
+                } else if (high != Math.max(upper.get(j - 2).staffStep(), upper.get(j - 1).staffStep()) + 1)
+                    return false;
+            }
+        }
+        return Math.max(upper.get(4).staffStep(), upper.get(5).staffStep()) + 5
+                == Math.max(upper.get(14).staffStep(), upper.get(15).staffStep());
+    }
+
+    private static boolean repeatedTone(ScoreNoteEvent n) {
+        return n.staffCount() == 2 && n.kind() == ScoreNoteEvent.Kind.PITCHED && !n.crossStaffBeam()
+                && !n.tiedFromPrevious() && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && n.octaveShift() == 0
+                && (n.articulations() & NoteOrnament.GRACE) == 0;
+    }
+
+    private static boolean opposedOctaveInk(List<ScoreNoteEvent> upper, int k, MeasureRegion bar,
+            byte[] ink, int width, int height, float gap) {
+        var inner = upper.get(k + 3);
+        float x = (bar.left() + (bar.right() - bar.left()) * inner.positionInMeasure()) * width;
+        float y = inner.pageY() * height;
+        var first = upper.get(k + 4);
+        var second = upper.get(k + 5);
+        var high = first.staffStep() > second.staffStep() ? first : second;
+        float delta = y - high.pageY() * height;
+        float dx = (high.positionInMeasure() - inner.positionInMeasure()) * (bar.right() - bar.left()) * width;
+        if (!Float.isFinite(x + y + delta + dx) || x < 2 * gap || x + 2 * gap >= width || y < 5 * gap
+                || y + 4.2f * gap >= height || dx < .24f * gap || dx > .7f * gap
+                || delta < .8f * gap || delta > 1.22f * gap) return false;
+        if (!FilledSparseBeamHead.completeInterior(ink, width, height, x, y, gap)) return false;
+        boolean shaft = false;
+        int flank = Math.round(.18f * gap);
+        for (int col = Math.round(x - .62f * gap); col <= x - .30f * gap; col++) {
+            int dark = 0;
+            for (int row = Math.round(y + .4f * gap); row <= y + 2.78f * gap; row++) {
+                int p = row * width + col;
+                if ((ink[p] & 255) + 16 < Math.min(ink[p - flank] & 255, ink[p + flank] & 255)) dark++;
+            }
+            if (dark > 1.58f * gap) shaft = true;
+        }
+        if (!shaft) return false;
+        var end = upper.get(k + 8);
+        if (end.staffStep() < upper.get(k + 9).staffStep()) end = upper.get(k + 9);
+        int left = Math.round(x + dx + .55f * gap);
+        int right = Math.round((bar.left() + (bar.right() - bar.left()) * end.positionInMeasure()) * width
+                + .42f * gap);
+        if (right >= width || right - left < 3 * gap || right - left > 8 * gap) return false;
+        int thick = 0;
+        for (int off = Math.round(1.5f * gap); off < 3.45f * gap; off++) {
+            int dark = 0;
+            for (int col = left; col <= right; col++) {
+                float t = (col - left) / (float) (right - left);
+                int row = Math.round((high.pageY() + (end.pageY() - high.pageY()) * t) * height) - off;
+                if (row < 0 || row >= height) return false;
+                if ((ink[row * width + col] & 255) < 145) dark++;
+            }
+            if (dark > (right - left) * .85f) thick++;
+        }
+        return thick >= gap * .3f && thick <= gap * .76f;
+    }
+
 }
