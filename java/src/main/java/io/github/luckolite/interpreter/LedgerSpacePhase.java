@@ -34,11 +34,17 @@ final class LedgerSpacePhase {
             int width, int height) {
         int step = n.staffStep();
         boolean lower = n.staffIndex() == 1 && step == -4;
+        boolean raisedQuarter = n.staffIndex() == 0 && step == 14 && n.stemDirection() == 1
+                && n.octaveShift() == 1 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1
+                && n.augmentationDots() == 0 && n.tupletDivisor() == 1
+                && (n.articulations() & ~(NoteArticulation.STACCATO | NoteArticulation.TENUTO)) == 0;
         if (!lower && (n.staffIndex() != 0 || step < 11 || step > 14)
                 || n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
-                || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.beamCount() < 1 || n.beamCount() > 2
+                || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || !raisedQuarter && (n.beamCount() < 1 || n.beamCount() > 2
+                        || n.octaveShift() != 0 || n.articulations() != 0)
                 || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.crossStaffBeam()
-                || n.stemDirection() == 0 || n.octaveShift() != 0 || n.articulations() != 0
+                || n.stemDirection() == 0
                 || n.harmonicSemitones() != 0 || n.openStringTouch() != null || raw == gray
                 || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                         && n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_NATURAL) return false;
@@ -50,6 +56,14 @@ final class LedgerSpacePhase {
         // Near the final divider, sample the long rules slightly inside the system.
         int anchor = Math.round(Math.min(x, bar.right() * width - 4.1f * gap));
         if (x - anchor > 4 * gap || anchor < 0) return false;
+        // A high upstem tips the oval left of the ledger centre. Allow a small shift
+        // toward the shaft, but still require two complete ledgers and the long staff rules.
+        if (raisedQuarter) {
+            float pitchGap = (bar.bottom() - bar.top()) * height / 20;
+            float centre = x + Math.round(pitchGap * .11f);
+            return ledgerStack(raw, width, height, centre, y, pitchGap, false, anchor, 2, true)
+                    && ledgerStack(gray, width, height, centre, y, pitchGap, false, anchor, 2, true);
+        }
         int levels = lower ? 1 : (step - 9) / 2;
         return ledgerStack(raw, width, height, x, y, gap, lower, anchor, levels, (step & 1) == 0)
                 && ledgerStack(gray, width, height, x, y, gap, lower, anchor, levels, (step & 1) == 0);

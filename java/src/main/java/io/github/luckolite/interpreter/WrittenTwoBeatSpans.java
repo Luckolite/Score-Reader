@@ -37,6 +37,7 @@ final class WrittenTwoBeatSpans {
                 || gray == null || source == null || gray.length != (long) width * height
                 || source.length != gray.length) return new Edit(score, List.of());
         score = ClosedOctaveTripletBars.restoreRepeatedOctaves(score, gray, source, width, height);
+        score = MixedQuartetTriplets.heldInnerQuarter(score, gray, source, width, height);
         score = ShortSixteenthMeasure.crossedRestSpans(score, spans);
         var regions = score.measures();
         var bars = new ArrayList<List<ScoreNoteEvent>>(spans.length);

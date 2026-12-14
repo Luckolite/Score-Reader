@@ -891,6 +891,11 @@ public final class ScoreNoteTiming {
             return onset + (grace.index < 0 ? budget : budget * grace.attack / grace.count);
         }
         double safeBeats = Math.max(.125, Math.min(128, beatsPerMeasure));
+        if (safeBeats == 4 && target.staffCount() == 2 && target.staffIndex() == 0
+                && target.stemDirection() == 1 && target.beamCount() == 2) {
+            double alternating = PianoHookAndBeamAliases.alternatingOnset(target, measureNotes(target, notes));
+            if (Double.isFinite(alternating)) return alternating;
+        }
         var sixteenths = opposedSixteenthPlacement(target, notes, safeBeats);
         if (sixteenths != null) return sixteenths.onset();
         var opposedGrid = restLedSixteenthPlacement(target, notes, safeBeats);

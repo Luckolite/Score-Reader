@@ -93,4 +93,35 @@ public class MixedQuartetTripletsTest {
         var broken = score(notes).withBeamSource(source);
         assertTrue(broken == MixedQuartetTriplets.apply(broken, mark, mark.clone(), W, H));
     }
+
+    @Test public void independentInnerQuarterRequiresPrintedUpstemAndCurvedTie() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int step : new int[]{3, 8, 10}) notes.add(note(400, step, 1, -1, 3));
+        notes.set(1, notes.get(1).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL));
+        for (int step : new int[]{4, 11}) notes.add(note(440, step, 1, -1, 3));
+        for (int step : new int[]{5, 12}) notes.add(note(480, step, 1, -1, 3));
+        notes.add(new ScoreNoteEvent(1, .08f, 8, 0, 2, 120f / H, false, 0, 1, 2, 0,
+                1, 0, 0, 30, false, 0, false, 0, 0, 1).withStemDirection(-1));
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, .5f, 0, 1),
+                new MeasureRegion(.5f, 1, 0, 1)), notes, 1, List.of(), List.of());
+        int w = W * 2;
+        byte[] ink = new byte[w * H];
+        Arrays.fill(ink, (byte) 250);
+        for (int y = 60; y <= 120; y++) Arrays.fill(ink, y * w + 409, y * w + 411, (byte) 40);
+        var untied = MixedQuartetTriplets.heldInnerQuarter(score, ink, ink.clone(), w, H);
+        assertEquals(1, untied.notes().get(1).tupletDivisor());
+        assertEquals(1, untied.notes().get(1).unbeamedDurationBeats(), 0);
+        assertFalse(untied.notes().get(7).tiedFromPrevious());
+        for (int x = 410; x < 530; x++) {
+            float t = (x - 400) / 140f;
+            ink[Math.round(120 + 64 * t * (1 - t)) * w + x] = 40;
+        }
+        var tied = MixedQuartetTriplets.heldInnerQuarter(score, ink, ink.clone(), w, H);
+        assertTrue(tied.notes().get(7).tiedFromPrevious());
+        assertEquals(3, tied.notes().get(0).tupletDivisor());
+        assertEquals(3, tied.notes().get(2).tupletDivisor());
+        var erased = ink.clone();
+        for (int y = 65; y < 108; y++) Arrays.fill(erased, y * w + 409, y * w + 411, (byte) 250);
+        assertSame(score, MixedQuartetTriplets.heldInnerQuarter(score, ink, erased, w, H));
+    }
 }

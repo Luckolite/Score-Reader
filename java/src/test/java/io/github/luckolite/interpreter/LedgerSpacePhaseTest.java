@@ -187,4 +187,31 @@ public class LedgerSpacePhaseTest {
             assertEquals(control == 0, result.notes().get(1).tiedFromPrevious());
         }
     }
+
+    @Test public void highOttavaQuarterNeedsTwoShortLedgersAndNoThirdWing() {
+        int w = 300, h = 360;
+        byte[] ink = new byte[w * h];
+        java.util.Arrays.fill(ink, (byte) 255);
+        for (int y = 180; y <= 252; y += 18)
+            java.util.Arrays.fill(ink, y * w, (y + 2) * w, (byte) 45);
+        for (int y : new int[]{144, 162})
+            for (int row = y - 1; row <= y + 1; row++)
+                java.util.Arrays.fill(ink, row * w + 138, row * w + 167, (byte) 45);
+        for (int y = 125; y <= 139; y++)
+            java.util.Arrays.fill(ink, y * w + 141, y * w + 162, (byte) 45);
+        for (int y = 80; y <= 132; y++)
+            java.util.Arrays.fill(ink, y * w + 158, y * w + 160, (byte) 45);
+        var note = new ScoreNoteEvent(0, .5f, 14, 0, 2, 132f / h, false, 0, 0, 2, 1)
+                .withStemDirection(1).withOctaveShift(1).withArticulations(NoteArticulation.TENUTO);
+        var bar = new MeasureRegion(0, 1, 0, 1);
+        var score = new ScorePageInterpretation(java.util.List.of(bar),
+                java.util.List.of(note), 1, java.util.List.of(), java.util.List.of());
+        var result = PrintedAccidentalSpineRecovery.reconcileLedgerSigns(
+                score, ink, ink.clone(), w, h, mark -> fail("Unexpected accidental"));
+        assertEquals(note.withStaffStep(13), result.notes().get(0));
+        byte[] wing = ink.clone();
+        java.util.Arrays.fill(wing, 132 * w + 136, 132 * w + 142, (byte) 45);
+        assertFalse(LedgerSpacePhase.oneStepInward(note, bar, ink, wing, w, h));
+        assertFalse(LedgerSpacePhase.oneStepInward(note.withOctaveShift(0), bar, ink, ink.clone(), w, h));
+    }
 }

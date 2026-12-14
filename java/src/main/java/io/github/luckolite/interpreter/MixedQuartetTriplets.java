@@ -265,4 +265,119 @@ final class MixedQuartetTriplets {
         }
         return hits >= .97f * gap && clear >= .33f * gap;
     }
+
+    /** A sustained inner note at the beginning of three downstem octaves can inherit their triplet. */
+    static ScorePageInterpretation heldInnerQuarter(ScorePageInterpretation score,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (gray == raw || gray == null || raw == null || width <= 0 || height <= 0
+                || gray.length != (long) width * height || raw.length != gray.length) return score;
+        var notes = score.notes();
+        var tails = new HashMap<Integer, ArrayList<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() == 2 && n.staffIndex() == 0 && n.positionInMeasure() > .7f
+                    && n.measureIndex() >= 0 && n.measureIndex() < score.measures().size())
+                tails.computeIfAbsent(n.measureIndex(), ignored -> new ArrayList<>()).add(i);
+        }
+        ArrayList<ScoreNoteEvent> revised = null;
+        var changed = new java.util.HashSet<Integer>();
+        for (var row : tails.entrySet()) {
+            int m = row.getKey();
+            var ids = row.getValue();
+            if (ids.size() < 7 || ids.stream().noneMatch(i -> notes.get(i).tupletDivisor() == 3)) continue;
+            ids.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var last = ids.subList(ids.size() - 7, ids.size());
+            if (last.stream().map(notes::get).anyMatch(n -> !ordinary(n) || n.stemDirection() != -1
+                    || n.beamCount() != 1 || n.tupletDivisor() != 3 || n.tupletNormalNotes() != 2
+                    || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.octaveShift() != 0)) continue;
+            var chord = new ArrayList<>(last.subList(0, 3));
+            chord.sort(Comparator.comparingInt(i -> notes.get(i).staffStep()));
+            int owner = chord.get(1);
+            var n = notes.get(owner);
+            var high = notes.get(chord.get(2));
+            var low = notes.get(chord.get(0));
+            if (high.staffStep() - low.staffStep() != 7 || n.staffStep() <= low.staffStep()
+                    || n.staffStep() >= high.staffStep() || score.clockContextSource().ownsNote(owner)
+                    || notes.get(last.get(2)).positionInMeasure() - notes.get(last.get(0)).positionInMeasure() > .018f
+                    || n.positionInMeasure() < .74f || notes.get(last.get(6)).positionInMeasure() < .90f) continue;
+            boolean octaves = true;
+            for (int k = 3; k < 7; k += 2) {
+                var a = notes.get(last.get(k));
+                var b = notes.get(last.get(k + 1));
+                if (Math.abs(a.staffStep() - b.staffStep()) != 7
+                        || b.positionInMeasure() - a.positionInMeasure() > .018f
+                        || a.positionInMeasure() - notes.get(last.get(k - 1)).positionInMeasure() < .035f) octaves = false;
+            }
+            float gap = (low.pageY() - high.pageY()) * height / 3.5f;
+            var bar = score.measures().get(m);
+            float x = (bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()) * width;
+            float y = n.pageY() * height;
+            if (!octaves || !Float.isFinite(x + y + gap) || gap < 12 || gap > 28
+                    || x < gap || x + 2 * gap >= width || y < 5 * gap || y + gap >= height) continue;
+            var a = PairedTremoloInk.stem(gray, width, height, x, y, gap, 1);
+            var b = PairedTremoloInk.stem(raw, width, height, x, y, gap, 1);
+            if (a == null || b == null || Math.abs(a.x() - b.x()) > .18f * gap
+                    || Math.abs(a.endY() - b.endY()) > .3f * gap
+                    || a.endY() > high.pageY() * height - 1.45f * gap || y - a.endY() > 4.4f * gap) continue;
+            if (revised == null) revised = new ArrayList<>(notes);
+            revised.set(owner, n.withBeamAndStem(0, 1, 1).withTupletRatio(1, 1));
+            changed.add(owner);
+            int continuation = heldContinuation(score, n, x, y, gap, gray, raw, width, height);
+            if (continuation >= 0) {
+                var target = notes.get(continuation);
+                revised.set(continuation, target.withIncomingTie(n.writtenAccidental()));
+                changed.add(continuation);
+            }
+        }
+        return revised == null ? score : score.withNotes(revised, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource().withoutNoteObservations(changed));
+    }
+
+    private static int heldContinuation(ScorePageInterpretation score, ScoreNoteEvent source, float x,
+            float y, float gap, byte[] gray, byte[] raw, int width, int height) {
+        int m = source.measureIndex() + 1;
+        if (m >= score.measures().size() || source.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || score.keyChanges().stream().anyMatch(k -> k.measureIndex() == m)) return -1;
+        var bar = score.measures().get(m);
+        int match = -1;
+        float start = 1;
+        for (int i = 0; i < score.notes().size(); i++) {
+            var n = score.notes().get(i);
+            if (n.measureIndex() != m || n.staffIndex() != 0) continue;
+            start = Math.min(start, n.positionInMeasure());
+            if (n.positionInMeasure() > .12f || n.diatonicPitchIdentity() != source.diatonicPitchIdentity()) continue;
+            if (match >= 0 || n.tiedFromPrevious() || n.leadingRestBeats() != 0 || n.octaveShift() != 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    && n.writtenAccidental() != source.writtenAccidental() || score.clockContextSource().ownsNote(i))
+                return -1;
+            match = i;
+        }
+        if (match < 0) return -1;
+        var n = score.notes().get(match);
+        float dy = n.pageY() * height - y;
+        float dx = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * width - x;
+        if (n.positionInMeasure() - start > .018f || !Float.isFinite(dx + dy)
+                || dx < 5 * gap || dx > 11 * gap || Math.abs(dy) > .35f * gap
+                || x + dx >= width || y + 2 * gap >= height) return -1;
+        // Both flanks and the middle must curve below the note, not along a staff rule.
+        int hits = 0, returning = 0;
+        for (int k = 3; k <= 17; k++) {
+            float t = k / 20f;
+            int px = Math.round(x + dx * t);
+            int py = Math.round(y + t * dy + gap * 3.2f * t * (1 - t));
+            int wing = Math.round(gap * .2f) * width;
+            for (int offset = -2; offset <= 2; offset++) {
+                int p = (py + offset) * width + px;
+                if ((raw[p] & 255) < 160 && (gray[p] & 255) < 160
+                        && (raw[p - wing] & 255) > 160 && (gray[p - wing] & 255) > 160) {
+                    hits++;
+                    if (k >= 14) returning++;
+                    break;
+                }
+            }
+            if (k == 6 && hits < 2 || k == 13 && hits < 7) return -1;
+        }
+        return hits >= 11 && returning >= 2 ? match : -1;
+    }
 }

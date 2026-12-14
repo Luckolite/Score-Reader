@@ -309,4 +309,86 @@ public class PianoHookAndBeamAliasesTest {
         assertEquals(1, result.rests().get(1).durationBeats(), 0);
         assertSame(result, PianoHookAndBeamAliases.restoreOctaveRests(result, ink, ink.clone(), W, 360));
     }
+
+    private static ScoreNoteEvent moving(int x, int y, int step, int beams, int stem) {
+        return new ScoreNoteEvent(0, x / (float) W, step, 0, 2, y / 370f, false, 0, beams,
+                2, 0, 1, 0, 0, 30, false, 0, false, 0, 0, 1).withStemDirection(stem);
+    }
+
+    @Test public void quarterFootAndFollowingFlagsRequireBothRasters() {
+        var notes = new ArrayList<>(List.of(moving(20, 170, 6, 1, -1).withFollowingRest(.5f),
+                moving(100, 200, 3, 1, 1)));
+        for (int i = 0; i < 7; i++) notes.add(moving(218 + 25 * i, 230 - i * 10, -1 + i, 2, i < 3 ? 1 : -1));
+        var input = score(notes).withRests(List.of(new ScoreRestEvent(0, .15f, .52f, .1f, 0, 2, .5)));
+        var ink = new byte[W * 370];
+        Arrays.fill(ink, (byte) 230);
+        box(ink, 106, 165, 2, 33);
+        box(ink, 102, 174, 11, 9);
+        box(ink, 95, 196, 16, 5);
+        box(ink, 95, 201, 6, 5);
+        box(ink, 109, 201, 4, 5);
+        for (int i = 0; i < 2; i++) {
+            int x = 186 - 2 * i, y = 170 + 20 * i;
+            box(ink, x - 3, y - 3, 7, 7);
+            box(ink, x + 14, y - 4, 2, 10);
+            box(ink, x + 2, y + 2, 13, 4);
+        }
+        var fixed = PianoHookAndBeamAliases.apply(input, ink, ink.clone(), W, 370);
+        assertEquals(8, fixed.notes().size());
+        assertEquals(3, fixed.rests().size());
+        assertEquals(1.75, fixed.notes().get(0).followingRestBeats(), 0);
+        assertEquals(1, fixed.rests().get(1).durationBeats(), 0);
+        assertEquals(.25, fixed.rests().get(2).durationBeats(), 0);
+        for (int y : new int[]{165, 170, 190}) {
+            var bad = ink.clone();
+            Arrays.fill(bad, y * W, (y + 1) * W, (byte) 230);
+            assertTrue(input == PianoHookAndBeamAliases.apply(input, ink, bad, W, 370));
+        }
+    }
+
+    @Test public void repeatedLedgerSpaceUsesBothSharedLines() {
+        var input = score(List.of(moving(44, 90, 14, 2, -1), moving(68, 90, 13, 2, -1),
+                moving(96, 110, 11, 2, -1)));
+        var ink = new byte[W * 370];
+        Arrays.fill(ink, (byte) 230);
+        for (int x : new int[]{44, 68}) box(ink, x - 8, 83, 17, 14);
+        for (int y : new int[]{100, 120}) box(ink, 28, y, 52, 2);
+        var fixed = PianoHookAndBeamAliases.apply(input, ink, ink.clone(), W, 370);
+        assertEquals(13, fixed.notes().get(0).staffStep());
+        var bad = ink.clone();
+        Arrays.fill(bad, 120 * W, 122 * W, (byte) 230);
+        assertTrue(input == PianoHookAndBeamAliases.apply(input, bad, ink, W, 370));
+    }
+
+    @Test public void neighboringSharpDoesNotGivePrecedingHeadAnotherStem() {
+        var head = moving(220, 140, 6, 2, -1);
+        var input = score(List.of(moving(170, 180, 2, 2, -1), moving(195, 160, 4, 2, -1),
+                head, moving(260, 110, 9, 2, -1).withWrittenAccidental(1), head.withStemDirection(1)));
+        var ink = new byte[W * 370];
+        Arrays.fill(ink, (byte) 230);
+        box(ink, 231, 99, 15, 3);
+        box(ink, 231, 119, 15, 3);
+        var fixed = PianoHookAndBeamAliases.apply(input, ink, ink.clone(), W, 370);
+        assertEquals(4, fixed.notes().size());
+        assertEquals(head, fixed.notes().get(2));
+        box(ink, 231, 75, 5, 40);
+        assertTrue(input == PianoHookAndBeamAliases.apply(input, ink, ink.clone(), W, 370));
+    }
+
+    @Test public void sustainedBassQuartersDoNotDelayAlternatingSixteenths() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 16; i++) {
+            int x = 20 + i * 24, stem = i < 8 ? 1 : -1;
+            if (i % 8 == 0) notes.add(note(370, x, 260, 1, 0, -stem));
+            notes.add(i / 4 % 2 == 0 ? note(370, x, 260, 1, 2, stem) : moving(x, 160, 4, 2, stem));
+        }
+        var score = score(notes);
+        try (var timing = ScoreNoteTiming.beginTimingSession(score)) {
+            for (int i = 5; i <= 8; i++)
+                assertEquals((i - 1) * .25, ScoreNoteTiming.writtenPlacement(
+                        score.notes().get(i), score.notes(), 4).orElseThrow().onsetBeats(), 1e-6);
+        }
+        notes.set(0, note(370, 20, 260, 2, 0, -1));
+        assertTrue(Double.isNaN(PianoHookAndBeamAliases.alternatingOnset(notes.get(5), notes)));
+    }
 }
