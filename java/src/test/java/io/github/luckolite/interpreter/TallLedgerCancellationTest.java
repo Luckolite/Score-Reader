@@ -48,6 +48,24 @@ public class TallLedgerCancellationTest {
         assertNull(pick(60));
     }
 
+    @Test public void topRuleThroughNaturalPreservesTheOpeningAboveIt() throws Exception {
+        for (var p : List.of(ink, raw)) {
+            fill(p, 10, 90, 48, 50, 0);
+            fill(p, 10, 90, 68, 70, 0);
+        }
+        assertSame(glyph, pick(50));
+    }
+
+    @Test public void topRuleCannotConvertASharpIntoANatural() throws Exception {
+        for (var p : List.of(ink, raw)) {
+            fill(p, 10, 90, 48, 50, 0);
+            fill(p, 10, 90, 68, 70, 0);
+            fill(p, 48, 50, 20, 38, 0);
+            fill(p, 39, 41, 62, 80, 0);
+        }
+        assertNull(pick(50));
+    }
+
     @Test public void matchedSharpSpinesDoNotCancel() throws Exception {
         fill(raw, 48, 50, 20, 38, 0);
         fill(raw, 39, 41, 62, 80, 0);

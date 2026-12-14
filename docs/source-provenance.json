@@ -6866,13 +6866,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "76b5470ca1f2e53e86daf05770826f41cca381a84e3ab0974c3aeee7ac5e7e68",
-      "review_note": "Shared shallow slur and low bass whole duration checks, identical insertions. Retains existing platform and recognition differences.",
-      "source_normalized_sha256": "76b5470ca1f2e53e86daf05770826f41cca381a84e3ab0974c3aeee7ac5e7e68",
+      "source_sha256": "c5eb58334ddd15eeff02859b8e80594386bf89799aedcf9a2e108d0a3d2179fe",
+      "review_note": "Paired top-rule natural, detached low half and hollow octave ownership checks. Existing detector and adapter differences remain.",
+      "source_normalized_sha256": "c5eb58334ddd15eeff02859b8e80594386bf89799aedcf9a2e108d0a3d2179fe",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "2400079f822371b138fe53100fede4fd51ed6b64bdb52b946a432399fa1bb510",
+      "standalone_sha256": "34b71932e0dac43926c8e079572756969603ac9a673ff657d5588313e8f26d18",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "4412d430949560652098fd56730c1d2c916f5d80",
+      "reviewed_app_commit": "249656a185c32369f329ea3e45b0a77c914673d9",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -6883,7 +6883,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "2400079f822371b138fe53100fede4fd51ed6b64bdb52b946a432399fa1bb510",
+      "standalone_normalized_sha256": "34b71932e0dac43926c8e079572756969603ac9a673ff657d5588313e8f26d18",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -12875,15 +12875,15 @@
     },
     "WholeHeadPocketEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/WholeHeadPocketEvidence.java",
-      "source_sha256": "7ddb3bcb86f5d9a4709c7d2c90a0fd56546d73c5e19ac63bd4d473b6d7874ca2",
-      "source_normalized_sha256": "7ddb3bcb86f5d9a4709c7d2c90a0fd56546d73c5e19ac63bd4d473b6d7874ca2",
-      "standalone_sha256": "aa43c7504519491da13bac9a1fd42acbabc3572849f541576acdfbe65c3174f5",
-      "reviewed_app_commit": "4412d430949560652098fd56730c1d2c916f5d80",
-      "review_note": "Both readers use the same bass ledger rule, hollow head and faded wall checks.",
+      "source_sha256": "a89e1dd96f5489989c6215fa237ddb8600602254e27b5f637680087f35a84125",
+      "source_normalized_sha256": "a89e1dd96f5489989c6215fa237ddb8600602254e27b5f637680087f35a84125",
+      "standalone_sha256": "e54c42d4ee15d5893d618eea9a2b8738519cc6206a26f62fae280814561a8798",
+      "reviewed_app_commit": "249656a185c32369f329ea3e45b0a77c914673d9",
+      "review_note": "Shared five-ledger and hollow head geometry after namespace normalization.",
       "reviewed_source_state": "Accepted source130; Guide295, recognition112, audio97",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/WholeHeadPocketEvidence.java",
       "release130_review_note": "Namespace-normalized executable tokens or Python AST are equivalent after existing flat-module/package imports.",
-      "standalone_normalized_sha256": "aa43c7504519491da13bac9a1fd42acbabc3572849f541576acdfbe65c3174f5",
+      "standalone_normalized_sha256": "e54c42d4ee15d5893d618eea9a2b8738519cc6206a26f62fae280814561a8798",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace."
     },
     "WholeHeadStackMeterGuardTest.java": {
@@ -19427,13 +19427,13 @@
     },
     "TallLedgerCancellationTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TallLedgerCancellationTest.java",
-      "source_sha256": "758c9339f4bc33be236cf5f220832c1562f68ebbe528b9d6dd7dc25a5e5f72af",
-      "source_normalized_sha256": "758c9339f4bc33be236cf5f220832c1562f68ebbe528b9d6dd7dc25a5e5f72af",
+      "source_sha256": "230005952c9c0225ab60ad0a26e44505459120f39031acc73e6b0cd301c09ec1",
+      "source_normalized_sha256": "230005952c9c0225ab60ad0a26e44505459120f39031acc73e6b0cd301c09ec1",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TallLedgerCancellationTest.java",
-      "standalone_sha256": "88175515e950df92cf240dba851f4a9dce4b5454d4d42ab226d0cba6a46e64e1",
-      "standalone_normalized_sha256": "88175515e950df92cf240dba851f4a9dce4b5454d4d42ab226d0cba6a46e64e1",
-      "review_note": "Shared synthetic natural, sharp and flat controls.",
-      "reviewed_app_commit": "73d1f2a96fb06c49e913f677724921ed2a20e328"
+      "standalone_sha256": "4445b154a856ddc2fd9076b169b6dc36b7771dd79b67df25bdb08467738dbf64",
+      "standalone_normalized_sha256": "4445b154a856ddc2fd9076b169b6dc36b7771dd79b67df25bdb08467738dbf64",
+      "review_note": "Shared top-rule sharp and natural controls.",
+      "reviewed_app_commit": "249656a185c32369f329ea3e45b0a77c914673d9"
     },
     "BassLedgerFingeringTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BassLedgerFingeringTest.java",
@@ -19454,6 +19454,16 @@
       "standalone_normalized_sha256": "9d65ae20e6372e857a9456bb0982bc8eebc2445e2ec81a386f3a30e1d6cbb4dd",
       "review_note": "Shared synthetic detached arc, rail and flag controls.",
       "reviewed_app_commit": "4412d430949560652098fd56730c1d2c916f5d80"
+    },
+    "LedgerHalfInkTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LedgerHalfInkTest.java",
+      "source_sha256": "258bc5b44697a37574d3d6466a36735f699dfe57af1cc2c07f079a9d79822f7d",
+      "source_normalized_sha256": "258bc5b44697a37574d3d6466a36735f699dfe57af1cc2c07f079a9d79822f7d",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LedgerHalfInkTest.java",
+      "standalone_sha256": "e14bbef062a4559e3201b4eb45082a8a111a5ec29f45bfa6c4b8480c43ab6e2e",
+      "standalone_normalized_sha256": "e14bbef062a4559e3201b4eb45082a8a111a5ec29f45bfa6c4b8480c43ab6e2e",
+      "review_note": "Shared isolated ledger, hollow octave and adjacent lettering controls.",
+      "reviewed_app_commit": "249656a185c32369f329ea3e45b0a77c914673d9"
     }
   },
   "finite_curved_approach_review": {

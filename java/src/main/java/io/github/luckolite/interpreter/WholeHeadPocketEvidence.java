@@ -25,6 +25,21 @@ final class WholeHeadPocketEvidence {
                 && isolatedLedgerAbove(gray, width, height, x, y - gap * 1.5f, gap);
     }
 
+    static boolean ledgerOctaveInk(byte[] ink, int width, int height,
+            float x, float high, float low, float gap) {
+        if (!Float.isFinite(gap) || gap < 12 || gap > 26 || Math.abs(low - high - 3.5f * gap) > gap * .24f)
+            return false;
+        int cx = Math.round(x), cy = Math.round(low), r = Math.round(gap * .59f);
+        float interval = (low - high) / 3.5f;
+        if (cx - r < 0 || cx + r >= width || high - r < 0 || cy + r >= height
+                || !slantedHalf(ink, width, height, cx - r, cy - r, cx + r, cy + r, gap)
+                || !hasEnclosedOpening(ink, width, height, cx - r, Math.round(high) - r,
+                        cx + r, Math.round(high) + r, x, high, gap)) return false;
+        for (int i = 0; i < 5; i++)
+            if (!isolatedLedgerAbove(ink, width, height, x, high + interval * i, gap)) return false;
+        return true;
+    }
+
     private static boolean isolatedLedgerAbove(
             byte[] gray, int width, int height, float x, float y, float gap) {
         int left = Math.round(x - gap * .83f), right = Math.round(x + gap * .83f);

@@ -2450,6 +2450,7 @@ final class OmrScoreInterpreter {
             int remoteBassDoubleStep = 0;
             int remoteBassStep = 0;
             int denseUpperLedgerStep = 0;
+            boolean hollowOctave = false;
             int filledLedgerOctaveStep = 0;
             int fadedLowerLedgerStep = 0;
             int bareLowerChordSpaceStep = 0;
@@ -2589,6 +2590,8 @@ final class OmrScoreInterpreter {
                             labels, gray, annotationGray, width, height, head, physicalStaff, staff)) == 0
                     && (bareLowerChordSpaceStep = paleDownstemBassChordSpace(
                             gray, annotationGray, width, height, head, physicalStaff, staff, heads)) == 0
+                    && !(hollowOctave = hollowLedgerOctave(
+                            gray, annotationGray, width, height, head, physicalStaff, staff, heads))
                     && (filledLedgerOctaveStep = filledLedgerLineOctave(
                             gray, annotationGray, width, height, head, physicalStaff, staff, heads)) == 0
                     && (remoteBassDoubleStep = remoteBassClosingDoubleStep(labels, gray, annotationGray,
@@ -2665,6 +2668,7 @@ final class OmrScoreInterpreter {
                     : remoteBassDoubleStep != 0 ? remoteBassDoubleStep
                     : remoteBassStep != 0 ? remoteBassStep
                     : denseUpperLedgerStep != 0 ? denseUpperLedgerStep
+                    : hollowOctave ? 18
                     : filledLedgerOctaveStep != 0 ? filledLedgerOctaveStep
                     : paleBassFlag ? paleBassFlagStep
                     : bassGraceCompanion != null ? -5
@@ -3094,6 +3098,12 @@ final class OmrScoreInterpreter {
             // Beamed notes cannot have open heads. If a staff line, slur, or artwork edge near
             // an open half/whole head looked like a beam, retain the notehead's stronger direct
             // evidence instead of collapsing the sustained passage into eighths/sixteenths.
+            if (!unpitched && staff.count == 2 && staff.index == 1 && step <= -3
+                    && beamCount == 1 && unbeamedDuration == ScoreNoteEvent.DURATION_HALF
+                    && detachedBassHalf(gray, annotationGray, width, height, head, localGap)) {
+                beamCount = 0;
+                provedHalfShaft = -1;
+            }
             // A compact faded head can retain a false white pocket. Require its own
             // complete rooted hook before overriding sustained-head priority.
             if (gray != null
@@ -4003,7 +4013,7 @@ final class OmrScoreInterpreter {
                     }
                 }
             }
-            if (!unpitched && staff.count == 2 && step >= 9 && step <= 16
+            if (!unpitched && staff.count == 2 && step >= 8 && step <= 16
                     && (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_SHARP
                         || writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FLAT)) {
                 var cancellation = tallLedgerCancellation(gray, annotationGray, width, height,
@@ -4192,6 +4202,11 @@ final class OmrScoreInterpreter {
                     step++;
                     normalizedY = center[1] / height;
                 }
+            }
+            if (hollowOctave) {
+                beamCount = 0;
+                unbeamedDuration = ScoreNoteEvent.DURATION_HALF;
+                provedHalfShaft = -1;
             }
             if (flaggedThirdLedgerSpace) {
                 beamCount = thirdLedgerFlags;
@@ -43797,7 +43812,7 @@ final class OmrScoreInterpreter {
         return false;
     }
 
-    /** A tall natural above the top rule can look like a sharp or flat where a ledger crosses it. */
+    /** A staff or ledger line can cross a tall natural on or above the top rule. */
     private static Component tallLedgerCancellation(byte[] gray, byte[] raw, int width, int height,
             List<Component> glyphs, Component head, float gap) {
         if (gray == raw || !sameRaster(gray, raw) || gap < 14 || gap > 26) return null;
@@ -46679,6 +46694,64 @@ final class OmrScoreInterpreter {
         var budget = new PrintedBeamShafts.Budget(120_000);
         if (!expandedDyadShafts(gray, raw, width, height, head, lower, gap, budget)) return step;
         return step - 1;
+    }
+
+    /** A ledger cutting the upper oval can split its opening. Anchor it to the
+     * lower half note, a shared downstem and all five short ledger lines. */
+    private static boolean hollowLedgerOctave(byte[] gray, byte[] raw, int width, int height,
+            Component high, Staff physical, Staff owner, List<Component> heads) {
+        float gap = physical.pitchGap;
+        if (owner.count != 2 || owner.index != 0 || physical.index != 0
+                || gray == raw || !sameRaster(gray, raw) || gap < 12 || gap > 26
+                || Math.abs(physical.pitchBottom - high.centerY - 9 * gap) > .52f * gap
+                || high.area < gap * gap * .55f || high.area > gap * gap * 1.5f) return false;
+        Component low = null;
+        for (var peer : heads) {
+            if (Math.abs(peer.centerX - high.centerX) > .2f * gap
+                    || Math.abs(peer.centerY - high.centerY - 3.5f * gap) > gap * .24f) continue;
+            if (low != null) return false;
+            low = peer;
+        }
+        if (low == null) return false;
+        for (byte[] ink : new byte[][] {gray, raw}) {
+            if (!WholeHeadPocketEvidence.ledgerOctaveInk(
+                    ink, width, height, high.centerX, high.centerY, low.centerY, gap)) return false;
+            int[] a = attachedRawStem(ink, width, height, high, gap);
+            int[] b = attachedRawStem(ink, width, height, low, gap);
+            if (a == null || b == null || a[2] != 1 || b[2] != 1
+                    || Math.abs(a[0] - b[0]) > .2f * gap || Math.abs(a[1] - b[1]) > .3f * gap
+                    || a[1] - low.centerY < gap * 2.4f || a[1] - low.centerY > gap * 5) return false;
+        }
+        return true;
+    }
+
+    /** Lettering beneath a tie may resemble a flag but leaves the shaft detached. */
+    private static boolean detachedBassHalf(byte[] gray, byte[] raw, int width, int height,
+            Component head, float gap) {
+        if (gray == raw || !sameRaster(gray, raw) || gap < 12 || gap > 28) return false;
+        for (byte[] ink : new byte[][] {gray, raw}) {
+            if (!WholeHeadPocketEvidence.slantedHalf(ink, width, height,
+                    head.minX, head.minY, head.maxX, head.maxY, gap)) return false;
+            int[] stem = attachedRawStem(ink, width, height, head, gap);
+            if (stem == null || stem[2] != 1 || stem[1] - head.centerY < gap * 2.5f
+                    || stem[1] - head.centerY > gap * 4.6f
+                    || !clearDownstemFlank(ink, width, height, stem[0], stem[1], gap)) return false;
+        }
+        return true;
+    }
+
+    static boolean clearDownstemFlank(byte[] ink, int width, int height, int x, int end, float gap) {
+        int top = end - Math.round(gap * 2);
+        int right = x + Math.round(gap * .27f);
+        if (x < 0 || right >= width || top < 0 || end >= height) return false;
+        int clear = 0;
+        for (int col = x + 1; col <= right; col++) {
+            int y = top;
+            while (y <= end && (ink[y * width + col] & 255) >= 170) y++;
+            clear = y > end ? clear + 1 : 0;
+            if (clear >= 2) return true;
+        }
+        return false;
     }
 
     /** A filled high octave can share most of its visible ledger ladder with its lower head. */
