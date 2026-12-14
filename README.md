@@ -65,20 +65,20 @@ Processing runs locally. Run `score-reader --help` for all options.
 
 ## Benchmarks
 
-December 8, 2026. **30/30 MusicXML exports** on Windows CPU. Durations are wall-clock medians per page.
+December 14, 2026. **30/30 MusicXML exports** on Windows CPU. Two camera pages needed a MusicXML export fix. Accuracy includes their rechecks. Median times cover the 28 pages that exported on the first pass.
 
 | Suite | Pages | Exact-note F1 | Recognition | Through export |
 | --- | ---: | ---: | ---: | ---: |
-| All measured pages | 30 | 79% | 2m 3s | 2m 3s |
-| [Historical piano, all full pages](benchmarks/corpus/BASELINE.md#latest-regression-results) | 12 | 69% | 2m 13s | 2m 13s |
-| [Historical piano, dense](benchmarks/corpus/BASELINE.md#latest-regression-results) | 4 | 72% | 2m 23s | 2m 23s |
-| [Flat phone photos](benchmarks/corpus/BASELINE.md#latest-regression-results) | 6 | 97% | 2m 23s | 2m 23s |
-| [Challenging phone photos](benchmarks/corpus/BASELINE.md#latest-regression-results) | 6 | 99% | 1m 55s | 1m 55s |
-| [Tilted photos (subset)](benchmarks/corpus/BASELINE.md#latest-regression-results) | 2 | 100% | 1m 47s | 1m 47s |
-| [Original multi-system piano](benchmarks/complex/README.md) | 2 | 100% | 50s | 50s |
-| [Four-page smoke fixture](benchmarks/heldout/README.md) | 4 | 100% | 7s | 7s |
+| All measured pages | 30 | 84% | 1m 34s | 1m 34s |
+| [Historical piano, all full pages](benchmarks/corpus/BASELINE.md#latest-regression-results) | 12 | 76% | 1m 44s | 1m 44s |
+| [Historical piano, dense](benchmarks/corpus/BASELINE.md#latest-regression-results) | 4 | 90% | 1m 51s | 1m 51s |
+| [Flat phone photos](benchmarks/corpus/BASELINE.md#latest-regression-results) | 6 | 97% | 1m 46s | 1m 46s |
+| [Challenging phone photos](benchmarks/corpus/BASELINE.md#latest-regression-results) | 6 | 99% | 1m 24s | 1m 24s |
+| [Tilted photos (subset)](benchmarks/corpus/BASELINE.md#latest-regression-results) | 2 | 100% | 1m 23s | 1m 23s |
+| [Original multi-system piano](benchmarks/complex/README.md) | 2 | 100% | 41s | 42s |
+| [Four-page smoke fixture](benchmarks/heldout/README.md) | 4 | 100% | 6s | 6s |
 
-The [full benchmark report](benchmarks/corpus/BASELINE.md) includes scores and timings for each measured page, note counts, the pinned runtime, and reproduction instructions.
+Mean written-notation error was 27% across all 30 pages. The [full benchmark report](benchmarks/corpus/BASELINE.md) includes scores and timings for each measured page, note counts, the pinned runtime, and reproduction instructions.
 
 ## Integration and model
 
