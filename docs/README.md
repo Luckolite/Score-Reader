@@ -1,13 +1,55 @@
-# Developer docs
+# Score Reader guide
 
-- [Install and convert a score](../README.md#install--use)
-- [Use the Python or Java API](integration.md)
-- [See real-score accuracy and timings](../benchmarks/corpus/BASELINE.md)
-- [See full-page piano accuracy and timings](../benchmarks/complex/README.md)
-- [Evaluate real scores and compare engines](../benchmarks/corpus/README.md)
-- [Run the four-page synthetic smoke test](../benchmarks/heldout/README.md)
-- [Report a bug or run the tests](../CONTRIBUTING.md)
-- [Use or redistribute the code and weights](licensing.md)
+[First conversion](../README.md#try-the-bundled-scale) · [Command builder](#command-builder) · [Troubleshooting](#troubleshooting) · [Python and Java](integration.md) · [Source map](#source-map)
+
+## What do you want to make?
+
+| I want to… | Choose | What to expect |
+| --- | --- | --- |
+| Edit the notes | `--musicxml edit.musicxml` | Concert-pitch notation. Original spacing and tab positions are lost. |
+| Change instruments in a sequencer | `--midi play.mid` | Note events for playback. Your player supplies the sounds. |
+| Listen on any audio player | `--mp3 listen.mp3` | Synthesized preview. Install the `audio` extra. |
+| Inspect a recognition error | `-o notes.json` | Pitches, timing and page coordinates for the [visual reviewer](../examples/review/). |
+| Print a new score | [Engraved PDF](../README.md#optional-engraved-pdf-preview) | New page layout. Requires the separate LilyPond runtime. |
+
+Combine exports in one run. Give each file a different name. For example,
+read just the first page and compare what you see with what you hear.
+
+```sh
+score-reader "My scan.pdf" --pages 1 -o notes.json --musicxml edit.musicxml --mp3 listen.mp3
+```
+
+## Command builder
+
+On GitHub, open **[start.html](start.html)**, choose **Download raw file**, then open the saved file in your browser.
+From a checkout, open [docs/start.html](start.html) directly. Play the eight
+notes from the [sample JSON](../examples/review/scale.json), choose an input
+and copy a command. The guide works offline. Run the command in a terminal.
+
+## Check your first result
+
+![Original two measures of the bundled scale](../examples/scale.png)
+
+The [bundled demo](../README.md#try-the-bundled-scale) starts on G4.
+In `demo.json`, look at `pages[0].events[0]`. Its MIDI pitch is `67`,
+its start beat is `0` and it lasts one beat. The last note is G5 (MIDI `79`).
+[Inspect each note on the page](../examples/review/) or
+[export again from saved JSON](integration.md#export-saved-json).
+
+## Troubleshooting
+
+| Symptom | Try this |
+| --- | --- |
+| The terminal can't find `score-reader` | Run `python -m score_reader.cli --help` with the Python you used to install it. You can use that prefix for any command here. |
+| Java fails to start | Check `java -version`. Point `JAVA_HOME` at a Java 17+ installation and reopen your terminal. |
+| Images work but PDFs or MP3s fail | Run `python -m pip install "score-reader[pdf,audio]"`. The `pdf` extra reads scans. [Printing a PDF](../README.md#optional-engraved-pdf-preview) needs a separate install. |
+| A PDF page selection fails | Use increasing page numbers starting at 1, with no duplicates. For example, `--pages 1,3` skips page 2. |
+| Notes sound wrong | Compare pitches and durations with the print in the [reviewer](../examples/review/). Check [playback markings](expressive-performance.md) and [tab rhythm](guitar-tabs.md) before [reporting a bug](../CONTRIBUTING.md). |
+
+## Evaluate or integrate
+
+- **Accuracy and speed** · [Real scores](../benchmarks/corpus/BASELINE.md) · [Full-page piano](../benchmarks/complex/README.md) · [Compare engines](../benchmarks/corpus/README.md) · [Synthetic smoke test](../benchmarks/heldout/README.md)
+- **Build an app** · [Python](integration.md#python) · [Java](integration.md#java) · [JSON fields](integration.md#json-output) · [Licensing](licensing.md)
 
 ## Source map
 

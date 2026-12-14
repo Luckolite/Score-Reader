@@ -1,6 +1,10 @@
 # Python and Java API
 
-[Install the interpreter](../README.md#install--use) before running these examples.
+[Guide](README.md) · [Python](#python) · [PDF pages](#read-a-pdf) · [Batch processing](#read-several-documents) · [Saved JSON](#export-saved-json) · [Java](#java) · [JSON output](#json-output) · [Annotations](#supply-your-own-annotations)
+
+[Install Score Reader](../README.md#try-the-bundled-scale) first. The image
+example uses [scale.png](../examples/scale.png) from the repository root.
+If you installed with pip alone, replace `examples/scale.png` with your image path.
 
 ## Python
 

@@ -64,30 +64,40 @@ You don't need to publish your own code. [License and notice requirements](https
 
 Import a PDF or image, then generate a play-along track. Download on [Google Play](https://play.google.com/store/apps/details?id=com.musicsheets)
 
-### 🐍 Python/Java Usage
+### Try the bundled scale
 
-Requires **Python 3.10 or 3.11** and **Java 17+** on your PATH (or via `JAVA_HOME`).
+Use **Python 3.10 or 3.11** and **Java 17+** on your PATH (or set `JAVA_HOME`).
+Run these commands in a folder where you can save files.
 
 ```sh
 python -m pip install "score-reader[pdf,audio]"
+score-reader --demo -o demo.json --musicxml demo.musicxml --midi demo.mid
 ```
 
-### Read a score
-
-```sh
-# Image to MusicXML and MIDI
-score-reader score.png -o score.json --musicxml score.musicxml --midi score.mid
-
-# PDF to an audio preview
-score-reader score.pdf -o score.json --mp3 score.mp3
-```
+Look for **1 page and 8 notes**. Open `demo.musicxml` in a notation editor
+or play `demo.mid`. You should hear eight rising notes from G to G.
+The same run saves the note data in `demo.json`.
 
 | Input image | Recognized score |
 | --- | --- |
 | ![Original two-measure scale](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/scale.png) | ![Engraved MusicXML from the conversion](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/review/scale-rendered.png) |
 [Listen to preview](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/review/scale.mp3) · [Inspect notes](https://github.com/Luckolite/Score-Reader/tree/main/examples/review) · [Download MusicXML](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/review/scale.musicxml)
 
-Processing runs locally. Run `score-reader --help` for all options. 
+### Read your own score
+
+Replace the sample filenames with yours. Quote paths that contain spaces.
+
+```sh
+score-reader "My score.png" -o score.json --musicxml score.musicxml
+score-reader "My scan.pdf" --pages 1 -o preview.json --mp3 preview.mp3
+```
+
+Remove `--pages 1` to read the whole PDF. Compare the first measure with the
+print before relying on the export. Recognition can miss notes or misread rhythms.
+
+[Choose an export or troubleshoot](https://github.com/Luckolite/Score-Reader/blob/main/docs/README.md) · [Interactive command builder](https://github.com/Luckolite/Score-Reader/blob/main/docs/README.md#command-builder)
+
+Processing runs locally. Run `score-reader --help` for all options.
 
 | Option | What it sets |
 | --- | --- |
