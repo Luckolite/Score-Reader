@@ -199,19 +199,19 @@ public final class SharpCrossbarHeadTest {
     }
 
     @Test
-    public void naturalBesideABeamCannotEraseASecondRailOrEitherHook() {
+    public void accidentalBesideABeamCannotEraseASecondRailOrEitherHook() {
         int[] left = {120, 170, 1}, right = {160, 170, 1};
         byte[] ink = new byte[W * H];
         java.util.Arrays.fill(ink, (byte) 255);
         for (int y = 163; y <= 170; y++)
             java.util.Arrays.fill(ink, y * W + 120, y * W + 161, (byte) 0);
-        assertTrue(PrintedSingleBeamPath.singleBesideNatural(ink, ink.clone(), W, H, left, right, 16, 70));
-        for (int[] range : new int[][] {{104, 120}, {120, 137}, {120, 160}}) {
+        assertTrue(PrintedSingleBeamPath.singleBesideAccidental(ink, ink.clone(), W, H, left, right, 16, 70));
+        for (int[] range : new int[][] {{104, 120}, {120, 137}, {143, 160}, {120, 160}}) {
             byte[] doubled = ink.clone();
             for (int y = 150; y <= 157; y++)
                 java.util.Arrays.fill(doubled, y * W + range[0], y * W + range[1] + 1, (byte) 0);
-            assertFalse(PrintedSingleBeamPath.singleBesideNatural(ink, doubled, W, H, left, right, 16, 70));
-            assertFalse(PrintedSingleBeamPath.singleBesideNatural(doubled, ink, W, H, left, right, 16, 70));
+            assertFalse(PrintedSingleBeamPath.singleBesideAccidental(ink, doubled, W, H, left, right, 16, 70));
+            assertFalse(PrintedSingleBeamPath.singleBesideAccidental(doubled, ink, W, H, left, right, 16, 70));
         }
     }
 }

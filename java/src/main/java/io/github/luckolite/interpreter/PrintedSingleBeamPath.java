@@ -76,7 +76,7 @@ final class PrintedSingleBeamPath {
         return single >= 3;
     }
 
-    static boolean singleBesideNatural(byte[] gray, byte[] raw, int width, int height,
+    static boolean singleBesideAccidental(byte[] gray, byte[] raw, int width, int height,
             int[] a, int[] b, float gap, float staffTop) {
         if (!connects(gray, width, height, a, b, gap)
                 || !connects(raw, width, height, a, b, gap, 185)) return false;
