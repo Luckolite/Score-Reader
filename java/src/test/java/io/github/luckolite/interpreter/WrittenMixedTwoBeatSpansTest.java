@@ -3,6 +3,7 @@
 package io.github.luckolite.interpreter;
 
 import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -85,6 +86,51 @@ public final class WrittenMixedTwoBeatSpansTest {
         float[] spans = {4, 4, 4};
         WrittenTwoBeatSpans.apply(score, openingMeter, gray, raw, WIDTH, HEIGHT, spans);
         return spans;
+    }
+
+    @Test
+    public void downstemQuartetsRequireBothBeamsAndPrintedWholeRest() {
+        for (int missing = 0; missing < 4; missing++) {
+            byte[] gray = new byte[WIDTH * HEIGHT];
+            Arrays.fill(gray, (byte) 255);
+            for (int top : new int[] {44, 220})
+                for (int line = 0; line < 5; line++)
+                    fill(gray, 40, 1240, top + line * GAP, top + line * GAP + 1, (byte) 0);
+            var bars = new ArrayList<MeasureRegion>();
+            for (int i = 0; i < 3; i++) {
+                int left = 40 + i * 400;
+                bars.add(new MeasureRegion((float) left / WIDTH, (left + 400f) / WIDTH,
+                        20f / HEIGHT, 308f / HEIGHT));
+                fill(gray, left - 1, left + 1, 44, 284, (byte) 0);
+            }
+            var notes = new ArrayList<ScoreNoteEvent>();
+            for (int i = 0; i < 8; i++) {
+                int x = 480 + 48 * i, step = 5 + i % 4, y = 108 - step * 8;
+                notes.add(new ScoreNoteEvent(1, (x - 440f) / 400, step, 0, 2, (float) y / HEIGHT,
+                        false, 0, i == 7 ? 0 : 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, i == 7 ? 1 : 0)
+                        .withStemDirection(-1));
+                fill(gray, x - 8, x + 8, y - 4, y + 4, (byte) 0);
+                fill(gray, x - 9, x - 7, y, 135, (byte) 0);
+                if (i % 4 == 0) {
+                    fill(gray, x - 8, x + 136, 119, 125, (byte) 0);
+                    fill(gray, x - 8, x + 136, 132, 138, (byte) 0);
+                }
+            }
+            fill(gray, 632, 648, 236, 243, (byte) 0);
+            byte[] raw = gray.clone();
+            if (missing == 1) fill(raw, 662, 818, 130, 140, (byte) 255);
+            if (missing == 2) fill(raw, 630, 650, 238, 246, (byte) 255);
+            if (missing == 3) fill(gray, 438, 442, 44, 284, (byte) 255);
+            var rest = new ScoreRestEvent(1, .5f, 240f / HEIGHT, 8f / HEIGHT, 1, 2, 4);
+            var score = new ScorePageInterpretation(bars, notes, 1, List.of(), List.of(), List.of(),
+                    List.of(rest));
+            float[] spans = {4, 4, 4};
+            var result = WrittenTwoBeatSpans.apply(score, new ScoreMeterChange(0, 4, 4),
+                    gray, raw, WIDTH, HEIGHT, spans);
+            assertArrayEquals("control " + missing, new float[] {4, missing == 0 ? 2 : 4, 4}, spans, 0);
+            assertEquals(missing == 0, result.rests().get(0).isFullMeasure());
+            assertEquals(missing == 0 ? 2 : 0, result.notes().get(7).beamCount());
+        }
     }
 
     private static void fill(byte[] image, int left, int right, int top, int bottom, byte value) {

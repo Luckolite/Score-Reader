@@ -40,6 +40,7 @@ final class WrittenTwoBeatSpans {
             if (note.measureIndex() >= 0 && note.measureIndex() < bars.size())
                 bars.get(note.measureIndex()).add(note);
         var restBars = new BitSet(spans.length);
+        var quartetRestBars = new BitSet(spans.length);
         var correctedBassBars = new BitSet(spans.length);
         var correctedBeams = new java.util.IdentityHashMap<ScoreNoteEvent, ScoreNoteEvent>();
         var crossingHeads = new java.util.IdentityHashMap<ScoreNoteEvent, ScoreNoteEvent>();
@@ -85,13 +86,14 @@ final class WrittenTwoBeatSpans {
                             if (note.beamCount() == 2) correctedBeams.put(note, note.withBeamAndStem(1, 1));
                     }
                     if (!proved) {
-                        var quartets = opposedQuartetsOverMeasureRest(score, bars.get(bar), bar, start, end,
+                        var quartets = quartetsOverMeasureRest(score, bars.get(bar), bar, start, end,
                                 gray, source, width, height);
                         proved = !quartets.isEmpty();
+                        if (proved) quartetRestBars.set(bar);
                         for (int i = 0; i < quartets.size(); i++) {
                             var note = quartets.get(i);
-                            if (note.beamCount() == 1)
-                                correctedBeams.put(note, note.withBeamAndStem(2, i < 4 ? 1 : -1));
+                            if (note.beamCount() != 2)
+                                correctedBeams.put(note, note.withBeamAndStem(2, i < 4 ? 1 : -1, 0));
                         }
                     }
                     if (!proved) proved = opposedEighthRestTriplet(score, bars.get(bar), bar, start, end,
@@ -173,6 +175,7 @@ final class WrittenTwoBeatSpans {
             start = end;
         }
         var result = OpeningRestAndBeamPair.restore(OpposedRestLedDuple.restoreBass(score, correctedBassBars), openingRests);
+        result = ShortSixteenthMeasure.restoreWholeRests(result, quartetRestBars);
         if (correctedBeams.isEmpty() && crossingHeads.isEmpty()) return new Edit(result, List.of());
         var repairedNotes = new ArrayList<ScoreNoteEvent>(result.notes().size() + crossingHeads.size());
         var sourceOwners = new ArrayList<Integer>(result.notes().size() + crossingHeads.size());
@@ -345,28 +348,35 @@ final class WrittenTwoBeatSpans {
     }
 
     /** Two complete upper quartets determine the duration of a silent lower staff. */
-    private static List<ScoreNoteEvent> opposedQuartetsOverMeasureRest(
+    private static List<ScoreNoteEvent> quartetsOverMeasureRest(
             ScorePageInterpretation score, List<ScoreNoteEvent> notes, int measure, int rowStart, int rowEnd,
             byte[] gray, byte[] source, int width, int height) {
         if (notes.size() != 8) return List.of();
         var rests = score.rests().stream().filter(r -> r.measureIndex() == measure).toList();
         if (rests.size() != 1) return List.of();
         var rest = rests.get(0);
-        if (!rest.isFullMeasure() || rest.staffCount() != 2 || rest.staffIndex() != 1) return List.of();
+        if (rest.staffCount() != 2 || rest.staffIndex() != 1 || !rest.isFullMeasure()
+                && (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != 4
+                        || Math.abs(rest.positionInMeasure() - .5f) > .13f)) return List.of();
         var upper = lane(notes, 0);
         if (upper.size() != 8) return List.of();
         float first = upper.get(0).positionInMeasure(), last = upper.get(7).positionInMeasure();
         float pulse = (last - first) / 7;
         if (first > .18f || last < .86f || pulse < .095f || pulse > .147f) return List.of();
+        boolean downward = upper.subList(0, 4).stream().allMatch(n -> n.stemDirection() == -1);
         int missingRails = 0;
         for (int i = 0; i < upper.size(); i++) {
             var note = upper.get(i);
-            int stem = i < 4 ? 1 : -1;
-            if (!ordinary(note) || note.unbeamedDurationBeats() != 0
+            int stem = !downward && i < 4 ? 1 : -1;
+            boolean clipped = downward && i == 7 && note.beamCount() == 0
+                    && note.unbeamedDurationBeats() == 1 && note.stemDirection() == -1;
+            if (!ordinary(note) || !clipped && note.unbeamedDurationBeats() != 0
                     || note.augmentationDots() != 0 || note.tiedFromPrevious()
                     || note.stemDirection() != 0 && note.stemDirection() != stem) return List.of();
-            if (note.beamCount() == 1) {
-                if (i % 4 == 0 || i % 4 == 3 || ++missingRails > 1) return List.of();
+            if (clipped) {
+                if (++missingRails > 1) return List.of();
+            } else if (note.beamCount() == 1) {
+                if (downward || i % 4 == 0 || i % 4 == 3 || ++missingRails > 1) return List.of();
             } else if (note.beamCount() != 2) return List.of();
             if (i > 0) {
                 float spacing = note.positionInMeasure() - upper.get(i - 1).positionInMeasure();
@@ -384,12 +394,14 @@ final class WrittenTwoBeatSpans {
                 || !WrittenThreeBeatSpans.separator(bar, right, gray, source, width, height)
                 || !contrastedDivider(bar, left, source, width, height, expectedGap)
                 || !contrastedDivider(bar, right, source, width, height, expectedGap)) return List.of();
-        float[] rawBass = CenteredWholeMeasureRest.printedPlateFrame(rest, bar, source, width, height, expectedGap);
-        float[] preparedBass = CenteredWholeMeasureRest.printedPlateFrame(rest, bar, gray, width, height, expectedGap);
+        float[] rawBass = CenteredWholeMeasureRest.quartetPlateFrame(rest, bar, source, width, height, expectedGap);
+        float[] preparedBass = CenteredWholeMeasureRest.quartetPlateFrame(rest, bar, gray, width, height, expectedGap);
         if (rawBass == null || preparedBass == null || Math.abs(rawBass[0] - preparedBass[0]) > .18f * expectedGap
                 || Math.abs(rawBass[1] - preparedBass[1]) > .10f * expectedGap) return List.of();
-        float rawGap = ShortSixteenthMeasure.sourceUpThenDownQuartets(upper, bar, source, width, height);
-        float preparedGap = ShortSixteenthMeasure.sourceUpThenDownQuartets(upper, bar, gray, width, height);
+        float rawGap = downward ? ShortSixteenthMeasure.downwardOverRest(upper, bar, source, width, height, rawBass[1])
+                : ShortSixteenthMeasure.sourceUpThenDownQuartets(upper, bar, source, width, height);
+        float preparedGap = downward ? ShortSixteenthMeasure.downwardOverRest(upper, bar, gray, width, height, preparedBass[1])
+                : ShortSixteenthMeasure.sourceUpThenDownQuartets(upper, bar, gray, width, height);
         return rawGap >= .8f * expectedGap && rawGap <= 1.26f * expectedGap
                 && Math.abs(rawGap - preparedGap) <= .12f * rawGap ? upper : List.of();
     }

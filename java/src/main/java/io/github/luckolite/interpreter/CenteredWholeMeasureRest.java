@@ -176,6 +176,23 @@ final class CenteredWholeMeasureRest {
         return new float[] {mark.staffBottom(), mark.staffGap()};
     }
 
+    // Once both beam groups are candidates, use the rules at the rest itself to
+    // separate its dark core from a blurred staff line on the unnormalized page.
+    static float[] quartetPlateFrame(ScoreRestEvent rest, MeasureRegion bar, byte[] ink,
+            int width, int height, float gap) {
+        var frame = printedPlateFrame(rest, bar, ink, width, height, gap);
+        if (frame != null) return frame;
+        float left = bar.left() * width, right = bar.right() * width;
+        float x = left + (right - left) * rest.positionInMeasure(), y = rest.pageY() * height;
+        float hint = y + 2.75f * gap;
+        var rails = PrintedDirectionStaff.printedRules(ink, width, height, x, hint, gap);
+        // The caller already verified both full-height dividers on both planes.
+        var mark = plate(ink, width, height, left, right, hint, gap, rails, 125);
+        if (mark == null || Math.abs(mark.x() - x) > .28f * gap
+                || Math.abs(mark.y() - y) > .26f * gap) return null;
+        return rails;
+    }
+
     private static boolean hasClosingRule(byte[] raster, int width, int height, float right, Plate mark) {
         float gap = mark.staffGap();
         int top = Math.round(mark.staffBottom() - 4 * gap), bottom = Math.round(mark.staffBottom());

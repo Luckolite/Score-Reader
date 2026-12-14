@@ -3,6 +3,7 @@
 package io.github.luckolite.interpreter;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -473,20 +474,27 @@ final class ShortSixteenthMeasure {
         if (bars.isEmpty()) return score;
         var source = score.beamSource();
         var groups = groupsByAnchor(source);
-        ArrayList<ScoreRestEvent> rests = null;
+        var proved = new BitSet();
         for (var owners : bars) {
             int bar = score.notes().get(owners.get(0)).measureIndex();
             if (bar >= spans.length || spans[bar] != 4 || !completeGroups(source, groups, owners)
                     || !owners.subList(0, 4).stream().allMatch(i -> score.notes().get(i).crossStaffBeam()))
                 continue;
             spans[bar] = 2;
-            for (int i = 0; i < score.rests().size(); i++) {
-                var r = score.rests().get(i);
-                if (r.measureIndex() != bar || r.isFullMeasure()) continue;
-                if (rests == null) rests = new ArrayList<>(score.rests());
-                rests.set(i, ScoreRestEvent.fullMeasure(bar, r.positionInMeasure(), r.pageY(),
-                        r.pageHeight(), r.staffIndex(), r.staffCount()));
-            }
+            proved.set(bar);
+        }
+        return restoreWholeRests(score, proved);
+    }
+
+    static ScorePageInterpretation restoreWholeRests(ScorePageInterpretation score, BitSet proved) {
+        if (proved.isEmpty()) return score;
+        ArrayList<ScoreRestEvent> rests = null;
+        for (int i = 0; i < score.rests().size(); i++) {
+            var r = score.rests().get(i);
+            if (r.isFullMeasure() || r.measureIndex() < 0 || !proved.get(r.measureIndex())) continue;
+            if (rests == null) rests = new ArrayList<>(score.rests());
+            rests.set(i, ScoreRestEvent.fullMeasure(r.measureIndex(), r.positionInMeasure(), r.pageY(),
+                    r.pageHeight(), r.staffIndex(), r.staffCount()));
         }
         return rests == null ? score : score.withRests(rests).withClockContextSource(score.clockContextSource());
     }
@@ -813,6 +821,24 @@ final class ShortSixteenthMeasure {
     private static float sourceQuartets(List<ScoreNoteEvent> notes, MeasureRegion bar,
             byte[] source, int width, int height, QuartetShafts firstShafts, QuartetShafts lastShafts,
             float slopeLimit, boolean literalTwoRails, boolean ruleCanCrossSeam) {
+        return sourceQuartets(notes, bar, source, width, height, firstShafts, lastShafts,
+                slopeLimit, literalTwoRails, ruleCanCrossSeam, 0);
+    }
+
+    static float downwardOverRest(List<ScoreNoteEvent> notes, MeasureRegion bar,
+            byte[] ink, int width, int height, float staffGap) {
+        // Bound half-space stem rounding by the two adjacent whole-pixel spacings.
+        float low = (float) Math.floor(staffGap);
+        float result = sourceQuartets(notes, bar, ink, width, height, QuartetShafts.DOWN, QuartetShafts.DOWN,
+                .46f, true, false, low);
+        return result > 0 || low == staffGap ? result
+                : sourceQuartets(notes, bar, ink, width, height, QuartetShafts.DOWN, QuartetShafts.DOWN,
+                        .46f, true, false, low + 1);
+    }
+
+    private static float sourceQuartets(List<ScoreNoteEvent> notes, MeasureRegion bar,
+            byte[] source, int width, int height, QuartetShafts firstShafts, QuartetShafts lastShafts,
+            float slopeLimit, boolean literalTwoRails, boolean ruleCanCrossSeam, float staffGap) {
         if (notes.size() != 8) return 0;
         var heads = new ArrayList<ClosedSixteenthDyads.Head>(8);
         for (int i = 0; i < notes.size(); i++) {
@@ -820,8 +846,9 @@ final class ShortSixteenthMeasure {
             float x = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
             heads.add(new ClosedSixteenthDyads.Head(i, note, x, note.pageY() * height));
         }
-        float gap = noteStepGap(heads);
-        if (gap == 0) return 0;
+        float estimated = noteStepGap(heads);
+        if (estimated == 0 || staffGap > 0 && Math.abs(estimated - staffGap) > .15f * staffGap) return 0;
+        float gap = staffGap > 0 ? staffGap : estimated;
         var first = quartetRails(source, width, height, heads.subList(0, 4), gap, firstShafts, slopeLimit);
         if (first == null) return 0;
         var last = quartetRails(source, width, height, heads.subList(4, 8), gap, lastShafts, slopeLimit);
