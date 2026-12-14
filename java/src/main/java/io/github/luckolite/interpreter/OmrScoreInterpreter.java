@@ -4585,6 +4585,7 @@ final class OmrScoreInterpreter {
         tieLabels = tieInk.labels();
         byte[] tieGray = tieInk.gray();
         var accidentalCarryOwners = new IdentityHashMap<Component, Component>();
+        var tieSources = new IdentityHashMap<Component, Component>();
         List<DetectedNote> joined =
                 applyAccidentalState(
                         markTieContinuations(
@@ -4594,7 +4595,7 @@ final class OmrScoreInterpreter {
                                 height,
                                 restoreUpperLedgerTiePitches(removeSplitDuplicates(detected), upperLedgerTies,
                                         ledgerQuarterTies),
-                                staffs, gray, annotationGray, ledgerQuarterTies),
+                                staffs, gray, annotationGray, ledgerQuarterTies, tieSources),
                         beamedThirdNaturals.keySet(), sharpFragments.keySet(), flatBowls.keySet(),
                         accidentalCarryOwners);
         logHeadCoverage(staffs, rawHeadComponents, headComponents, heads, demotedDotHeads, joined);
@@ -5898,6 +5899,7 @@ final class OmrScoreInterpreter {
         voicedNotes = finishOpeningLedgerOctave(voicedNotes, clockFinalHeads, openingLedgerOctave);
         rests = restoreRaisedEighthRests(voicedNotes, clockFinalHeads, rests, gray, annotationGray, width, height);
         voicedNotes = clearTiesAcrossSharedRests(voicedNotes, rests);
+        voicedNotes = clearGraceSourceTies(voicedNotes, clockFinalHeads, tieSources);
         var capturedAnalysis =
                 new Analysis(
                         voicedNotes,
@@ -65052,6 +65054,21 @@ final class OmrScoreInterpreter {
             byte[] guideGray,
             byte[] annotationGray,
             Map<Component, Component> ledgerQuarterTies) {
+        return markTieContinuations(labels, gray, width, height, source,
+                staffs, guideGray, annotationGray, ledgerQuarterTies, null);
+    }
+
+    private static List<DetectedNote> markTieContinuations(
+            byte[] labels,
+            byte[] gray,
+            int width,
+            int height,
+            List<DetectedNote> source,
+            List<Staff> staffs,
+            byte[] guideGray,
+            byte[] annotationGray,
+            Map<Component, Component> ledgerQuarterTies,
+            Map<Component, Component> tieSources) {
         List<DetectedNote> result = new ArrayList<>(source);
         var accepted = new ArrayList<OwnedPrintedTie>();
         restoreDisplacedOpeningTiePitches(labels, gray, width, height, staffs, result);
@@ -65276,6 +65293,36 @@ final class OmrScoreInterpreter {
         }
         discardSharedSystemTieInk(labels, gray, width, height, source, result, systemPredecessors);
         discardBorrowedWideTieInk(labels, guideGray, annotationGray, width, height, result, accepted);
+        if (tieSources != null)
+            for (var pair : accepted)
+                if (pair.start.event.measureIndex() == pair.end.event.measureIndex()
+                        && result.get(pair.index).event.tiedFromPrevious())
+                    tieSources.put(pair.end.head, pair.start.head);
+        return result;
+    }
+
+    // Optical ties are detected before grace classification. A grace slur must not
+    // borrow a previous bar's same-pitch note when the written clock skips the grace.
+    static <H> List<ScoreNoteEvent> clearGraceSourceTies(
+            List<ScoreNoteEvent> notes, List<H> heads, IdentityHashMap<H, H> sources) {
+        if (sources.isEmpty() || notes.size() != heads.size()) return notes;
+        IdentityHashMap<H, ScoreNoteEvent> graces = null;
+        List<ScoreNoteEvent> result = notes;
+        for (int i = 0; i < notes.size(); i++) {
+            var note = notes.get(i);
+            if (ScoreNoteTiming.grace(note)) {
+                if (graces == null) graces = new IdentityHashMap<>();
+                graces.put(heads.get(i), note);
+            } else if (graces != null && note.tiedFromPrevious() && note.boundaryTies() == 0) {
+                var grace = graces.get(sources.get(heads.get(i)));
+                if (grace == null || grace.measureIndex() != note.measureIndex()
+                        || grace.staffIndex() != note.staffIndex() || grace.staffCount() != note.staffCount()
+                        || grace.staffStep() != note.staffStep() || grace.crossStaffBeam() || note.crossStaffBeam())
+                    continue;
+                if (result == notes) result = new ArrayList<>(notes);
+                result.set(i, note.withoutIncomingTie());
+            }
+        }
         return result;
     }
 

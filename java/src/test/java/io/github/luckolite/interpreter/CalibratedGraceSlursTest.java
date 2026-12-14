@@ -385,4 +385,29 @@ public class CalibratedGraceSlursTest {
         assertSame(both, CalibratedGraceSlurs.appendChordGraces(
                 both, 0, notes, heads, staffs, ink, ink.clone(), w, h, Set.of()));
     }
+
+    @Test
+    public void displacedSystemNeedsLocalRulesInBothRasters() {
+        int w = 340, h = 300;
+        var notes = List.of(chordMember(3, true), chordMember(6, false), chordMember(3, false));
+        var heads = List.of(new PrintedSlurOwners.Head(0, 150, 150, 0, 2, 1, 0, -1, 69),
+                new PrintedSlurOwners.Head(1, 190, 120, 0, 2, 1, 0, 74),
+                new PrintedSlurOwners.Head(2, 190, 150, 0, 2, 2, 0, 69));
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(120, 200, 20, 0, 2));
+        var empty = ScoreSlurSource.empty(3);
+        byte[] ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 255);
+        for (int x = 150; x <= 182; x++) {
+            double t = (x - 150) / 32.;
+            ink[(165 + (int) Math.round(24 * t * (1 - t))) * w + x] = 0;
+        }
+        byte[] noRules = ink.clone();
+        for (int y = 100; y <= 180; y += 20) Arrays.fill(ink, y * w, (y + 2) * w, (byte) 0);
+        assertSame(empty, CalibratedGraceSlurs.appendChordGraces(
+                empty, 0, notes, heads, staffs, ink, noRules, w, h, Set.of()));
+        var result = CalibratedGraceSlurs.appendChordGraces(
+                empty, 0, notes, heads, staffs, ink, ink.clone(), w, h, Set.of());
+        assertEquals(1, result.spans().size());
+        assertEquals(2, result.spans().get(0).end().noteIndex());
+    }
 }

@@ -358,6 +358,11 @@ public class CompleteOpposedWrittenClockTest {
         var last = new ScoreNoteEvent(2, .88f, 3, 0, 2, .3f, false, 0, 1).withStemDirection(-1);
         assertEquals(2.5, ScoreNoteTiming.writtenPlacement(last,
                 List.of(prefix, first, tie, middle, last), 3).orElseThrow().onsetBeats(), 0);
+        var attack = tie.withoutIncomingTie();
+        assertEquals(2.5, ScoreNoteTiming.writtenPlacement(last,
+                List.of(prefix, attack, first, middle, last), 3).orElseThrow().onsetBeats(), 0);
+        assertTrue(Double.isNaN(ScoreWrittenVoiceClocks.onsetBesideFullBarHold(last,
+                List.of(attack, first, middle.withStemDirection(1), last), 3)));
         assertTrue(Double.isNaN(ScoreWrittenVoiceClocks.onsetBesideFullBarHold(last,
                 List.of(tie, first.withFollowingRest(.5f), middle, last), 3)));
     }

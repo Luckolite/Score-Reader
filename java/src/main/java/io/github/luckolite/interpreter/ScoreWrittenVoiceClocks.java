@@ -105,7 +105,7 @@ final class ScoreWrittenVoiceClocks {
     /** A full written moving voice can start beside a laterally displaced held note. */
     static double onsetBesideFullBarHold(
             ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
-        // Metrical timing omits the opening grace but its spacing remains before the tie.
+        // A grace can displace the opening hold whether or not it continues a tie.
         boolean shortTail = voice.size() == 4 && beats == 3;
         if (!shortTail && (voice.size() < 5 || !Double.isFinite(beats))) return Double.NaN;
         ScoreNoteEvent held = null;
@@ -135,7 +135,9 @@ final class ScoreWrittenVoiceClocks {
         }
         var attacks = ScoreWrittenAttackClock.buildRhythmGroups(moving);
         if (shortTail) {
-            if (!held.tiedFromPrevious() || held.stemDirection() != 1 || attacks.size() != 3
+            if (held.stemDirection() != 1 || attacks.size() != 3
+                    || !held.tiedFromPrevious() && (held.unbeamedDurationBeats() != 2
+                            || held.augmentationDots() != 1 || held.tupletDivisor() != 1)
                     || Math.abs(held.positionInMeasure() - attacks.get(0).position) > SAME_ONSET_POSITION
                     || moving.get(0).staffStep() >= held.staffStep() || moving.get(0).beamCount() != 0
                     || moving.get(1).beamCount() != 1 || moving.get(2).beamCount() != 1

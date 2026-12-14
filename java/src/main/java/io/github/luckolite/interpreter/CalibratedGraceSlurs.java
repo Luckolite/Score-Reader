@@ -880,13 +880,26 @@ final class CalibratedGraceSlurs {
             if (group.size() < 3 || group.size() > 4 || grace.soundingPitch() < 0 || note.beamCount() != 1
                     || note.crossStaffBeam() || note.tupletDivisor() != 1) continue;
             float gap = 0;
-            for (var staff : staffs)
-                if (staff.count() == 2 && staff.index() == 0 && staff.gap() >= 10 && staff.gap() <= 28
-                        && Math.abs(staff.bottom() - grace.y() - note.staffStep() * staff.gap() * .5f)
-                                < staff.gap() * .8f) {
+            for (var staff : staffs) {
+                if (staff.count() != 2 || staff.index() != 0 || staff.gap() < 10 || staff.gap() > 28) continue;
+                float floor = grace.y() + note.staffStep() * staff.gap() * .5f;
+                float drift = Math.abs(staff.bottom() - floor);
+                if (drift < staff.gap() * .8f) {
                     gap = staff.gap();
                     break;
                 }
+                // A tilted system can drift by a space near its end. Require the five local
+                // rules on both rasters before using a bottom outside the usual tolerance.
+                if (drift > staff.gap() * 1.25f) continue;
+                var raw = PrintedDirectionStaff.printedRules(original, w, h, grace.x(), floor, staff.gap());
+                if (raw == null || Math.abs(raw[0] - floor) > staff.gap() * .25f) continue;
+                var ready = PrintedDirectionStaff.printedRules(prepared, w, h, grace.x(), floor, staff.gap());
+                if (ready == null || Math.abs(ready[0] - floor) > staff.gap() * .25f
+                        || Math.abs(raw[0] - ready[0]) > staff.gap() * .16f
+                        || Math.abs(raw[1] - ready[1]) > staff.gap() * .08f) continue;
+                gap = (raw[1] + ready[1]) * .5f;
+                break;
+            }
             if (gap == 0) continue;
             var chord = group.stream().filter(b -> b != grace)
                     .sorted(Comparator.comparingDouble(PrintedSlurOwners.Head::y)).toList();

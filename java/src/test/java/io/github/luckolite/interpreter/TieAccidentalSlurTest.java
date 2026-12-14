@@ -24,6 +24,23 @@ public class TieAccidentalSlurTest {
     }
 
     @Test
+    public void graceArcCannotBorrowAnEarlierUnisonButIndependentTieSurvives() {
+        var earlier = note(2, .1f, false, 2);
+        var grace = note(2, .3f, false, 2).withArticulations(NoteOrnament.GRACE);
+        var chord = note(6, .5f, false, 2);
+        var principal = note(2, .5f, true, 2);
+        var notes = List.of(earlier, grace, chord, principal);
+        var heads = List.of(new Object(), new Object(), new Object(), new Object());
+        var sources = new java.util.IdentityHashMap<Object, Object>();
+        sources.put(heads.get(3), heads.get(1));
+        var corrected = OmrScoreInterpreter.clearGraceSourceTies(notes, heads, sources);
+        assertEquals(List.of(earlier, grace, chord, principal.withoutIncomingTie()), corrected);
+        assertTrue(principal.tiedFromPrevious());
+        sources.put(heads.get(3), heads.get(0));
+        assertSame(notes, OmrScoreInterpreter.clearGraceSourceTies(notes, heads, sources));
+    }
+
+    @Test
     public void explicitSharpChangingSoundingPitchMakesSlurNotTie() throws Exception {
         // D major: G is natural. A printed sharp on the second G changes pitch.
         var notes =
