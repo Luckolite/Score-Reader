@@ -11,6 +11,91 @@ import java.util.List;
 final class PrintedAccidentalSpineRecovery {
     private PrintedAccidentalSpineRecovery() {}
 
+    /** A faint natural in the upper voice can outlast the lower voice's intervening attacks. */
+    private static int tiedNaturalOwner(ScorePageInterpretation score, int end,
+            byte[] raw, byte[] gray, int width, int height) {
+        var notes = score.notes();
+        var b = notes.get(end);
+        if (raw == gray || !upperQuarter(b) || b.measureIndex() <= 0
+                || b.measureIndex() >= score.measures().size() || b.positionInMeasure() > .2f) return -1;
+        boolean intervening = false;
+        for (int j = end - 1; j >= 0; j--) {
+            var a = notes.get(j);
+            if (a.measureIndex() < b.measureIndex() - 1) break;
+            if (a.staffIndex() != 0) continue;
+            if (a.measureIndex() != b.measureIndex() - 1) break;
+            if (a.staffStep() < b.staffStep() && a.stemDirection() <= 0 && a.beamCount() > 0) {
+                intervening |= a.positionInMeasure() > .8f;
+                continue;
+            }
+            if (!intervening || !upperQuarter(a) || a.positionInMeasure() < .4f
+                    || a.positionInMeasure() > .7f || a.diatonicPitchIdentity() != b.diatonicPitchIdentity()
+                    || a.staffStep() != b.staffStep()) break;
+            var left = score.measures().get(a.measureIndex());
+            var right = score.measures().get(b.measureIndex());
+            float gap = (left.bottom() - left.top()) * height / 18;
+            float x = headX(left, a, width), x2 = headX(right, b, width), y = a.pageY() * height;
+            if (gap < 13 || gap > 25 || x < 2 * gap || x2 >= width || y < 2.5f * gap
+                    || y + 2 * gap >= height || x2 - x < 8 * gap || x2 - x > 15 * gap
+                    || Math.abs(b.pageY() * height - y) > .22f * gap
+                    || !naturalAcrossRule(raw, width, x, y, gap) || !naturalAcrossRule(gray, width, x, y, gap)
+                    || !returningTie(raw, width, x, x2, y, gap) || !returningTie(gray, width, x, x2, y, gap))
+                break;
+            return j;
+        }
+        return -1;
+    }
+
+    private static boolean upperQuarter(ScoreNoteEvent n) {
+        return n.staffCount() == 2 && n.staffIndex() == 0 && n.stemDirection() == 1
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1 && !n.tiedFromPrevious()
+                && n.augmentationDots() == 0 && n.tupletDivisor() == 1 && !n.crossStaffBeam()
+                && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0 && n.octaveShift() == 0
+                && n.harmonicSemitones() == 0 && !ScoreNoteTiming.grace(n)
+                && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+    }
+
+    // Both crossbars and the opposed extensions are required. A sharp has two uprights at each end.
+    private static boolean naturalAcrossRule(byte[] ink, int width, float x, float y, float gap) {
+        int center = Math.round(x - 1.08f * gap);
+        int wing = Math.round(.2f * gap);
+        for (int side : new int[] {-1, 1}) {
+            int axis = center + side * wing;
+            int bars = 0, extension = 0;
+            for (int i = -1; i <= 1; i++) {
+                int row = Math.round(y + side * .41f * gap) + i;
+                if ((ink[row * width + center] & 255) < 130 && (ink[row * width + axis - side] & 255) < 160)
+                    bars++;
+            }
+            for (int i = 0; i < 7; i++) {
+                int row = Math.round(y + side * (1.08f + .06f * i) * gap);
+                int tone = ink[row * width + axis] & 255;
+                int other = ink[row * width + center - side * wing] & 255;
+                int flank = ink[row * width + axis + side * wing] & 255;
+                if (tone + 10 < Math.min(other, flank)) extension++;
+            }
+            if (bars < 2 || extension < 4) return false;
+        }
+        return true;
+    }
+
+    private static boolean returningTie(byte[] ink, int width, float start, float end, float y, float gap) {
+        int hits = 0;
+        for (int i = -8; i <= 8; i++) {
+            float t = i / 10f;
+            int x = Math.round(start + (end - start) * (.56f + .4f * t));
+            int row = Math.round(y - gap * (1.75f - .61f * t * t));
+            int darkest = 255;
+            for (int offset = -2; offset <= 2; offset++)
+                darkest = Math.min(darkest, ink[(row + offset) * width + x] & 255);
+            int below = ink[(row + Math.round(.28f * gap)) * width + x] & 255;
+            if (darkest < 135 && darkest + 32 < below) hits++;
+            else if (Math.abs(i) == 7) return false;
+        }
+        return hits >= 14;
+    }
+
     /** Reconcile literal signs and their unprinted carries in single-note ledger runs. */
     static ScorePageInterpretation reconcileLedgerSigns(
             ScorePageInterpretation score, byte[] raw, byte[] normalized, int width, int height,
@@ -22,6 +107,17 @@ final class PrintedAccidentalSpineRecovery {
         for (int i = 1; i < notes.size(); i++) {
             var note = notes.get(i);
             var prior = notes.get(i - 1);
+            if (note.staffIndex() == 0 && note.beamCount() == 0) {
+                int owner = tiedNaturalOwner(score, i, raw, normalized, width, height);
+                if (owner >= 0 && (edited == null || edited.get(owner) == notes.get(owner))) {
+                    if (edited == null) edited = new ArrayList<>(notes);
+                    var natural = notes.get(owner).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL);
+                    edited.set(owner, natural);
+                    edited.set(i, note.withIncomingTie(ScoreNoteEvent.ACCIDENTAL_NATURAL));
+                    printed.accept(new SourceLocalAccidental.ProvedMark(natural, natural.writtenAccidental(), false));
+                    continue;
+                }
+            }
             if (note.staffStep() == -6 && note.staffIndex() == 1 && note.staffCount() == 2
                     && prior.measureIndex() == note.measureIndex() && prior.staffIndex() == 1
                     && note.stemDirection() >= 0 && note.beamCount() == 2 && !note.crossStaffBeam()

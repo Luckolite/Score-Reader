@@ -12,6 +12,46 @@ public final class SharpPitchAlignmentTest {
     static final int W = 420, H = 260;
 
     @Test
+    public void upperNaturalCarriesAcrossTheBarOnlyWithAReturningTie() {
+        int width = 640, height = 288;
+        var bars = List.of(new MeasureRegion(0, .5f, 0, 1), new MeasureRegion(.5f, 1, 0, 1));
+        var first = new ScoreNoteEvent(0, .5f, 2, 0, 2, 96f / height, false, 0, 0, 2, 1)
+                .withStemDirection(1);
+        var lower = new ScoreNoteEvent(0, .9f, -4, 0, 2, 144f / height, false, 0, 2, 2, 0)
+                .withStemDirection(-1);
+        var last = new ScoreNoteEvent(1, .1f, 2, 0, 2, 96f / height, false, 0, 0, 2, 1)
+                .withStemDirection(1);
+        var score = new ScorePageInterpretation(bars, List.of(first, lower, last), 1, List.of(), List.of());
+        var ink = new byte[width * height];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 72; y <= 103; y++) ink[y * width + 140] = 0;
+        for (int y = 89; y <= 120; y++) ink[y * width + 146] = 0;
+        for (int center : new int[] {89, 103})
+            for (int y = center - 1; y <= center + 1; y++)
+                Arrays.fill(ink, y * width + 140, y * width + 147, (byte) 0);
+        for (int x = 190; x <= 345; x++) {
+            double t = (x - 267.5) / 77;
+            int y = (int) Math.round(68 + 10 * t * t);
+            for (int dy = -1; dy <= 1; dy++) ink[(y + dy) * width + x] = 0;
+        }
+        for (int variant = 0; variant < 4; variant++) {
+            var raw = ink.clone();
+            if (variant == 1) Arrays.fill(raw, 65 * width, 72 * width, (byte) 255);
+            if (variant == 2)
+                for (int y = 72; y < 88; y++) raw[y * width + 146] = 0;
+            if (variant == 3)
+                for (int y = 105; y <= 120; y++) raw[y * width + 146] = (byte) 255;
+            var marks = new java.util.ArrayList<SourceLocalAccidental.ProvedMark>();
+            var fixed = PrintedAccidentalSpineRecovery.reconcileLedgerSigns(score, raw, ink, width, height, marks::add);
+            assertEquals(variant == 0 ? 1 : 0, marks.size());
+            assertEquals(variant == 0, fixed.notes().get(2).tiedFromPrevious());
+            assertEquals(variant == 0 ? 0 : 2, fixed.notes().get(0).writtenAccidental());
+            assertEquals(fixed.notes().get(0).writtenAccidental(), fixed.notes().get(2).writtenAccidental());
+            assertSame(lower, fixed.notes().get(1));
+        }
+    }
+
+    @Test
     public void tiedNeighborNeedsAnAlignedSharpInBothPlanes() {
         var notes = List.of(neighbor(238, 116, true), neighbor(280, 123, false), neighbor(304, 116, false));
         var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)),

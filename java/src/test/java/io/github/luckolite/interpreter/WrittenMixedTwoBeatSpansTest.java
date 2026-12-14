@@ -254,6 +254,93 @@ public final class WrittenMixedTwoBeatSpansTest {
         assertEquals(2, context.restValues().get(0).restIndex());
     }
 
+    @Test
+    public void slashedPrefixDoesNotConsumeTheOpeningSixteenth() {
+        var bar = new MeasureRegion(288f / WIDTH, 576f / WIDTH, 20f / HEIGHT, 308f / HEIGHT);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var raw = new byte[WIDTH * HEIGHT];
+        Arrays.fill(raw, (byte) 230);
+        for (int x : new int[] {288, 576}) fill(raw, x - 1, x + 1, 20, 308, (byte) 0);
+        var grace = new ScoreNoteEvent(0, 12f / 288, 3, 0, 2, 76f / HEIGHT,
+                false, 0, 1, 2, 0).withStemDirection(1)
+                .withArticulations(NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH);
+        notes.add(grace);
+        fill(raw, 303, 305, 41, 76, (byte) 0);
+        for (int i = 0; i <= 16; i++) {
+            int x = 304 + Math.round(i * 9f / 16);
+            fill(raw, x - 1, x + 1, 40 + i, 42 + i, (byte) 0);
+            fill(raw, 297 + i, 299 + i, 61 - i, 63 - i, (byte) 0);
+        }
+        for (int staff = 0; staff < 2; staff++) {
+            int direction = staff == 0 ? -1 : 1;
+            int rail = staff == 0 ? 130 : 202;
+            for (int i = 0; i < 8; i++) {
+                int x = 336 + i * 32, step = i % 4, y = (staff == 0 ? 84 : 284) - step * 8;
+                notes.add(new ScoreNoteEvent(0, (x - 288) / 288f, step, staff, 2, (float) y / HEIGHT,
+                        false, 0, 2, 2, 0).withStemDirection(direction));
+                int axis = x + direction * 8;
+                fill(raw, axis - 1, axis + 1, Math.min(y, rail), Math.max(y, rail + 19), (byte) 0);
+                if (i % 4 == 0) {
+                    fill(raw, axis, axis + 96, rail, rail + 6, (byte) 0);
+                    fill(raw, axis, axis + 96, rail + 13, rail + 19, (byte) 0);
+                }
+            }
+        }
+        byte[] gray = raw.clone();
+        assertEquals(true, WrittenTwoBeatSpans.pairedSixteenthQuartets(
+                List.of(bar), notes, 0, 0, 1, gray, raw, WIDTH, HEIGHT));
+        notes.set(0, grace.withArticulations(NoteOrnament.GRACE_SLASH));
+        assertEquals(false, WrittenTwoBeatSpans.pairedSixteenthQuartets(
+                List.of(bar), notes, 0, 0, 1, gray, raw, WIDTH, HEIGHT));
+        notes.set(0, grace);
+        fill(gray, 296, 316, 36, 77, (byte) 230);
+        assertEquals(false, WrittenTwoBeatSpans.pairedSixteenthQuartets(
+                List.of(bar), notes, 0, 0, 1, gray, raw, WIDTH, HEIGHT));
+    }
+
+    @Test
+    public void heldBassAndBothUpperQuartersNeedCompleteMovingRails() {
+        for (int control = 0; control < 4; control++) {
+            byte[] gray = new byte[WIDTH * HEIGHT];
+            Arrays.fill(gray, (byte) 255);
+            var bars = new ArrayList<MeasureRegion>();
+            for (int i = 0; i < 3; i++) {
+                int left = 40 + i * 256;
+                bars.add(new MeasureRegion((float) left / WIDTH, (left + 256f) / WIDTH,
+                        20f / HEIGHT, 308f / HEIGHT));
+                fill(gray, left - 1, left + 1, 44, 284, (byte) 0);
+            }
+            var notes = new ArrayList<ScoreNoteEvent>();
+            for (int i = 0; i < 8; i++) {
+                int x = 312 + 32 * i;
+                float pos = (x - 296f) / 256;
+                int step = i % 4, y = 240 - step * 8;
+                notes.add(new ScoreNoteEvent(1, pos, step, 1, 2, (float) y / HEIGHT,
+                        false, 0, 2, 2, 0).withStemDirection(1));
+                fill(gray, x + 7, x + 9, 158, y, (byte) 0);
+                if (i == 0) {
+                    notes.add(new ScoreNoteEvent(1, pos, -10, 1, 2, 320f / HEIGHT,
+                            true, 0, 0, 2, control == 2 ? 1 : 2).withStemDirection(1));
+                    fill(gray, x + 7, x + 9, 262, 320, (byte) 0);
+                }
+                if (i % 4 == 0) {
+                    notes.add(new ScoreNoteEvent(1, pos, 2, 0, 2, 95f / HEIGHT,
+                            false, 0, 0, 2, 1).withStemDirection(1));
+                    fill(gray, x + 7, x + 9, 42, 95, (byte) 0);
+                    for (int shift : new int[] {0, 13})
+                        fill(gray, x + 8, x + 104, 158 + shift, 165 + shift, (byte) 0);
+                }
+            }
+            byte[] raw = gray.clone();
+            if (control == 1) fill(raw, 448, 544, 171, 178, (byte) 255);
+            if (control == 3) fill(gray, 317, 324, 260, 322, (byte) 255);
+            var page = new ScorePageInterpretation(bars, notes, 1, List.of(), List.of());
+            float[] spans = {4, 4, 4};
+            WrittenTwoBeatSpans.apply(page, new ScoreMeterChange(0, 4, 4), gray, raw, WIDTH, HEIGHT, spans);
+            assertArrayEquals("control " + control, new float[] {4, control == 0 ? 2 : 4, 4}, spans, 0);
+        }
+    }
+
     private static void fill(byte[] image, int left, int right, int top, int bottom, byte value) {
         for (int y = top; y <= bottom; y++)
             Arrays.fill(image, y * WIDTH + left, y * WIDTH + right + 1, value);
