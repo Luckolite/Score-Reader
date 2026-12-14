@@ -6866,13 +6866,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "c5eb58334ddd15eeff02859b8e80594386bf89799aedcf9a2e108d0a3d2179fe",
-      "review_note": "Paired top-rule natural, detached low half and hollow octave ownership checks. Existing detector and adapter differences remain.",
-      "source_normalized_sha256": "c5eb58334ddd15eeff02859b8e80594386bf89799aedcf9a2e108d0a3d2179fe",
+      "source_sha256": "783d6070173ef58ad80a78bbfc663c3acaa2981217e8c204d459e924995f83ac",
+      "review_note": "Both readers require intervening printed rules for high grace pitch recovery. Existing detector and adapter differences remain.",
+      "source_normalized_sha256": "783d6070173ef58ad80a78bbfc663c3acaa2981217e8c204d459e924995f83ac",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "34b71932e0dac43926c8e079572756969603ac9a673ff657d5588313e8f26d18",
+      "standalone_sha256": "f5693b8cfacb2f792c37a8562d46616b7df9a52975624623c7b0040744a6de39",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "249656a185c32369f329ea3e45b0a77c914673d9",
+      "reviewed_app_commit": "05ef14b595fd8eb613e095a33d73c868ca90ca4e",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -6883,7 +6883,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "34b71932e0dac43926c8e079572756969603ac9a673ff657d5588313e8f26d18",
+      "standalone_normalized_sha256": "f5693b8cfacb2f792c37a8562d46616b7df9a52975624623c7b0040744a6de39",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -19464,6 +19464,16 @@
       "standalone_normalized_sha256": "e14bbef062a4559e3201b4eb45082a8a111a5ec29f45bfa6c4b8480c43ab6e2e",
       "review_note": "Shared isolated ledger, hollow octave and adjacent lettering controls.",
       "reviewed_app_commit": "249656a185c32369f329ea3e45b0a77c914673d9"
+    },
+    "HighGraceLedgerTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/HighGraceLedgerTest.java",
+      "source_sha256": "6b92a6eed4b1e42e776976ceaa6199664550af78b2913b42e2cc8aa06e12b5be",
+      "source_normalized_sha256": "6b92a6eed4b1e42e776976ceaa6199664550af78b2913b42e2cc8aa06e12b5be",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/HighGraceLedgerTest.java",
+      "standalone_sha256": "39c1ea8fedeb70ff9d8854d048ddfe7b01f1c8fe40247b4284a30f980c89727a",
+      "standalone_normalized_sha256": "39c1ea8fedeb70ff9d8854d048ddfe7b01f1c8fe40247b4284a30f980c89727a",
+      "review_note": "Shared pitched grace regression and negative ledger controls.",
+      "reviewed_app_commit": "05ef14b595fd8eb613e095a33d73c868ca90ca4e"
     }
   },
   "finite_curved_approach_review": {

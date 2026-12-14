@@ -33864,14 +33864,15 @@ final class OmrScoreInterpreter {
         return false;
     }
 
-    /** A compact grace can sit on a shortened first ledger even when staff phase rounds to the space above it. */
+    /** Compact grace notes may round to the space beside a shortened ledger. */
     private static void retainCompactGraceLedgerPitches(
             byte[] gray, byte[] raw, int width, int height, List<Staff> staffs,
             List<DetectedNote> notes, List<ScoreNoteEvent> events) {
         if (!sameRaster(gray, raw) || gray == raw) return;
         for (int i = 0; i < notes.size(); i++) {
             var event = events.get(i);
-            if (event.kind() != ScoreNoteEvent.Kind.PITCHED || event.staffStep() != 11
+            int step = event.staffStep();
+            if (event.kind() != ScoreNoteEvent.Kind.PITCHED || step < 11 || step > 19 || (step & 1) == 0
                     || event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                     || (event.articulations() & NoteOrnament.GRACE) == 0) continue;
             var note = notes.get(i);
@@ -33882,9 +33883,51 @@ final class OmrScoreInterpreter {
             var staff = nearestHeadStaff(staffs, head.centerY);
             if (staff == null || staff.index != event.staffIndex() || staff.count != event.staffCount()) continue;
             float gap = note.staffGap;
-            if (pairedCompactGraceLedger(gray, raw, width, height, head, staff.pitchBottom, gap))
+            if (step > 11) {
+                if (!smallGraceHead(note) || event.beamCount() < 1 || gap < 10 || gap > 30) continue;
+                int a = compactGraceLedgerRow(gray, width, height, head, gap);
+                int b = compactGraceLedgerRow(raw, width, height, head, gap);
+                if (a >= 0 && b >= 0 && Math.abs(a - b) <= gap * .12f
+                        && highGraceLedger(gray, width, height, head.centerX, staff.pitchBottom, gap, a, step)
+                        && highGraceLedger(raw, width, height, head.centerX, staff.pitchBottom, gap, b, step))
+                    events.set(i, event.withStaffStep(step + 1));
+            } else if (pairedCompactGraceLedger(gray, raw, width, height, head, staff.pitchBottom, gap))
                 events.set(i, event.withStaffStep(10));
         }
+    }
+
+    // A high grace can round into the space below its crossing ledger. Count
+    // every intervening short rule against the local five-line staff.
+    static boolean highGraceLedger(byte[] ink, int width, int height,
+            float x, float bottom, float gap, int ledger, int step) {
+        if (ledger < 0 || gap < 10 || gap > 30 || step < 13 || step > 19 || (step & 1) == 0)
+            return false;
+        int count = (step + 1 - 8) / 2;
+        var rules = PrintedDirectionStaff.printedRules(ink, width, height, x, bottom, gap);
+        if (rules == null) return false;
+        float spacing = (rules[0] - 4 * rules[1] - ledger) / count;
+        if (Math.abs(spacing - rules[1]) > rules[1] * .10f) return false;
+        int cx = Math.round(x), half = Math.round(gap * .41f), outer = Math.round(gap * .95f);
+        int radius = Math.round(gap * .16f), flank = Math.round(gap * .3f);
+        if (cx < outer || cx + outer >= width) return false;
+        for (int i = 1; i < count; i++) {
+            int row = Math.round(ledger + i * spacing);
+            if (row - radius - flank < 0 || row + radius + flank >= height) return false;
+            boolean found = false;
+            for (int y = row - radius; y <= row + radius && !found; y++) {
+                int at = y * width + cx;
+                if ((ink[at - outer] & 255) < 180 || (ink[at + outer] & 255) < 180) continue;
+                int thin = 0;
+                for (int pos = at - half; pos <= at + half; pos++) {
+                    int tone = ink[pos] & 255;
+                    if (tone < 170 && Math.min(ink[pos - flank * width] & 255,
+                            ink[pos + flank * width] & 255) - tone > 30) thin++;
+                }
+                found = thin >= (2 * half + 1) * .85f;
+            }
+            if (!found) return false;
+        }
+        return true;
     }
 
     private static boolean pairedCompactGraceLedger(
