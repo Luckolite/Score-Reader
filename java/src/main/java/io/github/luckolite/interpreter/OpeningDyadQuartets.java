@@ -133,11 +133,58 @@ final class OpeningDyadQuartets {
             var upper = f.up.get(i);
             edits.put(bass, bass.withBeamAndStem(i == 4 ? 1 : 2, -1, 0).withFollowingRest(i == 4 ? .5f : 0));
             var attack = upper.withBeamAndStem(i == 0 ? 0 : 2, 1, i == 0 ? 1 : 0).withFollowingRest(0);
+            if (i == 1 && !upper.tiedFromPrevious()
+                    && lowerDyadTie(f, bar, gray, raw, width, height, gap))
+                attack = attack.withIncomingTie(upper.writtenAccidental());
             edits.put(upper, i == 0 ? attack : attack.withCrossStaffBeam());
         }
         var partner = f.top.get(1);
         edits.put(partner, partner.withBeamAndStem(2, 1, 0).withCrossStaffBeam());
         return true;
+    }
+
+    // The upper tie establishes the partners, but the lower voice may reattack.
+    // Require its own thin, returning bow in the space between the two staves.
+    private static boolean lowerDyadTie(Exchange f, MeasureRegion bar, byte[] gray, byte[] raw,
+            int w, int h, float gap) {
+        var a = f.up.get(0);
+        var b = f.up.get(1);
+        if (a.diatonicPitchIdentity() != b.diatonicPitchIdentity()
+                || a.octaveShift() != b.octaveShift() || a.harmonicSemitones() != b.harmonicSemitones()
+                || a.writtenAccidental() != b.writtenAccidental()) return false;
+        for (var moving : f.down)
+            if (moving.staffStep() >= a.staffStep()) return false;
+        float left = x(a, bar, w), right = x(b, bar, w);
+        if (left < 0 || right >= w || right - left < 5 * gap || right - left > 11 * gap
+                || Math.abs(a.pageY() - b.pageY()) * h > .4f * gap) return false;
+        int reach = Math.round(.17f * gap), margin = Math.round(.30f * gap);
+        for (int shoulder = 4; shoulder <= 6; shoulder++) {
+            int misses = 0;
+            for (int i = 1; i < 24; i++) {
+                float t = i / 24f;
+                int column = Math.round(left + (right - left) * t);
+                int y = Math.round((a.pageY() + (b.pageY() - a.pageY()) * t) * h
+                        - gap * (shoulder * .25f + 4 * t * (1 - t)));
+                if (y < reach + margin || y + reach + margin >= h || column >= w) return false;
+                boolean found = false;
+                for (int row = y - reach; row <= y + reach; row++) {
+                    int index = row * w + column;
+                    if (thinStroke(gray, index, margin * w) && thinStroke(raw, index, margin * w)) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found && ++misses > 2) break;
+            }
+            if (misses <= 2) return true;
+        }
+        return false;
+    }
+
+    private static boolean thinStroke(byte[] ink, int index, int margin) {
+        int center = ink[index] & 255;
+        return center < 145 && (ink[index - margin] & 255) > center + 28
+                && (ink[index + margin] & 255) > center + 28;
     }
 
     /** Check both slanted rails, including the pale channel between them. */

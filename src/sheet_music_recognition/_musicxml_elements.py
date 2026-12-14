@@ -377,9 +377,26 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
 
 
 def emit_rest_gap(measure, start, end, voice, symbols, literal_edges=(), *,
-                  sounding=(), primary=True, printed_rests=(), claimed_rests=None, display_rests=None):
+                  sounding=(), primary=True, printed_rests=(), claimed_rests=None, display_rests=None,
+                  crossed=(), staff=None, bar=None, parallel_whole=False):
     printed = [span for span in printed_rests
                if start <= span[0] < span[1] <= end and span not in claimed_rests] if claimed_rests is not None else []
+    # A beamed line can enter or leave the other staff at a bar edge.
+    # Advance only through a complete run, keeping printed rest evidence authoritative.
+    step = DIVISIONS // 4
+    if (crossed and primary and staff in (0, 1) and not printed and not sounding
+            and not any(s['start'] < end and s['release'] > start for s in symbols)
+            and (end - start) % step == 0
+            and ((start == bar[0] and (staff, end, end + step) in crossed)
+                 or (end == bar[1] and (staff, start - step, start) in crossed))
+            and ((1 - staff, end - step, end) in crossed if start == bar[0]
+                 else (1 - staff, start, start + step) in crossed)
+            and (parallel_whole or all((1 - staff, at, at + step) in crossed
+                                       for at in range(start, end, step)))):
+        forward = element(measure, 'forward')
+        element(forward, 'duration', end - start)
+        element(forward, 'voice', voice)
+        return
     if printed:
         claimed_rests.update(printed)
     boundaries = ({start, end}

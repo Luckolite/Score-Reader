@@ -56,6 +56,28 @@ def export(doc):
 
 
 class FullMeasureRestTests(unittest.TestCase):
+    def test_cross_staff_beam_advances_without_duplicate_rests(self):
+        for broken in (False, True):
+            doc = document(beats=(2,), meter=(2, 4), rests=[rest(staff=1, count=2)])
+            page = doc['pages'][0]
+            for i in range(8):
+                staff = int(i < 3)
+                page['events'].append(dict(midi=60+i, measureIndex=0, staffIndex=staff, staffCount=2,
+                                           startBeat=i/4, durationBeats=.25, durationFallback=False,
+                                           sourceNoteIndex=i, tiedFromPrevious=False))
+                page['score']['notes'].append(dict(measureIndex=0, positionInMeasure=.1+i*.1,
+                    staffIndex=staff, staffCount=2, articulations=0, beamCount=2,
+                    crossStaffBeam=i < 4 and not (broken and i == 3)))
+            top, bass = export(doc).findall('part/measure')
+            self.assertEqual([] if broken else [3*DIVISIONS//4],
+                             [int(v.text) for v in top.findall('forward/duration')])
+            self.assertEqual([] if broken else [5*DIVISIONS//4],
+                             [int(v.text) for v in bass.findall('forward/duration')])
+            self.assertEqual(1, len(bass.findall("note/rest[@measure='yes']")))
+            if not broken:
+                self.assertEqual(1, len(bass.findall('note/rest')))
+                self.assertFalse(top.findall('note/rest'))
+
     def test_full_span_uses_actual_three_beats_for_both_meters(self):
         for meter in ((3, 4), (6, 8)):
             doc = document(meter=meter)

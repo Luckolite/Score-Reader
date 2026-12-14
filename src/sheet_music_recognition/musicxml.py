@@ -428,6 +428,12 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             owner = n.get('sourceNoteIndex')
             actual, normal = n.get('tupletActualNotes'), n.get('tupletNormalNotes', 1)
             tuplet_source = source_notes[owner] if type(owner) is int and 0 <= owner < len(source_notes) else {}
+            events[-1]['crossedSixteenth'] = (
+                owner == note_index and n.get('staffCount') == 2 and not is_grace
+                and not n.get('durationFallback') and duration == DIVISIONS // 4
+                and tuplet_source.get('crossStaffBeam') is True and tuplet_source.get('beamCount') == 2
+                and all(k in n and n[k] == tuplet_source.get(k)
+                        for k in ('measureIndex', 'staffIndex', 'staffCount')))
             events[-1]['retainedPianoHead'] = (
                 tuplet_source if n.get('staffCount') == 2 and n.get('staffIndex') == 0
                 and owner == note_index and len(source_notes) == len(page['events'])
@@ -766,6 +772,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         # Preserve the existing literal-only reconstruction and part identities.
         staffs = sorted({n.get('staffIndex', 0) for n in events}
                         | {m['staffIndex'] for m in expressions if m.get('scope') == 'REST'}) or [0]
+    crossed = {(n['staffIndex'], n['start'], n['end']) for n in events if n.get('crossedSixteenth')}
     open_harmonic_measures = []
     octave_staff_spans = {}
     labels = opening_labels(expressions)
@@ -1123,6 +1130,9 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                               rest_symbols=row['releaseSymbols'], full_measure=True)
                     continue
                 gap_options = dict(sounding=sounding_intervals, primary=voice == primary_voice,
+                                   crossed=crossed if not bar_printed_rests and any(
+                                       n.get('crossedSixteenth') for n in present) else (),
+                                   staff=staff, bar=(a, b), parallel_whole=bool(bar_rests),
                                    printed_rests=bar_printed_rests, claimed_rests=claimed_rests,
                                    display_rests=display_rests)
                 first_voice_element = len(measure)

@@ -48,6 +48,22 @@ public class OpeningDyadQuartetsTest {
         assertTrue(!OpeningDyadQuartets.repairExchange(page, notes, 1, ink, broken, w, h, edits));
         assertTrue(edits.isEmpty());
         assertTrue(OpeningDyadQuartets.repairExchange(page, notes, 1, ink, ink.clone(), w, h, edits));
+        assertTrue(!edits.get(notes.get(6)).tiedFromPrevious());
+        var bowed = ink.clone();
+        for (int x = 72; x <= 200; x++) {
+            float t = (x - 72) / 128f;
+            int y = Math.round(216 - 16 * (1.25f + 4 * t * (1 - t)));
+            for (int k = -1; k <= 1; k++) bowed[(y + k) * w + x] = 0;
+        }
+        assertTrue(OpeningDyadQuartets.repairExchange(page, notes, 1, bowed, ink, w, h, edits));
+        assertTrue(!edits.get(notes.get(6)).tiedFromPrevious());
+        var straight = ink.clone();
+        java.util.Arrays.fill(straight, 180 * w, 181 * w, (byte) 0);
+        assertTrue(OpeningDyadQuartets.repairExchange(page, notes, 1, straight, straight.clone(), w, h, edits));
+        assertTrue(!edits.get(notes.get(6)).tiedFromPrevious());
+        assertTrue(OpeningDyadQuartets.repairExchange(page, notes, 1, bowed, bowed.clone(), w, h, edits));
+        assertTrue(edits.get(notes.get(6)).tiedFromPrevious());
+        assertTrue(!edits.get(notes.get(7)).tiedFromPrevious());
         var fixed = page.withNotes(notes.stream().map(n -> edits.getOrDefault(n, n)).toList(),
                 java.util.stream.IntStream.range(0, notes.size()).boxed().toList());
         try (var session = ScoreNoteTiming.beginTimingSession(fixed)) {
