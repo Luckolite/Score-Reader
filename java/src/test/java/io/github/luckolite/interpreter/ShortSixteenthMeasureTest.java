@@ -289,6 +289,37 @@ public class ShortSixteenthMeasureTest {
     }
 
     @Test
+    public void lastBassQuarterNeedsBothPrintedQuartetsAndItsOwnShaft() {
+        var page = crossedQuartets();
+        var notes = new ArrayList<>(page.notes());
+        notes.set(2, notes.get(2).withBeamAndStem(0, 1, ScoreNoteEvent.DURATION_QUARTER));
+        var owners = java.util.stream.IntStream.range(0, notes.size()).boxed().toList();
+        var damaged = page.withNotes(notes, owners);
+        var fixed = ShortSixteenthMeasure.restoreBeamGroups(damaged, crossedInk(true), 640, 368);
+        var expected = ShortSixteenthMeasure.restoreBeamGroups(page, crossedInk(true), 640, 368);
+        assertEquals(expected.notes(), fixed.notes());
+        assertEquals(expected.beamSource(), fixed.beamSource());
+        assertEquals(page.rests(), fixed.rests());
+        assertEquals(8, ShortSixteenthMeasure.onsets(fixed).size());
+
+        var spans = new float[] {4, 4};
+        var timed = ShortSixteenthMeasure.crossedRestSpans(fixed, spans);
+        assertEquals(2, spans[1], 0);
+        assertTrue(timed.rests().get(0).isFullMeasure());
+        assertEquals(8, ShortSixteenthMeasure.onsets(timed).size());
+        assertEquals(page, ShortSixteenthMeasure.crossedRestSpans(page, new float[] {4, 4}));
+
+        var broken = crossedInk(true);
+        for (int y = 185; y <= 191; y++)
+            java.util.Arrays.fill(broken, y * 640 + 224, y * 640 + 320, (byte) 255);
+        for (var ink : List.of(crossedInk(false), broken))
+            assertEquals(damaged, ShortSixteenthMeasure.restoreBeamGroups(damaged, ink, 640, 368));
+        notes.set(2, notes.get(2).withFollowingRest(0));
+        var plain = page.withNotes(notes, owners);
+        assertEquals(plain, ShortSixteenthMeasure.restoreBeamGroups(plain, crossedInk(true), 640, 368));
+    }
+
+    @Test
     public void crossingThreePhysicalBassHeadsKeepsOneEightAttackVoice() {
         var page = crossedQuartets();
         var fixed = ShortSixteenthMeasure.restoreBeamGroups(page, crossedInk(true), 640, 368);

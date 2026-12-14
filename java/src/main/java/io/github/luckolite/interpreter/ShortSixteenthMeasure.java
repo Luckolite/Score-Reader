@@ -442,7 +442,7 @@ final class ShortSixteenthMeasure {
         var candidates = new HashMap<Integer, List<Integer>>();
         for (var rest : score.rests()) {
             int bar = rest.measureIndex();
-            if (centeredWholeRest(rest) && rest.staffIndex() == 1 && bar > 0 && bar < score.measures().size()
+            if ((centeredWholeRest(rest) || rest.isFullMeasure()) && rest.staffIndex() == 1 && bar > 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0 && !contradictedByMeter(score, bar)
                     && score.rests().stream().noneMatch(other -> other != rest && other.measureIndex() == bar))
                 candidates.put(bar, new ArrayList<>());
@@ -465,6 +465,30 @@ final class ShortSixteenthMeasure {
             if (crossed) result.add(owners);
         }
         return result;
+    }
+
+    /** A lower whole-rest plate stays silent under the other voice's staff crossing. */
+    static ScorePageInterpretation crossedRestSpans(ScorePageInterpretation score, float[] spans) {
+        var bars = crossedBars(score);
+        if (bars.isEmpty()) return score;
+        var source = score.beamSource();
+        var groups = groupsByAnchor(source);
+        ArrayList<ScoreRestEvent> rests = null;
+        for (var owners : bars) {
+            int bar = score.notes().get(owners.get(0)).measureIndex();
+            if (bar >= spans.length || spans[bar] != 4 || !completeGroups(source, groups, owners)
+                    || !owners.subList(0, 4).stream().allMatch(i -> score.notes().get(i).crossStaffBeam()))
+                continue;
+            spans[bar] = 2;
+            for (int i = 0; i < score.rests().size(); i++) {
+                var r = score.rests().get(i);
+                if (r.measureIndex() != bar || r.isFullMeasure()) continue;
+                if (rests == null) rests = new ArrayList<>(score.rests());
+                rests.set(i, ScoreRestEvent.fullMeasure(bar, r.positionInMeasure(), r.pageY(),
+                        r.pageHeight(), r.staffIndex(), r.staffCount()));
+            }
+        }
+        return rests == null ? score : score.withRests(rests).withClockContextSource(score.clockContextSource());
     }
 
     private static ScorePageInterpretation restoreCrossedQuartets(ScorePageInterpretation score,
@@ -497,6 +521,9 @@ final class ShortSixteenthMeasure {
             var rebuilt = complete ? source : ClosedSixteenthDyads.replaceMonophonicDoubleRails(source, page, heads);
             if (rebuilt == source && !complete) continue;
             source = rebuilt;
+            int lastBass = owners.get(2);
+            var lower = updated.get(lastBass);
+            if (lower.beamCount() == 0) updated.set(lastBass, lower.withBeamAndStem(2, 1, 0));
             for (int i : owners.subList(0, 4))
                 updated.set(i, updated.get(i).withCrossStaffBeam().withFollowingRest(0));
         }
@@ -569,6 +596,11 @@ final class ShortSixteenthMeasure {
             var note = notes.get(owner);
             float x = note.positionInMeasure();
             float maxStep = note.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY ? 1.54f : 1.72f;
+            // A centered whole rest can sever the last bass stem at the staff change.
+            // Only the linked double rails can turn this candidate into a timed sixteenth.
+            boolean displacedRest = crossed && i == 2 && note.followingRestBeats() == 4;
+            boolean lostBeam = displacedRest && !note.crossStaffBeam() && note.beamCount() == 0
+                    && note.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_QUARTER;
             if (source != null && source.noteOrigins().get(owner).isEmpty()
                     || note.kind() != ScoreNoteEvent.Kind.PITCHED
                     || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
@@ -576,10 +608,10 @@ final class ShortSixteenthMeasure {
                     || note.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN
                     || note.staffCount() != 2 || note.tupletDivisor() != 1
                     || note.beamCount() != 2 && (!allowFaintRail || note.beamCount() != 1)
-                            && (!allowOvercountedRail || note.beamCount() != 3)
+                            && (!allowOvercountedRail || note.beamCount() != 3) && !lostBeam
                     || allowFaintRail && note.stemDirection() > 0
                     || note.augmentationDots() != 0 || note.leadingRestBeats() != 0
-                    || note.followingRestBeats() != 0 && !(crossed && i == 2 && note.followingRestBeats() == 4)
+                    || note.followingRestBeats() != 0 && !displacedRest
                     || !crossed && note.crossStaffBeam() || note.tiedFromPrevious() || note.boundaryTies() != 0
                     || (note.articulations() & NoteOrnament.GRACE) != 0
                     || i > 0 && (x - previous < pulse * .60f || x - previous > pulse * maxStep)) return false;

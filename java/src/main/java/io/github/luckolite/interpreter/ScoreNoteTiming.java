@@ -1076,6 +1076,8 @@ public final class ScoreNoteTiming {
         if (pairedSession != null && beatsPerMeasure >= 3
                 && pairedSession.counterStaffOnsets.containsKey(target)
                 && !pairedSession.tremoloAdvances.containsKey(target)) return writtenDurationBeats(target);
+        if (pairedSession != null && beatsPerMeasure == 2 && pairedSession.openingDyadQuartetOnsets.containsKey(target)
+                && !pairedSession.tremoloAdvances.containsKey(target)) return writtenDurationBeats(target);
         if (pairedSession != null && beatsPerMeasure >= 2 && pairedSession.mixedDupleOnsets.containsKey(target)
                 && !pairedSession.tremoloAdvances.containsKey(target)) return writtenDurationBeats(target);
         if (pairedSession != null && beatsPerMeasure == 3

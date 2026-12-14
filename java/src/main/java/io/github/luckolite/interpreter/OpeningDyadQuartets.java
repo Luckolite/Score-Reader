@@ -73,14 +73,127 @@ final class OpeningDyadQuartets {
         return (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
     }
 
+    // Two voices exchange the moving sixteenths at a repeated cross-staff dyad.
+    private record Exchange(List<ScoreNoteEvent> down, List<ScoreNoteEvent> up,
+            List<ScoreNoteEvent> top) {}
+
+    private static Exchange exchange(List<ScoreNoteEvent> notes, ScoreRestEvent rest) {
+        if (notes == null || notes.size() != 12 || rest.staffCount() != 2 || rest.staffIndex() != 1
+                || rest.durationBeats() != .5 || rest.positionInMeasure() < .70f
+                || rest.positionInMeasure() > .91f) return null;
+        var down = new ArrayList<ScoreNoteEvent>();
+        var up = new ArrayList<ScoreNoteEvent>();
+        var top = new ArrayList<ScoreNoteEvent>();
+        for (var n : notes) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.stemDirection() == 0
+                    || n.tupletDivisor() != 1 || n.augmentationDots() != 0 || ScoreNoteTiming.grace(n)
+                    || n.beamCount() > 2 || n.unbeamedDurationBeats() > 1 || n.leadingRestBeats() != 0
+                    || n.followingRestBeats() != 0 && n.followingRestBeats() != .5f) return null;
+            if (n.staffIndex() == 0 && n.stemDirection() != 1) return null;
+            (n.staffIndex() == 0 ? top : n.stemDirection() < 0 ? down : up).add(n);
+        }
+        if (top.size() != 2 || down.size() != 5 || up.size() != 5) return null;
+        for (var lane : List.of(down, up, top))
+            lane.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        for (int i = 0; i < 2; i++) {
+            float x = top.get(i).positionInMeasure();
+            if (Math.abs(x - down.get(i * 4).positionInMeasure()) > .03f
+                    || Math.abs(x - up.get(i).positionInMeasure()) > .03f
+                    || top.get(i).staffStep() != top.get(0).staffStep()
+                    || up.get(i).staffStep() != up.get(0).staffStep()
+                    || up.get(i).staffStep() <= down.get(i * 4).staffStep()) return null;
+        }
+        if (top.get(0).positionInMeasure() > .18f || up.get(4).positionInMeasure() < .85f
+                || down.get(4).beamCount() != 1 || down.get(0).beamCount() != 2
+                || up.get(4).beamCount() != 2 || !top.get(1).tiedFromPrevious()) return null;
+        for (int i = 1; i < 8; i++) {
+            float step = i <= 4 ? down.get(i).positionInMeasure() - down.get(i - 1).positionInMeasure()
+                    : up.get(i - 3).positionInMeasure() - up.get(i - 4).positionInMeasure();
+            if (step < .065f || step > .21f) return null;
+        }
+        return new Exchange(down, up, top);
+    }
+
+    static boolean repairExchange(ScorePageInterpretation score, List<ScoreNoteEvent> notes, int measure,
+            byte[] gray, byte[] raw, int width, int height, Map<ScoreNoteEvent, ScoreNoteEvent> edits) {
+        if (notes.size() != 12 || raw == gray) return false;
+        var rests = score.rests().stream().filter(r -> r.measureIndex() == measure).toList();
+        if (rests.size() != 1) return false;
+        var f = exchange(notes, rests.get(0));
+        if (f == null) return false;
+        var bar = score.measures().get(measure);
+        float gap = (bar.bottom() - bar.top()) * height / 18;
+        if (gap < 10 || gap > 26 || bar.cadenceQuarterBeats() != 0) return false;
+        for (var ink : List.of(gray, raw))
+            if (!doubleRail(ink, width, height, bar, f.down.get(0), f.down.get(3), gap, false)
+                    || !doubleRail(ink, width, height, bar, f.top.get(1), f.up.get(4), gap, true)) return false;
+        for (int i = 0; i < 5; i++) {
+            var bass = f.down.get(i);
+            var upper = f.up.get(i);
+            edits.put(bass, bass.withBeamAndStem(i == 4 ? 1 : 2, -1, 0).withFollowingRest(i == 4 ? .5f : 0));
+            var attack = upper.withBeamAndStem(i == 0 ? 0 : 2, 1, i == 0 ? 1 : 0).withFollowingRest(0);
+            edits.put(upper, i == 0 ? attack : attack.withCrossStaffBeam());
+        }
+        var partner = f.top.get(1);
+        edits.put(partner, partner.withBeamAndStem(2, 1, 0).withCrossStaffBeam());
+        return true;
+    }
+
+    /** Check both slanted rails, including the pale channel between them. */
+    private static boolean doubleRail(byte[] ink, int w, int h, MeasureRegion bar,
+            ScoreNoteEvent first, ScoreNoteEvent last, float gap, boolean up) {
+        int left = Math.round(x(first, bar, w) + (up ? .6f : -.6f) * gap);
+        int right = Math.round(x(last, bar, w) + (up ? .6f : -.6f) * gap);
+        if (left < 0 || right >= w || right - left < 4 * gap || right - left > 9 * gap) return false;
+        float origin = first.pageY() * h;
+        int from = Math.round(origin + (up ? -5 : .75f) * gap);
+        int to = Math.round(origin + (up ? -1 : 3.5f) * gap);
+        for (int y = from; y <= to; y++) {
+            for (int slope = 6; slope <= 14; slope++) {
+                int hits = 0, clear = 0;
+                for (int i = 1; i <= 20; i++) {
+                    int x = left + (right - left) * i / 21;
+                    int center = y + Math.round((up ? 1 : -1) * slope * (x - left) / 20f);
+                    int offset = Math.round(.43f * gap);
+                    if (center < offset || center + offset >= h) break;
+                    if ((ink[(center - offset) * w + x] & 255) < 145
+                            && (ink[(center + offset) * w + x] & 255) < 145) {
+                        hits++;
+                        if ((ink[center * w + x] & 255) > 158) clear++;
+                    }
+                }
+                if (hits >= 18 && clear >= 7) return true;
+            }
+        }
+        return false;
+    }
+
+    private static void exchangeOnsets(Exchange f, Map<ScoreNoteEvent, Double> onsets) {
+        if (!f.top.get(1).crossStaffBeam() || f.down.get(4).followingRestBeats() != .5f
+                || f.up.get(0).unbeamedDurationBeats() != 1) return;
+        for (int i = 1; i <= 4; i++)
+            if (!f.up.get(i).crossStaffBeam() || f.up.get(i).beamCount() != 2
+                    || f.down.get(i - 1).beamCount() != 2) return;
+        for (int i = 0; i < 5; i++) {
+            onsets.put(f.down.get(i), i * .25);
+            onsets.put(f.up.get(i), i == 0 ? 0 : 1 + (i - 1) * .25);
+        }
+        onsets.put(f.top.get(0), 0d);
+        onsets.put(f.top.get(1), 1d);
+    }
+
     /** Apply only after the effective written meter establishes a two-beat bar. */
     static Map<ScoreNoteEvent, Double> onsets(ScorePageInterpretation score) {
         var byBar = new HashMap<Integer, List<ScoreNoteEvent>>();
         for (var note : score.notes())
             byBar.computeIfAbsent(note.measureIndex(), ignored -> new ArrayList<>()).add(note);
-        for (var rest : score.rests()) byBar.remove(rest.measureIndex());
         if (score.openingPickup()) byBar.remove(0);
         var onsets = new IdentityHashMap<ScoreNoteEvent, Double>();
+        for (var rest : score.rests()) {
+            var pair = exchange(byBar.remove(rest.measureIndex()), rest);
+            if (pair != null) exchangeOnsets(pair, onsets);
+        }
         for (var bar : byBar.values()) {
             var f = figure(bar);
             if (f == null) continue;

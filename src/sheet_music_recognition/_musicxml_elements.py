@@ -174,7 +174,7 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
         marker = element(node, 'grace')
         if not chord:
             marker.set('steal-time-previous' if grace['afterGrace'] else 'steal-time-following',
-                       str(grace['stealPercent']))
+                       str(grace['stealPercent']).removesuffix('.0'))
         if grace.get('graceSlash'):
             marker.set('slash', 'yes')
     if chord and not written_harmonic:

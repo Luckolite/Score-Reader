@@ -79,7 +79,7 @@ class MusicXmlGraceTests(unittest.TestCase):
         for source in page['score']['notes'][:2]:
             source['positionInMeasure'] = .15
         b['startBeat'] = a['startBeat']
-        a['writtenPlacement']['stealPercent'] = 2
+        a['writtenPlacement']['stealPercent'] = 2.0
         b['writtenPlacement']['stealPercent'] = 4.25
         return doc
 

@@ -11,6 +11,56 @@ import org.junit.Test;
 
 public class OpeningDyadQuartetsTest {
     @Test
+    public void movingSixteenthsExchangeStaffsWithoutMovingTheLowerRestIntoTheNextBar() {
+        int w = 400, h = 360;
+        byte[] ink = new byte[w * h];
+        java.util.Arrays.fill(ink, (byte) 255);
+        for (int i = 0; i < 2; i++) {
+            int left = i == 0 ? 63 : 209;
+            for (int x = left; x <= left + (i == 0 ? 96 : 120); x++) {
+                int y = i == 0 ? 306 - (x - left) / 2 : 43 + (x - left) / 2;
+                for (int k = -5; k <= 5; k++) {
+                    ink[(y - 7 + k) * w + x] = 0;
+                    ink[(y + 7 + k) * w + x] = 0;
+                }
+            }
+        }
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 5; i++) {
+            float x = (32 + 32 * i) / 320f;
+            notes.add(new ScoreNoteEvent(1, x, i == 0 ? -3 : 3, 1, 2, i == 0 ? .75f : .65f,
+                    false, 0, 2).withBeamAndStem(i == 4 ? 1 : i == 1 ? 0 : 2, -1, i == 1 ? 1 : 0));
+        }
+        for (int i = 0; i < 5; i++) {
+            float x = i == 0 ? .1f : (120 + 40 * i) / 320f;
+            notes.add(new ScoreNoteEvent(1, x, 6, 1, 2, .6f, false, 0, 2)
+                    .withBeamAndStem(i == 1 ? 0 : 2, 1, i == 1 ? 1 : 0));
+        }
+        for (int i = 0; i <= 1; i++)
+            notes.add(new ScoreNoteEvent(1, i == 0 ? .1f : .5f, -2, 0, 2, .3f, i == 1, 0, 0)
+                    .withBeamAndStem(0, 1, 1));
+        var bar = new MeasureRegion(.1f, .9f, .1f, .9f);
+        var page = new ScorePageInterpretation(List.of(bar, bar, bar), notes)
+                .withRests(List.of(new ScoreRestEvent(1, .78f, .72f, .03f, 1, 2, .5)));
+        var edits = new java.util.IdentityHashMap<ScoreNoteEvent, ScoreNoteEvent>();
+        var broken = ink.clone();
+        java.util.Arrays.fill(broken, 0, h * w / 2, (byte) 255);
+        assertTrue(!OpeningDyadQuartets.repairExchange(page, notes, 1, ink, broken, w, h, edits));
+        assertTrue(edits.isEmpty());
+        assertTrue(OpeningDyadQuartets.repairExchange(page, notes, 1, ink, ink.clone(), w, h, edits));
+        var fixed = page.withNotes(notes.stream().map(n -> edits.getOrDefault(n, n)).toList(),
+                java.util.stream.IntStream.range(0, notes.size()).boxed().toList());
+        try (var session = ScoreNoteTiming.beginTimingSession(fixed)) {
+            double[] expected = {0, .25, .5, .75, 1, 0, 1, 1.25, 1.5, 1.75, 0, 1};
+            for (int i = 0; i < expected.length; i++) {
+                var placement = ScoreNoteTiming.writtenPlacement(fixed.notes().get(i), fixed.notes(), 2).orElseThrow();
+                assertEquals(expected[i], placement.onsetBeats(), 0);
+                assertEquals(i == 4 ? .5 : i == 5 || i == 10 ? 1 : .25, placement.durationBeats(), 0);
+            }
+        }
+    }
+
+    @Test
     public void writesBothOpeningHeadsOnTheFirstOfEightSixteenthAttacks() {
         var score = page(false);
         assertEquals(9, OpeningDyadQuartets.onsets(score).size());

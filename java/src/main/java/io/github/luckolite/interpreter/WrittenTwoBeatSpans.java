@@ -32,6 +32,7 @@ final class WrittenTwoBeatSpans {
                 || !score.meterChanges().isEmpty() || spans.length < 3
                 || gray == null || source == null || gray.length != (long) width * height
                 || source.length != gray.length) return new Edit(score, List.of());
+        score = ShortSixteenthMeasure.crossedRestSpans(score, spans);
         var regions = score.measures();
         var bars = new ArrayList<List<ScoreNoteEvent>>(spans.length);
         for (int i = 0; i < spans.length; i++) bars.add(new ArrayList<>());
@@ -156,6 +157,9 @@ final class WrittenTwoBeatSpans {
                     proved = !repairs.isEmpty();
                     correctedBeams.putAll(repairs);
                 }
+                if (!proved && restBars.get(bar))
+                    proved = OpeningDyadQuartets.repairExchange(score, bars.get(bar), bar,
+                            gray, source, width, height, correctedBeams);
                 if (!proved) {
                     var repair = OpeningRestAndBeamPair.prove(score, bars.get(bar), bar, start, end,
                             gray, source, width, height);
