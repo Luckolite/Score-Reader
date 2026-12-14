@@ -291,6 +291,167 @@ final class BeamedPairSlurs {
                 && Math.abs(mid.x() - (a.x() + b.x()) * .5f) <= (b.x() - a.x()) * .05f;
     }
 
+    /** Match a complete thin arc below a run of downstem eighths, including a bar crossing. */
+    static ScoreSlurSource appendBelowBeamRuns(ScoreSlurSource source, List<ScoreNoteEvent> notes,
+            int page, List<PrintedSlurOwners.Head> heads, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] raw, byte[] gray, int width, int height, Set<PrintedSlurOwners.Tie> ties) {
+        if (raw == null || gray == null || gray == raw || raw.length != (long) width * height
+                || gray.length != raw.length) return source;
+        if ((long) heads.size() * staffs.size() > 200_000) return source;
+        var spans = new ArrayList<>(source.spans());
+        var pending = new ArrayList<>(source.candidates());
+        long budget = 2_000_000;
+        for (var staff : staffs) {
+            float gap = staff.gap();
+            if (staff.index() != 0 || staff.count() != 2 || !(gap >= 12 && gap <= 26)) continue;
+            var attacks = new java.util.TreeMap<Long, PrintedSlurOwners.Head>();
+            for (var h : heads)
+                if (!h.grace() && h.staffIndex() == 0 && h.staffCount() == 2
+                        && Math.abs(h.y() + notes.get(h.owner()).staffStep() * gap * .5f - staff.bottom()) <= gap * 1.45f)
+                    attacks.merge(h.attack(), h, (a, b) -> a.y() > b.y() ? a : b);
+            if (attacks.size() < 3 || attacks.size() > 512) continue;
+            var line = List.copyOf(attacks.values());
+            boolean eligible = false;
+            for (int i = 2; i < line.size() && !eligible; i++)
+                eligible = downBeamRun(notes, line, i - 2, i, gap);
+            if (!eligible) continue;
+            int left = Math.max(0, Math.round(line.get(0).x() - gap));
+            int right = Math.min(width - 1, Math.round(line.get(line.size() - 1).x() + gap));
+            int top = Math.max(0, Math.round(staff.bottom() - gap));
+            int bottom = Math.min(height - 1, Math.round(staff.bottom() + gap * 5));
+            long area = (long) (right - left + 1) * (bottom - top + 1);
+            if (left >= right || top >= bottom || area > 650_000 || 2 * area > budget) continue;
+            budget -= 2 * area;
+            var original = belowBeamContours(raw, width, height, left, top, right, bottom, staff.bottom(), gap);
+            if (original.isEmpty()) continue;
+            var prepared = belowBeamContours(gray, width, height, left, top, right, bottom, staff.bottom(), gap);
+            for (var bow : original) {
+                if (prepared.stream().filter(other -> sameBeamBow(bow, other, gap)).count() != 1) continue;
+                int start = -1, end = -1;
+                for (int i = 0; i < line.size(); i++) {
+                    var h = line.get(i);
+                    if (Math.abs(h.x() - bow.start().x()) <= gap * .46f) start = start == -1 ? i : -2;
+                    float dx = h.x() - bow.end().x();
+                    if (dx >= gap * .12f && dx <= gap * 1.08f) end = end == -1 ? i : -2;
+                }
+                if (start < 0 || end - start < 2 || end - start > 11
+                        || !downBeamRun(notes, line, start, end, gap)) continue;
+                var first = line.get(start);
+                var last = line.get(end);
+                if (first.owner() >= last.owner() || first.soundingPitch() < 0 || last.soundingPitch() < 0
+                        || first.soundingPitch() == last.soundingPitch()
+                        || ties.contains(new PrintedSlurOwners.Tie(first.owner(), last.owner()))
+                        || bow.start().y() - first.y() < gap * 1.65f || bow.start().y() - first.y() > gap * 5.5f
+                        || bow.end().y() - last.y() < gap * 1.65f || bow.end().y() - last.y() > gap * 5.5f
+                        || spans.stream().anyMatch(s -> connects(s, page, first, last))) continue;
+                var proof = new ScoreSlurSpan.ArcEvidence(page,
+                        bow.start().x() / (float) width, bow.start().y() / height,
+                        bow.end().x() / (float) width, bow.end().y() / height);
+                pending.removeIf(s -> connects(s, page, first, last));
+                spans.add(new ScoreSlurPages.Span("printed-beam-run:" + page + ":" + first.owner() + ":" + last.owner(),
+                        new ScoreSlurPages.Anchor(page, first.owner()), new ScoreSlurPages.Anchor(page, last.owner()),
+                        ScoreSlurSpan.Placement.BELOW, ScoreSlurSpan.LineType.SOLID, List.of(proof)));
+            }
+        }
+        return spans.size() == source.spans().size() ? source
+                : ScoreSlurSource.capture(spans, pending, List.of(new ScoreSlurPages.Page(page, notes.size())));
+    }
+
+    private static boolean sameBeamBow(BeamBow a, BeamBow b, float gap) {
+        return Math.abs(a.start().x() - b.start().x()) <= gap * .32f
+                && Math.abs(a.end().x() - b.end().x()) <= gap * .32f
+                && Math.abs(a.start().y() - b.start().y()) <= gap * .16f
+                && Math.abs(a.end().y() - b.end().y()) <= gap * .16f
+                && Math.abs(a.bendInGaps() - b.bendInGaps()) <= .16f;
+    }
+
+    private static boolean downBeamRun(List<ScoreNoteEvent> notes, List<PrintedSlurOwners.Head> line,
+            int start, int end, float gap) {
+        for (int i = start; i <= end; i++) {
+            var h = line.get(i);
+            var note = notes.get(h.owner());
+            if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || note.tiedFromPrevious() || note.crossStaffBeam() || note.tupletDivisor() != 1
+                    || note.beamCount() != 1 || note.stemDirection() > 0
+                    || i != end && note.stemDirection() != -1) return false;
+            if (i > start) {
+                var prior = line.get(i - 1);
+                if (h.attack() - prior.attack() != 5040 || h.voice() != prior.voice()
+                        || h.x() - prior.x() < gap || h.x() - prior.x() > gap * 4.6f) return false;
+            }
+        }
+        return true;
+    }
+
+    private static List<BeamBow> belowBeamContours(byte[] ink, int width, int height,
+            int left, int top, int right, int bottom, float floor, float gap) {
+        var result = new ArrayList<BeamBow>();
+        var parts = RawNumeralComponents.captureLongWindow(ink, width, height, left, top, right, bottom, 167);
+        for (var part : parts.components()) {
+            int size = part.right - part.left + 1;
+            if (size < gap * 2.6f || size > gap * 22f || part.left <= left || part.right >= right
+                    || part.bottom < floor - gap * .10f
+                    || part.size() > size * gap * .6f) continue;
+            // A barline can join two opposing arcs. Keep only the first contiguous run per
+            // column and omit the narrow vertical contact itself from the curve fit.
+            int[] first = new int[size];
+            Arrays.fill(first, height);
+            for (int i = 0; i < part.size(); i++) {
+                int p = part.pixel(i), col = p % width - part.left;
+                first[col] = Math.min(first[col], p / width);
+            }
+            float[] centers = new float[size];
+            int present = 0;
+            int beam = 0;
+            for (int i = 0; i < size; i++) {
+                int x = part.left + i, y = first[i], stop = y;
+                while (stop <= bottom && stop - y <= gap * .35f && (ink[stop * width + x] & 255) < 167) stop++;
+                if (stop - y > gap * .35f || stop == y) continue;
+                centers[i] = (y + stop - 1) * .5f;
+                present++;
+                int start = y - 1;
+                while (start > 0 && y - start <= gap * 1.65f && (ink[start * width + x] & 255) >= 167) start--;
+                int last = start;
+                while (start > 0 && last - start <= gap && (ink[start * width + x] & 255) < 167) start--;
+                if (y - last <= gap * 1.65f && last - start >= gap * .36f && last - start <= gap * .91f) beam++;
+            }
+            if (present < size * .94f || beam < size * .65f) continue;
+            var bow = fitBeamBow(centers, part.left, gap);
+            if (bow != null) result.add(bow);
+        }
+        return result;
+    }
+
+    private record BeamBow(PrintedSlurContours.Point start, PrintedSlurContours.Point end, float bendInGaps) {}
+
+    private static BeamBow fitBeamBow(float[] points, int left, float gap) {
+        int first = 0, last = points.length - 1;
+        while (first < last && points[first] == 0) first++;
+        while (last > first && points[last] == 0) last--;
+        if (last - first < 2.6f * gap || Math.abs(points[first] - points[last]) > gap * .85f) return null;
+        double xx = 0, xy = 0, yy = 0;
+        int missing = 0;
+        for (int i = first; i <= last; i++) {
+            if (points[i] == 0) {
+                if (++missing > gap * .38f) return null;
+                continue;
+            }
+            missing = 0;
+            float t = (i - first) / (float) (last - first);
+            float x = 4 * t * (1 - t);
+            float y = points[i] - points[first] - t * (points[last] - points[first]);
+            xx += x * x;
+            xy += x * y;
+            yy += y * y;
+        }
+        if (xx == 0) return null;
+        double rise = xy / xx;
+        if (rise < gap * .36f || rise > gap * 1.45f || rise < Math.abs(points[first] - points[last]) * .85f
+                || yy - rise * xy > (last - first + 1) * gap * gap * .0064) return null;
+        return new BeamBow(new PrintedSlurContours.Point(left + first, points[first]),
+                new PrintedSlurContours.Point(left + last, points[last]), (float) (rise / gap));
+    }
+
     private static boolean connects(ScoreSlurPages.Span span, int page,
             PrintedSlurOwners.Location a, PrintedSlurOwners.Location b) {
         return span != null && span.start().pageIndex() == page

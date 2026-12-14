@@ -282,6 +282,9 @@ final class PrintedSlurRecognition {
                 heads, staffs, ties, gray, width, height);
         ownedPhrases = BeamedPairSlurs.append(ownedPhrases, score, physicalPage, heads, prepared.frames(),
                 originalInk, gray, labels, width, height, ties);
+        if (!captured.limitReached())
+            ownedPhrases = BeamedPairSlurs.appendBelowBeamRuns(ownedPhrases, score.notes(), physicalPage,
+                    heads, staffs, originalInk, gray, width, height, ties);
         ownedPhrases = BeamedPairSlurs.appendGroupedDescendingPairs(
                 ownedPhrases, score.notes(), physicalPage, prepared.frames(), originalInk, gray, width, height);
         ownedPhrases = CalibratedGraceSlurs.appendSingleSlashedGrace(
@@ -428,8 +431,14 @@ final class PrintedSlurRecognition {
         var candidates = new ArrayList<>(source.candidates());
         for (var bar : bars.values()) {
             if (bar.size() < 4 || bar.size() > 10) continue;
+            var next = bars.get(notes.get(bar.get(0).owner()).measureIndex() + 1);
+            if (next != null && next.size() >= 4 && next.size() <= 10)
+                appendRisingRun(spans, candidates, notes, page, bar, next, staffs, raw, gray, width, height);
             var attacks = new TreeMap<Long, PrintedSlurOwners.Head>();
             for (var h : bar) attacks.merge(h.attack(), h, (a, b) -> a.y() > b.y() ? a : b);
+            if (attacks.size() >= 2)
+                appendOverTiedBass(spans, candidates, notes, page, bar, attacks.firstEntry().getValue(),
+                        staffs, raw, gray, width, height, ties);
             if (attacks.size() < 3 || attacks.size() > 5) continue;
             var a = attacks.firstEntry().getValue();
             var b = attacks.lastEntry().getValue();
@@ -453,18 +462,15 @@ final class PrintedSlurRecognition {
                 if (h.attack() == a.attack() && Math.abs(h.x() - a.x()) <= gap * .35f
                         && a.y() - h.y() >= gap && notes.get(h.owner()).stemDirection() >= 0) chord = true;
             if (!chord || !lowerMotion(notes, attacks.values(), gap)) continue;
-            var arc = lowerBow(raw, width, height, a, b, gap);
+            appendHeldUpperBow(spans, candidates, notes, page, bar, bars.get(held.measureIndex() + 1),
+                    a, raw, gray, width, height, gap, ties);
+            boolean falling = attacks.size() == 3 && b.y() - a.y() >= 1.7f * gap
+                    && b.y() - a.y() <= 3.2f * gap && notes.get(b.owner()).stemDirection() == -1;
+            var arc = lowerBow(raw, width, height, a, b, gap, falling);
             if (arc == null) continue;
-            var prepared = lowerBow(gray, width, height, a, b, gap);
-            if (prepared == null || Math.abs(arc.start - prepared.start) > gap * .14f
-                    || Math.abs(arc.end - prepared.end) > gap * .14f
-                    || Math.abs(arc.middle - prepared.middle) > gap * .14f) continue;
-            var proof = new ScoreSlurSpan.ArcEvidence(page, arc.left / (float) width, arc.start / height,
-                    arc.right / (float) width, arc.end / height);
-            candidates.removeIf(s -> sameLowerPhrase(s, page, a.owner(), b.owner()));
-            spans.add(new ScoreSlurPages.Span("printed-lower-motion:" + page + ":" + a.owner(),
-                    new ScoreSlurPages.Anchor(page, a.owner()), new ScoreSlurPages.Anchor(page, b.owner()),
-                    ScoreSlurSpan.Placement.BELOW, ScoreSlurSpan.LineType.SOLID, List.of(proof)));
+            var prepared = lowerBow(gray, width, height, a, b, gap, falling);
+            if (arc.agrees(prepared, gap))
+                addMovingBow(spans, candidates, page, a, b, arc, width, height, ScoreSlurSpan.Placement.BELOW);
         }
         return spans.size() == source.spans().size() ? source
                 : ScoreSlurSource.capture(spans, candidates, List.of(new ScoreSlurPages.Page(page, notes.size())));
@@ -495,28 +501,261 @@ final class PrintedSlurRecognition {
                 : Math.round(10080 * note.unbeamedDurationBeats() * (note.augmentationDots() == 1 ? 1.5f : 1));
     }
 
-    private record LowerBow(int left, float start, float middle, int right, float end) {}
+    private record VoiceBow(int left, float start, float middle, int right, float end) {
+        boolean agrees(VoiceBow other, float gap) {
+            return other != null && left == other.left && right == other.right
+                    && Math.abs(start - other.start) <= gap * .14f
+                    && Math.abs(end - other.end) <= gap * .14f
+                    && Math.abs(middle - other.middle) <= gap * .14f;
+        }
+    }
 
-    /** Fit a unique thin parabola, allowing brief occlusion where it crosses a printed rule. */
-    private static LowerBow lowerBow(byte[] ink, int width, int height, PrintedSlurOwners.Head a,
-            PrintedSlurOwners.Head b, float gap) {
-        int left = Math.round(a.x() + gap * .73f), right = Math.round(b.x() - gap * .90f);
-        int middle = (left + right) / 2;
-        var starts = lowerBands(ink, width, height, left, a.y() + gap * .85f, a.y() + gap * 3.9f, gap);
-        var ends = lowerBands(ink, width, height, right, b.y() + gap * 2.25f, b.y() + gap * 4.8f, gap);
-        var centers = lowerBands(ink, width, height, middle, a.y() + gap * 1.5f, a.y() + gap * 5.25f, gap);
-        LowerBow result = null;
+    private static void addMovingBow(List<ScoreSlurPages.Span> spans, List<ScoreSlurPages.Span> candidates,
+            int page, PrintedSlurOwners.Head a, PrintedSlurOwners.Head b, VoiceBow arc,
+            int width, int height, ScoreSlurSpan.Placement placement) {
+        var start = new ScoreSlurPages.Anchor(page, a.owner());
+        var end = new ScoreSlurPages.Anchor(page, b.owner());
+        var proof = new ScoreSlurSpan.ArcEvidence(page, arc.left / (float) width, arc.start / height,
+                arc.right / (float) width, arc.end / height);
+        candidates.removeIf(s -> s.start().equals(start) && s.end().equals(end) && s.placement() == placement);
+        String prefix = placement == ScoreSlurSpan.Placement.ABOVE ? "printed-upper-motion:" : "printed-lower-motion:";
+        spans.add(new ScoreSlurPages.Span(prefix + page + ":" + a.owner(), start, end,
+                placement, ScoreSlurSpan.LineType.SOLID, List.of(proof)));
+    }
+
+    /** A rising run can leave the staff and crest over several ledger lines in the next bar. */
+    private static void appendRisingRun(List<ScoreSlurPages.Span> spans, List<ScoreSlurPages.Span> candidates,
+            List<ScoreNoteEvent> notes, int page, List<PrintedSlurOwners.Head> bar,
+            List<PrintedSlurOwners.Head> next, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] raw, byte[] gray, int width, int height) {
+        var first = bar.get(0);
+        var last = next.get(next.size() - 1);
+        var start = notes.get(first.owner());
+        if (start.staffStep() > 4 || notes.get(last.owner()).staffStep() < 10
+                || first.soundingPitch() < 0 || last.soundingPitch() <= first.soundingPitch()) return;
+        for (var span : spans)
+            if ((span.start().pageIndex() == page && span.start().noteIndex() == first.owner())
+                    || (span.end().pageIndex() == page && span.end().noteIndex() == last.owner())) return;
+        float gap = 0;
+        for (var staff : staffs)
+            if (staff.index() == 0 && staff.count() == 2 && staff.gap() >= 12 && staff.gap() <= 26
+                    && Math.abs(first.y() + start.staffStep() * staff.gap() * .5f - staff.bottom()) < staff.gap()) {
+                gap = staff.gap();
+                break;
+            }
+        if (gap == 0 || last.x() - first.x() < 15 * gap || last.x() - first.x() > 30 * gap
+                || first.y() - last.y() < 4 * gap || first.y() - last.y() > 9 * gap) return;
+        var prior = first;
+        float highest = first.y();
+        for (var group : List.of(bar, next)) for (var h : group) {
+            var n = notes.get(h.owner());
+            if (n.beamCount() != 1 || n.stemDirection() != -1 || n.crossStaffBeam() || n.tiedFromPrevious()
+                    || n.tupletDivisor() != 1 || n.augmentationDots() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || h.voice() != first.voice()) return;
+            if (h != first && (h.owner() <= prior.owner() || h.attack() - prior.attack() != 5040
+                    || h.x() - prior.x() < gap || h.x() - prior.x() > 5 * gap)) return;
+            highest = Math.min(highest, h.y());
+            prior = h;
+        }
+        if (last.y() - highest < 1.2f * gap) return;
+        var bow = risingBow(raw, width, height, first, last, highest, gap);
+        if (bow != null && bow.agrees(risingBow(gray, width, height, first, last, highest, gap), gap))
+            addMovingBow(spans, candidates, page, first, last, bow, width, height, ScoreSlurSpan.Placement.ABOVE);
+    }
+
+    // Fit a piecewise curve: the steep entrance crosses staff rules while the long shoulder
+    // above the ledger notes is nearly flat. Every segment needs continuous thin ink.
+    private static VoiceBow risingBow(byte[] ink, int width, int height, PrintedSlurOwners.Head first,
+            PrintedSlurOwners.Head last, float highest, float gap) {
+        int left = Math.round(first.x() + .6f * gap), right = Math.round(last.x() - .55f * gap);
+        int top = Math.round(highest - 3 * gap), bottom = Math.round(first.y() - gap);
+        if (top < 0 || bottom >= height || left < 0 || right >= width) return null;
+        float[] y = new float[11];
+        int[] x = new int[y.length];
+        for (int i = 0; i < y.length; i++) {
+            x[i] = left + Math.round((right - left) * i / 10f);
+            float low = i == 0 ? first.y() - 2.5f * gap : top;
+            var runs = voiceBands(ink, width, height, x[i], low, i == 0 ? bottom : y[i - 1] + 1.65f * gap, gap);
+            if (runs.isEmpty()) return null;
+            y[i] = runs.get(0);
+            if (i == 0) continue;
+            float delta = y[i] - y[i - 1];
+            if (i >= 2 && delta < y[i - 1] - y[i - 2] - .17f * gap) return null;
+            if (i <= 6 && delta > -.28f * gap) return null;
+            if (!risingSegment(ink, width, height, x[i - 1], x[i], y[i - 1], y[i], gap)) return null;
+        }
+        if (highest - y[8] < .6f * gap || y[10] - y[8] < .75f * gap
+                || last.y() - y[10] < gap || last.y() - y[10] > 3.5f * gap
+                || (y[0] + y[10]) * .5f - y[5] < 2 * gap) return null;
+        return new VoiceBow(left, y[0], y[5], right, y[10]);
+    }
+
+    private static boolean risingSegment(byte[] ink, int width, int height, int left, int right,
+            float start, float end, float gap) {
+        int missed = 0, run = 0;
+        float error = 0;
+        for (int x = left; x <= right; x++) {
+            float target = start + (end - start) * (x - left) / (right - left);
+            float delta = voiceOffset(ink, width, height, x, target, gap);
+            if (Math.abs(delta) > .23f * gap) {
+                if (++run > .4f * gap || ++missed > (right - left) * (start - end > gap ? .36f : .24f)) return false;
+            } else {
+                error += Math.abs(delta);
+                run = 0;
+            }
+        }
+        return error <= (right - left + 1 - missed) * gap * .105f;
+    }
+
+    /** An eighth tied into the bottom of a chord can also slur to its top note. */
+    private static void appendOverTiedBass(List<ScoreSlurPages.Span> spans, List<ScoreSlurPages.Span> candidates,
+            List<ScoreNoteEvent> notes, int page, List<PrintedSlurOwners.Head> bar, PrintedSlurOwners.Head a,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] raw, byte[] gray, int width, int height,
+            Set<PrintedSlurOwners.Tie> ties) {
+        var entry = notes.get(a.owner());
+        if (entry.stemDirection() != 1 || entry.beamCount() != 1 || entry.tupletDivisor() != 1
+                || entry.augmentationDots() != 0 || entry.crossStaffBeam() || a.soundingPitch() < 0) return;
+        for (var span : spans)
+            if (span.start().pageIndex() == page && span.start().noteIndex() == a.owner()) return;
+        PrintedSlurOwners.Head top = null, tied = null;
+        int count = 0;
+        for (var h : bar) {
+            if (h == a) continue;
+            long delta = h.attack() - a.attack();
+            if (delta < 5040) return;
+            if (delta > 5040) continue;
+            var n = notes.get(h.owner());
+            if (n.stemDirection() == 0 || n.beamCount() != 0 || n.crossStaffBeam()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL)
+                return;
+            if (ties.contains(new PrintedSlurOwners.Tie(a.owner(), h.owner()))) tied = h;
+            if (top == null || h.y() < top.y()) top = h;
+            count++;
+        }
+        if (count < 2 || tied == null || top == tied || top.owner() <= a.owner()
+                || top.soundingPitch() <= a.soundingPitch() || notes.get(top.owner()).tiedFromPrevious()) return;
+        for (var staff : staffs) {
+            float gap = staff.gap();
+            if (staff.index() != 0 || staff.count() != 2 || gap < 12 || gap > 26
+                    || Math.abs(staff.bottom() - a.y() - entry.staffStep() * gap * .5f) > gap
+                    || Math.abs(a.y() - tied.y()) > .35f * gap || Math.abs(top.x() - tied.x()) > .35f * gap
+                    || top.x() - a.x() < gap * 2.4f || top.x() - a.x() > gap * 4.5f
+                    || a.y() - top.y() < 3 * gap || a.y() - top.y() > 4.6f * gap) continue;
+            // Seek a common visible tip before the right edge fades into the chord.
+            int left = Math.round(a.x() + .48f * gap);
+            for (int right = Math.round(top.x() - .16f * gap); right >= top.x() - .7f * gap; right--) {
+                var bow = compactBow(raw, width, height, left, right, top.y(), gap);
+                if (bow != null && bow.agrees(compactBow(gray, width, height, left, right, top.y(), gap), gap)) {
+                    addMovingBow(spans, candidates, page, a, top, bow, width, height, ScoreSlurSpan.Placement.ABOVE);
+                    return;
+                }
+            }
+            return;
+        }
+    }
+
+    private static VoiceBow compactBow(byte[] ink, int width, int height, int left, int right, float y, float gap) {
+        float high = y - 2.1f * gap;
+        var starts = voiceBands(ink, width, height, left, high, y + .2f * gap, gap);
+        var ends = voiceBands(ink, width, height, right, high, y - .55f * gap, gap);
+        var centers = voiceBands(ink, width, height, (left + right) / 2, high, y - .7f * gap, gap);
+        VoiceBow result = null;
         for (float start : starts) for (float end : ends) for (float center : centers) {
-            float depth = center - (start + end) * .5f;
-            if (depth < gap * .50f || depth > gap * 1.55f || Math.abs(end - start) > 2.5f * depth
-                    || !lowerRibbon(ink, width, height, left, right, start, end, depth, gap)) continue;
+            float bend = (start + end) * .5f - center;
+            if (bend < .23f * gap || bend > .8f * gap || start - center < .3f * gap
+                    || end - center < 0 || Math.abs(start - end) > 2.3f * bend
+                    || !voiceRibbon(ink, width, height, left, right, start, end, -bend, gap, false)) continue;
             if (result != null) return null;
-            result = new LowerBow(left, start, center, right, end);
+            result = new VoiceBow(left, start, center, right, end);
         }
         return result;
     }
 
-    private static List<Float> lowerBands(byte[] ink, int width, int height, int x,
+    /** A sustained upper voice can carry a separate slur over the barline to the next split chord. */
+    private static void appendHeldUpperBow(List<ScoreSlurPages.Span> spans, List<ScoreSlurPages.Span> candidates,
+            List<ScoreNoteEvent> notes, int page, List<PrintedSlurOwners.Head> bar,
+            List<PrintedSlurOwners.Head> next, PrintedSlurOwners.Head lower, byte[] raw, byte[] gray,
+            int width, int height, float gap, Set<PrintedSlurOwners.Tie> ties) {
+        if (next == null || next.size() < 2) return;
+        var a = lower;
+        for (var h : bar)
+            if (h.attack() == lower.attack() && h.y() < a.y()) a = h;
+        var held = notes.get(a.owner());
+        if (a.attack() != lower.attack() || a.y() > lower.y() - gap || Math.abs(a.x() - lower.x()) > .35f * gap
+                || held.stemDirection() != 1 || held.beamCount() != 0 || held.tupletDivisor() != 1
+                || held.unbeamedDurationBeats() < 2 || held.augmentationDots() > 1 || held.tiedFromPrevious()
+                || held.kind() != ScoreNoteEvent.Kind.PITCHED || held.visualSize() != ScoreNoteEvent.VisualSize.FULL)
+            return;
+        long release = a.attack() + lowerDurationTicks(held);
+        PrintedSlurOwners.Head b = null, bass = null;
+        for (var h : next) {
+            if (h.attack() < release) return;
+            if (h.attack() != release) continue;
+            if (notes.get(h.owner()).stemDirection() == -1 && bass == null) bass = h;
+            else if (notes.get(h.owner()).stemDirection() >= 0 && b == null) b = h;
+            else return;
+        }
+        if (b == null || bass == null || bass.y() - b.y() < gap || Math.abs(bass.x() - b.x()) > .4f * gap
+                || a.owner() >= b.owner() || b.x() - a.x() < 7 * gap || b.x() - a.x() > 16 * gap
+                || b.y() - a.y() < gap || b.y() - a.y() > 3 * gap || a.voice() != b.voice()
+                || a.soundingPitch() < 0 || b.soundingPitch() < 0 || a.soundingPitch() == b.soundingPitch()
+                || ties.contains(new PrintedSlurOwners.Tie(a.owner(), b.owner()))) return;
+        var end = notes.get(b.owner());
+        if (end.beamCount() != 1 || end.tiedFromPrevious() || end.crossStaffBeam() || held.crossStaffBeam()
+                || end.kind() != ScoreNoteEvent.Kind.PITCHED || end.visualSize() != ScoreNoteEvent.VisualSize.FULL)
+            return;
+        for (var s : spans)
+            if ((s.start().pageIndex() == page && s.start().noteIndex() == a.owner())
+                    || (s.end().pageIndex() == page && s.end().noteIndex() == b.owner())) return;
+        var arc = upperBow(raw, width, height, a, b, gap);
+        if (arc != null && arc.agrees(upperBow(gray, width, height, a, b, gap), gap))
+            addMovingBow(spans, candidates, page, a, b, arc, width, height, ScoreSlurSpan.Placement.ABOVE);
+    }
+
+    private static VoiceBow upperBow(byte[] ink, int width, int height, PrintedSlurOwners.Head a,
+            PrintedSlurOwners.Head b, float gap) {
+        int left = Math.round(a.x() + gap * .70f), right = Math.round(b.x() - gap * .78f);
+        var starts = voiceBands(ink, width, height, left, a.y() - 1.5f * gap, a.y() - .4f * gap, gap);
+        var ends = voiceBands(ink, width, height, right, b.y() - 2 * gap, b.y() - .8f * gap, gap);
+        var centers = voiceBands(ink, width, height, (left + right) / 2, a.y() - 2 * gap, a.y() + gap, gap);
+        return fitVoiceBow(ink, width, height, gap, left, right, starts, ends, centers, true, false);
+    }
+
+    /** Fit a unique thin parabola, allowing brief occlusion where it crosses a printed rule. */
+    private static VoiceBow lowerBow(byte[] ink, int width, int height, PrintedSlurOwners.Head a,
+            PrintedSlurOwners.Head b, float gap, boolean falling) {
+        int left = Math.round(a.x() + gap * .73f), right = Math.round(b.x() - gap * .90f);
+        int middle = (left + right) / 2;
+        var starts = voiceBands(ink, width, height, left, a.y() + gap * .85f, a.y() + gap * 3.9f, gap);
+        var ends = voiceBands(ink, width, height, right, b.y() + gap * 2.25f, b.y() + gap * 4.8f, gap);
+        var centers = voiceBands(ink, width, height, middle, a.y() + gap * 1.5f, a.y() + gap * 5.25f, gap);
+        var bow = fitVoiceBow(ink, width, height, gap, left, right, starts, ends, centers, false, false);
+        if (bow != null || !falling) return bow;
+        // For a steep descent the first crossing can hide in a rule. Sample closer to the stem.
+        left = Math.round(a.x() + gap * .23f);
+        starts = voiceBands(ink, width, height, left, a.y() + gap * 1.6f, a.y() + gap * 3.4f, gap);
+        centers = voiceBands(ink, width, height, (left + right) / 2, a.y() + gap * 3, a.y() + gap * 5.5f, gap);
+        return fitVoiceBow(ink, width, height, gap, left, right, starts, ends, centers, false, true);
+    }
+
+    private static VoiceBow fitVoiceBow(byte[] ink, int width, int height, float gap, int left, int right,
+            List<Float> starts, List<Float> ends, List<Float> centers, boolean above, boolean falling) {
+        VoiceBow result = null;
+        for (float start : starts) for (float end : ends) for (float center : centers) {
+            float depth = center - (start + end) * .5f;
+            float bend = above ? -depth : depth;
+            if (bend < gap * .50f || bend > gap * 1.55f) continue;
+            // A quadratic ends horizontally when its endpoint drop equals four times its sag.
+            if (falling ? Math.abs(end - start - 4 * bend) > .55f * bend
+                    : Math.abs(end - start) > 2.5f * bend) continue;
+            if (!voiceRibbon(ink, width, height, left, right, start, end, depth, gap, falling)) continue;
+            if (result != null) return null;
+            result = new VoiceBow(left, start, center, right, end);
+        }
+        return result;
+    }
+
+    private static List<Float> voiceBands(byte[] ink, int width, int height, int x,
             float low, float high, float gap) {
         int first = Math.round(low), last = Math.round(high);
         if (x < 0 || x >= width || first < 0 || last >= height) return List.of();
@@ -533,34 +772,42 @@ final class PrintedSlurRecognition {
         return bands;
     }
 
-    private static boolean lowerRibbon(byte[] ink, int width, int height, int left, int right,
-            float start, float end, float depth, float gap) {
+    private static float voiceOffset(byte[] ink, int width, int height, int x, float target, float gap) {
+        int top = Math.round(target - gap * .6f), bottom = Math.round(target + gap * .6f);
+        if (top < 0 || bottom >= height) return Float.POSITIVE_INFINITY;
+        int from = top;
+        float best = Float.POSITIVE_INFINITY;
+        for (int y = top; y <= bottom; y++) {
+            if ((ink[y * width + x] & 255) < 167) continue;
+            if (from != top && y > from && y - from <= gap * .32f) {
+                float delta = (from + y - 1) * .5f - target;
+                if (Math.abs(delta) < Math.abs(best)) best = delta;
+            }
+            from = y + 1;
+        }
+        return best;
+    }
+
+    private static boolean voiceRibbon(byte[] ink, int width, int height, int left, int right,
+            float start, float end, float depth, float gap, boolean falling) {
         int missing = 0, run = 0, size = right - left + 1;
-        float error = 0, deepest = 0;
+        float error = 0, deepest = Float.NEGATIVE_INFINITY, sign = depth < 0 ? -1 : 1;
         for (int x = left; x <= right; x++) {
             float t = (x - left) / (float) (right - left);
             float target = start + t * (end - start) + 4 * depth * t * (1 - t);
-            int top = Math.round(target - gap * .6f), bottom = Math.round(target + gap * .6f);
-            if (top < 0 || bottom >= height) return false;
-            int from = top;
-            float best = Float.POSITIVE_INFINITY;
-            for (int y = top; y <= bottom; y++) {
-                if ((ink[y * width + x] & 255) < 167) continue;
-                if (from != top && y > from && y - from <= gap * .32f) {
-                    float delta = (from + y - 1) * .5f - target;
-                    if (Math.abs(delta) < Math.abs(best)) best = delta;
-                }
-                from = y + 1;
-            }
+            float best = voiceOffset(ink, width, height, x, target, gap);
             if (Math.abs(best) > gap * .22f) {
                 if (++missing > size * .14f || ++run > gap * .51f) return false;
             } else {
+                // At the flattened tip require actual ink near the final height, not just a fitted tangent.
+                if (falling && t > .90f && Math.abs(target + best - end) > gap * .15f) return false;
                 run = 0;
                 error += Math.abs(best);
-                deepest = Math.max(deepest, target + best);
+                deepest = Math.max(deepest, sign * (target + best));
             }
         }
-        return error <= (size - missing) * gap * .055f && deepest - Math.max(start, end) >= gap * .12f;
+        return error <= (size - missing) * gap * .055f && (falling
+                || deepest - Math.max(sign * start, sign * end) >= gap * (size < 4 * gap ? .045f : .12f));
     }
 
     private static boolean sameLowerPhrase(ScoreSlurPages.Span span, int page, int first, int last) {

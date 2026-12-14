@@ -53,4 +53,45 @@ public class DetachedLowerChordTieTest {
     private static boolean proved(byte[] gray) {
         return ShadedCompactTieRidge.detachedBelowBottomRule(gray, WIDTH, HEIGHT, LEFT, RIGHT, CENTER, GAP);
     }
+
+    @Test
+    public void detachedFirstSpaceTieNeedsAHollowChordAndBothRasters() throws Exception {
+        byte[] ink = raster(true, true);
+        assertTrue(firstSpace(ink, ink.clone(), true, 1));
+        assertFalse(firstSpace(ink, raster(false, true), true, 1));
+        assertFalse(firstSpace(raster(true, false), ink, true, 1));
+        assertFalse(firstSpace(ink, ink.clone(), false, 1));
+        assertFalse(firstSpace(ink, ink.clone(), true, 2));
+        byte[] filled = ink.clone();
+        for (int y = 36; y <= 54; y++)
+            Arrays.fill(filled, y * WIDTH + 80, y * WIDTH + 104, (byte) 0);
+        assertFalse(firstSpace(ink, filled, true, 1));
+    }
+
+    private static boolean firstSpace(byte[] gray, byte[] raw, boolean chord, int step) throws Exception {
+        String name = OmrScoreInterpreter.class.getName();
+        var component = Class.forName(name + "$Component");
+        var head = component.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class,
+                float.class, float.class);
+        head.setAccessible(true);
+        var detected = Class.forName(name + "$DetectedNote").getDeclaredConstructor(
+                ScoreNoteEvent.class, component, float.class);
+        detected.setAccessible(true);
+        var first = new ScoreNoteEvent(0, .2f, 1, 0, 2, .4f, false, 0, 1,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);
+        var end = new ScoreNoteEvent(0, .5f, step, 0, 2, .4f, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 2);
+        var upper = new ScoreNoteEvent(0, .5f, 4, 0, 2, .2f, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 2);
+        var notes = new java.util.ArrayList<>();
+        notes.add(detected.newInstance(first, head.newInstance(300, 20, 40, 35, 55, 30f, 45f), GAP));
+        if (chord) notes.add(detected.newInstance(upper, head.newInstance(300, 80, 103, 5, 25, 91f, 15f), GAP));
+        notes.add(detected.newInstance(end, head.newInstance(300, 80, 103, 35, 55, 92f, 45f), GAP));
+        var prove = OmrScoreInterpreter.class.getDeclaredMethod("detachedFirstSpaceChordTie",
+                byte[].class, byte[].class, byte[].class, int.class, int.class,
+                java.util.List.class, int.class, int.class);
+        prove.setAccessible(true);
+        return (boolean) prove.invoke(null, new byte[gray.length], gray, raw, WIDTH, HEIGHT,
+                notes, 0, notes.size() - 1);
+    }
 }

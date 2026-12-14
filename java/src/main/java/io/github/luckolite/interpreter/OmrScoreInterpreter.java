@@ -65156,6 +65156,9 @@ final class OmrScoreInterpreter {
                 tied = hasDetachedLowestChordTie(
                         guideGray, annotationGray, width, height, result, previousIndex, currentIndex);
             if (!tied && previousIndex >= 0)
+                tied = detachedFirstSpaceChordTie(labels, guideGray, annotationGray, width, height,
+                        result, previousIndex, currentIndex);
+            if (!tied && previousIndex >= 0)
                 tied = quarterToHollowChordTie(labels, guideGray, annotationGray, width, height,
                         result.get(previousIndex), current, result, currentIndex);
             if (!tied && previousIndex >= 0)
@@ -65860,6 +65863,50 @@ final class OmrScoreInterpreter {
         float y = (before.head.centerY + after.head.centerY) * .5f;
         return ShadedCompactTieRidge.intoHollowShoulder(gray, width, height, left, right, y, gap)
                 && ShadedCompactTieRidge.intoHollowShoulder(raw, width, height, left, right, y, gap);
+    }
+
+    /** Below the lowest space, a short bow can clear the staff entirely before
+     * crossing the downstem of a sustained chord. Verify its ridge in both rasters. */
+    private static boolean detachedFirstSpaceChordTie(
+            byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            List<DetectedNote> notes, int beforeIndex, int afterIndex) {
+        var before = notes.get(beforeIndex);
+        var after = notes.get(afterIndex);
+        var a = before.event;
+        var b = after.event;
+        int gap = Math.round((before.staffGap + after.staffGap) * .5f);
+        float span = after.head.centerX - before.head.centerX;
+        if (a.staffStep() != 1 || b.staffStep() != 1 || a.measureIndex() != b.measureIndex()
+                || a.staffIndex() != b.staffIndex() || a.staffCount() != b.staffCount()
+                || a.diatonicPitchIdentity() != b.diatonicPitchIdentity()
+                || a.beamCount() != 1 || b.beamCount() != 0
+                || b.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_HALF
+                || a.augmentationDots() != 0 || b.augmentationDots() != 0
+                || a.crossStaffBeam() || b.crossStaffBeam() || a.tupletDivisor() != 1 || b.tupletDivisor() != 1
+                || ((a.articulations() | b.articulations()) & NoteOrnament.GRACE) != 0
+                || gap < 10 || gap > 28 || span < gap * 2.4f || span > gap * 3.3f
+                || Math.abs(before.head.centerY - after.head.centerY) > gap * .12f
+                || raw == gray || !sameRaster(gray, raw)) return false;
+        boolean upper = false;
+        for (int i = beforeIndex + 1; i < afterIndex; i++) {
+            var other = notes.get(i);
+            if (other.event.staffIndex() != b.staffIndex()) continue;
+            if (!samePrintedOnset(other, after) || other.event.staffStep() <= b.staffStep()) return false;
+            if (other.event.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_HALF) upper = true;
+        }
+        if (!upper) return false;
+        int rule = Math.round((before.head.maxY + after.head.maxY) * .5f);
+        if (Math.abs(rule - gap * .5f - before.head.centerY) > gap * .16f) return false;
+        int left = Math.round(before.head.centerX + gap * .35f);
+        int right = after.head.minX;
+        // The existing detector is centered one space above the bottom rule.
+        for (byte[] plane : new byte[][] {gray, raw}) {
+            if (!hasOpenCenter(labels, plane, width, height, after.head, gap)
+                    || !ShadedCompactTieRidge.detachedBelowBottomRule(
+                            plane, width, height, left, right, rule - gap, gap))
+                return false;
+        }
+        return true;
     }
 
     private static boolean hasDetachedLowestChordTie(
