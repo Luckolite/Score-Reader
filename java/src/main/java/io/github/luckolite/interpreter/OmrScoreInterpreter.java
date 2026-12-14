@@ -4003,6 +4003,18 @@ final class OmrScoreInterpreter {
                     }
                 }
             }
+            if (!unpitched && staff.count == 2 && step >= 9 && step <= 16
+                    && (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_SHARP
+                        || writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FLAT)) {
+                var cancellation = tallLedgerCancellation(gray, annotationGray, width, height,
+                        rawClefGlyphs, head, accidentalGap);
+                if (cancellation != null) {
+                    writtenAccidental = ScoreNoteEvent.ACCIDENTAL_NATURAL;
+                    writtenAccidentalChoices.put(head, new WrittenAccidentalChoice(writtenAccidental,
+                            cancellation, head, 1, 1, false));
+                    sourceProvedNaturals.put(head, cancellation);
+                }
+            }
             if (!unpitched && sharedUpperLedger != null
                     && (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_NATURAL
                         || writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY)
@@ -43772,6 +43784,43 @@ final class OmrScoreInterpreter {
                     && inkMean(raw, row, left + 2, right - 2) >= originalRule + 32) return true;
         }
         return false;
+    }
+
+    /** A tall natural above the top rule can look like a sharp or flat where a ledger crosses it. */
+    private static Component tallLedgerCancellation(byte[] gray, byte[] raw, int width, int height,
+            List<Component> glyphs, Component head, float gap) {
+        if (gray == raw || !sameRaster(gray, raw) || gap < 14 || gap > 26) return null;
+        int y = Math.round(head.centerY), flank = Math.round(gap * .19f);
+        int reach = Math.round(gap * 1.4f);
+        if (y < reach || y + reach >= height) return null;
+        for (var glyph : glyphs) {
+            float advance = head.centerX - glyph.centerX;
+            int span = glyph.maxX - glyph.minX + 1, length = glyph.maxY - glyph.minY + 1;
+            if (advance < gap * 1.03f || advance > gap * 1.65f
+                    || Math.abs(glyph.centerY - head.centerY) > gap * .36f
+                    || span < gap * .55f || span > gap * .94f
+                    || length < gap * 2.55f || length > gap * 3.65f
+                    || glyph.maxX >= head.minX || glyph.minX < 2 * flank
+                    || glyph.maxX + flank + 1 >= width) continue;
+            int inset = Math.round(gap * .14f);
+            for (int left = glyph.minX; left <= glyph.minX + inset; left++)
+                for (int right = glyph.maxX; right >= glyph.maxX - inset; right--) {
+                    if (right - left < Math.max(6, gap * .32f) || right - left > gap * .58f
+                            || !offsetNaturalWing(gray, raw, width, left, right, flank,
+                                    y - reach, y - Math.round(gap * .9f), .70f)
+                            || !offsetNaturalWing(gray, raw, width, right, left, flank,
+                                    y + Math.round(gap * .85f), y + Math.round(gap * 1.37f), .70f)
+                            || !splitNaturalBar(gray, raw, width, left, right, flank,
+                                    y - Math.round(gap * .83f), y - Math.round(gap * .20f))
+                            || !splitNaturalBar(gray, raw, width, left, right, flank,
+                                    y + Math.round(gap * .12f), y + Math.round(gap * .8f))) continue;
+                    int half = Math.round(gap * .10f);
+                    for (int middle = y - 2 * half; middle <= y; middle++)
+                        if (splitNaturalPaper(gray, raw, width, left, right,
+                                middle - half, middle + half)) return glyph;
+                }
+        }
+        return null;
     }
 
     private static boolean offsetNaturalWing(byte[] gray, byte[] raw, int width,

@@ -224,7 +224,9 @@ final class PrintedPedalGlyphs {
         for (var note : notes) {
             if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.staffCount() < 2
                     || note.staffIndex() != note.staffCount() - 1 || note.stemDirection() != 0
-                    || note.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_WHOLE
+                    || (note.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_WHOLE
+                        && (note.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_QUARTER
+                            || note.beamCount() != 0 || note.augmentationDots() != 0 || note.staffStep() >= 0))
                     || note.measureIndex() < 0 || note.measureIndex() >= measures.size()) continue;
             var bar = measures.get(note.measureIndex());
             float x = width * (bar.left() + note.positionInMeasure() * (bar.right() - bar.left()));
@@ -236,7 +238,7 @@ final class PrintedPedalGlyphs {
                 if (!Float.isFinite(gap) || staff.index() != note.staffIndex() || staff.count() != note.staffCount()
                         || gap < 12 || gap > 30 || y < staff.bottom() - .25f * gap
                         || y > staff.bottom() + 2.5f * gap) continue;
-                var mark = splitRelease(original, gray, width, height, x, y, gap);
+                var mark = splitRelease(original, gray, width, height, x, y, gap, true);
                 if (mark != null && mark.top() >= staff.bottom() - .4f * gap)
                     marks.add(new OwnedMark(mark, staff));
             }
@@ -255,14 +257,18 @@ final class PrintedPedalGlyphs {
     }
 
     private Mark splitRelease(byte[] original, byte[] gray, int width, int height, float x, float y, float gap) {
+        return splitRelease(original, gray, width, height, x, y, gap, false);
+    }
+
+    private Mark splitRelease(byte[] original, byte[] gray, int width, int height,
+            float x, float y, float gap, boolean detached) {
         for (int radius = Math.round(.63f * gap); radius <= Math.round(.8f * gap); radius++) {
             int outer = Math.round(radius * 1.26f);
             for (int cy = Math.round(y - .35f * gap); cy <= Math.round(y + .78f * gap); cy++) {
                 if (cy < outer || cy + outer >= height) continue;
                 for (int cx = Math.round(x - .45f * gap); cx <= Math.round(x + .45f * gap); cx++) {
                     if (cx < outer || cx + outer >= width
-                            || !eightPetals(original, width, cx, cy, radius)
-                            || !eightPetals(gray, width, cx, cy, radius)) continue;
+                            || !alignedPetals(original, gray, width, cx, cy, radius, detached)) continue;
                     var bounds = new PortableNoteOrnaments.Bounds(cx - outer, cy - outer, cx + outer + 1, cy + outer + 1);
                     var match = templates.templateMatch(original, width, bounds);
                     var corrected = templates.templateMatch(gray, width, bounds);
@@ -273,6 +279,19 @@ final class PrintedPedalGlyphs {
             }
         }
         return null;
+    }
+
+    // Small engraving rotations can shift every petal by one ray. Require the same
+    // phase on both rasters and keep the independent template checks above.
+    static boolean alignedPetals(byte[] original, byte[] gray, int width,
+            int cx, int cy, int radius, boolean detached) {
+        if (eightPetals(original, width, cx, cy, radius) && eightPetals(gray, width, cx, cy, radius))
+            return true;
+        if (!detached) return false;
+        for (int phase = -1; phase <= 1; phase += 2)
+            if (eightPetals(original, width, cx, cy, radius, phase)
+                    && eightPetals(gray, width, cx, cy, radius, phase)) return true;
+        return false;
     }
 
     static boolean eightPetals(byte[] ink, int width, int cx, int cy, int radius) {

@@ -302,9 +302,36 @@ public class PrintedPedalGlyphPerturbationTest {
         assertEquals(List.of(real, stemmed), result.notes());
         assertEquals(1, result.marks().size());
         assertEquals(2, result.marks().get(0).mark().kind());
+        var quarter = alias.withBeamDotsAndStem(0, 0, 0, ScoreNoteEvent.DURATION_QUARTER);
+        var detached = List.of(quarter, second, real, stemmed);
+        var split = detector.reconcileStaffContact(detached, bars, staffs, ink, ink.clone(), width, height);
+        assertEquals(List.of(real, stemmed), split.notes());
+        assertEquals(1, split.marks().size());
+        assertEquals(detached, detector.reconcileStaffContact(
+                detached, bars, staffs, ink, blank, width, height).notes());
         for (var pair : new byte[][][] {{ink, blank}, {blank, ink}, {ink, ink}}) {
             var control = detector.reconcileStaffContact(notes, bars, staffs, pair[0], pair[1], width, height);
             assertEquals(notes, control.notes());
         }
+    }
+
+    @Test
+    public void rotatedReleaseRequiresTheSamePetalPhaseOnBothPlanes() {
+        int width = 80, center = 40, radius = 24;
+        byte[] left = new byte[width * width], right = new byte[width * width];
+        Arrays.fill(left, (byte) 255);
+        Arrays.fill(right, (byte) 255);
+        for (int phase : new int[] {-1, 1}) {
+            byte[] ink = phase == -1 ? left : right;
+            for (int i = 0; i < 8; i++) {
+                double angle = Math.PI * (12 * i + phase) / 48;
+                int x = center + (int) Math.round(radius * Math.cos(angle));
+                int y = center + (int) Math.round(radius * Math.sin(angle));
+                ink[y * width + x] = 0;
+            }
+            assertTrue(PrintedPedalGlyphs.alignedPetals(ink, ink.clone(), width, center, center, radius, true));
+            assertFalse(PrintedPedalGlyphs.alignedPetals(ink, ink.clone(), width, center, center, radius, false));
+        }
+        assertFalse(PrintedPedalGlyphs.alignedPetals(left, right, width, center, center, radius, true));
     }
 }

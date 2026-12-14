@@ -6859,13 +6859,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "aabed48dd379e36a53a221614e5f226b3db9d0242271d32f8a6e698a0585eef0",
-      "review_note": "Identical rising beam ownership and late accompaniment fleck checks. Existing detector and platform adapter differences remain.",
-      "source_normalized_sha256": "aabed48dd379e36a53a221614e5f226b3db9d0242271d32f8a6e698a0585eef0",
+      "source_sha256": "f0af738b0795a51e37ec764d3522eb3d261010942ea06195da1bfa32f2a78755",
+      "review_note": "Shared tall ledger natural proof on both rasters. Standalone records source-proved naturals and counts while app stores candidate lists. Existing detector and adapter differences remain.",
+      "source_normalized_sha256": "f0af738b0795a51e37ec764d3522eb3d261010942ea06195da1bfa32f2a78755",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "283ba64f960dad8561667cdd031b6d52394ccbe1e7037af89eb3a0c07227fab5",
+      "standalone_sha256": "a133e77b116ad3c72d4429a908dd8070a60f978fed170f13962cfc67909a9409",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "5d1812107e94323c9d481439d693ea8f475fb6ef",
+      "reviewed_app_commit": "73d1f2a96fb06c49e913f677724921ed2a20e328",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -6876,7 +6876,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "283ba64f960dad8561667cdd031b6d52394ccbe1e7037af89eb3a0c07227fab5",
+      "standalone_normalized_sha256": "a133e77b116ad3c72d4429a908dd8070a60f978fed170f13962cfc67909a9409",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8539,14 +8539,14 @@
     },
     "PrintedPedalGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedPedalGlyphs.java",
-      "source_sha256": "6b140c77b59d3d08123317958ed9e93809c8f2a2d4d0a892d41ba8914bb67319",
-      "source_normalized_sha256": "6b140c77b59d3d08123317958ed9e93809c8f2a2d4d0a892d41ba8914bb67319",
-      "standalone_sha256": "51e91bd9a065161d319a42588d8621e29b55152cc2862be55eb1855d8ac994d4",
+      "source_sha256": "2b0d35cc22a447aa64cac12cbdee2105edf241b73f4907d128aa1f8c2e48bf61",
+      "source_normalized_sha256": "2b0d35cc22a447aa64cac12cbdee2105edf241b73f4907d128aa1f8c2e48bf61",
+      "standalone_sha256": "923289fcbb97ed8969015b5cca68f502d1b4350038cdb1fabf143b2d31f15811",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Verified identical after package and line-ending normalization.",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
+      "review_note": "Shared detached pedal release phase and stemless quarter checks. Only namespace differs.",
+      "reviewed_app_commit": "73d1f2a96fb06c49e913f677724921ed2a20e328",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedPedalGlyphs.java",
-      "standalone_normalized_sha256": "51e91bd9a065161d319a42588d8621e29b55152cc2862be55eb1855d8ac994d4",
+      "standalone_normalized_sha256": "923289fcbb97ed8969015b5cca68f502d1b4350038cdb1fabf143b2d31f15811",
       "app_optimization_port_review": "Extracts connected components once per crop and uses the same order and pedal template matching.",
       "license": "Apache-2.0",
       "parallel_interpreter_review": "Shared printed pedal glyph detection and ownership.",
@@ -19180,13 +19180,13 @@
     },
     "PrintedPedalGlyphPerturbationTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedPedalGlyphPerturbationTest.java",
-      "source_sha256": "16bbad19dbb8a5e039458abaad6e96f136e2b369b4aec0e56ee0e0086484b704",
-      "source_normalized_sha256": "16bbad19dbb8a5e039458abaad6e96f136e2b369b4aec0e56ee0e0086484b704",
+      "source_sha256": "3451155e37c7de76fb63d801f077e2b457fd974bf218fa53fde425b890b2cc28",
+      "source_normalized_sha256": "3451155e37c7de76fb63d801f077e2b457fd974bf218fa53fde425b890b2cc28",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedPedalGlyphPerturbationTest.java",
-      "standalone_sha256": "5a382c3893762deef50f718a58a08285c1b5c649dadcc2e95e1aee70c4ad8add",
-      "standalone_normalized_sha256": "5a382c3893762deef50f718a58a08285c1b5c649dadcc2e95e1aee70c4ad8add",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
-      "review_note": "The app loads pedal templates from assets while standalone calls GlyphResources.pedals() for the same perturbation checks."
+      "standalone_sha256": "3c55cbe41fbdd5c7f30951a45a1a89bfeccfb556021e4d802bcd76fd2d2d0a5f",
+      "standalone_normalized_sha256": "3c55cbe41fbdd5c7f30951a45a1a89bfeccfb556021e4d802bcd76fd2d2d0a5f",
+      "reviewed_app_commit": "73d1f2a96fb06c49e913f677724921ed2a20e328",
+      "review_note": "Same rotated petals and quarter controls. App reads templates from assets, standalone from packaged resources."
     },
     "QualifiedDynamicWordTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/QualifiedDynamicWordTest.java",
@@ -19417,6 +19417,16 @@
       "standalone_normalized_sha256": "2bcbe813eef7c001044c4a3884263471e50d6463bfe583616ee69bfccbfa2c9f",
       "review_note": "Shared synthetic rising beam and opposing body controls with matching namespace-normalized source.",
       "reviewed_app_commit": "5d1812107e94323c9d481439d693ea8f475fb6ef"
+    },
+    "TallLedgerCancellationTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/TallLedgerCancellationTest.java",
+      "source_sha256": "758c9339f4bc33be236cf5f220832c1562f68ebbe528b9d6dd7dc25a5e5f72af",
+      "source_normalized_sha256": "758c9339f4bc33be236cf5f220832c1562f68ebbe528b9d6dd7dc25a5e5f72af",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TallLedgerCancellationTest.java",
+      "standalone_sha256": "88175515e950df92cf240dba851f4a9dce4b5454d4d42ab226d0cba6a46e64e1",
+      "standalone_normalized_sha256": "88175515e950df92cf240dba851f4a9dce4b5454d4d42ab226d0cba6a46e64e1",
+      "review_note": "Shared synthetic natural, sharp and flat controls.",
+      "reviewed_app_commit": "73d1f2a96fb06c49e913f677724921ed2a20e328"
     }
   },
   "finite_curved_approach_review": {
