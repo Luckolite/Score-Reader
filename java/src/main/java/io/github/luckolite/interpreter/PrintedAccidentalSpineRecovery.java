@@ -22,6 +22,14 @@ final class PrintedAccidentalSpineRecovery {
         for (int i = 1; i < notes.size(); i++) {
             var note = notes.get(i);
             var prior = notes.get(i - 1);
+            if (prior.tiedFromPrevious() && note.staffCount() == 2 && i + 1 < notes.size()
+                    && sharpOnReturningNeighbor(score, prior, note, notes.get(i + 1), raw, normalized, width, height)) {
+                if (edited == null) edited = new ArrayList<>(notes);
+                var corrected = note.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP);
+                edited.set(i, corrected);
+                printed.accept(new SourceLocalAccidental.ProvedMark(corrected, corrected.writtenAccidental(), false));
+                continue;
+            }
             if (!ledgerHead(note) || !ledgerHead(prior) || note.measureIndex() != prior.measureIndex()) continue;
             var bar = score.measures().get(note.measureIndex());
             float gap = (bar.bottom() - bar.top()) * height / 8.2f;
@@ -70,7 +78,8 @@ final class PrintedAccidentalSpineRecovery {
             }
         }
         return edited == null ? score : score.withNotes(edited,
-                java.util.stream.IntStream.range(0, notes.size()).boxed().toList());
+                java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
     }
 
     /** Distinguish an owned flat from a sharp before a head with a corroborated double rail. */
@@ -1099,6 +1108,37 @@ final class PrintedAccidentalSpineRecovery {
         var lower = upper == a ? b : a;
         return dyadHead(lower) && (dyadHead(upper) || upper.stemDirection() == 0
                 && dyadHead(upper.withStemDirection(-1)));
+    }
+
+    // A staff rule can break the two thin uprights. A widened attack after a tied
+    // head isolates the sign, whose shape and pitch must agree in both rasters.
+    private static boolean sharpOnReturningNeighbor(ScorePageInterpretation score,
+            ScoreNoteEvent prior, ScoreNoteEvent note, ScoreNoteEvent next,
+            byte[] raw, byte[] normalized, int width, int height) {
+        if (raw == normalized || note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || note.tiedFromPrevious() || next.tiedFromPrevious()
+                || note.measureIndex() < 0 || note.measureIndex() >= score.measures().size()
+                || prior.staffStep() != note.staffStep() + 1 || next.staffStep() != prior.staffStep())
+            return false;
+        for (var head : List.of(prior, note, next)) {
+            if (head.measureIndex() != note.measureIndex() || head.staffIndex() != note.staffIndex()
+                    || head.staffCount() != 2 || head.clefBottomDiatonic() != note.clefBottomDiatonic()
+                    || head.kind() != ScoreNoteEvent.Kind.PITCHED || head.crossStaffBeam()
+                    || head.visualSize() != ScoreNoteEvent.VisualSize.FULL || head.augmentationDots() != 0
+                    || head.beamCount() != 2 || head.stemDirection() != -1 || head.tupletDivisor() != 1
+                    || (head.articulations() & NoteOrnament.GRACE) != 0) return false;
+        }
+        var bar = score.measures().get(note.measureIndex());
+        float gap = (bar.bottom() - bar.top()) * height / 18;
+        float x = headX(bar, note, width), y = note.pageY() * height;
+        float lead = x - headX(bar, prior, width), tail = headX(bar, next, width) - x;
+        if (gap < 10 || gap > 26 || lead < 2.7f * gap || lead > 3.6f * gap
+                || tail < 1.25f * gap || tail > 2.3f * gap || lead < 1.3f * tail
+                || Math.abs(y - prior.pageY() * height - .5f * gap) > .2f * gap
+                || Math.abs(y - next.pageY() * height - .5f * gap) > .2f * gap) return false;
+        int left = Math.round(x - 2.15f * gap), right = Math.round(x - .84f * gap);
+        return OmrScoreInterpreter.provesBoundedSharpInk(normalized, width, height, x, y, gap, left, right)
+                && OmrScoreInterpreter.provesBoundedSharpInk(raw, width, height, x, y, gap, left, right);
     }
 
     private static boolean ledgerHead(ScoreNoteEvent n) {

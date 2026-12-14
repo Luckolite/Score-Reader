@@ -43,6 +43,7 @@ final class WrittenTwoBeatSpans {
         var quartetRestBars = new BitSet(spans.length);
         var correctedBassBars = new BitSet(spans.length);
         var correctedBeams = new java.util.IdentityHashMap<ScoreNoteEvent, ScoreNoteEvent>();
+        var beamAliases = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<ScoreNoteEvent, Boolean>());
         var crossingHeads = new java.util.IdentityHashMap<ScoreNoteEvent, ScoreNoteEvent>();
         var openingRests = new java.util.LinkedHashMap<Integer, OpeningRestAndBeamPair.Repair>();
         for (var rest : score.rests()) restBars.set(rest.measureIndex());
@@ -96,6 +97,8 @@ final class WrittenTwoBeatSpans {
                                 correctedBeams.put(note, note.withBeamAndStem(2, i < 4 ? 1 : -1, 0));
                         }
                     }
+                    if (!proved) proved = tiedQuarterOverRests(score, bars.get(bar), bar, start, end,
+                            gray, source, width, height, correctedBeams, beamAliases);
                     if (!proved) proved = opposedEighthRestTriplet(score, bars.get(bar), bar, start, end,
                             gray, source, width, height)
                             || eighthAndRestsUnderSixteenths(score, bars.get(bar), bar, start, end,
@@ -176,11 +179,18 @@ final class WrittenTwoBeatSpans {
         }
         var result = OpeningRestAndBeamPair.restore(OpposedRestLedDuple.restoreBass(score, correctedBassBars), openingRests);
         result = ShortSixteenthMeasure.restoreWholeRests(result, quartetRestBars);
-        if (correctedBeams.isEmpty() && crossingHeads.isEmpty()) return new Edit(result, List.of());
+        if (correctedBeams.isEmpty() && crossingHeads.isEmpty() && beamAliases.isEmpty()) return new Edit(result, List.of());
         var repairedNotes = new ArrayList<ScoreNoteEvent>(result.notes().size() + crossingHeads.size());
         var sourceOwners = new ArrayList<Integer>(result.notes().size() + crossingHeads.size());
+        var removed = new BitSet();
+        var revised = new java.util.HashSet<Integer>();
         for (int i = 0; i < result.notes().size(); i++) {
             var note = result.notes().get(i);
+            if (beamAliases.contains(note)) {
+                removed.set(i);
+                continue;
+            }
+            if (correctedBeams.containsKey(note)) revised.add(i);
             repairedNotes.add(correctedBeams.getOrDefault(note, note));
             sourceOwners.add(i);
             var head = crossingHeads.get(note);
@@ -189,8 +199,11 @@ final class WrittenTwoBeatSpans {
                 sourceOwners.add(-1);
             }
         }
-        return new Edit(result.withNotes(repairedNotes, sourceOwners),
-                repairedNotes.size() == result.notes().size() ? List.of() : List.copyOf(sourceOwners));
+        var edited = result.withNotes(repairedNotes, sourceOwners);
+        if (crossingHeads.isEmpty())
+            edited = edited.withClockContextSource(result.clockContextSource()
+                    .withoutNoteObservations(revised).withoutUnownedNotes(removed));
+        return new Edit(edited, crossingHeads.isEmpty() && removed.isEmpty() ? List.of() : List.copyOf(sourceOwners));
     }
 
     private record CrossingInsertion(ScoreNoteEvent mate, ScoreNoteEvent head) {}
@@ -1038,6 +1051,114 @@ final class WrittenTwoBeatSpans {
                 && contrastedDivider(bar, right, source, width, height, gap)
                 && rhythm.printed(bar, source, width, height, gap)
                 && OpposedRestLedDuple.provesBass(bass, rest, bar, gray, source, width, height, gap);
+    }
+
+    /** A tied quarter and four sixteenths above a rest-led, independently closed bass. */
+    private static boolean tiedQuarterOverRests(ScorePageInterpretation score, List<ScoreNoteEvent> notes,
+            int measure, int rowStart, int rowEnd, byte[] gray, byte[] source, int width, int height,
+            java.util.Map<ScoreNoteEvent, ScoreNoteEvent> replacements, java.util.Set<ScoreNoteEvent> aliases) {
+        if (notes.size() < 9 || notes.size() > 10 || gray == source
+                || measure == 0 && score.openingPickup()) return false;
+        var upper = new ArrayList<>(lane(notes, 0));
+        var bass = lane(notes, 1);
+        if (bass.size() != 4 || upper.size() + bass.size() != notes.size()) return false;
+        var first = upper.get(0);
+        int direction = first.stemDirection();
+        if (Math.abs(direction) != 1 || !ordinary(first) || first.beamCount() != 0
+                || first.unbeamedDurationBeats() != 1 || first.augmentationDots() > 1
+                || first.tiedFromPrevious() || first.positionInMeasure() > .16f) return false;
+        ScoreNoteEvent alias = upper.size() == 6 ? upper.remove(2) : null;
+        if (alias != null && (!ordinary(alias) || alias.beamCount() != 3 || alias.stemDirection() != 0
+                || alias.articulations() != 0 || alias.augmentationDots() != 0 || alias.tiedFromPrevious()
+                || alias.boundaryTies() != 0 || alias.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || Math.abs(alias.positionInMeasure() - upper.get(2).positionInMeasure()) > .045f)) return false;
+        var tied = upper.get(1);
+        if (!tied.tiedFromPrevious() || first.diatonicPitchIdentity() != tied.diatonicPitchIdentity()
+                || first.writtenAccidental() != tied.writtenAccidental() || first.octaveShift() != tied.octaveShift()
+                || Math.abs(tied.positionInMeasure() - .55f) > .065f
+                || Math.abs(tied.positionInMeasure() - bass.get(3).positionInMeasure()) > .026f
+                || upper.get(4).positionInMeasure() < .87f) return false;
+        for (int i = 0; i < 4; i++) {
+            var high = upper.get(i + 1);
+            var low = bass.get(i);
+            float step = low.positionInMeasure() - (i == 0 ? first : bass.get(i - 1)).positionInMeasure();
+            float advance = high.positionInMeasure() - upper.get(i).positionInMeasure();
+            if (step < .065f || step > .18f || i > 0 && (advance < .065f || advance > .205f)
+                    || !ordinary(high) || high.beamCount() != 2 || high.augmentationDots() != 0
+                    || high.stemDirection() != direction || i > 0 && high.tiedFromPrevious()
+                    || low.staffCount() != 2 || low.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || low.visualSize() != ScoreNoteEvent.VisualSize.FULL || low.stemDirection() != direction
+                    || low.beamCount() != (i == 3 ? 1 : 2) || low.augmentationDots() != 0
+                    || low.tupletDivisor() != 1 || low.crossStaffBeam() || low.tiedFromPrevious()
+                    || (low.articulations() & NoteOrnament.GRACE) != 0
+                    || low.leadingRestBeats() != (i == 0 ? .25 : 0)
+                    || low.followingRestBeats() != (i == 3 ? .5 : 0)) return false;
+        }
+        var rests = score.rests().stream().filter(r -> r.measureIndex() == measure)
+                .sorted(Comparator.comparingDouble(ScoreRestEvent::positionInMeasure)).toList();
+        if (rests.size() != 2 || rests.stream().anyMatch(r -> r.staffCount() != 2 || r.staffIndex() != 1
+                || r.kind() != ScoreRestEvent.Kind.LITERAL)
+                || rests.get(0).durationBeats() != .25 || rests.get(1).durationBeats() != .5
+                || Math.abs(rests.get(0).positionInMeasure() - first.positionInMeasure()) > .04f
+                || Math.abs(rests.get(1).positionInMeasure() - upper.get(3).positionInMeasure()) > .06f) return false;
+        var regions = score.measures();
+        var bar = regions.get(measure);
+        float gap = (bar.bottom() - bar.top()) * height / 18;
+        if (bar.cadenceQuarterBeats() != 0 || gap < 10 || gap > 26) return false;
+        float left = measure == rowStart ? bar.left() : (regions.get(measure - 1).right() + bar.left()) * .5f;
+        float right = measure + 1 == rowEnd ? bar.right() : (bar.right() + regions.get(measure + 1).left()) * .5f;
+        if (!WrittenThreeBeatSpans.separator(bar, right, gray, source, width, height)
+                || !contrastedDivider(bar, right, source, width, height, gap)) return false;
+        if (!WrittenThreeBeatSpans.separator(bar, left, gray, source, width, height)
+                || !contrastedDivider(bar, left, source, width, height, gap)) {
+            if (measure != rowStart || !printedGrandStaffOpening(first, bass.get(0), bar, gray, width, height, gap, true)
+                    || !printedGrandStaffOpening(first, bass.get(0), bar, source, width, height, gap, true)) return false;
+        }
+        for (var ink : List.of(gray, source)) {
+            if (!restBody(rests.get(0), bar, ink, width, height, gap)
+                    || !restBody(rests.get(1), bar, ink, width, height, gap)
+                    || OpposedSixteenthVoice.sourceStem(first, bar, ink, width, height, gap, direction) == null
+                    || OpposedSixteenthVoice.sourceStem(bass.get(3), bar, ink, width, height, gap, direction) == null
+                    || !joinedSixteenths(upper.subList(1, 5), alias, bar, ink, width, height, gap, direction)
+                    || !joinedSixteenths(bass.subList(0, 3), null, bar, ink, width, height, gap, direction)) return false;
+        }
+        if (alias != null) {
+            int owner = score.notes().indexOf(alias);
+            if (owner < 0 || score.clockContextSource().ownsNote(owner)) return false;
+            aliases.add(alias);
+        }
+        if (first.augmentationDots() == 1) replacements.put(first, first.withoutAugmentationDots());
+        return true;
+    }
+
+    private static boolean joinedSixteenths(List<ScoreNoteEvent> notes, ScoreNoteEvent alias, MeasureRegion bar,
+            byte[] ink, int width, int height, float gap, int direction) {
+        var a = OpposedSixteenthVoice.sourceStem(notes.get(0), bar, ink, width, height, gap, direction);
+        var b = OpposedSixteenthVoice.sourceStem(notes.get(notes.size() - 1), bar, ink, width, height, gap, direction);
+        if (a == null || b == null || b.x() - a.x() < 2 * gap) return false;
+        float slope = (b.endY() - a.endY()) / (float) (b.x() - a.x());
+        if (Math.abs(slope) > .48f) return false;
+        for (int i = 1; i + 1 < notes.size(); i++) {
+            var stem = OpposedSixteenthVoice.sourceStem(notes.get(i), bar, ink, width, height, gap, direction);
+            if (stem == null || Math.abs(stem.endY() - a.endY() - slope * (stem.x() - a.x())) > .35f * gap)
+                return false;
+        }
+        int hits = 0;
+        for (int i = 1; i < 20; i++) {
+            int x = a.x() + Math.round((b.x() - a.x()) * i / 20f);
+            int y = Math.round(a.endY() + slope * (x - a.x()));
+            int outer = y + direction * Math.round(.35f * gap);
+            int inner = y + direction * Math.round(1.16f * gap);
+            if (Math.min(outer, inner) < 0 || Math.max(outer, inner) >= height) return false;
+            if ((ink[outer * width + x] & 255) < 150 && (ink[inner * width + x] & 255) < 150) hits++;
+        }
+        if (hits < 17) return false;
+        if (alias == null) return true;
+        float x = (bar.left() + alias.positionInMeasure() * (bar.right() - bar.left())) * width;
+        float depth = direction * (alias.pageY() * height - a.endY() - slope * (x - a.x()));
+        return x > a.x() && x < b.x() && depth > .15f * gap && depth < 1.65f * gap
+                && OpposedSixteenthVoice.sourceStem(alias, bar, ink, width, height, gap, 1) == null
+                && OpposedSixteenthVoice.sourceStem(alias, bar, ink, width, height, gap, -1) == null;
     }
 
     static boolean eighthAndRestsUnderSixteenths(ScorePageInterpretation score, List<ScoreNoteEvent> notes,

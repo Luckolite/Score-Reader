@@ -11,6 +11,28 @@ import static org.junit.Assert.*;
 public final class SharpPitchAlignmentTest {
     static final int W = 420, H = 260;
 
+    @Test
+    public void tiedNeighborNeedsAnAlignedSharpInBothPlanes() {
+        var notes = List.of(neighbor(238, 116, true), neighbor(280, 123, false), neighbor(304, 116, false));
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)),
+                notes, 1, List.of(), List.of());
+        for (int offset : new int[] {0, -8, 8}) {
+            var marks = new java.util.ArrayList<SourceLocalAccidental.ProvedMark>();
+            var result = PrintedAccidentalSpineRecovery.reconcileLedgerSigns(score, new Page(123, 123 + offset).gray,
+                    new Page(123, 123).gray, W, H, marks::add);
+            assertEquals(offset == 0 ? 1 : 0, marks.size());
+            assertEquals(offset == 0 ? ScoreNoteEvent.ACCIDENTAL_SHARP : ScoreNoteEvent.ACCIDENTAL_FROM_KEY,
+                    result.notes().get(1).writtenAccidental());
+            assertSame(notes.get(0), result.notes().get(0));
+            assertSame(notes.get(2), result.notes().get(2));
+        }
+    }
+
+    private static ScoreNoteEvent neighbor(int x, int y, boolean tied) {
+        return new ScoreNoteEvent(0, (float) x / W, y == 116 ? 6 : 5, 0, 2, (float) y / H,
+                tied, 0, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(-1);
+    }
+
     static class Page {
         byte[] labels = new byte[W * H], gray = new byte[W * H];
 

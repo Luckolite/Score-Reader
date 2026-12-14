@@ -133,6 +133,61 @@ public final class WrittenMixedTwoBeatSpansTest {
         }
     }
 
+    @Test
+    public void tiedQuarterNeedsBothRestBodiesAndConnectedBeamsBeforeCleaningTheClock() {
+        for (int control = 0; control < 5; control++) {
+            var bars = new ArrayList<MeasureRegion>();
+            byte[] prepared = new byte[WIDTH * HEIGHT];
+            Arrays.fill(prepared, (byte) 255);
+            for (int i = 0; i < 3; i++) {
+                int left = 40 + i * 400;
+                bars.add(new MeasureRegion((float) left / WIDTH, (left + 400f) / WIDTH,
+                        20f / HEIGHT, 308f / HEIGHT));
+                fill(prepared, left - 1, left + 1, 44, 284, (byte) 0);
+            }
+            for (int top : new int[] {44, 220})
+                for (int line = 0; line < 5; line++)
+                    fill(prepared, 40, 1240, top + line * GAP, top + line * GAP, (byte) 0);
+            var notes = new ArrayList<ScoreNoteEvent>();
+            for (int i = 0; i < 8; i++) {
+                int x = 480 + 48 * i;
+                float pos = (x - 440f) / 400;
+                if (i <= 4 && i > 0) {
+                    notes.add(new ScoreNoteEvent(1, pos, 0, 1, 2, 284f / HEIGHT, false,
+                            0, i == 4 ? 1 : 2, 2, 0).withStemDirection(1)
+                            .withLeadingRest(i == 1 ? .25f : 0).withFollowingRest(i == 4 ? .5f : 0));
+                    fill(prepared, x + 7, x + 9, 220, 284, (byte) 0);
+                }
+                if (i == 5)
+                    notes.add(new ScoreNoteEvent(1, pos - .035f, 6, 0, 2, 60f / HEIGHT, false,
+                            0, 3, 2, 0).withStemDirection(control == 4 ? 1 : 0));
+                if (i == 0 || i >= 4) {
+                    notes.add(new ScoreNoteEvent(1, pos, 0, 0, 2, 108f / HEIGHT, i == 4 && control != 3,
+                            i == 0 ? 1 : 0, i == 0 ? 0 : 2, 2, i == 0 ? 1 : 0).withStemDirection(1));
+                    fill(prepared, x + 7, x + 9, 44, 108, (byte) 0);
+                }
+            }
+            for (int offset : new int[] {0, 13}) {
+                fill(prepared, 680, 824, 44 + offset, 51 + offset, (byte) 0);
+                fill(prepared, 536, 632, 220 + offset, 227 + offset, (byte) 0);
+            }
+            var rests = List.of(new ScoreRestEvent(1, .1f, 252f / HEIGHT, 28f / HEIGHT, 1, 2, .25),
+                    new ScoreRestEvent(1, .82f, 252f / HEIGHT, 26f / HEIGHT, 1, 2, .5));
+            for (int x : new int[] {480, 768}) fill(prepared, x - 3, x + 3, 240, 264, (byte) 0);
+            byte[] raw = prepared.clone();
+            if (control == 1) fill(raw, 680, 824, 57, 64, (byte) 255);
+            if (control == 2) fill(raw, 765, 771, 238, 266, (byte) 255);
+            var score = new ScorePageInterpretation(bars, notes, 1, List.of(), List.of(), List.of(), rests);
+            float[] spans = {4, 4, 4};
+            var edit = WrittenTwoBeatSpans.applyWithOwnership(score, new ScoreMeterChange(0, 4, 4),
+                    prepared, raw, WIDTH, HEIGHT, spans);
+            assertArrayEquals("control " + control, new float[] {4, control == 0 ? 2 : 4, 4}, spans, 0);
+            assertEquals(control == 0 ? 9 : 10, edit.score().notes().size());
+            assertEquals(control == 0 ? 7 : 6, edit.sourceOwner(6));
+            assertEquals(control == 0 ? 0 : 1, edit.score().notes().get(0).augmentationDots());
+        }
+    }
+
     private static void fill(byte[] image, int left, int right, int top, int bottom, byte value) {
         for (int y = top; y <= bottom; y++)
             Arrays.fill(image, y * WIDTH + left, y * WIDTH + right + 1, value);
