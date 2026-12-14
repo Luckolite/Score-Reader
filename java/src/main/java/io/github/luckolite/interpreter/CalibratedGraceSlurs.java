@@ -855,4 +855,138 @@ final class CalibratedGraceSlurs {
         }
         return n;
     }
+
+    /** Short returns around the outer notes of a chord can occupy both sides of one grace. */
+    static ScoreSlurSource appendChordGraces(ScoreSlurSource source, int page, List<ScoreNoteEvent> notes,
+            List<PrintedSlurOwners.Head> heads, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] original, byte[] prepared, int w, int h, Set<PrintedSlurOwners.Tie> ties) {
+        if (original == null || original == prepared || original.length != (long) w * h
+                || prepared.length != original.length) return source;
+        var attacks = new HashMap<Long, List<PrintedSlurOwners.Head>>();
+        for (var head : heads)
+            if (head.staffCount() == 2 && head.staffIndex() == 0 && head.graceOrder() < 0)
+                attacks.computeIfAbsent(head.attack(), k -> new ArrayList<>());
+        if (attacks.isEmpty()) return source;
+        for (var head : heads) {
+            var group = attacks.get(head.attack());
+            if (group != null && head.staffCount() == 2 && head.staffIndex() == 0) group.add(head);
+        }
+        var spans = new ArrayList<>(source.spans());
+        var candidates = new ArrayList<>(source.candidates());
+        for (var grace : heads) {
+            if (grace.staffCount() != 2 || grace.staffIndex() != 0 || grace.graceOrder() >= 0) continue;
+            var group = attacks.get(grace.attack());
+            var note = notes.get(grace.owner());
+            if (group.size() < 3 || group.size() > 4 || grace.soundingPitch() < 0 || note.beamCount() != 1
+                    || note.crossStaffBeam() || note.tupletDivisor() != 1) continue;
+            float gap = 0;
+            for (var staff : staffs)
+                if (staff.count() == 2 && staff.index() == 0 && staff.gap() >= 10 && staff.gap() <= 28
+                        && Math.abs(staff.bottom() - grace.y() - note.staffStep() * staff.gap() * .5f)
+                                < staff.gap() * .8f) {
+                    gap = staff.gap();
+                    break;
+                }
+            if (gap == 0) continue;
+            var chord = group.stream().filter(b -> b != grace)
+                    .sorted(Comparator.comparingDouble(PrintedSlurOwners.Head::y)).toList();
+            var high = chord.get(0);
+            var low = chord.get(chord.size() - 1);
+            float spacing = gap;
+            if (low.y() - high.y() < gap || chord.stream().anyMatch(b -> b.grace()
+                    || b.soundingPitch() < 0 || b.owner() <= grace.owner()
+                    || b.x() - grace.x() < spacing * 1.55f || b.x() - grace.x() > spacing * 2.35f
+                    || Math.abs(b.x() - high.x()) > spacing * .25f
+                    || notes.get(b.owner()).measureIndex() != note.measureIndex()
+                    || notes.get(b.owner()).beamCount() != 0 || notes.get(b.owner()).crossStaffBeam()
+                    || notes.get(b.owner()).tupletDivisor() != 1)) continue;
+            boolean lower = low.soundingPitch() == grace.soundingPitch() && Math.abs(low.y() - grace.y()) < gap * .25f;
+            boolean upper = high.soundingPitch() == grace.soundingPitch() && Math.abs(high.y() - grace.y()) < gap * .25f;
+            if (lower == upper) continue;
+            for (var end : chord) {
+                boolean above = end == high;
+                if (end != low && !above || ties.contains(new PrintedSlurOwners.Tie(grace.owner(), end.owner())))
+                    continue;
+                // A second bow above a compact chord must have its own independent ridge.
+                if (above ? !upper && high.y() < grace.y() - gap * 2 : !lower) continue;
+                var side = above ? ScoreSlurSpan.Placement.ABOVE : ScoreSlurSpan.Placement.BELOW;
+                if (spans.stream().anyMatch(s -> s.start().pageIndex() == page
+                        && s.start().noteIndex() == grace.owner() && s.placement() == side)) continue;
+                float offset = (notes.get(end.owner()).staffStep() & 1) == 0 ? 1 : .5f;
+                float center = (above && !upper ? end : grace).y();
+                // Staff spacing is estimated across the system. Allow a pixel of local rule drift.
+                PrintedSlurContours.Bow raw = null;
+                for (float local : new float[] {gap, gap - .5f, gap + .5f, gap - 1, gap + 1}) {
+                    var bow = chordGraceBow(original, w, h, grace.x(), end.x(), center, local, offset, above);
+                    if (bow != null && OuterRuleSlurInk.sameStroke(bow,
+                            chordGraceBow(prepared, w, h, grace.x(), end.x(), center, local, offset, above))) {
+                        raw = bow;
+                        break;
+                    }
+                }
+                if (raw == null) continue;
+                spans.add(PrintedSlurOwners.geometryBinding("printed-page-" + page + "-chord-grace-"
+                        + grace.owner() + "-" + end.owner(), page, raw, grace, end, w, h).span().orElseThrow());
+                candidates.removeIf(s -> s.start().pageIndex() == page && s.start().noteIndex() == grace.owner()
+                        && s.end().pageIndex() == page && s.end().noteIndex() == end.owner() && s.placement() == side);
+            }
+        }
+        return spans.size() == source.spans().size() ? source : ScoreSlurSource.capture(
+                spans, candidates, List.of(new ScoreSlurPages.Page(page, notes.size())));
+    }
+
+    /** Follow a thin bowed ridge inside one interline, allowing narrow stem intersections. */
+    private static PrintedSlurContours.Bow chordGraceBow(byte[] ink, int w, int h, float x0, float x1,
+            float center, float gap, float offset, boolean above) {
+        int sign = above ? -1 : 1;
+        int y0 = Math.round(center + sign * gap * (offset + .11f));
+        int y1 = Math.round(center + sign * gap * (offset + .84f));
+        int left = Math.round(x0), right = Math.round(x1);
+        if (left < 0 || right >= w || Math.min(y0, y1) < 0 || Math.max(y0, y1) >= h) return null;
+        var points = new ArrayList<PrintedSlurContours.Point>();
+        for (int x = left; x <= right; x++) {
+            int darkest = 176, best = y0, thickness = 0;
+            for (int y = y0; y != y1; y += sign) {
+                int value = ink[y * w + x] & 255;
+                if (value < 176) thickness++;
+                if (value < darkest) {
+                    darkest = value;
+                    best = y;
+                }
+            }
+            if (thickness > 0 && thickness <= gap * .41f) points.add(new PrintedSlurContours.Point(x, best));
+        }
+        int n = points.size();
+        if (n < gap) return null;
+        if (points.get(n - 1).x() - points.get(n - 2).x() > 2) points.remove(--n);
+        if (points.get(1).x() - points.get(0).x() > 2) {
+            points.remove(0);
+            n--;
+        }
+        int first = points.get(0).x(), last = points.get(n - 1).x();
+        double span = last - first;
+        if (span < gap * 1.14 || first - left > gap * .46 || right - last > gap * .73
+                || n < .78 * span) return null;
+        double[][] matrix = new double[3][4];
+        int prior = first;
+        for (var p : points) {
+            if (p.x() - prior > gap * .31f) return null;
+            prior = p.x();
+            double u = (p.x() - first) / span;
+            PrintedContourGeometry.accumulate(matrix, new double[] {1, u, u * u}, sign * p.y());
+        }
+        double[] fit = PrintedContourGeometry.solve(matrix);
+        if (fit == null) return null;
+        double bend = -fit[2] / (4 * gap), apex = -fit[1] / (2 * fit[2]);
+        if (bend < .14 || bend > .65 || apex < .27 || apex > .73) return null;
+        double error = 0;
+        for (var p : points) {
+            double u = (p.x() - first) / span;
+            double residual = sign * p.y() - fit[0] - u * (fit[1] + u * fit[2]);
+            error += residual * residual;
+        }
+        float rms = (float) Math.sqrt(error / n) / gap;
+        return rms > .06f ? null : new PrintedSlurContours.Bow(points, above, (float) bend, rms);
+    }
+
 }

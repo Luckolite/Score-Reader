@@ -36,6 +36,20 @@ public final class ExpressiveDirectionText {
             Pattern.compile(
                     "\\s*" + NEGATION_WORD + "(?:\\s+" + TEMPO_MODIFIER + ")*[\\s.,;:()!]*");
     private static final String BOW_CAPTION = "^\\s*(?:segue|(?:(?:m|sp|fr|g\\.\\s*b|h\\.\\s*b)\\.?\\s+)?(?:staccato(?:\\s+volant)?|portato|spiccato|detache|martele))[.!]?\\s*$";
+    private static final Pattern DANCE_TEMPO = Pattern.compile(
+            "tempo\\s+(?:di|de)\\s+(?:valse|valzer|marcia|minuetto|mazurka|polka|gavotta)"
+                    + "(?:,?\\s+(?:ma\\s+)?non\\s+troppo(?:\\s+(?:vivo|vivace|mosso))?)?[.!]?");
+
+    static boolean danceTempo(String text) {
+        return text.stripLeading().regionMatches(true, 0, "tempo", 0, 5)
+                && DANCE_TEMPO.matcher(normalized(text).strip()).matches();
+    }
+
+    static boolean abbreviatedExpression(String text) {
+        String label = text.strip();
+        return label.equalsIgnoreCase("espr.") || label.equalsIgnoreCase("espr:");
+    }
+
     private static final Pattern STRING_CAPTION =
             Pattern.compile("\\s*(?:jet[e�]|slap|port\\.|solo|tutti)\\s*");
     private static final Pattern STRING_CAPTION_WITH_DYNAMICS =
@@ -130,6 +144,7 @@ public final class ExpressiveDirectionText {
                 && event.evidence().get(0).staffIndex() == event.staffIndex()
                 && event.evidence().get(0).staffCount() == event.staffCount()
                 && (isStringCaption(event.evidence().get(0).printedText())
+                    || abbreviatedExpression(event.evidence().get(0).printedText())
                     || isVoiceTechniqueCaption(event.evidence().get(0).printedText()));
     }
 

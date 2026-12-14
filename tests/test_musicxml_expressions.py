@@ -20,6 +20,27 @@ class MusicXmlExpressionTests(unittest.TestCase):
         self.assertEqual(original,doc)
         return root
 
+    def test_dance_heading_and_staff_expression_print_once_without_playback(self):
+        heading = expression('UNRESOLVED_DIRECTION', source='printed-expression-word')
+        heading.update(eventId='printed-dance-tempo:0', staffCount=2)
+        heading['evidence'][0].update(printedText='Tempo di Marcia', staffCount=2)
+        mark = expression('UNRESOLVED_DIRECTION', scope='PART', source='printed-expression-word')
+        mark.update(eventId='printed-espressivo:0:0', staffCount=2, qualifierText='staff-text-below')
+        mark['evidence'][0].update(printedText='espr.', staffCount=2)
+        doc = document([heading, mark])
+        page = doc['pages'][0]
+        for rows in (page['events'], page['score']['notes']):
+            for row in rows:
+                row.update(staffCount=2)
+            rows.extend([dict(row, staffIndex=1) for row in rows])
+        root = self.export(doc)
+        self.assertEqual(2, len(root.findall('part')))
+        self.assertEqual([('above', 'Tempo di Marcia'), ('below', 'espr.')],
+                         [(d.get('placement'), d.findtext('direction-type/words'))
+                          for d in root.findall('.//direction') if d.find('direction-type/words') is not None])
+        self.assertFalse(any(d.find('sound') is not None for d in root.findall('.//direction')
+                             if d.find('direction-type/words') is not None))
+
     def test_printed_opening_word_carries_playback_without_inventing_a_metronome(self):
         mark = expression('TEMPO_MARKING', source='printed-expression-word')
         mark['evidence'][0]['printedText'] = 'Allegro'

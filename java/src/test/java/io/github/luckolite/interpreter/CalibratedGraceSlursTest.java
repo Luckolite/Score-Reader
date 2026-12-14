@@ -344,4 +344,45 @@ public class CalibratedGraceSlursTest {
         assertEquals(1, before.candidates().size());
         assertEquals(before, f.capture(true).source());
     }
+
+    private static ScoreNoteEvent chordMember(int step, boolean grace) {
+        return new ScoreNoteEvent(0, grace ? .2f : .4f, step, 0, 2, .5f, false, 0, grace ? 1 : 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, grace ? 0 : 2, 1, 0, grace ? NoteOrnament.GRACE : 0,
+                30, false, 0, false, 0, 0, 1, grace ? 1 : -1);
+    }
+
+    @Test
+    public void separateGraceBowsRequireBothRastersAndRespectTies() {
+        int w = 180, h = 200;
+        var notes = List.of(chordMember(3, true), chordMember(6, false), chordMember(3, false));
+        var heads = List.of(new PrintedSlurOwners.Head(0, 50, 100, 0, 2, 1, 0, -1, 69),
+                new PrintedSlurOwners.Head(1, 90, 70, 0, 2, 1, 0, 74),
+                new PrintedSlurOwners.Head(2, 90, 100, 0, 2, 2, 0, 69));
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(50, 130, 20, 0, 2));
+        var empty = ScoreSlurSource.empty(3);
+        byte[] ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 255);
+        for (int x = 50; x <= 82; x++) ink[120 * w + x] = 0;
+        byte[] rule = ink.clone();
+        Arrays.fill(ink, (byte) 255);
+        for (int x = 50; x <= 82; x++) {
+            double t = (x - 50) / 32.;
+            int curve = (int) Math.round(24 * t * (1 - t));
+            ink[(115 + curve) * w + x] = 0;
+            ink[(45 - curve) * w + x] = 0;
+        }
+        assertSame(empty, CalibratedGraceSlurs.appendChordGraces(
+                empty, 0, notes, heads, staffs, ink, rule, w, h, Set.of()));
+        var one = CalibratedGraceSlurs.appendChordGraces(empty, 0, notes, heads, staffs, ink, ink.clone(), w, h,
+                Set.of(new PrintedSlurOwners.Tie(0, 2)));
+        assertEquals(1, one.spans().size());
+        assertEquals(1, one.spans().get(0).end().noteIndex());
+        var both = CalibratedGraceSlurs.appendChordGraces(one, 0, notes, heads, staffs, ink, ink.clone(), w, h,
+                Set.of());
+        assertEquals(2, both.spans().size());
+        assertTrue(both.spans().stream().anyMatch(s -> s.end().noteIndex() == 2
+                && s.placement() == ScoreSlurSpan.Placement.BELOW));
+        assertSame(both, CalibratedGraceSlurs.appendChordGraces(
+                both, 0, notes, heads, staffs, ink, ink.clone(), w, h, Set.of()));
+    }
 }

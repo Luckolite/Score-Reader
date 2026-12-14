@@ -584,6 +584,96 @@ final class PrintedLiteralOctaveSlurs {
         return owned;
     }
 
+    /** Detached upper bows between successive beamed octaves on the treble staff. */
+    static ScoreSlurSource appendBeamedOctaves(ScoreSlurSource source, List<ScoreNoteEvent> notes,
+            int page, List<PrintedSlurPageCapture.Frame<PrintedSlurOwners.Head>> frames,
+            byte[] raw, byte[] gray, int width, int height, java.util.Set<PrintedSlurOwners.Tie> ties) {
+        if (raw == null || gray == null || raw == gray || raw.length != (long) width * height
+                || gray.length != raw.length) return source;
+        var spans = new ArrayList<>(source.spans());
+        var pending = new ArrayList<>(source.candidates());
+        int remaining = 128;
+        for (var frame : frames) {
+            if (frame.heads().size() > 512) continue;
+            var attacks = new java.util.TreeMap<Long, List<PrintedSlurOwners.Head>>();
+            for (var h : frame.heads())
+                if (!h.grace() && h.staffCount() == 2 && h.staffIndex() == 0)
+                    attacks.computeIfAbsent(h.attack(), k -> new ArrayList<>()).add(h);
+            PrintedSlurOwners.Head prior = null;
+            for (var chord : attacks.values()) {
+                var a = prior;
+                var b = upperEighth(chord, notes, frame.track());
+                prior = b;
+                if (a == null || b == null || b.attack() - a.attack() != 5040 || a.owner() >= b.owner()
+                        || notes.get(a.owner()).measureIndex() != notes.get(b.owner()).measureIndex()
+                        || a.voice() != b.voice() || a.soundingPitch() == b.soundingPitch()
+                        || ties.contains(new PrintedSlurOwners.Tie(a.owner(), b.owner()))) continue;
+                float gap = frame.track().at(a.x())[1];
+                if (gap < 12 || gap > 26 || b.x() - a.x() < gap * 1.9f || b.x() - a.x() > gap * 3.4f
+                        || Math.abs(b.y() - a.y()) > gap * 1.2f) continue;
+                var first = new ScoreSlurPages.Anchor(page, a.owner());
+                var last = new ScoreSlurPages.Anchor(page, b.owner());
+                if (alreadyOwned(spans, first, last)) continue;
+                if (--remaining < 0) return source;
+                var before = eighthBow(raw, width, height, a, b, frame.track(), gap);
+                if (before == null) continue;
+                var after = eighthBow(gray, width, height, a, b, frame.track(), gap);
+                if (!agrees(before, after) || Math.abs(before.bendInGaps() - after.bendInGaps()) > .12f) continue;
+                var evidence = new ScoreSlurSpan.ArcEvidence(page,
+                        before.start().x() / (float) width, before.start().y() / height,
+                        before.end().x() / (float) width, before.end().y() / height);
+                pending.removeIf(s -> first.equals(s.start()) && last.equals(s.end()));
+                spans.add(new ScoreSlurPages.Span("printed-octave-eighths:" + page + ":" + a.owner(),
+                        first, last, ScoreSlurSpan.Placement.ABOVE, ScoreSlurSpan.LineType.SOLID, List.of(evidence)));
+            }
+        }
+        return spans.size() == source.spans().size() ? source
+                : ScoreSlurSource.capture(spans, pending, List.of(new ScoreSlurPages.Page(page, notes.size())));
+    }
+
+    private static PrintedSlurOwners.Head upperEighth(List<PrintedSlurOwners.Head> chord,
+            List<ScoreNoteEvent> notes, StaffPitchTrack track) {
+        if (chord.size() != 2) return null;
+        for (var h : chord) {
+            var n = notes.get(h.owner());
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.beamCount() != 1 || n.stemDirection() != -1 || n.crossStaffBeam()
+                    || n.tiedFromPrevious() || h.soundingPitch() < 0 || !track.verifiedAt(h.x())) return null;
+        }
+        var high = chord.get(0).y() < chord.get(1).y() ? chord.get(0) : chord.get(1);
+        var low = high == chord.get(0) ? chord.get(1) : chord.get(0);
+        float gap = track.at(high.x())[1];
+        return high.voice() == low.voice() && high.soundingPitch() - low.soundingPitch() == 12
+                && notes.get(high.owner()).staffStep() - notes.get(low.owner()).staffStep() == 7
+                && Math.abs(high.x() - low.x()) <= gap * .18f
+                && Math.abs(low.y() - high.y() - gap * 3.5f) <= gap * .32f ? high : null;
+    }
+
+    private static PrintedSlurContours.Bow eighthBow(byte[] ink, int width, int height,
+            PrintedSlurOwners.Head a, PrintedSlurOwners.Head b, StaffPitchTrack track, float gap) {
+        int left = Math.round(a.x() - gap), right = Math.round(b.x() + gap);
+        int top = Math.round(Math.min(a.y(), b.y()) - gap * 2.2f);
+        int bottom = Math.round(Math.max(a.y(), b.y()));
+        if (left < 0 || top < 0 || right >= width || bottom >= height
+                || !PrintedSlurOwners.headBody(ink, width, height, a, gap)
+                || !PrintedSlurOwners.headBody(ink, width, height, b, gap)) return null;
+        var graph = RawNumeralComponents.captureLongWindow(ink, width, height, left, top, right, bottom, 178);
+        PrintedSlurContours.Bow found = null;
+        for (var part : graph.components()) {
+            if (part.top <= top || part.bottom >= bottom
+                    || Math.abs(part.left - a.x()) > gap * .54f || Math.abs(part.right - b.x()) > gap * .54f
+                    || part.right - part.left < (b.x() - a.x()) * .72f) continue;
+            var bow = PrintedSlurContours.fitPixelCells(contourColumns(part, width, gap, 0, 0), track);
+            if (bow == null || !bow.above() || bow.asymmetric() || bow.rmsInGaps() > .065f
+                    || bow.bendInGaps() < .25f || bow.bendInGaps() > 1.15f
+                    || a.y() - bow.start().y() < gap * .42f || a.y() - bow.start().y() > gap * 1.5f
+                    || b.y() - bow.end().y() < gap * .42f || b.y() - bow.end().y() > gap * 1.5f) continue;
+            if (found != null) return null;
+            found = bow;
+        }
+        return found;
+    }
+
     private static boolean alreadyOwned(
             List<ScoreSlurPages.Span> arcs, ScoreSlurPages.Anchor a, ScoreSlurPages.Anchor b) {
         return arcs.stream().anyMatch(arc -> arc.start().equals(a) || arc.end().equals(b));

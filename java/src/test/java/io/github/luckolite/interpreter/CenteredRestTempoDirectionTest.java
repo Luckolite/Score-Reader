@@ -35,6 +35,34 @@ public final class CenteredRestTempoDirectionTest {
     }
 
     @Test
+    public void preservesDanceAndExpressionWordsWithoutSettingTempo() {
+        var dance = new PlayingTechniqueDetector.Word("Tempo di Marcia", .40f, .20f, .90f, .30f);
+        var expression = new PlayingTechniqueDetector.Word("espr:", .40f, .68f, .54f, .77f);
+        var title = new PlayingTechniqueDetector.Word("Valse brillante", .40f, .20f, .90f, .30f);
+        var gray = raster(true);
+        var input = page(List.of(WHOLE));
+        var words = List.of(dance, expression, dance);
+        assertTrue(ScoreExpressionDetector.apply(input, words, List.of(STAFF), gray, WIDTH, HEIGHT)
+                .expressiveEvents().isEmpty());
+        for (int y : new int[]{64, 65, 187, 188})
+            Arrays.fill(gray, y * WIDTH + 200, y * WIDTH + 450, (byte) 0);
+        assertTrue(ScoreExpressionDetector.apply(input, List.of(title), List.of(STAFF), gray, WIDTH, HEIGHT)
+                .expressiveEvents().isEmpty());
+        var events = ScoreExpressionDetector.apply(input, words, List.of(STAFF), gray, WIDTH, HEIGHT)
+                .expressiveEvents();
+        assertEquals(2, events.size());
+        for (var event : events) {
+            assertEquals(ScoreExpressiveEvent.Kind.UNRESOLVED_DIRECTION, event.kind());
+            assertEquals(new ScoreAnchor(0, 0), event.start().orElseThrow());
+        }
+        assertTrue(events.stream().anyMatch(e -> e.scope() == ScoreExpressiveEvent.Scope.SCORE
+                && e.evidence().get(0).printedText().equals(dance.text())));
+        assertTrue(events.stream().anyMatch(e -> e.scope() == ScoreExpressiveEvent.Scope.PART
+                && ExpressiveDirectionText.ownsStringCaption(e) && e.qualifierText().equals("staff-text-below")
+                && e.evidence().get(0).printedText().equals("espr.")));
+    }
+
+    @Test
     public void provesAQualifiedCaptionAndItsWholeBarStart() {
         var score = ScoreExpressionDetector.apply(
                 page(List.of(WHOLE)), List.of(POCO), List.of(STAFF), raster(true), WIDTH, HEIGHT);

@@ -45,7 +45,7 @@ def is_staff_technique(mark):
             and mark.get('qualifierText') in ('staff-text-below', 'staff-text-above')
             and len(evidence) == 1 and evidence[0].get('sourceId') == 'printed-expression-word'
             and (evidence[0].get('printedText') or '').strip().casefold()
-            in ('jeté', 'slap', 'port.', 'solo', 'tutti')
+            in ('jeté', 'slap', 'port.', 'solo', 'tutti', 'espr.')
             and evidence[0].get('staffIndex') == mark.get('staffIndex')
             and evidence[0].get('staffCount') == mark.get('staffCount'))
 

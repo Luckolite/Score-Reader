@@ -84,6 +84,26 @@ final class PrintedExpressionRecognition {
             if (!admitted && !stackedCharacter && !intensity) continue;
             if (coveredPedalWord(word, words) || coveredVibratoWord(word, words)
                     || PrintedTempoExpressionEvidence.coveredTempoWord(word, words) || PrintedTempoExpressionEvidence.clippedLentoInVerse(word, words)) continue;
+            boolean dance = ExpressiveDirectionText.danceTempo(word.text());
+            if (dance || ExpressiveDirectionText.abbreviatedExpression(word.text())) {
+                // A dance style is a printed instruction, without a numeric tempo change.
+                var boundary = PrintedTempoBoundary.tempoBarline(score, staffs, word, gray, width, height, dance);
+                if (boundary == null || !ScoreDynamicsDetector.containsInk(word, gray, width, height)) continue;
+                var owner = boundary.staff();
+                boolean below = word.top() * height >= owner.bottom();
+                if (dance ? owner.index() != 0 || word.bottom() * height > owner.top()
+                        : !below || (word.right() - word.left()) * width > 7 * owner.gap()) continue;
+                String id = dance ? "printed-dance-tempo:" + boundary.measure()
+                        : "printed-espressivo:" + boundary.measure() + ":" + owner.index();
+                if (events.stream().noneMatch(e -> e.eventId().equals(id)))
+                    events.add(new ScoreExpressiveEvent(
+                            id, Kind.UNRESOLVED_DIRECTION, Optional.of(new ScoreAnchor(boundary.measure(), 0)),
+                            Optional.empty(), dance ? Scope.SCORE : Scope.PART, owner.index(), owner.count(),
+                            Optional.empty(), Strength.UNSPECIFIED, dance ? "" : "staff-text-below",
+                            List.of(new Evidence(SOURCE, 0, word.left(), owner.index(), owner.count(),
+                                    dance ? word.text() : word.text().strip().replace(':', '.')))));
+                continue;
+            }
             var caption = PrintedTempoCaption.from(word, score);
             String directionText = caption == null ? word.text() : caption.text();
             List<ExpressiveDirectionText.Direction> directions;
