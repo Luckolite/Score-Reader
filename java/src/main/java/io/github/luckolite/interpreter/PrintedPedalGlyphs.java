@@ -76,9 +76,12 @@ final class PrintedPedalGlyphs {
                 continue;
             }
             OwnedMark owner = null;
+            boolean splitFlag = note.beamCount() == 2 && note.unbeamedDurationBeats() == 0
+                    && note.staffStep() < 0;
             if (note.kind() == ScoreNoteEvent.Kind.PITCHED && note.staffCount() > 1
                     && note.staffIndex() == note.staffCount() - 1 && note.stemDirection() == 0
-                    && note.beamCount() == 0 && note.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE
+                    && (splitFlag || note.beamCount() == 0
+                            && note.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE)
                     && note.augmentationDots() == 0 && note.measureIndex() < measures.size()) {
                 var measure = measures.get(note.measureIndex());
                 float x = width * (measure.left() + (measure.right() - measure.left()) * note.positionInMeasure());
@@ -91,7 +94,13 @@ final class PrintedPedalGlyphs {
                     boolean touching = y <= staff.bottom() + 1.15f * staff.gap();
                     Mark source;
                     Mark decoder;
-                    if (touching) {
+                    if (splitFlag) {
+                        if (original == gray || y < staff.bottom() + 1.35f * staff.gap()
+                                || y > staff.bottom() + 4.5f * staff.gap()) continue;
+                        source = pedalStartHead(original, width, height, x, y, staff, staffs, measures, true);
+                        decoder = source == null ? null
+                                : pedalStartHead(gray, width, height, x, y, staff, staffs, measures, true);
+                    } else if (touching) {
                         source = staffContactMark(original, width, height, x, y, staff);
                         decoder = original == gray ? source : source == null ? null
                                 : staffContactMark(gray, width, height, x, y, staff);
@@ -102,9 +111,9 @@ final class PrintedPedalGlyphs {
                             decoder = pedalReleaseHead(gray, width, height, x, y, staff, staffs);
                         } else {
                             if (y < staff.bottom() + 2.8f * staff.gap()) continue;
-                            source = repeatedPedalStart(original, width, height, x, y, staff, staffs, measures);
+                            source = pedalStartHead(original, width, height, x, y, staff, staffs, measures, false);
                             decoder = source == null ? null
-                                    : repeatedPedalStart(gray, width, height, x, y, staff, staffs, measures);
+                                    : pedalStartHead(gray, width, height, x, y, staff, staffs, measures, false);
                         }
                     }
                     if (source != null && decoder != null && source.kind() == decoder.kind()
@@ -378,10 +387,10 @@ final class PrintedPedalGlyphs {
                 ? new Mark(2, l, t, r, b, match.score()) : null;
     }
 
-    /** An ornate repeated script below the bass staff can have its first curl labelled a whole note. */
-    private Mark repeatedPedalStart(byte[] ink, int width, int height, float x, float y,
+    /** An ornate script below the bass staff can have its first curl labelled a note. */
+    private Mark pedalStartHead(byte[] ink, int width, int height, float x, float y,
             PlayingTechniqueDetector.Staff staff, List<PlayingTechniqueDetector.Staff> staffs,
-            List<MeasureRegion> measures) {
+            List<MeasureRegion> measures, boolean requireConnected) {
         float gap = staff.gap();
         if (gap < 12 || gap > 28) return null;
         int top = Math.max(0, Math.round(y - 1.45f * gap));
@@ -406,6 +415,9 @@ final class PrintedPedalGlyphs {
         var match = templates.templateMatch(ink, width,
                 new PortableNoteOrnaments.Bounds(target.l, target.t, target.r, target.b));
         if (match.kind() != 1 || match.score() < .40f || match.margin() < .13f) return null;
+        if (match.score() >= .42f && connectedScript(ink, width, target, components))
+            return new Mark(1, target.l, target.t, target.r, target.b, match.score());
+        if (requireConnected) return null;
         float center = (staff.top() + staff.bottom()) * .5f / height;
         int left = width, right = 0;
         for (var measure : measures) {
@@ -423,6 +435,32 @@ final class PrintedPedalGlyphs {
             return new Mark(1, target.l, target.t, target.r, target.b, match.score());
         }
         return null;
+    }
+
+    /** A fused period leaves one compact word. Check both the capital and the lowercase d
+     * independently of the note mask, including their enclosed counters. */
+    private static boolean connectedScript(byte[] ink, int width, Part word, PrintedInkComponents components) {
+        int w = word.r - word.l, h = word.b - word.t;
+        if (w < 1.35f * h || w > 1.56f * h) return false;
+        int waist = (word.t + Math.round(.61f * h)) * width + word.l;
+        int period = (word.t + Math.round(.9f * h)) * width + word.l + Math.round(.94f * w);
+        if ((ink[waist + Math.round(.15f * w)] & 255) < 175
+                || (ink[waist + Math.round(.30f * w)] & 255) > 165
+                || (ink[period] & 255) > 165) return false;
+        byte[] paper = new byte[w * h];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                paper[y * w + x] = (byte) ((ink[(word.t + y) * width + word.l + x] & 255) >= 165 ? 0 : 255);
+        int[] counters = new int[2];
+        components.scan(paper, w, 0, 0, w, h, 145, (l, t, r, b, count) -> {
+            if (l == 0 || t == 0 || r == w || b == h || count < .006f * w * h || count > .04f * w * h)
+                return true;
+            float cx = (l + r) * .5f / w, cy = (t + b) * .5f / h;
+            if (cx > .25f && cx < .40f && cy < .27f) counters[0]++;
+            if (cx > .70f && cx < .86f && cy > .53f && cy < .80f) counters[1]++;
+            return true;
+        });
+        return counters[0] == 1 && counters[1] == 1;
     }
 
     private static List<Part> pedalScriptParts(byte[] ink, int width, int left, int top,

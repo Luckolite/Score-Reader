@@ -334,4 +334,44 @@ public class PrintedPedalGlyphPerturbationTest {
         }
         assertFalse(PrintedPedalGlyphs.alignedPetals(left, right, width, center, center, radius, true));
     }
+
+    @Test
+    public void fusedScriptOwnsStemlessAliasesOnlyWhenBothRastersAgree() throws Exception {
+        int width = 320, height = 230, gap = 19, bottom = 108, top = 160, left = 70;
+        var image = new BufferedImage(60, 40, BufferedImage.TYPE_BYTE_GRAY);
+        var graphics = image.createGraphics();
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        graphics.drawImage(template(1), 0, 0, 60, 40, null);
+        graphics.dispose();
+        // Fused period, closed d and a counter in the capital.
+        var pixels = image.getRaster();
+        for (int y = 1; y < 14; y++)
+            for (int x = 9; x < 25; x++)
+                pixels.setSample(x, y, 0, y >= 4 && y <= 9 && x >= 17 && x <= 21 ? 255 : 0);
+        for (int x = 42; x <= 51; x++) pixels.setSample(x, 19, 0, 0);
+        for (int x = 51; x <= 57; x++) pixels.setSample(x, 36, 0, 0);
+        var ink = new byte[width * height];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 0; y < 40; y++)
+            for (int x = 0; x < 60; x++)
+                ink[(y + top) * width + left + x] = (byte) pixels.getSample(x, y, 0);
+        var alias = pedalCandidate(left + 16, top + 10, width, height);
+        var flagged = alias.withBeamDotsAndStem(2, 0, 0, 0);
+        var real = flagged.withStemDirection(-1);
+        var staff = new PlayingTechniqueDetector.Staff(bottom - 4 * gap, bottom, gap, 1, 2);
+        var bars = List.of(new MeasureRegion(.04f, .95f, .1f, .85f));
+        var detector = GlyphResources.pedals();
+        for (var candidate : List.of(alias, flagged)) {
+            var notes = List.of(candidate, real);
+            var result = detector.reconcileStaffContact(notes, bars, List.of(staff), ink, ink.clone(), width, height);
+            assertEquals(List.of(real), result.notes());
+            assertEquals(1, result.marks().size());
+            assertEquals(1, result.marks().get(0).mark().kind());
+            byte[] open = ink.clone();
+            for (int y = 21; y <= 35; y++)
+                Arrays.fill(open, (top + y) * width + left + 44, (top + y) * width + left + 55, (byte) 255);
+            assertEquals(notes, detector.reconcileStaffContact(
+                    notes, bars, List.of(staff), open, ink, width, height).notes());
+        }
+    }
 }

@@ -4,6 +4,68 @@ package io.github.luckolite.interpreter;
 
 /** A whole oval has an upright, forward-leaning enclosed opening. */
 final class WholeHeadPocketEvidence {
+    /** A below-staff OCR box may overlap a bass whole note and its two short ledger lines. */
+    static boolean bassLedgerWhole(
+            ScoreNoteEvent note, byte[] gray, int width, int height, float x, float y, float gap) {
+        if (note.staffCount() < 2 || note.staffIndex() != note.staffCount() - 1
+                || note.staffStep() != -5
+                || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || (note.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_WHOLE
+                    && note.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_HALF)
+                || note.stemDirection() != 0 || note.beamCount() != 0) return false;
+        int left = Math.round(x - gap * .74f), right = Math.round(x + gap * .74f);
+        int top = Math.round(y - gap * .6f), bottom = Math.round(y + gap * .6f);
+        if (left < 0 || right >= width || top < 0 || bottom >= height
+                || !Float.isFinite(gap) || gap < 8 || gap > 48 || gray == null || gray.length != (long) width * height
+                || (!proved(gray, width, height, left, top, right, bottom, gap)
+                    && !fadedBassPocket(gray, width, Math.round(x), Math.round(y), gap)))
+            return false;
+        return isolatedLedgerAbove(gray, width, height, x, y - gap * .5f, gap)
+                && isolatedLedgerAbove(gray, width, height, x, y - gap * 1.5f, gap);
+    }
+
+    private static boolean isolatedLedgerAbove(
+            byte[] gray, int width, int height, float x, float y, float gap) {
+        int left = Math.round(x - gap * .83f), right = Math.round(x + gap * .83f);
+        int margin = Math.round(gap * .45f), tolerance = Math.max(1, Math.round(gap * .16f));
+        if (left < margin || right >= width - margin) return false;
+        for (int row = Math.max(0, Math.round(y) - tolerance);
+                row <= Math.min(height - 1, Math.round(y) + tolerance); row++) {
+            int at = row * width;
+            if ((gray[at + left - margin] & 255) < 205
+                    || (gray[at + right + margin] & 255) < 205) continue;
+            int ink = 0;
+            for (int col = left; col <= right; col++)
+                if ((gray[at + col] & 255) < 175) ink++;
+            if (ink >= (right - left + 1) * .93f) return true;
+        }
+        return false;
+    }
+
+    // The lower lip can fade into the paper. Require two thick walls around a
+    // narrow opening that leans right, opposite to a stemmed half-note pocket.
+    private static boolean fadedBassPocket(byte[] gray, int width, int cx, int cy, float gap) {
+        int reach = Math.round(.66f * gap), wall = Math.round(.19f * gap);
+        int first = 0, last = 0, rows = 0;
+        for (int y = cy - Math.round(.24f * gap); y <= cy + Math.round(.26f * gap); y++) {
+            int p = y * width + cx;
+            if ((gray[p] & 255) < 190) continue;
+            int a = 0, b = 0;
+            while (a < reach && (gray[p - a] & 255) >= 170) a++;
+            while (b < reach && (gray[p + b] & 255) >= 170) b++;
+            if (a + b < gap * .24f || a + b > gap * .62f
+                    || Math.max(a, b) + wall > reach) continue;
+            int n = 0;
+            while (n < wall && (gray[p - a - n] & 255) < 170
+                    && (gray[p + b + n] & 255) < 170) n++;
+            if (n < wall) continue;
+            if (rows++ == 0) first = b - a;
+            last = b - a;
+        }
+        return rows >= gap * .38f && last - first >= gap * .16f;
+    }
+
     static boolean proved(
             byte[] gray,
             int width,

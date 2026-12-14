@@ -144,6 +144,8 @@ final class FingeringAnnotationFilter {
                                 sequence ? x + gap * .75f : r,
                                 y,
                                 gap)) continue;
+                if (below && WholeHeadPocketEvidence.bassLedgerWhole(note, gray, width, height, x, y, gap))
+                    continue;
                 annotation = true;
                 break;
             }

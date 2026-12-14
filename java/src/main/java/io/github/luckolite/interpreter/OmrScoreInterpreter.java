@@ -4228,6 +4228,17 @@ final class OmrScoreInterpreter {
                                     : denseUpperLedgerStep != 0 ? -1
                                     : fadedLedgerBeam || bassLedgerThird || beamedBassLedgerThird || beamedBassLedgerFifth || bareLowerChordSpaceStep != 0 ? -1
                                     : harmonicShaft != 0 ? harmonicShaft : provedHalfShaft);
+            // A tie reaching a low hollow head can mimic a half-note stem.
+            if (event.staffStep() == -5 && event.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_HALF
+                    && event.stemDirection() == 0 && event.augmentationDots() == 0
+                    && gray != annotationGray && sameRaster(gray, annotationGray)
+                    && WholeHeadPocketEvidence.bassLedgerWhole(
+                            event, gray, width, height, head.centerX, head.centerY, localGap)
+                    && WholeHeadPocketEvidence.bassLedgerWhole(
+                            event, annotationGray, width, height, head.centerX, head.centerY, localGap)
+                    && attachedRawStem(gray, width, height, head, localGap) == null
+                    && attachedRawStem(annotationGray, width, height, head, localGap) == null)
+                event = event.withBeamAndStem(0, 0, ScoreNoteEvent.DURATION_WHOLE);
             if (flaggedThirdLedgerSpace) event = event.withStemDirection(1);
             if (lowerCrossedDyad != null) event = event.withBeamAndStem(1, -1, 0).withCrossStaffBeam();
             if (dottedFirstLedgerSpace) {
@@ -58708,6 +58719,17 @@ final class OmrScoreInterpreter {
         return Math.min(3, beams);
     }
 
+    /** A shallow phrase arc can pass just above a bare stem without touching its tip. */
+    static boolean detachedBowAboveTip(byte[] ink, int width, int height, int[] shaft, float gap) {
+        int x = shaft[0], tip = shaft[1];
+        if (tip < gap || attachedFlagShoulder(ink, width, height, x, tip, gap)) return false;
+        for (int y = tip - Math.round(gap * .36f); y >= tip - Math.round(gap); y--) {
+            if ((ink[y * width + x] & 255) >= 170) continue;
+            return DetachedSlurStemCap.matches(ink, width, height, x, y, tip, -1, gap, 170);
+        }
+        return false;
+    }
+
     private static boolean slurOwnsSingleBeam(
             byte[] labels, byte[] gray, byte[] original, int width, int height, Component head, float gap) {
         var shaft = attachedRawStem(gray, width, height, head, gap);
@@ -58725,6 +58747,19 @@ final class OmrScoreInterpreter {
                 && !(hasCurvedFlag(labels, gray, width, height, head, gap, shaft[0], shaft[1], true)
                         && attachedFlagShoulder(gray, width, height, shaft[0], shaft[1], gap)))
             return true;
+        if (up && length >= gap * 2.8f && length <= gap * 4.5f && gray != original
+                && sameRaster(gray, original) && gap >= 10
+                && head.area >= gap * gap * .60f
+                && detachedBowAboveTip(gray, width, height, shaft, gap)) {
+            int[] source = attachedRawStem(original, width, height, head, gap);
+            if (pairedUpstem(shaft, source, head, gap, 4.5f)
+                    && detachedBowAboveTip(original, width, height, source, gap)
+                    && sharedBareStemClear(gray, width, height, head, gap, shaft)
+                    && sharedBareStemClear(original, width, height, head, gap, source)
+                    && !hasCurvedFlag(labels, gray, width, height, head, gap, shaft[0], shaft[1], true)
+                    && !hasCurvedFlag(labels, original, width, height, head, gap, source[0], source[1], true))
+                return true;
+        }
         return length >= gap * 2.7f
                 && length <= gap * 4.6f
                 && slurApexAtStem(gray, width, height, shaft[0], shaft[1], up, gap)

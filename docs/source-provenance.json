@@ -4539,7 +4539,7 @@
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
         "scope": "Scoped paired-fingering and note-mask evidence. The standalone projection retains its additional export-stage checks."
       },
-      "standalone_normalized_sha256": "6cd8db6d3f6ef0bdca648fdbb63c25dbc718f1bbd58d7c0c97e98e06724b2d36",
+      "standalone_normalized_sha256": "205b8718629e5d15380f754476a9c5a702c3e0ce5249cac493a7df0fda63570d",
       "license": "Apache-2.0",
       "ruled_fingering_beam_alias_review": {
         "app_commit": "815b5da5469b174b2872e755544953f89ea8240c",
@@ -4548,7 +4548,14 @@
           "app/src/main/java/com/musicsheets/app/pdf/FingeringAnnotationFilter.java": "c38ed179508876c2b16bea094a8941dc935cabfaeb9c62a75e38dda2a928547b"
         }
       },
-      "standalone_sha256": "6cd8db6d3f6ef0bdca648fdbb63c25dbc718f1bbd58d7c0c97e98e06724b2d36"
+      "standalone_sha256": "205b8718629e5d15380f754476a9c5a702c3e0ce5249cac493a7df0fda63570d",
+      "bass_ledger_review": {
+        "scope": "Both apply the same bass ledger protection before rejecting a numeric OCR overlap. App accepts several ruled parenthetical aliases while standalone has separate narrower checks. Prior unrelated review remains open.",
+        "app_inputs": {
+          "app/src/main/java/com/musicsheets/app/pdf/FingeringAnnotationFilter.java": "c21929b28b7ffd598a705a34836bbc8e0dbe44d0de54c34a250fce9dd1512c26"
+        },
+        "app_commit": "4412d430949560652098fd56730c1d2c916f5d80"
+      }
     },
     "FiniteBarlineSlideInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/FiniteBarlineSlideInk.java",
@@ -6859,13 +6866,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "f0af738b0795a51e37ec764d3522eb3d261010942ea06195da1bfa32f2a78755",
-      "review_note": "Shared tall ledger natural proof on both rasters. Standalone records source-proved naturals and counts while app stores candidate lists. Existing detector and adapter differences remain.",
-      "source_normalized_sha256": "f0af738b0795a51e37ec764d3522eb3d261010942ea06195da1bfa32f2a78755",
+      "source_sha256": "76b5470ca1f2e53e86daf05770826f41cca381a84e3ab0974c3aeee7ac5e7e68",
+      "review_note": "Shared shallow slur and low bass whole duration checks, identical insertions. Retains existing platform and recognition differences.",
+      "source_normalized_sha256": "76b5470ca1f2e53e86daf05770826f41cca381a84e3ab0974c3aeee7ac5e7e68",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "a133e77b116ad3c72d4429a908dd8070a60f978fed170f13962cfc67909a9409",
+      "standalone_sha256": "2400079f822371b138fe53100fede4fd51ed6b64bdb52b946a432399fa1bb510",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "73d1f2a96fb06c49e913f677724921ed2a20e328",
+      "reviewed_app_commit": "4412d430949560652098fd56730c1d2c916f5d80",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -6876,7 +6883,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "a133e77b116ad3c72d4429a908dd8070a60f978fed170f13962cfc67909a9409",
+      "standalone_normalized_sha256": "2400079f822371b138fe53100fede4fd51ed6b64bdb52b946a432399fa1bb510",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8539,14 +8546,14 @@
     },
     "PrintedPedalGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedPedalGlyphs.java",
-      "source_sha256": "2b0d35cc22a447aa64cac12cbdee2105edf241b73f4907d128aa1f8c2e48bf61",
-      "source_normalized_sha256": "2b0d35cc22a447aa64cac12cbdee2105edf241b73f4907d128aa1f8c2e48bf61",
-      "standalone_sha256": "923289fcbb97ed8969015b5cca68f502d1b4350038cdb1fabf143b2d31f15811",
+      "source_sha256": "5adec8b074196abc26581bd8be49f0788cd40c7053ffbb8e54853b1c38267830",
+      "source_normalized_sha256": "5adec8b074196abc26581bd8be49f0788cd40c7053ffbb8e54853b1c38267830",
+      "standalone_sha256": "e8db5b49609a24903a5d13509040fa32153acb6f37db23a81bd2997a1dc170e2",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Shared detached pedal release phase and stemless quarter checks. Only namespace differs.",
-      "reviewed_app_commit": "73d1f2a96fb06c49e913f677724921ed2a20e328",
+      "review_note": "Shared fused script counters for stemless pedal lettering. Only namespace differs.",
+      "reviewed_app_commit": "4412d430949560652098fd56730c1d2c916f5d80",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedPedalGlyphs.java",
-      "standalone_normalized_sha256": "923289fcbb97ed8969015b5cca68f502d1b4350038cdb1fabf143b2d31f15811",
+      "standalone_normalized_sha256": "e8db5b49609a24903a5d13509040fa32153acb6f37db23a81bd2997a1dc170e2",
       "app_optimization_port_review": "Extracts connected components once per crop and uses the same order and pedal template matching.",
       "license": "Apache-2.0",
       "parallel_interpreter_review": "Shared printed pedal glyph detection and ownership.",
@@ -12868,15 +12875,15 @@
     },
     "WholeHeadPocketEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/WholeHeadPocketEvidence.java",
-      "source_sha256": "0bb97f9b8a42a8d4174f70feadf45e17f649e9a5c94c3e9e5b90dabab7aeefcb",
-      "source_normalized_sha256": "0bb97f9b8a42a8d4174f70feadf45e17f649e9a5c94c3e9e5b90dabab7aeefcb",
-      "standalone_sha256": "06df488d0f07feb46cddcb5f43e93d3950a58f9370340bef279f33544b755ad8",
-      "reviewed_app_commit": "2f1943d73e3655c7f9d2d99e44e5ca2a6e4592ae",
-      "review_note": "Reviewed global whole-head opening geometry at two ink thresholds, preserving filled/half heads and separate voices; namespace-equivalent helper/caller. Ten original font/layout tests using existing SIL-OFL Bravura, no score pixels.",
+      "source_sha256": "7ddb3bcb86f5d9a4709c7d2c90a0fd56546d73c5e19ac63bd4d473b6d7874ca2",
+      "source_normalized_sha256": "7ddb3bcb86f5d9a4709c7d2c90a0fd56546d73c5e19ac63bd4d473b6d7874ca2",
+      "standalone_sha256": "aa43c7504519491da13bac9a1fd42acbabc3572849f541576acdfbe65c3174f5",
+      "reviewed_app_commit": "4412d430949560652098fd56730c1d2c916f5d80",
+      "review_note": "Both readers use the same bass ledger rule, hollow head and faded wall checks.",
       "reviewed_source_state": "Accepted source130; Guide295, recognition112, audio97",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/WholeHeadPocketEvidence.java",
       "release130_review_note": "Namespace-normalized executable tokens or Python AST are equivalent after existing flat-module/package imports.",
-      "standalone_normalized_sha256": "06df488d0f07feb46cddcb5f43e93d3950a58f9370340bef279f33544b755ad8",
+      "standalone_normalized_sha256": "aa43c7504519491da13bac9a1fd42acbabc3572849f541576acdfbe65c3174f5",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace."
     },
     "WholeHeadStackMeterGuardTest.java": {
@@ -19180,13 +19187,13 @@
     },
     "PrintedPedalGlyphPerturbationTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedPedalGlyphPerturbationTest.java",
-      "source_sha256": "3451155e37c7de76fb63d801f077e2b457fd974bf218fa53fde425b890b2cc28",
-      "source_normalized_sha256": "3451155e37c7de76fb63d801f077e2b457fd974bf218fa53fde425b890b2cc28",
+      "source_sha256": "8377bf886c4b5675e11f583b3d99de250fc95084c76dad91c81beed260b78bd9",
+      "source_normalized_sha256": "8377bf886c4b5675e11f583b3d99de250fc95084c76dad91c81beed260b78bd9",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedPedalGlyphPerturbationTest.java",
-      "standalone_sha256": "3c55cbe41fbdd5c7f30951a45a1a89bfeccfb556021e4d802bcd76fd2d2d0a5f",
-      "standalone_normalized_sha256": "3c55cbe41fbdd5c7f30951a45a1a89bfeccfb556021e4d802bcd76fd2d2d0a5f",
-      "reviewed_app_commit": "73d1f2a96fb06c49e913f677724921ed2a20e328",
-      "review_note": "Same rotated petals and quarter controls. App reads templates from assets, standalone from packaged resources."
+      "standalone_sha256": "fd4579b650da92620929c1ce00e7d40c1395e82072ba17d97e98ed8281eeacfe",
+      "standalone_normalized_sha256": "fd4579b650da92620929c1ce00e7d40c1395e82072ba17d97e98ed8281eeacfe",
+      "reviewed_app_commit": "4412d430949560652098fd56730c1d2c916f5d80",
+      "review_note": "Mirrored script controls. App uses filesystem assets and standalone uses packaged glyph resources."
     },
     "QualifiedDynamicWordTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/QualifiedDynamicWordTest.java",
@@ -19427,6 +19434,26 @@
       "standalone_normalized_sha256": "88175515e950df92cf240dba851f4a9dce4b5454d4d42ab226d0cba6a46e64e1",
       "review_note": "Shared synthetic natural, sharp and flat controls.",
       "reviewed_app_commit": "73d1f2a96fb06c49e913f677724921ed2a20e328"
+    },
+    "BassLedgerFingeringTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BassLedgerFingeringTest.java",
+      "source_sha256": "e47b0bd3bdb243ca43ccbf77918b3de9e6c3492996ee2d57d42641352890f22e",
+      "source_normalized_sha256": "e47b0bd3bdb243ca43ccbf77918b3de9e6c3492996ee2d57d42641352890f22e",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BassLedgerFingeringTest.java",
+      "standalone_sha256": "f263bf27ddaf0d3e7c094e95bae35163ce97869a167e6af08effc76e83d09909",
+      "standalone_normalized_sha256": "f263bf27ddaf0d3e7c094e95bae35163ce97869a167e6af08effc76e83d09909",
+      "review_note": "Shared synthetic ledger line and numeric OCR overlap tests.",
+      "reviewed_app_commit": "4412d430949560652098fd56730c1d2c916f5d80"
+    },
+    "DetachedBowAboveTipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DetachedBowAboveTipTest.java",
+      "source_sha256": "6e8d8bbc6ed7d38130449ac3ae1a2d696d8b748ca62bb81df74207da480c416d",
+      "source_normalized_sha256": "6e8d8bbc6ed7d38130449ac3ae1a2d696d8b748ca62bb81df74207da480c416d",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DetachedBowAboveTipTest.java",
+      "standalone_sha256": "9d65ae20e6372e857a9456bb0982bc8eebc2445e2ec81a386f3a30e1d6cbb4dd",
+      "standalone_normalized_sha256": "9d65ae20e6372e857a9456bb0982bc8eebc2445e2ec81a386f3a30e1d6cbb4dd",
+      "review_note": "Shared synthetic detached arc, rail and flag controls.",
+      "reviewed_app_commit": "4412d430949560652098fd56730c1d2c916f5d80"
     }
   },
   "finite_curved_approach_review": {
