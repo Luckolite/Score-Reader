@@ -28,6 +28,70 @@ final class LedgerSpacePhase {
         return original + inward;
     }
 
+    /** Widely spaced ledger lines can put a head half a step farther from the staff
+     * than the five-rule estimate. Count back to the staff from the printed head. */
+    static boolean oneStepInward(ScoreNoteEvent n, MeasureRegion bar, byte[] raw, byte[] gray,
+            int width, int height) {
+        int step = n.staffStep();
+        boolean lower = n.staffIndex() == 1 && step == -4;
+        if (!lower && (n.staffIndex() != 0 || step < 11 || step > 14)
+                || n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.beamCount() < 1 || n.beamCount() > 2
+                || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.crossStaffBeam()
+                || n.stemDirection() == 0 || n.octaveShift() != 0 || n.articulations() != 0
+                || n.harmonicSemitones() != 0 || n.openStringTouch() != null || raw == gray
+                || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        && n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_NATURAL) return false;
+        float gap = (bar.bottom() - bar.top()) * height / 18;
+        float x = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * width;
+        float y = n.pageY() * height;
+        if (!Float.isFinite(gap + x + y) || gap < 12 || gap > 24 || x < 2 * gap || x + 2 * gap >= width
+                || y < gap || y + gap >= height) return false;
+        // Near the final divider, sample the long rules slightly inside the system.
+        int anchor = Math.round(Math.min(x, bar.right() * width - 4.1f * gap));
+        if (x - anchor > 4 * gap || anchor < 0) return false;
+        int levels = lower ? 1 : (step - 9) / 2;
+        return ledgerStack(raw, width, height, x, y, gap, lower, anchor, levels, (step & 1) == 0)
+                && ledgerStack(gray, width, height, x, y, gap, lower, anchor, levels, (step & 1) == 0);
+    }
+
+    private static boolean ledgerStack(byte[] ink, int width, int height, float x, float y, float gap,
+            boolean lower, int anchor, int levels, boolean space) {
+        int center = Math.round(x), radius = Math.round(1.4f * gap), inward = lower ? -1 : 1;
+        int crossing = shortLedger(ink, width, height, center, radius, y, gap, lower);
+        if (space != (crossing < 0)) return false;
+        if (space) {
+            // A broken outer line may still have a single visible end.
+            int wing = Math.round(.75f * gap), flank = Math.round(.27f * gap) * width;
+            for (int row = Math.round(y - .14f * gap); row <= y + .14f * gap; row++) {
+                for (int side = -1; side <= 1; side += 2) {
+                    int at = row * width + center + side * wing;
+                    if ((ink[at] & 255) + 42 < Math.min(ink[at - flank] & 255, ink[at + flank] & 255))
+                        return false;
+                }
+            }
+        }
+        int line = space ? shortLedger(ink, width, height, center, radius, y + inward * .58f * gap, gap, lower)
+                : crossing;
+        if (line < 0 || !FilledSparseBeamHead.completeInterior(ink, width, height, x, y, gap)) return false;
+        float delta = (line - y) * inward;
+        if (space ? delta < .42f * gap || delta > .84f * gap : Math.abs(delta) > .23f * gap) return false;
+        for (int i = 1; i < levels; i++) {
+            int next = shortLedger(ink, width, height, center, radius, line + inward * 1.12f * gap, gap, lower);
+            int spacing = inward * (next - line);
+            if (next < 0 || spacing < .85f * gap || spacing > 1.38f * gap) return false;
+            line = next;
+        }
+        for (int offset = Math.round(.85f * gap); offset <= Math.round(1.42f * gap); offset++) {
+            int edge = line + inward * offset;
+            if (FlagRootStaffRule.matches(ink, width, height, edge, anchor, gap, 155)
+                    && FlagRootStaffRule.matches(ink, width, height, Math.round(edge + inward * gap), anchor, gap, 155)
+                    && FlagRootStaffRule.matches(ink, width, height, Math.round(edge + inward * 2 * gap), anchor, gap, 155))
+                return true;
+        }
+        return false;
+    }
+
     /** Three short rules above the top staff rule establish the space before a fourth ledger. */
     static boolean provesSpaceAboveThreeLedgers(byte[] gray, int width, int height,
             float x, float headY, float topRuleY, float gap) {

@@ -357,4 +357,76 @@ final class SlashedGraceFlagInk {
         }
         return false;
     }
+
+    /** A miniature ledger head before an otherwise complete descending-stem run. */
+    static ScoreNoteEvent ledgerGrace(ScoreNoteEvent principal, MeasureRegion bar,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (principal.staffStep() != 10 || principal.staffCount() != 2 || principal.staffIndex() != 0
+                || principal.stemDirection() != -1 || principal.beamCount() != 2
+                || principal.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || principal.tiedFromPrevious() || principal.octaveShift() != 0
+                || principal.positionInMeasure() < .10f || principal.positionInMeasure() > .20f
+                || gray == raw || gray == null || raw == null || gray.length != (long) width * height
+                || raw.length != gray.length) return null;
+        float gap = (bar.bottom() - bar.top()) * height / 18;
+        float span = (bar.right() - bar.left()) * width, left = bar.left() * width;
+        float px = left + span * principal.positionInMeasure();
+        float py = principal.pageY() * height;
+        if (!Float.isFinite(px + py + gap) || gap < 12 || gap > 24 || span < 10 * gap
+                || px - left < 1.85f * gap || px - left > 3.5f * gap
+                || left < 2 * gap || px + gap >= width || py < 5 * gap || py + gap >= height)
+            return null;
+        int y = Math.round(py - .62f * gap);
+        int lo = Math.round(left), hi = Math.round(px - gap);
+        int x = compactHead(gray, width, y, lo, hi, gap);
+        if (x < 0 || Math.abs(x - compactHead(raw, width, y, lo, hi, gap)) > gap * .1f
+                || x - left < .32f * gap || (x - left) / span > .08f
+                || px - x < 1.45f * gap || px - x > 2.55f * gap
+                || !crossedOpening(gray, raw, width, height, x, y, gap)) return null;
+        return new ScoreNoteEvent(principal.measureIndex(), (x - left) / span, principal.staffStep() + 1,
+                0, 2, (float) y / height, false, 0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0, 1, 0,
+                NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH, principal.clefBottomDiatonic(),
+                false, 0, false, 0, 0, 1).withStemDirection(1);
+    }
+
+    private static int compactHead(byte[] ink, int width, int y, int lo, int hi, float gap) {
+        int first = -1, last = -1, offset = Math.round(.17f * gap) * width;
+        for (int x = lo; x <= hi; x++) {
+            int at = y * width + x;
+            if ((ink[at] & 255) > 130 || (ink[at - offset] & 255) + (ink[at + offset] & 255) > 265)
+                continue;
+            if (last >= 0 && x > last + 1) return -1;
+            if (first < 0) first = x;
+            last = x;
+        }
+        if (last - first + 1 < .38f * gap || last - first + 1 > .84f * gap) return -1;
+        int cx = (first + last + 1) / 2, wing = Math.round(.36f * gap);
+        int center = y * width + cx;
+        if ((ink[center - Math.round(.5f * gap) * width] & 255) < 145) return -1;
+        for (int row = y + Math.round(.42f * gap); row <= y + .66f * gap; row++) {
+            int at = row * width + cx;
+            if ((ink[at] & 255) < 125 && (ink[at + wing] & 255) < 125 && (ink[at - wing] & 255) < 125
+                    && (ink[at - wing + offset] & 255) > 145 && (ink[at + wing + offset] & 255) > 145)
+                return cx;
+        }
+        return -1;
+    }
+
+    static boolean crossedOpening(byte[] gray, byte[] raw, int width, int height, float x, float y, float gap) {
+        if (gray == raw || !Float.isFinite(x + y + gap) || gap < 12 || gap > 24
+                || x < 2 * gap || x + 2 * gap >= width || y < 4 * gap || y + gap >= height) return false;
+        int first = Math.round(y - gap * 2.35f), last = Math.round(y - gap * .48f);
+        int tip = Math.round(y - gap * 2.55f), flank = Math.round(.32f * gap);
+        for (int axis = Math.round(x + .2f * gap); axis <= Math.round(x + .44f * gap); axis++) {
+            if (shaftEdge(gray, width, axis, first, last, flank)
+                    && shaftEdge(raw, width, axis, first, last, flank)
+                    && count(gray, width, height, x, y, axis, gap) == 1
+                    && count(raw, width, height, x, y, axis, gap) == 1
+                    && (crossesUpstem(gray, width, height, axis, tip, y, gap)
+                    && crossesUpstem(raw, width, height, axis, tip, y, gap)
+                    || crossesUpstem(gray, width, height, axis + 1, tip, y, gap)
+                    && crossesUpstem(raw, width, height, axis + 1, tip, y, gap))) return true;
+        }
+        return false;
+    }
 }

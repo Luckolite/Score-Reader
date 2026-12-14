@@ -199,4 +199,59 @@ public final class SharpPitchAlignmentTest {
         assertArrayEquals(l, p.labels);
         assertArrayEquals(g, p.gray);
     }
+
+    @Test
+    public void doubleSharpOnShortLedgerRequiresCrossAndBothWings() {
+        int w = 400, h = 400, x = 180, y = 112;
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int cx : new int[]{136, 180, 212})
+            notes.add(new ScoreNoteEvent(0, cx / (float) w, cx == x ? -3 : -1, 0, 2,
+                    (cx == x ? y : y - 11f) / h, false, 0, 2, 2, 0).withStemDirection(-1));
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, .9f)),
+                notes, 1, List.of(), List.of());
+        byte[] ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 240);
+        for (int k = -7; k <= 7; k++) {
+            int p = (y + k) * w + x - 24;
+            Arrays.fill(ink, p + k - 2, p + k + 3, (byte) 20);
+            Arrays.fill(ink, p - k - 2, p - k + 3, (byte) 20);
+        }
+        Arrays.fill(ink, y * w + x - 15, y * w + x + 16, (byte) 10);
+        for (int control = 0; control < 3; control++) {
+            byte[] raw = ink.clone();
+            if (control == 1) for (int row = y - 8; row <= y + 8; row++)
+                Arrays.fill(raw, row * w + x - 35, row * w + x - 15, (byte) 240);
+            if (control == 2) Arrays.fill(raw, y * w + x + 9, y * w + x + 17, (byte) 240);
+            var marks = new java.util.ArrayList<SourceLocalAccidental.ProvedMark>();
+            var fixed = PrintedAccidentalSpineRecovery.reconcileLedgerSigns(score, raw, ink, w, h, marks::add);
+            assertEquals(control == 0 ? -2 : -3, fixed.notes().get(1).staffStep());
+            assertEquals(control == 0 ? 3 : 2, fixed.notes().get(1).writtenAccidental());
+            assertEquals(control == 0 ? 1 : 0, marks.size());
+        }
+    }
+
+    @Test
+    public void signatureSharpAboveTiedBassIsNotALocalSharp() {
+        int w = 400, h = 400;
+        byte[] ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 235);
+        var low = new ScoreNoteEvent(0, .1f, 2, 1, 2, .75f, false, 0, 0, 1, 1,
+                1, 0, 0, 18, false, 0, false, 0, 2, 1).withStemDirection(-1);
+        var high = low.withStaffStep(6).withBoundaryTies(0);
+        for (int dir = -1; dir <= 1; dir += 2)
+            for (int col = -7; col <= 7; col++) {
+                int p = (280 + 9 * dir - Math.round(.5f * col)) * w + 72 + col;
+                ink[p] = ink[p - w] = ink[p + w] = 20;
+            }
+        for (int control = 0; control < 4; control++) {
+            var score = new ScorePageInterpretation(List.of(new MeasureRegion(.25f, 1, 0, .9f)),
+                    List.of(high, low), 1, List.of(new ScoreKeyChange(0, control == 1 ? 3 : 4)), List.of());
+            byte[] raw = ink.clone();
+            if (control == 2) Arrays.fill(raw, (300 - 9) * w + 103, (300 - 9) * w + 112, (byte) 20);
+            if (control == 3) Arrays.fill(raw, (280 - 16) * w, (280 + 16) * w, (byte) 245);
+            var fixed = PrintedAccidentalSpineRecovery.reconcileLedgerSigns(score, raw, ink, w, h,
+                    mark -> fail("No literal mark expected"));
+            assertEquals(control == 0 ? 2 : 1, fixed.notes().get(1).writtenAccidental());
+        }
+    }
 }

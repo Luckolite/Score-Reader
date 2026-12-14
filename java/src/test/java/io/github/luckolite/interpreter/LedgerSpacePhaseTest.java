@@ -7,6 +7,48 @@ import static org.junit.Assert.*;
 
 public class LedgerSpacePhaseTest {
     @Test
+    public void ledgerCountReachesStaffBeforeChangingPitch() {
+        int width = 300, height = 360, x = 150;
+        var bar = new MeasureRegion(0, 1, 0, 1);
+        for (int step : new int[]{11, 12, 13, 14, -4}) {
+            int inward = step < 0 ? -1 : 1;
+            int levels = step < 0 ? 1 : (step - 9) / 2;
+            int outer = 180 - inward * 23 * levels;
+            int y = outer - inward * (step % 2 == 0 ? 12 : 0);
+            var note = new ScoreNoteEvent(0, .5f, step, step < 0 ? 1 : 0, 2, (float) y / height,
+                    false, 0, 2, 2, 0).withStemDirection(-inward);
+            var score = new ScorePageInterpretation(java.util.List.of(bar),
+                    java.util.List.of(note), 1, java.util.List.of(), java.util.List.of());
+            byte[] ink = new byte[width * height];
+            java.util.Arrays.fill(ink, (byte) 255);
+            for (int i = 0; i < 5; i++)
+                java.util.Arrays.fill(ink, (180 + i * 20 * inward) * width,
+                        (182 + i * 20 * inward) * width, (byte) 60);
+            for (int i = 1; i <= levels; i++) {
+                int row = 180 - i * 23 * inward;
+                for (int j = row - 1; j <= row + 1; j++)
+                    java.util.Arrays.fill(ink, j * width + x - 16, j * width + x + 17, (byte) 45);
+            }
+            for (int j = y - 7; j <= y + 7; j++)
+                java.util.Arrays.fill(ink, j * width + x - 9, j * width + x + 10, (byte) 45);
+            for (int control = 0; control < 4; control++) {
+                byte[] raw = ink.clone();
+                if (control == 1) java.util.Arrays.fill(raw, 179 * width, 183 * width, (byte) 255);
+                if (control == 2)
+                    for (int j = outer - 1; j <= outer + 1; j++)
+                        java.util.Arrays.fill(raw, j * width + x - 16, j * width + x - 10, (byte) 255);
+                if (control == 3)
+                    java.util.Arrays.fill(raw, y * width + x + 15, y * width + x + 19, (byte) 40);
+                var fixed = PrintedAccidentalSpineRecovery.reconcileLedgerSigns(score, raw, ink, width, height,
+                        mark -> fail("Ledger position cannot add an accidental"));
+                boolean proved = control == 0 || control == 3 && step % 2 != 0;
+                assertEquals("step " + step + " control " + control,
+                        proved ? step - inward : step, fixed.notes().get(0).staffStep());
+            }
+        }
+    }
+
+    @Test
     public void lowerSpaceRequiresBothLedgerStripesWithoutAnOuterWing() {
         int width = 240, height = 288, x = 152, y = 232;
         var prior = new ScoreNoteEvent(0, .5f, -1, 1, 2, 192f / height, false, 0, 2, 2, 0);

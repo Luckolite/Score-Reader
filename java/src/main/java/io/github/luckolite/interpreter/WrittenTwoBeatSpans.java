@@ -200,9 +200,35 @@ final class WrittenTwoBeatSpans {
                 if (!restAliases.get(i)) rests.add(result.rests().get(i));
             result = result.withRests(rests).withClockContextSource(result.clockContextSource().withoutRestAliases(restAliases));
         }
-        if (correctedBeams.isEmpty() && crossingHeads.isEmpty() && beamAliases.isEmpty()) return new Edit(result, List.of());
-        var repairedNotes = new ArrayList<ScoreNoteEvent>(result.notes().size() + crossingHeads.size());
-        var sourceOwners = new ArrayList<Integer>(result.notes().size() + crossingHeads.size());
+        // Prove the two-beat grid before inserting an unmetered prefix.
+        var prefixes = new java.util.IdentityHashMap<ScoreNoteEvent, ScoreNoteEvent>();
+        for (int measure = 0; measure < spans.length; measure++) {
+            var group = bars.get(measure);
+            if (spans[measure] != 2 || restBars.get(measure) || group.isEmpty()) continue;
+            var first = group.get(0);
+            if (group.size() != 16 && group.stream().noneMatch(n -> n.articulations() == NoteOrnament.GRACE))
+                continue;
+            var bar = regions.get(measure);
+            var upper = lane(group, 0);
+            if (upper.size() < 2) continue;
+            var lead = upper.get(0);
+            if (lead.articulations() == NoteOrnament.GRACE && openingGrace(lead, upper.get(1))) {
+                float x = (bar.left() + widthOf(bar) * lead.positionInMeasure()) * width;
+                float gap = (bar.bottom() - bar.top()) * height / 18;
+                if (SlashedGraceFlagInk.crossedOpening(gray, source, width, height, x, lead.pageY() * height, gap))
+                    correctedBeams.put(lead, correctedBeams.getOrDefault(lead, lead)
+                            .withArticulations(NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH));
+            } else if (group.size() == 16 && upper.size() == 8 && group.stream().allMatch(n ->
+                    ordinary(n) && n.beamCount() == 2 && n.augmentationDots() == 0 && !n.tiedFromPrevious())) {
+                var grace = SlashedGraceFlagInk.ledgerGrace(lead, bar, gray, source, width, height);
+                if (grace != null && openingGrace(grace, lead)) prefixes.put(first, grace);
+            }
+        }
+        boolean inserted = !prefixes.isEmpty() || !crossingHeads.isEmpty();
+        if (correctedBeams.isEmpty() && !inserted && beamAliases.isEmpty()) return new Edit(result, List.of());
+        int capacity = result.notes().size() + crossingHeads.size() + prefixes.size();
+        var repairedNotes = new ArrayList<ScoreNoteEvent>(capacity);
+        var sourceOwners = new ArrayList<Integer>(capacity);
         var removed = new BitSet();
         var revised = new java.util.HashSet<Integer>();
         for (int i = 0; i < result.notes().size(); i++) {
@@ -210,6 +236,11 @@ final class WrittenTwoBeatSpans {
             if (beamAliases.contains(note)) {
                 removed.set(i);
                 continue;
+            }
+            var prefix = prefixes.get(note);
+            if (prefix != null) {
+                repairedNotes.add(prefix);
+                sourceOwners.add(-1);
             }
             if (correctedBeams.containsKey(note)) revised.add(i);
             repairedNotes.add(correctedBeams.getOrDefault(note, note));
@@ -222,9 +253,9 @@ final class WrittenTwoBeatSpans {
         }
         var context = result.clockContextSource().withoutNoteObservations(revised);
         var edited = result.withNotes(repairedNotes, sourceOwners).withClockContextSource(
-                crossingHeads.isEmpty() ? context.withoutUnownedNotes(removed)
+                !inserted ? context.withoutUnownedNotes(removed)
                         : context.afterNoteInsertions(sourceOwners));
-        return new Edit(edited, crossingHeads.isEmpty() && removed.isEmpty() ? List.of() : List.copyOf(sourceOwners),
+        return new Edit(edited, !inserted && removed.isEmpty() ? List.of() : List.copyOf(sourceOwners),
                 List.copyOf(recoveredMarks));
     }
 
@@ -535,7 +566,8 @@ final class WrittenTwoBeatSpans {
         if (shiftedOpening) {
             float preparedGap = exactBracedQuartets(upper, lower, bar, gray, width, height);
             if (Math.abs(preparedGap - gap) > .12f * gap) return false;
-        } else if (grace == null) {
+        } else if (grace == null || lower.stream().noneMatch(n -> n.stemDirection() == 1)
+                && printedOpeningGrace(grace, bar, gray, source, width, height, gap)) {
             if (provedQuartets(lower, bar, source, width, height) == 0) return false;
         } else {
             if (upper.stream().anyMatch(n -> n.stemDirection() != -1)

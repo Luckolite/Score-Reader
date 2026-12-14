@@ -394,4 +394,34 @@ public class SlashedGraceFlagInkTest {
         assertEquals(other, events.get(1));
         assertEquals(unison.withoutIncomingTie(), events.get(2));
     }
+
+    @Test public void compactLedgerPrefixRequiresHeadLedgerShaftFlagAndSlash() {
+        int width = 320, height = 360;
+        var bar = new MeasureRegion(66f / width, 316f / width, 0, 288f / height);
+        var principal = new ScoreNoteEvent(0, .16f, 10, 0, 2, 110f / height, false, 0, 2, 2, 0)
+                .withStemDirection(-1);
+        byte[] source = new byte[width * height];
+        java.util.Arrays.fill(source, (byte) 232);
+        for (int y = 96; y <= 104; y++) java.util.Arrays.fill(source, y * width + 71, y * width + 82, (byte) 30);
+        java.util.Arrays.fill(source, 108 * width + 69, 108 * width + 84, (byte) 30);
+        for (int y = 59; y <= 99; y++) source[y * width + 81] = 30;
+        for (int x = 81; x <= 91; x++)
+            for (int d = -2; d <= 2; d++) source[(65 + (x - 81) * 3 / 2 + d) * width + x] = 30;
+        for (int x = 69; x <= 93; x++)
+            for (int d = -1; d <= 1; d++) source[(75 - (x - 81) / 2 + d) * width + x] = 30;
+        var grace = SlashedGraceFlagInk.ledgerGrace(principal, bar, source.clone(), source, width, height);
+        assertNotNull(grace);
+        assertEquals(11, grace.staffStep());
+        assertEquals(NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH, grace.articulations());
+        assertEquals(.04f, grace.positionInMeasure(), .001f);
+        assertEquals(1, grace.beamCount());
+        for (int[] box : new int[][] {{69,96,83,105}, {69,108,84,109}, {79,79,83,96},
+                {82,61,95,90}, {66,69,80,86}}) {
+            var erased = source.clone();
+            for (int y = box[1]; y < box[3]; y++)
+                java.util.Arrays.fill(erased, y * width + box[0], y * width + box[2], (byte) 232);
+            assertNull(java.util.Arrays.toString(box),
+                    SlashedGraceFlagInk.ledgerGrace(principal, bar, erased, source, width, height));
+        }
+    }
 }

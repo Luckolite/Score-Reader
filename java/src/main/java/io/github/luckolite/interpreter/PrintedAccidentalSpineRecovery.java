@@ -291,6 +291,103 @@ final class PrintedAccidentalSpineRecovery {
         return middle - Math.max(first, last) > .32f * gap && Math.abs(first - last) < .3f * gap;
     }
 
+    /** A compact cross can touch the first ledger, displacing its head into the space below. */
+    private static boolean crossedLedgerNeighbor(List<ScoreNoteEvent> notes, int index,
+            MeasureRegion bar, byte[] raw, byte[] gray, int width, int height) {
+        var n = notes.get(index);
+        var left = notes.get(index - 1);
+        if (n.staffCount() != 2 || n.staffIndex() != 0 || n.staffStep() != -3
+                || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || n.stemDirection() != -1 || n.beamCount() != 2 || n.tiedFromPrevious()
+                || n.crossStaffBeam() || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.octaveShift() != 0
+                || n.boundaryTies() != 0 || left.staffIndex() != 0 || left.staffStep() != -1
+                || left.beamCount() != 2 || left.stemDirection() != -1) return false;
+        float gap = (bar.bottom() - bar.top()) * height / 18;
+        float x = headX(bar, n, width), y = n.pageY() * height;
+        float dx = x - headX(bar, left, width), dy = y - left.pageY() * height;
+        if (!Float.isFinite(x + y + gap) || gap < 12 || gap > 26 || x < 2 * gap || x + gap >= width
+                || y < gap || y + gap >= height || dx < 1.85f * gap || dx > 3 * gap
+                || dy < .33f * gap || dy > .73f * gap) return false;
+        for (int j = index + 1; j < notes.size(); j++) {
+            var right = notes.get(j);
+            if (right.measureIndex() != n.measureIndex()) break;
+            if (right.staffIndex() != 0 || right.stemDirection() == 1) continue;
+            float run = headX(bar, right, width) - x;
+            if (right.staffStep() != -1 || right.stemDirection() != -1 || right.beamCount() != 2
+                    || run < 1.05f * gap || run > 2.2f * gap
+                    || Math.abs(left.pageY() - right.pageY()) * height > .23f * gap) break;
+            int cy = Math.round(y), radius = Math.round(.4f * gap);
+            for (byte[] ink : List.of(raw, gray)) {
+                int wing = Math.round(.73f * gap), offset = Math.round(.27f * gap) * width;
+                boolean ledger = false;
+                for (int row = cy - Math.round(.15f * gap); row <= cy + Math.round(.15f * gap); row++) {
+                    int a = row * width + Math.round(x) - wing, b = a + 2 * wing;
+                    if ((ink[a] & 255) + 46 < Math.min(ink[a - offset] & 255, ink[a + offset] & 255)
+                            && (ink[b] & 255) + 46 < Math.min(ink[b - offset] & 255, ink[b + offset] & 255)) {
+                        ledger = true;
+                        break;
+                    }
+                }
+                if (!ledger) return false;
+            }
+            for (int cx = Math.round(x - 1.29f * gap); cx <= Math.round(x - 1.05f * gap); cx++) {
+                if (DoubleSharpGlyph.matchesRaw(raw, width, height, cx - radius, cy - radius,
+                        cx + radius, cy + radius, gap)
+                        && DoubleSharpGlyph.matchesRaw(gray, width, height, cx - radius, cy - radius,
+                                cx + radius, cy + radius, gap)) return true;
+            }
+            break;
+        }
+        return false;
+    }
+
+    /** The final sharp of a key signature can project onto the lower tied chord tone. */
+    private static boolean openingSignatureSpill(ScorePageInterpretation score, ScoreNoteEvent n,
+            ScoreNoteEvent above, byte[] raw, byte[] gray, int width, int height) {
+        if (n.measureIndex() != 0 || n.staffCount() != 2 || n.staffIndex() != 1 || n.staffStep() < 0 || n.staffStep() > 5
+                || n.clefBottomDiatonic() != 18 || n.stemDirection() != -1 || n.beamCount() != 0
+                || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP || n.boundaryTies() != 2
+                || n.tiedFromPrevious() || n.crossStaffBeam() || n.positionInMeasure() > .2f
+                || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                || above.staffIndex() != 1 || above.staffStep() <= n.staffStep()
+                || Math.abs(above.positionInMeasure() - n.positionInMeasure()) > .018f) return false;
+        // Bass-clef sharps in engraving order, measured from the bottom rule.
+        int fifths = score.keyChanges().stream().filter(k -> k.measureIndex() == 0)
+                .mapToInt(ScoreKeyChange::fifths).findFirst().orElse(0);
+        if (fifths <= 0 || new int[]{6, 3, 7, 4, 1, 5, 2}[fifths - 1] != n.staffStep() + 2) return false;
+        var bar = score.measures().get(0);
+        float g = (bar.bottom() - bar.top()) * height / 18;
+        float x = headX(bar, n, width), y = n.pageY() * height;
+        if (!Float.isFinite(g + x + y) || g < 12 || g > 26 || x < 4 * g || x >= width
+                || y < 2 * g || y + g >= height || x - bar.left() * width > 1.9f * g) return false;
+        for (byte[] ink : List.of(raw, gray)) {
+            // The space to the left of this head is clear above and below the staff line.
+            for (int side = -1; side <= 1; side += 2)
+                for (int dy = Math.round(.27f * g); dy <= .7f * g; dy++)
+                    for (int col = Math.round(x - 2 * g); col <= x - .79f * g; col++)
+                        if ((ink[(Math.round(y) + side * dy) * width + col] & 255) < 145) return false;
+        }
+        for (int col = Math.round(x - 3 * g); col <= x - 2.5f * g; col++) {
+            int cy = Math.round(y - g);
+            if (signatureSharp(raw, width, col, cy, g) && signatureSharp(gray, width, col, cy, g))
+                return true;
+        }
+        return false;
+    }
+
+    private static boolean signatureSharp(byte[] ink, int width, int cx, int cy, float g) {
+        int wing = Math.round(.22f * g), lift = Math.round(.13f * g);
+        for (int dir = -1; dir <= 1; dir += 2) {
+            int y = cy + dir * Math.round(.45f * g);
+            for (int side = -1; side <= 1; side += 2) {
+                int p = (y - side * lift) * width + cx + side * wing;
+                if ((ink[p] & 255) >= 125 || (ink[p + 2 * side * lift * width] & 255) < (ink[p] & 255) + 38) return false;
+            }
+        }
+        return true;
+    }
+
     /** Reconcile literal signs and their unprinted carries in single-note ledger runs. */
     static ScorePageInterpretation reconcileLedgerSigns(
             ScorePageInterpretation score, byte[] raw, byte[] normalized, int width, int height,
@@ -299,9 +396,33 @@ final class PrintedAccidentalSpineRecovery {
                 || normalized.length != raw.length) return score;
         var notes = score.notes();
         ArrayList<ScoreNoteEvent> edited = null;
-        for (int i = 1; i < notes.size(); i++) {
+        for (int i = 0; i < notes.size(); i++) {
             var note = notes.get(i);
+            if (note.measureIndex() >= 0 && note.measureIndex() < score.measures().size()
+                    && (edited == null || edited.get(i) == note)
+                    && LedgerSpacePhase.oneStepInward(note, score.measures().get(note.measureIndex()),
+                            raw, normalized, width, height)) {
+                if (edited == null) edited = new ArrayList<>(notes);
+                edited.set(i, note.withStaffStep(note.staffStep() + (note.staffStep() < 0 ? 1 : -1)));
+                continue;
+            }
+            if (i == 0) continue;
             var prior = notes.get(i - 1);
+            if (raw != normalized && note.measureIndex() == prior.measureIndex()
+                    && note.measureIndex() >= 0 && note.measureIndex() < score.measures().size()) {
+                if (openingSignatureSpill(score, note, prior, raw, normalized, width, height)) {
+                    if (edited == null) edited = new ArrayList<>(notes);
+                    edited.set(i, note.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY));
+                    continue;
+                }
+                if (crossedLedgerNeighbor(notes, i, score.measures().get(note.measureIndex()), raw, normalized, width, height)) {
+                    if (edited == null) edited = new ArrayList<>(notes);
+                    var fixed = note.withStaffStep(-2).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP);
+                    edited.set(i, fixed);
+                    printed.accept(new SourceLocalAccidental.ProvedMark(fixed, fixed.writtenAccidental(), false));
+                    continue;
+                }
+            }
             if (raw != normalized && note.measureIndex() == prior.measureIndex() && note.measureIndex() >= 0
                     && note.measureIndex() < score.measures().size()
                     && chordSpaceSharp(note, prior, score.measures().get(note.measureIndex()), raw, normalized, width, height)) {
