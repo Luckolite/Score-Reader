@@ -11,7 +11,8 @@ final class ScoreDynamicsDetector {
     private static final String HAIRPIN_CAPTION = "printed-hairpin-caption:";
     private static final java.util.regex.Pattern GRADUAL_DIRECTION = java.util.regex.Pattern.compile(
             "(?i)^(?:(?:ppp|pp|p|mp|mf|fff|ff|f)\\s+)?"
-                    + "((cresc(?:endo)?|dim(?:in(?:uendo)?)?|decresc(?:endo)?)[.]?\\s+poco\\s+a\\s+poco[.]?)$");
+                    + "((cresc(?:endo)?|dim(?:in(?:uendo)?)?|decresc(?:endo)?)"
+                    + "(?:[.]\\s*|\\s+)(?:un\\s+poco|poco\\s+a\\s+poco)[.]?)$");
 
     static boolean ownsHairpinCaption(ScoreExpressiveEvent event) {
         return event.kind() == ScoreExpressiveEvent.Kind.UNRESOLVED_DIRECTION
@@ -434,6 +435,7 @@ final class ScoreDynamicsDetector {
     static boolean dynamicLine(String text) {
         return text != null
                 && (Float.isFinite(level(text))
+                        || text.length() >= 11 && GRADUAL_DIRECTION.matcher(text.strip()).matches()
                         || text.trim()
                                 .toLowerCase(Locale.ROOT)
                                 .matches(
@@ -460,7 +462,7 @@ final class ScoreDynamicsDetector {
 
     static int textDirection(String text) {
         if (text == null) return 0;
-        if (text.length() >= 15) {
+        if (text.length() >= 11) {
             var qualified = GRADUAL_DIRECTION.matcher(text.strip());
             if (qualified.matches() && qualified.start(1) == 0) text = qualified.group(2);
         }
@@ -516,10 +518,12 @@ final class ScoreDynamicsDetector {
                     new PlayingTechniqueDetector.Word(
                             line.trim(), word.left(), word.top(), word.right(), word.bottom());
         }
-        if (line != null && line.length() >= 15 && textDirection(word.text()) != 0) {
+        if (line != null && line.length() >= 11) {
             var qualified = GRADUAL_DIRECTION.matcher(line.strip());
-            if (qualified.matches() && word.text().strip().replaceFirst("[.]$", "")
-                    .equalsIgnoreCase(qualified.group(2))) {
+            String token = word.text().strip();
+            if (qualified.matches() && (token.equalsIgnoreCase(qualified.group(2))
+                    || token.equalsIgnoreCase(qualified.group(2) + ".")
+                    || token.equalsIgnoreCase(qualified.group(1).split("\\s+", 2)[0]))) {
                 word = new PlayingTechniqueDetector.Word(qualified.group(1),
                         word.left(), word.top(), word.right(), word.bottom());
             }

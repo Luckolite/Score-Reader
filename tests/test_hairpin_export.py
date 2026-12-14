@@ -95,13 +95,17 @@ class HairpinExportTests(unittest.TestCase):
         self.assertEqual(self.expected(), self.xml(doc))
 
     def test_qualified_words_survive_a_zero_length_opening(self):
+        for text in ('cresc. poco a poco', 'cresc.un poco', 'crescendo un poco.'):
+            with self.subTest(text=text):
+                self.check_qualified_caption(text)
+
+    def check_qualified_caption(self, text):
         import struct
         doc = document()
         score = doc['pages'][0]['score']
         change = score['dynamicChanges'][0]
         change.update(positionInMeasure=.10, endPosition=.17)
         bits = struct.unpack('>i', struct.pack('>f', .10))[0]
-        text = 'cresc. poco a poco'
         score['expressiveEvents'] = [dict(eventId=f'lexical-dynamic:0:{bits}:0:1:1',
             kind='CRESCENDO', scope='UNRESOLVED', staffIndex=0, staffCount=1, qualifierText=text,
             evidence=[dict(sourceId='dynamic-word-ocr', pageIndex=0, staffIndex=0, staffCount=1,

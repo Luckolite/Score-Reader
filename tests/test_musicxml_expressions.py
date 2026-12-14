@@ -41,6 +41,25 @@ class MusicXmlExpressionTests(unittest.TestCase):
         self.assertFalse(any(d.find('sound') is not None for d in root.findall('.//direction')
                              if d.find('direction-type/words') is not None))
 
+    def test_piano_instructions_keep_their_staff_and_do_not_send_damper_events(self):
+        for text, side in [('una corda', 'above'), ('tre corde', 'above'),
+                           ('mezza voce', 'above'), ('poco espress.', 'below')]:
+            with self.subTest(text=text):
+                mark = expression('UNRESOLVED_DIRECTION', scope='PART', source='printed-expression-word')
+                mark.update(staffCount=2, qualifierText='staff-text-' + side)
+                mark['evidence'][0].update(printedText=text, staffCount=2)
+                doc = document([mark])
+                page = doc['pages'][0]
+                for rows in (page['events'], page['score']['notes']):
+                    for row in rows:
+                        row.update(staffCount=2)
+                    rows.extend([dict(row, staffIndex=1) for row in rows])
+                root = self.export(doc)
+                self.assertEqual([(side, text)], [(d.get('placement'), d.findtext('direction-type/words'))
+                                 for d in root.findall('.//direction') if d.find('direction-type/words') is not None])
+                self.assertFalse(root.findall('.//pedal'))
+                self.assertFalse(root.findall('.//sound[@damper-pedal]'))
+
     def test_printed_opening_word_carries_playback_without_inventing_a_metronome(self):
         mark = expression('TEMPO_MARKING', source='printed-expression-word')
         mark['evidence'][0]['printedText'] = 'Allegro'

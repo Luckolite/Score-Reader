@@ -50,6 +50,13 @@ public final class ExpressiveDirectionText {
         return label.equalsIgnoreCase("espr.") || label.equalsIgnoreCase("espr:");
     }
 
+    private static final Pattern PIANO_CAPTION =
+            Pattern.compile("(?:una\\s+corda|tre\\s+corde|mezza\\s+voce|poco\\s+espress(?:ivo)?)\\.?");
+
+    static boolean pianoCaption(String text) {
+        return text != null && PIANO_CAPTION.matcher(text.strip().toLowerCase(Locale.ROOT)).matches();
+    }
+
     private static final Pattern STRING_CAPTION =
             Pattern.compile("\\s*(?:jet[e�]|slap|port\\.|solo|tutti)\\s*");
     private static final Pattern STRING_CAPTION_WITH_DYNAMICS =
@@ -145,6 +152,7 @@ public final class ExpressiveDirectionText {
                 && event.evidence().get(0).staffCount() == event.staffCount()
                 && (isStringCaption(event.evidence().get(0).printedText())
                     || abbreviatedExpression(event.evidence().get(0).printedText())
+                    || pianoCaption(event.evidence().get(0).printedText())
                     || isVoiceTechniqueCaption(event.evidence().get(0).printedText()));
     }
 
@@ -211,6 +219,8 @@ public final class ExpressiveDirectionText {
         if (printed == null || printed.isBlank()) return List.of();
         String normalized = normalized(printed);
         String caption = normalized.strip();
+        if (PIANO_CAPTION.matcher(caption).matches())
+            return List.of(new Direction(Kind.UNRESOLVED_DIRECTION, Strength.UNSPECIFIED, printed, ""));
         var restoration = restorationCaption(printed, caption);
         if (restoration != null) return List.of(restoration);
         var sectional = sectionalTempoCaption(printed, caption);

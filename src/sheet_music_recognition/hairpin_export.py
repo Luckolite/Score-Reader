@@ -21,7 +21,7 @@ def _lexical_caption(score, measure, pos, staff, count, direction):
         token = value[:-1] if value.endswith(('.', ',', ':', ';')) else value
         if token in permitted:
             return True
-        qualified = re.fullmatch(r'([a-z]+)\.?\s+poco\s+a\s+poco\.?', value)
+        qualified = re.fullmatch(r'([a-z]+)(?:\.\s*|\s+)(?:un\s+poco|poco\s+a\s+poco)\.?', value)
         return qualified is not None and qualified[1] in permitted
 
     for event in score.get('expressiveEvents', ()):

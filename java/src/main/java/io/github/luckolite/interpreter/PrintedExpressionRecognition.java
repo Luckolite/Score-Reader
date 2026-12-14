@@ -55,6 +55,10 @@ final class PrintedExpressionRecognition {
             if (binding != null) printedBindings.add(binding);
         }
         for (var original : stringCaptionWords(words, gray, width, height)) {
+            if (original.text().strip().equalsIgnoreCase("puna corda")
+                    && crossingInitial(original, gray, width, height))
+                original = new PlayingTechniqueDetector.Word("una corda", original.left(), original.top(),
+                        original.right(), original.bottom(), original.admission());
             var technique = voiceTechnique(score, staffs, original, gray, width, height);
             if (technique != null) {
                 if (events.stream().noneMatch(old -> old.eventId().equals(technique.eventId()))) events.add(technique);
@@ -108,7 +112,8 @@ final class PrintedExpressionRecognition {
             String directionText = caption == null ? word.text() : caption.text();
             List<ExpressiveDirectionText.Direction> directions;
             ScoreRestEvent stringRest = null;
-            boolean stringCaption = ExpressiveDirectionText.isStringCaption(directionText);
+            boolean stringCaption = ExpressiveDirectionText.isStringCaption(directionText)
+                    || ExpressiveDirectionText.pianoCaption(directionText);
             if (PROVES_BOW_CAPTIONS) {
                 var parsed = shortBowCaption
                         ? List.of(new ExpressiveDirectionText.Direction(
@@ -778,6 +783,28 @@ final class PrintedExpressionRecognition {
                 primary.pageIndex(), primary.visualX(), staff, count, text));
     }
 
+    // A descending slur through the initial u can add a false p in OCR. Require
+    // a thin diagonal extending beyond both text edges before dropping that letter.
+    static boolean crossingInitial(PlayingTechniqueDetector.Word word, byte[] gray, int width, int height) {
+        if (gray == null || width <= 0 || height <= 0 || gray.length != (long) width * height) return false;
+        float h = (word.bottom() - word.top()) * height;
+        float left = word.left() * width, top = word.top() * height;
+        if (!(h >= 8 && h <= height / 8f && left >= h * .4f && left + h < width
+                && top >= .4f * h && top + 1.4f * h < height)) return false;
+        int hits = 0;
+        for (int i = -3; i <= 13; i++) {
+            int row = Math.round(top + i * h / 10) * width;
+            int center = Math.round(left + (.44f - i * .042f) * h);
+            int radius = Math.max(1, Math.round(.12f * h));
+            int dark = 0;
+            for (int x = center - radius; x <= center + radius; x++)
+                if ((gray[row + x] & 255) < 185) dark++;
+            if (dark > 0 && dark <= Math.ceil(.16f * h)) hits++;
+            else if (i < 0 || i > 10) return false;
+        }
+        return hits >= 14;
+    }
+
     private static PlayingTechniqueDetector.Staff stringCaptionStaff(
             ScorePageInterpretation score, List<PlayingTechniqueDetector.Staff> staffs,
             PlayingTechniqueDetector.Word word, byte[] gray, int width, int height) {
@@ -788,9 +815,14 @@ final class PrintedExpressionRecognition {
         String text = word.text().strip().toLowerCase(Locale.ROOT);
         PlayingTechniqueDetector.Staff owner = null;
         float best = Float.POSITIVE_INFINITY;
+        boolean piano = ExpressiveDirectionText.pianoCaption(text);
         for (var staff : staffs) {
             float gap = staff.gap();
-            if (staff.count() < 3 || gap < 6 || right - left > gap * (text.equals("port.") ? 10 : 6)
+            if (piano ? staff.count() != 2 || right - left < 3 * gap || right - left > 18 * gap
+                    || (word.bottom() - word.top()) * height > 3 * gap
+                    || word.bottom() * height > staff.top() && word.top() * height < staff.bottom()
+                    : staff.count() < 3 || right - left > gap * (text.equals("port.") ? 10 : 6)) continue;
+            if (gap < 6
                     || y < staff.top() - 8 * gap || y > staff.bottom() + 9 * gap) continue;
             var note = stringCaptionNote(score, staff, word, width, height);
             var rest = word.text().equalsIgnoreCase("slap")
@@ -808,7 +840,7 @@ final class PrintedExpressionRecognition {
             var bar = score.measures().get(note.measureIndex());
             float attackX = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
             float center = text.equals("port.") ? left - gap
-                    : text.equals("solo") || text.equals("tutti") ? attackX : x;
+                    : piano || text.equals("solo") || text.equals("tutti") ? attackX : x;
             // Two beam bands can obscure the upper rails around the caption's attack.
             int reach = text.equals("jeté") && note.beamCount() >= 2 ? 7 : 4;
             for (int sampleIndex = 0; sampleIndex <= 2 * reach; sampleIndex++) {
@@ -836,6 +868,8 @@ final class PrintedExpressionRecognition {
         String text = ExpressiveDirectionText.stringCaptionText(word.text()).toLowerCase(Locale.ROOT);
         float center = left + (right - left) * (text.equals("jeté") ? .33f : .52f);
         if (text.equals("port.")) center = left - gap;
+        boolean piano = ExpressiveDirectionText.pianoCaption(text);
+        if (piano) center = left;
         ScoreNoteEvent best = null;
         float distance = Float.POSITIVE_INFINITY;
         for (var note : score.notes()) {
@@ -847,6 +881,7 @@ final class PrintedExpressionRecognition {
                     || Math.abs(note.pageY() * height - y) > 11 * gap) continue;
             float x = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
             float horizontal = Math.abs(x - center);
+            if (piano && (note.articulations() & NoteOrnament.GRACE) != 0) continue;
             boolean section = text.equals("solo") || text.equals("tutti");
             if (horizontal > gap * (section ? 5.4f : 2.1f)
                     || section && note.positionInMeasure() > .12f) continue;
