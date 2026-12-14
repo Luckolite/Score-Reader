@@ -17,29 +17,46 @@ final class PrintedPedalColumns {
             byte[] gray,
             int width,
             int height) {
+        var result = locateSingle(owned, score, gray, width, height);
+        if (owned.partner() == null || result.hook().isEmpty()) return result;
+        // Avoid starting a sustain that would spill into the next pair without a proved release.
+        var other = locateSingle(new PrintedPedalGlyphs.OwnedMark(owned.partner(), owned.staff(), owned.mark()),
+                score, gray, width, height);
+        if (other.hook().isEmpty()) return new Located(owned, Optional.empty(), "unresolved-partner");
+        var start = (owned.mark().kind() == 1 ? result : other).hook().get();
+        var end = (owned.mark().kind() == 2 ? result : other).hook().get();
+        if (end.measure() < start.measure() || end.measure() == start.measure() && end.position() <= start.position())
+            return new Located(owned, Optional.empty(), "unordered-pair");
+        return result;
+    }
+
+    private static Located locateSingle(PrintedPedalGlyphs.OwnedMark owned, ScorePageInterpretation score,
+            byte[] gray, int width, int height) {
         var mark = owned.mark();
         var staff = owned.staff();
         float gap = staff.gap(), cy = (staff.top() + staff.bottom()) * .5f / height;
         var candidates = new ArrayList<PedalBracketAnchors.Hook>();
+        boolean split = owned.partner() != null && mark.kind() == 2 && splitRosette(mark, gray, width, height, gap);
         for (int i = 0; i < score.measures().size(); i++) {
             var m = score.measures().get(i);
             if (cy < m.top() || cy > m.bottom()) continue;
             float l = m.left() * width, r = m.right() * width;
             if (mark.left() < l - gap || mark.right() > r + gap) continue;
             if (mark.kind() == 2) {
-                if (Math.abs(mark.right() - r) <= gap * .65f
-                        && barline(gray, width, height, r, staff))
+                if (Math.abs(mark.right() - r) <= gap * (split ? .95f : .65f)
+                        && barline(gray, width, height, r, staff, split))
                     candidates.add(new PedalBracketAnchors.Hook(i + 1, 0, 0, 0));
-                else if (PrintedPedalGlyphs.isPedalRosette(gray, width,
+                else if (split || PrintedPedalGlyphs.isPedalRosette(gray, width,
                         mark.left(), mark.top(), mark.right(), mark.bottom())) {
                     float x = (mark.left() + mark.right() - 1) * .5f;
-                    float tolerance = Math.max(.000001f, Math.min(gap * .06f, 1.5f) / (r - l));
+                    float columnWidth = split ? Math.min(gap * .2f, 4) : Math.min(gap * .06f, 1.5f);
+                    float tolerance = Math.max(.000001f, columnWidth / (r - l));
                     for (var n : score.notes())
                         if (n.measureIndex() == i && n.staffIndex() == staff.index()
                                 && n.staffCount() == staff.count() && !n.tiedFromPrevious()
                                 && n.kind() == ScoreNoteEvent.Kind.PITCHED
                                 && (n.articulations() & NoteOrnament.GRACE) == 0
-                                && Math.abs(l + n.positionInMeasure() * (r - l) - x) <= gap * .4f)
+                                && Math.abs(l + n.positionInMeasure() * (r - l) - x) <= gap * (split ? .72f : .4f))
                             candidates.add(new PedalBracketAnchors.Hook(i, 1, n.positionInMeasure(), tolerance));
                 }
             } else {
@@ -87,14 +104,32 @@ final class PrintedPedalColumns {
                         : unique.isEmpty() ? "no-column" : "ambiguous-columns");
     }
 
+    private static boolean splitRosette(PrintedPedalGlyphs.Mark mark, byte[] ink, int width, int height, float gap) {
+        int side = mark.right() - mark.left();
+        if (side != mark.bottom() - mark.top() || side < 1.4f * gap || side > 2.25f * gap
+                || mark.left() < 0 || mark.top() < 0 || mark.right() > width || mark.bottom() > height)
+            return false;
+        int radius = Math.round((side - 1) / 2.52f);
+        return radius >= 5 && PrintedPedalGlyphs.eightPetals(ink, width,
+                mark.left() + side / 2, mark.top() + side / 2, radius);
+    }
+
     private static boolean barline(
-            byte[] g, int w, int h, float x, PlayingTechniqueDetector.Staff s) {
+            byte[] g, int w, int h, float x, PlayingTechniqueDetector.Staff s, boolean split) {
         int top = Math.max(0, Math.round(s.top())),
                 bottom = Math.min(h - 1, Math.round(s.bottom()));
         for (int xx = Math.max(0, Math.round(x - s.gap() * .8f));
                 xx <= Math.min(w - 1, Math.round(x + s.gap() * .8f));
                 xx++) {
-            int hits = 0;
+            // In a slanted system the whole barline may be displaced from the nominal staff.
+            int hits = 0, run = 0;
+            if (split) {
+                int margin = Math.round(s.gap());
+                for (int y = Math.max(0, top - margin); y <= Math.min(h - 1, bottom + margin); y++) {
+                    run = (g[y * w + xx] & 255) < 175 ? run + 1 : 0;
+                    if (run >= (bottom - top + 1) * .95f) return true;
+                }
+            }
             for (int y = top; y <= bottom; y++) if ((g[y * w + xx] & 255) < 175) hits++;
             if (hits >= (bottom - top + 1) * .9f) return true;
         }

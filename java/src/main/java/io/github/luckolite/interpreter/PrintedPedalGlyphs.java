@@ -37,7 +37,11 @@ final class PrintedPedalGlyphs {
                 pixels[0], widths[0], heights[0], pixels[1], widths[1], heights[1]);
     }
 
-    record OwnedMark(Mark mark, PlayingTechniqueDetector.Staff staff) {}
+    record OwnedMark(Mark mark, PlayingTechniqueDetector.Staff staff, Mark partner) {
+        OwnedMark(Mark mark, PlayingTechniqueDetector.Staff staff) {
+            this(mark, staff, null);
+        }
+    }
 
     record HeadReconciliation(List<ScoreNoteEvent> notes, List<OwnedMark> marks) {}
 
@@ -123,7 +127,75 @@ final class PrintedPedalGlyphs {
                 kept.add(note);
             }
         }
-        return new HeadReconciliation(kept == null ? notes : List.copyOf(kept), List.copyOf(marks));
+        var retained = kept == null ? notes : List.copyOf(kept);
+        // Additional pairs are notation evidence only. Never let them erase a sounding attack.
+        var pairs = pairedPedals(retained, measures, staffs, gray, original, width, height);
+        return new HeadReconciliation(retained, retainStaffContact(pairs, marks));
+    }
+
+    /** Historic script is often split into curls or touches the note above it. Search under
+     * the first bass attack and require a distinct eight-petal release on the same baseline. */
+    private List<OwnedMark> pairedPedals(List<ScoreNoteEvent> notes, List<MeasureRegion> measures,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] gray, byte[] raw, int width, int height) {
+        if (gray == raw || staffs.size() > 512 || measures.size() > 2048) return List.of();
+        var bass = new TreeMap<Integer, ScoreNoteEvent>();
+        for (var n : notes) {
+            if (n.staffCount() != 2 || n.staffIndex() != 1 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.measureIndex() < 0 || n.measureIndex() >= measures.size()
+                    || (n.articulations() & NoteOrnament.GRACE) != 0) continue;
+            bass.merge(n.measureIndex(), n, (a, b) -> {
+                if (Math.abs(a.positionInMeasure() - b.positionInMeasure()) <= .012f)
+                    return a.pageY() >= b.pageY() ? a : b;
+                return a.positionInMeasure() < b.positionInMeasure() ? a : b;
+            });
+        }
+        var pairs = new ArrayList<OwnedMark>();
+        var components = new PrintedInkComponents();
+        long budget = 1_500_000;
+        for (var n : bass.values()) {
+            var bar = measures.get(n.measureIndex());
+            float x = width * (bar.left() + n.positionInMeasure() * (bar.right() - bar.left()));
+            float y = height * n.pageY();
+            for (var staff : staffs) {
+                float g = staff.gap(), center = (staff.top() + staff.bottom()) * .5f / height;
+                if (staff.index() != 1 || staff.count() != 2 || !(g >= 12 && g <= 30)
+                        || center < bar.top() || center > bar.bottom() || y < staff.bottom() - 1.6f * g
+                        || y > staff.bottom() + 4.5f * g) continue;
+                int l = Math.max(0, Math.round(x - 1.4f * g)), r = Math.min(width, Math.round(bar.right() * width + g));
+                int t = Math.round(y + .66f * g), b = Math.min(height, Math.round(y + 3.5f * g));
+                if (t < 0 || b <= t || r - l < 5 * g || r - l > 28 * g) continue;
+                budget -= (long) (b - t) * (r - l);
+                if (budget < 0) return List.copyOf(pairs);
+                Mark word = null, star = null;
+                for (var m : detect(raw, width, height, l, t, r, b, g, components, .36f)) {
+                    float h = m.bottom - m.top, w = m.right - m.left;
+                    if (m.kind == 1 && h >= 1.55f * g && h <= 2.4f * g && w >= 1.35f * h && w <= 1.8f * h
+                            && x - m.left >= .2f * w && x - m.left <= .45f * w) {
+                        var bounds = new PortableNoteOrnaments.Bounds(m.left, m.top, m.right, m.bottom);
+                        var corrected = templates.templateMatch(gray, width, bounds);
+                        if (corrected.kind() == 1 && corrected.score() >= .26f && corrected.margin() >= .12f)
+                            word = m;
+                    } else if (m.kind == 2 && m.score >= .49f && h >= 1.45f * g && h <= 2.1f * g
+                            && Math.abs(w - h) < .16f * g && m.left > x + 2.5f * g) {
+                        var release = splitRelease(raw, gray, width, height, (m.left + m.right) * .5f,
+                                (m.top + m.bottom) * .5f, g);
+                        if (release == null) continue;
+                        if (star != null) {
+                            star = null;
+                            break;
+                        }
+                        star = release;
+                    }
+                }
+                if (word != null && star != null && word.right < star.left
+                        && Math.abs(word.bottom - star.bottom) <= .6f * g) {
+                    pairs.add(new OwnedMark(word, staff, star));
+                    pairs.add(new OwnedMark(star, staff, word));
+                }
+                break;
+            }
+        }
+        return List.copyOf(pairs);
     }
 
     private static boolean belongsToPedal(ScoreNoteEvent note, List<MeasureRegion> measures,
@@ -202,7 +274,7 @@ final class PrintedPedalGlyphs {
         return null;
     }
 
-    private static boolean eightPetals(byte[] ink, int width, int cx, int cy, int radius) {
+    static boolean eightPetals(byte[] ink, int width, int cx, int cy, int radius) {
         for (int i = 0; i < RosetteRays.COUNT; i += 6) {
             int x = cx + Math.round(radius * RosetteRays.X[i]);
             int y = cy + Math.round(radius * RosetteRays.Y[i]);
@@ -483,6 +555,9 @@ final class PrintedPedalGlyphs {
                     return parts.size() <= 4096;
                 });
         if (!complete) return List.of();
+        // The paired scan uses the original component bounds and verifies the second raster
+        // independently. Reserve the expensive inset search for standalone template recognition.
+        boolean align = minimumScore >= .45f;
         var marks = new ArrayList<Mark>();
         if (parts.isEmpty()) return List.of();
         float reachX = gap * .65f, reachY = gap * .45f;
@@ -531,7 +606,7 @@ final class PrintedPedalGlyphs {
                     templates.templateMatch(
                             gray, width, new PortableNoteOrnaments.Bounds(l, t, r, b));
             // Compensate only the antialiased component rim, never relocate the symbol.
-            if (match.score() >= .45f) {
+            if (align && match.score() >= .45f) {
                 int inset = Math.min(3, Math.max(1, Math.round(gap * .18f)));
                 for (int dl = 0; dl <= inset; dl++)
                     for (int dt = 0; dt <= inset; dt++)
@@ -549,7 +624,7 @@ final class PrintedPedalGlyphs {
                                         && aligned.score() > match.score()) match = aligned;
                             }
             }
-            if (match.kind() > 0 && match.score() >= .45f && match.score() < .60f) {
+            if (align && match.kind() > 0 && match.score() >= .45f && match.score() < .60f) {
                 var recovered = contrastMatch(gray, width, l, t, r, b);
                 if (recovered.kind() == match.kind()
                         && recovered.score() >= .65f

@@ -55,6 +55,25 @@ public final class ScorePedalDetector {
             var target =
                     located.hook()
                             .map(h -> glyphTarget(new Columns(h, h, staff.index(), staff.count())));
+            var evidence = new ArrayList<ScoreExpressiveEvent.Evidence>();
+            evidence.add(new ScoreExpressiveEvent.Evidence(GLYPH_SOURCE, page, mark.left() / (float) width,
+                    staff.index(), staff.count(), mark.kind() == 1 ? "Ped." : "*"));
+            if (owned.partner() != null && mark.kind() == 1 && located.hook().isPresent()) {
+                var hook = located.hook().get();
+                var column = ExpressionColumns.target(hook.measure(), staff.index(), staff.count(),
+                        hook.position(), hook.kind() == 2);
+                // OCR and the paired glyph describe the same down instruction. Retain both proofs once.
+                for (var it = events.iterator(); it.hasNext();) {
+                    var prior = it.next();
+                    if (prior.kind() == ScoreExpressiveEvent.Kind.PEDAL_DOWN && prior.end().isEmpty()
+                            && prior.targetEventId().filter(column::equals).isPresent()
+                            && prior.evidence().stream().anyMatch(e -> e.sourceId().equals("printed-expression-word")
+                                    && e.pageIndex() == page)) {
+                        evidence.addAll(prior.evidence());
+                        it.remove();
+                    }
+                }
+            }
             events.add(
                     new ScoreExpressiveEvent(
                             id,
@@ -69,14 +88,7 @@ public final class ScorePedalDetector {
                             target,
                             ScoreExpressiveEvent.Strength.UNSPECIFIED,
                             "",
-                            List.of(
-                                    new ScoreExpressiveEvent.Evidence(
-                                            GLYPH_SOURCE,
-                                            page,
-                                            mark.left() / (float) width,
-                                            staff.index(),
-                                            staff.count(),
-                                            mark.kind() == 1 ? "Ped." : "*"))));
+                            evidence));
         }
         return score.withExpressiveEvents(events);
     }

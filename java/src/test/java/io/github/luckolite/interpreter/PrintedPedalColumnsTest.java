@@ -61,4 +61,47 @@ public class PrintedPedalColumnsTest {
         System.out.println(
                 "PASS 6 original column controls: chord jitter, distinct attacks, remote note, raw bar release, missing bar, interior star");
     }
+
+    @org.junit.Test
+    public void aSplitReleaseMustShareBothRastersAndAUniqueColumn() {
+        int w = 320, h = 240;
+        byte[] ink = new byte[w * h], word = new byte[48 * 30], star = new byte[29 * 29];
+        Arrays.fill(ink, (byte) 255);
+        Arrays.fill(word, (byte) 255);
+        Arrays.fill(star, (byte) 255);
+        for (int y = 0; y < 30; y++) for (int x = 0; x < 48; x++)
+            if (x % 10 < 3 || y > 25 || (y < 4 && x < 16))
+                ink[(122 + y) * w + 64 + x] = word[y * 48 + x] = 25;
+        for (int k = 0; k < 8; k++) {
+            int cx = 14 + (int) Math.round(11 * Math.cos(Math.PI * k / 4));
+            int cy = 14 + (int) Math.round(11 * Math.sin(Math.PI * k / 4));
+            for (int y = cy - 3; y <= cy + 3; y++) for (int x = cx - 3; x <= cx + 3; x++)
+                if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= 9)
+                    ink[(123 + y) * w + 196 + x] = star[y * 29 + x] = 25;
+        }
+        var detector = new PrintedPedalGlyphs(word, 48, 30, star, 29, 29);
+        var staff = new PlayingTechniqueDetector.Staff(46, 110, 16, 1, 2);
+        var regions = List.of(new MeasureRegion(0, 1, 0, 1));
+        var notes = List.of(bass(80), bass(218));
+        var result = detector.reconcileStaffContact(notes, regions, List.of(staff), ink, ink.clone(), w, h);
+        org.junit.Assert.assertEquals(notes, result.notes());
+        org.junit.Assert.assertEquals(2, result.marks().size());
+        var score = new ScorePageInterpretation(regions, notes);
+        var ambiguous = new ScorePageInterpretation(regions, List.of(bass(80), bass(202), bass(218)));
+        for (var owned : result.marks()) {
+            org.junit.Assert.assertTrue(PrintedPedalColumns.locate(owned, score, ink, w, h).hook().isPresent());
+            org.junit.Assert.assertFalse(PrintedPedalColumns.locate(owned, ambiguous, ink, w, h).hook().isPresent());
+        }
+        var cut = ink.clone();
+        for (int y = 123; y < 152; y++) Arrays.fill(cut, y * w + 196, y * w + 225, (byte) 255);
+        org.junit.Assert.assertTrue(detector.reconcileStaffContact(
+                notes, regions, List.of(staff), cut, ink, w, h).marks().isEmpty());
+        org.junit.Assert.assertTrue(detector.reconcileStaffContact(
+                notes, regions, List.of(staff), ink, cut, w, h).marks().isEmpty());
+    }
+
+    private static ScoreNoteEvent bass(int x) {
+        return new ScoreNoteEvent(0, x / 320f, 0, 1, 2, 110 / 240f, false, 0, 0, 2, 1,
+                1, 0, 0, 18, false, 0, false, 0, 0, 1, 1, ScoreNoteEvent.Kind.PITCHED);
+    }
 }

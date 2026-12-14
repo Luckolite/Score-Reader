@@ -131,6 +131,162 @@ final class LongTerminalPhrase {
         return source;
     }
 
+    /** An upper phrase can bridge two beam groups or continue at the opposite system edge. */
+    static ScoreSlurSource appendAcrossBars(ScoreSlurSource source, List<ScoreNoteEvent> notes,
+            List<MeasureRegion> measures, int page, List<PrintedSlurOwners.Head> heads,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] raw, byte[] ready,
+            int width, int height, Set<PrintedSlurOwners.Tie> ties) {
+        if (raw == null || ready == null || raw == ready || raw.length != (long) width * height
+                || ready.length != raw.length) return source;
+        var groups = new java.util.TreeMap<Integer, List<PrintedSlurOwners.Head>>();
+        for (var h : heads)
+            if (!h.grace() && h.staffIndex() == 0 && h.staffCount() == 2)
+                groups.computeIfAbsent(notes.get(h.owner()).measureIndex(), k -> new ArrayList<>()).add(h);
+        var spans = new ArrayList<>(source.spans());
+        long remaining = 2_000_000;
+        for (var entry : groups.entrySet()) {
+            int index = entry.getKey();
+            var left = entry.getValue();
+            var right = groups.get(index + 1);
+            if (right == null || index + 1 >= measures.size()) continue;
+            var firstBar = measures.get(index);
+            var lastBar = measures.get(index + 1);
+            boolean wrap = lastBar.top() >= firstBar.bottom() && lastBar.right() < firstBar.left();
+            if (!wrap && (firstBar.right() > lastBar.left()
+                    || Math.abs(firstBar.top() - lastBar.top()) * height > 12)) continue;
+            if (!beamGroup(left, notes, wrap ? -1 : 1) || !beamGroup(right, notes, -1)) continue;
+            var first = left.get(0);
+            var last = right.get(right.size() - 1);
+            if (first.owner() >= last.owner() || first.voice() != last.voice()
+                    || first.soundingPitch() < 0 || last.soundingPitch() < 0
+                    || first.soundingPitch() == last.soundingPitch()
+                    || ties.contains(new PrintedSlurOwners.Tie(first.owner(), last.owner()))
+                    || java.util.stream.Stream.concat(spans.stream(), source.candidates().stream())
+                            .anyMatch(s -> s.start().pageIndex() == page && s.end().pageIndex() == page
+                                    && s.placement() == ScoreSlurSpan.Placement.ABOVE
+                                    && (s.start().noteIndex() == first.owner() || s.end().noteIndex() == last.owner())))
+                continue;
+            float gap = upperStaffGap(staffs, firstBar, height);
+            float nextGap = upperStaffGap(staffs, lastBar, height);
+            if (gap == 0 || nextGap == 0 || Math.abs(gap - nextGap) > gap * .18f) continue;
+            remaining -= (long) (2 * (firstBar.right() - firstBar.left()
+                    + lastBar.right() - lastBar.left()) * width * 7 * Math.max(gap, nextGap));
+            if (remaining < 0) break;
+            var evidence = new ArrayList<ScoreSlurSpan.ArcEvidence>();
+            if (wrap) {
+                var outgoing = pairedArch(raw, ready, width, height, notes,
+                        first, left.get(left.size() - 1), gap, false, true);
+                var incoming = pairedArch(raw, ready, width, height, notes,
+                        right.get(0), last, nextGap, true, false);
+                if (outgoing == null || incoming == null
+                        || Math.abs(outgoing.end().x() - firstBar.right() * width) > gap * .62f
+                        || Math.abs(incoming.start().x() - lastBar.left() * width) > nextGap * .62f) continue;
+                evidence.add(archEvidence(page, outgoing, width, height));
+                evidence.add(archEvidence(page, incoming, width, height));
+            } else {
+                var arch = pairedArch(raw, ready, width, height, notes, first, last, gap, false, false);
+                if (arch == null) continue;
+                evidence.add(archEvidence(page, arch, width, height));
+            }
+            spans.add(new ScoreSlurPages.Span("printed-joined-beams:" + page + ":" + first.owner(),
+                    new ScoreSlurPages.Anchor(page, first.owner()), new ScoreSlurPages.Anchor(page, last.owner()),
+                    ScoreSlurSpan.Placement.ABOVE, ScoreSlurSpan.LineType.SOLID, evidence));
+        }
+        return spans.size() == source.spans().size() ? source
+                : ScoreSlurSource.capture(spans, source.candidates(), List.of(new ScoreSlurPages.Page(page, notes.size())));
+    }
+
+    private static boolean beamGroup(List<PrintedSlurOwners.Head> heads, List<ScoreNoteEvent> notes,
+            int direction) {
+        if (heads.size() < 4 || heads.size() > 9) return false;
+        PrintedSlurOwners.Head prior = null;
+        for (var h : heads) {
+            var n = notes.get(h.owner());
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.crossStaffBeam() || n.tiedFromPrevious() || n.beamCount() < 1
+                    || n.stemDirection() != direction
+                    || prior != null && (h.x() <= prior.x() || h.attack() <= prior.attack()
+                            || h.voice() != prior.voice())) return false;
+            prior = h;
+        }
+        return true;
+    }
+
+    private static ScoreSlurSpan.ArcEvidence archEvidence(int page, PrintedSlurContours.Bow bow,
+            int width, int height) {
+        return new ScoreSlurSpan.ArcEvidence(page, bow.start().x() / (float) width, bow.start().y() / height,
+                bow.end().x() / (float) width, bow.end().y() / height);
+    }
+
+    private static PrintedSlurContours.Bow pairedArch(byte[] raw, byte[] ready, int width, int height,
+            List<ScoreNoteEvent> notes, PrintedSlurOwners.Head a, PrintedSlurOwners.Head b,
+            float gap, boolean incoming, boolean outgoing) {
+        float span = (b.x() - a.x()) / gap;
+        if (span < 5 || span > 30
+                || !PrintedSlurOwners.headBody(raw, width, height, a, gap)
+                || !PrintedSlurOwners.headBody(ready, width, height, a, gap)
+                || !PrintedSlurOwners.headBody(raw, width, height, b, gap)
+                || !PrintedSlurOwners.headBody(ready, width, height, b, gap)) return null;
+        float rule = Math.min(a.y() + (notes.get(a.owner()).staffStep() - 8) * gap * .5f,
+                b.y() + (notes.get(b.owner()).staffStep() - 8) * gap * .5f);
+        int left = Math.max(0, Math.round(a.x() - gap * 3));
+        int right = Math.min(width - 1, Math.round(b.x() + gap * 2));
+        int top = Math.max(0, Math.round(rule - gap * 5));
+        int bottom = Math.min(height - 1, Math.round(rule - gap * .32f));
+        if (top >= bottom || left >= right) return null;
+        var original = groupArch(raw, width, height, left, top, right, bottom, gap, a, b, incoming, outgoing);
+        if (original == null) return null;
+        var prepared = groupArch(ready, width, height, left, top, right, bottom, gap, a, b, incoming, outgoing);
+        return agree(original, prepared, gap) ? original : null;
+    }
+
+    private static PrintedSlurContours.Bow groupArch(byte[] ink, int width, int height, int left, int top,
+            int right, int bottom, float gap, PrintedSlurOwners.Head a, PrintedSlurOwners.Head b,
+            boolean incoming, boolean outgoing) {
+        var graph = RawNumeralComponents.captureLongWindow(ink, width, height, left, top, right, bottom, 165);
+        PrintedSlurContours.Bow found = null;
+        for (var part : graph.components()) {
+            float start = (part.left - a.x()) / gap, end = (part.right - b.x()) / gap;
+            if (part.left <= left || part.right >= right || part.top <= top
+                    || part.bottom >= bottom && !outgoing
+                    || (incoming ? start < -2.7f || start > -.65f : Math.abs(start) > .85f)
+                    || (outgoing ? end < .60f || end > 1.85f : Math.abs(end) > .85f)) continue;
+            int size = part.right - part.left + 1;
+            int[] first = new int[size], last = new int[size], count = new int[size];
+            Arrays.fill(first, height);
+            for (int i = 0; i < part.size(); i++) {
+                int p = part.pixel(i), col = p % width - part.left;
+                first[col] = Math.min(first[col], p / width);
+                last[col] = Math.max(last[col], p / width);
+                count[col]++;
+            }
+            var points = new ArrayList<PrintedSlurContours.Point>(size);
+            double[][] matrix = new double[3][4];
+            for (int x = 0; x < size; x++) {
+                if (count[x] == 0 || count[x] != last[x] - first[x] + 1 || count[x] > gap * .35f) break;
+                float y = (first[x] + last[x]) * .5f;
+                points.add(new PrintedSlurContours.Point(part.left + x, y));
+                double t = 2.0 * x / (size - 1) - 1;
+                PrintedContourGeometry.accumulate(matrix, new double[] {1, t, t * t}, y);
+            }
+            if (points.size() != size) continue;
+            var fit = PrintedContourGeometry.solve(matrix);
+            if (fit == null || fit[2] < gap * .65f || fit[2] > gap * 3.2f || Math.abs(fit[1]) > fit[2]) continue;
+            double loss = 0;
+            for (int x = 0; x < size; x++) {
+                double t = 2.0 * x / (size - 1) - 1;
+                double error = points.get(x).y() - fit[0] - t * (fit[1] + t * fit[2]);
+                loss += error * error;
+            }
+            float rms = (float) Math.sqrt(loss / size) / gap;
+            if (rms > .11f || points.get(0).y() - part.top < gap * .45f
+                    || points.get(size - 1).y() - part.top < gap * .45f) continue;
+            if (found != null) return null;
+            found = new PrintedSlurContours.Bow(points, true, (float) fit[2] / gap, rms);
+        }
+        return found;
+    }
+
     private static boolean beamedPhraseHead(ScoreNoteEvent note) {
         return note.kind() == ScoreNoteEvent.Kind.PITCHED && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
                 && note.beamCount() > 0 && !note.crossStaffBeam() && note.stemDirection() <= 0;

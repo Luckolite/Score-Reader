@@ -668,7 +668,7 @@ final class NoteArticulationDetector {
     }
 
     private static final java.util.regex.Pattern PROSE_WORD =
-            java.util.regex.Pattern.compile("[\\p{L}][\\p{L}'â€™]+");
+            java.util.regex.Pattern.compile("[\\p{L}][\\p{L}'\u2019]+");
 
     /** Below-staff up-bow detached from the printed shaft of the lower voice. */
     private static int lowerVoiceUpBowOwner(Glyph glyph, int width, int height,
@@ -2270,6 +2270,9 @@ final class NoteArticulationDetector {
                                     || mark == NoteArticulation.TENUTO)
                             && ExpressiveWordBodyInk.owns(
                                     wordBodies, glyph.pixels, glyph.count, width)) continue;
+                    if (raw && mark == NoteArticulation.STACCATO
+                            && pedalReleasePetal(notes.get(best), glyph, gray, sourceGray, width, height))
+                        continue;
                     if (ownedFar) evidence.claim(best);
                     if (faint) claimedAccents.add(glyph);
                     if (!paperCandidate) printedClaims.add(glyph);
@@ -3263,6 +3266,35 @@ final class NoteArticulationDetector {
                 ? annotationGray : gray;
         return ArtificialHarmonics.beamedShaftCrossedFourth(
                 source, gray, width, height, note.x, note.y, touchY, gap, -1);
+    }
+
+    /** An isolated petal of a pedal release can look like a distant shaft-end dot.
+     * Only veto the claim when both rasters show the same eight petals and gaps. */
+    private static boolean pedalReleasePetal(Anchor note, Glyph dot, byte[] gray, byte[] raw,
+            int width, int height) {
+        float gap = note.gap;
+        if (gray == raw || note.staffCount < 2 || note.staffIndex != note.staffCount - 1
+                || !Float.isFinite(note.staffBottom) || gap < 10 || gap > 30
+                || dot.y() < note.staffBottom + gap || dot.y() < note.y + 2 * gap) return false;
+        int x = (dot.left + dot.right) / 2, y = (dot.top + dot.bottom) / 2;
+        for (int radius = Math.round(gap * .60f); radius <= Math.round(gap * .77f); radius++) {
+            int diagonal = Math.round(radius * .7071f);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    if (dx == 0 && dy == 0) continue;
+                    int distance = dx == 0 || dy == 0 ? radius : diagonal;
+                    // Thresholding can move a petal's bounding-box center by one pixel.
+                    for (int ox = -1; ox <= 1; ox++) for (int oy = -1; oy <= 1; oy++) {
+                        int cx = x + dx * distance + ox, cy = y + dy * distance + oy;
+                        if (cx < radius || cy < radius || cx + radius >= width || cy + radius >= height)
+                            continue;
+                        if (PrintedPedalGlyphs.eightPetals(gray, width, cx, cy, radius)
+                                && PrintedPedalGlyphs.eightPetals(raw, width, cx, cy, radius)) return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /** Recover a round dot fused into an upright letter above a crowded chord. */

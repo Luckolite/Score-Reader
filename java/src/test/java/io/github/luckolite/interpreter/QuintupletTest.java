@@ -103,4 +103,28 @@ public class QuintupletTest {
         }
     }
 
+
+    @Test
+    public void detachedCaptionLettersCannotSupplyAnUnbracketedFive() {
+        for (int top : new int[] {30, 145}) {
+            var gray = ink(top);
+            // Wider than a joined numeral, yet printed on the same baseline.
+            for (int left : new int[] {138, 152, 198, 212}) {
+                for (int y = 0; y < 22; y++) {
+                    int row = (top + y) * 500 + left;
+                    for (int x = 0; x < 10; x++)
+                        if (x < 2 || x >= 8 || y < 2 || y >= 20) gray[row + x] = 0;
+                }
+            }
+            assertEquals(run(5), apply(run(5), gray));
+        }
+    }
+
+    @Test
+    public void anIsolatedNeighborDoesNotCancelTheFive() {
+        byte[] gray = ink(30);
+        for (int y = 30; y < 52; y++)
+            Arrays.fill(gray, y * 500 + 198, y * 500 + 208, (byte) 0);
+        for (var n : apply(run(5), gray)) assertEquals(5, n.tupletDivisor());
+    }
 }

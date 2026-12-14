@@ -294,6 +294,8 @@ final class PrintedSlurRecognition {
         if (!captured.limitReached())
             ownedPhrases = ShortStaffCapSlurs.appendInner(ownedPhrases, score, physicalPage, pairedFrames,
                     originalInk, gray, labels, width, height, ties);
+        ownedPhrases = LongTerminalPhrase.appendAcrossBars(ownedPhrases, score.notes(), score.measures(),
+                physicalPage, heads, staffs, originalInk, gray, width, height, ties);
         ownedPhrases = LongTerminalPhrase.appendFadedEntrance(ownedPhrases, score, physicalPage,
                 heads, staffs, originalInk, gray, width, height, ties);
         ownedPhrases = LongTerminalPhrase.append(ownedPhrases, score, physicalPage, prepared.frames(),

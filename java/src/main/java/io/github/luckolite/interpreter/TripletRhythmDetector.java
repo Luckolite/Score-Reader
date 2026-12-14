@@ -3859,6 +3859,9 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                                         minY,
                                         maxY,
                                         gap);
+                // A split letter in a direction can look like a five after thresholding.
+                if (number == 5 && !bracket && JoinedTupletEvidence.joinedNumeralSharesCaption(
+                        gray, width, height, minX, minY, maxX, maxY, gap)) continue;
                 // An unbracketed two-bowl shape inside five actual staff rules can be
                 // a rest, not a numeral below an elevated beamed melody. Explicit
                 // brackets still prove in-staff tuplets; isolated beam rules do not.

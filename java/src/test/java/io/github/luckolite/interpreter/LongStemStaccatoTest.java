@@ -82,4 +82,25 @@ public class LongStemStaccatoTest {
                                 List.of(new NoteArticulationDetector.Anchor(499, 599, 16, 0)))[0]
                         & NoteArticulation.STACCATO);
     }
+
+    @Test
+    public void releasePetalNeedsAllEightRaysOnBothPlanes() {
+        stem();
+        beam();
+        var anchors = List.of(new NoteArticulationDetector.Anchor(500, 400, 16, 1,
+                null, 384, 448, 1, 2));
+        byte[] dot = gray.clone();
+        assertEquals(NoteArticulation.STACCATO, NoteArticulationDetector.detect(
+                labels, gray, W, H, anchors, dot)[0] & NoteArticulation.STACCATO);
+        for (int ray = 0; ray < 8; ray++) {
+            int x = 500 + (int) Math.round(11 * Math.cos(ray * Math.PI / 4));
+            int y = 521 + (int) Math.round(11 * Math.sin(ray * Math.PI / 4));
+            box(x - 2, y - 2, x + 2, y + 2);
+        }
+        box(497, 518, 503, 524);
+        assertEquals(0, NoteArticulationDetector.detect(
+                labels, gray, W, H, anchors, gray.clone())[0] & NoteArticulation.STACCATO);
+        assertEquals(NoteArticulation.STACCATO, NoteArticulationDetector.detect(
+                labels, gray, W, H, anchors, dot)[0] & NoteArticulation.STACCATO);
+    }
 }
