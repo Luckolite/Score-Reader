@@ -1869,7 +1869,7 @@ final class PrintedAccidentalSpineRecovery {
         ArrayList<ScoreNoteEvent> changed = null;
         for (int i = 0; i + 3 < notes.size(); i++) {
             var first = notes.get(i);
-            if (!unresolvedBassChordTone(first) || first.measureIndex() < 0
+            if (!inlineBassChordTone(first) || first.measureIndex() < 0
                     || first.measureIndex() >= score.measures().size()) continue;
             var bar = score.measures().get(first.measureIndex());
             float gap = (bar.bottom() - bar.top()) * height / 18;
@@ -1878,7 +1878,7 @@ final class PrintedAccidentalSpineRecovery {
             int upperSharp = -1, lowerSharp = -1, last = i;
             for (; last < notes.size(); last++) {
                 var n = notes.get(last);
-                if (n.measureIndex() != first.measureIndex() || !unresolvedBassChordTone(n)
+                if (n.measureIndex() != first.measureIndex() || !inlineBassChordTone(n)
                         || Math.abs(headX(bar, n, width) - x) > gap * .18f) break;
                 if (n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP) upperSharp = last;
             }
@@ -1935,10 +1935,11 @@ final class PrintedAccidentalSpineRecovery {
                 .withClockContextSource(score.clockContextSource());
     }
 
-    private static boolean unresolvedBassChordTone(ScoreNoteEvent n) {
+    private static boolean inlineBassChordTone(ScoreNoteEvent n) {
         return n.staffCount() == 2 && n.staffIndex() == 1 && n.stemDirection() == 1
                 && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
-                && n.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN && n.beamCount() == 0
+                && (n.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN
+                        || n.clefBottomDiatonic() == ScoreNoteEvent.CLEF_BASS) && n.beamCount() == 0
                 && n.unbeamedDurationBeats() == 1 && !n.tiedFromPrevious() && !n.crossStaffBeam()
                 && n.augmentationDots() == 0 && n.tupletDivisor() == 1 && n.octaveShift() == 0;
     }

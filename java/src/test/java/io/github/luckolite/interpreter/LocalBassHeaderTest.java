@@ -23,6 +23,27 @@ public class LocalBassHeaderTest {
     }
 
     private static boolean proves(byte[] prepared, byte[] source, float top) throws Exception {
+        return proves(prepared, source, top, false);
+    }
+
+    @Test public void tallCurlCanTouchADotOnlyThroughLightInk() throws Exception {
+        byte[] raw = raster(true);
+        for (int y = 61; y <= 128; y++) {
+            Arrays.fill(raw, y * WIDTH + 95, y * WIDTH + 130, (byte) 255);
+            int x = 126 - Math.max(0, y - 94);
+            Arrays.fill(raw, y * WIDTH + x - 4, y * WIDTH + x + 3, (byte) 30);
+        }
+        Arrays.fill(raw, 87 * WIDTH + 128, 87 * WIDTH + 135, (byte) 128);
+        assertTrue(proves(raw.clone(), raw, TOP, true));
+        byte[] merged = raw.clone();
+        Arrays.fill(merged, 87 * WIDTH + 128, 87 * WIDTH + 135, (byte) 45);
+        assertFalse(proves(raw, merged, TOP, true));
+        byte[] missing = raw.clone();
+        Arrays.fill(missing, WIDTH * 113, WIDTH * 129, (byte) 255);
+        assertFalse(proves(raw, missing, TOP, true));
+    }
+
+    private static boolean proves(byte[] prepared, byte[] source, float top, boolean tall) throws Exception {
         var interpreter = OmrScoreInterpreter.class;
         var staffClass = Class.forName(interpreter.getName() + "$Staff");
         var component = Class.forName(interpreter.getName() + "$Component");
@@ -32,7 +53,8 @@ public class LocalBassHeaderTest {
         var glyphCtor = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         glyphCtor.setAccessible(true);
-        var glyph = glyphCtor.newInstance(290, 100, 128, 61, 109, 119f, 85f);
+        var glyph = tall ? glyphCtor.newInstance(750, 90, 128, 61, 128, 114f, 90f)
+                : glyphCtor.newInstance(290, 100, 128, 61, 109, 119f, 85f);
         var test = interpreter.getDeclaredMethod("provesLocalBassHeader", component, byte[].class,
                 byte[].class, byte[].class, int.class, int.class, staffClass, float.class);
         test.setAccessible(true);

@@ -421,6 +421,10 @@ final class PrintedPedalGlyphs {
     }
 
     private static boolean repeatedPedalInk(byte[] ink, int width, Part prior, Part target) {
+        return scriptAgreement(ink, width, prior, target) >= .88f;
+    }
+
+    private static float scriptAgreement(byte[] ink, int width, Part prior, Part target) {
         int total = 0, common = 0;
         for (int y = 0; y < 18; y++) {
             int rowA = (prior.t + (2 * y + 1) * (prior.b - prior.t) / 36) * width + prior.l;
@@ -433,7 +437,7 @@ final class PrintedPedalGlyphs {
                 if (a && b) common++;
             }
         }
-        return 2 * common >= .88f * total;
+        return total == 0 ? 0 : 2f * common / total;
     }
 
     private Mark staffContactMark(byte[] raster, int width, int height,
@@ -879,14 +883,16 @@ final class PrintedPedalGlyphs {
                     if (star != null) marks.add(star);
                 }
             }
+            recoverScriptWords(marks, raw, gray, width, height, left, top, right, bottom, gap, components);
             marks.sort(Comparator.comparingInt(Mark::left));
+            recoverTouchingReleases(marks, measures, center, raw, gray, width, height, top, bottom, gap);
             for (int i = 1; i < marks.size(); i++) {
                 var word = marks.get(i - 1);
                 var star = marks.get(i);
                 if (word.kind != 1 || star.kind != 2 || star.left - word.right < gap
                         || Math.abs(word.bottom - star.bottom) > 1.7f * gap) continue;
                 for (var bar : measures) {
-                    if (center < bar.top() || center > bar.bottom() || word.left < bar.left() * width - gap
+                    if (center < bar.top() || center > bar.bottom() || word.left < bar.left() * width - 1.5f * gap
                             || star.right > bar.right() * width + gap) continue;
                     pairs.add(new OwnedMark(word, staff, star));
                     pairs.add(new OwnedMark(star, staff, word));
@@ -919,4 +925,147 @@ final class PrintedPedalGlyphs {
         }
         return null;
     }
+
+    /** A stem or ledger can join the release to a larger component. Search only
+     * after a proved word in the same bar, never across the next pedal instruction. */
+    private void recoverTouchingReleases(List<Mark> marks, List<MeasureRegion> measures, float center,
+            byte[] raw, byte[] gray, int width, int height, int top, int bottom, float gap) {
+        if (marks.isEmpty() || marks.size() > 128) return;
+        var extra = new ArrayList<Mark>();
+        int budget = 150_000;
+        for (int i = 0; i < marks.size(); i++) {
+            var word = marks.get(i);
+            if (word.kind != 1) continue;
+            int left = word.right + Math.round(1.8f * gap);
+            int right = Math.min(width - 1, word.right + Math.round(32 * gap));
+            boolean inside = false;
+            for (var bar : measures) {
+                if (center < bar.top() || center > bar.bottom()
+                        || word.left < bar.left() * width - 1.5f * gap || word.right >= bar.right() * width) continue;
+                right = Math.min(right, Math.round(bar.right() * width));
+                inside = true;
+                break;
+            }
+            if (!inside) continue;
+            if (i + 1 < marks.size()) {
+                var next = marks.get(i + 1);
+                if (next.kind == 2 && next.left < right) continue;
+                right = Math.min(right, next.left - Math.round(gap));
+            }
+            int y0 = Math.max(top, word.bottom - Math.round(2.7f * gap));
+            int y1 = Math.min(bottom - 1, word.bottom + Math.round(.9f * gap));
+            if (right < left || y1 < y0) continue;
+            budget -= (right - left + 1) * (y1 - y0 + 1);
+            if (budget < 0) break;
+            var star = touchingRelease(raw, gray, width, height, left, right, y0, y1, gap);
+            if (star != null) extra.add(star);
+        }
+        if (!extra.isEmpty()) {
+            marks.addAll(extra);
+            marks.sort(Comparator.comparingInt(Mark::left));
+        }
+    }
+
+    Mark touchingRelease(byte[] raw, byte[] gray, int width, int height,
+            int left, int right, int top, int bottom, float gap) {
+        if (raw == gray || raw == null || gray == null || width <= 0 || height <= 0
+                || raw.length != (long) width * height || gray.length != raw.length
+                || !(gap >= 12 && gap <= 30)) return null;
+        int margin = Math.round(1.15f * gap);
+        Mark best = null;
+        int seeds = 0;
+        for (int y = Math.max(top, margin); y <= Math.min(bottom, height - margin - 1); y++) {
+            column: for (int x = Math.max(left, margin); x <= Math.min(right, width - margin - 1); x++) {
+                int p = y * width + x;
+                if ((raw[p] & 255) > 145 || (gray[p] & 255) > 145) continue;
+                if (best != null && Math.abs(x - (best.left + best.right) / 2) < .5f * gap
+                        && Math.abs(y - (best.top + best.bottom) / 2) < .5f * gap) continue;
+                if (++seeds > 4096) return null;
+                for (int r = Math.round(.65f * gap); r <= Math.round(.82f * gap); r++) {
+                    int outer = Math.round(r * 1.26f);
+                    if (outer > margin) continue;
+                    for (int phase = -2; phase <= 2; phase++) {
+                        if (!eightPetals(raw, width, x, y, r, phase)
+                                || !eightPetals(gray, width, x, y, r, phase)) continue;
+                        var bounds = new PortableNoteOrnaments.Bounds(x - outer, y - outer, x + outer + 1, y + outer + 1);
+                        var a = templates.templateMatch(raw, width, bounds);
+                        var b = templates.templateMatch(gray, width, bounds);
+                        if (a.kind() != 2 || b.kind() != 2 || a.score() < .37f || b.score() < .32f
+                                || Math.min(a.margin(), b.margin()) < .20f) continue;
+                        if (best != null) return null;
+                        best = new Mark(2, x - outer, y - outer, x + outer + 1, y + outer + 1, a.score());
+                        continue column;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    /** In ornate Ped. text the capital may merge with a shaft or accidental. The final
+     * letter still locates the word. Compare the entire imprint against an independently
+     * accepted word on this staff; a recovered match is never a seed for another match. */
+    static void recoverScriptWords(List<Mark> marks, byte[] raw, byte[] gray, int width, int height,
+            int left, int top, int right, int bottom, float gap, PrintedInkComponents components) {
+        if (gray == null || raw == null || gray == raw || gray.length != (long) width * height
+                || raw.length != gray.length || left < 0 || top < 0 || right > width || bottom > height
+                || left >= right || top >= bottom || !(gap >= 12 && gap <= 30) || marks.size() > 128) return;
+        var seeds = marks.stream().filter(m -> m.kind == 1 && m.left >= left && m.right <= right
+                && m.top >= top && m.bottom <= bottom && m.bottom - m.top >= 1.7f * gap
+                && m.bottom - m.top <= 2.65f * gap && m.right - m.left >= 2.6f * gap
+                && m.right - m.left <= 4.4f * gap).toList();
+        if (seeds.isEmpty() || seeds.size() > 16) return;
+        var tails = new ArrayList<Part>();
+        if (!components.scan(raw, width, left, top, right, bottom, 165, (l, t, r, b, ink) -> {
+            int w = r - l, h = b - t;
+            if (h >= 1.45f * gap && h <= 2.12f * gap && w >= gap && w <= 2.4f * gap
+                    && ink >= .29f * w * h && ink <= .68f * w * h
+                    && marks.stream().noneMatch(m -> m.left < r && l < m.right && m.top < b && t < m.bottom))
+                tails.add(new Part(l, t, r, b, ink));
+            return tails.size() <= 48;
+        })) return;
+        int budget = 2400;
+        for (var tail : tails) {
+            Mark best = null;
+            float confidence = 0;
+            for (var word : seeds) {
+                int w = word.right - word.left, h = word.bottom - word.top;
+                if (Math.abs(tail.b - word.bottom) > 3.8f * gap
+                        || Math.abs(tail.b - tail.t - h * .77f) > gap * .21f) continue;
+                var prior = new Part(word.left, word.top, word.right, word.bottom, 0);
+                // The period may be detached or touch the lowercase d.
+                for (int period : new int[]{0, Math.round(w * .13f)}) {
+                    int base = tail.r + period - w;
+                    for (int dx = -2; dx <= 2; dx++) {
+                        int x = base + dx;
+                        if (x < left || x + w > right) continue;
+                        for (int dy = -2; dy <= 2; dy++) {
+                            if (--budget < 0) return;
+                            int y = tail.b + dy - h;
+                            if (y < top || y + h > bottom) continue;
+                            int dot = (y + Math.round(.91f * h)) * width + x + Math.round(.93f * w);
+                            if (!periodCore(raw, width, dot) || !periodCore(gray, width, dot)) continue;
+                            var target = new Part(x, y, x + w, y + h, 0);
+                            float a = scriptAgreement(raw, width, prior, target);
+                            if (a < .88f) continue;
+                            float b = scriptAgreement(gray, width, prior, target);
+                            if (b < .86f || a + b <= confidence) continue;
+                            confidence = a + b;
+                            best = new Mark(1, x, y, x + w, y + h, word.score * Math.min(a, b));
+                        }
+                    }
+                }
+            }
+            if (best != null) retainSeparatedGlyph(marks, best);
+        }
+    }
+
+    private static boolean periodCore(byte[] ink, int width, int dot) {
+        int hits = 0;
+        for (int j = -1; j <= 1; j++)
+            for (int i = -1; i <= 1; i++)
+                if ((ink[dot + j * width + i] & 255) < 145) hits++;
+        return hits >= 6;
+    }
+
 }

@@ -41,14 +41,19 @@ final class PrintedPedalColumns {
             var m = score.measures().get(i);
             if (cy < m.top() || cy > m.bottom()) continue;
             float l = m.left() * width, r = m.right() * width;
-            if (mark.left() < l - gap || mark.right() > r + gap) continue;
+            boolean pairedWord = mark.kind() == 1 && owned.partner() != null;
+            if (mark.left() < l - gap * (pairedWord ? 1.5f : 1) || mark.right() > r + gap) continue;
             if (mark.kind() == 2) {
-                if (Math.abs(mark.right() - r) <= gap * (split ? .95f : .65f)
+                float padding = r - mark.right();
+                boolean terminal = split && padding > gap * .95f && padding <= gap * 1.35f
+                        && clearBassTail(score, i, staff.index(), l, r, mark.left() - .25f * gap);
+                if ((terminal || Math.abs(padding) <= gap * (split ? .95f : .65f))
                         && barline(gray, width, height, r, staff, split))
                     candidates.add(new PedalBracketAnchors.Hook(i + 1, 0, 0, 0));
                 else if (split || PrintedPedalGlyphs.isPedalRosette(gray, width,
                         mark.left(), mark.top(), mark.right(), mark.bottom())) {
                     float x = (mark.left() + mark.right() - 1) * .5f;
+                    int before = candidates.size();
                     float columnWidth = split ? Math.min(gap * .2f, 4) : Math.min(gap * .06f, 1.5f);
                     float tolerance = Math.max(.000001f, columnWidth / (r - l));
                     for (var n : score.notes())
@@ -58,6 +63,12 @@ final class PrintedPedalColumns {
                                 && (n.articulations() & NoteOrnament.GRACE) == 0
                                 && Math.abs(l + n.positionInMeasure() * (r - l) - x) <= gap * (split ? .72f : .4f))
                             candidates.add(new PedalBracketAnchors.Hook(i, 1, n.positionInMeasure(), tolerance));
+                    if (split && candidates.size() == before && padding > 2 * gap) {
+                        // A very low bass chord displaces a star sideways to clear the
+                        // bottom oval. Its leading edge must still meet the chord column.
+                        var shifted = besideLowChord(score, i, staff, mark, height, l, r, tolerance);
+                        if (shifted != null) candidates.add(shifted);
+                    }
                 }
             } else {
                 float tolerance = Math.max(.000001f, Math.min(gap * .06f, 1.5f) / (r - l));
@@ -74,7 +85,7 @@ final class PrintedPedalColumns {
                             && (n.articulations() & NoteOrnament.GRACE) == 0) {
                         float x = l + n.positionInMeasure() * (r - l);
                         if (x >= mark.left() && x <= mark.right()
-                                && (!capital || Math.abs(x - start) <= gap * .64f))
+                                && (!capital || Math.abs(x - start) <= gap * .72f))
                             candidates.add(
                                     new PedalBracketAnchors.Hook(
                                             i, 1, n.positionInMeasure(), tolerance));
@@ -110,6 +121,48 @@ final class PrintedPedalColumns {
                 unique.size() == 1
                         ? "proved-column"
                         : unique.isEmpty() ? "no-column" : "ambiguous-columns");
+    }
+
+    private static PedalBracketAnchors.Hook besideLowChord(ScorePageInterpretation score, int measure,
+            PlayingTechniqueDetector.Staff staff, PrintedPedalGlyphs.Mark mark, int height,
+            float left, float right, float tolerance) {
+        float gap = staff.gap();
+        ScoreNoteEvent low = null;
+        int count = 0;
+        for (var n : score.notes()) {
+            if (n.measureIndex() != measure || n.staffIndex() != staff.index()) continue;
+            float dx = mark.left() - (left + n.positionInMeasure() * (right - left));
+            if (dx > .45f * gap) continue;
+            if (dx < 0 || n.staffCount() != staff.count() || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.tiedFromPrevious() || n.crossStaffBeam() || n.stemDirection() != 1
+                    || ScoreNoteTiming.grace(n)) return null;
+            if (low != null && Math.abs(low.positionInMeasure() - n.positionInMeasure()) > tolerance) return null;
+            if (low == null || n.pageY() > low.pageY()) low = n;
+            count++;
+        }
+        if (count < 2 || low == null || low.staffStep() > -4) return null;
+        float clearance = mark.top() - low.pageY() * height;
+        if (!(clearance >= 0 && clearance < gap * .55f)) return null;
+        for (var rest : score.rests())
+            if (rest.measureIndex() == measure && rest.staffIndex() == staff.index()
+                    && Math.abs(left + rest.positionInMeasure() * (right - left) - mark.left()) < 2 * gap)
+                return null;
+        return new PedalBracketAnchors.Hook(measure, 1, low.positionInMeasure(), tolerance);
+    }
+
+    /** Only a clear gap after the last bass attack can extend a release to a nearby divider. */
+    private static boolean clearBassTail(ScorePageInterpretation score, int measure, int staff,
+            float left, float right, float limit) {
+        boolean present = false;
+        for (var note : score.notes()) {
+            if (note.measureIndex() != measure || note.staffIndex() != staff) continue;
+            if (left + note.positionInMeasure() * (right - left) >= limit) return false;
+            present = true;
+        }
+        for (var rest : score.rests())
+            if (rest.measureIndex() == measure && rest.staffIndex() == staff
+                    && left + rest.positionInMeasure() * (right - left) >= limit) return false;
+        return present;
     }
 
     private static boolean splitRosette(PrintedPedalGlyphs.Mark mark, byte[] ink, int width, int height, float gap) {

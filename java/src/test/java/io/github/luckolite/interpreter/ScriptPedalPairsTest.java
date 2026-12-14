@@ -48,4 +48,42 @@ public class ScriptPedalPairsTest {
         Arrays.fill(ink, (byte) 255);
         assertTrue(locate(false, note(110, 0), note(320, 2)).hook().isEmpty());
     }
+
+    @Test public void starShiftedByLowChordRequiresBothHeadsAndCloseClearance() {
+        var first = note(110, 0);
+        var low = note(297, -7);
+        var high = note(298, -1);
+        assertEquals(297f / W, locate(true, first, low, high).hook().orElseThrow().position(), .0001f);
+        assertTrue(locate(true, first, low).hook().isEmpty());
+        assertTrue(locate(true, first, note(297, -4), high).hook().isEmpty());
+        assertTrue(locate(true, first, low, high, note(370, 2)).hook().isEmpty());
+    }
+
+    @Test public void paddedReleaseNeedsARealDividerAndClearTail() {
+        var bar = new MeasureRegion(0, 361f / W, 0, 1);
+        var score = new ScorePageInterpretation(List.of(bar), List.of(note(148, 0), note(250, 1)));
+        var pair = new PrintedPedalGlyphs.OwnedMark(star, staff, word);
+        assertTrue(PrintedPedalColumns.locate(pair, score, ink, W, H).hook().isEmpty());
+        for (int y = 80; y <= 160; y++) ink[y * W + 361] = 0;
+        assertEquals(1, PrintedPedalColumns.locate(pair, score, ink, W, H).hook().orElseThrow().measure());
+        var blocked = new ScorePageInterpretation(List.of(bar), List.of(note(148, 0), note(463, 1)));
+        assertTrue(PrintedPedalColumns.locate(pair, blocked, ink, W, H).hook().isEmpty());
+    }
+
+    @Test public void touchingPetalsNeedOneCenterAndTwoIndependentPlanes() {
+        byte[] pattern = new byte[37 * 37];
+        ink[250 * W + 320] = 0;
+        for (int i = 0; i < 37; i++)
+            System.arraycopy(ink, (232 + i) * W + 302, pattern, 37 * i, 37);
+        var detector = new PrintedPedalGlyphs(new byte[37 * 37], 37, 37, pattern, 37, 37);
+        for (int y = 200; y <= 235; y++) ink[y * W + 322] = 0;
+        var copy = ink.clone();
+        assertNotNull(detector.touchingRelease(ink, copy, W, H, 200, 390, 210, 280, 20));
+        assertNull(detector.touchingRelease(ink, ink, W, H, 200, 390, 210, 280, 20));
+        Arrays.fill(copy, (byte) 255);
+        assertNull(detector.touchingRelease(ink, copy, W, H, 200, 390, 210, 280, 20));
+        for (int i = 0; i < 37; i++)
+            System.arraycopy(pattern, 37 * i, ink, (232 + i) * W + 202, 37);
+        assertNull(detector.touchingRelease(ink, ink.clone(), W, H, 200, 390, 210, 280, 20));
+    }
 }

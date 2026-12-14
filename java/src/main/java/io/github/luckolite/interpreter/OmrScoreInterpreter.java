@@ -12636,8 +12636,12 @@ final class OmrScoreInterpreter {
             // A long F-clef curl may reach nearly to the bottom rail. Its far
             // tip must turn left on both planes beyond the separately proved dots.
             return source != gray && body.area >= gap * gap * 2.1f
-                    && rawBassClef(body, gray, width, height, local, true, 165, 4.12f)
-                    && rawBassClef(body, source, width, height, local, true, 145, 4.12f)
+                    // Scanned dots can bleed into the right rim. A separate dark core
+                    // must still prove both dots on each plane and the full curled tail.
+                    && (rawBassClef(body, gray, width, height, local, true, 165, 4.12f)
+                            && rawBassClef(body, source, width, height, local, true, 145, 4.12f)
+                        || rawBassClef(body, gray, width, height, local, true, 100, 4.12f)
+                            && rawBassClef(body, source, width, height, local, true, 100, 4.12f))
                     && tallBassTail(body, gray, width, height, local, 165)
                     && tallBassTail(body, source, width, height, local, 145);
         }

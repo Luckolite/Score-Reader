@@ -140,7 +140,7 @@ public final class CompactTrebleClefTest {
                 for (int y = ay + j - 1; y <= ay + j + 1; y++)
                     Arrays.fill(ink, y * w + ax - 7, y * w + ax + 8, (byte) 0);
         }
-        for (int control = 0; control < 5; control++) {
+        for (int control = 0; control < 6; control++) {
             var notes = new java.util.ArrayList<ScoreNoteEvent>();
             var bass = new ScoreNoteEvent(0, .1f, 3, 1, 2, .3f, false, 0, 1, 2, 0)
                     .withClef(ScoreNoteEvent.CLEF_BASS);
@@ -148,7 +148,8 @@ public final class CompactTrebleClefTest {
             for (int step : new int[]{5, -4, 1, -1})
                 notes.add(new ScoreNoteEvent(0, (float) x / w, step, 1, 2,
                         (BOTTOM - step * GAP / 2f) / h, false, 0, 0, step == 1 ? 1 : 2, 1)
-                        .withStemDirection(1));
+                        .withStemDirection(1)
+                        .withClef(control == 5 ? ScoreNoteEvent.CLEF_BASS : ScoreNoteEvent.CLEF_UNKNOWN));
             notes.add(bass.withPositionInMeasure(.86f).withClef(control == 4 ? 30 : 18));
             byte[] raw = ink.clone();
             if (control == 1) Arrays.fill(raw, 46 * w, 77 * w, (byte) 255);
@@ -161,8 +162,8 @@ public final class CompactTrebleClefTest {
             var marks = new java.util.ArrayList<SourceLocalAccidental.ProvedMark>();
             var result = PrintedAccidentalSpineRecovery.reconcileSpacedThirds(
                     score, labels, raw, ink, w, h, marks::add);
-            assertEquals("control " + control, control == 0 ? 2 : 0, marks.size());
-            if (control == 0) {
+            assertEquals("control " + control, control == 0 || control == 5 ? 2 : 0, marks.size());
+            if (control == 0 || control == 5) {
                 for (int i = 1; i <= 4; i++) assertEquals(30, result.notes().get(i).clefBottomDiatonic());
                 assertEquals(1, result.notes().get(4).writtenAccidental());
                 assertSame(notes.get(5), result.notes().get(5));
