@@ -31051,6 +31051,59 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    /** A short rising beam can lend its right shaft to a spurious upward note. */
+    private static boolean risingBeamCap(byte[] gray, byte[] raw, int width, int height,
+            Component cap, List<Component> heads, float gap) {
+        if (gap < 12 || cap.area > gap * gap * .85f
+                || cap.maxX - cap.minX + 1 > gap * 1.5f || cap.maxY - cap.minY + 1 > gap * 1.1f)
+            return false;
+        int[] borrowed = attachedRawStem(gray, width, height, cap, gap);
+        if (borrowed == null || borrowed[2] != -1) return false;
+        for (var right : heads) {
+            if (right.centerX <= cap.centerX || right.centerX - cap.centerX > gap * 1.4f
+                    || Math.abs(right.centerY - borrowed[1]) > gap * .6f
+                    || cap.centerY - right.centerY < gap * 2.9f
+                    || right.area < gap * gap * .75f) continue;
+            int[] b = attachedRawStem(gray, width, height, right, gap);
+            if (b == null || b[2] != 1 || Math.abs(b[0] - borrowed[0]) > gap * .14f
+                    || !filledBeamEndpointCore(gray, width, height, right, gap)) continue;
+            for (var left : heads) {
+                if (left.centerX >= cap.centerX || cap.centerX - left.centerX > gap * 1.5f
+                        || left.area < gap * gap * .75f || cap.centerY - left.centerY < gap * 2.2f
+                        || left.centerY - right.centerY < gap * .3f
+                        || left.centerY - right.centerY > gap * 1.3f) continue;
+                int[] a = attachedRawStem(gray, width, height, left, gap);
+                if (a == null || a[2] != 1 || b[0] - a[0] < gap * 1.8f || b[0] - a[0] > gap * 2.7f
+                        || a[1] - b[1] < gap * .35f || a[1] - b[1] > gap * .9f
+                        || cap.minX < a[0] + gap * .3f || cap.maxX > b[0] + gap * .2f
+                        || !dotNeighborBody(gray, width, height, left, gap)
+                        || !dotNeighborBody(raw, width, height, left, gap)) continue;
+                float y = a[1] + (b[1] - a[1]) * (cap.centerX - a[0]) / (b[0] - a[0]);
+                if (y - cap.centerY >= gap * .1f && y - cap.centerY <= gap * .56f
+                        && risingBeamInk(gray, width, height, a, b, gap)
+                        && risingBeamInk(raw, width, height, a, b, gap)) return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean risingBeamInk(byte[] ink, int width, int height, int[] a, int[] b, float gap) {
+        int margin = Math.round(gap * .2f), first = a[0] + margin, last = b[0] - margin;
+        float slope = (b[1] - a[1]) / (float) (b[0] - a[0]);
+        if (!continuousBeamRail(ink, width, height, a, slope, first, last, Math.round(gap * .31f)))
+            return false;
+        // A real opposing head would bulge beyond the straight edges of the rail.
+        int above = 0, below = 0;
+        for (int x = first; x <= last; x++) {
+            int y = Math.round(a[1] + slope * (x - a[0]));
+            int top = y - Math.round(gap * .86f), bottom = y + Math.round(gap * .24f);
+            if (top < 0 || bottom >= height) return false;
+            if ((ink[top * width + x] & 255) < 165) above++;
+            if ((ink[bottom * width + x] & 255) < 165) below++;
+        }
+        return Math.max(above, below) <= (last - first + 1) * .38f;
+    }
+
     /** Staff ink can fuse a narrow down-beam pair through its center and leave two mask caps. */
     private static List<Component> splitDownBeamMasks(
             byte[] labels, byte[] gray, byte[] source, int width, int height,
@@ -31061,6 +31114,11 @@ final class OmrScoreInterpreter {
             var staff = nearestHeadStaff(staffs, cap.centerY);
             if (staff == null || staff.count < 2) continue;
             float gap = staff.gap;
+            if (staff.count == 2 && staff.index == 0 && source != gray
+                    && risingBeamCap(gray, source, width, height, cap, heads, gap)) {
+                rejected.add(cap);
+                continue;
+            }
             if (cap.area < gap * gap * .18f || cap.area > gap * gap * .38f
                     || cap.maxX - cap.minX + 1 > gap * 1.1f || cap.maxY - cap.minY + 1 > gap * 1.05f
                     || filledBeamEndpointCore(gray, width, height, cap, gap)) continue;
@@ -49643,10 +49701,55 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    // A late isolated fleck beside the next downstem can incorrectly dot a whole
+    // dyad. Require the lower head to return at the same pulse, and the intervening
+    // attack to sit inside the dyad. Ordinary dot slots never enter this check.
+    private static boolean lateDyadFleck(byte[] gray, int width, int height, Component head,
+            Component dot, List<Component> nearby, float gap) {
+        if (dot.centerX - head.centerX < gap * 1.91f
+                || head.centerY - dot.centerY < gap * .30f
+                || dot.maxX - dot.minX + 1 > gap * .34f
+                || dot.maxY - dot.minY + 1 > gap * .36f) return false;
+        for (var next : nearby) {
+            float dx = next.centerX - dot.centerX, dy = dot.centerY - next.centerY;
+            if (dx < gap * .68f || dx > gap * 1.03f || dy < gap * .78f || dy > gap * 1.25f
+                    || !dotNeighborBody(gray, width, height, next, gap)) continue;
+            int y0 = Math.round(dot.centerY - gap * .42f), y1 = Math.round(dot.centerY + gap * 1.2f);
+            int flank = Math.round(gap * .22f);
+            int left = Math.round(dot.centerX + gap * .24f), right = Math.round(dot.centerX + gap * .46f);
+            if (left - flank < 0 || right + flank >= width || y0 < 0 || y1 >= height) continue;
+            boolean stem = false;
+            for (int x = left; x <= right && !stem; x++) {
+                int hits = 0;
+                for (int y = y0; y <= y1; y++) {
+                    int i = y * width + x;
+                    if (Math.min(gray[i - flank] & 255, gray[i + flank] & 255) - (gray[i] & 255) >= 32)
+                        hits++;
+                }
+                stem = hits >= gap * 1.02f;
+            }
+            if (!stem) continue;
+            boolean higher = false, repeat = false;
+            float pulse = next.centerX - head.centerX;
+            for (var other : nearby) {
+                if (Math.abs(other.centerX - head.centerX) <= gap * .20f
+                        && next.centerY - other.centerY >= gap * .79f
+                        && next.centerY - other.centerY <= gap * 2.2f
+                        && dotNeighborBody(gray, width, height, other, gap)) higher = true;
+                if (Math.abs(other.centerY - head.centerY) <= gap * .25f
+                        && Math.abs(other.centerX - next.centerX - pulse) <= pulse * .16f
+                        && dotNeighborBody(gray, width, height, other, gap)) repeat = true;
+            }
+            if (higher && repeat) return true;
+        }
+        return false;
+    }
+
     /** A round fragment cannot be a duration dot inside the next head or past its accidental. */
     private static boolean followingHeadColumnOwnsDot(byte[] gray, byte[] original, int width, int height,
             Component head, Component dot, List<Component> nearby, float gap) {
         if (gray == null || gap < 10 || gap > 28) return false;
+        if (lateDyadFleck(gray, width, height, head, dot, nearby, gap)) return true;
         for (var next : nearby) {
             float advance = next.centerX - head.centerX, descent = next.centerY - head.centerY;
             if (advance < gap * .82f || advance > gap * 2.05f

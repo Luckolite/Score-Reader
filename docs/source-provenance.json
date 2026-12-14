@@ -6859,13 +6859,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "437ddafab8d7044f5092f314f3c8d940b01b9f0cf2a68f31533e9c6c33dd728c",
-      "review_note": "Both readers center fragmented hollow heads before the physical split cache, preserving origin membership. Existing detector and adapter differences remain.",
-      "source_normalized_sha256": "437ddafab8d7044f5092f314f3c8d940b01b9f0cf2a68f31533e9c6c33dd728c",
+      "source_sha256": "aabed48dd379e36a53a221614e5f226b3db9d0242271d32f8a6e698a0585eef0",
+      "review_note": "Identical rising beam ownership and late accompaniment fleck checks. Existing detector and platform adapter differences remain.",
+      "source_normalized_sha256": "aabed48dd379e36a53a221614e5f226b3db9d0242271d32f8a6e698a0585eef0",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "ba21941c4ac7cc8ab522f37632c505a7b3ea071b3fcd523de8676bb16b74108f",
+      "standalone_sha256": "283ba64f960dad8561667cdd031b6d52394ccbe1e7037af89eb3a0c07227fab5",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "b4f21c37816ff5865e0dd2cb69f052ed3dd37c52",
+      "reviewed_app_commit": "5d1812107e94323c9d481439d693ea8f475fb6ef",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -6876,7 +6876,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "ba21941c4ac7cc8ab522f37632c505a7b3ea071b3fcd523de8676bb16b74108f",
+      "standalone_normalized_sha256": "283ba64f960dad8561667cdd031b6d52394ccbe1e7037af89eb3a0c07227fab5",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -19397,6 +19397,26 @@
       "standalone_normalized_sha256": "aa4cfb4c51056b31b0ed461ce240dcf74dfcb75d27cac8f7c04c2679d02841b9",
       "review_note": "Identical synthetic dual-raster aperture and dot controls after namespace normalization.",
       "reviewed_app_commit": "b4f21c37816ff5865e0dd2cb69f052ed3dd37c52"
+    },
+    "LateDyadFleckTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LateDyadFleckTest.java",
+      "source_sha256": "08f92cdac41e5766a30f6df920823bf889d50df3a23effa55f6c550b8c9e01ae",
+      "source_normalized_sha256": "08f92cdac41e5766a30f6df920823bf889d50df3a23effa55f6c550b8c9e01ae",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LateDyadFleckTest.java",
+      "standalone_sha256": "19ba5dda2b6a42eef0f731860a2e7b9f2104c758826e8509de5b8766e7d3c7ab",
+      "standalone_normalized_sha256": "19ba5dda2b6a42eef0f731860a2e7b9f2104c758826e8509de5b8766e7d3c7ab",
+      "review_note": "Shared synthetic accompaniment dot controls with matching namespace-normalized source.",
+      "reviewed_app_commit": "5d1812107e94323c9d481439d693ea8f475fb6ef"
+    },
+    "RisingBeamCapTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RisingBeamCapTest.java",
+      "source_sha256": "034f225cb8c9381e7f5499285a3cf87e0a6a3cdcc5021bb21cf87ed892ca409a",
+      "source_normalized_sha256": "034f225cb8c9381e7f5499285a3cf87e0a6a3cdcc5021bb21cf87ed892ca409a",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RisingBeamCapTest.java",
+      "standalone_sha256": "2bcbe813eef7c001044c4a3884263471e50d6463bfe583616ee69bfccbfa2c9f",
+      "standalone_normalized_sha256": "2bcbe813eef7c001044c4a3884263471e50d6463bfe583616ee69bfccbfa2c9f",
+      "review_note": "Shared synthetic rising beam and opposing body controls with matching namespace-normalized source.",
+      "reviewed_app_commit": "5d1812107e94323c9d481439d693ea8f475fb6ef"
     }
   },
   "finite_curved_approach_review": {
