@@ -275,9 +275,14 @@ final class PrintedPedalGlyphs {
     }
 
     static boolean eightPetals(byte[] ink, int width, int cx, int cy, int radius) {
+        return eightPetals(ink, width, cx, cy, radius, 0);
+    }
+
+    static boolean eightPetals(byte[] ink, int width, int cx, int cy, int radius, int phase) {
         for (int i = 0; i < RosetteRays.COUNT; i += 6) {
-            int x = cx + Math.round(radius * RosetteRays.X[i]);
-            int y = cy + Math.round(radius * RosetteRays.Y[i]);
+            int ray = Math.floorMod(i + phase, RosetteRays.COUNT);
+            int x = cx + Math.round(radius * RosetteRays.X[ray]);
+            int y = cy + Math.round(radius * RosetteRays.Y[ray]);
             int value = ink[y * width + x] & 255;
             if (i % 12 == 0 ? value > 165 : value < 174) return false;
         }
@@ -789,4 +794,41 @@ final class PrintedPedalGlyphs {
                                                                 / (high - low))));
         return templates.templateMatch(normalized, w, new PortableNoteOrnaments.Bounds(0, 0, w, h));
     }
+
+    /** The period of an engraved Ped. sits next to the connected lowercase body.
+     * Recover the ornate capital independently, since it may touch a ledger or stem. */
+    static boolean pedalPeriod(byte[] ink, int width, int height, int x, int y, float gap) {
+        if (!Float.isFinite(gap) || gap < 10 || gap > 30) return false;
+        int left = x - Math.round(3.65f * gap), top = y - Math.round(2.55f * gap);
+        int right = x + Math.round(.45f * gap), bottom = y + Math.round(.6f * gap);
+        if (left < 0 || top < 0 || right > width || bottom > height) return false;
+        var components = new PrintedInkComponents();
+        var body = new Part[1];
+        if (!components.scan(ink, width, left, top, right, bottom, 165, (l, t, r, b, pixels) -> {
+            float w = r - l, h = b - t;
+            if (x - r >= 0 && x - r <= .3f * gap && b >= y && b - y < .32f * gap
+                    && w >= 1.45f * gap && w <= 2.1f * gap && h >= 1.45f * gap && h <= 2.12f * gap
+                    && pixels > .33f * w * h && pixels < .63f * w * h)
+                body[0] = new Part(l - Math.round(1.25f * gap), t - Math.round(.5f * gap), r, b, pixels);
+            return true;
+        }) || body[0] == null || body[0].l < 0 || body[0].t < 0) return false;
+        var p = body[0];
+        int w = p.r - p.l, h = p.b - p.t;
+        int stem = p.l + Math.round(.30f * w), curl = p.l + Math.round(.13f * w);
+        int hits = 0;
+        for (int row = Math.round(.4f * h); row <= .79f * h; row++) {
+            int at = (p.t + row) * width + stem;
+            if (Math.min(ink[at] & 255, ink[at + 1] & 255) < 160) hits++;
+        }
+        if (hits < .29f * h) return false;
+        // Both terminals curl left of the capital's stem, leaving the middle open.
+        int upper = (p.t + Math.round(.42f * h)) * width + curl;
+        int lower = (p.t + Math.round(.85f * h)) * width + curl;
+        int mid = (p.t + Math.round(.63f * h)) * width + curl;
+        for (int i = -1; i <= 1; i++)
+            if ((ink[upper + i] & 255) > 160 || (ink[lower + i] & 255) > 160
+                    || (ink[mid + i] & 255) < 180) return false;
+        return true;
+    }
+
 }

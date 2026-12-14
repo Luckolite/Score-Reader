@@ -2270,6 +2270,10 @@ final class NoteArticulationDetector {
                                     || mark == NoteArticulation.TENUTO)
                             && ExpressiveWordBodyInk.owns(
                                     wordBodies, glyph.pixels, glyph.count, width)) continue;
+                    if (raw && mark == NoteArticulation.TENUTO
+                            && bracedLedger(notes.get(best), glyph, notes, gray, sourceGray, width, height)) continue;
+                    if (raw && mark == NoteArticulation.STACCATO
+                            && raisedOctaveDot(notes.get(best), glyph, notes, gray, sourceGray, width, height)) continue;
                     if (raw && mark == NoteArticulation.STACCATO
                             && pedalReleasePetal(notes.get(best), glyph, gray, sourceGray, width, height))
                         continue;
@@ -3275,8 +3279,10 @@ final class NoteArticulationDetector {
         float gap = note.gap;
         if (gray == raw || note.staffCount < 2 || note.staffIndex != note.staffCount - 1
                 || !Float.isFinite(note.staffBottom) || gap < 10 || gap > 30
-                || dot.y() < note.staffBottom + gap || dot.y() < note.y + 2 * gap) return false;
+                || dot.y() < note.staffBottom + gap || dot.y() < note.y + 1.5f * gap) return false;
         int x = (dot.left + dot.right) / 2, y = (dot.top + dot.bottom) / 2;
+        if (dot.y() > note.y + 3 * gap && PrintedPedalGlyphs.pedalPeriod(raw, width, height, x, y, gap)
+                && PrintedPedalGlyphs.pedalPeriod(gray, width, height, x, y, gap)) return true;
         for (int radius = Math.round(gap * .60f); radius <= Math.round(gap * .77f); radius++) {
             int diagonal = Math.round(radius * .7071f);
             for (int dx = -1; dx <= 1; dx++) {
@@ -3288,8 +3294,9 @@ final class NoteArticulationDetector {
                         int cx = x + dx * distance + ox, cy = y + dy * distance + oy;
                         if (cx < radius || cy < radius || cx + radius >= width || cy + radius >= height)
                             continue;
-                        if (PrintedPedalGlyphs.eightPetals(gray, width, cx, cy, radius)
-                                && PrintedPedalGlyphs.eightPetals(raw, width, cx, cy, radius)) return true;
+                        for (int phase = -2; phase <= 2; phase++)
+                            if (PrintedPedalGlyphs.eightPetals(gray, width, cx, cy, radius, phase)
+                                && PrintedPedalGlyphs.eightPetals(raw, width, cx, cy, radius, phase)) return true;
                     }
                 }
             }
@@ -4609,8 +4616,10 @@ final class NoteArticulationDetector {
 
     private static boolean octaveDottedRun(byte[] gray, int width, int height, Glyph glyph, float gap) {
         int center = (glyph.left + glyph.right) / 2;
-        int left = Math.max(0, Math.round(center - 3f * gap));
-        int right = Math.min(width - 1, Math.round(center + 3f * gap));
+        // At either end all seven intervals can lie on one side of the candidate.
+        float reach = 5.2f * gap;
+        int left = Math.max(0, Math.round(center - reach));
+        int right = Math.min(width - 1, Math.round(center + reach));
         int coreLeft = Math.max(0, glyph.left - 1), coreRight = Math.min(width - 1, glyph.right + 1);
         for (int y = Math.max(0, glyph.top); y <= Math.min(height - 1, glyph.bottom); y++) {
             int previous = -1, first = -1, count = 0, compact = 0;
@@ -6616,4 +6625,88 @@ final class NoteArticulationDetector {
         }
         return spans[first] >= spans[h - 1] * 2 && decreases >= 2;
     }
+
+    /** A full-width ruled stroke between a remote head and its own staff belongs to the
+     * ledger stack, even if an independent voice shares the same printed column. */
+    static boolean bracedLedger(Anchor owner, Glyph dash, List<Anchor> notes, byte[] gray, byte[] raw,
+            int width, int height) {
+        float gap = owner.gap;
+        if (gray == raw || !Float.isFinite(gap) || owner.staffCount != 2 || gap < 10 || gap > 30
+                || dash.right - dash.left + 1 < 1.32f * gap || dash.right - dash.left + 1 > 1.94f * gap
+                || dash.bottom - dash.top + 1 > .37f * gap) return false;
+        int x = Math.round(dash.x()), y = Math.round(dash.y());
+        for (var head : notes) {
+            if (head.staff != owner.staff || head.staffCount != 2 || Math.abs(head.x - x) > .26f * gap
+                    || !Float.isFinite(head.staffTop + head.staffBottom) || Math.abs(head.gap - gap) > .1f * gap)
+                continue;
+            int side = head.y < head.staffTop ? -1 : 1;
+            float edge = side == -1 ? head.staffTop : head.staffBottom;
+            float d = side * (y - edge) / gap, beyond = side * (head.y - y) / gap;
+            int line = Math.round(d);
+            if (line < 1 || line > 4 || beyond < .36f || beyond > 3.3f) continue;
+            if (Math.abs(d - line) > .38f) {
+                // The system-wide edge may be several pixels away on a tilted staff.
+                // Only use the local rule if it confirms the same ledger number.
+                if (head.track == null) continue;
+                float[] local = head.track.at(head.x);
+                float localEdge = side == 1 ? local[0] : local[0] - 4 * local[1];
+                if (!(Math.abs(localEdge - edge) <= .6f * gap
+                        && Math.abs(side * (y - localEdge) / gap - line) <= .38f)) continue;
+            }
+            int near = Math.round(.1f * gap), far = Math.round(.64f * gap);
+            boolean stack = true;
+            for (int i = 0; i <= line; i++) {
+                int row = Math.round(y - side * i * gap);
+                boolean found = false;
+                for (int j = -2; j <= 2; j++) {
+                    if (row + j > 0 && row + j + 1 < height
+                            && bilateralRuleInk(gray, width, height, x, row + j, near, far, 165, .85f)
+                            && bilateralRuleInk(raw, width, height, x, row + j, near, far, 165, .85f)) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    stack = false;
+                    break;
+                }
+            }
+            if (stack) return true;
+        }
+        return false;
+    }
+
+    /** A lower augmentation dot may be raised off a ledger line and align with a bass head. */
+    static boolean raisedOctaveDot(Anchor owner, Glyph dot, List<Anchor> notes, byte[] gray, byte[] raw,
+            int width, int height) {
+        float gap = owner.gap;
+        if (raw == gray || !Float.isFinite(gap) || owner.staffCount != 2 || owner.staffIndex != 1 || gap < 10 || gap > 30
+                || owner.y - dot.y() < 2.5f * gap) return false;
+        for (var lower : notes) {
+            float dx = dot.x() - lower.x, dy = lower.y - dot.y();
+            if (lower.staffIndex != 0 || lower.staffCount != 2 || dx < .8f * gap || dx > 1.55f * gap
+                    || dy < .35f * gap || dy > .91f * gap || !Float.isFinite(lower.staffBottom)
+                    || lower.y < lower.staffBottom + gap) continue;
+            for (var upper : notes) {
+                if (upper.staff != lower.staff || Math.abs(upper.x - lower.x) > .25f * gap
+                        || Math.abs((lower.y - upper.y) / gap - 3.5f) > .26f) continue;
+                int x = Math.round(dot.x()), y = Math.round(upper.y), r = Math.round(.33f * gap);
+                if (x <= r || x + r >= width || y <= r || y + r >= height) continue;
+                for (int cy = y - r / 2; cy <= y + r / 2; cy++) {
+                    int p = cy * width + x;
+                    if (cy < r || cy + r >= height) continue;
+                    if (companionDot(gray, p, r, width) && companionDot(raw, p, r, width)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean companionDot(byte[] ink, int p, int r, int width) {
+        return (ink[p] & 255) < 140 && (ink[p - 1] & 255) < 155 && (ink[p + 1] & 255) < 155
+                && (ink[p - width] & 255) < 155 && (ink[p + width] & 255) < 155
+                && (ink[p - r] & 255) > 165 && (ink[p + r] & 255) > 165
+                && (ink[p - r * width] & 255) > 165 && (ink[p + r * width] & 255) > 165;
+    }
+
 }
