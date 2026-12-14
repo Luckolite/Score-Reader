@@ -78,6 +78,21 @@ public record ScoreClockContextSource(
         int[] owner = new int[noteCount];
         int next = 0;
         for (int i = 0; i < noteCount; i++) owner[i] = removed.get(i) ? -1 : next++;
+        return remapNotes(owner, next);
+    }
+
+    /** Insertions have no source observation. Retained notes keep their original evidence. */
+    ScoreClockContextSource afterNoteInsertions(List<Integer> sourceOwners) {
+        int[] owner = new int[noteCount];
+        Arrays.fill(owner, -1);
+        for (int i = 0; i < sourceOwners.size(); i++) {
+            int original = sourceOwners.get(i);
+            if (original >= 0) owner[original] = i;
+        }
+        return remapNotes(owner, sourceOwners.size());
+    }
+
+    private ScoreClockContextSource remapNotes(int[] owner, int next) {
         var values = new ArrayList<PrintedValue>();
         for (var value : printedValues) {
             int index = owner[value.noteIndex()];

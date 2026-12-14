@@ -997,6 +997,8 @@ public final class ScoreNoteTiming {
             var clock = OpposedSixteenthVoice.find(voice);
             return clock == null ? OpposedRestLedDuple.bassPlacements(voice) : clock.placements();
         }
+        var quarters = OpposedSixteenthVoice.sharedQuarters(voice);
+        if (!quarters.isEmpty()) return quarters;
         var flagged = OpposedSixteenthVoice.eighthQuarterOverQuartets(voice, false);
         if (flagged != null) return flagged.placements();
         var clock = OpposedSixteenthVoice.eighthsOverSixteenths(voice);

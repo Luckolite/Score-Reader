@@ -12,6 +12,46 @@ public final class SharpPitchAlignmentTest {
     static final int W = 420, H = 260;
 
     @Test
+    public void opposedNaturalAndReturningLedgerNeedIndependentInk() {
+        int width = 400, height = 288;
+        var first = new ScoreNoteEvent(0, .2f, -2, 0, 2, 128f / height, false, 0, 2, 2, 0)
+                .withStemDirection(-1);
+        var lower = new ScoreNoteEvent(0, .6f, 0, 0, 2, 112f / height, false, 0, 2, 2, 0)
+                .withStemDirection(-1);
+        var upper = new ScoreNoteEvent(0, .6f, 2, 0, 2, 96f / height, false, 0, 1, 1, 0)
+                .withStemDirection(1);
+        var last = new ScoreNoteEvent(0, .665f, -3, 0, 2, 128f / height, false, 0, 2, 1, 0)
+                .withStemDirection(-1);
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)),
+                List.of(first, lower, upper, last), 1, List.of(), List.of());
+        var ink = new byte[width * height];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 72; y < 104; y++) ink[y * width + 218] = (byte) 175;
+        for (int y = 89; y < 121; y++) ink[y * width + 224] = 0;
+        for (int y : new int[]{89, 103})
+            for (int dx = -3; dx <= 3; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    ink[(y + dy - Math.round(.46f * dx)) * width + 221 + dx] = 0;
+        Arrays.fill(ink, 128 * width + 254, 128 * width + 279, (byte) 0);
+        for (int variant = 0; variant < 5; variant++) {
+            var raw = ink.clone();
+            if (variant == 1) for (int y = 111; y < 121; y++) raw[y * width + 218] = 0;
+            if (variant == 2) Arrays.fill(raw, 72 * width, 86 * width, (byte) 255);
+            if (variant == 3) raw[128 * width + 277] = (byte) 255;
+            if (variant == 4) Arrays.fill(raw, 128 * width, 129 * width, (byte) 0);
+            var marks = new java.util.ArrayList<SourceLocalAccidental.ProvedMark>();
+            var fixed = PrintedAccidentalSpineRecovery.reconcileLedgerSigns(score, raw, ink, width, height, marks::add);
+            boolean natural = variant != 1 && variant != 2;
+            assertEquals(natural ? 1 : 0, marks.size());
+            assertEquals(natural ? 0 : 1, fixed.notes().get(2).writtenAccidental());
+            assertEquals(variant < 3 ? -2 : -3, fixed.notes().get(3).staffStep());
+            assertEquals(variant < 3 ? 2 : 1, fixed.notes().get(3).writtenAccidental());
+            assertSame(first, fixed.notes().get(0));
+            assertSame(lower, fixed.notes().get(1));
+        }
+    }
+
+    @Test
     public void upperNaturalCarriesAcrossTheBarOnlyWithAReturningTie() {
         int width = 640, height = 288;
         var bars = List.of(new MeasureRegion(0, .5f, 0, 1), new MeasureRegion(.5f, 1, 0, 1));

@@ -104,4 +104,45 @@ public class LedgerSpacePhaseTest {
             java.util.Arrays.fill(ink, row * width + 63, row * width + 93, (byte) 255);
         assertFalse(LedgerSpacePhase.provesSpaceAboveThreeLedgers(ink, width, height, x, headY, top, 16));
     }
+
+    @Test
+    public void splitPedalRequiresLedgerSpaceAndBothReturningArcs() {
+        int w = 640, h = 640, x = 450, y = 232;
+        var from = new ScoreNoteEvent(0, .5f, -6, 1, 2, (float) y / h, false, 0, 0, 2, 1,
+                1, 0, 0, 18, false, 0, false, 0, 0, 1).withStemDirection(1);
+        var to = new ScoreNoteEvent(1, .125f, -5, 1, 2, 552f / h, false, 0, 0, 2, 1,
+                1, 0, 0, 18, false, 0, false, 0, 0, 1).withStemDirection(1);
+        var score = new ScorePageInterpretation(java.util.List.of(
+                new MeasureRegion(350f / w, 550f / w, 0, 288f / h),
+                new MeasureRegion(100f / w, 260f / w, .5f, 608f / h)),
+                java.util.List.of(from, to), 1, java.util.List.of(), java.util.List.of());
+        byte[] ink = new byte[w * h];
+        java.util.Arrays.fill(ink, (byte) 255);
+        for (int rule = 120; rule <= 184; rule += 16)
+            for (int row = rule; row <= rule + 1; row++)
+                java.util.Arrays.fill(ink, row * w + 4, row * w + w - 4, (byte) 32);
+        for (int ledger : new int[] {202, 220})
+            for (int row = ledger - 1; row <= ledger + 1; row++)
+                java.util.Arrays.fill(ink, row * w + x - 8, row * w + x + 17, (byte) 32);
+        for (int dy = -10; dy <= 10; dy++) for (int dx = -10; dx <= 10; dx++)
+            if (dx * dx / 100.0 + (dy + .4 * dx) * (dy + .4 * dx) / 49 <= 1)
+                ink[(y + dy) * w + x + dx] = 32;
+        for (int[] arc : new int[][] {{464, 536, 244}, {58, 110, 566}}) {
+            for (int i = arc[0]; i <= arc[1]; i++) {
+                float t = (i - arc[0]) / (float) (arc[1] - arc[0]);
+                int row = arc[2] + Math.round(32 * t * (1 - t));
+                ink[row * w + i] = 32;
+            }
+        }
+        for (int control = 0; control < 4; control++) {
+            var raw = ink.clone();
+            if (control == 1) java.util.Arrays.fill(raw, 201 * w, 204 * w, (byte) 255);
+            if (control == 2) java.util.Arrays.fill(raw, 242 * w, 260 * w, (byte) 255);
+            if (control == 3) java.util.Arrays.fill(raw, 565 * w, 578 * w, (byte) 255);
+            var result = PrintedAccidentalSpineRecovery.reconcileLedgerSigns(score, raw, ink, w, h,
+                    mark -> fail("No accidental should be added"));
+            assertEquals(control == 0 ? -5 : -6, result.notes().get(0).staffStep());
+            assertEquals(control == 0, result.notes().get(1).tiedFromPrevious());
+        }
+    }
 }

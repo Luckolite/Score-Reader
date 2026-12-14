@@ -96,6 +96,201 @@ final class PrintedAccidentalSpineRecovery {
         return hits >= 14;
     }
 
+    // Opposing stems split the column into two voices. A faint upper natural can be
+    // classified as a sharp, while the next ledger oval inherits the sharp below it.
+    private static boolean splitHead(ScoreNoteEvent n) {
+        return n.staffCount() == 2 && n.staffIndex() == 0 && n.beamCount() >= 1 && n.beamCount() <= 2
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && !n.tiedFromPrevious() && !n.crossStaffBeam() && n.octaveShift() == 0 && n.boundaryTies() == 0
+                && n.augmentationDots() == 0 && n.tupletDivisor() == 1 && (n.articulations() & NoteOrnament.GRACE) == 0;
+    }
+
+    private static boolean fadedNatural(byte[] plane, int width, int center, float y, float gap) {
+        int wing = Math.round(.21f * gap);
+        // Each connector rises to the right. Require a paper break in between.
+        for (int side = -1; side <= 1; side += 2) {
+            int base = Math.round(y + side * .42f * gap);
+            int dark = 0;
+            for (int dx = -wing + 1; dx < wing; dx++) {
+                int row = base - Math.round(dx * .46f);
+                if ((plane[row * width + center + dx] & 255) < 125) dark++;
+            }
+            if (dark < 2 * wing - 2 || (plane[Math.round(y + side * .16f * gap) * width + center] & 255) < 135)
+                return false;
+        }
+        // The lower right foot survives below the staff rule. A sharp continues on both sides.
+        int foot = 0, top = 0;
+        for (int k = 0; k < 7; k++) {
+            int delta = Math.round((1.14f + k * .05f) * gap) * width;
+            int at = Math.round(y) * width + center + delta;
+            int above = at - 2 * delta;
+            if ((plane[above + wing] & 255) < 145) return false;
+            if ((plane[above - wing] & 255) + 8 < Math.min(plane[above] & 255, plane[above - 2 * wing] & 255)) top++;
+            int tone = plane[at + wing] & 255;
+            if ((plane[at - wing] & 255) < 145) return false;
+            if (tone < 150 && tone + 20 < Math.min(plane[at - wing] & 255, plane[at + 2 * wing] & 255)) foot++;
+        }
+        return foot >= 5 && top >= 3;
+    }
+
+    private static boolean firstLedger(byte[] plane, int width, float x, float y, float gap) {
+        int wing = Math.round(.68f * gap), flank = Math.round(.31f * gap) * width;
+        int center = Math.round(x), radius = Math.round(.14f * gap);
+        for (int row = Math.round(y) - radius; row <= Math.round(y) + radius; row++) {
+            int at = row * width + center;
+            if ((plane[at] & 255) > 130) continue;
+            int sides = 0;
+            for (int side = -1; side <= 1; side += 2) {
+                int p = at + side * wing;
+                int tone = plane[p] & 255;
+                if (tone < 140 && tone + 30 < Math.min(plane[p - flank] & 255, plane[p + flank] & 255)
+                        && (plane[p + side * radius] & 255) > tone + 20) sides++;
+            }
+            if (sides == 2) return true;
+        }
+        return false;
+    }
+
+    private static boolean returningLedger(List<ScoreNoteEvent> notes, int i, MeasureRegion bar,
+            byte[] raw, byte[] gray, int width, int height, float gap, ScoreNoteEvent low) {
+        var n = notes.get(i);
+        if (n.measureIndex() != low.measureIndex() || !splitHead(n) || n.staffStep() != -3
+                || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP || n.stemDirection() != -1
+                || n.clefBottomDiatonic() != low.clefBottomDiatonic() || low.staffStep() != 0) return false;
+        float x = headX(bar, n, width), y = n.pageY() * height;
+        float dx = x - headX(bar, low, width);
+        if (dx < gap * 1.25f || dx > gap * 1.92f || Math.abs(y - low.pageY() * height - gap) > gap * .2f
+                || x + 2 * gap >= width || y + gap >= height) return false;
+        for (int k = i - 3; k >= 0; k--) {
+            var prev = notes.get(k);
+            if (prev.measureIndex() != n.measureIndex()) break;
+            if (prev.staffIndex() != n.staffIndex() || prev.staffStep() != -2) continue;
+            return prev.clefBottomDiatonic() == n.clefBottomDiatonic()
+                    && prev.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    && Math.abs(prev.pageY() * height - y) < .23f * gap
+                    && firstLedger(raw, width, x, y, gap) && firstLedger(gray, width, x, y, gap);
+        }
+        return false;
+    }
+
+    /** In an opening bass chord both crossbars can merge with staff lines. Check
+     * their opposite overhangs and the two thin shafts outside the staff lines. */
+    private static boolean chordSpaceSharp(ScoreNoteEvent n, ScoreNoteEvent bass, MeasureRegion bar,
+            byte[] raw, byte[] gray, int width, int height) {
+        if (n.staffCount() != 2 || n.staffIndex() != 1 || n.staffStep() < 1 || n.staffStep() > 7
+                || (n.staffStep() & 1) == 0 || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || n.tiedFromPrevious() || n.stemDirection() != -1 || n.beamCount() != 0
+                || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                || n.crossStaffBeam() || n.positionInMeasure() > .22f || !bass.tiedFromPrevious()
+                || bass.staffIndex() != 1 || bass.stemDirection() != -1 || bass.staffStep() >= n.staffStep()
+                || Math.abs(bass.positionInMeasure() - n.positionInMeasure()) > .02f) return false;
+        float gap = (bar.bottom() - bar.top()) * height / 18;
+        float x = headX(bar, n, width), y = n.pageY() * height;
+        if (!Float.isFinite(x + y + gap) || gap < 12 || gap > 26 || x < 2.5f * gap || x >= width
+                || y < 1.6f * gap || y + 1.6f * gap >= height) return false;
+        for (int center = Math.round(x - 1.55f * gap); center <= Math.round(x - 1.04f * gap); center++) {
+            if (crossedRules(raw, width, center, Math.round(y), gap)
+                    && crossedRules(gray, width, center, Math.round(y), gap)) return true;
+        }
+        return false;
+    }
+
+    static boolean crossedRules(byte[] ink, int width, int center, int y, float gap) {
+        int wing = Math.round(.22f * gap), flank = Math.round(.18f * gap);
+        for (int direction = -1; direction <= 1; direction += 2) {
+            int row = (y + direction * Math.round(.46f * gap)) * width + center;
+            int lift = Math.round(.19f * gap) * width;
+            for (int side = -1; side <= 1; side += 2) {
+                int p = row + side * wing;
+                if ((ink[p - side * lift] & 255) > 122
+                        || (ink[p + side * lift] & 255) - (ink[p - side * lift] & 255) < 30) return false;
+                int contrast = 0;
+                for (int k = 0; k < 5; k++) {
+                    int at = (y + direction * Math.round((.94f + .05f * k) * gap)) * width + center + side * wing;
+                    int paper = Math.min(ink[at - flank] & 255, ink[at + flank] & 255);
+                    if (paper - (ink[at] & 255) >= 14) contrast++;
+                }
+                if (contrast < 4) return false;
+            }
+        }
+        return true;
+    }
+
+    /** A low pedal can leave one system and resume under the next key signature. */
+    private static int splitPedalOwner(ScorePageInterpretation score, int end, byte[] raw,
+            byte[] gray, int width, int height) {
+        var notes = score.notes();
+        var b = notes.get(end);
+        if (raw == gray || b.staffStep() != -5 || !pedalQuarter(b) || b.positionInMeasure() > .2f
+                || b.measureIndex() < 1 || b.measureIndex() >= score.measures().size()) return -1;
+        var before = score.measures().get(b.measureIndex() - 1);
+        var after = score.measures().get(b.measureIndex());
+        if (after.top() <= before.bottom() || after.left() >= before.left()) return -1;
+        for (int i = end - 1; i >= 0; i--) {
+            var a = notes.get(i);
+            if (a.measureIndex() < b.measureIndex() - 1) break;
+            if (a.staffIndex() != 1) continue;
+            if (a.measureIndex() != b.measureIndex() - 1 || !pedalQuarter(a)
+                    || a.clefBottomDiatonic() != b.clefBottomDiatonic() || a.staffStep() != -6
+                    || a.positionInMeasure() < .4f) break;
+            float gap = (before.bottom() - before.top()) * height / 18;
+            float other = (after.bottom() - after.top()) * height / 18;
+            float x = headX(before, a, width), y = a.pageY() * height;
+            float nextX = headX(after, b, width), nextY = b.pageY() * height;
+            float right = before.right() * width;
+            if (gap < 12 || gap > 24 || Math.abs(other - gap) > .12f * gap
+                    || right - x < 4 * gap || right - x > 10 * gap
+                    || score.keyChanges().stream().anyMatch(k -> k.measureIndex() == b.measureIndex())
+                    || score.rests().stream().anyMatch(r -> r.staffIndex() == 1
+                            && (r.measureIndex() == a.measureIndex() && r.positionInMeasure() >= a.positionInMeasure()
+                            || r.measureIndex() == b.measureIndex() && r.positionInMeasure() <= b.positionInMeasure())))
+                break;
+            for (byte[] ink : List.of(raw, gray)) {
+                if (!LedgerSpacePhase.belowTwoLedgers(ink, width, height, x, y, gap)
+                        || !pedalBowl(ink, width, height, x + .85f * gap, right - .9f * gap, y, gap)
+                        || !pedalBowl(ink, width, height, nextX - 3.85f * other, nextX - .65f * other, nextY, other))
+                    return -1;
+            }
+            return i;
+        }
+        return -1;
+    }
+
+    private static boolean pedalQuarter(ScoreNoteEvent n) {
+        return n.staffCount() == 2 && n.staffIndex() == 1 && n.stemDirection() == 1
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1 && !n.tiedFromPrevious()
+                && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && n.articulations() == 0
+                && n.boundaryTies() == 0 && n.augmentationDots() == 0 && n.tupletDivisor() == 1
+                && !n.crossStaffBeam() && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
+                && n.octaveShift() == 0;
+    }
+
+    /** Both shoulders must rise from a thin, continuous arc on bare paper below the staff. */
+    private static boolean pedalBowl(byte[] ink, int width, int height, float left, float right, float y, float gap) {
+        if (!Float.isFinite(left + right + y + gap) || left < 0 || right >= width - 1 || y < 0
+                || y + 2.5f * gap >= height || gap < 10 || gap > 28 || right - left < 2 * gap) return false;
+        int first = 0, middle = 0, last = 0;
+        int flank = Math.round(.32f * gap) * width;
+        for (int i = 0; i <= 16; i++) {
+            int x = Math.round(left + (right - left) * i / 16);
+            int darkest = 150, best = 0;
+            for (int row = Math.round(y + .52f * gap); row <= y + 2.04f * gap; row++) {
+                int at = row * width + x;
+                int tone = ink[at] & 255;
+                if (tone < darkest && tone + 28 < Math.min(ink[at - flank] & 255, ink[at + flank] & 255)) {
+                    best = row;
+                    darkest = tone;
+                }
+            }
+            if (best == 0 || i > 0 && Math.abs(last - best) > .25f * gap) return false;
+            if (i == 0) first = best;
+            if (i == 8) middle = best;
+            last = best;
+        }
+        return middle - Math.max(first, last) > .32f * gap && Math.abs(first - last) < .3f * gap;
+    }
+
     /** Reconcile literal signs and their unprinted carries in single-note ledger runs. */
     static ScorePageInterpretation reconcileLedgerSigns(
             ScorePageInterpretation score, byte[] raw, byte[] normalized, int width, int height,
@@ -107,6 +302,47 @@ final class PrintedAccidentalSpineRecovery {
         for (int i = 1; i < notes.size(); i++) {
             var note = notes.get(i);
             var prior = notes.get(i - 1);
+            if (raw != normalized && note.measureIndex() == prior.measureIndex() && note.measureIndex() >= 0
+                    && note.measureIndex() < score.measures().size()
+                    && chordSpaceSharp(note, prior, score.measures().get(note.measureIndex()), raw, normalized, width, height)) {
+                if (edited == null) edited = new ArrayList<>(notes);
+                var sharp = note.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP);
+                edited.set(i, sharp);
+                printed.accept(new SourceLocalAccidental.ProvedMark(sharp, sharp.writtenAccidental(), false));
+                continue;
+            }
+            if (raw != normalized && note.stemDirection() * prior.stemDirection() == -1
+                    && note.measureIndex() == prior.measureIndex() && note.measureIndex() >= 0
+                    && note.measureIndex() < score.measures().size() && splitHead(note) && splitHead(prior)
+                    && prior.clefBottomDiatonic() == note.clefBottomDiatonic()) {
+                int upper = note.stemDirection() == 1 ? i : i - 1;
+                var high = notes.get(upper);
+                var low = upper == i ? prior : note;
+                var bar = score.measures().get(note.measureIndex());
+                float gap = (bar.bottom() - bar.top()) * height / 18;
+                float x = headX(bar, high, width), y = high.pageY() * height;
+                if (high.staffStep() - low.staffStep() == 2 && high.beamCount() == 1
+                        && gap >= 13 && gap <= 25 && x >= gap * 2 && x < width && y >= 2 * gap && y + gap * 2 < height
+                        && Math.abs(headX(bar, low, width) - x) < .2f * gap
+                        && Math.abs(low.pageY() * height - y - gap) < .2f * gap) {
+                    if (high.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP) {
+                        for (int c = Math.round(x - 1.3f * gap); c <= Math.round(x - gap); c++) {
+                            if (!fadedNatural(raw, width, c, y, gap) || !fadedNatural(normalized, width, c, y, gap))
+                                continue;
+                            if (edited == null) edited = new ArrayList<>(notes);
+                            var fixed = high.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL);
+                            edited.set(upper, fixed);
+                            printed.accept(new SourceLocalAccidental.ProvedMark(fixed, fixed.writtenAccidental(), false));
+                            break;
+                        }
+                    }
+                    if (i + 1 < notes.size() && returningLedger(notes, i + 1, bar, raw, normalized, width, height, gap, low)) {
+                        if (edited == null) edited = new ArrayList<>(notes);
+                        edited.set(i + 1, notes.get(i + 1).withStaffStep(-2)
+                                .withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY));
+                    }
+                }
+            }
             if (note.staffIndex() == 0 && note.beamCount() == 0) {
                 int owner = tiedNaturalOwner(score, i, raw, normalized, width, height);
                 if (owner >= 0 && (edited == null || edited.get(owner) == notes.get(owner))) {
@@ -118,6 +354,16 @@ final class PrintedAccidentalSpineRecovery {
                     continue;
                 }
             }
+            if (note.staffIndex() == 1 && note.staffStep() == -5) {
+                int owner = splitPedalOwner(score, i, raw, normalized, width, height);
+                if (owner >= 0 && (edited == null || edited.get(owner) == notes.get(owner))) {
+                    if (edited == null) edited = new ArrayList<>(notes);
+                    edited.set(owner, notes.get(owner).withStaffStep(-5));
+                    edited.set(i, note.withIncomingTie(note.writtenAccidental()));
+                    continue;
+                }
+            }
+
             if (note.staffStep() == -6 && note.staffIndex() == 1 && note.staffCount() == 2
                     && prior.measureIndex() == note.measureIndex() && prior.staffIndex() == 1
                     && note.stemDirection() >= 0 && note.beamCount() == 2 && !note.crossStaffBeam()

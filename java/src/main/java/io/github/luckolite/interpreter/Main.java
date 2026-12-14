@@ -348,6 +348,7 @@ public final class Main {
         var writtenSpanEdit = WrittenTwoBeatSpans.applyWithOwnership(
                 score, initialMeter, rhythmRaster, gray, width, height, beats);
         score = writtenSpanEdit.score();
+        provedDyadAccidentals.addAll(writtenSpanEdit.recoveredMarks());
         for (int measure : OpposedDottedEighthVoices.closedCompoundMeasures(score))
             beats[measure] = Math.min(beats[measure], (float) RepeatedTripleRailBass.WRITTEN_SPAN);
         for (int measure : RestLedMixedBeamRun.closedChordMeasures(score))

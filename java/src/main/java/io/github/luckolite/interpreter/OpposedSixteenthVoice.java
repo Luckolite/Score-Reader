@@ -420,6 +420,44 @@ final class OpposedSixteenthVoice {
         return new EighthAroundQuarter(opening, early, following, high, low, closing);
     }
 
+    /** Two quarters over two beamed groups with a shared, opposing first stem. */
+    static Map<ScoreNoteEvent, Placement> sharedQuarters(List<ScoreNoteEvent> voice) {
+        if (voice.size() != 10) return Map.of();
+        var result = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        ScoreNoteEvent first = null, second = null, previous = null, opening = null, middle = null;
+        int count = 0;
+        for (var n : voice) {
+            if (n.staffCount() != 2 || n.staffIndex() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.augmentationDots() != 0
+                    || n.tupletDivisor() != 1 || n.crossStaffBeam() || n.tiedFromPrevious()
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || (n.articulations() & NoteOrnament.GRACE) != 0
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return Map.of();
+            if (n.stemDirection() == 1 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1) {
+                if (first == null) first = n;
+                else if (second == null) second = n;
+                else return Map.of();
+            } else if (n.stemDirection() == -1 && n.beamCount() == 2) {
+                if (previous != null) {
+                    float delta = n.positionInMeasure() - previous.positionInMeasure();
+                    if (delta < .065f || delta > .21f) return Map.of();
+                }
+                if (count == 0) opening = n;
+                if (count == 4) middle = n;
+                previous = n;
+                result.put(n, new Placement(count++ * .25, .25));
+            } else return Map.of();
+        }
+        if (count != 8 || first == null || second == null || first.positionInMeasure() > .18f
+                || previous.positionInMeasure() < .84f) return Map.of();
+        if (opening.staffStep() != first.staffStep() || opening.positionInMeasure() != first.positionInMeasure()
+                || Math.abs(middle.positionInMeasure() - second.positionInMeasure()) > COLUMN
+                || middle.staffStep() >= second.staffStep()) return Map.of();
+        result.put(first, new Placement(0, 1));
+        result.put(second, new Placement(1, 1));
+        return result;
+    }
+
     /** An eighth, quarter and eighth share the staff with two complete opposed beam groups. */
     record EighthQuarterOverQuartets(List<ScoreNoteEvent> melody, List<ScoreNoteEvent> moving) {
         Map<ScoreNoteEvent, Placement> placements() {
