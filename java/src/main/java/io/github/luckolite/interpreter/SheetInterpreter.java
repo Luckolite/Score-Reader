@@ -1334,6 +1334,8 @@ public final class SheetInterpreter {
         var finalPage = OpeningPortatoSixteenths.restore(phrasing, gray, annotationGray, width, height);
         finalPage = ShortSixteenthMeasure.restoreMixedDupleRails(finalPage, gray, annotationGray, width, height, physicalPage);
         finalPage = ShortSixteenthMeasure.restoreUpwardBassQuartets(finalPage, gray, annotationGray, width, height);
+        finalPage = LowerPianoSlurs.apply(finalPage, annotationGray, gray, width, height, staffs);
+        finalPage = RisingCrossStaffSlurs.apply(finalPage, annotationGray, gray, width, height);
         var continued = RepeatedBeamedTriplets.apply(finalPage, labels, annotationGray, width, height, inheritedMeter);
         continued = RepeatedBeamedTriplets.carryAcrossStaffs(
                 continued, labels, gray, annotationGray, width, height, inheritedMeter);

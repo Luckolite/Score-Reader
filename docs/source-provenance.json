@@ -1766,6 +1766,46 @@
     }
   },
   "files": {
+    "LowerPianoSlurs.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
+      "source_sha256": "950bd74f1d00afb893e0fa4bb977a4a562dffcacc268ea418ee0ca3713fc7886",
+      "source_normalized_sha256": "950bd74f1d00afb893e0fa4bb977a4a562dffcacc268ea418ee0ca3713fc7886",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/LowerPianoSlurs.java",
+      "standalone_sha256": "870c763c65b76577e8d46a08627681c582dce83c51d08c7174edf130616d12f4",
+      "standalone_normalized_sha256": "870c763c65b76577e8d46a08627681c582dce83c51d08c7174edf130616d12f4",
+      "reviewed_app_commit": "fcdbd3c321d99ec5dcedef3a7f4ff20cd5024817",
+      "review_note": "Paired piano slur recovery and synthetic controls. Verified package-normalized Java parity and retained source endpoints. Classification depends on assembled part ownership."
+    },
+    "RisingCrossStaffSlurs.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/RisingCrossStaffSlurs.java",
+      "source_sha256": "a59122fdd98415ed2e057d8bf799b959b1629507343cce4375de1dc32337a64d",
+      "source_normalized_sha256": "a59122fdd98415ed2e057d8bf799b959b1629507343cce4375de1dc32337a64d",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RisingCrossStaffSlurs.java",
+      "standalone_sha256": "a65b8b63359d6583c190dbd5512ab01a2a3f7d775e5d5d95830074790659bfac",
+      "standalone_normalized_sha256": "a65b8b63359d6583c190dbd5512ab01a2a3f7d775e5d5d95830074790659bfac",
+      "reviewed_app_commit": "fcdbd3c321d99ec5dcedef3a7f4ff20cd5024817",
+      "review_note": "Paired piano slur recovery and synthetic controls. Verified package-normalized Java parity and retained source endpoints. Classification depends on assembled part ownership."
+    },
+    "LowerPianoSlursTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LowerPianoSlursTest.java",
+      "source_sha256": "4afb4e1cce00cc8af020d4c87b6b955c904cf182cfad2521d937114156488a42",
+      "source_normalized_sha256": "4afb4e1cce00cc8af020d4c87b6b955c904cf182cfad2521d937114156488a42",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LowerPianoSlursTest.java",
+      "standalone_sha256": "8d0570adc3af4eed35dd936c7f8d85b676d5fa8a3bd0d544221949b27d217e2c",
+      "standalone_normalized_sha256": "8d0570adc3af4eed35dd936c7f8d85b676d5fa8a3bd0d544221949b27d217e2c",
+      "reviewed_app_commit": "fcdbd3c321d99ec5dcedef3a7f4ff20cd5024817",
+      "review_note": "Paired piano slur recovery and synthetic controls. Verified package-normalized Java parity and retained source endpoints. Classification depends on assembled part ownership."
+    },
+    "RisingCrossStaffSlursTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RisingCrossStaffSlursTest.java",
+      "source_sha256": "d2678f8f1065b765888ca36633ca507962cd2c6fc98f2c377a815b7b4af4ee88",
+      "source_normalized_sha256": "d2678f8f1065b765888ca36633ca507962cd2c6fc98f2c377a815b7b4af4ee88",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RisingCrossStaffSlursTest.java",
+      "standalone_sha256": "952645037bb9c6245cb1ca40d0e76d5e59ebcdbc5e49ef591c27d0d2048e6c19",
+      "standalone_normalized_sha256": "952645037bb9c6245cb1ca40d0e76d5e59ebcdbc5e49ef591c27d0d2048e6c19",
+      "reviewed_app_commit": "fcdbd3c321d99ec5dcedef3a7f4ff20cd5024817",
+      "review_note": "Paired piano slur recovery and synthetic controls. Verified package-normalized Java parity and retained source endpoints. Classification depends on assembled part ownership."
+    },
     "LedgerStaffAlias.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LedgerStaffAlias.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/LedgerStaffAlias.java",
