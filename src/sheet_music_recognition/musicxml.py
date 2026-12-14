@@ -822,7 +822,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             if owns_chord(mark):
                 return staff == 0 and (not full_rests or count == mark.get('staffCount'))
             # The dance instruction applies to the score but is printed once above the system.
-            if mark['kind'] == 'UNRESOLVED_DIRECTION' and mark['eventId'].startswith('printed-dance-tempo:'):
+            if mark['kind'] == 'UNRESOLVED_DIRECTION' and mark.get('eventId', '').startswith('printed-dance-tempo:'):
                 return same_staff(mark)
             return mark.get('scope') == 'SCORE' or same_staff(mark)
 
