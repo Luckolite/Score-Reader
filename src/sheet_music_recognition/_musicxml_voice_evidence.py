@@ -1,6 +1,7 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 """Resolve written voice owners from terminal chords and parallel rest evidence."""
+from bisect import bisect_right
 from collections import defaultdict
 from itertools import accumulate
 import math
@@ -173,6 +174,86 @@ def printed_parallel_sixteenth_voices(page, source_notes, clocks, beam_groups):
     return voices
 
 
+def tied_eighth_voices(notes, links, bar_ends):
+    """Separate a tied upper eighth from a simultaneous moving lower voice.
+
+    Return the group order separately from the printed stem. The lower line
+    takes the first free voice so its next attack stays in that same voice.
+    """
+    if not links or not any(notes[i]['retainedPianoHead'] and notes[i]['retainedStemDirection'] == 1
+                            for i in links):
+        return {}
+    eighth = DIVISIONS // 2
+    by_bar = defaultdict(list)
+    for n in notes:
+        if not n.get('grace'):
+            by_bar[bisect_right(bar_ends, n['start'])].append(n)
+
+    def ordinary(n):
+        head = n['retainedPianoHead']
+        return (head and type(n.get('measureIndex')) is int
+                and head.get('clefBottomDiatonic') == 30 and not n.get('retainedTremolo')
+                and not n.get('tupletActualNotes') and not n.get('boundedBeamPulse')
+                and not n['retainedPrintedVoiceSide'] and not n['parallelLowerRest']
+                and not n.get('durationFallback') and not n.get('octaveShift')
+                and head.get('kind', 'PITCHED') == 'PITCHED'
+                and head.get('visualSize', 'FULL') == 'FULL'
+                and not any(head.get(k) for k in ('crossStaffBeam', 'augmentationDots',
+                            'harmonicSemitones', 'openStringTouch', 'octaveShift'))
+                and head.get('tupletDivisor', 1) == 1 and head.get('tupletNormalNotes', 1) == 1
+                and type(head.get('staffStep')) is int
+                and type(head.get('positionInMeasure')) in (int, float)
+                and 0 <= head['positionInMeasure'] <= 1)
+
+    def aligned(top, other):
+        a, b = top['retainedPianoHead'], other['retainedPianoHead']
+        return (other['end'] == top['end'] and other['measureIndex'] == top['measureIndex']
+                and b['staffStep'] < a['staffStep'] and other['midi'] < top['midi']
+                and abs(a['positionInMeasure'] - b['positionInMeasure']) <= .04)
+
+    order = {}
+    for current, earlier in links.items():
+        top, prior = notes[current], notes[earlier]
+        if (top['end'] - top['start'] != eighth or top['retainedStemDirection'] != 1
+                or prior['retainedStemDirection'] != 1 or not ordinary(top) or not ordinary(prior)
+                or not top['retainedPianoHead'].get('tiedFromPrevious')):
+            continue
+        if top['tie_start'] or prior['tie_stop'] or top['retainedPianoHead'].get('beamCount') != 1:
+            continue
+        # Reject interrupted or mixed runs. Every remaining lower attack must
+        # be an independently stemmed eighth, right up to the barline.
+        bar = bisect_right(bar_ends, top['start'])
+        if bar >= len(bar_ends):
+            continue
+        lower = [n for n in by_bar[bar] if n is not top and n['end'] > top['start']]
+        if (len(lower) < 2 or lower[-1]['end'] != bar_ends[bar]
+                or any(not ordinary(n) or n['retainedStemDirection'] != -1
+                       or n['tie_start'] or n['tie_stop'] or n['measureIndex'] != top['measureIndex']
+                       or n['start'] != top['start'] + i * eighth or n['end'] - n['start'] != eighth
+                       or n['retainedPianoHead'].get('beamCount') != 1 for i, n in enumerate(lower))
+                or not aligned(top, lower[0])):
+            continue
+        split = [(top, 1), *((n, -1) for n in lower)]
+        # A sustained chord may have a shared lower shaft. Only the
+        # separately stemmed tied upper note continues into the next attack.
+        others = [n for n in by_bar[bisect_right(bar_ends, prior['start'])]
+                  if n is not prior and n['start'] == prior['start'] and n['end'] == prior['end']]
+        if others:
+            if (prior['end'] - prior['start'] != 2 * DIVISIONS
+                    or not all(ordinary(n) and aligned(prior, n) and not n['tie_start'] and not n['tie_stop']
+                               and n['retainedStemDirection'] <= 0 for n in others)
+                    or not any(n['retainedStemDirection'] == -1 for n in others)
+                    or any(n['retainedPianoHead'].get('unbeamedDurationBeats') != 2
+                           for n in [prior, *others])):
+                continue
+            split.append((prior, 1))
+            split.extend((n, -1) for n in others)
+        for n, side in split:
+            n['retainedPrintedVoiceSide'] = -side
+            order[n['sourceIdentity']] = side
+    return order
+
+
 def displaced_short_rests(page, source_notes, written_clocks, bars):
     """Bind a displaced rest to the written clock of the independently sounding voice."""
     rests = [r for r in page['score'].get('rests', []) if rest_kind(r) == 'LITERAL'
@@ -225,9 +306,21 @@ def displaced_short_rests(page, source_notes, written_clocks, bars):
 
         def upper_witness(start, duration, note):
             beam = note.get('beamCount')
-            if (beam not in (1, 2) or duration != DIVISIONS // (1 << beam)
-                    or note['pageY'] - rest['pageY'] <= 1.75 * rest['pageHeight']):
+            if beam not in (1, 2) or duration != DIVISIONS // (1 << beam):
                 return False
+            separation = (note['pageY'] - rest['pageY']) / rest['pageHeight']
+            if separation <= 1.75:
+                # Above a ledger line the bulb can sit close to the lower voice.
+                # Require a tied upper eighth ending at this rest in the same row.
+                if not (separation > .9 and key[1:] == (0, 2) and beam == 1
+                        and rest_duration == duration and any(
+                            s + d == start and d == duration and upper.get('tiedFromPrevious')
+                            and upper.get('stemDirection') == 1 and upper.get('beamCount') == 1
+                            and upper['staffStep'] >= note['staffStep'] + 3
+                            and upper['clefBottomDiatonic'] == note['clefBottomDiatonic']
+                            and abs(upper['pageY'] - rest['pageY']) <= .4 * rest['pageHeight']
+                            for s, d, upper in lane)):
+                    return False
             if rest_duration == DIVISIONS and not (beam == 1 and any(
                     s + d == start and other.get('stemDirection', 0) > 0
                     and other['staffStep'] >= note['staffStep'] + 2 for s, d, other in lane)):

@@ -21,7 +21,7 @@ from ._musicxml_elements import (
 )
 from ._musicxml_voice_evidence import (
     displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
-    terminal_opposed_quarter_voices,
+    terminal_opposed_quarter_voices, tied_eighth_voices,
 )
 from .beam_source import checked as checked_beams
 from .fall_off_notation import MARK as FALL_OFF_MARK
@@ -428,6 +428,11 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             owner = n.get('sourceNoteIndex')
             actual, normal = n.get('tupletActualNotes'), n.get('tupletNormalNotes', 1)
             tuplet_source = source_notes[owner] if type(owner) is int and 0 <= owner < len(source_notes) else {}
+            events[-1]['retainedPianoHead'] = (
+                tuplet_source if n.get('staffCount') == 2 and n.get('staffIndex') == 0
+                and owner == note_index and len(source_notes) == len(page['events'])
+                and all(k in n and n[k] == tuplet_source.get(k)
+                        for k in ('measureIndex', 'staffIndex', 'staffCount')) else None)
             pulse = n.get('boundedBeamPulse')
             if pulse is not None:
                 if (not isinstance(pulse, dict) or set(pulse) != {'beamCount', 'actual', 'normal'}
@@ -925,12 +930,13 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             n['tie_stop'] = True
             retained_slur_ties.add((prior['sourceIdentity'], n['sourceIdentity']))
         ornament_export.bind_trill_waves(notes, tie_links)
+        tied_order = tied_eighth_voices(notes, tie_links, bar_ends)
         groups = defaultdict(list)
         for n in notes:
             if not n.get('grace', False):
                 octave = 0 if event_kind(n) == 'UNPITCHED' else n.get('octaveShift', 0)
-                groups[n['start'], n['end'], octave, n['retainedPrintedVoiceSide'],
-                       n['parallelLowerRest']].append(n)
+                side = tied_order.get(n['sourceIdentity'], n['retainedPrintedVoiceSide'])
+                groups[n['start'], n['end'], octave, side, n['parallelLowerRest']].append(n)
         voice_ends = []
         for (start, end, *_), chord in sorted(groups.items()):
             voice = next((i for i, at in enumerate(voice_ends) if at <= start), len(voice_ends))
