@@ -3,6 +3,10 @@
 package io.github.luckolite.interpreter;
 
 import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import org.junit.Test;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -43,5 +47,58 @@ public class OpposedChordSlursTest {
             for (int y = center - 2; y <= center + 2; y++) plane[y * W + x] = 80;
         }
         return plane;
+    }
+
+    @Test
+    public void movingVoiceOwnsTheBowEvenWhenAHalfNoteSharesItsPitch() {
+        for (boolean displaced : new boolean[] {false, true}) {
+            var ink = movingInk(displaced, true);
+            var source = ScoreSlurSource.empty(4);
+            var result = moving(source, displaced, ink, ink.clone(), Set.of());
+            assertEquals(1, result.spans().size());
+            var span = result.spans().get(0);
+            assertEquals(2, span.start().noteIndex());
+            assertEquals(3, span.end().noteIndex());
+            assertEquals(ScoreSlurSpan.Placement.ABOVE, span.placement());
+            assertSame(result, moving(result, displaced, ink, ink.clone(), Set.of()));
+            assertSame(source, moving(source, displaced, ink, ink.clone(), Set.of(new PrintedSlurOwners.Tie(2, 3))));
+            var line = movingInk(displaced, false);
+            assertSame(source, moving(source, displaced, line, line.clone(), Set.of()));
+            byte[] cut = ink.clone();
+            for (int y = 0; y < H; y++) Arrays.fill(cut, y * W + 95, y * W + 108, (byte) 244);
+            assertSame(source, moving(source, displaced, cut, ink, Set.of()));
+            assertSame(source, moving(source, displaced, ink, cut, Set.of()));
+        }
+    }
+
+    private static ScoreSlurSource moving(ScoreSlurSource source, boolean displaced, byte[] raw, byte[] gray,
+            Set<PrintedSlurOwners.Tie> ties) {
+        int upper = displaced ? 8 : 11;
+        var notes = List.of(bass(upper - (displaced ? 1 : 2), -1), bass(upper, -1), bass(11, 1), bass(9, 1));
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes);
+        var heads = List.of(
+                new PrintedSlurOwners.Head(0, 55, displaced ? 126 : 108, 1, 2, 0, 0, 55),
+                new PrintedSlurOwners.Head(1, 55, displaced ? 117 : 90, 1, 2, 0, 0, displaced ? 57 : 61),
+                new PrintedSlurOwners.Head(2, 50, 90, 1, 2, 1, 0, 61),
+                new PrintedSlurOwners.Head(3, 158, 108, 1, 2, 1, 10080, 58));
+        return OpposedChordSlurs.append(source, score, 0, heads,
+                List.of(new PlayingTechniqueDetector.Staff(117, 189, GAP, 1, 2)), raw, gray, W, H, ties);
+    }
+
+    private static ScoreNoteEvent bass(int step, int stem) {
+        return new ScoreNoteEvent(0, .25f, step, 1, 2, .4f, false, 0, 0, 2, stem == 1 ? 1 : 2,
+                1, 0, 0, 18, false, 0, false, 0, 0, 1, stem, ScoreNoteEvent.Kind.PITCHED);
+    }
+
+    private static byte[] movingInk(boolean displaced, boolean curved) {
+        byte[] ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 244);
+        int start = displaced ? 82 : 62;
+        for (int x = start; x <= 147; x++) {
+            float t = (x - start) / (147f - start);
+            int center = Math.round(70 + (x - 50) / 6f - (curved ? 40 * t * (1 - t) : 0));
+            for (int y = center - 1; y <= center + 1; y++) ink[y * W + x] = 65;
+        }
+        return ink;
     }
 }

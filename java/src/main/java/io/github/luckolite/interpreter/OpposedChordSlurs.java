@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeMap;
 
-/** Captures the two returning bows drawn around opposed, separately voiced quarter chords. */
+/** Captures returning bows over moving voices in opposed piano chords. */
 final class OpposedChordSlurs {
     private record Chord(PrintedSlurOwners.Head upper, PrintedSlurOwners.Head lower,
                          float upperHeight, float lowerHeight) {}
@@ -24,7 +24,7 @@ final class OpposedChordSlurs {
     static ScoreSlurSource append(ScoreSlurSource source, ScorePageInterpretation score, int page,
             List<PrintedSlurOwners.Head> heads, List<PlayingTechniqueDetector.Staff> staffs,
             byte[] original, byte[] prepared, int width, int height, Set<PrintedSlurOwners.Tie> ties) {
-        if (original == null || original == prepared || original.length != (long) width * height
+        if (original == null || prepared == null || original == prepared || original.length != (long) width * height
                 || prepared.length != original.length) return source;
         var attacks = new TreeMap<Long, List<PrintedSlurOwners.Head>>();
         var notes = score.notes();
@@ -34,8 +34,16 @@ final class OpposedChordSlurs {
         }
         var spans = new ArrayList<>(source.spans());
         var candidates = new ArrayList<>(source.candidates());
-        List<PrintedSlurOwners.Head> prior = null;
+        List<PrintedSlurOwners.Head> prior = null, priorBass = null;
         for (var entry : attacks.values()) {
+            for (var head : entry) {
+                if (head.staffIndex() != 1) continue;
+                if (priorBass != null)
+                    appendMovingVoice(spans, candidates, page, priorBass, entry, notes, staffs,
+                            original, prepared, width, height, ties);
+                priorBass = entry;
+                break;
+            }
             var first = prior == null ? null : chord(prior, notes);
             var last = chord(entry, notes);
             prior = entry;
@@ -65,6 +73,83 @@ final class OpposedChordSlurs {
         }
         return spans.size() == source.spans().size() ? source
                 : ScoreSlurSource.capture(spans, candidates, List.of(new ScoreSlurPages.Page(page, notes.size())));
+    }
+
+    /** A moving upstem voice can share its opening pitch with a sustained downstem dyad. */
+    private static void appendMovingVoice(List<ScoreSlurPages.Span> spans, List<ScoreSlurPages.Span> candidates,
+            int page, List<PrintedSlurOwners.Head> opening, List<PrintedSlurOwners.Head> closing,
+            List<ScoreNoteEvent> notes, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] original, byte[] prepared, int width, int height, Set<PrintedSlurOwners.Tie> ties) {
+        if (opening.size() < 3 || closing.get(0).attack() - opening.get(0).attack() != 10080) return;
+        PrintedSlurOwners.Head first = null, last = null, held = null, other = null;
+        for (var head : opening) {
+            if (head.staffIndex() != 1) continue;
+            var note = notes.get(head.owner());
+            if (!plain(note)) return;
+            if (note.stemDirection() == 1 && note.unbeamedDurationBeats() == 1 && first == null) first = head;
+            else if (note.stemDirection() <= 0 && note.unbeamedDurationBeats() == 2 && other == null) {
+                other = held;
+                held = head;
+            } else return;
+        }
+        if (first == null || other == null) return;
+        for (var head : closing) {
+            if (head.staffIndex() != 1) continue;
+            var note = notes.get(head.owner());
+            if (last != null || !plain(note) || note.stemDirection() != 1 || note.unbeamedDurationBeats() != 1)
+                return;
+            last = head;
+        }
+        if (last == null || !changingPitch(first, last, ties)) return;
+        var a = notes.get(first.owner());
+        var b = notes.get(last.owner());
+        var c = notes.get(held.owner());
+        var d = notes.get(other.owner());
+        if (a.measureIndex() != b.measureIndex() || a.measureIndex() != c.measureIndex()
+                || a.measureIndex() != d.measureIndex() || Math.min(c.stemDirection(), d.stemDirection()) != -1
+                || a.staffStep() < Math.max(c.staffStep(), d.staffStep()) || c.staffStep() == d.staffStep()
+                || Math.min(a.staffStep(), b.staffStep()) < 9) return;
+        for (var span : spans)
+            if ((span.start().pageIndex() == page && span.start().noteIndex() == first.owner())
+                    || (span.end().pageIndex() == page && span.end().noteIndex() == last.owner())) return;
+        for (var staff : staffs) {
+            float gap = staff.gap();
+            if (staff.count() != 2 || staff.index() != 1 || gap < 12 || gap > 25
+                    || Math.abs(staff.bottom() - first.y() - a.staffStep() * .5f * gap) > gap
+                    || Math.abs(held.x() - first.x()) > 1.5f * gap || Math.abs(other.x() - first.x()) > 1.5f * gap
+                    || last.x() - first.x() < 4.8f * gap || last.x() - first.x() > 7.6f * gap
+                    || Math.abs(first.y() - last.y()) < .7f * gap || Math.abs(first.y() - last.y()) > 2 * gap)
+                continue;
+            boolean adjacent = Math.abs(c.staffStep() - d.staffStep()) == 1;
+            var bow = movingBow(original, width, height, first, last, gap, adjacent);
+            if (bow != null && bow.agrees(movingBow(prepared, width, height, first, last, gap, adjacent), gap))
+                add(spans, candidates, page, first, last, bow, width, height, ScoreSlurSpan.Placement.ABOVE);
+            return;
+        }
+    }
+
+    private static boolean plain(ScoreNoteEvent note) {
+        return note.kind() == ScoreNoteEvent.Kind.PITCHED && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && note.beamCount() == 0 && note.augmentationDots() == 0 && note.tupletDivisor() == 1
+                && !note.crossStaffBeam() && !note.tiedFromPrevious();
+    }
+
+    private static Arc movingBow(byte[] ink, int width, int height, PrintedSlurOwners.Head a,
+            PrintedSlurOwners.Head b, float gap, boolean adjacent) {
+        // A second in the held chord can displace the moving stem by a head width.
+        int x0 = Math.round(a.x() + (adjacent ? 1.78f : .65f) * gap);
+        int x1 = Math.round(b.x() - .61f * gap);
+        float slope = (b.y() - a.y()) / (b.x() - a.x());
+        if (x0 < 0 || x1 >= width || x0 >= x1) return null;
+        // The bow can start higher to clear an accidental on the destination note.
+        float baseline = a.y() + slope * (x0 - a.x());
+        int top = Math.round(baseline - 2.35f * gap), bottom = Math.round(baseline - .56f * gap);
+        if (top < 0 || bottom >= height) return null;
+        float y0 = ribbon(ink, width, x0, top, bottom, 1, Math.round(.4f * gap),
+                baseline - 1.25f * gap, Float.NaN, gap);
+        if (!Float.isFinite(y0)) return null;
+        float y1 = b.y() + slope * (x1 - b.x()) - 1.23f * gap;
+        return follow(ink, width, height, x0, x1, y0, y1, gap, true, true);
     }
 
     private static Chord chord(List<PrintedSlurOwners.Head> group, List<ScoreNoteEvent> notes) {
@@ -123,8 +208,14 @@ final class OpposedChordSlurs {
         int x1 = Math.round(b.x() + (above ? .10f : -.94f) * gap);
         float y0 = a.y() + (above ? -.85f : 1.10f) * gap;
         float y1 = b.y() + (above ? -1.06f : .85f) * gap;
+        return follow(ink, width, height, x0, x1, y0, y1, gap, above, false);
+    }
+
+    private static Arc follow(byte[] ink, int width, int height, int x0, int x1, float y0, float y1,
+            float gap, boolean above, boolean fine) {
         if (x0 < 0 || x1 >= width || x1 - x0 < gap * 2.7f) return null;
-        int size = x1 - x0 + 1, radius = Math.round(.53f * gap), maximum = Math.round(.72f * gap);
+        int size = x1 - x0 + 1, radius = Math.round((fine ? .68f : .53f) * gap);
+        int maximum = Math.round((fine ? .40f : .72f) * gap);
         float[] path = new float[size];
         float last = Float.NaN, sign = above ? -1 : 1;
         int holes = 0, totalHoles = 0;
@@ -133,9 +224,9 @@ final class OpposedChordSlurs {
             float expected = y0 + (y1 - y0) * t + sign * gap * .59f * 4 * t * (1 - t);
             int from = Math.round(expected) - radius, to = Math.round(expected) + radius;
             if (from <= 0 || to >= height - 1) return null;
-            float y = ribbon(ink, width, x, from, to, maximum, expected, last, gap);
+            float y = ribbon(ink, width, x, from, to, fine ? 1 : 2, maximum, expected, last, gap);
             if (!Float.isFinite(y)) {
-                if (x == x0 || x == x1 || ++holes > 2 || ++totalHoles > .075f * size) return null;
+                if (x == x0 || x == x1 || ++holes > (fine ? 4 : 2) || ++totalHoles > (fine ? .12f : .075f) * size) return null;
             } else {
                 holes = 0;
                 last = y;
@@ -153,18 +244,18 @@ final class OpposedChordSlurs {
             if (t >= .20f && t <= .32f) near = Math.max(near, depth);
             if (t >= .68f && t <= .80f) far = Math.max(far, depth);
         }
-        return peak >= .39f * gap && peak <= .81f * gap && near >= .27f * gap && far >= .27f * gap
+        return peak >= (fine ? .35f : .39f) * gap && peak <= (fine ? .87f : .81f) * gap && near >= .27f * gap && far >= .27f * gap
                 ? new Arc(x0, start, x1, end, peak) : null;
     }
 
-    private static float ribbon(byte[] ink, int width, int x, int from, int to, int maximum,
+    private static float ribbon(byte[] ink, int width, int x, int from, int to, int minimum, int maximum,
             float expected, float previous, float gap) {
         int start = from;
         float nearest = Float.NaN, distance = Float.POSITIVE_INFINITY;
         for (int y = from; y <= to + 1; y++) {
             if (y <= to && (ink[y * width + x] & 255) < 163) continue;
             int length = y - start;
-            if (length >= 2 && length <= maximum && start > from && y <= to) {
+            if (length >= minimum && length <= maximum && start > from && y <= to) {
                 float center = (start + y - 1) * .5f;
                 if ((!Float.isFinite(previous) || Math.abs(center - previous) <= .22f * gap)
                         && Math.abs(center - expected) < distance) {
