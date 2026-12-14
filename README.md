@@ -14,11 +14,49 @@ as **`score-reader`** (PyPI package and command) and **`score_reader`** (Python 
 You don't need to publish your own code. [License and notice requirements](https://github.com/Luckolite/Score-Reader/blob/main/docs/licensing.md).
 
 ## What it supports
-- Printed staff notation for piano, violin, ensembles, and independently barred staves.
-- Notes, chords, rests, clefs, accidentals, ties, slurs, grace notes, dynamics, repeats and endings, changes in key, meter, and tempo.
-- MIDI and synthesized MP3 previews can follow recognized ritardandos, fermatas, tremolos, and piano pedal brackets. [Playback](https://github.com/Luckolite/Score-Reader/blob/main/docs/expressive-performance.md)
-- Six- and seven-string guitar tabs with tuning headers, written rhythms including triplets, and effects such as hammer-ons, pull-offs, slides, bends, and vibrato. When rhythm is missing, the reader estimates it. [Tab details](https://github.com/Luckolite/Score-Reader/blob/main/docs/guitar-tabs.md) · [Guitar effects](https://github.com/Luckolite/Score-Reader/blob/main/docs/tab-gestures.md)
-- MusicXML export reconstructs an editable concert-pitch score and leaves out the original page layout and tab placement. JSON includes note events and page geometry. [Export formats](https://github.com/Luckolite/Score-Reader/blob/main/docs/integration.md)
+
+**Printed scores** &nbsp; → &nbsp; **MIDI · MP3 · MusicXML · JSON**
+
+<details>
+<summary>🎹 &nbsp; Piano, violin &amp; ensembles</summary>
+
+- **Parts and staves** — Read a piano grand staff, a solo violin line or an ensemble score. Each staff can have its own barlines, even when measures start and end at different points across parts.
+- **Pitch and rhythm** — Read notes, chords, rests and grace notes in the context of the clef, key signature and printed accidentals. Track changes in key, meter and tempo as the piece progresses.
+- **Phrasing and dynamics** — A tie extends a note across written durations. A [slur](docs/printed-slur-recognition.md) groups separately played notes into a phrase. Score Reader keeps these distinct and can also recognize dynamic markings.
+- **Repeats and endings** — Recognize repeat signs and alternate endings, such as a first ending that leads back to the repeat and a second ending that continues the piece.
+
+</details>
+
+<details>
+<summary>🎸 &nbsp; 6- &amp; 7-string guitar tabs</summary>
+
+- **Strings and tuning** — Read six- and seven-string tabs with tuning headers, including sharps, flats and explicit octave numbers. The string tuning and fret number together determine the pitch.
+- **Rhythm** — Follow written durations, dotted rests and triplets. A chord counts as one triplet position, even when you strike several strings. A rest takes one position and a grace note takes none. Score Reader estimates missing rhythms.
+- **Playing techniques** — Recognize hammer-ons, pull-offs, slides, vibrato, bends and releases. In `5h7~`, the player hammers on from fret 5 to fret 7, then adds vibrato on fret 7.
+- **Bends and strums** — A bend arrow marked `½` raises the pitch by one semitone. A `full` bend raises it by two. Marked downstrokes play from bass to treble and upstrokes reverse the order.
+
+[Tab notation and timing](https://github.com/Luckolite/Score-Reader/blob/main/docs/guitar-tabs.md) · [Guitar effects and examples](https://github.com/Luckolite/Score-Reader/blob/main/docs/tab-gestures.md)
+
+</details>
+
+<details>
+<summary>🎧 &nbsp; Playback &amp; export</summary>
+
+**Listen with MIDI or synthesized MP3.** The preview follows recognized performance markings while the score keeps its written durations.
+
+- **Tempo** — `rit.` and `rall.` slow the music gradually. `ritenuto` slows it immediately. `a tempo` restores the earlier tempo.
+- **Holds and articulation** — A fermata extends a sounding note or a silent rest. Breath marks add a short pause, tremolos repeat attacks and `sfz` accents the start of a note.
+- **Piano pedal** — Notes released inside a recognized sustain pedal bracket continue sounding until the pedal lifts.
+
+| Format | What you can do |
+| --- | --- |
+| **MusicXML** | Edit the reconstructed concert-pitch score in a notation editor. The original page layout and guitar tab placement are omitted. |
+| **JSON** | Match note events to the scan using pitch, start time, duration, staff and pixel coordinates. Inspect measure boundaries and recognition warnings. |
+| **[Engraved PDF](#optional-engraved-pdf-preview)** | Print a newly typeset score with the optional `[sheet]` extra. LilyPond recalculates spacing and page breaks. |
+
+[Playback rules](https://github.com/Luckolite/Score-Reader/blob/main/docs/expressive-performance.md) · [Export formats](https://github.com/Luckolite/Score-Reader/blob/main/docs/integration.md) · [JSON fields](https://github.com/Luckolite/Score-Reader/blob/main/docs/integration.md#json-output)
+
+</details>
 
 ## Install & Use
 
