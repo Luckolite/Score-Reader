@@ -76,6 +76,19 @@ final class PrintedSingleBeamPath {
         return single >= 3;
     }
 
+    static boolean singleBesideNatural(byte[] gray, byte[] raw, int width, int height,
+            int[] a, int[] b, float gap, float staffTop) {
+        if (!connects(gray, width, height, a, b, gap)
+                || !connects(raw, width, height, a, b, gap, 185)) return false;
+        int[] before = {a[0] - Math.round(2 * gap), a[1], 1};
+        for (byte[] plane : new byte[][] {gray, raw})
+            if (secondaryHook(plane, width, height, before, a, gap, staffTop)
+                    || secondaryHook(plane, width, height, a, b, gap, staffTop)
+                    || PairedGraceBeamInk.countPrintedSize(plane, width, height, a, b, gap, staffTop, null) > 1)
+                return false;
+        return true;
+    }
+
     /** A compact beam hook may not reach middle-of-link beam counters. */
     static boolean secondaryHook(byte[] ink, int width, int height, int[] a, int[] b,
             float gap, float staffTop) {

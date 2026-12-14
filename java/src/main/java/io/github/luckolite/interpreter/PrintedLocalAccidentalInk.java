@@ -75,6 +75,8 @@ final class PrintedLocalAccidentalInk {
             if (note.staffCount() > 1) {
                 if (pairedOctaveSharp(score, owner, alreadyPrinted, raw, gray, width, height))
                     proved.add(new SourceLocalAccidental.ProvedMark(note, ScoreNoteEvent.ACCIDENTAL_SHARP, false));
+                else if (printedOctaveNatural(score, owner, raw, gray, width, height))
+                    proved.add(new SourceLocalAccidental.ProvedMark(note, ScoreNoteEvent.ACCIDENTAL_NATURAL, false));
                 continue;
             }
             if (!eligible(note)) continue;
@@ -120,6 +122,42 @@ final class PrintedLocalAccidentalInk {
             }) proved.add(new SourceLocalAccidental.ProvedMark(note, sign, false));
         }
         return proved;
+    }
+
+    /** A lower natural can cancel a different alteration from the note an octave above. */
+    private static boolean printedOctaveNatural(ScorePageInterpretation score, int owner,
+            byte[] raw, byte[] gray, int width, int height) {
+        var notes = score.notes();
+        var lower = notes.get(owner);
+        if (lower.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_NATURAL
+                || raw == gray || !octaveBeamHead(lower)) return false;
+        var bar = score.measures().get(lower.measureIndex());
+        float x = headX(bar, lower, width), y = lower.pageY() * height;
+        for (int i = Math.max(0, owner - 1); i <= Math.min(owner + 1, notes.size() - 1); i++) {
+            var upper = notes.get(i);
+            if (upper.measureIndex() != lower.measureIndex() || upper.staffIndex() != lower.staffIndex()
+                    || upper.staffCount() != lower.staffCount() || !octaveBeamHead(upper)
+                    || upper.clefBottomDiatonic() != lower.clefBottomDiatonic()
+                    || upper.staffStep() - lower.staffStep() != 7) continue;
+            float gap = (y - upper.pageY() * height) / 3.5f;
+            if (gap < 10 || gap > 26 || Math.abs(headX(bar, upper, width) - x) > gap * .18f) continue;
+            float clearance = bar.left() * width;
+            for (int j = Math.min(owner, i) - 1; j >= 0; j--) {
+                var prior = notes.get(j);
+                if (prior.measureIndex() != lower.measureIndex()) break;
+                if (prior.staffIndex() != lower.staffIndex()) continue;
+                clearance = headX(bar, prior, width) + gap * .6f;
+                break;
+            }
+            return provesCloseNatural(raw, gray, width, height, x, y, gap, clearance);
+        }
+        return false;
+    }
+
+    private static boolean octaveBeamHead(ScoreNoteEvent note) {
+        return note.kind() == ScoreNoteEvent.Kind.PITCHED && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && note.beamCount() == 1 && note.stemDirection() == -1 && !note.crossStaffBeam()
+                && !note.tiedFromPrevious() && !ScoreNoteTiming.grace(note);
     }
 
     private static boolean pairedOctaveSharp(ScorePageInterpretation score, int owner,

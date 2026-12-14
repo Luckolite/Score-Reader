@@ -105,10 +105,12 @@ final class ScoreWrittenVoiceClocks {
     /** A full written moving voice can start beside a laterally displaced held note. */
     static double onsetBesideFullBarHold(
             ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
-        if (voice.size() < 5 || !Double.isFinite(beats)) return Double.NaN;
+        // Metrical timing omits the opening grace but its spacing remains before the tie.
+        boolean shortTail = voice.size() == 4 && beats == 3;
+        if (!shortTail && (voice.size() < 5 || !Double.isFinite(beats))) return Double.NaN;
         ScoreNoteEvent held = null;
         for (var note : voice) {
-            if (note.positionInMeasure() > .12f) break;
+            if (note.positionInMeasure() > (shortTail ? .24f : .12f)) break;
             if (fullBarHold(note, beats)) {
                 held = note;
                 break;
@@ -132,7 +134,16 @@ final class ScoreWrittenVoiceClocks {
             moving.add(note);
         }
         var attacks = ScoreWrittenAttackClock.buildRhythmGroups(moving);
-        if (attacks.size() < 4 || attacks.stream().filter(a -> a.notes.get(0).beamCount() > 0).count() < 3)
+        if (shortTail) {
+            if (!held.tiedFromPrevious() || held.stemDirection() != 1 || attacks.size() != 3
+                    || Math.abs(held.positionInMeasure() - attacks.get(0).position) > SAME_ONSET_POSITION
+                    || moving.get(0).staffStep() >= held.staffStep() || moving.get(0).beamCount() != 0
+                    || moving.get(1).beamCount() != 1 || moving.get(2).beamCount() != 1
+                    || uniformLiteralDuration(attacks.get(0)) != 2
+                    || uniformLiteralDuration(attacks.get(1)) != .5
+                    || uniformLiteralDuration(attacks.get(2)) != .5) return Double.NaN;
+        } else if (attacks.size() < 4
+                || attacks.stream().filter(a -> a.notes.get(0).beamCount() > 0).count() < 3)
             return Double.NaN;
         double onset = targetHeld ? 0 : Double.NaN;
         double time = 0, weights = 0;

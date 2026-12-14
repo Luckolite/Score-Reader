@@ -345,4 +345,20 @@ public class CompleteOpposedWrittenClockTest {
         notes.set(4, notes.get(4).withPositionInMeasure(.42f));
         assertTrue(Double.isNaN(ScoreWrittenVoiceClocks.onsetBesideHold(moving, notes, 3)));
     }
+
+    @Test
+    public void graceBeforeTiedHoldCannotDelayTheClosingEighth() {
+        var prefix = new ScoreNoteEvent(2, .02f, 9, 0, 2, .2f, false, 0, 1)
+                .withArticulations(NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH);
+        var tie = new ScoreNoteEvent(2, .16f, 9, 0, 2, .2f, true, 1, 0)
+                .withBeamAndStem(0, 1, 2f);
+        var first = new ScoreNoteEvent(2, .16f, 5, 0, 2, .3f, false, 0, 0)
+                .withBeamAndStem(0, -1, 2f);
+        var middle = new ScoreNoteEvent(2, .71f, 4, 0, 2, .3f, false, 0, 1).withStemDirection(-1);
+        var last = new ScoreNoteEvent(2, .88f, 3, 0, 2, .3f, false, 0, 1).withStemDirection(-1);
+        assertEquals(2.5, ScoreNoteTiming.writtenPlacement(last,
+                List.of(prefix, first, tie, middle, last), 3).orElseThrow().onsetBeats(), 0);
+        assertTrue(Double.isNaN(ScoreWrittenVoiceClocks.onsetBesideFullBarHold(last,
+                List.of(tie, first.withFollowingRest(.5f), middle, last), 3)));
+    }
 }

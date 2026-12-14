@@ -173,4 +173,45 @@ public final class SharpCrossbarHeadTest {
         reject.invoke(null, notes, choices, page.labels, page.gray, W);
         return notes.size();
     }
+
+    @Test
+    public void sharpCounterRequiresTheBarlineAndNoLabeledHead() throws Exception {
+        var page = new SharpPitchAlignmentTest.Page(124, 124);
+        int width = SharpPitchAlignmentTest.W, height = SharpPitchAlignmentTest.H;
+        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var make = c.getDeclaredConstructor(int.class, int.class, int.class,
+                int.class, int.class, float.class, float.class);
+        make.setAccessible(true);
+        Object head = make.newInstance(134, 238, 262, 106, 122, 250f, 114f);
+        Object owner = make.newInstance(160, 272, 288, 118, 130, 280f, 124f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("barlineSharpCounter",
+                byte[].class, byte[].class, byte[].class, int.class, int.class, c, c, float.class);
+        method.setAccessible(true);
+        byte[] clean = page.gray.clone();
+        for (int y = 80; y < 225; y++) page.pixel(240, y, 1);
+        assertTrue((boolean) method.invoke(null, page.labels, page.gray, page.gray.clone(),
+                width, height, head, owner, 16f));
+        assertFalse((boolean) method.invoke(null, page.labels, page.gray, clean,
+                width, height, head, owner, 16f));
+        page.labels[114 * width + 250] = 2;
+        assertFalse((boolean) method.invoke(null, page.labels, page.gray, page.gray.clone(),
+                width, height, head, owner, 16f));
+    }
+
+    @Test
+    public void naturalBesideABeamCannotEraseASecondRailOrEitherHook() {
+        int[] left = {120, 170, 1}, right = {160, 170, 1};
+        byte[] ink = new byte[W * H];
+        java.util.Arrays.fill(ink, (byte) 255);
+        for (int y = 163; y <= 170; y++)
+            java.util.Arrays.fill(ink, y * W + 120, y * W + 161, (byte) 0);
+        assertTrue(PrintedSingleBeamPath.singleBesideNatural(ink, ink.clone(), W, H, left, right, 16, 70));
+        for (int[] range : new int[][] {{104, 120}, {120, 137}, {120, 160}}) {
+            byte[] doubled = ink.clone();
+            for (int y = 150; y <= 157; y++)
+                java.util.Arrays.fill(doubled, y * W + range[0], y * W + range[1] + 1, (byte) 0);
+            assertFalse(PrintedSingleBeamPath.singleBesideNatural(ink, doubled, W, H, left, right, 16, 70));
+            assertFalse(PrintedSingleBeamPath.singleBesideNatural(doubled, ink, W, H, left, right, 16, 70));
+        }
+    }
 }

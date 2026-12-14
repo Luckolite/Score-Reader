@@ -279,4 +279,31 @@ public class AccidentalFontRegressionTest {
                         head,
                         18f));
     }
+
+    @Test
+    public void lowerOctaveNaturalNeedsBothSpinesInBothImages() {
+        int w = 160, h = 180;
+        byte[] gray = new byte[w * h];
+        Arrays.fill(gray, (byte) 255);
+        for (int y = 90; y < 119; y++) {
+            Arrays.fill(gray, y * w + 80, y * w + 82, (byte) 0);
+            Arrays.fill(gray, (y + 12) * w + 90, (y + 12) * w + 92, (byte) 0);
+        }
+        for (int top : new int[] {102, 116})
+            for (int y = top; y < top + 4; y++) Arrays.fill(gray, y * w + 80, y * w + 92, (byte) 0);
+        var upper = new ScoreNoteEvent(0, 103f / w, 12, 0, 2, 61f / h, false, 0, 1, -1, 0)
+                .withStemDirection(-1);
+        var lower = new ScoreNoteEvent(0, 103f / w, 5, 0, 2, 110f / h, false, 0, 1, 0, 0)
+                .withStemDirection(-1);
+        var score = new ScorePageInterpretation(java.util.List.of(new MeasureRegion(0, 1, 0, 1)),
+                java.util.List.of(upper, lower), 1);
+        var marks = PrintedLocalAccidentalInk.find(score, i -> false, gray.clone(), gray, w, h);
+        assertEquals(1, marks.size());
+        assertEquals(lower, marks.get(0).note());
+        var erased = gray.clone();
+        for (int y = 120; y < 132; y++) Arrays.fill(erased, y * w + 90, y * w + 92, (byte) 255);
+        assertTrue(PrintedLocalAccidentalInk.find(score, i -> false, erased, gray, w, h).isEmpty());
+        assertTrue(PrintedLocalAccidentalInk.find(score, i -> false, gray, erased, w, h).isEmpty());
+        assertTrue(PrintedLocalAccidentalInk.find(score, i -> i == 1, gray.clone(), gray, w, h).isEmpty());
+    }
 }
