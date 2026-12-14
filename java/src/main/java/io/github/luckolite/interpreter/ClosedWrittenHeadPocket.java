@@ -83,7 +83,15 @@ final class ClosedWrittenHeadPocket {
             // Only a shaded antialias corner may close diagonally. A raw paper notch remains open.
             boolean brightLeak = false;
             boolean[] member = new boolean[seen.length];
-            for (int i = 0; i < size; i++) member[queue[i]] = true;
+            boolean paperInside = false;
+            for (int i = 0; i < size; i++) {
+                int z = queue[i];
+                member[z] = true;
+                if ((gray[(t + z / width) * w + l + z % width] & 255) >= bright) paperInside = true;
+            }
+            // A small pale patch can be enclosed by a filled oval and its ledger.
+            // Require some local paper tone before treating that patch as a counter.
+            if (!paperInside && size < gap * gap * .10f) continue;
             for (int i = 0; i < size && !brightLeak; i++) {
                 int z = queue[i], x = z % width, y = z / width;
                 for (int dx : new int[] {-1, 1})

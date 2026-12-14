@@ -68,6 +68,20 @@ public final class ClosedWrittenHeadPocketTest {
     }
 
     @Test
+    public void aSmallEnclosedFadeNeedsPaperInside() {
+        for (int paper : new int[] {140, 220, 255}) {
+            byte[] faded = page(paper, 1, 0, false);
+            for (int y = Y - 2; y <= Y; y++)
+                for (int x = X - 2; x <= X + 1; x++)
+                    faded[y * W + x] = (byte) (paper - 30);
+            faded[Y * W + X + 2] = (byte) (paper - 30);
+            assertFalse(proved(faded, 0));
+            faded[Y * W + X] = (byte) paper;
+            assertTrue(proved(faded, 0));
+        }
+    }
+
+    @Test
     public void clearPaperDiagonalNotchRemainsOpen() {
         assertFalse(proved(corner(140), 0));
     }

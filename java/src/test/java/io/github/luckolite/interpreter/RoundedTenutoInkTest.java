@@ -42,6 +42,19 @@ public class RoundedTenutoInkTest {
     }
 
     @Test
+    public void registeredLedgerIncludesRoundedEdgePixels() {
+        rect(108, 132, 102, 105);
+        rect(119, 121, 101, 107);
+        for (int row : new int[] {104, 97}) {
+            var rows = new NoteArticulationDetector.LedgerRows(87, row, 121, Float.NaN);
+            var note = new NoteArticulationDetector.Anchor(120, 120, 17.25f, 0,
+                    null, Float.NaN, Float.NaN, 1, 2, rows);
+            int result = NoteArticulationDetector.detect(labels, gray, W, H, List.of(note))[0];
+            assertEquals(row == 104 ? 0 : NoteArticulation.TENUTO, result);
+        }
+    }
+
+    @Test
     public void onlyTheRegisteredLedgerRowLosesItsTenutoRole() {
         rect(108, 131, 97, 99);
         for (var rows : List.of(new NoteArticulationDetector.LedgerRows(98, 84),

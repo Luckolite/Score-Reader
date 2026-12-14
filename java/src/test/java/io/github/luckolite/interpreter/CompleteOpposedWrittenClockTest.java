@@ -304,4 +304,45 @@ public class CompleteOpposedWrittenClockTest {
         assertNull(proof.invoke(null, notes.get(0), notes, 3d));
     }
 
+    private static ScoreNoteEvent bass(float x, int step, int stem, int beats) {
+        return new ScoreNoteEvent(0, x, step, 1, 2, .8f - .003f * step, false, 0, 0)
+                .withBeamDotsAndStem(0, 0, stem, beats);
+    }
+
+    private static List<ScoreNoteEvent> displacedDyad() {
+        return new ArrayList<>(List.of(bass(.08f, 2, 1, 1), bass(.29f, 8, 1, 1),
+                bass(.36f, 6, -1, 2), bass(.36f, 8, -1, 2), bass(.74f, 10, 1, 1)));
+    }
+
+    @Test
+    public void displacedQuarterAndHalfShareTheSecondBeatWithOrWithoutClosingAttack() {
+        for (int count : new int[] {4, 5}) {
+            var notes = displacedDyad().subList(0, count);
+            for (boolean batch : new boolean[] {false, true}) {
+                try (var session = batch ? ScoreNoteTiming.beginTimingSession() : null) {
+                    for (int i = 0; i < count; i++) {
+                        var p = ScoreNoteTiming.writtenPlacement(notes.get(i), notes, 3).orElseThrow();
+                        assertEquals(i == 0 ? 0 : i == 4 ? 2 : 1, p.onsetBeats(), 1e-9);
+                        assertEquals(i == 2 || i == 3 ? 2 : 1, p.durationBeats(), 1e-9);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    public void incompleteUnisonOrConflictingRhythmCannotSupplyTheSecondBeat() {
+        var notes = displacedDyad();
+        var moving = notes.get(1);
+        for (var replacement : List.of(moving.withLeadingRest(.5f), moving.withStemDirection(-1),
+                moving.withBeamAndStem(1, 1, 0), moving.withStaffStep(7),
+                moving.withPositionInMeasure(.13f), moving.withWrittenAccidental(-1))) {
+            notes.set(1, replacement);
+            assertTrue(Double.isNaN(ScoreWrittenVoiceClocks.onsetBesideHold(replacement, notes, 3)));
+        }
+        notes.set(1, moving);
+        assertTrue(Double.isNaN(ScoreWrittenVoiceClocks.onsetBesideHold(moving, notes, 4)));
+        notes.set(4, notes.get(4).withPositionInMeasure(.42f));
+        assertTrue(Double.isNaN(ScoreWrittenVoiceClocks.onsetBesideHold(moving, notes, 3)));
+    }
 }

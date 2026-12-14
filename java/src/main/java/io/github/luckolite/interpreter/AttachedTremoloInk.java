@@ -116,6 +116,16 @@ final class AttachedTremoloInk {
                         || d2 < gap * .5f
                         || d2 > gap * 1.15f
                         || Math.abs(d1 - d2) > gap * .28f) continue;
+                // A faint rule can have asymmetric fringes on opposite sides of the stem.
+                // Require all three lines outside the stroke and a bare rule through the shaft.
+                if (Math.abs(d1 - gap) <= gap * .1f && Math.abs(d2 - gap) <= gap * .1f
+                        && FlagRootStaffRule.matches(gray, w, h, Math.round(one[0]), stemX, gap, 175)
+                        && FlagRootStaffRule.matches(gray, w, h, Math.round(two[0]), stemX, gap, 175)
+                        && FlagRootStaffRule.matches(gray, w, h, Math.round(three[0]), stemX, gap, 175)
+                        && (StemStrokeEvidence.narrowContinuousRule(gray, w, h, stemX, Math.round(one[0]), gap)
+                            || StemStrokeEvidence.narrowContinuousRule(gray, w, h, stemX, Math.round(two[0]), gap)
+                            || StemStrokeEvidence.narrowContinuousRule(gray, w, h, stemX, Math.round(three[0]), gap)))
+                    continue;
                 return new Mark(
                         stemX - Math.round(gap),
                         Math.round(one[1] - gap * .3f),

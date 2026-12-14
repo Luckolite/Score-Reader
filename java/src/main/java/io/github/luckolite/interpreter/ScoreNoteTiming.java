@@ -1118,7 +1118,7 @@ public final class ScoreNoteTiming {
         // Group rhythm repairs describe the attack clock, not that note's sounding length.
         if (target != null && notes != null && Float.isFinite(beatsPerMeasure)) {
             var voice = measureVoice(target, notes);
-            if (Double.isFinite(ScoreWrittenVoiceClocks.onsetBesideFullBarHold(target, voice, beatsPerMeasure)))
+            if (Double.isFinite(ScoreWrittenVoiceClocks.onsetBesideHold(target, voice, beatsPerMeasure)))
                 return advanceDurationBeats(target);
             var groups = rhythmGroups(voice);
             double[] dotted = ScoreRhythmGeometry.repeatedDottedSixteenths(groups, beatsPerMeasure);

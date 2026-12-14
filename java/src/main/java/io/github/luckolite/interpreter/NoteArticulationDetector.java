@@ -53,7 +53,7 @@ final class NoteArticulationDetector {
                 || !note.ownedLedgers.contains(glyph.y(), note.gap)) return false;
         // Semantic fringes can thicken a broad, optically registered ledger.
         float maximumThickness = glyph.right - glyph.left + 1 >= note.gap * 1.2f ? .39f : .32f;
-        return glyph.bottom - glyph.top + 1 <= note.gap * maximumThickness;
+        return glyph.bottom - glyph.top + 1 <= Math.round(note.gap * maximumThickness);
     }
 
     record Glyph(int left, int top, int right, int bottom, int count, int[] pixels) {

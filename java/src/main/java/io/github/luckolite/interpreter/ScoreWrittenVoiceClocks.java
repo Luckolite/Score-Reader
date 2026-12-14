@@ -54,6 +54,54 @@ final class ScoreWrittenVoiceClocks {
         return Math.abs(total - beats) < .001 ? onset : Double.NaN;
     }
 
+    static double onsetBesideHold(ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
+        if (beats == 3 && target.staffCount() == 2 && target.staffIndex() == 1
+                && (voice.size() == 4 || voice.size() == 5)) {
+            double onset = displacedHalfDyadOnset(target, voice);
+            if (Double.isFinite(onset)) return onset;
+        }
+        return onsetBesideFullBarHold(target, voice, beats);
+    }
+
+    /** A filled quarter and the upper half of an opposed dyad share a pitch and attack.
+     * Engraving moves the hollow oval right to keep the two heads legible. */
+    private static double displacedHalfDyadOnset(ScoreNoteEvent target, List<ScoreNoteEvent> voice) {
+        var opening = voice.get(0);
+        var moving = voice.get(1);
+        var a = voice.get(2);
+        var b = voice.get(3);
+        var upper = a.staffStep() > b.staffStep() ? a : b;
+        var lower = upper == a ? b : a;
+        float displacement = upper.positionInMeasure() - moving.positionInMeasure();
+        if (opening.positionInMeasure() > MAX_LEARNABLE_MEASURE_INSET
+                || moving.positionInMeasure() - opening.positionInMeasure() <= displacement * 1.5f
+                || displacement <= SAME_ONSET_POSITION || displacement > .13f
+                || Math.abs(upper.positionInMeasure() - 1f / 3) > .12f
+                || Math.abs(upper.positionInMeasure() - lower.positionInMeasure()) > SAME_ONSET_POSITION
+                || upper.diatonicPitchIdentity() != moving.diatonicPitchIdentity()
+                || upper.writtenAccidental() != moving.writtenAccidental()
+                || Math.abs(upper.pageY() - moving.pageY()) > .003f
+                || upper.staffStep() - lower.staffStep() < 2 || upper.pageY() >= lower.pageY())
+            return Double.NaN;
+        for (var n : voice) {
+            boolean held = n == upper || n == lower;
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || ScoreNoteTiming.grace(n) || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || n.tiedFromPrevious() || NoteOrnament.tremoloBeams(n.articulations()) != 0
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.beamCount() != 0 || n.augmentationDots() != 0
+                    || n.stemDirection() != (held ? -1 : 1)
+                    || ScoreNoteTiming.advanceDurationBeats(n) != (held ? 2 : 1)) return Double.NaN;
+        }
+        if (voice.size() == 5) {
+            var last = voice.get(4);
+            if (last.positionInMeasure() - upper.positionInMeasure() < .20f
+                    || Math.abs(last.positionInMeasure() - 2f / 3) > .18f) return Double.NaN;
+            if (last == target) return 2;
+        }
+        return target == opening ? 0 : 1;
+    }
+
     /** A full written moving voice can start beside a laterally displaced held note. */
     static double onsetBesideFullBarHold(
             ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {

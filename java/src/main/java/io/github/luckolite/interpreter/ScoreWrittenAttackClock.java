@@ -23,8 +23,8 @@ final class ScoreWrittenAttackClock {
         }
         double movingOnset = ScoreWrittenVoiceClocks.onsetUnderHeldTremolo(target, voice, safeBeats);
         if (Double.isFinite(movingOnset)) return movingOnset;
-        double fullBarOnset = ScoreWrittenVoiceClocks.onsetBesideFullBarHold(target, voice, safeBeats);
-        if (Double.isFinite(fullBarOnset)) return fullBarOnset;
+        double heldVoiceOnset = ScoreWrittenVoiceClocks.onsetBesideHold(target, voice, safeBeats);
+        if (Double.isFinite(heldVoiceOnset)) return heldVoiceOnset;
         List<RhythmGroup> groups = ScoreNoteTiming.rhythmGroups(voice);
         if (groups.isEmpty()) return ScoreNoteTiming.beatInMeasure(target, (float) safeBeats);
         double[] parallelClock = ScoreWrittenVoiceClocks.parallelWrittenClock(groups, safeBeats);

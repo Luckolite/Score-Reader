@@ -24,7 +24,22 @@ public final class DisplacedBassHalfChordTest {
         assertFalse(proved(draw(246, 27, true), draw(255, 13, false)));
     }
 
+    @Test
+    public void displacedMovingQuarterNeedsAnUnbranchedTipOnBothPlanes() throws Exception {
+        var gray = draw(255, 13, true);
+        var original = draw(246, 27, true);
+        assertTrue(proved(original, gray, true));
+        var flag = gray.clone();
+        rectangle(flag, 132, 104, 147, 112, 23);
+        assertFalse(proved(original, flag, true));
+        assertFalse(proved(flag, gray, true));
+    }
+
     private static boolean proved(byte[] raw, byte[] gray) throws Exception {
+        return proved(raw, gray, false);
+    }
+
+    private static boolean proved(byte[] raw, byte[] gray, boolean checkTip) throws Exception {
         var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var body = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
@@ -32,6 +47,14 @@ public final class DisplacedBassHalfChordTest {
         var moving = body.newInstance(299, 114, 134, 142, 158, (float) MOVING, (float) TOP);
         var held = body.newInstance(177, 136, 155, 142, 158, (float) HELD, (float) TOP);
         var lower = body.newInstance(190, 136, 155, 164, 182, (float) HELD, (float) LOWER);
+        if (checkTip) {
+            var method = OmrScoreInterpreter.class.getDeclaredMethod("bareQuarterBesideHalfDyad",
+                    byte[].class, byte[].class, byte[].class, int.class, int.class,
+                    component, float.class, List.class);
+            method.setAccessible(true);
+            return (Boolean) method.invoke(null, new byte[WIDTH * HEIGHT], gray, raw, WIDTH, HEIGHT,
+                    moving, (float) GAP, List.of(moving, held, lower));
+        }
         var call = OmrScoreInterpreter.class.getDeclaredMethod("ownsDisplacedBassHalfChord",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 List.class, List.class, float.class);

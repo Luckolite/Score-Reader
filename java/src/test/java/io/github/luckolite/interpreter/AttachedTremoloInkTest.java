@@ -53,6 +53,20 @@ public final class AttachedTremoloInkTest {
     }
 
     @Test
+    public void paleFringesOnThreeStaffRulesCannotSupplyTremoloWings() {
+        byte[] ink = page(0, 0, 0, 0);
+        for (int center : new int[] {91, 105, 119}) {
+            for (int dx = -60; dx <= 60; dx++) {
+                int y = center + (dx < 0 ? 1 : -1);
+                for (int dy = -2; dy <= 2; dy++) ink[(y + dy) * W + 100 + dx] = (byte) 193;
+                ink[center * W + 100 + dx] = 0;
+            }
+        }
+        assertNull(find(ink));
+        assertNotNull(find(page(3, 10, -.3f, 193)));
+    }
+
+    @Test
     public void horizontalLedgerLinesAreNotDiagonalStrokes() {
         assertNull(find(page(3, 10, 0, 0)));
     }

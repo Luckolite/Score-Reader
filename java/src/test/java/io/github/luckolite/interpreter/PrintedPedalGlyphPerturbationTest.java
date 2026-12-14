@@ -272,4 +272,39 @@ public class PrintedPedalGlyphPerturbationTest {
                     GlyphResources.pedals().detect(page, W, H, 0, 0, W, H, 17.25f).isEmpty());
         }
     }
+
+    @Test
+    public void detachedPetalsOwnOnlyStemlessHeadsOnBothPlanes() throws Exception {
+        int width = 320, height = 200, floor = 112, gap = 16;
+        int cx = 135, cy = 130;
+        byte[] blank = belowStaffPage(width, height, floor, gap, 200, cy);
+        byte[] ink = blank.clone();
+        for (int i = 0; i < 8; i++) {
+            double angle = i * Math.PI / 4;
+            int x = cx + (int) Math.round(11 * Math.cos(angle));
+            int y = cy + (int) Math.round(11 * Math.sin(angle));
+            for (int row = y - 2; row <= y + 2; row++)
+                Arrays.fill(ink, row * width + x - 2, row * width + x + 3, (byte) 36);
+        }
+        for (int y = -5; y <= 5; y++)
+            for (int x = -5; x <= 5; x++)
+                if (x * x + y * y >= 9 && x * x + y * y <= 25)
+                    ink[(cy + y) * width + cx + x] = 36;
+        var alias = pedalCandidate(cx - 3, cy - 7, width, height);
+        var second = pedalCandidate(cx + 4, cy, width, height).withBeamDotsAndStem(2, 0, 0, 0);
+        var real = pedalCandidate(200, cy, width, height);
+        var stemmed = alias.withStemDirection(-1);
+        var notes = List.of(alias, second, real, stemmed);
+        var bars = List.of(new MeasureRegion(.04f, .95f, .1f, .85f));
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(floor - 4 * gap, floor, gap, 1, 2));
+        var detector = GlyphResources.pedals();
+        var result = detector.reconcileStaffContact(notes, bars, staffs, ink, ink.clone(), width, height);
+        assertEquals(List.of(real, stemmed), result.notes());
+        assertEquals(1, result.marks().size());
+        assertEquals(2, result.marks().get(0).mark().kind());
+        for (var pair : new byte[][][] {{ink, blank}, {blank, ink}, {ink, ink}}) {
+            var control = detector.reconcileStaffContact(notes, bars, staffs, pair[0], pair[1], width, height);
+            assertEquals(notes, control.notes());
+        }
+    }
 }

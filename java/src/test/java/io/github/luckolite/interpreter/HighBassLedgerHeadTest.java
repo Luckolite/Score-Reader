@@ -60,32 +60,125 @@ public class HighBassLedgerHeadTest {
     }
 
     private static byte[] page(int centerY, boolean fourth, boolean fullShaft) {
-        byte[] ink = new byte[WIDTH * HEIGHT];
-        Arrays.fill(ink, (byte) 255);
-        for (int y = centerY - 8; y <= centerY + 8; y++)
-            for (int x = X - 10; x <= X + 10; x++)
-                if ((y - centerY) * (y - centerY) * 100 + (x - X) * (x - X) * 64 <= 6400)
-                    ink[y * WIDTH + x] = 0;
-        for (int lane = 1; lane <= (fourth ? 4 : 3); lane++) {
-            int row = TOP - lane * GAP;
-            for (int y = row - 1; y <= row + 1; y++)
-                Arrays.fill(ink, y * WIDTH + X - 16, y * WIDTH + X + 17, (byte) 0);
-        }
+        byte[] ink = ovalAndLedgers(centerY, fourth);
         for (int y = centerY; y <= (fullShaft ? 181 : 116); y++)
             Arrays.fill(ink, y * WIDTH + X - 10, y * WIDTH + X - 7, (byte) 0);
         return ink;
     }
 
-    private static int pitch(byte[] gray, byte[] original, int centerY) throws Exception {
+    private static byte[] ovalAndLedgers(int centerY, boolean fourth) {
+        byte[] ink = new byte[WIDTH * HEIGHT];
+        Arrays.fill(ink, (byte) 255);
+        oval(ink, centerY);
+        for (int lane = 1; lane <= (fourth ? 4 : 3); lane++) ledger(ink, lane);
+        return ink;
+    }
+
+    private static void ledger(byte[] ink, int lane) {
+        int row = TOP - lane * GAP;
+        for (int y = row - 1; y <= row + 1; y++)
+            Arrays.fill(ink, y * WIDTH + X - 16, y * WIDTH + X + 17, (byte) 0);
+    }
+
+    private static void oval(byte[] ink, int centerY) {
+        for (int y = centerY - 8; y <= centerY + 8; y++)
+            for (int x = X - 10; x <= X + 10; x++)
+                if ((y - centerY) * (y - centerY) * 100 + (x - X) * (x - X) * 64 <= 6400)
+                    ink[y * WIDTH + x] = 0;
+    }
+
+    @Test
+    public void secondLedgerHeadSharesTheLowerChordShaft() throws Exception {
+        int top = TOP - 2 * GAP;
+        for (int middle : new int[] {TOP - GAP, TOP - 8, TOP}) {
+            int bottom = middle == TOP - 8 ? TOP + 8 : TOP + GAP;
+            byte[] ink = new byte[WIDTH * HEIGHT];
+            Arrays.fill(ink, (byte) 255);
+            ledger(ink, 1);
+            ledger(ink, 2);
+            for (int center : new int[] {top, middle, bottom}) oval(ink, center);
+            for (int y = top; y <= bottom + 42; y++)
+                Arrays.fill(ink, y * WIDTH + X - 10, y * WIDTH + X - 7, (byte) 0);
+            var peers = java.util.List.of(head(top), head(middle), head(bottom));
+            assertEquals(12, ledgerPitch(ink, ink.clone(), peers));
+            assertEquals(0, ledgerPitch(ink, ink.clone(), peers.subList(0, 2)));
+            for (int y : new int[] {top + 13, bottom + 18}) {
+                byte[] cut = ink.clone();
+                for (int row = y - 5; row <= y + 5; row++)
+                    Arrays.fill(cut, row * WIDTH + X - 13, row * WIDTH + X - 6, (byte) 255);
+                assertEquals(0, ledgerPitch(ink, cut, peers));
+                assertEquals(0, ledgerPitch(cut, ink, peers));
+            }
+        }
+    }
+
+    @Test
+    public void shortUpstemOwnsTheThirdLedgerLineOrSpace() throws Exception {
+        for (int center : new int[] {79, 71}) {
+            byte[] ink = upstemPage(center);
+            assertEquals(center == 79 ? 14 : 15, upstemPitch(ink, ink.clone(), center));
+            for (int y : new int[] {center - 23, TOP - GAP, TOP - 2 * GAP, TOP - 3 * GAP}) {
+                byte[] cut = ink.clone();
+                for (int row = y - 4; row <= y + 4; row++)
+                    Arrays.fill(cut, row * WIDTH + X - 18, row * WIDTH + X + 19, (byte) 255);
+                assertEquals(0, upstemPitch(ink, cut, center));
+                assertEquals(0, upstemPitch(cut, ink, center));
+            }
+        }
+    }
+
+    @Test
+    public void aBeamAtTheUpstemTipCannotProveAQuarter() throws Exception {
+        byte[] bare = upstemPage(79);
+        byte[] beamed = bare.clone();
+        for (int row = 39; row <= 46; row++)
+            Arrays.fill(beamed, row * WIDTH + X + 9, row * WIDTH + X + 60, (byte) 0);
+        assertEquals(0, upstemPitch(bare, beamed, 79));
+        assertEquals(0, upstemPitch(beamed, bare, 79));
+    }
+
+    private static byte[] upstemPage(int center) {
+        byte[] ink = ovalAndLedgers(center, false);
+        for (int y = center - 40; y <= center; y++)
+            Arrays.fill(ink, y * WIDTH + X + 8, y * WIDTH + X + 11, (byte) 128);
+        return ink;
+    }
+
+    private static int upstemPitch(byte[] gray, byte[] original, int center) throws Exception {
+        return ledgerPitch(gray, original, java.util.List.of(head(center)));
+    }
+
+    private static int ledgerPitch(byte[] gray, byte[] original, java.util.List<Object> heads) throws Exception {
+        var staff = new OmrScoreInterpreter.Staff(TOP, TOP + 4 * GAP, GAP);
+        staff.index = 1;
+        staff.count = 2;
+        Object head = heads.get(0);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("paleUpstemHighBass",
+                byte[].class, byte[].class, byte[].class, int.class, int.class,
+                head.getClass(), OmrScoreInterpreter.Staff.class, java.util.List.class);
+        method.setAccessible(true);
+        Object result = method.invoke(null, new byte[gray.length], gray, original, WIDTH, HEIGHT,
+                head, staff, heads);
+        if (result == null) return 0;
+        var step = result.getClass().getDeclaredMethod("step");
+        step.setAccessible(true);
+        return (int) step.invoke(result);
+    }
+
+    private static Object head(int centerY) throws Exception {
         Class<?> component = Arrays.stream(OmrScoreInterpreter.class.getDeclaredClasses())
                 .filter(type -> type.getSimpleName().equals("Component")).findFirst().orElseThrow();
         var bounds = component.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         bounds.setAccessible(true);
-        Object head = bounds.newInstance(275, X - 10, X + 10, centerY - 8, centerY + 8,
+        return bounds.newInstance(275, X - 10, X + 10, centerY - 8, centerY + 8,
                 (float) X, (float) centerY);
+    }
+
+    private static int pitch(byte[] gray, byte[] original, int centerY) throws Exception {
+        Object head = head(centerY);
         var method = OmrScoreInterpreter.class.getDeclaredMethod("highBassLedgerStep", byte[].class,
-                byte[].class, int.class, int.class, component, float.class, float.class);
+                byte[].class, int.class, int.class, head.getClass(), float.class, float.class);
         method.setAccessible(true);
         return (int) method.invoke(null, gray, original, WIDTH, HEIGHT, head, (float) TOP, (float) GAP);
     }

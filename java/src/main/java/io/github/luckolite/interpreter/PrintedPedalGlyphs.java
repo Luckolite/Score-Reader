@@ -62,10 +62,15 @@ final class PrintedPedalGlyphs {
             int width, int height) {
         if (original == null || gray == null || gray.length != (long) width * height
                 || original.length != gray.length) return new HeadReconciliation(notes, List.of());
+        var detached = detachedPedalMarks(notes, measures, staffs, gray, original, width, height);
         List<ScoreNoteEvent> kept = null;
-        List<OwnedMark> marks = new ArrayList<>();
+        List<OwnedMark> marks = new ArrayList<>(detached);
         for (int i = 0; i < notes.size(); i++) {
             var note = notes.get(i);
+            if (!detached.isEmpty() && belongsToPedal(note, measures, detached, width, height)) {
+                if (kept == null) kept = new ArrayList<>(notes.subList(0, i));
+                continue;
+            }
             OwnedMark owner = null;
             if (note.kind() == ScoreNoteEvent.Kind.PITCHED && note.staffCount() > 1
                     && note.staffIndex() == note.staffCount() - 1 && note.stemDirection() == 0
@@ -119,6 +124,122 @@ final class PrintedPedalGlyphs {
             }
         }
         return new HeadReconciliation(kept == null ? notes : List.copyOf(kept), List.copyOf(marks));
+    }
+
+    private static boolean belongsToPedal(ScoreNoteEvent note, List<MeasureRegion> measures,
+            List<OwnedMark> marks, int width, int height) {
+        if (note.stemDirection() != 0 || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                || note.measureIndex() < 0 || note.measureIndex() >= measures.size()) return false;
+        var bar = measures.get(note.measureIndex());
+        float x = width * (bar.left() + note.positionInMeasure() * (bar.right() - bar.left()));
+        float y = height * note.pageY();
+        for (var owned : marks) {
+            var mark = owned.mark();
+            if (owned.staff().index() == note.staffIndex() && owned.staff().count() == note.staffCount()
+                    && (mark.kind() != 1 || note.augmentationDots() == 1
+                        && note.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE)
+                    && x >= mark.left() && x < mark.right() && y >= mark.top() && y < mark.bottom()) return true;
+        }
+        return false;
+    }
+
+    /** A detached eight-petal release can produce several stemless heads, including a false flag. */
+    private List<OwnedMark> detachedPedalMarks(List<ScoreNoteEvent> notes, List<MeasureRegion> measures,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] gray, byte[] original, int width, int height) {
+        if (gray == original) return List.of();
+        var marks = new ArrayList<OwnedMark>();
+        for (var note : notes) {
+            if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.staffCount() < 2
+                    || note.staffIndex() != note.staffCount() - 1 || note.stemDirection() != 0
+                    || note.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_WHOLE
+                    || note.measureIndex() < 0 || note.measureIndex() >= measures.size()) continue;
+            var bar = measures.get(note.measureIndex());
+            float x = width * (bar.left() + note.positionInMeasure() * (bar.right() - bar.left()));
+            float y = height * note.pageY();
+            if (!(x >= 0 && x < width && y >= 0 && y < height)
+                    || belongsToPedal(note, measures, marks, width, height)) continue;
+            for (var staff : staffs) {
+                float gap = staff.gap();
+                if (!Float.isFinite(gap) || staff.index() != note.staffIndex() || staff.count() != note.staffCount()
+                        || gap < 12 || gap > 30 || y < staff.bottom() - .25f * gap
+                        || y > staff.bottom() + 2.5f * gap) continue;
+                var mark = splitRelease(original, gray, width, height, x, y, gap);
+                if (mark != null && mark.top() >= staff.bottom() - .4f * gap)
+                    marks.add(new OwnedMark(mark, staff));
+            }
+        }
+        marks.sort(Comparator.comparingDouble((OwnedMark m) -> m.staff().bottom())
+                .thenComparingInt(m -> m.mark().left()));
+        int releases = marks.size();
+        for (int i = 1; i < releases; i++) {
+            var prior = marks.get(i - 1);
+            var next = marks.get(i);
+            if (!prior.staff().equals(next.staff())) continue;
+            var word = interveningPedal(original, gray, width, height, prior.mark(), next.mark(), prior.staff().gap());
+            if (word != null) marks.add(new OwnedMark(word, prior.staff()));
+        }
+        return marks;
+    }
+
+    private Mark splitRelease(byte[] original, byte[] gray, int width, int height, float x, float y, float gap) {
+        for (int radius = Math.round(.63f * gap); radius <= Math.round(.8f * gap); radius++) {
+            int outer = Math.round(radius * 1.26f);
+            for (int cy = Math.round(y - .35f * gap); cy <= Math.round(y + .78f * gap); cy++) {
+                if (cy < outer || cy + outer >= height) continue;
+                for (int cx = Math.round(x - .45f * gap); cx <= Math.round(x + .45f * gap); cx++) {
+                    if (cx < outer || cx + outer >= width
+                            || !eightPetals(original, width, cx, cy, radius)
+                            || !eightPetals(gray, width, cx, cy, radius)) continue;
+                    var bounds = new PortableNoteOrnaments.Bounds(cx - outer, cy - outer, cx + outer + 1, cy + outer + 1);
+                    var match = templates.templateMatch(original, width, bounds);
+                    var corrected = templates.templateMatch(gray, width, bounds);
+                    if (match.kind() == 2 && corrected.kind() == 2
+                            && match.score() >= .42f && corrected.score() >= .32f)
+                        return new Mark(2, cx - outer, cy - outer, cx + outer + 1, cy + outer + 1, match.score());
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean eightPetals(byte[] ink, int width, int cx, int cy, int radius) {
+        for (int i = 0; i < RosetteRays.COUNT; i += 6) {
+            int x = cx + Math.round(radius * RosetteRays.X[i]);
+            int y = cy + Math.round(radius * RosetteRays.Y[i]);
+            int value = ink[y * width + x] & 255;
+            if (i % 12 == 0 ? value > 165 : value < 174) return false;
+        }
+        return true;
+    }
+
+    /** Between consecutive releases, a dotted whole-head can be the final loop of "Ped.". */
+    private Mark interveningPedal(byte[] original, byte[] gray, int width, int height,
+            Mark left, Mark right, float gap) {
+        int from = left.right(), to = right.left();
+        if (to - from < 2.7f * gap || to - from > 5.5f * gap
+                || Math.abs(left.bottom() - right.bottom()) > gap) return null;
+        int top = Math.max(0, Math.round(Math.min(left.top(), right.top()) - gap));
+        int bottom = Math.min(height, Math.round(Math.max(left.bottom(), right.bottom()) + gap));
+        var components = new PrintedInkComponents();
+        var parts = pedalScriptParts(original, width, from, top, to, bottom, gap, components);
+        if (parts.size() != 1) return null;
+        var body = parts.get(0);
+        var periods = new ArrayList<Part>();
+        if (!components.scan(original, width, body.r, body.b - Math.round(.55f * gap), to, body.b + 1, 175,
+                (l, t, r, b, n) -> {
+                    if (l - body.r <= .25f * gap && r - l >= .18f * gap && r - l <= .45f * gap
+                            && b - t >= .18f * gap && b - t <= .45f * gap && n >= .5f * (r - l) * (b - t))
+                        periods.add(new Part(l, t, r, b, n));
+                    return periods.size() <= 1;
+                }) || periods.size() != 1) return null;
+        var candidate = new Mark(1, body.l, body.t, periods.get(0).r, body.b, 0);
+        if (!hasPedalPeriod(gray, width, candidate, gap, components)) return null;
+        var bounds = new PortableNoteOrnaments.Bounds(body.l, body.t, candidate.right(), body.b);
+        var source = templates.templateMatch(original, width, bounds);
+        var corrected = templates.templateMatch(gray, width, bounds);
+        if (source.kind() != 1 || corrected.kind() != 1 || source.score() < .38f
+                || corrected.score() < .30f || Math.min(source.margin(), corrected.margin()) < .22f) return null;
+        return new Mark(1, body.l, body.t, candidate.right(), body.b, source.score());
     }
 
     /** A whole-head candidate can sit in the lower petals of a detached pedal release. */

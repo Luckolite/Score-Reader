@@ -4037,6 +4037,15 @@ final class OmrScoreInterpreter {
                 beamCount = 4;
                 unbeamedDuration = 0;
             }
+            if (!unpitched && staff.count == 2 && staff.index == 1 && beamCount == 1
+                    && augmentationDots == 0 && tremolo[0] == 0
+                    && !recoveredSingleBeamHeads.contains(head) && !flaggedTremolos.containsKey(head)
+                    && bareQuarterBesideHalfDyad(labels, gray, annotationGray, width, height,
+                            head, localGap, heads)) {
+                beamCount = 0;
+                unbeamedDuration = ScoreNoteEvent.DURATION_QUARTER;
+                admissions.add("BARE_QUARTER_BESIDE_HALF_DYAD");
+            }
             boolean shortHighBassQuarter = !unpitched && staff.count == 2 && staff.index == 1
                     && step == 11 && beamCount == 2 && augmentationDots == 0
                     && !recoveredSingleBeamHeads.contains(head)
@@ -19513,6 +19522,26 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    /** A displaced half dyad may share the moving quarter's stem axis under a slur. */
+    private static boolean bareQuarterBesideHalfDyad(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, Component moving, float gap, List<Component> heads) {
+        if (!sameRaster(gray, raw) || gray == raw || gap < 12 || gap > 29) return false;
+        for (var held : heads) {
+            float offset = held.centerX - moving.centerX;
+            if (offset < .82f * gap || offset > 1.38f * gap
+                    || Math.abs(held.centerY - moving.centerY) > gap * .20f
+                    || !ownsDisplacedBassHalfChord(labels, gray, raw, width, height,
+                            List.of(moving, held), heads, gap)) continue;
+            var up = attachedRawStem(gray, width, height, moving, gap);
+            var original = attachedRawStem(raw, width, height, moving, gap);
+            return pairedUpstem(up, original, moving, gap)
+                    && bareVoiceTip(gray, width, height, moving, gap, up)
+                    && bareVoiceTip(raw, width, height, moving, gap, original)
+                    && !hasCurvedFlag(labels, raw, width, height, moving, gap, original[0], original[1], true);
+        }
+        return false;
+    }
+
     /** A bass top-rule unison can put a moving quarter beside the upper head of a held third. */
     private static boolean ownsDisplacedBassHalfChord(byte[] labels, byte[] gray, byte[] raw,
             int width, int height, List<Component> unison, List<Component> heads, float gap) {
@@ -25309,7 +25338,9 @@ final class OmrScoreInterpreter {
         if (gap < 13 || gap > 24 || !printedFilledOval(gray, width, head, gap)
                 || !printedFilledOval(raw, width, head, gap)) return null;
         float depth = (top - head.centerY) / gap;
-        int count = depth >= 1.90f && depth <= 2.27f ? 2 : depth >= 3.80f && depth <= 4.25f ? 4 : 0;
+        int count = depth >= 1.90f && depth <= 2.27f ? 2
+                : depth >= 2.83f && depth <= 3.68f ? 3
+                : depth >= 3.80f && depth <= 4.25f ? 4 : 0;
         if (count == 0) return null;
         float previous = top;
         float[] rows = new float[count];
@@ -25322,6 +25353,18 @@ final class OmrScoreInterpreter {
             rows[i] = row;
             previous = row;
         }
+        if (count == 3) {
+            // The final short rule can pass through the head or support it in the next space.
+            float offset = (previous - head.centerY) / gap;
+            int step = Math.abs(offset) <= .16f ? 14 : offset >= .34f && offset <= .65f ? 15 : 0;
+            if (step == 0
+                    || !FilledSparseBeamHead.completeInterior(gray, width, height, head.centerX, head.centerY, gap)
+                    || !FilledSparseBeamHead.completeInterior(raw, width, height, head.centerX, head.centerY, gap)
+                    || !pairedFreeBassUpstem(gray, raw, width, height, head.maxX, head.centerY, gap)
+                    || !isolatedPaleBassUpstem(labels, gray, raw, width, height, head, gap, 2.65f)) return null;
+            return new HighBassLedger(lower, step, 1,
+                    new NoteArticulationDetector.LedgerRows(rows[2], rows[1], rows[0], Float.NaN));
+        }
         if (Math.abs(head.centerY - previous) > gap * .16f) return null;
         var ledgers = count == 4
                 ? new NoteArticulationDetector.LedgerRows(rows[3], rows[2], rows[1], rows[0])
@@ -25329,13 +25372,50 @@ final class OmrScoreInterpreter {
         if (count == 2) {
             if (paleDetachedQuarterBelowTreble(labels, gray, raw, width, height, head, heads, gap))
                 return new HighBassLedger(lower, 12, 1, ledgers);
-            if (coarseDepth >= 2.05f && paleBassMiddleUpstem(gray, raw, width, height, head, heads, top, gap))
+            if ((coarseDepth >= 2.05f && paleBassMiddleUpstem(gray, raw, width, height, head, heads, top, gap))
+                    || secondLedgerBassChord(gray, raw, width, height, head, heads, gap))
                 return new HighBassLedger(lower, 12, 0, ledgers);
         }
         if (count == 4 && coarseDepth >= 2.05f
-                && isolatedPaleBassUpstem(labels, gray, raw, width, height, head, gap))
+                && isolatedPaleBassUpstem(labels, gray, raw, width, height, head, gap, 2.32f))
             return new HighBassLedger(lower, 16, 1, ledgers);
         return null;
+    }
+
+    /** A second-ledger chord tone can be closer to the treble staff than its own bass staff. */
+    private static boolean secondLedgerBassChord(byte[] gray, byte[] raw, int width, int height,
+            Component head, List<Component> heads, float gap) {
+        int[] stem = attachedRawStem(gray, width, height, head, gap);
+        if (stem == null || stem[2] != 1 || Math.abs(stem[0] - head.minX) > gap * .23f
+                || stem[1] - head.centerY < gap * 4.75f || stem[1] - head.centerY > gap * 6.8f
+                || stem[0] < gap || stem[0] + gap >= width || stem[1] >= height) return false;
+        Component middle = null, bottom = null;
+        for (var peer : heads) {
+            if (Math.abs(peer.centerX - head.centerX) > gap * .20f) continue;
+            float separation = (peer.centerY - head.centerY) / gap;
+            if (separation >= .85f && separation <= 2.15f) {
+                if (middle != null) return false;
+                middle = peer;
+            } else if (separation >= 2.35f && separation <= 3.2f) {
+                if (bottom != null) return false;
+                bottom = peer;
+            }
+        }
+        if (middle == null || bottom == null || bottom.centerY - middle.centerY < gap * .8f
+                || stem[1] - bottom.centerY < gap * 2.1f) return false;
+        for (var tone : List.of(head, middle, bottom)) {
+            if (Math.abs(stem[0] - tone.minX) > gap * .23f
+                    || !FilledSparseBeamHead.completeInterior(gray, width, height, tone.centerX, tone.centerY, gap)
+                    || !FilledSparseBeamHead.completeInterior(raw, width, height, tone.centerX, tone.centerY, gap))
+                return false;
+        }
+        // Across a close third only the outside (left) flank may be clear of both ovals.
+        if (!bassShaftContrast(gray, raw, width, stem[0], Math.round(head.centerY + gap * .54f),
+                Math.round(bottom.centerY - gap * .54f), Math.round(gap * .32f), false, .67f, gap * .34f))
+            return false;
+        float first = bottom.centerY + gap * .58f, last = bottom.centerY + gap * 1.91f;
+        return ShadedLedgerRule.shaftBetween(gray, width, stem[0], first, last, gap, .65f)
+                && ShadedLedgerRule.shaftBetween(raw, width, stem[0], first, last, gap, .65f);
     }
 
     /** Distinguish a pale isolated quarter from the treble beam and slur above its ledger. */
@@ -25414,7 +25494,7 @@ final class OmrScoreInterpreter {
     }
 
     private static boolean isolatedPaleBassUpstem(byte[] labels, byte[] gray, byte[] raw, int width, int height,
-            Component head, float gap) {
+            Component head, float gap, float maximumLength) {
         int start = Math.round(head.centerY - gap * .54f), limit = Math.round(head.centerY - gap * 2.75f);
         int radius = Math.round(gap * .16f), flank = Math.round(gap * .33f);
         if (limit - flank < 0 || start >= height || head.maxX - radius - flank < 0
@@ -25429,7 +25509,7 @@ final class OmrScoreInterpreter {
                 } else if (tip - y >= Math.round(gap * .23f)) break;
             }
             float length = (head.centerY - tip) / gap;
-            if (length < 1.84f || length > 2.32f || hits < (start - tip + 1) * .72f) continue;
+            if (length < 1.84f || length > maximumLength || hits < (start - tip + 1) * .72f) continue;
             if (clearQuarterTip( gray, width, x, tip, gap) && clearQuarterTip(raw, width, x, tip, gap)
                     && !hasCurvedFlag(labels, gray, width, height, head, gap, x, tip, true)
                     && !hasCurvedFlag(labels, raw, width, height, head, gap, x, tip, true)) return true;
