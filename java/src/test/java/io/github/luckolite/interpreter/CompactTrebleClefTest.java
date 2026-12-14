@@ -118,4 +118,55 @@ public final class CompactTrebleClefTest {
                 for (int x = left; x <= right; x++) gray[y * W + x] = (byte) 255;
         }
     }
+
+    @Test
+    public void shortClefNeedsItsReturnAndBothStaggeredSharps() {
+        int w = 360, h = 288;
+        var page = new Scene();
+        page.ink(112, 122, 123, 127, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        byte[] labels = new byte[w * h], ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 0; y < H; y++) {
+            System.arraycopy(page.gray, y * W, ink, y * w, W);
+            System.arraycopy(page.labels, y * W, labels, y * w, W);
+        }
+        int x = 192;
+        for (int i = 0; i < 2; i++) {
+            int ax = x - 21 - i * GAP, ay = BOTTOM - GAP / 2 + i * GAP;
+            for (int j : new int[]{-4, 4})
+                for (int y = ay - 21; y <= ay + 21; y++)
+                    Arrays.fill(ink, y * w + ax + j, y * w + ax + j + 2, (byte) 0);
+            for (int j : new int[]{-5, 5})
+                for (int y = ay + j - 1; y <= ay + j + 1; y++)
+                    Arrays.fill(ink, y * w + ax - 7, y * w + ax + 8, (byte) 0);
+        }
+        for (int control = 0; control < 5; control++) {
+            var notes = new java.util.ArrayList<ScoreNoteEvent>();
+            var bass = new ScoreNoteEvent(0, .1f, 3, 1, 2, .3f, false, 0, 1, 2, 0)
+                    .withClef(ScoreNoteEvent.CLEF_BASS);
+            notes.add(bass);
+            for (int step : new int[]{5, -4, 1, -1})
+                notes.add(new ScoreNoteEvent(0, (float) x / w, step, 1, 2,
+                        (BOTTOM - step * GAP / 2f) / h, false, 0, 0, step == 1 ? 1 : 2, 1)
+                        .withStemDirection(1));
+            notes.add(bass.withPositionInMeasure(.86f).withClef(control == 4 ? 30 : 18));
+            byte[] raw = ink.clone();
+            if (control == 1) Arrays.fill(raw, 46 * w, 77 * w, (byte) 255);
+            if (control == 2 || control == 3) {
+                int cx = x - 21 - (control - 2) * GAP;
+                for (int y = 78; y <= 148; y++) Arrays.fill(raw, y * w + cx - 7, y * w + cx + 8, (byte) 255);
+            }
+            var score = new ScorePageInterpretation(java.util.List.of(new MeasureRegion(0, 1, 0, 1)),
+                    notes, 1, java.util.List.of(), java.util.List.of());
+            var marks = new java.util.ArrayList<SourceLocalAccidental.ProvedMark>();
+            var result = PrintedAccidentalSpineRecovery.reconcileSpacedThirds(
+                    score, labels, raw, ink, w, h, marks::add);
+            assertEquals("control " + control, control == 0 ? 2 : 0, marks.size());
+            if (control == 0) {
+                for (int i = 1; i <= 4; i++) assertEquals(30, result.notes().get(i).clefBottomDiatonic());
+                assertEquals(1, result.notes().get(4).writtenAccidental());
+                assertSame(notes.get(5), result.notes().get(5));
+            } else assertSame(score, result);
+        }
+    }
 }

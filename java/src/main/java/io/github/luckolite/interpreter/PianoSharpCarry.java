@@ -1,0 +1,170 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+/** Recover printed sharps in compressed piano columns and follow their written staff positions.
+ * An octave bracket changes sounding pitch without moving the accidental to another line. */
+final class PianoSharpCarry {
+    private PianoSharpCarry() {}
+
+    static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] labels, byte[] raw,
+            byte[] gray, int width, int height, Consumer<SourceLocalAccidental.ProvedMark> printed) {
+        if (raw == gray || raw == null || gray == null || labels == null || width < 1 || height < 1
+                || raw.length != (long) width * height || gray.length != raw.length || labels.length != raw.length)
+            return score;
+        var original = score.notes();
+        ArrayList<ScoreNoteEvent> edits = null;
+        for (int i = 0; i < original.size(); i++) {
+            var n = original.get(i);
+            if (!eligible(n) || n.measureIndex() < 0 || n.measureIndex() >= score.measures().size()
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                            && n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP) continue;
+            var bar = score.measures().get(n.measureIndex());
+            float g = (bar.bottom() - bar.top()) * height / 20;
+            float x = x(n, bar, width), y = n.pageY() * height;
+            if (!Float.isFinite(g + x + y) || g < 13 || g > 24 || x < 3 * g || x + g >= width
+                    || y < 2 * g || y + 2 * g >= height) continue;
+            boolean known = n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP;
+            int other = known ? -1 : columnPartner(original, i, bar, width, g);
+            if (!known && n.beamCount() == 0 && other < 0 && n.staffIndex() == 0) continue;
+            int sign = 0;
+            if (!known && n.staffIndex() == 1 && n.beamCount() == 0 && n.stemDirection() == -1
+                    && doubleSharp(raw, gray, width, height, x, y, g))
+                sign = ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP;
+            else if (sharp(raw, gray, width, x, y, g, other >= 0))
+                sign = ScoreNoteEvent.ACCIDENTAL_SHARP;
+            if (sign == 0) continue;
+            if (edits == null) edits = new ArrayList<>(original);
+            if (!known) {
+                var fixed = n.withWrittenAccidental(sign);
+                edits.set(i, fixed);
+                printed.accept(new SourceLocalAccidental.ProvedMark(fixed, sign, false));
+                if (other >= 0) {
+                    var low = original.get(other);
+                    if (low.staffStep() + 1 == n.staffStep() && low.beamCount() == 0 && n.beamCount() == 0
+                            && low.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP
+                            && Math.abs((low.pageY() - n.pageY()) * height - .5f * g) <= .15f * g
+                            && !sharp(raw, gray, width, x(low, bar, width), low.pageY() * height, g, false)) {
+                        edits.set(other, low.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY));
+                        carry(original, edits, other, ScoreNoteEvent.ACCIDENTAL_FROM_KEY,
+                                bar, labels, raw, gray, width, height, g);
+                    }
+                }
+            }
+            carry(original, edits, i, sign, bar, labels, raw, gray, width, height, g);
+        }
+        return edits == null || edits.equals(original) ? score : score.withNotes(edits,
+                java.util.stream.IntStream.range(0, original.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
+    }
+
+    private static boolean eligible(ScoreNoteEvent n) {
+        return n.staffCount() == 2 && n.kind() == ScoreNoteEvent.Kind.PITCHED
+                && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && !n.tiedFromPrevious()
+                && !n.crossStaffBeam() && n.openStringTouch() == null && n.harmonicSemitones() == 0
+                && (n.articulations() & NoteOrnament.GRACE) == 0;
+    }
+
+    private static float x(ScoreNoteEvent n, MeasureRegion b, int width) {
+        return (b.left() + n.positionInMeasure() * (b.right() - b.left())) * width;
+    }
+
+    private static int columnPartner(List<ScoreNoteEvent> notes, int i, MeasureRegion b, int width, float gap) {
+        var n = notes.get(i);
+        int best = -1;
+        for (int j = Math.max(0, i - 4); j <= Math.min(notes.size() - 1, i + 4); j++) {
+            var a = notes.get(j);
+            if (i != j && a.measureIndex() == n.measureIndex() && a.staffIndex() == n.staffIndex()
+                    && a.clefBottomDiatonic() == n.clefBottomDiatonic() && eligible(a)
+                    && Math.abs(x(a, b, width) - x(n, b, width)) < .3f * gap
+                    && a.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP
+                    && (best < 0 || Math.abs(n.staffStep() - a.staffStep())
+                            < Math.abs(n.staffStep() - notes.get(best).staffStep()))) best = j;
+        }
+        return best;
+    }
+
+    private static void carry(List<ScoreNoteEvent> original, List<ScoreNoteEvent> edits, int owner, int sign,
+            MeasureRegion bar, byte[] labels, byte[] raw, byte[] gray, int width, int height, float gap) {
+        var n = original.get(owner);
+        float previous = x(n, bar, width), priorColumn = previous;
+        for (int i = owner + 1; i < original.size() && i - owner <= 32; i++) {
+            var next = original.get(i);
+            if (next.measureIndex() != n.measureIndex()) break;
+            if (next.staffIndex() != n.staffIndex()) continue;
+            float pos = x(next, bar, width);
+            if (next.clefBottomDiatonic() != n.clefBottomDiatonic() || pos < previous - gap * .4f) break;
+            if (pos > previous + .4f * gap) {
+                priorColumn = previous;
+                previous = pos;
+            }
+            if (next.staffStep() == n.staffStep()) {
+                if (next.writtenAccidental() == sign) continue;
+                if (!eligible(next) || next.writtenAccidental() != (sign == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        ? ScoreNoteEvent.ACCIDENTAL_SHARP : ScoreNoteEvent.ACCIDENTAL_FROM_KEY)) break;
+                float y = next.pageY() * height;
+                if (!Float.isFinite(pos + y) || pos - priorColumn < gap || pos + gap >= width
+                        || y < 2 * gap || y + 2 * gap >= height
+                        || Math.abs(next.pageY() - n.pageY()) * height > .34f * gap
+                        || !PrintedAccidentalSpineRecovery.unmarkedRepeat(labels, raw, gray, width, height,
+                                Math.min(priorColumn, pos - 1.4f * gap), pos, y, gap)) break;
+                edits.set(i, next.withWrittenAccidental(sign));
+            }
+        }
+    }
+
+    private static boolean doubleSharp(byte[] raw, byte[] gray, int width, int height, float x, float y, float gap) {
+        int r = Math.round(.45f * gap), cy = Math.round(y);
+        for (int cx = Math.round(x - 1.45f * gap); cx <= x - .94f * gap; cx++) {
+            if (DoubleSharpGlyph.matchesRaw(raw, width, height, cx - r, cy - r, cx + r, cy + r, gap)
+                    && DoubleSharpGlyph.matchesRaw(gray, width, height, cx - r, cy - r, cx + r, cy + r, gap)) return true;
+        }
+        return false;
+    }
+
+    private static boolean sharp(byte[] raw, byte[] gray, int width, float x, float y, float g, boolean paired) {
+        // Several adjacent fits are required, even if a companion sharp corroborates the column.
+        int hits = 0;
+        for (int cx = Math.round(x - 1.7f * g); cx <= x - .65f * g; cx++) {
+            for (int cy = Math.round(y - .24f * g); cy <= y + .24f * g; cy++) {
+                if (angledSharp(raw, width, cx, cy, g) && angledSharp(gray, width, cx, cy, g)
+                        && ++hits >= (paired ? 2 : 5)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean angledSharp(byte[] plane, int width, int x, int y, float gap) {
+        int wing = Math.round(.27f * gap);
+        int lift = Math.round(.2f * gap);
+        for (int side = -1; side <= 1; side += 2) {
+            int at = y * width + x + side * wing;
+            for (int dir = -1; dir <= 1; dir += 2) {
+                int row = at + dir * Math.round(.51f * gap) * width;
+                int p = row - side * lift * width;
+                int q = row + side * lift * width;
+                int dark = Math.min(plane[p] & 255, plane[p - side] & 255);
+                int light = plane[q - 3 * side] & 255;
+                if (dark > 130 || dark + 30 > light) return false;
+            }
+        }
+        int confirmed = 0;
+        for (int side = -1; side <= 1; side += 2) {
+            for (int end = -1; end <= 1; end += 2) {
+                int support = 0;
+                for (int i = 0; i < 5; i++) {
+                    int at = (y + end * Math.round((.92f + i * .065f) * gap)) * width + x + side * wing;
+                    int dark = Math.min(plane[at] & 255, Math.min(plane[at + 1] & 255, plane[at - 1] & 255));
+                    int paper = plane[at - side * wing] & 255;
+                    if (dark < 156 && dark + 16 < paper) support++;
+                }
+                if (support >= 3) confirmed++;
+            }
+        }
+        return confirmed >= 2;
+    }
+}

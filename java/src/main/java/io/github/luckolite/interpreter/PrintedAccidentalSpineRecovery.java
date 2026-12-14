@@ -23,23 +23,31 @@ final class PrintedAccidentalSpineRecovery {
             var a = notes.get(j);
             if (a.measureIndex() < b.measureIndex() - 1) break;
             if (a.staffIndex() != 0) continue;
+            // Sorting by x may put a simultaneous downstem just before the tie target.
+            if (a.measureIndex() == b.measureIndex() && a.staffStep() < b.staffStep()
+                    && a.stemDirection() == -1 && a.beamCount() > 0
+                    && Math.abs(a.positionInMeasure() - b.positionInMeasure()) < .025f) continue;
             if (a.measureIndex() != b.measureIndex() - 1) break;
             if (a.staffStep() < b.staffStep() && a.stemDirection() <= 0 && a.beamCount() > 0) {
                 intervening |= a.positionInMeasure() > .8f;
                 continue;
             }
             if (!intervening || !upperQuarter(a) || a.positionInMeasure() < .4f
-                    || a.positionInMeasure() > .7f || a.diatonicPitchIdentity() != b.diatonicPitchIdentity()
+                    || a.positionInMeasure() > .92f || a.diatonicPitchIdentity() != b.diatonicPitchIdentity()
                     || a.staffStep() != b.staffStep()) break;
             var left = score.measures().get(a.measureIndex());
             var right = score.measures().get(b.measureIndex());
             float gap = (left.bottom() - left.top()) * height / 18;
             float x = headX(left, a, width), x2 = headX(right, b, width), y = a.pageY() * height;
+            // A short return between two adjacent quarters has a shallower crown.
+            boolean compact = a.positionInMeasure() > .7f;
+            float arcY = compact ? y + .12f * gap : y;
             if (gap < 13 || gap > 25 || x < 2 * gap || x2 >= width || y < 2.5f * gap
-                    || y + 2 * gap >= height || x2 - x < 8 * gap || x2 - x > 15 * gap
+                    || y + 2 * gap >= height || x2 - x < (compact ? 3.8f : 8) * gap
+                    || x2 - x > (compact ? 7 : 15) * gap
                     || Math.abs(b.pageY() * height - y) > .22f * gap
                     || !naturalAcrossRule(raw, width, x, y, gap) || !naturalAcrossRule(gray, width, x, y, gap)
-                    || !returningTie(raw, width, x, x2, y, gap) || !returningTie(gray, width, x, x2, y, gap))
+                    || !returningTie(raw, width, x, x2, arcY, gap) || !returningTie(gray, width, x, x2, arcY, gap))
                 break;
             return j;
         }
@@ -394,6 +402,7 @@ final class PrintedAccidentalSpineRecovery {
             java.util.function.Consumer<SourceLocalAccidental.ProvedMark> printed) {
         if (raw == null || normalized == null || raw.length != (long) width * height
                 || normalized.length != raw.length) return score;
+        score = PianoHookAndBeamAliases.apply(score, raw, normalized, width, height);
         var notes = score.notes();
         ArrayList<ScoreNoteEvent> edited = null;
         for (int i = 0; i < notes.size(); i++) {
@@ -1429,6 +1438,8 @@ final class PrintedAccidentalSpineRecovery {
             java.util.function.Consumer<SourceLocalAccidental.ProvedMark> printed) {
         if (labels == null || raw == null || normalized == null || labels.length != (long) width * height
                 || labels.length != raw.length || labels.length != normalized.length) return score;
+        score = restoreInlineTrebleChord(score, labels, raw, normalized, width, height, printed);
+        score = PianoSharpCarry.apply(score, labels, raw, normalized, width, height, printed);
         var notes = score.notes();
         ArrayList<ScoreNoteEvent> edited = null;
         for (int i = 1; i + 1 < notes.size(); i++) {
@@ -1845,5 +1856,88 @@ final class PrintedAccidentalSpineRecovery {
     private static boolean sameSpine(AccidentalSlurSpines.Spine a, AccidentalSlurSpines.Spine b) {
         return Math.abs(a.left() - b.left()) <= 2 && Math.abs(a.right() - b.right()) <= 2
                 && Math.abs(a.top() - b.top()) <= 2 && Math.abs(a.bottom() - b.bottom()) <= 2;
+    }
+
+    /** A treble interruption can cover just one arpeggiated column before a bass return. */
+    private static ScorePageInterpretation restoreInlineTrebleChord(ScorePageInterpretation score,
+            byte[] labels, byte[] raw, byte[] gray, int width, int height,
+            java.util.function.Consumer<SourceLocalAccidental.ProvedMark> printed) {
+        if (raw == gray) return score;
+        var notes = score.notes();
+        ArrayList<ScoreNoteEvent> changed = null;
+        for (int i = 0; i + 3 < notes.size(); i++) {
+            var first = notes.get(i);
+            if (!unresolvedBassChordTone(first) || first.measureIndex() < 0
+                    || first.measureIndex() >= score.measures().size()) continue;
+            var bar = score.measures().get(first.measureIndex());
+            float gap = (bar.bottom() - bar.top()) * height / 18;
+            float x = headX(bar, first, width);
+            if (!Float.isFinite(gap + x) || gap < 12 || gap > 26 || x < 7 * gap || x + gap >= width) continue;
+            int upperSharp = -1, lowerSharp = -1, last = i;
+            for (; last < notes.size(); last++) {
+                var n = notes.get(last);
+                if (n.measureIndex() != first.measureIndex() || !unresolvedBassChordTone(n)
+                        || Math.abs(headX(bar, n, width) - x) > gap * .18f) break;
+                if (n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP) upperSharp = last;
+            }
+            if (last - i < 3 || last - i > 6 || upperSharp < 0) continue;
+            int before = i - 1;
+            while (before >= 0 && notes.get(before).measureIndex() == first.measureIndex()
+                    && notes.get(before).staffIndex() == 0) before--;
+            if (before < 0 || notes.get(before).measureIndex() != first.measureIndex()
+                    || x - headX(bar, notes.get(before), width) < 5.6f * gap) continue;
+            int after = last;
+            while (after < notes.size() && notes.get(after).measureIndex() == first.measureIndex()
+                    && notes.get(after).staffIndex() == 0) after++;
+            if (after == notes.size() || notes.get(after).measureIndex() != first.measureIndex()
+                    || notes.get(after).clefBottomDiatonic() != ScoreNoteEvent.CLEF_BASS
+                    || headX(bar, notes.get(after), width) - x < 3.5f * gap) continue;
+            var upper = notes.get(upperSharp);
+            for (int j = i; j < last; j++) {
+                var n = notes.get(j);
+                if (n.staffStep() == upper.staffStep() - 2
+                        && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY) lowerSharp = j;
+            }
+            if (lowerSharp < 0) continue;
+            float y = upper.pageY() * height;
+            float lowerY = notes.get(lowerSharp).pageY() * height;
+            if (Math.abs(lowerY - y - gap) > gap * .2f || y < 3 * gap || lowerY + 3 * gap >= height) continue;
+            gap = lowerY - y;
+            float hint = y + upper.staffStep() * gap * .5f;
+            boolean proved = true;
+            for (var ink : List.of(raw, gray)) {
+                var rules = PrintedDirectionStaff.printedRules(ink, width, height, x, hint, gap);
+                if (rules == null || Math.abs(rules[0] - hint) > .24f * gap || Math.abs(rules[1] - gap) > .14f * gap
+                        || !CompactTrebleClef.beforeArpeggio(labels, ink, width, height, x, rules[0], rules[1])
+                        || !OmrScoreInterpreter.provesBoundedSharpInk(ink, width, height, x, y, gap,
+                                Math.round(x - 1.85f * gap), Math.round(x - .6f * gap))
+                        || !OmrScoreInterpreter.provesBoundedSharpInk(ink, width, height, x - gap, lowerY, gap,
+                                Math.round(x - 2.85f * gap), Math.round(x - 1.6f * gap))) {
+                    proved = false;
+                    break;
+                }
+            }
+            if (!proved) continue;
+            if (changed == null) changed = new ArrayList<>(notes);
+            for (int j = i; j < last; j++) {
+                var n = notes.get(j).withClef(ScoreNoteEvent.CLEF_TREBLE);
+                if (j == lowerSharp) n = n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP);
+                if (j == lowerSharp || j == upperSharp)
+                    printed.accept(new SourceLocalAccidental.ProvedMark(n, n.writtenAccidental(), false));
+                changed.set(j, n);
+            }
+            i = last - 1;
+        }
+        return changed == null ? score : score.withNotes(changed,
+                java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
+    }
+
+    private static boolean unresolvedBassChordTone(ScoreNoteEvent n) {
+        return n.staffCount() == 2 && n.staffIndex() == 1 && n.stemDirection() == 1
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN && n.beamCount() == 0
+                && n.unbeamedDurationBeats() == 1 && !n.tiedFromPrevious() && !n.crossStaffBeam()
+                && n.augmentationDots() == 0 && n.tupletDivisor() == 1 && n.octaveShift() == 0;
     }
 }

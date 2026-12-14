@@ -281,4 +281,33 @@ final class CompactTrebleClef {
         queue[count] = at;
         return count + 1;
     }
+
+    /** A small inline G clef can touch the arpeggio beside a rolled bass-staff chord.
+     * Require the crown, inner loop and descending tail before changing any owners. */
+    static boolean beforeArpeggio(byte[] labels, byte[] ink, int width, int height,
+            float chordX, float bottom, float gap) {
+        if (!Float.isFinite(chordX + bottom + gap) || gap < 12 || gap > 26 || chordX < 6 * gap
+                || chordX >= width || bottom < 5 * gap || bottom + 1.6f * gap >= height) return false;
+        int top = Math.round(bottom - 4.16f * gap);
+        int w = Math.round(2.08f * gap), h = Math.round(5.42f * gap);
+        for (int left = Math.round(chordX - 5.62f * gap); left <= chordX - 5.0f * gap; left++) {
+            boolean[] mask = new boolean[w * h];
+            int tail = 0, body = 0;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int at = (top + y) * width + left + x;
+                    if (labels[at] != OmrMeasurePostProcessor.CLEF_OR_KEY || (ink[at] & 255) >= 220) continue;
+                    mask[y * w + x] = true;
+                    if ((ink[at] & 255) < 150) {
+                        body++;
+                        if (top + y > bottom + .46f * gap && x < w * .57f) tail++;
+                    }
+                }
+            }
+            if (body > gap * gap * 1.55f && tail > gap * gap * .12f
+                    && (clefCounterEyes(mask, w, h, top, bottom, gap, true) & 5) == 5)
+                return true;
+        }
+        return false;
+    }
 }

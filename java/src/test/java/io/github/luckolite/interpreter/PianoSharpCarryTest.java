@@ -1,0 +1,72 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import static org.junit.Assert.*;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.Test;
+
+public final class PianoSharpCarryTest {
+    private static final int W = 420, H = 400;
+    private final byte[] ink = new byte[W * H];
+
+    private ScoreNoteEvent head(int measure, int x, int step) {
+        return new ScoreNoteEvent(measure, (float) x / W, step, 0, 2, (190 - 10 * step) / (float) H,
+                false, 0, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0, 1, 0, 0, 30, false,
+                0, false, 0, 0, 1).withStemDirection(-1);
+    }
+
+    private void sharp(int x, int y) {
+        Arrays.fill(ink, (byte) 240);
+        for (int dx = -9; dx <= 9; dx++)
+            for (int side = -1; side <= 1; side += 2) {
+                int cy = y + side * 10 - Math.round(dx * .7f);
+                for (int row = cy - 3; row <= cy + 3; row++) ink[row * W + x + dx] = 30;
+            }
+        for (int row = y - 26; row <= y + 26; row++)
+            for (int side = -1; side <= 1; side += 2)
+                Arrays.fill(ink, row * W + x + side * 5 - 1, row * W + x + side * 5 + 2, (byte) 80);
+    }
+
+    private ScorePageInterpretation score(List<ScoreNoteEvent> notes) {
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1), new MeasureRegion(0, 1, 0, 1)),
+                notes, 1, List.of(), List.of());
+    }
+
+    @Test public void followsWrittenPitchThroughOctaveBracketButStopsAtNaturalAndBarline() {
+        var a = head(0, 110, 6);
+        var b = head(0, 170, 6);
+        var c = head(0, 230, 6).withWrittenAccidental(0);
+        var original = score(List.of(a.withOctaveShift(1), b, c, head(0, 290, 6), head(1, 90, 6)));
+        sharp(85, 130);
+        var marks = new ArrayList<SourceLocalAccidental.ProvedMark>();
+        var result = PianoSharpCarry.apply(original, new byte[ink.length], ink, ink.clone(), W, H, marks::add);
+        assertEquals(List.of(1, 1, 0, 2, 2), result.notes().stream().map(ScoreNoteEvent::writtenAccidental).toList());
+        assertEquals(1, marks.size());
+        assertEquals(1, result.notes().get(0).octaveShift());
+    }
+
+    @Test public void rejectsAnIncompleteOrSinglePlaneSharp() {
+        sharp(85, 130);
+        var original = score(List.of(head(0, 110, 6), head(0, 170, 6)));
+        var partial = ink.clone();
+        Arrays.fill(partial, W * 109, W * 129, (byte) 240);
+        for (var plane : List.of(partial, new byte[ink.length]))
+            assertSame(original, PianoSharpCarry.apply(original, new byte[ink.length], plane, ink, W, H,
+                    mark -> fail("An unproved mark must not be attached")));
+    }
+
+    @Test public void transfersSharpOffTheLowerSecondAndRepairsBothRepeats() {
+        sharp(85, 180);
+        var lower = head(0, 110, 0).withBeamAndStem(0, 1, 1).withWrittenAccidental(1);
+        var upper = head(0, 110, 1).withBeamAndStem(0, -1, 1);
+        var original = score(List.of(lower, upper, head(0, 190, 0).withWrittenAccidental(1), head(0, 260, 1)));
+        var marks = new ArrayList<SourceLocalAccidental.ProvedMark>();
+        var fixed = PianoSharpCarry.apply(original, new byte[ink.length], ink, ink.clone(), W, H, marks::add);
+        assertEquals(List.of(2, 1, 2, 1), fixed.notes().stream().map(ScoreNoteEvent::writtenAccidental).toList());
+        assertEquals(1, marks.size());
+    }
+}

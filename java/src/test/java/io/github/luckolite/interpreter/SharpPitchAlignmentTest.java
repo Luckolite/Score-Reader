@@ -254,4 +254,47 @@ public final class SharpPitchAlignmentTest {
             assertEquals(control == 0 ? 2 : 1, fixed.notes().get(1).writtenAccidental());
         }
     }
+
+    @Test
+    public void compactNaturalTieSkipsOnlyTheSimultaneousLowerAttack() {
+        int width = 400, height = 288;
+        var bars = List.of(new MeasureRegion(0, .5f, 0, 1), new MeasureRegion(.5f, 1, 0, 1));
+        var start = new ScoreNoteEvent(0, .8f, 6, 0, 2, 96f / height, false, 0, 0, 2, 1)
+                .withStemDirection(1);
+        var lower = new ScoreNoteEvent(0, .92f, 2, 0, 2, 128f / height, false, 0, 1, 2, 0)
+                .withStemDirection(-1);
+        var other = new ScoreNoteEvent(1, .18f, 2, 0, 2, 128f / height, false, 0, 1, 2, 0)
+                .withStemDirection(-1);
+        var end = new ScoreNoteEvent(1, .19f, 6, 0, 2, 96f / height, false, 0, 0, 2, 1)
+                .withStemDirection(1);
+        byte[] ink = new byte[width * height];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 72; y <= 103; y++) ink[y * width + 140] = 0;
+        for (int y = 89; y <= 120; y++) ink[y * width + 146] = 0;
+        for (int center : new int[] {89, 103})
+            for (int y = center - 1; y <= center + 1; y++)
+                Arrays.fill(ink, y * width + 140, y * width + 147, (byte) 0);
+        for (int x = 175; x <= 232; x++) {
+            double t = (x - 204) / 31.2;
+            int y = (int) Math.round(70 + 10 * t * t);
+            for (int dy = -1; dy <= 1; dy++) ink[(y + dy) * width + x] = 0;
+        }
+        for (int control = 0; control < 5; control++) {
+            var raw = ink.clone();
+            if (control == 1) Arrays.fill(raw, 68 * width, 75 * width, (byte) 255);
+            if (control == 2)
+                for (int y = 106; y <= 120; y++) raw[y * width + 146] = (byte) 255;
+            var attack = control == 3 ? other.withStemDirection(1)
+                    : control == 4 ? other.withPositionInMeasure(.1f) : other;
+            var score = new ScorePageInterpretation(bars, List.of(start, lower, attack, end), 1,
+                    List.of(), List.of());
+            var marks = new java.util.ArrayList<SourceLocalAccidental.ProvedMark>();
+            var result = PrintedAccidentalSpineRecovery.reconcileLedgerSigns(score, raw, ink,
+                    width, height, marks::add);
+            assertEquals(control == 0 ? 1 : 0, marks.size());
+            assertEquals(control == 0, result.notes().get(3).tiedFromPrevious());
+            assertEquals(control == 0 ? 0 : 2, result.notes().get(0).writtenAccidental());
+            assertEquals(control == 0 ? 0 : 2, result.notes().get(3).writtenAccidental());
+        }
+    }
 }
