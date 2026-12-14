@@ -1279,7 +1279,7 @@ final class ScoreDynamicsDetector {
                         faintPairCores, ownershipGray, original, width, height));
             if (paperProposals && originalRaster)
                 flatClosingShapes = flatClosingDiminuendos(
-                        faintPairCores, measures, notes, ownershipGray, original, width, height);
+                        faintPairCores, shared, measures, notes, ownershipGray, original, width, height);
             for (var shape : FaintHairpinPair.recover(faintPairCores, ownershipGray, width, height))
                 addWithArrival(
                         result,
@@ -2205,7 +2205,8 @@ final class ScoreDynamicsDetector {
 
     /** A compressed closing wedge runs between a beamed attack and the next printed quarter chord. */
     private static List<FlatClosing> flatClosingDiminuendos(
-            List<ShadedHairpinFragments.Rail> cores, List<MeasureRegion> bars, List<ScoreNoteEvent> notes,
+            List<ShadedHairpinFragments.Rail> cores, List<GrandStaffDynamics.Pair> shared,
+            List<MeasureRegion> bars, List<ScoreNoteEvent> notes,
             byte[] prepared, byte[] original, int width, int height) {
         if (prepared == null || original == null || prepared == original
                 || prepared.length != (long) width * height || original.length != prepared.length)
@@ -2214,6 +2215,16 @@ final class ScoreDynamicsDetector {
         for (var lower : cores) {
             var owner = lower.staff();
             float gap = owner.gap();
+            if (owner.index() == 1 && owner.count() == 2) {
+                for (var pair : shared) {
+                    if (!owner.equals(pair.lower())) continue;
+                    var closing = ruleTouchingDiminuendo(lower, pair.upper(), bars, notes,
+                            prepared, original, width, height);
+                    if (closing != null) result.add(closing);
+                    break;
+                }
+                continue;
+            }
             double y = lower.intercept() + lower.slope() * lower.left();
             if (owner.index() != 0 || owner.count() != 2 || gap < 10 || gap > 25
                     || lower.right() - lower.left() < gap * 3 || Math.abs(lower.slope()) > .035
@@ -2254,6 +2265,32 @@ final class ScoreDynamicsDetector {
         return result;
     }
 
+
+    /** A faint closing wedge may have only one isolated core above the bass rules. */
+    private static FlatClosing ruleTouchingDiminuendo(ShadedHairpinFragments.Rail core,
+            PlayingTechniqueDetector.Staff upper, List<MeasureRegion> bars, List<ScoreNoteEvent> notes,
+            byte[] prepared, byte[] original, int width, int height) {
+        float gap = core.staff().gap();
+        double y = core.intercept() + core.slope() * core.left();
+        if (gap < 8 || gap > 36 || core.right() - core.left() < 6 * gap
+                || Math.abs(core.slope()) > .055 || y < upper.bottom() + gap
+                || y < core.staff().top() - 2.5f * gap || y > core.staff().top() - .65f * gap)
+            return null;
+        Slot from = slot(core.left() / (float) width, upper, bars, notes, width, height);
+        if (from == null || onsetKind(from, upper, notes) != 2) return null;
+        var bar = bars.get(from.measure);
+        float span = (bar.right() - bar.left()) * width;
+        float last = from.position;
+        for (var note : notes)
+            if (note.measureIndex() == from.measure && note.staffIndex() == upper.index()
+                    && note.staffCount() == upper.count() && note.kind() == ScoreNoteEvent.Kind.PITCHED
+                    && (note.articulations() & NoteOrnament.GRACE) == 0)
+                last = Math.max(last, note.positionInMeasure());
+        int end = Math.round(bar.left() * width + last * span);
+        if (last <= from.position || !ShadedHairpinFragments.provesRuleTouchingClosing(
+                core, end, prepared, original, width, height)) return null;
+        return new FlatClosing(from, new Slot(from.measure, last), upper);
+    }
 
     private static void recoverAttackBoundCrescendos(List<ScoreDynamicChange> changes,
             List<GrandStaffDynamics.Pair> shared, List<MeasureRegion> bars, List<ScoreNoteEvent> notes,

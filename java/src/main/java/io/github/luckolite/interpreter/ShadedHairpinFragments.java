@@ -373,6 +373,35 @@ final class ShadedHairpinFragments {
         return false;
     }
 
+    /** The lower arm can join the top bass rule at its open end. Require the
+     * printed arms to converge independently of that rule on both rasters. */
+    static boolean provesRuleTouchingClosing(Rail core, int end, byte[] prepared, byte[] original,
+            int width, int height) {
+        int left = core.left(), span = end - left, top = (int) Math.round(row(core, left));
+        float gap = core.staff().gap();
+        int flank = Math.round(.51f * gap), radius = Math.round(.17f * gap);
+        if (left < 0 || end >= width || span < 10 * gap || span > 22 * gap
+                || core.right() - left < .42f * span || core.right() - left > .9f * span
+                || top - 2 * gap < 0 || top + 3 * gap >= height) return false;
+        int min = Math.round(gap * 1.35f), max = Math.round(gap * 1.95f);
+        for (int x = end; x >= end - gap * .85f; x--) {
+            int middle = (int) Math.round(row(core, x));
+            for (int tip = middle - radius; tip <= middle + radius; tip++) {
+                if (Math.abs(tip - top) > gap * .65f
+                        || !terminalArm(prepared, width, x, tip, flank, radius, gap)
+                        || !terminalArm(original, width, x, tip, flank, radius, gap)) continue;
+                for (int bottom = top + min; bottom <= top + max; bottom++) {
+                    if (Math.abs(bottom - core.staff().top()) > gap || bottom - tip < .07 * (x - left))
+                        continue;
+                    if (terminalAperture(original, width, left, x, top, bottom, tip, gap, true)
+                            && terminalAperture(prepared, width, left, x, top, bottom, tip, gap, false))
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Long closing wedges may reach the last attack despite broken ink in both arms. */
     static boolean provesTerminalDiminuendo(byte[] prepared, byte[] original, int width, int height,
             PlayingTechniqueDetector.Staff upper, PlayingTechniqueDetector.Staff lower,

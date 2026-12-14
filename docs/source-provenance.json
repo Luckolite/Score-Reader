@@ -10097,17 +10097,17 @@
     },
     "ScoreDynamicsDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreDynamicsDetector.java",
-      "source_sha256": "b87af12db9dc7ee3e11d2bff02bc1c65c2b471e5b2b512a16cccaa404b275d29",
-      "source_normalized_sha256": "b87af12db9dc7ee3e11d2bff02bc1c65c2b471e5b2b512a16cccaa404b275d29",
+      "source_sha256": "020340286f0b3750029fba9824ad0f0d2a92fae81c0cf2e6587f3351478019a1",
+      "source_normalized_sha256": "020340286f0b3750029fba9824ad0f0d2a92fae81c0cf2e6587f3351478019a1",
       "review_note": "Shared recognition and playback-direction changes ported with standalone adapters. Redistributable synthetic regressions cover the changed ink and direction rules.",
       "reviewed_app_base_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
       "reviewed_app_state": "Reviewed recognition108 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_sha256": "0ebc486e251d7f46b258ece0045ad5b79a85e91b5c86380ca0a2101a931584cc",
-      "reviewed_app_commit": "886dd1f0035a1f9ad2bbf9c39a097917ffa8425b",
+      "standalone_sha256": "6e1438b6aed177b1f29a10abc1facc7935b55deeddb21e7075747f1825589326",
+      "reviewed_app_commit": "0a962f9120d0d8c0cb33df25c515e55c17cf45dc",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreDynamicsDetector.java",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
-      "standalone_normalized_sha256": "0ebc486e251d7f46b258ece0045ad5b79a85e91b5c86380ca0a2101a931584cc",
+      "standalone_normalized_sha256": "6e1438b6aed177b1f29a10abc1facc7935b55deeddb21e7075747f1825589326",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "complete_opposed_hairpin_review": "Complete short pairs use independently accepted ordinary long-wedge, literal two-rail, same-staff, common-axis, paper-gap and unique-neighbor proof. Optional publication follows all legacy recovery/scoping/events/normalization and retains the original claim window. Original procedural controls and bounded atomic refusal.",
       "complete_faint_arms_review": "An original dark fragment seeds complete connected literal locally contrasted arms. Existing enclosing-section, ordinary-long geometry and owner/arrival laws remain. Same-staff membership reuse includes gap/phase. Input-linear optional work and fixed storage prepay; complete-set refusal. Every old route and claim retains priority; original procedural regressions only.",
@@ -10121,7 +10121,8 @@
       "parallel_interpreter_review": "Both interpreter sources restore the same accented Italian qualifier in dynamic text and token matching.",
       "niente_and_arrival_review": "Both readers test owned closed tips after wedge admission, against both source planes when available.",
       "split_crescendo_review": "Verified identical logic after package and line-ending normalization. Shared split-arm detection requires both rasters. Skip repeated detection on unchanged paper normalization.",
-      "piano_caption_review": "Verified identical implementation after namespace and line-ending normalization. Paired JVM checks cover piano text ownership and qualified dynamic captions. No new guide fields."
+      "piano_caption_review": "Verified identical implementation after namespace and line-ending normalization. Paired JVM checks cover piano text ownership and qualified dynamic captions. No new guide fields.",
+      "shared_diminuendo_review": "Verified identical implementation after namespace and line-ending normalization. Paired JVM checks cover shared diminuendo ownership, converging arms and staff contact. No new guide fields."
     },
     "ScoreExpressionDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreExpressionDetector.java",
@@ -11141,12 +11142,13 @@
     },
     "ShadedHairpinFragments.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ShadedHairpinFragments.java",
-      "source_sha256": "24a5e911bb83a38d169fb9d663a8c1303d3aa7d1084e3f02af02b80e90b94d9b",
-      "source_normalized_sha256": "24a5e911bb83a38d169fb9d663a8c1303d3aa7d1084e3f02af02b80e90b94d9b",
-      "reviewed_app_commit": "f4fca934fee0c72545a3761a485a87cb0f32af1d",
+      "source_sha256": "447b215bc2636ea95a31969ef48389374ad7d03f359b5e70fb8adc198894da4c",
+      "source_normalized_sha256": "447b215bc2636ea95a31969ef48389374ad7d03f359b5e70fb8adc198894da4c",
+      "reviewed_app_commit": "0a962f9120d0d8c0cb33df25c515e55c17cf45dc",
       "reviewed_source_state": "Reviewed recognition12 working-tree port; app commit identifies preserved base, not the uncommitted scoped delta.",
       "review_note": "Global raw-ink ownership for aligned opposing beams, shaded ties/hairpins/dynamic words and supported stem endpoints; complete continued triplet lanes with held-voice and written-rest accounting. Original Apache generated positive/rejection regressions; complete native/standalone token parity under established package/diagnostics adapters. Helpers use existing JDK/interpreter APIs. No private score, phone data, model, dependency or guide282 layout change.",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ShadedHairpinFragments.java"
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ShadedHairpinFragments.java",
+      "shared_diminuendo_review": "Verified identical implementation after namespace and line-ending normalization. Paired JVM checks cover shared diminuendo ownership, converging arms and staff contact. No new guide fields."
     },
     "ShadedHollowPocket.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ShadedHollowPocket.java",

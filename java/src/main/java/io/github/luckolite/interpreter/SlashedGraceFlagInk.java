@@ -49,6 +49,7 @@ final class SlashedGraceFlagInk {
             }
         }
         return changed ? score.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource())
                 : score;
     }
 

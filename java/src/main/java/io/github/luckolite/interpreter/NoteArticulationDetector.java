@@ -1429,6 +1429,7 @@ final class NoteArticulationDetector {
             }
         }
         return changed ? score.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource())
                 : score;
     }
 
@@ -2372,6 +2373,143 @@ final class NoteArticulationDetector {
                     result[i] |= NoteArticulation.ACCENT;
             }
         return result;
+    }
+
+    /** Run after voice separation. An accent must not change how a shared head is split. */
+    static ScorePageInterpretation restorePairedStaffAccents(ScorePageInterpretation score,
+            byte[] gray, byte[] raw, int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (gray == null || raw == null || gray == raw || width < 1 || height < 1
+                || gray.length != (long) width * height || raw.length != gray.length
+                || staffs.stream().noneMatch(s -> s.count() == 2)) return score;
+        var notes = score.notes();
+        var anchors = new ArrayList<Anchor>();
+        var owners = new ArrayList<Integer>();
+        for (int i = 0; i < notes.size(); i++) {
+            var note = notes.get(i);
+            if (note.staffCount() != 2 || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.visualSize() != ScoreNoteEvent.VisualSize.FULL || note.crossStaffBeam()
+                    || (note.articulations() & NoteOrnament.GRACE) != 0
+                    || note.measureIndex() < 0 || note.measureIndex() >= score.measures().size()) continue;
+            var bar = score.measures().get(note.measureIndex());
+            float x = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
+            float y = note.pageY() * height;
+            for (int j = 0; j < staffs.size(); j++) {
+                var staff = staffs.get(j);
+                float g = staff.gap();
+                if (staff.count() != 2 || staff.index() != note.staffIndex()
+                        || Math.abs(y + note.staffStep() * g * .5f - staff.bottom()) > g * 1.5f) continue;
+                anchors.add(new Anchor(x, y, g, j, null, staff.top(), staff.bottom(), staff.index(), 2));
+                owners.add(i);
+                break;
+            }
+        }
+        if (anchors.size() < 2) return score;
+        int[] marks = new int[anchors.size()];
+        pairedStaffAccents(anchors, marks, gray, raw, width, height);
+        ArrayList<ScoreNoteEvent> updated = null;
+        for (int i = 0; i < marks.length; i++) {
+            if (marks[i] == 0) continue;
+            int owner = owners.get(i);
+            var note = notes.get(owner);
+            if ((note.articulations() & (NoteArticulation.ACCENT | NoteArticulation.MARCATO)) != 0) continue;
+            // For a unison in two voices only the stem facing the mark owns it.
+            int facing = note.staffIndex() == 0 ? -1 : 1;
+            if (note.stemDirection() == -facing && notes.stream().anyMatch(other ->
+                    other.measureIndex() == note.measureIndex() && other.staffIndex() == note.staffIndex()
+                    && other.staffCount() == 2 && other.staffStep() == note.staffStep()
+                    && other.stemDirection() == facing && other.positionInMeasure() == note.positionInMeasure()))
+                continue;
+            if (updated == null) updated = new ArrayList<>(notes);
+            updated.set(owner, note.withArticulations(note.articulations() | marks[i]));
+        }
+        return updated == null ? score : score.withNotes(updated,
+                java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
+    }
+
+    /** Repeated, wide > marks between paired staves may touch a slur or a stem.
+     * Keep the paper between the arms intact and require the same tip on both rasters. */
+    static void pairedStaffAccents(List<Anchor> notes, int[] marks, byte[] gray, byte[] raw,
+            int width, int height) {
+        var candidates = new ArrayList<BeamedAccent>();
+        for (Anchor n : notes) {
+            float g = n.gap;
+            if (n.staffCount != 2 || n.staff < 0 || n.staffIndex < 0 || n.staffIndex > 1 || !(g >= 10 && g <= 32)
+                    || !Float.isFinite(n.x + n.y + n.staffTop + n.staffBottom)
+                    || n.x < 2 * g || n.x >= width - 2 * g) continue;
+            boolean upper = n.staffIndex == 0;
+            float near = upper ? Math.max(n.y + 1.1f * g, n.staffBottom + .58f * g)
+                    : Math.max(n.y - 3.5f * g, n.staffTop - 5.5f * g);
+            float far = upper ? Math.min(n.y + 3.5f * g, n.staffBottom + 5.5f * g)
+                    : Math.min(n.y - 1.1f * g, n.staffTop - .25f * g);
+            int left = Math.round(n.x + .72f * g), right = Math.round(n.x + 1.4f * g);
+            BeamedAccent found = null;
+            search: for (int y = Math.max((int) g, Math.round(near));
+                    y <= Math.min(height - 1 - (int) g, Math.round(far)); y++) {
+                for (int x = right; x >= left; x--) {
+                    int k = y * width + x;
+                    if ((raw[k] & 255) >= 158 || (gray[k] & 255) >= 158
+                            || (raw[k + 1] & 255) < 158 || (gray[k + 2] & 255) < 158) continue;
+                    if (wideAccent(raw, width, x, y, g) && wideAccent(gray, width, x, y, g)) {
+                        found = new BeamedAccent(n, x, y);
+                        break search;
+                    }
+                }
+            }
+            if (found != null) candidates.add(found);
+        }
+        for (var mark : candidates) {
+            Anchor owner = mark.owner();
+            float gap = owner.gap;
+            boolean repeated = false;
+            for (var other : candidates) {
+                float dx = Math.abs(other.x - mark.x);
+                if (other.owner.staff - other.owner.staffIndex != owner.staff - owner.staffIndex) continue;
+                if (dx < .4f * gap && Math.abs(other.y - mark.y) < .4f * gap
+                        && owner.staff != other.owner.staff) {
+                    repeated = false;
+                    break;
+                }
+                if (dx > 2.4f * gap && dx < 14 * gap && Math.abs(other.y - mark.y) < 4 * gap)
+                    repeated = true;
+            }
+            if (!repeated) continue;
+            for (int i = 0; i < notes.size(); i++) {
+                Anchor head = notes.get(i);
+                if (head.staff == owner.staff && Math.abs(head.x - owner.x) < gap * .42f)
+                    marks[i] |= NoteArticulation.ACCENT;
+            }
+        }
+    }
+
+    private static boolean wideAccent(byte[] ink, int width, int x, int y, float gap) {
+        int radius = Math.max(1, Math.round(.08f * gap));
+        int upper = 0, lower = 0, clear = 0, outside = 0;
+        for (int i = 1; i <= 10; i++) {
+            int dx = Math.round(gap * .18f * i);
+            int dy = Math.round(dx * .205f);
+            int center = y * width + x - dx;
+            if (i >= 5 && (ink[center] & 255) >= 175) clear++;
+            if ((ink[center - (dy + radius + 2) * width] & 255) >= 170) outside++;
+            if ((ink[center + (dy + radius + 2) * width] & 255) >= 170) outside++;
+            int a = 255, b = 255;
+            for (int t = -radius; t <= radius; t++) {
+                a = Math.min(a, ink[center + (t - dy) * width] & 255);
+                b = Math.min(b, ink[center + (t + dy) * width] & 255);
+            }
+            if (a < 170) upper++;
+            if (b < 170) lower++;
+            if (upper < i - 1 || lower < i - 1 || outside < 2 * i - 4) return false;
+        }
+        if (clear < 5) return false;
+        // A diminuendo continues past the open ends of an accent.
+        int beyond = y * width + x - Math.round(2.35f * gap);
+        boolean above = false, below = false;
+        for (int offset = Math.round(.30f * gap); offset <= Math.round(.64f * gap); offset++) {
+            above |= (ink[beyond - offset * width] & 255) < 170;
+            below |= (ink[beyond + offset * width] & 255) < 170;
+        }
+        return !(above && below);
     }
 
     private record BeamedAccent(Anchor owner, float x, float y) {}

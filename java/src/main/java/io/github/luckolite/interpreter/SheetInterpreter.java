@@ -1351,6 +1351,8 @@ public final class SheetInterpreter {
         complete = PrintedBeamCompletion.apply(complete, gray, annotationGray, width, height, staffs);
         complete = NoteArticulationDetector.restoreClosingBeamMarcato(
                 complete, gray, annotationGray, width, height, staffs);
+        complete = NoteArticulationDetector.restorePairedStaffAccents(
+                complete, gray, annotationGray, width, height, staffs);
         complete = SlashedGraceFlagInk.restoreCompactUpstems(
                 complete, gray, annotationGray, width, height, staffs);
         return new AnalyzedPage(
