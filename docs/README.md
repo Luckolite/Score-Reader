@@ -9,7 +9,7 @@ Try the two bars below first. The sample comes with Score Reader.
 
 [Listen to the scale](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/review/scale.mp3) · [See the notes in JSON](../examples/review/scale.json) · [Open the MusicXML](../examples/review/scale.musicxml)
 
-[Try the demo](#try-the-demo) · [Read your music](#read-your-music) · [Choose an export](#choose-an-export) · [Troubleshooting](#troubleshooting) · [Python and Java](integration.md) · [Reference](#reference)
+[Try the demo](#try-the-demo) · [Read your music](#read-your-music) · [Choose an export](#choose-an-export) · [Build a command](#build-your-own-command) · [Troubleshooting](#troubleshooting) · [Python and Java](integration.md) · [Reference](#reference)
 
 ## Try the demo
 
@@ -88,10 +88,39 @@ To select pages, add `--pages 1,3`. To set the starting tempo to 90 quarter note
 
 Keep the JSON to [export again without repeating recognition](integration.md#export-saved-json).
 
-<details>
-<summary>Optional offline command builder</summary>
+### Build your own command
 
-[Download start.html](start.html) using GitHub’s **Download raw file** button and open the saved file in a browser. Play a note or choose the files you want to generate, then copy the command into your terminal.
+Start with the input you want. Each command saves JSON on its own.
+
+| Input | Starting command |
+| --- | --- |
+| Bundled scale | `score-reader --demo -o demo.json` |
+| Image | `score-reader "score.png" -o notes.json` |
+| First PDF page | `score-reader "scan.pdf" --pages 1 -o notes.json` |
+| Whole PDF | `score-reader "scan.pdf" -o notes.json` |
+
+Append any combination of the MusicXML, MIDI and MP3 options above.
+For example, to edit the first page and hear it without running recognition twice, use
+
+```sh
+score-reader "scan.pdf" --pages 1 -o notes.json --musicxml edit.musicxml --mp3 listen.mp3
+```
+
+<details>
+<summary>Which Python package do I need?</summary>
+
+The [demo installation](#try-the-demo) covers every combination. For a smaller install, choose the row that matches your input and output.
+
+| | Without MP3 | With MP3 |
+| --- | --- | --- |
+| Image or demo | `score-reader` | `score-reader[audio]` |
+| Scanned PDF | `score-reader[pdf]` | `score-reader[pdf,audio]` |
+
+For example, to read PDFs and export MusicXML or MIDI, run
+
+```sh
+python -m pip install "score-reader[pdf]"
+```
 
 </details>
 
