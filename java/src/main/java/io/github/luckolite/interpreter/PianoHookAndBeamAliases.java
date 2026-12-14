@@ -16,7 +16,10 @@ final class PianoHookAndBeamAliases {
             int width, int height) {
         if (raw == null || gray == null || raw == gray || width <= 0 || height <= 0
                 || raw.length != (long) width * height || gray.length != raw.length) return score;
-        return repairAliases(recoverInteriorSixteenthRest(score, raw, gray, width, height), raw, gray, width, height);
+        score = recoverInteriorSixteenthRest(score, raw, gray, width, height);
+        score = repairAliases(score, raw, gray, width, height);
+        score = openingSixteenths(score, raw, gray, width, height);
+        return restoreOctaveRests(score, raw, gray, width, height);
     }
 
     private static ScorePageInterpretation repairAliases(ScorePageInterpretation score, byte[] raw, byte[] gray,
@@ -461,10 +464,119 @@ final class PianoHookAndBeamAliases {
         return -1;
     }
 
+    /** A missed upper hook and a faint inner beam can lengthen the same opening beat twice. */
+    private static ScorePageInterpretation openingSixteenths(ScorePageInterpretation score, byte[] raw,
+            byte[] gray, int width, int height) {
+        var notes = score.notes();
+        var candidates = new HashMap<Integer, ArrayList<Integer>>();
+        for (var r : score.rests()) {
+            if (r.staffCount() == 2 && r.staffIndex() == 1 && r.kind() == ScoreRestEvent.Kind.LITERAL
+                    && r.durationBeats() == .5 && r.positionInMeasure() < .15f
+                    && r.measureIndex() >= 0 && r.measureIndex() < score.measures().size())
+                candidates.put(r.measureIndex(), new ArrayList<>());
+        }
+        if (candidates.isEmpty()) return score;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            var ids = candidates.get(n.measureIndex());
+            if (ids != null && n.staffIndex() == 1) ids.add(i);
+        }
+        var context = score.clockContextSource();
+        ArrayList<ScoreNoteEvent> edited = null;
+        ArrayList<ScoreRestEvent> rests = null;
+        var changed = new java.util.HashSet<Integer>();
+        for (int r = 0; r < score.rests().size(); r++) {
+            var rest = score.rests().get(r);
+            int m = rest.measureIndex();
+            var ids = candidates.get(m);
+            if (ids == null || ids.size() < 7 || ids.size() > 15 || rest.staffIndex() != 1
+                    || rest.durationBeats() != .5 || rest.positionInMeasure() >= .15f
+                    || rest.kind() != ScoreRestEvent.Kind.LITERAL || context.ownsRest(r, m)) continue;
+            var bar = score.measures().get(m);
+            float gap = height * (bar.bottom() - bar.top()) / 20;
+            float span = width * (bar.right() - bar.left());
+            if (!(gap >= 13 && gap <= 25 && span > 12 * gap)) continue;
+            ids.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var first = notes.get(ids.get(0));
+            var third = notes.get(ids.get(2));
+            if (first.leadingRestBeats() != .5f || context.ownsNote(ids.get(0)) || context.ownsNote(ids.get(2))
+                    || (first.positionInMeasure() - rest.positionInMeasure()) * span < gap
+                    || (first.positionInMeasure() - rest.positionInMeasure()) * span > 3.5f * gap) continue;
+            int slots = 1;
+            boolean complete = true;
+            for (int k = 0; k < ids.size(); k++) {
+                var n = notes.get(ids.get(k));
+                if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam()
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tupletDivisor() != 1
+                        || n.augmentationDots() != 0 || (n.articulations() & NoteOrnament.GRACE) != 0
+                        || n.beamCount() != 2 && !(k == 2 && n.beamCount() == 1)
+                        || k < 3 && n.stemDirection() != 1 || k > 0 && n.leadingRestBeats() != 0
+                        || k > 0 && (n.positionInMeasure() - notes.get(ids.get(k - 1)).positionInMeasure()) * span < .7f * gap
+                        || n.followingRestBeats() != 0 && (n.followingRestBeats() != .25f || k < 3)) {
+                    complete = false;
+                    break;
+                }
+                slots += n.followingRestBeats() == 0 ? 1 : 2;
+            }
+            if (!complete || slots != 16) continue;
+            int printed = 0;
+            for (var other : score.rests()) {
+                if (other.staffIndex() != 1 || other.measureIndex() != m) continue;
+                if (other != rest && (other.durationBeats() != .25 || other.positionInMeasure() < first.positionInMeasure()))
+                    complete = false;
+                printed++;
+            }
+            if (!complete || printed + ids.size() != 16) continue;
+            float x = width * bar.left() + rest.positionInMeasure() * span;
+            float y = height * rest.pageY();
+            if (!(x >= gap && x + 2 * gap < width && y >= 3 * gap && y + 2 * gap < height)
+                    || !openingHooks(raw, gray, width, x, y, gap)) continue;
+            for (var ink : List.of(raw, gray)) {
+                var stems = new PairedTremoloInk.Stem[3];
+                for (int k = 0; k < 3; k++) stems[k] = OpposedSixteenthVoice.sourceStem(
+                        notes.get(ids.get(k)), bar, ink, width, height, gap, 1);
+                if (!OpposedSixteenthVoice.doubleRails(ink, width, height, gap, 1, stems, 0, 2, 2.8f, .4f, 120))
+                    complete = false;
+            }
+            if (!complete) continue;
+            if (edited == null) {
+                edited = new ArrayList<>(notes);
+                rests = new ArrayList<>(score.rests());
+            }
+            edited.set(ids.get(0), first.withLeadingRest(.25f));
+            edited.set(ids.get(2), third.withBeamCount(2));
+            changed.add(ids.get(0));
+            changed.add(ids.get(2));
+            rests.set(r, new ScoreRestEvent(m, rest.positionInMeasure(), (y - .5f * gap) / height,
+                    rest.pageHeight() + gap / height, 1, 2, .25));
+        }
+        return edited == null ? score : score.withNotes(edited,
+                java.util.stream.IntStream.range(0, notes.size()).boxed().toList()).withRests(rests)
+                .withClockContextSource(context.withoutNoteObservations(changed));
+    }
+
+    private static boolean openingHooks(byte[] raw, byte[] gray, int width, float x, float y, float gap) {
+        for (int cx = Math.round(x - .55f * gap); cx <= x + .12f * gap; cx++)
+            for (int cy = Math.round(y - .75f * gap); cy <= y - .22f * gap; cy++) {
+                if (!restHook(raw, width, cx, cy, gap) || !restHook(gray, width, cx, cy, gap)) continue;
+                for (int dx = 0; dx <= .35f * gap; dx++)
+                    for (int dy = Math.round(.86f * gap); dy <= 1.12f * gap; dy++) {
+                        // The upper flag can touch the staff line directly above it.
+                        if (restHook(raw, width, cx + dx, cy - dy, gap, 135)
+                                && restHook(gray, width, cx + dx, cy - dy, gap, 135)) return true;
+                    }
+            }
+        return false;
+    }
+
     private static boolean restHook(byte[] ink, int width, int x, int y, float gap) {
+        return restHook(ink, width, x, y, gap, 165);
+    }
+
+    private static boolean restHook(byte[] ink, int width, int x, int y, float gap, int clearance) {
         int at = y * width + x, wing = Math.round(.33f * gap), r = Math.round(.11f * gap);
         if ((ink[at] & 255) > 120 || (ink[at - wing] & 255) < 165 || (ink[at + wing] & 255) < 165
-                || (ink[at - wing * width] & 255) < 165) return false;
+                || (ink[at - wing * width] & 255) < clearance) return false;
         for (int dy = -r; dy <= r; dy++)
             if (band(ink, width, x, y + dy, r) < 2 * r) return false;
         int stem = at + Math.round(.70f * gap);
@@ -479,4 +591,186 @@ final class PianoHookAndBeamAliases {
         return true;
     }
 
+    /** A sustained octave can share its opening with a flagged voice followed by two high rests.
+     * The quarter's feet look like a head, the grace slash and closing flag like extra rests. */
+    static ScorePageInterpretation restoreOctaveRests(ScorePageInterpretation score,
+            byte[] raw, byte[] gray, int width, int height) {
+        var notes = score.notes();
+        var bars = new HashMap<Integer, ArrayList<Integer>>();
+        for (var r : score.rests())
+            if (r.staffIndex() == 0 && r.staffCount() == 2 && r.durationBeats() == 1)
+                bars.computeIfAbsent(r.measureIndex(), ignored -> new ArrayList<>());
+        if (bars.isEmpty()) return score;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            var lane = bars.get(n.measureIndex());
+            if (lane != null && n.staffIndex() == 0) lane.add(i);
+        }
+        var changed = new HashMap<Integer, ScoreNoteEvent>();
+        var removed = new BitSet();
+        var dropped = new BitSet();
+        var added = new ArrayList<ScoreRestEvent>();
+        var context = score.clockContextSource();
+        for (var ids : bars.values()) {
+            if (ids.size() != 8) continue;
+            int m = notes.get(ids.get(0)).measureIndex();
+            if (m < 1 || m >= score.measures().size()) continue;
+            var bar = score.measures().get(m);
+            float g = (bar.bottom() - bar.top()) * height / 18;
+            float left = bar.left() * width, span = (bar.right() - bar.left()) * width;
+            if (!(g >= 12 && g <= 40 && span > 14 * g && left > 2 * g)) continue;
+            ids.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            ids.subList(0, 3).sort(Comparator.comparingInt(i -> notes.get(i).staffStep()));
+            ids.subList(6, 8).sort(Comparator.comparingInt(i -> notes.get(i).staffStep()));
+            var low = notes.get(ids.get(0));
+            var high = notes.get(ids.get(1));
+            var flag = notes.get(ids.get(2));
+            var hook = notes.get(ids.get(3));
+            var grace = notes.get(ids.get(4));
+            var main = notes.get(ids.get(5));
+            var bottom = notes.get(ids.get(6));
+            var top = notes.get(ids.get(7));
+            if (high.staffStep() - low.staffStep() != 7 || flag.staffStep() <= high.staffStep()
+                    || Math.abs(low.positionInMeasure() - high.positionInMeasure()) > .02f
+                    || Math.abs(flag.positionInMeasure() - high.positionInMeasure()) > .02f
+                    || high.positionInMeasure() > .12f || high.unbeamedDurationBeats() != 2
+                    || low.unbeamedDurationBeats() != 2 || low.stemDirection() != -1 || high.stemDirection() != -1
+                    || flag.beamCount() != 1 || flag.stemDirection() != 1 || hook.beamCount() != 1 || !plain(hook)
+                    || grace.beamCount() != 1 || !plain(grace) || grace.stemDirection() != 1
+                    || grace.staffStep() != low.staffStep() || main.staffStep() != high.staffStep()
+                    || main.augmentationDots() != 1 || main.beamCount() != 0
+                    || top.staffStep() != main.staffStep() || bottom.staffStep() != grace.staffStep()
+                    || top.beamCount() != 1 || bottom.beamCount() != 1
+                    || Math.abs(top.positionInMeasure() - bottom.positionInMeasure()) > .02f
+                    || ids.stream().anyMatch(i -> context.ownsNote(i) || notes.get(i).staffCount() != 2
+                            || notes.get(i).crossStaffBeam() || notes.get(i).tupletDivisor() != 1)
+                    || anchoredHook(score, ids.get(3))) continue;
+            int accidental = main.writtenAccidental();
+            if (accidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || !priorWhole(notes, low, accidental) || !priorWhole(notes, high, accidental)) continue;
+            int x = Math.round(left + hook.positionInMeasure() * span), y = Math.round(hook.pageY() * height);
+            int gx = Math.round(left + grace.positionInMeasure() * span), gy = Math.round(grace.pageY() * height);
+            int hy = Math.round(high.pageY() * height), ly = Math.round(low.pageY() * height);
+            if (x < left + 6 * g || gx < x + 2 * g || gx + 2 * g >= width
+                    || y < 3 * g || y + 2 * g >= height || gy < 4 * g || gy + g >= height
+                    || hy < g || ly < g || hy + 2 * g >= height || ly + 2 * g >= height) continue;
+            int eighth = eighthBeforeQuarter(raw, gray, width, x, y, g);
+            if (eighth < left + flag.positionInMeasure() * span + g) continue;
+            int fx = Math.round(left + top.positionInMeasure() * span), fy = Math.round(top.pageY() * height);
+            if (fx < g || fx + 2 * g >= width || fy < 3 * g || fy >= height) continue;
+            boolean witnessed = true;
+            for (byte[] ink : List.of(raw, gray)) {
+                if (!quarterHook(ink, width, x, y, g)
+                        || !closingFlag(ink, width, fx, fy, g)
+                        || !incomingArc(ink, width, Math.round(left), hy, g)
+                        || !incomingArc(ink, width, Math.round(left), ly, g)
+                        || band(ink, width, gx, gy, Math.round(.45f * g)) < .55f * g
+                        || band(ink, width, gx, gy + Math.round(.25f * g), Math.round(.45f * g)) > .15f * g
+                        || band(ink, width, gx + Math.round(.25f * g), gy - Math.round(3.2f * g),
+                                Math.round(.45f * g)) < .33f * g) witnessed = false;
+            }
+            if (!witnessed) continue;
+            var aliases = new BitSet();
+            for (int i = 0; i < score.rests().size(); i++) {
+                var rest = score.rests().get(i);
+                if (rest.measureIndex() != m || rest.staffIndex() != 0) continue;
+                float dx = (rest.positionInMeasure() - top.positionInMeasure()) * span;
+                if (context.ownsRest(i, m) || rest.durationBeats() != 1
+                        || !(Math.abs(rest.positionInMeasure() - grace.positionInMeasure()) * span < .7f * g
+                        && Math.abs(rest.pageY() - main.pageY()) * height < g
+                        || dx > .5f * g && dx < 2 * g && Math.abs(rest.pageY() - top.pageY()) * height < 2 * g))
+                    witnessed = false;
+                aliases.set(i);
+            }
+            if (!witnessed || aliases.cardinality() != 2) continue;
+            dropped.or(aliases);
+            removed.set(ids.get(3));
+            changed.put(ids.get(0), low.withIncomingTie(accidental));
+            changed.put(ids.get(1), high.withIncomingTie(accidental));
+            changed.put(ids.get(2), flag.withFollowingRest(1.5f));
+            changed.put(ids.get(4), grace.withArticulations(NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH));
+            changed.put(ids.get(6), bottom.withFollowingRest(0));
+            changed.put(ids.get(7), top.withFollowingRest(0));
+            added.add(new ScoreRestEvent(m, (eighth - left) / span, (y - .48f * g) / height,
+                    1.5f * g / height, 0, 2, .5));
+            added.add(new ScoreRestEvent(m, hook.positionInMeasure(), (y - .72f * g) / height,
+                    2.1f * g / height, 0, 2, 1));
+        }
+        if (removed.isEmpty()) return score;
+        var owners = new ArrayList<Integer>();
+        var result = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < notes.size(); i++) if (!removed.get(i)) {
+            result.add(changed.getOrDefault(i, notes.get(i)));
+            owners.add(i);
+        }
+        var rests = new ArrayList<ScoreRestEvent>();
+        for (int i = 0; i < score.rests().size(); i++) if (!dropped.get(i)) rests.add(score.rests().get(i));
+        rests.addAll(added);
+        return score.withNotes(result, owners).withRests(rests).withClockContextSource(
+                context.withoutNoteObservations(changed.keySet()).withoutUnownedNotes(removed)
+                        .withoutRestAliases(dropped).withRestCount(rests.size()));
+    }
+
+    private static boolean closingFlag(byte[] ink, int width, int x, int y, float g) {
+        // Two separate strokes above the head, returning to one shaft at its right edge.
+        int row = y - Math.round(1.08f * g);
+        int radius = Math.round(.22f * g);
+        return band(ink, width, x + Math.round(.45f * g), row, radius) > 0
+                && band(ink, width, x + Math.round(.84f * g), row, radius) == 0
+                && band(ink, width, x + Math.round(1.22f * g), row, radius) > 0;
+    }
+
+    private static boolean anchoredHook(ScorePageInterpretation score, int index) {
+        var beams = score.beamSource();
+        var b = beams.noteOrigins().get(index).orElse(null);
+        if (b != null && (beams.groups().stream().flatMap(g -> g.columns().stream())
+                .anyMatch(c -> c.members().contains(b))
+                || beams.detachedColumns().stream().anyMatch(c -> c.members().contains(b)))) return true;
+        var slurs = score.slurSource();
+        var a = slurs.noteOrigins().get(index).orElse(null);
+        return score.tremoloSource().noteOrigins().get(index).isPresent()
+                || a != null && java.util.stream.Stream.concat(slurs.spans().stream(), slurs.candidates().stream())
+                        .anyMatch(s -> a.equals(s.start()) || a.equals(s.end()));
+    }
+
+    private static boolean priorWhole(List<ScoreNoteEvent> notes, ScoreNoteEvent n, int accidental) {
+        return (n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.writtenAccidental() == accidental)
+                && notes.stream().anyMatch(p -> p.measureIndex() == n.measureIndex() - 1 && p.staffIndex() == 0
+                        && p.unbeamedDurationBeats() == 4 && p.beamCount() == 0
+                        && p.diatonicPitchIdentity() == n.diatonicPitchIdentity() && p.writtenAccidental() == accidental);
+    }
+
+    private static boolean incomingArc(byte[] ink, int width, int left, int y, float gap) {
+        int prev = Math.round(2 * gap), first = -1;
+        for (float dx : new float[]{-1.7f, -1.2f, -.85f, -.26f}) {
+            int x = left + Math.round(dx * gap);
+            int hit = -1;
+            for (int j = Math.round(.25f * gap); j < 1.65f * gap; j++) {
+                if ((ink[(y + j) * width + x] & 255) >= 178) continue;
+                hit = j;
+            }
+            if (hit < 0 || hit > prev + 1) return false;
+            if (first < 0) first = hit;
+            prev = hit;
+        }
+        return first - prev > .18f * gap;
+    }
+
+    private static int eighthBeforeQuarter(byte[] raw, byte[] gray, int width, int x, int y, float gap) {
+        int radius = Math.round(.55f * gap);
+        for (int mid = x - Math.round(4.9f * gap); mid < x - 1.8f * gap; mid++)
+            for (int row = y - Math.round(1.3f * gap); row < y - .72f * gap; row++) {
+                boolean match = true;
+                for (byte[] ink : List.of(raw, gray)) {
+                    int head = band(ink, width, mid, row, radius);
+                    int foot = band(ink, width, mid, row + Math.round(.72f * gap), radius);
+                    if (head < .48f * gap || head > .72f * gap || foot < .05f * gap || foot > .25f * gap
+                            || band(ink, width, mid - Math.round(.22f * gap), row, Math.round(.1f * gap)) < .17f * gap
+                            || band(ink, width, mid + Math.round(.4f * gap), row, Math.round(.14f * gap)) == 0
+                            || band(ink, width, mid, row - Math.round(.5f * gap), radius) != 0) match = false;
+                }
+                if (match) return mid;
+            }
+        return -1;
+    }
 }

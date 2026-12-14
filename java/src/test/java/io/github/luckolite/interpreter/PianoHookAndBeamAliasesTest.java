@@ -226,4 +226,87 @@ public class PianoHookAndBeamAliasesTest {
             assertSame(original, PianoHookAndBeamAliases.apply(original, ink, erased, W, height));
         }
     }
+
+    @Test public void openingSixteenthNeedsTwoHooksAndTwoRails() {
+        int h = 400;
+        var ink = new byte[W * h];
+        Arrays.fill(ink, (byte) 240);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 15; i++) {
+            int x = i < 3 ? 65 + 34 * i : 155 + 21 * (i - 3);
+            var n = note(h, x, 210, 0, i == 2 ? 1 : 2, 1);
+            notes.add(i == 0 ? n.withLeadingRest(.5f) : n);
+            if (i < 3) box(ink, x + 8, 140, 2, 72);
+        }
+        box(ink, 73, 140, 70, 10);
+        box(ink, 73, 155, 70, 10);
+        for (int i = 0; i < 2; i++) {
+            int cx = 25 - 3 * i, cy = 160 + 20 * i;
+            box(ink, cx - 3, cy - 3, 7, 7);
+            box(ink, cx + 14, cy - 4, 2, 10);
+            box(ink, cx + 2, cy + 2, 13, 4);
+        }
+        var input = score(notes).withRests(List.of(new ScoreRestEvent(0, .07f, .475f, .07f, 1, 2, .5)));
+        var fixed = PianoHookAndBeamAliases.apply(input, ink, ink.clone(), W, h);
+        assertEquals(.25, fixed.rests().get(0).durationBeats(), 0);
+        assertEquals(.25, fixed.notes().get(0).leadingRestBeats(), 0);
+        assertEquals(2, fixed.notes().get(2).beamCount());
+        assertSame(fixed, PianoHookAndBeamAliases.apply(fixed, ink, ink.clone(), W, h));
+        for (int[] area : List.of(new int[]{20,155,10,10}, new int[]{17,175,10,10}, new int[]{76,155,64,10})) {
+            var partial = ink.clone();
+            for (int y = area[1]; y < area[1] + area[3]; y++)
+                Arrays.fill(partial, y * W + area[0], y * W + area[0] + area[2], (byte) 240);
+            assertSame(input, PianoHookAndBeamAliases.apply(input, ink, partial, W, h));
+        }
+    }
+
+    private static ScoreNoteEvent octaveHead(int x, int y, int step, int duration, int accidental) {
+        return new ScoreNoteEvent(duration == 4 ? 0 : 1, (x - 50) / 350f, step, 0, 2, y / 360f,
+                false, duration == 1 ? 1 : 0, duration == 0 ? 1 : 0, accidental, duration, 1,
+                x == 350 ? 1 : 0, 0, 30, false, 0, false, 0, 0, 1)
+                .withStemDirection(duration >= 2 ? -1 : 1);
+    }
+
+    @Test public void opposingRestPairNeedsBothIncomingArcsAndIndependentFlagInk() {
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, .125f, 0, 1),
+                new MeasureRegion(.125f, 1, 0, 1)), List.of(
+                octaveHead(60, 200, -4, 4, -1), octaveHead(60, 130, 3, 4, -1),
+                octaveHead(70, 130, 3, 2, 2), octaveHead(70, 200, -4, 2, -1),
+                octaveHead(70, 40, 12, 0, -1), octaveHead(190, 100, 7, 0, 2),
+                octaveHead(230, 200, -4, 0, -1), octaveHead(275, 130, 3, 1, -1),
+                octaveHead(350, 200, -4, 0, -1), octaveHead(350, 130, 3, 0, -1)),
+                1, List.of(), List.of()).withRests(List.of(
+                        new ScoreRestEvent(1, 180 / 350f, 130 / 360f, .1f, 0, 2, 1),
+                        new ScoreRestEvent(1, 330 / 350f, 120 / 360f, .1f, 0, 2, 1)));
+        byte[] ink = new byte[W * 360];
+        Arrays.fill(ink, (byte) 255);
+        // Eighth hook, quarter feet, grace, closing flag.
+        box(ink, 110, 80, 9, 6);
+        box(ink, 125, 80, 3, 17);
+        box(ink, 196, 65, 3, 13);
+        box(ink, 192, 78, 10, 3);
+        box(ink, 196, 81, 3, 19);
+        box(ink, 188, 100, 15, 1);
+        box(ink, 187, 101, 4, 3);
+        box(ink, 199, 101, 4, 3);
+        box(ink, 223, 198, 14, 4);
+        box(ink, 230, 135, 10, 3);
+        box(ink, 359, 100, 2, 20);
+        box(ink, 374, 100, 2, 20);
+        for (int y : new int[]{130, 200})
+            for (int x = 15; x < 50; x++) box(ink, x, y + 24 - x / 4, 1, 2);
+        byte[] missing = ink.clone();
+        Arrays.fill(missing, 205 * W, 230 * W, (byte) 255);
+        assertSame(score, PianoHookAndBeamAliases.restoreOctaveRests(score, ink, missing, W, 360));
+        var result = PianoHookAndBeamAliases.restoreOctaveRests(score, ink, ink.clone(), W, 360);
+        assertEquals(9, result.notes().size());
+        assertEquals(-1, result.notes().get(2).writtenAccidental());
+        assertTrue(result.notes().get(2).tiedFromPrevious());
+        assertTrue(result.notes().get(3).tiedFromPrevious());
+        assertTrue(ScoreNoteTiming.grace(result.notes().get(5)));
+        assertEquals(0, result.notes().get(8).followingRestBeats(), 0);
+        assertEquals(.5, result.rests().get(0).durationBeats(), 0);
+        assertEquals(1, result.rests().get(1).durationBeats(), 0);
+        assertSame(result, PianoHookAndBeamAliases.restoreOctaveRests(result, ink, ink.clone(), W, 360));
+    }
 }
