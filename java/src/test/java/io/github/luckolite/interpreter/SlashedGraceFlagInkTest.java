@@ -340,4 +340,58 @@ public class SlashedGraceFlagInkTest {
         return events.get(0);
     }
 
+
+    @Test
+    public void samePitchGraceNeedsAnAttachedCrossedFlagInBothPlanes() {
+        flag();
+        line(100, 85, 100, 120, 1, 30);
+        byte[] plain = gray.clone();
+        slash();
+        assertTrue(SlashedGraceFlagInk.shortUnisonFlag(gray, gray.clone(), W, H, 96, 120, 16));
+        assertFalse(SlashedGraceFlagInk.shortUnisonFlag(plain, gray, W, H, 96, 120, 16));
+        assertFalse(SlashedGraceFlagInk.shortUnisonFlag(gray, plain, W, H, 96, 120, 16));
+        line(100, 62, 100, 85, 1, 30);
+        assertFalse(SlashedGraceFlagInk.shortUnisonFlag(gray, gray.clone(), W, H, 96, 120, 16));
+    }
+
+    @Test
+    public void slurredOpeningGraceReattacksItsUnisonWithoutChangingTheOtherChordTone() throws Exception {
+        flag();
+        line(100, 85, 100, 120, 1, 30);
+        byte[] plain = gray.clone();
+        slash();
+        var prefix = new ScoreNoteEvent(0, .03f, 4, 0, 2, .55f, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1);
+        var other = new ScoreNoteEvent(0, .2f, 8, 0, 2, .4f, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 2);
+        var unison = new ScoreNoteEvent(0, .2f, 4, 0, 2, .55f, true, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 2);
+        String name = OmrScoreInterpreter.class.getName();
+        var component = Class.forName(name + "$Component");
+        var head = component.getDeclaredConstructor(int.class, int.class, int.class,
+                int.class, int.class, float.class, float.class);
+        head.setAccessible(true);
+        var detected = Class.forName(name + "$DetectedNote")
+                .getDeclaredConstructor(ScoreNoteEvent.class, component, float.class);
+        detected.setAccessible(true);
+        var notes = new ArrayList<>(List.of(
+                detected.newInstance(prefix, head.newInstance(80, 91, 101, 115, 125, 96f, 120f), 16f),
+                detected.newInstance(other, head.newInstance(220, 119, 136, 80, 96, 128f, 88f), 16f),
+                detected.newInstance(unison, head.newInstance(220, 120, 137, 112, 128, 129f, 120f), 16f)));
+        var events = new ArrayList<>(List.of(prefix, other, unison));
+        var mark = OmrScoreInterpreter.class.getDeclaredMethod("markOpeningGraceSlurs",
+                byte[].class, byte[].class, int.class, int.class, List.class, List.class, java.util.Set.class);
+        mark.setAccessible(true);
+        var upstems = new java.util.HashSet<>();
+        mark.invoke(null, gray, plain, W, H, notes, events, upstems);
+        assertEquals(List.of(prefix, other, unison), events);
+        assertEquals(0, upstems.size());
+        mark.invoke(null, gray, gray.clone(), W, H, notes, events, upstems);
+        assertEquals(1, upstems.size());
+        assertEquals(1, events.get(0).beamCount());
+        assertEquals(1, events.get(0).stemDirection());
+        assertEquals(NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH, events.get(0).articulations());
+        assertEquals(other, events.get(1));
+        assertEquals(unison.withoutIncomingTie(), events.get(2));
+    }
 }

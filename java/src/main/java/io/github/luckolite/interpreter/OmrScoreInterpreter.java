@@ -4608,6 +4608,7 @@ final class OmrScoreInterpreter {
             result.addAll(notation);
         }
         markDottedChordPrefixes(gray, annotationGray, width, height, joined, result);
+        markOpeningGraceSlurs(gray, annotationGray, width, height, joined, result, recoveredSlashedHeads);
         List<SixteenthRestDetector.Staff> restStaffs = new ArrayList<>();
         for (Staff staff : staffs) {
             StaffPitchTrack restTrack = staff.pitchTrack;
@@ -4995,6 +4996,9 @@ final class OmrScoreInterpreter {
         if (!openingLowerLedgerNaturals.isEmpty())
             rests = rests.stream().filter(rest -> !openingLowerLedgerNaturalOwnsRest(
                     rest, joined, openingLowerLedgerNaturals, measures, width, height)).toList();
+        if (rests.stream().anyMatch(r -> r.staffIndex() == 0 && r.staffCount() == 2 && r.durationBeats() == 1))
+            rests = rests.stream().filter(rest -> !bassNaturalOwnsQuarter(rest, joined, measures,
+                    gray, annotationGray, width, height)).toList();
         List<ScoreNoteEvent> withRests = new ArrayList<>();
         for (DetectedNote note : joined) {
             ScoreNoteEvent event = note.event;
@@ -5419,6 +5423,7 @@ final class OmrScoreInterpreter {
             printedValueRoutes.computeIfPresent(repaired, (head, route) ->
                     route.withCallerState(ScoreNoteEvent.DURATION_HALF, 0, facts));
         }
+        restoreUpperQuarterTies(joined, voicedNotes, keyChanges, tieLabels, gray, annotationGray, width, height);
         recoverDisplacedLowerVoiceDots(joined, voicedNotes, gray, annotationGray, width, height);
         recoverDottedUpperBeamHook(joined, voicedNotes, gray, annotationGray,
                 width, height, printedValueAdmissions, printedValueRoutes);
@@ -5886,6 +5891,7 @@ final class OmrScoreInterpreter {
         voicedNotes = restoreLeadingOpposedBassFlag(voicedNotes, clockFinalHeads, rests,
                 labels, gray, annotationGray, width, height);
         voicedNotes = finishOpeningLedgerOctave(voicedNotes, clockFinalHeads, openingLedgerOctave);
+        rests = restoreRaisedEighthRests(voicedNotes, clockFinalHeads, rests, gray, annotationGray, width, height);
         voicedNotes = clearTiesAcrossSharedRests(voicedNotes, rests);
         var capturedAnalysis =
                 new Analysis(
@@ -33838,6 +33844,56 @@ final class OmrScoreInterpreter {
         return stem != null && Math.abs(stem[1] - n.head.centerY) <= n.staffGap * 3.1f;
     }
 
+    /** A small opening unison can be slurred into one voice of a larger chord.
+     * A confirmed slashed flag distinguishes the grace slur from a tie. */
+    private static void markOpeningGraceSlurs(byte[] gray, byte[] raw, int width, int height,
+            List<DetectedNote> notes, List<ScoreNoteEvent> events, java.util.Set<Component> upstems) {
+        if (!sameRaster(gray, raw) || gray == raw) return;
+        for (int i = 0; i + 2 < notes.size(); i++) {
+            var first = notes.get(i);
+            var event = first.event;
+            if (event.positionInMeasure() > .15f || event.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || event.beamCount() > 1 || event.tiedFromPrevious() || event.crossStaffBeam()
+                    || event.tupletDivisor() != 1 || !smallGraceHead(first)
+                    || adjacentGraceVoiceIndex(notes, i, -1) >= 0) continue;
+            float gap = first.staffGap;
+            int unison = -1;
+            boolean chord = false;
+            float anchor = 0;
+            for (int j = i + 1; j < notes.size(); j++) {
+                var next = notes.get(j);
+                if (next.event.measureIndex() != event.measureIndex()) break;
+                if (!sameGraceVoice(first, next)) continue;
+                float dx = next.head.centerX - first.head.centerX;
+                if (dx < gap * 1.35f || dx > gap * 2.5f || anchor > 0 && Math.abs(dx - anchor) > gap * .35f
+                        || next.head.area < first.head.area * 1.8f
+                        || next.event.kind() != ScoreNoteEvent.Kind.PITCHED || next.event.beamCount() != 0) break;
+                if (anchor == 0) anchor = dx;
+                if (next.event.staffStep() != event.staffStep()) chord = true;
+                else if (next.event.tiedFromPrevious() && next.event.boundaryTies() == 0
+                        && Math.abs(next.head.centerY - first.head.centerY) <= gap * .25f) {
+                    if (unison >= 0) {
+                        unison = -1;
+                        break;
+                    }
+                    unison = j;
+                }
+            }
+            if (!chord || unison < 0 || !SlashedGraceFlagInk.shortUnisonFlag(
+                    gray, raw, width, height, first.head.centerX, first.head.centerY, gap)) continue;
+            var grace = asEngravedGrace(event, 1).withStemDirection(1);
+            grace = grace.withArticulations(grace.articulations() | NoteOrnament.GRACE_SLASH);
+            notes.set(i, new DetectedNote(grace, first.head, gap));
+            upstems.add(first.head);
+            events.set(i, grace);
+            var principal = notes.get(unison);
+            var attack = principal.event.withoutIncomingTie();
+            notes.set(unison, new DetectedNote(attack, principal.head, principal.staffGap));
+            events.set(unison, attack);
+        }
+    }
+
+
     /** A small slashed unison before a dotted chord can otherwise be consumed as a rest hook. */
     private static void markDottedChordPrefixes(byte[] gray, byte[] raw, int width, int height,
             List<DetectedNote> notes, List<ScoreNoteEvent> events) {
@@ -46917,6 +46973,160 @@ final class OmrScoreInterpreter {
                 if ((ink[y * width + shaft - i] & 255) < 175
                         || (ink[y * width + shaft + i] & 255) < 175) return false;
         return true;
+    }
+
+    /** An intervening lower eighth does not end an upper quarter tied across the barline. */
+    private static void restoreUpperQuarterTies(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
+            List<ScoreKeyChange> keys, byte[] labels, byte[] gray, byte[] raw, int width, int height) {
+        if (!sameRaster(gray, raw) || gray == raw) return;
+        for (int i = 0; i < notes.size(); i++) {
+            var b = notes.get(i);
+            if (!plainUpperTieHead(b) || b.tiedFromPrevious() || b.beamCount() != 1
+                    || b.positionInMeasure() > .24f || b.leadingRestBeats() > 0) continue;
+            boolean intervening = false;
+            for (int k = i - 1; k >= 0; k--) {
+                var a = notes.get(k);
+                if (a.measureIndex() < b.measureIndex() - 1) break;
+                if (a.staffIndex() != 0 || a.staffCount() != 2) continue;
+                if (a.measureIndex() == b.measureIndex()) {
+                    if (a.positionInMeasure() < b.positionInMeasure() - .035f || a.stemDirection() >= 0) break;
+                    continue;
+                }
+                if (a.staffStep() < b.staffStep() && a.beamCount() == 1 && a.stemDirection() <= 0
+                        && !ScoreNoteTiming.grace(a) && a.augmentationDots() == 0) {
+                    if (a.positionInMeasure() > .82f) intervening = true;
+                    continue;
+                }
+                if (!intervening || !plainUpperTieHead(a) || a.beamCount() != 0
+                        || a.unbeamedDurationBeats() != 1 || a.followingRestBeats() > 0
+                        || a.positionInMeasure() < .52f || a.positionInMeasure() > .87f
+                        || a.diatonicPitchIdentity() != b.diatonicPitchIdentity()
+                        || a.writtenAccidental() != b.writtenAccidental()
+                        || resolvedTieAccidental(a, keys) != resolvedTieAccidental(b, keys)) break;
+                var left = printed.get(k);
+                var right = printed.get(i);
+                float gap = (left.staffGap + right.staffGap) * .5f;
+                float center = (left.head.centerY + right.head.centerY) * .5f;
+                int x1 = left.head.maxX + 1, x2 = right.head.minX;
+                if (gap >= 12 && gap <= 26 && x2 - x1 > 2.4f * gap && x2 - x1 < 7 * gap
+                        && Math.abs(left.head.centerY - right.head.centerY) < gap * .35f
+                        && hasContinuousTieArc(labels, gray, width, height, x1, x2, center, gap,
+                                null, 205, -1, true, true)
+                        && hasContinuousTieArc(labels, raw, width, height, x1, x2, center, gap,
+                                null, 205, -1, true, true))
+                    notes.set(i, b.withIncomingTie(a.writtenAccidental()));
+                break;
+            }
+        }
+    }
+
+    private static boolean plainUpperTieHead(ScoreNoteEvent n) {
+        return n.staffCount() == 2 && n.staffIndex() == 0 && n.stemDirection() == 1
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && !ScoreNoteTiming.grace(n)
+                && !n.crossStaffBeam() && n.augmentationDots() == 0 && n.tupletDivisor() == 1;
+    }
+
+    /** A high bass natural can fall on the treble side of the staff midpoint. */
+    private static boolean bassNaturalOwnsQuarter(ScoreRestEvent rest, List<DetectedNote> notes,
+            List<MeasureRegion> measures, byte[] gray, byte[] raw, int width, int height) {
+        if (rest.staffCount() != 2 || rest.staffIndex() != 0 || rest.durationBeats() != 1
+                || rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.measureIndex() < 0
+                || rest.measureIndex() >= measures.size() || gray == raw || !sameRaster(gray, raw)) return false;
+        var bar = measures.get(rest.measureIndex());
+        float x = (bar.left() + rest.positionInMeasure() * (bar.right() - bar.left())) * width;
+        float y = rest.pageY() * height;
+        for (var item : notes) {
+            var n = item.event;
+            if (n.measureIndex() != rest.measureIndex() || n.staffIndex() != 1 || n.staffCount() != 2
+                    || n.staffStep() < 9 || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_NATURAL
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED) continue;
+            float gap = item.staffGap, dx = item.head.centerX - x;
+            if (gap < 12 || gap > 26 || dx < gap * .8f || dx > gap * 1.35f
+                    || Math.abs(item.head.centerY - y) > gap * .28f
+                    || rest.pageHeight() * height < gap * 2 || rest.pageHeight() * height > gap * 3.4f) continue;
+            if (PrintedLocalAccidentalInk.provesCloseNatural(raw, gray, width, height,
+                    item.head.centerX, item.head.centerY, gap, x - gap * .75f)) return true;
+        }
+        return false;
+    }
+
+    /** The round bulb of an eighth rest can masquerade as a dot on a tied upper eighth.
+     * Require its rising hook and descending diagonal on both rasters, above a moving voice. */
+    private static List<ScoreRestEvent> restoreRaisedEighthRests(List<ScoreNoteEvent> notes,
+            List<Component> heads, List<ScoreRestEvent> rests,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (!sameRaster(gray, raw) || gray == raw || notes.size() != heads.size()) return rests;
+        List<ScoreRestEvent> result = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var upper = notes.get(i);
+            if (upper.staffIndex() != 0 || upper.staffCount() != 2 || !upper.tiedFromPrevious()
+                    || upper.augmentationDots() != 1 || upper.beamCount() != 1 || upper.stemDirection() != 1
+                    || upper.staffStep() < 10 || upper.crossStaffBeam() || upper.tupletDivisor() != 1
+                    || upper.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(upper)) continue;
+            int lower = -1, last = -1;
+            for (int k = Math.max(0, i - 1); k < notes.size(); k++) {
+                var n = notes.get(k);
+                if (n.measureIndex() > upper.measureIndex()) break;
+                if (k == i || n.measureIndex() != upper.measureIndex() || n.staffIndex() != 0) continue;
+                if (Math.abs(n.positionInMeasure() - upper.positionInMeasure()) < .035f) lower = k;
+                else if (k > i) {
+                    if (last != -1) { last = -1; break; }
+                    last = k;
+                }
+            }
+            if (lower < 0 || last < 0) continue;
+            var a = notes.get(lower);
+            var b = notes.get(last);
+            if (a.stemDirection() != -1 || b.stemDirection() != -1 || a.staffStep() >= upper.staffStep()
+                    || a.beamCount() != 1 || b.beamCount() != 1 || a.augmentationDots() != 0
+                    || b.augmentationDots() != 0 || a.tupletDivisor() != 1 || b.tupletDivisor() != 1
+                    || a.crossStaffBeam() || b.crossStaffBeam() || ScoreNoteTiming.grace(a)
+                    || ScoreNoteTiming.grace(b) || b.positionInMeasure() < .77f) continue;
+            var high = heads.get(i);
+            var end = heads.get(last);
+            float gap = (heads.get(lower).centerY - high.centerY) * 2 / (upper.staffStep() - a.staffStep());
+            if (gap < 13 || gap > 25 || end.centerY - high.centerY < gap * 1.65f
+                    || end.centerX - high.centerX < gap * 1.4f || end.centerX - high.centerX > gap * 2.7f
+                    || rests.stream().anyMatch(r -> r.measureIndex() == upper.measureIndex()
+                            && r.staffIndex() == 0 && r.positionInMeasure() > upper.positionInMeasure())) continue;
+            int x = Math.round(end.centerX), y = Math.round(high.centerY);
+            if (!raisedRestHook(gray, width, height, x, y, gap)
+                    || !raisedRestHook(raw, width, height, x, y, gap)) continue;
+            if (result == null) result = new ArrayList<>(rests);
+            result.add(new ScoreRestEvent(upper.measureIndex(), b.positionInMeasure(),
+                    (y + gap * .32f) / height, gap * 1.58f / height, 0, 2, .5));
+            notes.set(i, upper.withoutAugmentationDots());
+        }
+        if (result == null) return rests;
+        result.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex)
+                .thenComparingDouble(ScoreRestEvent::positionInMeasure));
+        return result;
+    }
+
+    static boolean raisedRestHook(byte[] ink, int w, int h, int x, int y, float gap) {
+        int radius = Math.round(gap);
+        if (!(gap >= 13 && gap <= 25) || x < 2 * radius || x + 2 * radius >= w
+                || y < radius || y + radius >= h) return false;
+        int bulb = 0, bridge = 0, shaft = 0;
+        int r = Math.round(gap * .15f);
+        for (int dy = -r; dy <= r; dy++)
+            for (int dx = -r; dx <= r; dx++)
+                if ((ink[(y - Math.round(gap * .4f) + dy) * w + x - Math.round(gap * .26f) + dx] & 255) < 175)
+                    bulb++;
+        if (bulb < (2 * r + 1) * (2 * r + 1) * .6f) return false;
+        for (int i = 0; i <= radius; i++) {
+            int col = x + Math.round((i - gap * .25f) * .8f);
+            int row = y - Math.round(gap * .10f + Math.max(0, i - radius * .45f) * .58f);
+            for (int d = -r; d <= r; d++)
+                if ((ink[(row + d) * w + col] & 255) < 189) { bridge++; break; }
+            row = y - Math.round(gap * .46f) + i;
+            col = x + Math.round(gap * .60f - i * .42f);
+            for (int d = -r; d <= r; d++)
+                if ((ink[row * w + col + d] & 255) < 191
+                        && (ink[row * w + col + d - 2 * r] & 255) > 184
+                        && (ink[row * w + col + d + 2 * r] & 255) > 184) { shaft++; break; }
+        }
+        return bridge >= radius * .82f && shaft >= radius * .76f;
     }
 
     /** The already proved natural beside the lower octave head can masquerade as a quarter rest. */

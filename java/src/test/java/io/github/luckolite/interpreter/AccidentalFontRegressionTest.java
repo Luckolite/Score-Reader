@@ -283,14 +283,7 @@ public class AccidentalFontRegressionTest {
     @Test
     public void lowerOctaveNaturalNeedsBothSpinesInBothImages() {
         int w = 160, h = 180;
-        byte[] gray = new byte[w * h];
-        Arrays.fill(gray, (byte) 255);
-        for (int y = 90; y < 119; y++) {
-            Arrays.fill(gray, y * w + 80, y * w + 82, (byte) 0);
-            Arrays.fill(gray, (y + 12) * w + 90, (y + 12) * w + 92, (byte) 0);
-        }
-        for (int top : new int[] {102, 116})
-            for (int y = top; y < top + 4; y++) Arrays.fill(gray, y * w + 80, y * w + 92, (byte) 0);
+        byte[] gray = syntheticNatural(w, h);
         var upper = new ScoreNoteEvent(0, 103f / w, 12, 0, 2, 61f / h, false, 0, 1, -1, 0)
                 .withStemDirection(-1);
         var lower = new ScoreNoteEvent(0, 103f / w, 5, 0, 2, 110f / h, false, 0, 1, 0, 0)
@@ -305,5 +298,83 @@ public class AccidentalFontRegressionTest {
         assertTrue(PrintedLocalAccidentalInk.find(score, i -> false, erased, gray, w, h).isEmpty());
         assertTrue(PrintedLocalAccidentalInk.find(score, i -> false, gray, erased, w, h).isEmpty());
         assertTrue(PrintedLocalAccidentalInk.find(score, i -> i == 1, gray.clone(), gray, w, h).isEmpty());
+    }
+    @Test
+    public void bassNaturalOnlyDisplacesTheCollidingQuarterRest() throws Exception {
+        int w = 160, h = 180;
+        byte[] gray = syntheticNatural(w, h);
+        var natural = new ScoreNoteEvent(0, 103f / w, 11, 1, 2, 110f / h, false, 0, 0, 0, 1);
+        var head = construct("Component", 240, 94, 112, 101, 119, 103f, 110f);
+        var chord = java.util.List.of(construct("DetectedNote", natural, head, 14f));
+        var bars = java.util.List.of(new MeasureRegion(0, 1, 0, 1));
+        var alias = new ScoreRestEvent(0, 86f / w, 110f / h, 41f / h, 0, 2, 1);
+        var rest = new ScoreRestEvent(0, 54f / w, 110f / h, 41f / h, 0, 2, 1);
+        assertTrue((boolean) call("bassNaturalOwnsQuarter", alias, chord, bars, gray, gray.clone(), w, h));
+        assertFalse((boolean) call("bassNaturalOwnsQuarter", rest, chord, bars, gray, gray.clone(), w, h));
+        var raw = gray.clone();
+        for (int y = 120; y < 132; y++) Arrays.fill(raw, y * w + 90, y * w + 92, (byte) 255);
+        assertFalse((boolean) call("bassNaturalOwnsQuarter", alias, chord, bars, gray, raw, w, h));
+    }
+
+    @Test
+    public void isolatedDotNeedsBothTheHookAndDiagonalToBecomeARest() {
+        int w = 120, h = 100;
+        byte[] ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 38; y <= 46; y++) Arrays.fill(ink, y * w + 51, y * w + 59, (byte) 0);
+        assertFalse(OmrScoreInterpreter.raisedRestHook(ink, w, h, 60, 50, 20));
+        for (int x = 55; x <= 72; x++) {
+            int y = 48 - Math.max(0, x - 63) * 3 / 4;
+            for (int i = 0; i < 3; i++) ink[(y - i) * w + x] = 0;
+        }
+        assertFalse(OmrScoreInterpreter.raisedRestHook(ink, w, h, 60, 50, 20));
+        for (int y = 41; y <= 61; y++) {
+            int x = 72 - (y - 41) * 2 / 5;
+            Arrays.fill(ink, y * w + x - 1, y * w + x + 2, (byte) 0);
+        }
+        assertTrue(OmrScoreInterpreter.raisedRestHook(ink, w, h, 60, 50, 20));
+        assertFalse(OmrScoreInterpreter.raisedRestHook(ink, w, h, 119, 50, 20));
+    }
+    @Test
+    public void lowerVoiceMayMoveUnderAnUpperTieButCannotProveIt() throws Exception {
+        int w = 200, h = 180;
+        byte[] gray = new byte[w * h], labels = new byte[w * h];
+        Arrays.fill(gray, (byte) 255);
+        for (int x = 61; x <= 139; x++) {
+            float t = (x - 60) / 80f;
+            int y = Math.round(85 - 14 * 4 * t * (1 - t));
+            for (int r = y; r < y + 2; r++) {
+                gray[r * w + x] = 0;
+                labels[r * w + x] = OmrMeasurePostProcessor.SYMBOL;
+            }
+        }
+        var quarter = new ScoreNoteEvent(0, .74f, 7, 0, 2, .5f, false, 0, 0, 2, 1).withStemDirection(1);
+        var moving = new ScoreNoteEvent(0, .90f, 4, 0, 2, .6f, false, 0, 1).withStemDirection(-1);
+        var next = new ScoreNoteEvent(1, .13f, 7, 0, 2, .5f, false, 0, 1).withStemDirection(1);
+        var notes = new java.util.ArrayList<>(java.util.List.of(quarter, moving, next));
+        var printed = new java.util.ArrayList<>();
+        for (int x : new int[] {50, 88, 150}) {
+            int y = x == 88 ? 112 : 96;
+            var head = construct("Component", 240, x - 10, x + 9, y - 9, y + 9, (float) x, (float) y);
+            printed.add(construct("DetectedNote", notes.get(printed.size()), head, 16f));
+        }
+        byte[] blank = new byte[w * h];
+        Arrays.fill(blank, (byte) 255);
+        call("restoreUpperQuarterTies", printed, notes, java.util.List.of(), labels, gray, blank, w, h);
+        assertFalse(notes.get(2).tiedFromPrevious());
+        call("restoreUpperQuarterTies", printed, notes, java.util.List.of(), labels, gray, gray.clone(), w, h);
+        assertTrue(notes.get(2).tiedFromPrevious());
+    }
+
+    private static byte[] syntheticNatural(int w, int h) {
+        byte[] gray = new byte[w * h];
+        Arrays.fill(gray, (byte) 255);
+        for (int y = 90; y < 119; y++) {
+            Arrays.fill(gray, y * w + 80, y * w + 82, (byte) 0);
+            Arrays.fill(gray, (y + 12) * w + 90, (y + 12) * w + 92, (byte) 0);
+        }
+        for (int top : new int[] {102, 116})
+            for (int y = top; y < top + 4; y++) Arrays.fill(gray, y * w + 80, y * w + 92, (byte) 0);
+        return gray;
     }
 }

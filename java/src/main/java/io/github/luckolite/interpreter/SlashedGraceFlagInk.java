@@ -6,6 +6,19 @@ package io.github.luckolite.interpreter;
 final class SlashedGraceFlagInk {
     private SlashedGraceFlagInk() {}
 
+    /** Size the crossed flag from the miniature shaft, independent of the full-size staff. */
+    static boolean shortUnisonFlag(byte[] gray, byte[] raw, int width, int height, float x, float y, float gap) {
+        if (gap < 10 || gap > 27) return false;
+        var a = PairedTremoloInk.stem(gray, width, height, x, y, gap * .62f, 1);
+        var b = PairedTremoloInk.stem(raw, width, height, x, y, gap * .62f, 1);
+        if (a == null || b == null || a.x() != b.x() || Math.abs(a.endY() - b.endY()) > 2) return false;
+        float length = y - (a.endY() + b.endY()) * .5f;
+        if (length < gap * 1.65f || length > gap * 2.35f) return false;
+        float scale = length * .375f;
+        return count(gray, width, height, x, y, a.x(), scale) == 1
+                && count(raw, width, height, x, y, b.x(), scale) == 1;
+    }
+
     /** A compressed upstem needs the slash checked at the printed grace size. */
     static ScorePageInterpretation restoreCompactUpstems(ScorePageInterpretation score,
             byte[] gray, byte[] raw, int width, int height, java.util.List<PlayingTechniqueDetector.Staff> staffs) {
