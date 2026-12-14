@@ -88,6 +88,42 @@ public class HighBassLedgerHeadTest {
     }
 
     @Test
+    public void upperSpaceRequiresBothLedgersAndABareSharedStem() throws Exception {
+        int top = TOP - 45;
+        byte[] ink = new byte[WIDTH * HEIGHT];
+        Arrays.fill(ink, (byte) 255);
+        ledger(ink, 1);
+        ledger(ink, 2);
+        for (int center : new int[] {top, top + 18, TOP}) oval(ink, center);
+        for (int y = top; y <= TOP + 3 * GAP; y++)
+            Arrays.fill(ink, y * WIDTH + X - 10, y * WIDTH + X - 7, (byte) 0);
+        var peers = java.util.List.of(head(top), head(top + 18), head(TOP));
+        assertEquals(13, ledgerPitch(ink, ink.clone(), peers));
+        assertEquals(0, ledgerPitch(ink, ink.clone(), peers.subList(0, 2)));
+        var ctor = peers.get(0).getClass().getDeclaredConstructor(int.class, int.class, int.class,
+                int.class, int.class, float.class, float.class);
+        ctor.setAccessible(true);
+        Object partial = ctor.newInstance(49, X - 5, X + 3, top - 4, top + 4, X - 2f, (float) top);
+        var faded = java.util.List.of(partial, peers.get(1), peers.get(2));
+        byte[] arc = ink.clone();
+        for (int y = top - 4; y <= top + 5; y++)
+            Arrays.fill(arc, y * WIDTH + X - 5, y * WIDTH + X + 6, (byte) 255);
+        assertEquals(13, ledgerPitch(arc, arc.clone(), faded));
+        byte[] missing = arc.clone();
+        for (int y = top - 9; y <= top + 4; y++)
+            Arrays.fill(missing, y * WIDTH + X - 5, y * WIDTH + X + 12, (byte) 255);
+        assertEquals(0, ledgerPitch(arc, missing, faded));
+        assertEquals(0, ledgerPitch(missing, arc, faded));
+        for (int y : new int[] {TOP - GAP, TOP + GAP, TOP + 3 * GAP}) {
+            byte[] cut = ink.clone();
+            for (int row = y - 4; row <= y + 4; row++)
+                Arrays.fill(cut, row * WIDTH + X - 18, row * WIDTH + X + 19, (byte) (y > TOP + GAP ? 0 : 255));
+            assertEquals(0, ledgerPitch(ink, cut, peers));
+            assertEquals(0, ledgerPitch(cut, ink, peers));
+        }
+    }
+
+    @Test
     public void secondLedgerHeadSharesTheLowerChordShaft() throws Exception {
         int top = TOP - 2 * GAP;
         for (int middle : new int[] {TOP - GAP, TOP - 8, TOP}) {

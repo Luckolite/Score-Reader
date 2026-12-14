@@ -122,4 +122,43 @@ public class RoundedSlashedGracePrefixTest {
     public void equallySmallPrincipalDoesNotProveGrace() throws Exception {
         assertFalse(grace(example(true, true, true, 36, 180, 0, false)));
     }
+
+    @Test
+    public void protectSlashedUnisonFromRestRemovalOnlyWithPairedInkAndChord() throws Exception {
+        var ink = new FadedGraceOwnershipTest();
+        ink.rect(101, 102, 87, 120, 30);
+        ink.line(101, 87, 110, 103, 1, 30);
+        byte[] plain = ink.gray.clone();
+        ink.line(95, 108, 112, 91, 1, 30);
+        byte[] complete = ink.gray.clone();
+        var grace = prefix(ink, complete, 3);
+        assertTrue(ink.grace(grace));
+        assertEquals(1, grace.beamCount());
+        assertTrue((grace.articulations() & NoteOrnament.GRACE_SLASH) != 0);
+        assertFalse(ink.grace(prefix(ink, plain, 3)));
+        assertFalse(ink.grace(prefix(ink, complete, 4)));
+        ink.gray = plain;
+        assertFalse(ink.grace(prefix(ink, complete, 3)));
+    }
+
+    private static ScoreNoteEvent prefix(FadedGraceOwnershipTest ink, byte[] raw, int step) throws Exception {
+        var small = ink.head(96, 120, 5, 4, 84);
+        var upper = ink.head(125, 88, 10, 8, 280);
+        var lower = ink.head(126, 120, 10, 8, 280);
+        var events = new ArrayList<>(List.of(
+                new ScoreNoteEvent(0, .06f, 3, 0, 2, .5f, false, 0, 0, 2, 1),
+                new ScoreNoteEvent(0, .24f, 7, 0, 2, .37f, false, 1, 0, 2, 2),
+                new ScoreNoteEvent(0, .25f, step, 0, 2, .5f, false, 1, 0, 2, 2)));
+        var ctor = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+                .getDeclaredConstructor(ScoreNoteEvent.class, small.getClass(), float.class);
+        ctor.setAccessible(true);
+        var notes = new ArrayList<>();
+        for (var head : List.of(small, upper, lower))
+            notes.add(ctor.newInstance(events.get(notes.size()), head, 16f));
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("markDottedChordPrefixes",
+                byte[].class, byte[].class, int.class, int.class, List.class, List.class);
+        method.setAccessible(true);
+        method.invoke(null, ink.gray, raw, 300, 240, notes, events);
+        return events.get(0);
+    }
 }

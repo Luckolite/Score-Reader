@@ -210,4 +210,23 @@ public class CurvedFlagStaffRuleTest {
                 for (int dx = 0; dx < 3; dx++) ink[(132 - d) * w + x + dx] = 0;
             }
     }
+
+    @Test
+    public void aSeparateSlurAboveAnUpstemDoesNotHideItsAttachedHook() throws Exception {
+        Arrays.fill(gray, (byte) 255);
+        for (int dx = 0; dx <= 26; dx++)
+            for (int dy = 0; dy < 3; dy++) gray[(76 - dx / 2 - dy) * w + 100 + dx] = 0;
+        assertTrue(StemStrokeEvidence.curvePastStemEnd(gray, w, h, 100, 80, 16f, true, 165));
+        for (int y = 80; y < 135; y++) Arrays.fill(gray, y * w + 99, y * w + 102, (byte) 0);
+        for (int y = 87; y < 100; y++)
+            Arrays.fill(gray, y * w + 100, y * w + 104 + (y - 87) / 2, (byte) 0);
+        assertFalse(flag(true));
+        for (int y = 100; y < 117; y++) {
+            int x = 113 - Math.abs(y - 108) / 2;
+            Arrays.fill(gray, y * w + x, y * w + x + 3, (byte) 0);
+        }
+        assertTrue(flag(true));
+        for (int y = 87; y < 100; y++) Arrays.fill(gray, y * w + 102, y * w + 105, (byte) 255);
+        assertFalse(flag(true));
+    }
 }

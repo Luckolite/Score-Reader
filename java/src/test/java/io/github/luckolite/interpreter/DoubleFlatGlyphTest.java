@@ -121,4 +121,49 @@ public class DoubleFlatGlyphTest {
         var e = new ScoreNoteEvent(0, .4f, 3, 0, 1, .5f, false, 0, 0, -3, 1);
         assertEquals(ScoreNoteEvent.ACCIDENTAL_FROM_KEY, e.writtenAccidental());
     }
+
+    @Test
+    public void nearbyShaftCannotReplaceAnIndependentlyPrintedFlat() throws Exception {
+        flat(40, 30);
+        rect(56, 58, 39, 92);
+        byte[] ink = new byte[labels.length];
+        for (int i = 0; i < ink.length; i++) ink[i] = (byte) (labels[i] == 3 ? 0 : 255);
+        Object sign = make("Component", 215, 40, 52, 30, 73, 44f, 54f);
+        Object head = make("Component", 310, 56, 76, 52, 70, 66f, 61f);
+        var m = OmrScoreInterpreter.class.getDeclaredMethod("pairedFlatBeforeSharp",
+                byte[].class, byte[].class, int.class, int.class, sign.getClass(), head.getClass(), float.class);
+        m.setAccessible(true);
+        assertTrue((boolean) m.invoke(null, ink, ink.clone(), 180, 140, sign, head, 20f));
+        byte[] broken = ink.clone();
+        for (int y = 54; y <= 73; y++) Arrays.fill(broken, y * 180 + 43, y * 180 + 53, (byte) 255);
+        assertFalse((boolean) m.invoke(null, broken, ink, 180, 140, sign, head, 20f));
+        assertFalse((boolean) m.invoke(null, ink, broken, 180, 140, sign, head, 20f));
+    }
+
+    @Test
+    public void mergedAndSplitMasksNeedTwoIndependentPrintedBowls() throws Exception {
+        flat(40, 30);
+        flat(56, 30);
+        byte[] ink = new byte[labels.length];
+        for (int i = 0; i < ink.length; i++) ink[i] = (byte) (labels[i] == 3 ? 0 : 255);
+        Object fused = make("Component", 400, 40, 68, 30, 73, 54f, 54f);
+        Object left = make("Component", 130, 40, 52, 30, 61, 45f, 47f);
+        Object right = make("Component", 205, 56, 68, 30, 73, 61f, 54f);
+        Object head = make("Component", 280, 72, 92, 52, 70, 82f, 61f);
+        var m = OmrScoreInterpreter.class.getDeclaredMethod("pairedPrintedDoubleFlat",
+                byte[].class, byte[].class, int.class, int.class, List.class,
+                head.getClass(), List.class, float.class, Object.class);
+        m.setAccessible(true);
+        for (var component : List.of(fused, left)) {
+            Object choice = component == fused ? null : right;
+            assertSame(component == fused ? fused : right, m.invoke(null, ink, ink.clone(), 180, 140,
+                    List.of(component), head, List.of(head), 18f, choice));
+            for (int x : new int[] {40, 56}) {
+                byte[] cut = ink.clone();
+                for (int y = 54; y <= 73; y++) Arrays.fill(cut, y * 180 + x + 3, y * 180 + x + 13, (byte) 255);
+                assertNull(m.invoke(null, ink, cut, 180, 140, List.of(component), head, List.of(head), 18f, choice));
+                assertNull(m.invoke(null, cut, ink, 180, 140, List.of(component), head, List.of(head), 18f, choice));
+            }
+        }
+    }
 }

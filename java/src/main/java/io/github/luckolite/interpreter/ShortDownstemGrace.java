@@ -47,6 +47,37 @@ final class ShortDownstemGrace {
         return agrees;
     }
 
+    /** A staff rule or slash can obscure the flag at a narrow shaft's center.
+     * For an untyped slashed grace, require two matching columns on the same edge. */
+    static boolean singleAtUpstemEdge(byte[] source, byte[] normalized, int width, int height,
+            float x, float y, float gap) {
+        if (gap < 10 || gap > 30) return false;
+        int left = Math.round(x + gap * .18f), right = Math.round(x + gap * .45f);
+        int shaft = -1;
+        for (int stem = left; stem <= right; stem++) {
+            if (!shortStroke(source, width, height, stem, y, gap, -1)
+                    || !shortStroke(normalized, width, height, stem, y, gap, -1)) continue;
+            if (SlashedGraceFlagInk.count(source, width, height, x, y, stem, gap) == 0
+                    && SlashedGraceFlagInk.count(normalized, width, height, x, y, stem, gap) == 0)
+                continue;
+            if (shaft >= 0) return false; // Only a one-column root is ambiguous.
+            shaft = stem;
+        }
+        if (shaft < 0) return false;
+        return pairedSingle(source, normalized, width, height, x, y, gap, shaft - 2)
+                || pairedSingle(source, normalized, width, height, x, y, gap, shaft + 1);
+    }
+
+    private static boolean pairedSingle(byte[] source, byte[] normalized, int width, int height,
+            float x, float y, float gap, int left) {
+        for (int edge = left; edge <= left + 1; edge++) {
+            if (SlashedGraceFlagInk.count(source, width, height, x, y, edge, gap) != 1
+                    || SlashedGraceFlagInk.count(normalized, width, height, x, y, edge, gap) != 1)
+                return false;
+        }
+        return true;
+    }
+
     private record ReflectedFlagWindow(byte[] gray, int width, int height, int left, int bottom) {
         int count(float x, float y, int stem, float gap) {
             return SlashedGraceFlagInk.count(gray, width, height, x - left, bottom - y, stem - left, gap);

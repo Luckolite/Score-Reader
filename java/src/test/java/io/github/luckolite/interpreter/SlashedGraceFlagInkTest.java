@@ -299,6 +299,23 @@ public class SlashedGraceFlagInkTest {
         assertEquals(grace, retainGraceSlash(gray, gray.clone(), grace, 8));
     }
 
+    @Test
+    public void thinSlashedUpstemNeedsTheShaftInBothRasters() {
+        line(98, 83, 111, 99, 1, 30);
+        slash();
+        byte[] detached = gray.clone();
+        line(100, 87, 100, 120, 1, 30);
+        assertTrue(ShortDownstemGrace.singleAtUpstemEdge(gray, gray.clone(), W, H, 96, 120, 16));
+        assertFalse(ShortDownstemGrace.singleAtUpstemEdge(gray, detached, W, H, 96, 120, 16));
+        assertFalse(ShortDownstemGrace.singleAtUpstemEdge(detached, gray, W, H, 96, 120, 16));
+        Arrays.fill(gray, (byte) 240);
+        flag();
+        slash();
+        line(100, 87, 100, 120, 1, 30);
+        line(100, 93, 109, 109, 1, 30);
+        assertFalse(ShortDownstemGrace.singleAtUpstemEdge(gray, gray.clone(), W, H, 96, 120, 16));
+    }
+
     private static ScoreNoteEvent retainGraceSlash(byte[] prepared, byte[] source, ScoreNoteEvent event)
             throws Exception {
         return retainGraceSlash(prepared, source, event, 5);

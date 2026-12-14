@@ -103,6 +103,42 @@ public class IntegerNaturalSpineOffsetTest {
                 reverse ? lower : upper, 15.875f);
     }
 
+    @Test
+    public void clippedLeftTipNeedsBothPrintedSpinesOnEachRaster() throws Exception {
+        byte[] gray = new byte[SIZE * SIZE];
+        byte[] mask = natural();
+        Arrays.fill(gray, (byte) 255);
+        for (int i = 0; i < mask.length; i++)
+            if (mask[i] != 0) gray[i + 6] = 0;
+        ink(gray, 1, 47, 18, 19, (byte) 0);
+        ink(gray, 1, 47, 35, 36, (byte) 0);
+        ink(gray, 1, 47, 51, 52, (byte) 0);
+        assertTrue(clippedNatural(gray, gray));
+
+        byte[] incomplete = gray.clone();
+        ink(incomplete, 26, 30, 44, 55, (byte) 255);
+        assertFalse(clippedNatural(gray, incomplete));
+
+        byte[] sharp = gray.clone();
+        ink(sharp, 27, 29, 10, 20, (byte) 0);
+        ink(sharp, 17, 19, 49, 55, (byte) 0);
+        assertFalse(clippedNatural(sharp, sharp));
+    }
+
+    private static boolean clippedNatural(byte[] gray, byte[] raw) throws Exception {
+        var decoder = OmrScoreInterpreter.class;
+        var component = Class.forName(decoder.getName() + "$Component");
+        var constructor = component.getDeclaredConstructor(int.class, int.class, int.class,
+                int.class, int.class, float.class, float.class);
+        constructor.setAccessible(true);
+        var glyph = constructor.newInstance(216, 16, 30, 18, 55, 23f, 34f);
+        var head = constructor.newInstance(250, 35, 52, 26, 43, 43f, 35f);
+        var proof = decoder.getDeclaredMethod("naturalClippedAboveRule",
+                byte[].class, byte[].class, int.class, int.class, component, component, float.class);
+        proof.setAccessible(true);
+        return (boolean) proof.invoke(null, gray, raw, SIZE, SIZE, glyph, head, 15.875f);
+    }
+
     private static byte[] natural() {
         byte[] pixels = new byte[SIZE * SIZE];
         ink(pixels, 12, 12, 10, 48, GLYPH);
