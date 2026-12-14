@@ -26,7 +26,7 @@ public class LocalBassHeaderTest {
         return proves(prepared, source, top, false);
     }
 
-    @Test public void tallCurlCanTouchADotOnlyThroughLightInk() throws Exception {
+    private static byte[] tallCurl() {
         byte[] raw = raster(true);
         for (int y = 61; y <= 128; y++) {
             Arrays.fill(raw, y * WIDTH + 95, y * WIDTH + 130, (byte) 255);
@@ -34,6 +34,28 @@ public class LocalBassHeaderTest {
             Arrays.fill(raw, y * WIDTH + x - 4, y * WIDTH + x + 3, (byte) 30);
         }
         Arrays.fill(raw, 87 * WIDTH + 128, 87 * WIDTH + 135, (byte) 128);
+        return raw;
+    }
+
+    @Test public void correctsPartialSpaceBiasOnlyWithFiveMatchingRules() throws Exception {
+        byte[] raw = tallCurl();
+        for (int y = 60; y <= 132; y += 18)
+            Arrays.fill(raw, y * WIDTH + 20, y * WIDTH + 200, (byte) 0);
+        assertFalse(proves(raw.clone(), raw, TOP - 7, true));
+        assertTrue(header(raw.clone(), raw, TOP - 7, true, true));
+        assertTrue(header(raw.clone(), raw, TOP + 8, true, true));
+        assertFalse(header(raw.clone(), raw, TOP - GAP, true, true));
+        byte[] incomplete = raw.clone();
+        Arrays.fill(incomplete, WIDTH * 132, WIDTH * 133, (byte) 255);
+        assertFalse(header(raw, incomplete, TOP - 7, true, true));
+        byte[] noDot = raw.clone();
+        for (int y = 66; y <= 72; y++)
+            Arrays.fill(noDot, y * WIDTH + 134, y * WIDTH + 141, (byte) 255);
+        assertFalse(header(raw, noDot, TOP - 7, true, true));
+    }
+
+    @Test public void tallCurlCanTouchADotOnlyThroughLightInk() throws Exception {
+        byte[] raw = tallCurl();
         assertTrue(proves(raw.clone(), raw, TOP, true));
         byte[] merged = raw.clone();
         Arrays.fill(merged, 87 * WIDTH + 128, 87 * WIDTH + 135, (byte) 45);
@@ -44,6 +66,11 @@ public class LocalBassHeaderTest {
     }
 
     private static boolean proves(byte[] prepared, byte[] source, float top, boolean tall) throws Exception {
+        return header(prepared, source, top, tall, false);
+    }
+
+    private static boolean header(byte[] prepared, byte[] source, float top, boolean tall,
+            boolean align) throws Exception {
         var interpreter = OmrScoreInterpreter.class;
         var staffClass = Class.forName(interpreter.getName() + "$Staff");
         var component = Class.forName(interpreter.getName() + "$Component");
@@ -55,11 +82,13 @@ public class LocalBassHeaderTest {
         glyphCtor.setAccessible(true);
         var glyph = tall ? glyphCtor.newInstance(750, 90, 128, 61, 128, 114f, 90f)
                 : glyphCtor.newInstance(290, 100, 128, 61, 109, 119f, 85f);
-        var test = interpreter.getDeclaredMethod("provesLocalBassHeader", component, byte[].class,
+        var test = interpreter.getDeclaredMethod(
+                align ? "alignedBassHeader" : "provesLocalBassHeader", component, byte[].class,
                 byte[].class, byte[].class, int.class, int.class, staffClass, float.class);
         test.setAccessible(true);
-        return (boolean) test.invoke(null, glyph, new byte[WIDTH * HEIGHT], prepared, source,
+        Object result = test.invoke(null, glyph, new byte[WIDTH * HEIGHT], prepared, source,
                 WIDTH, HEIGHT, staff, 170f);
+        return align ? result != null : (boolean) result;
     }
 
     private static byte[] raster(boolean secondDot) {

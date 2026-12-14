@@ -12431,9 +12431,8 @@ final class OmrScoreInterpreter {
                     if (recoveredBassFrame == null && staff.count == 2 && staff.index == 1
                             && original.maxX < firstNoteX && source != null) {
                         Staff printed = headerPrintedFrame(staff, original.centerX);
-                        if (provesLocalBassHeader(original, labels, gray, source, width, height,
-                                printed, firstNoteX))
-                            recoveredBassFrame = printed;
+                        recoveredBassFrame = alignedBassHeader(original, labels, gray, source,
+                                width, height, printed, firstNoteX);
                     }
                     if (recoveredBassFrame != null) clef = ScoreNoteEvent.CLEF_BASS;
                 }
@@ -12620,6 +12619,52 @@ final class OmrScoreInterpreter {
         }
     }
 
+
+    /** A curved opening can shift all five rules locally by a fraction of a space. */
+    private static Staff alignedBassHeader(Component body, byte[] labels, byte[] gray,
+            byte[] source, int width, int height, Staff printed, float firstNoteX) {
+        if (provesLocalBassHeader(body, labels, gray, source, width, height, printed, firstNoteX))
+            return printed;
+        float gap = printed.pitchGap, top = printed.pitchBottom - 4 * gap;
+        float shift = Math.abs(body.minY - top);
+        if (source == gray || gray == null || gray.length != source.length || gap < 6
+                || shift < .18f * gap || shift > .65f * gap
+                || body.area < 2.1f * gap * gap || body.maxY - body.minY + 1 < 3.6f * gap
+                || body.maxY - body.minY + 1 > 4.2f * gap
+                || firstNoteX - body.maxX < 1.2f * gap || firstNoteX - body.maxX > 11 * gap)
+            return null;
+        int left = body.minX, right = Math.min(width - 1, body.maxX + Math.round(1.5f * gap));
+        if (left < 0 || right - left < 3 * gap || right - left > 4.4f * gap) return null;
+        // Fit the five strongest jointly inked rows. A single curl or ledger cannot
+        // supply the missing phase, and the fit alone never establishes a clef.
+        int[] rows = new int[5];
+        int sum = 0, slope = 0;
+        for (int line = 0; line < 5; line++) {
+            int center = Math.round(body.minY + line * gap), radius = Math.round(.22f * gap);
+            int best = 0;
+            for (int y = Math.max(0, center - radius); y <= Math.min(height - 1, center + radius); y++) {
+                int support = 0;
+                for (int x = left; x <= right; x++) {
+                    int index = y * width + x;
+                    if ((gray[index] & 255) < 165 && (source[index] & 255) < 165) support++;
+                }
+                if (support > best) {
+                    best = support;
+                    rows[line] = y;
+                }
+            }
+            if (best < .54f * (right - left + 1)) return null;
+            sum += rows[line];
+            slope += (line - 2) * rows[line];
+        }
+        float spacing = slope / 10f, first = sum / 5f - 2 * spacing;
+        if (Math.abs(spacing - gap) > .08f * gap || Math.abs(first - top) > .65f * gap) return null;
+        for (int line = 0; line < 5; line++)
+            if (Math.abs(rows[line] - first - line * spacing) > .12f * gap) return null;
+        Staff aligned = new Staff(first, first + 4 * spacing, spacing);
+        return provesLocalBassHeader(body, labels, gray, source, width, height, aligned, firstNoteX)
+                ? aligned : null;
+    }
 
     /** A curved staff can put the opening F-clef dots in a different local line phase. */
     private static boolean provesLocalBassHeader(
