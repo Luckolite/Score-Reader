@@ -1441,6 +1441,7 @@ final class PrintedAccidentalSpineRecovery {
         score = restoreInlineTrebleChord(score, labels, raw, normalized, width, height, printed);
         score = PianoSharpCarry.apply(score, labels, raw, normalized, width, height, printed);
         score = PairedSignatureTies.apply(score, normalized, raw, width, height);
+        score = MixedQuartetTriplets.apply(score, normalized, raw, width, height);
         var notes = score.notes();
         ArrayList<ScoreNoteEvent> edited = null;
         for (int i = 1; i + 1 < notes.size(); i++) {

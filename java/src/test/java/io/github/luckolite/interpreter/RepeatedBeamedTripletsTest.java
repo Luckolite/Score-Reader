@@ -66,4 +66,50 @@ public class RepeatedBeamedTripletsTest {
     private static void paint(byte[] gray, int x1, int y1, int x2, int y2, byte shade) {
         for (int y = y1; y <= y2; y++) Arrays.fill(gray, y * WIDTH + x1, y * WIDTH + x2 + 1, shade);
     }
+
+    @Test public void repeatedLedgerTripletRequiresAllFourClosedBeams() {
+        int w = 520, h = 400;
+        byte[] raw = new byte[w * h], labels = new byte[w * h];
+        Arrays.fill(raw, (byte) 255);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int beat = 0; beat < 4; beat++) {
+            int left = 40 + beat * 120;
+            notes.add(ledgerNote(left, 310, 1, 2, 1));
+            if (beat % 2 == 0) notes.add(ledgerNote(left, 60, 0, 6, 2));
+            for (int k = 0; k < 3; k++) {
+                int x = left + k * 36, y = k == 0 ? 160 : k == 1 ? 110 : 130;
+                boolean misplaced = beat == 0 && k == 0;
+                notes.add(ledgerNote(beat == 0 && k == 1 ? left : x, y, misplaced ? 1 : 0,
+                        misplaced ? 17 : (120 - y) / 10, 0));
+                for (int row = y - 8; row <= y + 8; row++)
+                    Arrays.fill(raw, row * w + x - 11, row * w + x + 11, (byte) 20);
+                for (int row = y; row <= 224; row++)
+                    Arrays.fill(raw, row * w + x - 11, row * w + x - 8, (byte) 20);
+            }
+            for (int row = 215; row <= 224; row++)
+                Arrays.fill(raw, row * w + left - 11, row * w + left + 64, (byte) 20);
+        }
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)),
+                notes, 1, List.of(), List.of()).withBeamSource(
+                        ScoreBeamSource.capture(0, notes.size(), List.of(), List.of()));
+        byte[] broken = raw.clone();
+        for (int row = 215; row <= 224; row++)
+            Arrays.fill(broken, row * w + 410, row * w + 420, (byte) 255);
+        assertSame(score, RepeatedBeamedTriplets.restoreClosedBassTriplets(score, null,
+                labels, raw.clone(), broken, w, h));
+        var result = RepeatedBeamedTriplets.restoreClosedBassTriplets(score, null, labels, raw.clone(), raw, w, h);
+        assertEquals(4, result.beamSource().groups().size());
+        assertEquals(12, result.notes().stream().filter(n -> n.tupletDivisor() == 3).count());
+        assertEquals(0, result.notes().get(2).staffIndex());
+        assertEquals(-4, result.notes().get(2).staffStep());
+        assertEquals(76f / w, result.notes().get(3).positionInMeasure(), .0001f);
+        assertSame(notes.get(0), result.notes().get(0));
+        assertSame(notes.get(1), result.notes().get(1));
+    }
+
+    private static ScoreNoteEvent ledgerNote(int x, int y, int staff, int step, int duration) {
+        return new ScoreNoteEvent(0, x / 520f, step, staff, 2, y / 400f, false, 0, duration == 0 ? 1 : 0,
+                2, duration, 1, 0, 0, staff == 1 ? 18 : 30, false, 0, false, 0, 0, 1)
+                .withStemDirection(duration == 0 ? -1 : 1);
+    }
 }

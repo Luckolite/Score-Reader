@@ -76,4 +76,22 @@ public class RestLedUpperTripletContourTest {
     private static void row(byte[] ink, int y, int left, int right, int shade) {
         Arrays.fill(ink, y * WIDTH + left, y * WIDTH + right + 1, (byte) shade);
     }
+
+    @Test
+    public void matchedRestFootNeedsLocalRegistrationAndBothImages() {
+        var bar = new MeasureRegion(0, 1, 0, 1);
+        var rest = new ScoreRestEvent(0, X / (float) WIDTH, (Y - 20f) / HEIGHT, 40f / HEIGHT, 0, 2, 1);
+        byte[] original = quarterRest(242, 44);
+        byte[] prepared = quarterRest(255, 20);
+        assertTrue(RepeatedBeamedTriplets.printedQuarterFoot(rest, bar, prepared, original,
+                WIDTH, HEIGHT, X, Y - 8, GAP));
+        assertFalse(RepeatedBeamedTriplets.printedQuarterFoot(rest, bar, prepared, original,
+                WIDTH, HEIGHT, X + 12, Y - 8, GAP));
+        assertFalse(RepeatedBeamedTriplets.printedQuarterFoot(rest, bar, prepared, original,
+                WIDTH, HEIGHT, X, Y - 16, GAP));
+        row(prepared, 94, X - 6, X + 15, 255);
+        row(prepared, 95, X - 6, X + 15, 255);
+        assertFalse(RepeatedBeamedTriplets.printedQuarterFoot(rest, bar, prepared, original,
+                WIDTH, HEIGHT, X, Y - 8, GAP));
+    }
 }
