@@ -52,6 +52,39 @@ final class LedgerSpacePhase {
     }
 
     private static int shortLedger(byte[] ink, int width, int height, int x, int radius, float y, float gap) {
+        return shortLedger(ink, width, height, x, radius, y, gap, false);
+    }
+
+    /** A compressed lower oval can sit at the projected third line with only two rules above it. */
+    static boolean belowTwoLedgers(byte[] ink, int width, int height, float x, float y, float estimated) {
+        if (estimated < 12 || estimated > 24 || !Float.isFinite(x + y + estimated)) return false;
+        var staff = PrintedDirectionStaff.printedRules(ink, width, height, x, y - 3 * estimated, estimated);
+        if (staff == null) return false;
+        float gap = staff[1];
+        int cx = Math.round(x), cy = Math.round(y), radius = Math.round(1.4f * gap);
+        if (cx < radius || cx + radius >= width || cy < gap || cy + gap >= height
+                || Math.abs(y - staff[0] - 3 * gap) > .2f * gap
+                || !FilledSparseBeamHead.completeInterior(ink, width, height, x, y, gap)) return false;
+        int first = shortLedger(ink, width, height, cx, radius, staff[0] + gap, gap, true);
+        if (first < 0) return false;
+        int second = shortLedger(ink, width, height, cx, radius, first + gap, gap, true);
+        if (second - first < .9f * gap || second - first > 1.24f * gap
+                || y - second < .48f * gap || y - second > .83f * gap) return false;
+        // Retain the line pitch even when just one faint ledger wing survives.
+        int wing = Math.round(.72f * gap), band = Math.round(.24f * gap);
+        for (int row = cy - band; row <= cy + band; row++) {
+            for (int side = -1; side <= 1; side += 2) {
+                int at = row * width + cx + side * wing;
+                int tone = ink[at] & 255;
+                int paper = Math.min(ink[at - 2 * band * width] & 255, ink[at + 2 * band * width] & 255);
+                if (tone < 155 || tone + 20 < paper) return false;
+            }
+        }
+        return true;
+    }
+
+    private static int shortLedger(byte[] ink, int width, int height, int x, int radius, float y,
+            float gap, boolean lower) {
         int tolerance = Math.round(.29f * gap), center = Math.round(y), run = 0;
         for (int row = Math.max(0, center - tolerance); row <= Math.min(height - 1, center + tolerance); row++) {
             int offset = row * width;
@@ -59,7 +92,7 @@ final class LedgerSpacePhase {
             while (left > x - radius && (ink[offset + left - 1] & 255) < 155) left--;
             while (right < x + radius && (ink[offset + right + 1] & 255) < 155) right++;
             boolean bilateral = (ink[offset + x] & 255) < 155 && left > x - radius && right < x + radius
-                    && x - left >= .76f * gap && right - x >= .37f * gap
+                    && x - left >= (lower ? .37f : .76f) * gap && right - x >= (lower ? .76f : .37f) * gap
                     && right - left + 1 >= 1.36f * gap;
             run = bilateral ? run + 1 : 0;
             if (run == 2) return row;

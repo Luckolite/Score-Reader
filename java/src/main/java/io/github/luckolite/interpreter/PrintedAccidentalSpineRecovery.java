@@ -22,6 +22,23 @@ final class PrintedAccidentalSpineRecovery {
         for (int i = 1; i < notes.size(); i++) {
             var note = notes.get(i);
             var prior = notes.get(i - 1);
+            if (note.staffStep() == -6 && note.staffIndex() == 1 && note.staffCount() == 2
+                    && prior.measureIndex() == note.measureIndex() && prior.staffIndex() == 1
+                    && note.stemDirection() >= 0 && note.beamCount() == 2 && !note.crossStaffBeam()
+                    && note.kind() == ScoreNoteEvent.Kind.PITCHED && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                    && !note.tiedFromPrevious() && note.boundaryTies() == 0 && raw != normalized
+                    && note.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    && note.measureIndex() >= 0 && note.measureIndex() < score.measures().size()) {
+                var region = score.measures().get(note.measureIndex());
+                float gap = (region.bottom() - region.top()) * height / 18;
+                float x = headX(region, note, width), y = note.pageY() * height;
+                if (LedgerSpacePhase.belowTwoLedgers(raw, width, height, x, y, gap)
+                        && LedgerSpacePhase.belowTwoLedgers(normalized, width, height, x, y, gap)) {
+                    if (edited == null) edited = new ArrayList<>(notes);
+                    edited.set(i, note.withStaffStep(-5));
+                    continue;
+                }
+            }
             if (prior.tiedFromPrevious() && note.staffCount() == 2 && i + 1 < notes.size()
                     && sharpOnReturningNeighbor(score, prior, note, notes.get(i + 1), raw, normalized, width, height)) {
                 if (edited == null) edited = new ArrayList<>(notes);

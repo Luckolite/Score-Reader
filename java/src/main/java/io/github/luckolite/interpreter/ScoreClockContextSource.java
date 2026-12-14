@@ -40,6 +40,32 @@ public record ScoreClockContextSource(
                 glyphLedgers, restValues, voiceGroups, syncAnchors, missing);
     }
 
+    boolean ownsRest(int index, int bar) {
+        return glyphLedgers.stream().anyMatch(g -> g.restMembers() != 0 && (g.measure() < 0 || g.measure() == bar))
+                || restValues.stream().anyMatch(r -> r.restIndex() == index && r.status() == Status.SOURCE_PREMISE)
+                || voiceGroups.stream().anyMatch(g -> g.restIndices().contains(index));
+    }
+
+    /** Remove only unowned glyph aliases, retaining the source indices of later observations. */
+    ScoreClockContextSource withoutRestAliases(BitSet removed) {
+        if (removed.isEmpty()) return this;
+        if (removed.length() > restCount) throw new IllegalArgumentException("Invalid rest alias");
+        int[] owners = new int[restCount];
+        int count = 0;
+        for (int i = 0; i < restCount; i++) owners[i] = removed.get(i) ? -1 : count++;
+        var rests = restValues.stream().filter(r -> !removed.get(r.restIndex()))
+                .map(r -> owners[r.restIndex()] == r.restIndex() ? r
+                        : new RestValue(owners[r.restIndex()], r.measure(), r.staff(), r.staffs(),
+                                r.kind(), r.baseBeats(), r.dots(), r.membersSha256(), r.producerRoute(), r.status()))
+                .toList();
+        var voices = voiceGroups.stream().map(g -> g.restIndices().isEmpty() ? g
+                : new VoiceGroup(g.measure(), g.staff(), g.staffs(), g.voiceId(), g.ordinal(), g.kind(),
+                        g.noteIndices(), g.restIndices().stream().map(i -> owners[i]).toList(),
+                        g.membersSha256(), g.sourceRoute(), g.status())).toList();
+        return new ScoreClockContextSource(origin, noteCount, measureCount, count, partWords, numbers, meters,
+                printedValues, glyphLedgers, rests, voices, syncAnchors, missing);
+    }
+
     boolean ownsNote(int index) {
         return printedValues.stream().anyMatch(value -> value.noteIndex() == index
                         && (value.selectedMembers() != 0 || value.status() == Status.SOURCE_PREMISE))

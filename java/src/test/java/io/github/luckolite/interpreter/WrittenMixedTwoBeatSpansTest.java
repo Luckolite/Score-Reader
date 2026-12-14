@@ -188,6 +188,72 @@ public final class WrittenMixedTwoBeatSpansTest {
         }
     }
 
+    @Test
+    public void mixedTailClosesOnlyWithTwoCompleteBassGroupsAndNoCompetingRest() {
+        for (int control = 0; control < 4; control++) {
+            byte[] gray = new byte[WIDTH * HEIGHT];
+            Arrays.fill(gray, (byte) 255);
+            var bars = new ArrayList<MeasureRegion>();
+            for (int i = 0; i < 3; i++) {
+                int left = 40 + i * 256;
+                bars.add(new MeasureRegion((float) left / WIDTH, (left + 256f) / WIDTH,
+                        20f / HEIGHT, 308f / HEIGHT));
+                fill(gray, left - 1, left + 1, 44, 284, (byte) 0);
+            }
+            var notes = new ArrayList<ScoreNoteEvent>();
+            for (int i = 0; i < 8; i++) {
+                int x = 312 + 32 * i;
+                float pos = (x - 296f) / 256;
+                int step = i % 4, y = 284 - step * 8;
+                notes.add(new ScoreNoteEvent(1, pos, step, 1, 2, (float) y / HEIGHT,
+                        false, 0, i == 6 ? 0 : 2, 2, i == 6 ? 1 : 0).withStemDirection(i == 6 ? 0 : 1));
+                fill(gray, x + 7, x + 9, 202, y, (byte) 0);
+                if (i == 5) continue;
+                notes.add(new ScoreNoteEvent(1, pos, 4, 0, 2, 76f / HEIGHT, false,
+                        0, i == 4 ? 1 : 2, 2, 0).withStemDirection(-1));
+                fill(gray, x - 10, x - 8, 76, 144, (byte) 0);
+            }
+            for (int shift : new int[] {0, 13}) {
+                fill(gray, 320, 416, 202 + shift, 209 + shift, (byte) 0);
+                fill(gray, 448, 544, 202 + shift, 209 + shift, (byte) 0);
+                fill(gray, 303, 399, 124 + shift, 131 + shift, (byte) 0);
+            }
+            fill(gray, 431, 527, 137, 144, (byte) 0);
+            fill(gray, 495, 527, 124, 131, (byte) 0);
+            byte[] raw = gray.clone();
+            if (control == 1) fill(raw, 448, 544, 215, 222, (byte) 255);
+            if (control == 2) fill(gray, 303, 399, 124, 131, (byte) 255);
+            var rests = control == 3 ? List.of(new ScoreRestEvent(1, .85f, .8f, .08f, 1, 2, .5))
+                    : List.<ScoreRestEvent>of();
+            var page = new ScorePageInterpretation(bars, notes, 1, List.of(), List.of(), List.of(), rests);
+            float[] spans = {4, 4, 4};
+            var edited = WrittenTwoBeatSpans.apply(page, new ScoreMeterChange(0, 4, 4), gray, raw, WIDTH, HEIGHT, spans);
+            assertArrayEquals("control " + control, new float[] {4, control == 0 ? 2 : 4, 4}, spans, 0);
+            assertEquals(control == 0 ? 2 : 0, edited.notes().get(11).beamCount());
+            assertEquals(rests, edited.rests());
+        }
+    }
+
+    @Test
+    public void removingSharpAliasesKeepsLaterRestAndVoiceOwners() {
+        var observation = ScoreClockContextSource.Status.OBSERVATION;
+        var value = new ScoreClockContextSource.RestValue(2, 2, 1, 2,
+                ScoreClockContextSource.RestKind.EIGHTH, .5f, 0, "", "test", observation);
+        var voice = new ScoreClockContextSource.VoiceGroup(2, 1, 2, "bass", 0,
+                ScoreClockContextSource.GroupKind.REST, List.of(), List.of(2), "", "test", observation);
+        var context = new ScoreClockContextSource(ScoreClockContextSource.Origin.unavailable(), 0, 3, 3,
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(value), List.of(voice),
+                List.of(), List.of());
+        assertEquals(true, context.ownsRest(2, 2));
+        var aliases = new java.util.BitSet();
+        aliases.set(0, 2);
+        var kept = context.withoutRestAliases(aliases);
+        assertEquals(1, kept.restCount());
+        assertEquals(0, kept.restValues().get(0).restIndex());
+        assertEquals(List.of(0), kept.voiceGroups().get(0).restIndices());
+        assertEquals(2, context.restValues().get(0).restIndex());
+    }
+
     private static void fill(byte[] image, int left, int right, int top, int bottom, byte value) {
         for (int y = top; y <= bottom; y++)
             Arrays.fill(image, y * WIDTH + left, y * WIDTH + right + 1, value);

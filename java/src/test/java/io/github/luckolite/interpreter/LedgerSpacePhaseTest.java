@@ -7,6 +7,35 @@ import static org.junit.Assert.*;
 
 public class LedgerSpacePhaseTest {
     @Test
+    public void lowerSpaceRequiresBothLedgerStripesWithoutAnOuterWing() {
+        int width = 240, height = 288, x = 152, y = 232;
+        var prior = new ScoreNoteEvent(0, .5f, -1, 1, 2, 192f / height, false, 0, 2, 2, 0);
+        var head = new ScoreNoteEvent(0, (float) x / width, -6, 1, 2, (float) y / height, false, 0, 2, 2, 0);
+        var score = new ScorePageInterpretation(java.util.List.of(new MeasureRegion(0, 1, 0, 1)),
+                java.util.List.of(prior, head), 1, java.util.List.of(), java.util.List.of());
+        byte[] ink = new byte[width * height];
+        java.util.Arrays.fill(ink, (byte) 255);
+        for (int rule = 120; rule <= 184; rule += 16)
+            for (int row = rule; row <= rule + 1; row++)
+                java.util.Arrays.fill(ink, row * width + 4, row * width + width - 4, (byte) 32);
+        for (int ledger : new int[] {202, 220})
+            for (int row = ledger - 1; row <= ledger + 1; row++)
+                java.util.Arrays.fill(ink, row * width + x - 8, row * width + x + 17, (byte) 32);
+        for (int dy = -10; dy <= 10; dy++) for (int dx = -10; dx <= 10; dx++)
+            if (dx * dx / 100.0 + (dy + .4 * dx) * (dy + .4 * dx) / 49 <= 1) ink[(y + dy) * width + x + dx] = 32;
+        for (int control = 0; control < 3; control++) {
+            var raw = ink.clone();
+            if (control == 1) java.util.Arrays.fill(raw, y * width + x + 8, y * width + x + 15, (byte) 187);
+            if (control == 2) java.util.Arrays.fill(raw, 201 * width, 204 * width, (byte) 255);
+            var result = PrintedAccidentalSpineRecovery.reconcileLedgerSigns(score, raw, ink, width, height,
+                    mark -> fail("Pitch correction should retain the key signature"));
+            assertSame(prior, result.notes().get(0));
+            assertEquals(control == 0 ? -5 : -6, result.notes().get(1).staffStep());
+            assertEquals(ScoreNoteEvent.ACCIDENTAL_FROM_KEY, result.notes().get(1).writtenAccidental());
+        }
+    }
+
+    @Test
     public void lowerSpaceHasNoThirdLedger() {
         assertEquals(-5, LedgerSpacePhase.resolve(-5.6f, 214, 20, Float.NaN, 200, 180));
     }
