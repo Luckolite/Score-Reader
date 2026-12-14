@@ -9,6 +9,54 @@ import java.util.List;
 final class SeededWholeHeadRecovery {
     record Head(int left, int top, int right, int bottom, int area, float x, float y) {}
 
+    /** Two touching hollow heads on adjacent rules can lose complementary halves
+     * of their masks. Require an intact upper head, all three apertures and
+     * the separate dots on both rasters before centering either fragment. */
+    static float dottedColumnGap(byte[] gray, byte[] raw, int width, int height,
+            float gap, float x, float y) {
+        if (dottedColumn(gray, raw, width, height, gap, x, y)) return gap;
+        // A short system crop can round the staff spacing down by half a pixel.
+        float adjusted = gap + .5f;
+        return dottedColumn(gray, raw, width, height, adjusted, x, y) ? adjusted : 0;
+    }
+
+    static boolean dottedColumn(byte[] gray, byte[] raw, int width, int height,
+            float gap, float x, float y) {
+        return gray != null && raw != null && gray != raw && gray.length == (long) width * height
+                && raw.length == gray.length && gap >= 12 && gap <= 64
+                && x >= gap && x + 2 * gap < width && y >= gap && y + 3.5f * gap < height
+                && dottedColumnInk(gray, width, gap, x, y) && dottedColumnInk(raw, width, gap, x, y);
+    }
+
+    private static boolean dottedColumnInk(byte[] ink, int width, float gap, float cx, float top) {
+        int x = Math.round(cx);
+        for (int i = 0; i < 3; i++) {
+            int y = Math.round(top + (i == 0 ? 0 : i + .5f) * gap);
+            int wing = Math.round(gap * .55f), hole = Math.round(gap * .16f);
+            for (int side = -1; side <= 1; side += 2) {
+                int at = (y + side * hole) * width + x;
+                int left = 0, right = 0, light = 0;
+                for (int dx = hole + 1; dx <= wing; dx++) {
+                    if ((ink[at - dx] & 255) < 155) left++;
+                    if ((ink[at + dx] & 255) < 155) right++;
+                }
+                for (int dx = -hole; dx <= hole; dx++)
+                    if ((ink[at + dx] & 255) > 175) light++;
+                if (left < 2 || right < 2 || light < hole) return false;
+            }
+            int dotY = Math.round(top + i * gap);
+            int darkRows = 0;
+            for (int row = dotY - hole; row <= dotY + hole; row++) {
+                int dark = 0;
+                for (int col = Math.round(cx + 1.22f * gap); col <= Math.round(cx + 1.77f * gap); col++)
+                    if ((ink[row * width + col] & 255) < 145) dark++;
+                if (dark >= .25f * gap) darkRows++;
+            }
+            if (darkRows < hole + 1) return false;
+        }
+        return true;
+    }
+
     /** A displaced ruled whole head can share one semantic blob with three stacked hollows. */
     static List<Head> displacedStack(
             byte[] gray, int width, int height, float gap,

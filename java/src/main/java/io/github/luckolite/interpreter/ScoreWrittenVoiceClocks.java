@@ -54,7 +54,73 @@ final class ScoreWrittenVoiceClocks {
         return Math.abs(total - beats) < .001 ? onset : Double.NaN;
     }
 
+    /** The up-stem chords fill four beats while a down-stem eighth run
+     * occupies the last two. The first eighth may be offset to clear a hollow head. */
+    private static double movingBassUnderChords(ScoreNoteEvent target, List<ScoreNoteEvent> voice) {
+        int tail = voice.size() - 4;
+        var moving = voice.get(tail);
+        if (voice.get(0).positionInMeasure() > MAX_LEARNABLE_MEASURE_INSET
+                || moving.positionInMeasure() < .40f || moving.positionInMeasure() > .62f
+                || moving.beamCount() != 1 || moving.stemDirection() != -1
+                || voice.get(tail - 1).unbeamedDurationBeats() != 2) return Double.NaN;
+
+        double onset = Double.NaN;
+        int beat = 0;
+        for (int start = 0, end; start < tail; start = end) {
+            var first = voice.get(start);
+            float x = first.positionInMeasure();
+            if (start > 0) {
+                float gap = x - voice.get(start - 1).positionInMeasure();
+                if (gap < .12f || gap > .32f) return Double.NaN;
+            }
+            boolean hold = first.unbeamedDurationBeats() == 2;
+            if (beat > 2 || hold && beat == 0 || !hold && beat == 2) return Double.NaN;
+            int up = 0, dots = 0;
+            end = start;
+            while (end < tail && voice.get(end).positionInMeasure() - x <= SAME_ONSET_POSITION) {
+                var note = voice.get(end++);
+                if (!plainBassOwner(note) || note.beamCount() != 0
+                        || note.unbeamedDurationBeats() != (hold ? 2 : 1)
+                        || note.augmentationDots() > (hold && beat == 1 ? 1 : 0)
+                        || note.stemDirection() < 0 && beat != 0) return Double.NaN;
+                if (note.stemDirection() == 1) up++;
+                dots += note.augmentationDots();
+                if (note.equals(target)) onset = beat;
+            }
+            if (up == 0 || end - start < 2) return Double.NaN;
+            if (hold) {
+                if (end != tail || up != end - start || beat == 1 && dots != end - start) return Double.NaN;
+                float offset = moving.positionInMeasure() - x;
+                if (beat == 2 ? offset > .10f : offset < .10f || offset > .32f) return Double.NaN;
+            }
+            beat++;
+        }
+        for (int i = tail; i < voice.size(); i++) {
+            var note = voice.get(i);
+            if (!plainBassOwner(note) || note.stemDirection() != -1 || note.beamCount() != 1
+                    || note.augmentationDots() != 0 || note.unbeamedDurationBeats() != 0) return Double.NaN;
+            if (i > tail) {
+                float gap = note.positionInMeasure() - voice.get(i - 1).positionInMeasure();
+                if (gap < .05f || gap > .19f) return Double.NaN;
+            }
+            if (note.equals(target)) onset = 2 + (i - tail) * .5;
+        }
+        return onset;
+    }
+
+    private static boolean plainBassOwner(ScoreNoteEvent note) {
+        return note.kind() == ScoreNoteEvent.Kind.PITCHED && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && !note.crossStaffBeam() && !ScoreNoteTiming.grace(note) && note.tupletDivisor() == 1
+                && note.tupletNormalNotes() == 1 && NoteOrnament.tremoloBeams(note.articulations()) == 0
+                && note.leadingRestBeats() == 0 && note.followingRestBeats() == 0;
+    }
+
     static double onsetBesideHold(ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
+        if (beats == 4 && target.staffCount() == 2 && target.staffIndex() == 1
+                && voice.size() >= 8 && voice.size() <= 18) {
+            double onset = movingBassUnderChords(target, voice);
+            if (Double.isFinite(onset)) return onset;
+        }
         if (beats == 3 && target.staffCount() == 2 && target.staffIndex() == 1
                 && (voice.size() == 4 || voice.size() == 5)) {
             double onset = displacedHalfDyadOnset(target, voice);

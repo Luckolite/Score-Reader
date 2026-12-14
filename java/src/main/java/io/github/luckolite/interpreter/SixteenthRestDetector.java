@@ -126,7 +126,7 @@ final class SixteenthRestDetector {
             List<Staff> staffs,
             List<ScoreNoteEvent> notes,
             List<ScoreNoteEvent> classificationNotes) {
-        return detectWithDotsRecovery(
+        Detection found = detectWithDotsRecovery(
                 gray,
                 width,
                 height,
@@ -135,6 +135,76 @@ final class SixteenthRestDetector {
                 notes,
                 classificationNotes,
                 FaintRecovery.open(gray, width, height, measures, staffs, notes));
+        return resolveRaisedOverlap(found, notes);
+    }
+
+    /** A raised crop from below can rediscover an upper rest over a moving bass
+     * voice. Require the same glyph and a beamed lower run under its column. */
+    static Detection resolveRaisedOverlap(Detection found, List<ScoreNoteEvent> notes) {
+        if (found.rests().size() < 2 || notes.size() < 6) return found;
+        // The detector merges in measure and column order. Only adjacent readings
+        // can claim this body unambiguously, in either staff order.
+        java.util.HashMap<Integer, List<ScoreNoteEvent>> bass = null;
+        java.util.HashMap<Integer, ScoreRestEvent> candidates = null;
+        ScoreRestEvent prior = null;
+        for (var rest : found.rests()) {
+            if (prior != null && sharedEighthBody(prior, rest)) {
+                if (bass == null) {
+                    bass = new java.util.HashMap<>();
+                    candidates = new java.util.HashMap<>();
+                }
+                // Multiple conflicts in one bar leave voice ownership ambiguous.
+                int bar = rest.measureIndex();
+                if (bass.putIfAbsent(bar, new ArrayList<>()) == null)
+                    candidates.put(bar, rest.staffIndex() == 1 ? rest : prior);
+                else candidates.remove(bar);
+            }
+            prior = rest;
+        }
+        if (bass == null) return found;
+        for (var note : notes) {
+            if (note.staffCount() != 2 || note.staffIndex() != 1) continue;
+            var group = bass.get(note.measureIndex());
+            if (group != null) group.add(note);
+        }
+        var removed = new java.util.HashSet<ScoreRestEvent>();
+        for (var lower : candidates.values())
+            if (beamedBassUnder(lower, bass.get(lower.measureIndex()))) removed.add(lower);
+        if (removed.isEmpty()) return found;
+        var rests = new ArrayList<>(found.rests());
+        rests.removeAll(removed);
+        var dots = new ArrayList<>(found.dots());
+        dots.removeIf(dot -> removed.contains(dot.rest()));
+        return new Detection(List.copyOf(rests), List.copyOf(dots));
+    }
+
+    private static boolean sharedEighthBody(ScoreRestEvent a, ScoreRestEvent b) {
+        if (a.measureIndex() != b.measureIndex() || a.staffCount() != 2 || b.staffCount() != 2
+                || a.staffIndex() == b.staffIndex() || a.durationBeats() != .5 || b.durationBeats() != .5
+                || Math.abs(a.positionInMeasure() - b.positionInMeasure()) > .002f) return false;
+        float height = Math.min(a.pageHeight(), b.pageHeight());
+        return Math.abs(a.pageY() - b.pageY()) < .10f * height
+                && Math.abs(a.pageHeight() - b.pageHeight()) < .12f * height;
+    }
+
+    private static boolean beamedBassUnder(ScoreRestEvent rest, List<ScoreNoteEvent> bass) {
+        if (bass.size() < 6) return false;
+        boolean aligned = false;
+        float[] attacks = new float[6];
+        int count = 0;
+        for (var note : bass) {
+            if (note.beamCount() < 1 || note.unbeamedDurationBeats() > 0) return false;
+            if (note.beamCount() < 2 || (note.articulations() & NoteOrnament.GRACE) != 0) continue;
+            float x = note.positionInMeasure();
+            if (Math.abs(x - rest.positionInMeasure()) < .025f
+                    && note.pageY() > rest.pageY() + rest.pageHeight()) aligned = true;
+            // Stacked and slightly displaced chord heads count as one attack.
+            if (count == attacks.length) continue;
+            int i = 0;
+            while (i < count && Math.abs(attacks[i] - x) >= .018f) i++;
+            if (i == count) attacks[count++] = x;
+        }
+        return aligned && count == attacks.length;
     }
 
     static Detection detectWithDotsRecovery(

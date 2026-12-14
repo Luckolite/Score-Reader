@@ -260,6 +260,39 @@ final class OmrScoreInterpreter {
             Staff owner = nearestHeadStaff(staffs, seed.centerY);
             if (owner == null) continue;
             float gap = owner.pitchGap;
+            if (Math.abs(seed.centerY - owner.top + gap * .5f) < gap * .52f
+                    && seed.maxX - seed.minX + 1 >= gap && seed.maxY - seed.minY + 1 >= gap * .8f) {
+                float columnGap = SeededWholeHeadRecovery.dottedColumnGap(
+                        gray, annotationGray, width, height, gap, seed.centerX, seed.centerY);
+                if (columnGap > 0) {
+                    for (int level = 1; level <= 2; level++) {
+                        float cy = seed.centerY + (level + .5f) * columnGap;
+                        int found = -1;
+                        for (int index = 0; index < rawHeadComponents.size(); index++) {
+                            var part = rawHeadComponents.get(index);
+                            if (Math.abs(part.centerX - seed.centerX) > columnGap * .31f
+                                    || Math.abs(part.centerY - cy) > columnGap * .48f) continue;
+                            if (found >= 0) { found = -1; break; }
+                            found = index;
+                        }
+                        if (found < 0) continue;
+                        var part = rawHeadComponents.get(found);
+                        int w = part.maxX - part.minX + 1, h = part.maxY - part.minY + 1;
+                        if (w < columnGap * .48f || w > columnGap * 1.2f || h < columnGap * .32f || h > columnGap * .67f) continue;
+                        float cx = seed.centerX;
+                        int l = Math.round(cx - columnGap * .55f), r = Math.round(cx + columnGap * .55f);
+                        int t = Math.round(cy - columnGap * .52f), b = Math.round(cy + columnGap * .52f);
+                        int area = 0;
+                        for (int row = t; row <= b; row++)
+                            for (int col = l; col <= r; col++)
+                                if ((annotationGray[row * width + col] & 255) < 165) area++;
+                        var restored = new Component(area, l, r, t, b, cx, cy);
+                        rawHeadComponents.set(found, restored);
+                        var origin = restHeadOrigins.get(part);
+                        if (origin != null) restHeadOrigins.put(restored, origin);
+                    }
+                }
+            }
             if (seed.maxX - seed.minX + 1 < gap * 1.05f
                     || seed.maxX - seed.minX + 1 > gap * 2.1f
                     || seed.maxY - seed.minY + 1 < gap * .65f
