@@ -54,7 +54,7 @@ Bravura fixture.
 
 ## Source map
 
-Recognition 136 repairs complete clef and signature roles, physical staff expression ownership, phrase contours and complete beam/voice clocks. New source helpers are explicitly included in the Android/desktop selection. Original procedural and existing OFL font regressions contain no private score material. Guide 299, audio 101 and model weights/layouts are unchanged. See [asymmetric phrase arches](asymmetric-phrase-arches.md) for the added analytic geometry family.
+Recognition 136 repairs complete clef and signature roles, physical staff expression ownership, phrase contours and complete beam/voice clocks. New source helpers are explicitly included in the Android/desktop selection. Original procedural and existing OFL font regressions contain no private score material. Guide 299, audio 101 and model weights/layouts are unchanged. See [asymmetric phrase arches](recognition/markings/asymmetric-phrase-arches.md) for the added analytic geometry family.
 
 
 Recognition 135 repairs barline head contact, courtesy-meter counter ownership and false augmentation-dot shoulders. All changes use existing optical and ownership contracts; 37 original procedural regressions contain no private score data. Canonical Song tempo is converted once from its meter pulse; app and desktop callers retain the resulting quarter-note clock, while explicit printed-pulse APIs remain compatible. Guide 299, audio 101, models and wire layouts remain unchanged.
@@ -500,11 +500,11 @@ Models, dependencies and record layouts are unchanged.
 Printed slur source maps preserve physical page/note ownership and unresolved
 endpoint evidence through explicit edits and page joins. Original procedural
 fixtures cover bounded SLT1/SLP1 retention; pixel slur recognition and paired cache
-adoption remain separate work. See [slur source ownership](slur-source-ownership.md).
+adoption remain separate work. See [slur source ownership](recognition/markings/slur-source-ownership.md).
 
 Original wedge numbering follows emitted document order and preserves part-wide
 ownership. Synthetic grace-budget fixtures define the separately licensed native
-renderer contract. See [engraving identity and grace budgets](engraving-grace-budgets.md).
+renderer contract. See [engraving identity and grace budgets](notation/engraving-grace-budgets.md).
 
 Primary title rereads and typed version captions preserve literal identifiers,
 source-row ownership, contributors and unrelated reviews. Numbered work headings
@@ -513,8 +513,8 @@ alias/form/ordinal corroboration. The portable pinned snapshot loader verifies
 manifest and TSV bytes; public person labels only veto title ownership. Nine
 pure-Java counterparts have full package-adapted formatted source parity.
 Android PDF/bitmap/model adapters remain platform-specific. Models and native
-record layouts are unchanged. See [work title provenance](catalogue-work-title-corroboration.md)
-and [version captions](version-caption-corroboration.md).
+record layouts are unchanged. See [work title provenance](recognition/metadata/catalogue-work-title-corroboration.md)
+and [version captions](recognition/metadata/version-caption-corroboration.md).
 
 
 Ledger headings require complete bilateral staff rails and a nearby written
@@ -557,7 +557,7 @@ Two original-source title helpers add 65 fictional controls for review-only
 zero-to-letter suggestions, identifier protection, witness geometry and
 whole-document contributor preservation. Package-adapted executable tokens
 match the Android helpers; platform rendering and review UI remain adapters.
-See the [bibliographic API](bibliographic-metadata.md).
+See the [bibliographic API](recognition/metadata/bibliographic-metadata.md).
 
 Guitar-tab triplets own onset columns, including chords, muted strums and rests;
 literal rests use the same supported tuplet ratios as notes. Established rhythm
@@ -567,7 +567,7 @@ octave carry. Four complete Java counterparts have package-adapted AOSP parity.
 Original synthetic text, raster, clock and native-wire controls cover the fixes.
 Recognition27 changes derived identities while guide284 records, native -25,
 protocol1, audio77, models and dependencies remain unchanged. See the
-[guitar-tab rules](guitar-tabs.md).
+[guitar-tab rules](notation/guitar-tabs.md).
 
 Expressive directions retain printed evidence and proved written ownership through
 the decoder, framed transport, performed clock and notation exports. Thirteen shared
@@ -580,7 +580,7 @@ adapters are reviewed separately. Original generated controls and Bravura-derive
 glyph sprites cover the port. Template manifests retain the font checksum and SMuFL
 code points, with the complete SIL OFL notice beside the assets. No commercial score,
 private library, device log, signing material, model or new production dependency
-is included. See [expressive preview semantics](expressive-performance.md).
+is included. See [expressive preview semantics](notation/expressive-performance.md).
 
 Re-engraving preserves the printed metronome pulse and scales later tempo changes
 relative to the selected opening tempo, including changes within the opening bar.
@@ -785,7 +785,7 @@ New dependencies and adapters require separate review.
 Public regressions use original procedural drawings and shareable examples.
 The Android native layout helper, generated ELF regressions and LiteRT SONAME
 patch were reviewed from app commit `0433fce2566bbe584b13f2474abd75047f22394b`.
-See [Android native runtime provenance](android-native-runtime.md). This port
+See [Android native runtime provenance](runtime/android-native-runtime.md). This port
 changes no mapped Java decoder source or model. Against the initial public
 checkout, app drift reported the same eleven existing differences before and
 after relinking. The public main branch advanced separately before this port
@@ -1169,8 +1169,8 @@ The standalone writer changes only its relative import and license notice from t
 native writer. Python typed helpers use the standard library and existing audio
 dependencies. Original scalar/raster/byte controls and full prior-field/source-index
 fixtures cover these ports; no model, dependency or private score is included.
-See [typed event APIs](unpitched-events.md) and
-[regression input provenance](typed-unpitched-test-provenance.md).
+See [typed event APIs](notation/unpitched-events.md) and
+[regression input provenance](history/typed-unpitched-test-provenance.md).
 
 ### Boundary accidental carry and fixed-work reuse in app904
 
@@ -1450,10 +1450,10 @@ The Apache-2.0 pure-JDK `SerialIdleRelease` helper has an exact package-only app
 counterpart and an original deterministic JUnit resource-ownership regression.
 Its one-worker, aborting-rejection and worker-only hook contract, admission limits
 and close/shutdown responsibilities are documented in
-[serial idle release](serial-idle-release.md).
+[serial idle release](runtime/serial-idle-release.md).
 
 The Android adapter remains outside the standalone API. Historical
-[page OCR overlap](android-page-ocr-overlap.md) source identities and format evidence
+[page OCR overlap](runtime/android-page-ocr-overlap.md) source identities and format evidence
 are retained. Models, tensors, CTC/confidence, timed awaits, outputs, layouts and
 native221 source selection are unchanged. Generated executor controls are not
 native-session, pixel, memory or phone elapsed evidence.
@@ -1465,7 +1465,7 @@ rejects further acquisition after terminal retirement failure. Healthy closes
 in progress permit admission; later reaping requires actual worker exit and
 normal owner-close return, preserving the original terminal observations and
 exceptions. The package-adapted Apache-2.0 helper and original real-thread JUnit
-regression are documented in [native tile retirement](two-lane-retirement.md).
+regression are documented in [native tile retirement](runtime/two-lane-retirement.md).
 Constructor APIs, model/inference bodies, weights and record layouts are unchanged.
 Constructor-cleanup and merged-failure diagnostic recording now use best-effort
 suppression, preserving the original primary and later cleanup attempts. A failed
@@ -1483,7 +1483,7 @@ acquisition from returned owners that can still drain. A pure query and typed
 generic constructors, healthy owners, independent families and retirement
 semantics are preserved. The original four-schedule JUnit regression uses
 synthetic owners and real JDK threads. See
-[native tile retirement](two-lane-retirement.md#distinguishing-restart-required-acquisition).
+[native tile retirement](runtime/two-lane-retirement.md#distinguishing-restart-required-acquisition).
 
 The Android analyzer, guide/viewer, converter, indexer and activity propagate the
 reason through app-specific retry and user-guidance paths; they are not copied
@@ -1597,7 +1597,7 @@ procedural controls contain no private score material. Unknown musical evidence
 stays unresolved; exact ties remain distinct. These helpers are unhooked, so
 recognition35, guide284 and audio79 remain unchanged. Final recognition context,
 paired persistence and real-score/rendered verification remain incomplete. See
-[recognition preparation](printed-slur-recognition.md).
+[recognition preparation](recognition/markings/printed-slur-recognition.md).
 
 ## Complete numeric four-four meter
 

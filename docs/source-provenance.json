@@ -219,7 +219,7 @@
     "native_decoder_source_count": 479
   },
   "android_cache_rejected_input_handle_review": {
-    "documentation_path": "docs/cache-input-handle-review.md",
+    "documentation_path": "docs/runtime/cache-input-handle-review.md",
     "reviewed_app_commit": "a71d41523e8e627a2dc9391b06b3d9e1cb43aad2",
     "scope": "Android-only disposable cache input lifecycle; retained originals and musical interpretation unchanged. Historical adapter reviews remain preserved.",
     "reviewed_sources": [
@@ -233,7 +233,7 @@
   },
   "android_local_page_ocr_overlap_review": {
     "license": "Apache-2.0",
-    "documentation_path": "docs/android-page-ocr-overlap.md",
+    "documentation_path": "docs/runtime/android-page-ocr-overlap.md",
     "scope": "Android-only page orchestration with explicit local serial-await capability. No standalone scheduler, production counterpart or dependency is introduced.",
     "reviewed_sources": [
       {
@@ -345,7 +345,7 @@
   },
   "android_page_ocr_idle_release_review": {
     "license": "Apache-2.0",
-    "documentation_path": "docs/serial-idle-release.md",
+    "documentation_path": "docs/runtime/serial-idle-release.md",
     "reviewed_app_commit": "659ec8547e719fbb99d34a3100b4785a28390032",
     "scope": "Current bounded Android OCR-owner reclamation; Android adapter remains outside the standalone API and its reusable pure-JDK helper is mapped separately.",
     "reviewed_sources": [
@@ -360,7 +360,7 @@
         "source_normalized_sha256": "a5a6621b2b9562569cdd02204ee979db5efe9a4c812c7d817b9480abba120548"
       }
     ],
-    "historical_overlap_review": "android_local_page_ocr_overlap_review and docs/android-page-ocr-overlap.md remain unchanged historical evidence.",
+    "historical_overlap_review": "android_local_page_ocr_overlap_review and docs/runtime/android-page-ocr-overlap.md remain unchanged historical evidence.",
     "owner_contract": "One serial worker, capacity-two ArrayBlockingQueue and standard AbortPolicy. Trim requests retain intent after rejected admission. After accepted work drains, the worker consumes intent; successful queued cancellation removal admits a bounded worker wake without closing on the cancel caller.",
     "admission_limits": "Cleanup wake tasks use the existing bounded queue and can consume a newly freed slot. No extra queue capacity, global stop-admission guarantee or executor shutdown cleanup guarantee is added.",
     "close_error_policy": "The helper consumes release intent before invoking the callback and does not retry callback failure. The Android adapter retains its existing close exception and reference-clear behavior.",
@@ -584,7 +584,7 @@
     "scope": "Invalidate derived interpretations and prior expressive audio after reviewed text/source-owner fixes. App, Hub and native worker epoch fields agree; models and binary record layouts are unchanged."
   },
   "audited_text_and_source_owner_repairs": {
-    "documentation_path": "docs/audited-ownership-repairs.md",
+    "documentation_path": "docs/history/audited-ownership-repairs.md",
     "license": "Apache-2.0",
     "reviewed_app_commit": "f976eec8bc8c5f07ae7a775fb9b62af5aeafaf24",
     "shared_java_sources": [
@@ -674,7 +674,7 @@
   "beam_rule_frame_review": {
     "license": "Apache-2.0",
     "reviewed_app_commit": "3a901525cde4a8008dfd927bd1836cfb5dbbae65",
-    "documentation_path": "docs/beam-rule-frame.md",
+    "documentation_path": "docs/recognition/beams/beam-rule-frame.md",
     "original_regression": "java/src/test/java/io/github/luckolite/interpreter/PrintedBeamRuleFrameTest.java",
     "scope": "A rounded staff-spacing seed can contradict actual complete five-rule witnesses. Fit one common gap and independent phases inside all ten observed pixel bands; retain the old nominal frame whenever supported. No alternative witnesses or pixel ownership are invented.",
     "limits": "Existing16-step witness search, raw thresholds, slope, unique-lane and head residual checks remain.128work prepay only when legacy phase intervals are unsupported.",
@@ -1219,7 +1219,7 @@
   "current_rest_audio_context_review": {
     "license": "Apache-2.0",
     "reviewed_app_commit": "bcc029d88d122ff3e4e0c33c83442e0c015cf30a",
-    "documentation_path": "docs/current-rest-audio-context.md",
+    "documentation_path": "docs/notation/current-rest-audio-context.md",
     "original_regression": "java/src/test/java/io/github/luckolite/interpreter/CurrentRestAudioContextTest.java",
     "shared_sources": [
       "CurrentRestAudioContext.java",
@@ -1362,7 +1362,7 @@
     }
   },
   "custom_tremolo_playback_review": {
-    "documentation": "docs/custom-tremolo-playback.md",
+    "documentation": "docs/notation/custom-tremolo-playback.md",
     "integrationPatch": "integrations/music-sheets/custom-tremolo-playback.patch",
     "appBaseCommit": "ce8fc69fdb30934f462c08fb09071fa73f57027b",
     "portableHelper": "ScoreTremoloSoundOwnership.java",
@@ -1632,7 +1632,7 @@
     "scope": "Original browser adapters; separately licensed GPL renderer implementation is published by Sheet-Music-Hub."
   },
   "engraving_grace_contract_review": {
-    "documentation_path": "docs/engraving-grace-budgets.md",
+    "documentation_path": "docs/notation/engraving-grace-budgets.md",
     "fixtures_path": "tests/fixtures/engraving-grace-budgets",
     "gpl_implementation_included": false,
     "license": "Apache-2.0",
@@ -2419,7 +2419,7 @@
       "scoped_reviewed_app_commit": "c98790ccc786348021df0c3c25d3a3fa7900828f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/AccentedHeadRestOwnership.java",
       "literal_faint_quarter_review": {
-        "documentation": "docs/literal-faint-quarter-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-quarter-recovery.md",
         "reviewed_app_base_commit": "106af89348d2e89b0768cccf1b7900174bead69c",
         "new_original_junit_tests": 3,
         "new_original_assertions": 268,
@@ -2713,7 +2713,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BeamInkConnectivity.java",
       "standalone_sha256": "edf79905968b8d0499f60d53860dd5bc63aa6949f4f1707110508e991e2c6890",
       "literal_faint_quarter_review": {
-        "documentation": "docs/literal-faint-quarter-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-quarter-recovery.md",
         "reviewed_app_base_commit": "106af89348d2e89b0768cccf1b7900174bead69c",
         "new_original_junit_tests": 3,
         "new_original_assertions": 268,
@@ -3230,7 +3230,7 @@
       "review_note": "Recover a same-staff tie only through independently corroborated five-rule geometry, endpoint alignment and unchanged complete-curve proof on a local contrast view. Recover compressed quarter rests through connected observed paired outlines only in the existing seeded faint-recovery pass, preserving ordinary acquisition order. Existing pitch, duration, ownership, isolation, contrast and parallel-spine guards retained. Twenty-seven original procedural cases; no private pixels, score identities, models, new helper files or wire layouts.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CompactQuarterRestContour.java",
       "literal_faint_quarter_review": {
-        "documentation": "docs/literal-faint-quarter-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-quarter-recovery.md",
         "reviewed_app_base_commit": "106af89348d2e89b0768cccf1b7900174bead69c",
         "new_original_junit_tests": 3,
         "new_original_assertions": 268,
@@ -4112,7 +4112,7 @@
       "source_normalized_sha256": "8922412ff624fed21a76683d1485e5d4816adbd517c1c370ba0faa115453376a",
       "standalone_sha256": "fa02c8b64f31a64df8fc56b9b7438a69ea2224cbbdb170cb71fadc94df034650",
       "license": "Apache-2.0",
-      "enclosing_paper_review": "docs/enclosing-paper-shafts.md",
+      "enclosing_paper_review": "docs/recognition/beams/enclosing-paper-shafts.md",
       "enclosing_paper_app_commit": "32711fa898f23706a0609b7a518c4c4f5597ce6b"
     },
     "EnclosingPaperOriginalsTest.java": {
@@ -4122,7 +4122,7 @@
       "source_normalized_sha256": "3cbec7ae896dc455b4a1997552dd27ca3a1036340ddd7a72d44af6e653a43f0d",
       "standalone_sha256": "3709adcac841f5d34907e80327927493939a4aa0df9668e69d4dac57ad2f0657",
       "license": "Apache-2.0",
-      "enclosing_paper_review": "docs/enclosing-paper-shafts.md",
+      "enclosing_paper_review": "docs/recognition/beams/enclosing-paper-shafts.md",
       "enclosing_paper_app_commit": "32711fa898f23706a0609b7a518c4c4f5597ce6b"
     },
     "EnclosingPaperPipelineOriginals.java": {
@@ -4132,7 +4132,7 @@
       "source_normalized_sha256": "eeb0bc3402ec4288da210de0335b384ca7481fb9eafdf381afcc29f1ddce915d",
       "standalone_sha256": "23a3f6b3f4c72637c11e4ad2e176c404ea3fa2302dd49f43de5317e5c7528caf",
       "license": "Apache-2.0",
-      "enclosing_paper_review": "docs/enclosing-paper-shafts.md",
+      "enclosing_paper_review": "docs/recognition/beams/enclosing-paper-shafts.md",
       "enclosing_paper_app_commit": "32711fa898f23706a0609b7a518c4c4f5597ce6b"
     },
     "EnglishCharacterOcrContext.java": {
@@ -4359,7 +4359,7 @@
       "source_normalized_sha256": "0e093852cf9991246596125c01c0bdcd6822c005cad5a90915a5a75aaba9412a",
       "standalone_sha256": "0082e53a45ea0b5370d62d647690d4224c46729cb363abe3d54746c0106776b3",
       "literal_faint_eighth_review": {
-        "documentation": "docs/literal-faint-eighth-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-eighth-recovery.md",
         "reviewed_app_base_commit": "15cc63b2cac8eeb2c95dd01986367301caa09049",
         "new_original_junit_tests": 5,
         "new_original_assertions": 3912,
@@ -4403,7 +4403,7 @@
       "source_normalized_sha256": "7666ce9ec3ec190ed9c84ec03e6631fb83a7e8fc1be9db2c32b1c6adbe18fa5f",
       "standalone_sha256": "01d872c36860292647533060ce8bcbfe696974dd9a549041cddbc760eb27732e",
       "literal_faint_quarter_review": {
-        "documentation": "docs/literal-faint-quarter-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-quarter-recovery.md",
         "reviewed_app_base_commit": "106af89348d2e89b0768cccf1b7900174bead69c",
         "new_original_junit_tests": 3,
         "new_original_assertions": 268,
@@ -4412,7 +4412,7 @@
         "app_commit": "14b533bf0297b0b36b3910858e847bf5012e9a2d"
       },
       "anchored_local_beam_review": {
-        "documentation": "docs/anchored-local-beam-frame.md",
+        "documentation": "docs/recognition/beams/anchored-local-beam-frame.md",
         "reviewed_app_base_commit": "fefff1f322489713f99d5d8eed1af6f745f9d6cb",
         "new_original_junit_tests": 3,
         "scope": "Complete anchored bilateral thin-rule binding, exact query/frame identity, float-safe veto-only range and raw unbound-head negative context, funded by actual unchanged Source parent. Additive quarter budget default inverse exact.",
@@ -4420,7 +4420,7 @@
         "app_commit": "82f9f4808a0149942eefb460e48510d0a87fe71e"
       },
       "literal_faint_eighth_review": {
-        "documentation": "docs/literal-faint-eighth-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-eighth-recovery.md",
         "reviewed_app_base_commit": "15cc63b2cac8eeb2c95dd01986367301caa09049",
         "new_original_junit_tests": 5,
         "new_original_assertions": 3912,
@@ -4437,7 +4437,7 @@
       "standalone_sha256": "bfd71d1202dd5fcb8389540698c206dc010c41119a893b357bf3a628fd3a161d",
       "license": "Apache-2.0",
       "faint_stem_review": {
-        "documentation": "docs/faint-rest-stem-ownership.md",
+        "documentation": "docs/recognition/rhythm/faint-rest-stem-ownership.md",
         "reviewed_app_base_commit": "d4e7be78516806a0e35f855177d16b1818048c0f",
         "recognition_revision": 118,
         "original_assertions": 281,
@@ -4454,7 +4454,7 @@
       "standalone_sha256": "555f6dc0c0e32924f8418bbe04f2fff3dc77a52aff38d6c0ab6621a1fd628d66",
       "license": "Apache-2.0",
       "faint_stem_review": {
-        "documentation": "docs/faint-rest-stem-ownership.md",
+        "documentation": "docs/recognition/rhythm/faint-rest-stem-ownership.md",
         "reviewed_app_base_commit": "d4e7be78516806a0e35f855177d16b1818048c0f",
         "recognition_revision": 118,
         "original_assertions": 281,
@@ -4471,7 +4471,7 @@
       "standalone_sha256": "288532abf60fc91be3fc79c832937e702e06442a8e0eceda8afd70d47e429e0a",
       "license": "Apache-2.0",
       "faint_stem_review": {
-        "documentation": "docs/faint-rest-stem-ownership.md",
+        "documentation": "docs/recognition/rhythm/faint-rest-stem-ownership.md",
         "reviewed_app_base_commit": "d4e7be78516806a0e35f855177d16b1818048c0f",
         "recognition_revision": 118,
         "original_assertions": 281,
@@ -4488,7 +4488,7 @@
       "standalone_sha256": "0a1e808909ad6314949f890f60b52643b485bd7eb3a2455703d2edda5954172e",
       "license": "Apache-2.0",
       "faint_stem_review": {
-        "documentation": "docs/faint-rest-stem-ownership.md",
+        "documentation": "docs/recognition/rhythm/faint-rest-stem-ownership.md",
         "reviewed_app_base_commit": "d4e7be78516806a0e35f855177d16b1818048c0f",
         "recognition_revision": 118,
         "original_assertions": 281,
@@ -4668,7 +4668,7 @@
       "standalone_sha256": "bb7cf74ac96171d423a65a0b33af2a771aa6f27830c5e7a41da63b54e851de36",
       "reviewed_app_commit": "872547cbc6d69919caa9cbb33ffcd959f5c8f9f3",
       "faint_literal_pixel_review": {
-        "documentation": "docs/faint-beam-pixel-evidence.md",
+        "documentation": "docs/recognition/beams/faint-beam-pixel-evidence.md",
         "reviewed_app_base_commit": "48c8c6157fe509d2d5bd3d32f275b1862ff5e921",
         "scope": "Literal bounded contrast throughout witnesses/shafts/head contact/saved pixels/finite strips; strict same-frame supports and complete profile preservation; UNKNOWN possibility only vetoes absence. No model, timing, layout or cap change.",
         "new_original_junit_tests": 5,
@@ -4966,13 +4966,13 @@
       "recognition116_reviewed_app_commit": "3b927b3504faa5b3d2f3c6a033124c2fca16190f",
       "recognition116_review_note": "Recognition116 invalidates derived recognition115 caches without changing Guide299 framing. Java adaptation remains namespace-only; original epoch regressions reject all earlier revisions.",
       "recognition117_release_review": {
-        "documentation": "docs/recognition117-cache-identity.md",
+        "documentation": "docs/history/recognition117-cache-identity.md",
         "scope": "Cache identity for cumulative verified post520 recognition repairs; no record-layout/model/audio implementation change"
       },
       "recognition117_review_note": "Reviewed cache epoch117 and matching historical-format regression; unchanged Guide299 layouts and audio99. Namespace/import differences retained.",
       "faint_stem_review": {
         "boundary": "Genuine head-linked local note-fragment veto; source only, no new models/layouts/authority/caps.",
-        "documentation": "docs/faint-rest-stem-ownership.md",
+        "documentation": "docs/recognition/rhythm/faint-rest-stem-ownership.md",
         "original_assertions": 281,
         "recognition_revision": 118,
         "reviewed_app_base_commit": "d4e7be78516806a0e35f855177d16b1818048c0f"
@@ -5056,7 +5056,7 @@
       "recognition117_review_note": "Reviewed cache epoch117 and matching historical-format regression; unchanged Guide299 layouts and audio99. Namespace/import differences retained.",
       "faint_stem_review": {
         "boundary": "Genuine head-linked local note-fragment veto; source only, no new models/layouts/authority/caps.",
-        "documentation": "docs/faint-rest-stem-ownership.md",
+        "documentation": "docs/recognition/rhythm/faint-rest-stem-ownership.md",
         "original_assertions": 281,
         "recognition_revision": 118,
         "reviewed_app_base_commit": "d4e7be78516806a0e35f855177d16b1818048c0f"
@@ -5251,7 +5251,7 @@
       "reviewed_app_state": "Recognition84 reviewed and committed; APK deferred during active goal.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/HalfRestRuleBody.java",
       "literal_faint_eighth_review": {
-        "documentation": "docs/literal-faint-eighth-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-eighth-recovery.md",
         "reviewed_app_base_commit": "15cc63b2cac8eeb2c95dd01986367301caa09049",
         "new_original_junit_tests": 5,
         "new_original_assertions": 3912,
@@ -5544,7 +5544,7 @@
       "source_normalized_sha256": "c0d3908183d4c94e464e35e1dc7e2b5bb2bac445610c80f8077c04e7bc997973",
       "standalone_sha256": "46ae88596c5b2c237f317cb3f46b28ab00d520766cdfdeeb2f172a9310f15ab1",
       "license": "Apache-2.0",
-      "local_phase_uniqueness_review": "docs/local-frame-phase-uniqueness.md",
+      "local_phase_uniqueness_review": "docs/recognition/beams/local-frame-phase-uniqueness.md",
       "local_phase_uniqueness_app_commit": "de946d8968fa588ae7273095b0d175d48811b924"
     },
     "LocalFramePhaseOriginalsTest.java": {
@@ -5554,7 +5554,7 @@
       "source_normalized_sha256": "30f0b46444067fb0696d4e6e38f388a99ed147e6d33f9ccc4f5ad66533a57a26",
       "standalone_sha256": "27639dd20dee891d471e735ffd345eea51544f7693d75f09b2e091086e07bbd8",
       "license": "Apache-2.0",
-      "local_phase_uniqueness_review": "docs/local-frame-phase-uniqueness.md",
+      "local_phase_uniqueness_review": "docs/recognition/beams/local-frame-phase-uniqueness.md",
       "local_phase_uniqueness_app_commit": "de946d8968fa588ae7273095b0d175d48811b924"
     },
     "LocalFrameRuleUniquenessOriginals.java": {
@@ -5564,7 +5564,7 @@
       "source_normalized_sha256": "a13ab93b49c8a36e07a64c1a4db7b2e62fd3d41c7986b0e55796a63c99d77ec3",
       "standalone_sha256": "e4324f500d1ec215d2fcf3569ad2fb4c90622934d75f9a117d478b6026a8d88b",
       "license": "Apache-2.0",
-      "local_phase_uniqueness_review": "docs/local-frame-phase-uniqueness.md",
+      "local_phase_uniqueness_review": "docs/recognition/beams/local-frame-phase-uniqueness.md",
       "local_phase_uniqueness_app_commit": "de946d8968fa588ae7273095b0d175d48811b924"
     },
     "LocalFrameRuleUniquenessOriginalsTest.java": {
@@ -5574,7 +5574,7 @@
       "source_normalized_sha256": "bfb3ddeea72305de028f1aa6b6827fbd34f93aab978998e1999d9cc230dc49c5",
       "standalone_sha256": "0d1990ba7c7ba417d6772b96819d11bc277b8be5fb2a37f30d0b63a7d22bede6",
       "license": "Apache-2.0",
-      "local_phase_uniqueness_review": "docs/local-frame-phase-uniqueness.md",
+      "local_phase_uniqueness_review": "docs/recognition/beams/local-frame-phase-uniqueness.md",
       "local_phase_uniqueness_app_commit": "de946d8968fa588ae7273095b0d175d48811b924"
     },
     "LocalFrameSlopeOriginals.java": {
@@ -5625,7 +5625,7 @@
       "reviewed_app_commit": "f775c4e20d3707ae4d6f545054be67d1ea808a14",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed local dyadic sample-family consensus and invocation-local paid contrast memo; package-only Java adaptation, unchanged Guide299/audio101 layouts and allowances. Original procedural controls; see docs/printed-beam-local-samples.md."
+      "review_note": "Reviewed local dyadic sample-family consensus and invocation-local paid contrast memo; package-only Java adaptation, unchanged Guide299/audio101 layouts and allowances. Original procedural controls; see docs/recognition/beams/printed-beam-local-samples.md."
     },
     "LocalSamplesOriginalsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalSamplesOriginalsTest.java",
@@ -5636,7 +5636,7 @@
       "reviewed_app_commit": "f775c4e20d3707ae4d6f545054be67d1ea808a14",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed local dyadic sample-family consensus and invocation-local paid contrast memo; package-only Java adaptation, unchanged Guide299/audio101 layouts and allowances. Original procedural controls; see docs/printed-beam-local-samples.md."
+      "review_note": "Reviewed local dyadic sample-family consensus and invocation-local paid contrast memo; package-only Java adaptation, unchanged Guide299/audio101 layouts and allowances. Original procedural controls; see docs/recognition/beams/printed-beam-local-samples.md."
     },
     "LocalTieStaffAlignment.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LocalTieStaffAlignment.java",
@@ -6734,7 +6734,7 @@
       },
       "source_sha256": "49d1e5eb566790345c03189a8d1d0d12e6d01210fe46ca2fbf017cadc9daea21",
       "source_normalized_sha256": "49d1e5eb566790345c03189a8d1d0d12e6d01210fe46ca2fbf017cadc9daea21",
-      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
+      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
       "standalone_sha256": "4a91b0a6f1dccfe736978580aaadbbfa31c7102ed5f80ffa6e2b7c360c3c2599",
       "reviewed_app_commit": "8b4a35b10496179feab9fc84300a85878a808076",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
@@ -6744,7 +6744,7 @@
       "rounded_rule_separation_review_note": "Keep legacy floor-phase head contact veto. A rounded complete five-rule frame can separate a full-height bar from an off-axis, independently filled complete head with own opposite shaft and observed exterior paper before the bar. Partial, faint, on-axis, missing-rule and thick-rule evidence retains the existing veto. Six original procedural methods; no captured score pixels/model changes. No unused guard/helper candidate ported.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OmrMeasurePostProcessor.java",
       "dense_interrupted_barline_review": {
-        "documentation": "docs/dense-interrupted-barlines.md",
+        "documentation": "docs/recognition/rhythm/dense-interrupted-barlines.md",
         "reviewed_app_commit": "995ab74687f37c8cc860c08559aa4215a47a8db0",
         "reviewed_app_base_commit": "f1e84d2fbbcd151fd05ac9dcff588fe6e1f9c542",
         "scope": "Both endpoints and90percent aggregate ink can reach existing fixed-axis90percent/every-space/counter/branch/oscillation/head/rest proofs without an original long run. No raw thresholds, model, wire layout, arrays or caps change. Original successful branch work and returns remain exact; newly eligible work is bounded but not identical to prior total work.",
@@ -6887,7 +6887,7 @@
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
-        "documentation": "docs/natural-key-cancellation.md",
+        "documentation": "docs/recognition/pitch/natural-key-cancellation.md",
         "reviewed_app_base_commit": "27692f06919ddb1f22c45c050a65c3b3e7d11a96",
         "scope": "Complete prior-key cancellation and optional literal courtesy natural ownership; shared prepaid EARLY/FINAL operation; no model/layout change.",
         "new_original_tests": 51,
@@ -6898,14 +6898,14 @@
         "single_bar_fixture_review": "Existing12 controls preserve geometry with matching explicit prior (-1Bflat/-2BEflat);8guards preserve prior,4positive tests cancel;3new unknown-prior refusals."
       },
       "raw_natural_actual_part_review": {
-        "documentation": "docs/raw-natural-part-accounting.md",
+        "documentation": "docs/recognition/pitch/raw-natural-part-accounting.md",
         "reviewed_app_base_commit": "c8206f732dbc4b1e09f8f4e184c252560a2712a2",
         "new_original_tests": 6,
         "scope": "Complete production prepaid before findComponents; unchanged per-part whole-crop bounds prepaid for each actual eligible part; no predicate/order/cap/model/layout change.",
         "reviewed_app_commit": "85c67c707d1bac8c1ce609f0ff5c854b2aa52872"
       },
       "rotated_augmentation_review": {
-        "documentation": "docs/rotated-augmentation-bodies.md",
+        "documentation": "docs/recognition/rhythm/rotated-augmentation-bodies.md",
         "reviewed_app_base_commit": "b1bfc441db902c3e6a8de214ae594358bb9871d1",
         "new_original_tests": 9,
         "focused_tests_passed": 267,
@@ -6914,7 +6914,7 @@
         "app_commit": "82350ea0b42bf2300531c71c290b793db3fa97ec"
       },
       "intermediate_pale_augmentation_review": {
-        "documentation": "docs/intermediate-pale-augmentation.md",
+        "documentation": "docs/recognition/rhythm/intermediate-pale-augmentation.md",
         "reviewed_app_base_commit": "82350ea0b42bf2300531c71c290b793db3fa97ec",
         "new_original_tests": 13,
         "focused_tests_passed": 288,
@@ -7506,7 +7506,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PedalPerformance.java",
       "standalone_sha256": "26ca5af75f8c9db9b7f4f543bb240d5d082ece44db76d84728b3476fd5f189fe",
       "navigation_performance_admission_review": {
-        "documentation": "docs/navigation-performance-admission.md",
+        "documentation": "docs/notation/navigation-performance-admission.md",
         "reviewed_app_base_commit": "7686b5630f35e029c1e94ca4ecfd6345d2e0219a",
         "scope": "Terminated diagnostic routes remain inspectable but cannot perform; shared constant-time complete and empty-diagnostic gate; no wire or limit change.",
         "reviewed_app_commit": "da1fd953b71cf1b539052c0d16f3b26eb615ac53"
@@ -7657,7 +7657,7 @@
       "source_normalized_sha256": "463ac2286e4b8d5963925ca69c15b7f7bc12972678197a54ae324c355c747fee",
       "standalone_sha256": "06d08c57f3b15607d13a641a3825ec50c3145b06ec0e0761aa6321fdea937e0e",
       "anchored_local_beam_review": {
-        "documentation": "docs/anchored-local-beam-frame.md",
+        "documentation": "docs/recognition/beams/anchored-local-beam-frame.md",
         "reviewed_app_base_commit": "fefff1f322489713f99d5d8eed1af6f745f9d6cb",
         "new_original_junit_tests": 3,
         "scope": "Complete anchored bilateral thin-rule binding, exact query/frame identity, float-safe veto-only range and raw unbound-head negative context, funded by actual unchanged Source parent. Additive quarter budget default inverse exact.",
@@ -7700,7 +7700,7 @@
       "standalone_sha256": "4a9529eaf5f4548383e3b2550752c9f5a36912e4bd2d758d96df52a296469364",
       "license": "Apache-2.0",
       "faint_literal_pixel_review": {
-        "documentation": "docs/faint-beam-pixel-evidence.md",
+        "documentation": "docs/recognition/beams/faint-beam-pixel-evidence.md",
         "reviewed_app_base_commit": "48c8c6157fe509d2d5bd3d32f275b1862ff5e921",
         "scope": "Literal bounded contrast throughout witnesses/shafts/head contact/saved pixels/finite strips; strict same-frame supports and complete profile preservation; UNKNOWN possibility only vetoes absence. No model, timing, layout or cap change.",
         "new_original_junit_tests": 5,
@@ -7720,7 +7720,7 @@
       "standalone_sha256": "9386cb514af649e4bdba62b4df5bf6d3d3dbfbc201077c35b47a39ce270d2ce2",
       "reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "faint_literal_pixel_review": {
-        "documentation": "docs/faint-beam-pixel-evidence.md",
+        "documentation": "docs/recognition/beams/faint-beam-pixel-evidence.md",
         "reviewed_app_base_commit": "48c8c6157fe509d2d5bd3d32f275b1862ff5e921",
         "scope": "Literal bounded contrast throughout witnesses/shafts/head contact/saved pixels/finite strips; strict same-frame supports and complete profile preservation; UNKNOWN possibility only vetoes absence. No model, timing, layout or cap change.",
         "new_original_junit_tests": 5,
@@ -7730,7 +7730,7 @@
         "reviewed_app_commit": "27692f06919ddb1f22c45c050a65c3b3e7d11a96"
       },
       "interior_head_pair_review": {
-        "documentation": "docs/interior-head-beam-context.md",
+        "documentation": "docs/recognition/beams/interior-head-beam-context.md",
         "reviewed_app_base_commit": "42df1b459562d78487409a9a7337e7b98fa089f7",
         "new_original_junit_tests": 1,
         "new_original_assertions": 96,
@@ -7751,7 +7751,7 @@
       "source_normalized_sha256": "2cf4b1bb14ac6a85291c97e7cbf0e95fcd736b38a04f19c3282e0814ee88f41f",
       "standalone_sha256": "2942d79a7dc3db3b4fb938b38458c456c19ee234758347a6e1c5600a4b4dd9b9",
       "anchored_local_beam_review": {
-        "documentation": "docs/anchored-local-beam-frame.md",
+        "documentation": "docs/recognition/beams/anchored-local-beam-frame.md",
         "reviewed_app_base_commit": "fefff1f322489713f99d5d8eed1af6f745f9d6cb",
         "new_original_junit_tests": 3,
         "scope": "Complete anchored bilateral thin-rule binding, exact query/frame identity, float-safe veto-only range and raw unbound-head negative context, funded by actual unchanged Source parent. Additive quarter budget default inverse exact.",
@@ -7759,7 +7759,7 @@
         "app_commit": "82f9f4808a0149942eefb460e48510d0a87fe71e"
       },
       "physical_slope_review": {
-        "documentation": "docs/local-frame-slope.md",
+        "documentation": "docs/recognition/beams/local-frame-slope.md",
         "reviewed_app_base_commit": "e31bbf47668cb585a81571f3be21d648baa27b5b",
         "source_geometry": "Observed flank rise / actual horizontal separation; existing legacy slope maximum",
         "new_original_assertions": 72,
@@ -7767,11 +7767,11 @@
         "rollout": "Next cumulative matched recognition revision must advance beyond117",
         "app_commit": "d4e7be78516806a0e35f855177d16b1818048c0f"
       },
-      "local_phase_uniqueness_review": "docs/local-frame-phase-uniqueness.md",
+      "local_phase_uniqueness_review": "docs/recognition/beams/local-frame-phase-uniqueness.md",
       "local_phase_uniqueness_app_commit": "de946d8968fa588ae7273095b0d175d48811b924",
       "reviewed_app_commit": "f775c4e20d3707ae4d6f545054be67d1ea808a14",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed local dyadic sample-family consensus and invocation-local paid contrast memo; package-only Java adaptation, unchanged Guide299/audio101 layouts and allowances. Original procedural controls; see docs/printed-beam-local-samples.md."
+      "review_note": "Reviewed local dyadic sample-family consensus and invocation-local paid contrast memo; package-only Java adaptation, unchanged Guide299/audio101 layouts and allowances. Original procedural controls; see docs/recognition/beams/printed-beam-local-samples.md."
     },
     "PrintedBeamLocalRuleInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamLocalRuleInk.java",
@@ -7783,7 +7783,7 @@
       "standalone_sha256": "62be0f9113e62fbed84e41ee6c9b1eb6bcfe6adac8a2bc1a0f205c517fad0e8f",
       "reviewed_app_commit": "28889c6160420f03f1ce778e652db95fef25b034",
       "single_row_rule_review": {
-        "documentation": "docs/single-row-beam-rule-references.md",
+        "documentation": "docs/recognition/beams/single-row-beam-rule-references.md",
         "reviewed_app_base_commit": "14b533bf0297b0b36b3910858e847bf5012e9a2d",
         "new_original_junit_tests": 1,
         "new_original_assertions": 102,
@@ -7792,7 +7792,7 @@
         "app_commit": "42df1b459562d78487409a9a7337e7b98fa089f7"
       },
       "separated_flank_ink_review": {
-        "documentation": "docs/separated-rule-flank-ink.md",
+        "documentation": "docs/recognition/beams/separated-rule-flank-ink.md",
         "reviewed_app_base_commit": "82f9f4808a0149942eefb460e48510d0a87fe71e",
         "new_original_junit_tests": 1,
         "new_original_assertions": 296,
@@ -7810,7 +7810,7 @@
       "reviewed_app_commit": "f775c4e20d3707ae4d6f545054be67d1ea808a14",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed local dyadic sample-family consensus and invocation-local paid contrast memo; package-only Java adaptation, unchanged Guide299/audio101 layouts and allowances. Original procedural controls; see docs/printed-beam-local-samples.md."
+      "review_note": "Reviewed local dyadic sample-family consensus and invocation-local paid contrast memo; package-only Java adaptation, unchanged Guide299/audio101 layouts and allowances. Original procedural controls; see docs/recognition/beams/printed-beam-local-samples.md."
     },
     "PrintedBeamMemoOriginalParityTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBeamMemoOriginalParityTest.java",
@@ -7849,7 +7849,7 @@
       "reviewed_app_commit": "f775c4e20d3707ae4d6f545054be67d1ea808a14",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed local dyadic sample-family consensus and invocation-local paid contrast memo; package-only Java adaptation, unchanged Guide299/audio101 layouts and allowances. Original procedural controls; see docs/printed-beam-local-samples.md."
+      "review_note": "Reviewed local dyadic sample-family consensus and invocation-local paid contrast memo; package-only Java adaptation, unchanged Guide299/audio101 layouts and allowances. Original procedural controls; see docs/recognition/beams/printed-beam-local-samples.md."
     },
     "PrintedBeamRawContrast.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamRawContrast.java",
@@ -7859,7 +7859,7 @@
       "standalone_sha256": "e938ecfcfa0eb30f5c7d078564f5036658786b7d0335dffed618c3e2088d8fff",
       "license": "Apache-2.0",
       "faint_literal_pixel_review": {
-        "documentation": "docs/faint-beam-pixel-evidence.md",
+        "documentation": "docs/recognition/beams/faint-beam-pixel-evidence.md",
         "reviewed_app_base_commit": "48c8c6157fe509d2d5bd3d32f275b1862ff5e921",
         "scope": "Literal bounded contrast throughout witnesses/shafts/head contact/saved pixels/finite strips; strict same-frame supports and complete profile preservation; UNKNOWN possibility only vetoes absence. No model, timing, layout or cap change.",
         "new_original_junit_tests": 5,
@@ -7868,7 +7868,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; installed recognition116 predates this repair.",
         "reviewed_app_commit": "27692f06919ddb1f22c45c050a65c3b3e7d11a96"
       },
-      "enclosing_paper_review": "docs/enclosing-paper-shafts.md",
+      "enclosing_paper_review": "docs/recognition/beams/enclosing-paper-shafts.md",
       "enclosing_paper_app_commit": "32711fa898f23706a0609b7a518c4c4f5597ce6b",
       "reviewed_app_commit": "c9c131488f7e6ca8d9b77174e2c92a8443efdbbb",
       "scoped_reviewed_app_commit": "c9c131488f7e6ca8d9b77174e2c92a8443efdbbb",
@@ -7882,11 +7882,11 @@
       "source_normalized_sha256": "a12564763580ec56dfc64719a4118b02298cd8abe4613accd1bd04a2c7f0d180",
       "standalone_sha256": "ac56327eeb55aff3ea2fc13d66e7fe23af3e6714f7c971ccfcf94650f7b8b124",
       "license": "Apache-2.0",
-      "local_phase_uniqueness_review": "docs/local-frame-phase-uniqueness.md",
+      "local_phase_uniqueness_review": "docs/recognition/beams/local-frame-phase-uniqueness.md",
       "local_phase_uniqueness_app_commit": "de946d8968fa588ae7273095b0d175d48811b924",
       "reviewed_app_commit": "f775c4e20d3707ae4d6f545054be67d1ea808a14",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed local dyadic sample-family consensus and invocation-local paid contrast memo; package-only Java adaptation, unchanged Guide299/audio101 layouts and allowances. Original procedural controls; see docs/printed-beam-local-samples.md."
+      "review_note": "Reviewed local dyadic sample-family consensus and invocation-local paid contrast memo; package-only Java adaptation, unchanged Guide299/audio101 layouts and allowances. Original procedural controls; see docs/recognition/beams/printed-beam-local-samples.md."
     },
     "PrintedBeamRuleFrame.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamRuleFrame.java",
@@ -7918,7 +7918,7 @@
       "standalone_sha256": "ec7cf30de23cc2fa9eb31317333e096f7da521db6a81a5ad8d3e2c2351091363",
       "reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "faint_literal_pixel_review": {
-        "documentation": "docs/faint-beam-pixel-evidence.md",
+        "documentation": "docs/recognition/beams/faint-beam-pixel-evidence.md",
         "reviewed_app_base_commit": "48c8c6157fe509d2d5bd3d32f275b1862ff5e921",
         "scope": "Literal bounded contrast throughout witnesses/shafts/head contact/saved pixels/finite strips; strict same-frame supports and complete profile preservation; UNKNOWN possibility only vetoes absence. No model, timing, layout or cap change.",
         "new_original_junit_tests": 5,
@@ -7928,7 +7928,7 @@
         "reviewed_app_commit": "27692f06919ddb1f22c45c050a65c3b3e7d11a96"
       },
       "anchored_local_beam_review": {
-        "documentation": "docs/anchored-local-beam-frame.md",
+        "documentation": "docs/recognition/beams/anchored-local-beam-frame.md",
         "reviewed_app_base_commit": "fefff1f322489713f99d5d8eed1af6f745f9d6cb",
         "new_original_junit_tests": 3,
         "scope": "Complete anchored bilateral thin-rule binding, exact query/frame identity, float-safe veto-only range and raw unbound-head negative context, funded by actual unchanged Source parent. Additive quarter budget default inverse exact.",
@@ -7950,7 +7950,7 @@
       "standalone_sha256": "04566a458cec6f73eaf524db41bb0256ee1b504f4fde682b8eb2aa92d2b9638c",
       "reviewed_app_commit": "54e1de6887bbdff3133306abbae55b89b9dc5c33",
       "faint_literal_pixel_review": {
-        "documentation": "docs/faint-beam-pixel-evidence.md",
+        "documentation": "docs/recognition/beams/faint-beam-pixel-evidence.md",
         "reviewed_app_base_commit": "48c8c6157fe509d2d5bd3d32f275b1862ff5e921",
         "scope": "Literal bounded contrast throughout witnesses/shafts/head contact/saved pixels/finite strips; strict same-frame supports and complete profile preservation; UNKNOWN possibility only vetoes absence. No model, timing, layout or cap change.",
         "new_original_junit_tests": 5,
@@ -7959,11 +7959,11 @@
         "rollout": "Cumulative matched rollout deferred during active goal; installed recognition116 predates this repair.",
         "reviewed_app_commit": "27692f06919ddb1f22c45c050a65c3b3e7d11a96"
       },
-      "enclosing_paper_review": "docs/enclosing-paper-shafts.md",
+      "enclosing_paper_review": "docs/recognition/beams/enclosing-paper-shafts.md",
       "enclosing_paper_app_commit": "32711fa898f23706a0609b7a518c4c4f5597ce6b",
       "reviewed_source_state": "Committed app source;56focused app and56standalone Java plus5Python checks;actualfive-page physical beam acceptance. Models/Guide299/audio101 unchanged; cumulative delivery gates pending.",
       "literal_connected_prefix_review": {
-        "documentation": "docs/literal-connected-prefix.md",
+        "documentation": "docs/recognition/beams/literal-connected-prefix.md",
         "scope": "Contrast-only literal connected prefix with unchanged per-column length/density, exact saved pixels and existing beam ownership/contact; strict complete-cap path unchanged. No model/layout/allowance changes.",
         "original_junit_tests": 8,
         "reviewed_app_commit": "04d1e5c8e0f80b8ff21d614f5476bd0afb580e9b"
@@ -7991,7 +7991,7 @@
       "standalone_sha256": "21ff88359bb3b38f0428446111c76bf8086be71422a2f45ad0a2b2b3ecd6674e",
       "reviewed_app_commit": "99e077f676777d0496271b03b6ce2ca5c13c56a7",
       "faint_literal_pixel_review": {
-        "documentation": "docs/faint-beam-pixel-evidence.md",
+        "documentation": "docs/recognition/beams/faint-beam-pixel-evidence.md",
         "reviewed_app_base_commit": "48c8c6157fe509d2d5bd3d32f275b1862ff5e921",
         "scope": "Literal bounded contrast throughout witnesses/shafts/head contact/saved pixels/finite strips; strict same-frame supports and complete profile preservation; UNKNOWN possibility only vetoes absence. No model, timing, layout or cap change.",
         "new_original_junit_tests": 5,
@@ -8001,7 +8001,7 @@
         "reviewed_app_commit": "27692f06919ddb1f22c45c050a65c3b3e7d11a96"
       },
       "single_row_rule_review": {
-        "documentation": "docs/single-row-beam-rule-references.md",
+        "documentation": "docs/recognition/beams/single-row-beam-rule-references.md",
         "reviewed_app_base_commit": "14b533bf0297b0b36b3910858e847bf5012e9a2d",
         "new_original_junit_tests": 1,
         "new_original_assertions": 102,
@@ -8010,7 +8010,7 @@
         "app_commit": "42df1b459562d78487409a9a7337e7b98fa089f7"
       },
       "interior_head_pair_review": {
-        "documentation": "docs/interior-head-beam-context.md",
+        "documentation": "docs/recognition/beams/interior-head-beam-context.md",
         "reviewed_app_base_commit": "42df1b459562d78487409a9a7337e7b98fa089f7",
         "new_original_junit_tests": 1,
         "new_original_assertions": 96,
@@ -8019,14 +8019,14 @@
         "app_commit": "48f3650c8d9b30b6528fe261eb8aa863adb2b398"
       },
       "anchored_local_beam_review": {
-        "documentation": "docs/anchored-local-beam-frame.md",
+        "documentation": "docs/recognition/beams/anchored-local-beam-frame.md",
         "reviewed_app_base_commit": "fefff1f322489713f99d5d8eed1af6f745f9d6cb",
         "new_original_junit_tests": 3,
         "scope": "Complete anchored bilateral thin-rule binding, exact query/frame identity, float-safe veto-only range and raw unbound-head negative context, funded by actual unchanged Source parent. Additive quarter budget default inverse exact.",
         "rollout": "Source only; cumulative paired packaging deferred during active goal.",
         "app_commit": "82f9f4808a0149942eefb460e48510d0a87fe71e"
       },
-      "local_phase_uniqueness_review": "docs/local-frame-phase-uniqueness.md",
+      "local_phase_uniqueness_review": "docs/recognition/beams/local-frame-phase-uniqueness.md",
       "local_phase_uniqueness_app_commit": "de946d8968fa588ae7273095b0d175d48811b924",
       "standalone_normalized_sha256": "7fc6a011f49a53f2060f761f624cedb7fcdb24caabaf5bd5c47fde660a7c9b2b",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
@@ -8056,7 +8056,7 @@
       "review_note": "Transport the exact accepted quarter-rest contour through the existing column frame. Reject only when two independent original-raster strips prove one unambiguous five-rule staff, a complete fixed barline agrees with the measure boundary, and every relevant foreground pixel belongs to independently supported rules or a connected bounded shaft fringe. Strict core proof and faint-glyph preservation remain separate. Existing classifier thresholds, unaffected dots and wire layouts stay unchanged. Twenty-seven original procedural regressions; no private score pixels or identities.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBoundaryRestInk.java",
       "literal_faint_quarter_review": {
-        "documentation": "docs/literal-faint-quarter-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-quarter-recovery.md",
         "reviewed_app_base_commit": "106af89348d2e89b0768cccf1b7900174bead69c",
         "new_original_junit_tests": 3,
         "new_original_assertions": 268,
@@ -8332,7 +8332,7 @@
       "reviewed_app_commit": "d2dfcc1e004d42751b9395f12306d00a6303acf9",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedFlatGlyph.java",
       "literal_faint_eighth_review": {
-        "documentation": "docs/literal-faint-eighth-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-eighth-recovery.md",
         "reviewed_app_base_commit": "15cc63b2cac8eeb2c95dd01986367301caa09049",
         "new_original_junit_tests": 5,
         "new_original_assertions": 3912,
@@ -8920,7 +8920,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedStemDirection.java",
       "standalone_sha256": "c6a569cc5265116046076194727f2751a9f8cd61fe07215a7f3224a62c7018e5",
       "literal_faint_quarter_review": {
-        "documentation": "docs/literal-faint-quarter-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-quarter-recovery.md",
         "reviewed_app_base_commit": "106af89348d2e89b0768cccf1b7900174bead69c",
         "new_original_junit_tests": 3,
         "new_original_assertions": 268,
@@ -9085,7 +9085,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedTupletBeamOwner.java",
       "standalone_sha256": "89144389445c7e5f092a36b7be6b6716288b2e612a7939b227eb1e306df26539",
       "literal_tuplet_review": {
-        "documentation": "docs/literal-tuplet-ownership.md",
+        "documentation": "docs/recognition/rhythm/literal-tuplet-ownership.md",
         "reviewed_app_base_commit": "da1fd953b71cf1b539052c0d16f3b26eb615ac53",
         "new_original_tests": 25,
         "focused_tests_passed": 184,
@@ -9094,7 +9094,7 @@
         "reviewed_app_commit": "c8206f732dbc4b1e09f8f4e184c252560a2712a2"
       },
       "literal_faint_quarter_review": {
-        "documentation": "docs/literal-faint-quarter-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-quarter-recovery.md",
         "reviewed_app_base_commit": "106af89348d2e89b0768cccf1b7900174bead69c",
         "new_original_junit_tests": 3,
         "new_original_assertions": 268,
@@ -9192,7 +9192,7 @@
       "standalone_sha256": "5b4637796320bb0a604010a0938e1b879118de998ab253276f35eb4a5ca2ac5a",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/QuarterRestLocalBody.java",
       "literal_faint_quarter_review": {
-        "documentation": "docs/literal-faint-quarter-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-quarter-recovery.md",
         "reviewed_app_base_commit": "106af89348d2e89b0768cccf1b7900174bead69c",
         "new_original_junit_tests": 3,
         "new_original_assertions": 268,
@@ -9210,7 +9210,7 @@
       "review_note": "Recover only caller-masked rule rows of a bounded quarter-rest body when an independently corroborated five-rule frame and bilateral nonsaturated stripe contrast preserve connected darker body ink. Keep every non-rule row unchanged and retry the unchanged full quarter classifier before cropped-hook alternatives. Existing threshold and grammar are retained; saturated, missing-rule, one-sided or disconnected evidence abstains. Nineteen original procedural regressions plus 129 existing rest controls; no private score pixels, score identifiers, model or native format changes.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/QuarterRestRuleContrast.java",
       "literal_faint_quarter_review": {
-        "documentation": "docs/literal-faint-quarter-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-quarter-recovery.md",
         "reviewed_app_base_commit": "106af89348d2e89b0768cccf1b7900174bead69c",
         "new_original_junit_tests": 3,
         "new_original_assertions": 268,
@@ -9379,7 +9379,7 @@
       "standalone_sha256": "f5cafdb088ef7bbc70bbb61b03291b105e280c126f246a25e24d1ba1d1532e93",
       "reviewed_app_commit": "28889c6160420f03f1ce778e652db95fef25b034",
       "faint_literal_pixel_review": {
-        "documentation": "docs/faint-beam-pixel-evidence.md",
+        "documentation": "docs/recognition/beams/faint-beam-pixel-evidence.md",
         "reviewed_app_base_commit": "48c8c6157fe509d2d5bd3d32f275b1862ff5e921",
         "scope": "Literal bounded contrast throughout witnesses/shafts/head contact/saved pixels/finite strips; strict same-frame supports and complete profile preservation; UNKNOWN possibility only vetoes absence. No model, timing, layout or cap change.",
         "new_original_junit_tests": 5,
@@ -9424,7 +9424,7 @@
       "reviewed_app_commit": "2ef00ff20cb5274a3fb2df122ffed457801909fa",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RawStaffLineDetector.java",
       "literal_faint_quarter_review": {
-        "documentation": "docs/literal-faint-quarter-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-quarter-recovery.md",
         "reviewed_app_base_commit": "106af89348d2e89b0768cccf1b7900174bead69c",
         "new_original_junit_tests": 3,
         "new_original_assertions": 268,
@@ -9608,7 +9608,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RestDiagonalContinuation.java",
       "standalone_sha256": "8a5765e31d7aafce38439286bcaf830e42f99185113fa34c69fcb87e765876dc",
       "literal_faint_eighth_review": {
-        "documentation": "docs/literal-faint-eighth-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-eighth-recovery.md",
         "reviewed_app_base_commit": "15cc63b2cac8eeb2c95dd01986367301caa09049",
         "new_original_junit_tests": 5,
         "new_original_assertions": 3912,
@@ -9627,7 +9627,7 @@
       "reviewed_app_commit": "178cfc4718fd515981ed678997f76a983011dca5",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RestFigureOrigins.java",
       "literal_faint_quarter_review": {
-        "documentation": "docs/literal-faint-quarter-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-quarter-recovery.md",
         "reviewed_app_base_commit": "106af89348d2e89b0768cccf1b7900174bead69c",
         "new_original_junit_tests": 3,
         "new_original_assertions": 268,
@@ -9683,7 +9683,7 @@
       "scoped_reviewed_app_commit": "b9357cea9498a072237e541be9db117594979a44",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RestVerticalWave.java",
       "literal_faint_eighth_review": {
-        "documentation": "docs/literal-faint-eighth-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-eighth-recovery.md",
         "reviewed_app_base_commit": "15cc63b2cac8eeb2c95dd01986367301caa09049",
         "new_original_junit_tests": 5,
         "new_original_assertions": 3912,
@@ -9830,7 +9830,7 @@
       "source_normalized_sha256": "6e0240704e4463f062f5bee72e1ec113973662885b5ee260e01f198d1ff813e6",
       "standalone_sha256": "a30ecd3da506d95cf4c79226df18ad7ddd673dde7109307aa7ced0ad326e9d38",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
+      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreArpeggioNotation.java",
       "reviewed_app_commit": "5cd108290174a93a9e401316f50a9554d55bdbf5",
       "standalone_normalized_sha256": "a30ecd3da506d95cf4c79226df18ad7ddd673dde7109307aa7ced0ad326e9d38",
@@ -10137,7 +10137,7 @@
       "source_normalized_sha256": "963e13b78ba14555ddf4cff564e3735898298f63862a5516a42e71c02590f57d",
       "reviewed_app_commit": "4842c4b47ef5904afcc55d5d46f42179d1edf2b0",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
+      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
       "standalone_sha256": "c07f0b14a8479d7106c5cd9fd94e1a31ac65ccffec44ab18e936e447abc7f4dc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreDynamicContinuation.java",
       "license": "Apache-2.0",
@@ -10229,7 +10229,7 @@
       "source_sha256": "a8980f7a619f4731bfda5a5329698f7a1ca60975dd8ad4d7ecc44e3f1c0f6d29",
       "source_normalized_sha256": "a8980f7a619f4731bfda5a5329698f7a1ca60975dd8ad4d7ecc44e3f1c0f6d29",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
+      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
       "standalone_sha256": "f45bfec6badbf4eca79726d743191ee889a574cf4bcd06688e0e49b90dc9f5dd",
       "reviewed_app_commit": "780c7d496545ff18ba45f6e850f4a46e86d5907f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreExpressivePerformance.java",
@@ -10288,7 +10288,7 @@
       "review_note": "Package-only JDK source gain projection port. Authoritative source meter and active tempo are explicit inputs; original synthetic partial-bar/repeat/tempo/rejection tests. No model or dependency changes. Global gain pieces retain endpoint seconds already computed during the existing validation loop. Piece interpolation reuses those exact values while raw Curve.db, ordering and the precision guard remain unchanged. Original complete-curve and endpoint procedural regressions; no dependency, model or record-layout change.",
       "standalone_sha256": "68fad39b21538a978546aa3f8670e7f3483353612961bc8d41f2237bbdbd05a7",
       "navigation_performance_admission_review": {
-        "documentation": "docs/navigation-performance-admission.md",
+        "documentation": "docs/notation/navigation-performance-admission.md",
         "reviewed_app_base_commit": "7686b5630f35e029c1e94ca4ecfd6345d2e0219a",
         "scope": "Terminated diagnostic routes remain inspectable but cannot perform; shared constant-time complete and empty-diagnostic gate; no wire or limit change.",
         "reviewed_app_commit": "da1fd953b71cf1b539052c0d16f3b26eb615ac53"
@@ -10333,7 +10333,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreKeyTextHints.java",
       "standalone_sha256": "7ca01b391914c5373c47139ae4df30ff2ea6be128e6882496d9f5a414f95e956",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged."
+      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged."
     },
     "ScoreMeterChange.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreMeterChange.java",
@@ -10429,7 +10429,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNavigationNoteProjection.java",
       "standalone_sha256": "cd84cee2c64b0fb97b60e0349c29847555860c8da43f7614bc1faccd13c6aeba",
       "navigation_performance_admission_review": {
-        "documentation": "docs/navigation-performance-admission.md",
+        "documentation": "docs/notation/navigation-performance-admission.md",
         "reviewed_app_base_commit": "7686b5630f35e029c1e94ca4ecfd6345d2e0219a",
         "scope": "Terminated diagnostic routes remain inspectable but cannot perform; shared constant-time complete and empty-diagnostic gate; no wire or limit change.",
         "reviewed_app_commit": "da1fd953b71cf1b539052c0d16f3b26eb615ac53"
@@ -10445,7 +10445,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNavigationPerformance.java",
       "standalone_sha256": "0b56c6912e67275a80236e4818b10664722bb14a005cb665bd012c6a9360e989",
       "navigation_performance_admission_review": {
-        "documentation": "docs/navigation-performance-admission.md",
+        "documentation": "docs/notation/navigation-performance-admission.md",
         "reviewed_app_base_commit": "7686b5630f35e029c1e94ca4ecfd6345d2e0219a",
         "scope": "Terminated diagnostic routes remain inspectable but cannot perform; shared constant-time complete and empty-diagnostic gate; no wire or limit change.",
         "reviewed_app_commit": "da1fd953b71cf1b539052c0d16f3b26eb615ac53"
@@ -10481,7 +10481,7 @@
       "standalone_normalized_sha256": "da66a8e3231b0cfd55003ffd7018f3576892b213649879edf6625fde20944482",
       "current_source_review": "Preserves retained harmonic evidence on navigation copies; standalone uses read-only results for the five sorted lists.",
       "navigation_performance_admission_review": {
-        "documentation": "docs/navigation-performance-admission.md",
+        "documentation": "docs/notation/navigation-performance-admission.md",
         "reviewed_app_base_commit": "7686b5630f35e029c1e94ca4ecfd6345d2e0219a",
         "scope": "Terminated diagnostic routes remain inspectable but cannot perform; shared constant-time complete and empty-diagnostic gate; no wire or limit change.",
         "reviewed_app_commit": "da1fd953b71cf1b539052c0d16f3b26eb615ac53"
@@ -10500,7 +10500,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNavigationTraversal.java",
       "standalone_sha256": "d5460dd4ab59aeec678d38dfc2e4f23fe2fae55708f8a4c05b6127452dd9fe32",
       "navigation_performance_admission_review": {
-        "documentation": "docs/navigation-performance-admission.md",
+        "documentation": "docs/notation/navigation-performance-admission.md",
         "reviewed_app_base_commit": "7686b5630f35e029c1e94ca4ecfd6345d2e0219a",
         "scope": "Terminated diagnostic routes remain inspectable but cannot perform; shared constant-time complete and empty-diagnostic gate; no wire or limit change.",
         "reviewed_app_commit": "da1fd953b71cf1b539052c0d16f3b26eb615ac53"
@@ -10638,7 +10638,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScorePageTimeline.java",
       "standalone_sha256": "453b7fcf05865ec4e7e4915d177630d05a2661aabc080cd101d16ccace8726b6",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
+      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
       "shared_detector_review": "Namespace-equivalent arrangement and playback arithmetic. TitledOpeningRecognition keeps each platform’s printed header policy.",
       "standalone_normalized_sha256": "453b7fcf05865ec4e7e4915d177630d05a2661aabc080cd101d16ccace8726b6"
     },
@@ -10694,7 +10694,7 @@
       "source_normalized_sha256": "9b534268694317c23dfa8db31b1e6f45143f5b3193e0aec666bdcb842646afa5",
       "reviewed_app_commit": "f976eec8bc8c5f07ae7a775fb9b62af5aeafaf24",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
+      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScorePlacementMap.java",
       "license": "Apache-2.0",
       "standalone_sha256": "53aa88460611d2c59f6d3ae83cef5c145e2f43e03d5b08f2f50b564589806691"
@@ -11037,7 +11037,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreUnisonOwnership.java",
       "standalone_sha256": "b769b891b8ef8f2b507c5183eefa7a41187ff478c1ebb3b1395ba968526a40f3",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged."
+      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged."
     },
     "ScoreUnisonRhythm.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreUnisonRhythm.java",
@@ -11226,7 +11226,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ShadedInkWindow.java",
       "standalone_sha256": "3c8578b026655188b33ed2346d18bb437a10998acf11650b14a9122f859cd3ac",
       "literal_faint_eighth_review": {
-        "documentation": "docs/literal-faint-eighth-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-eighth-recovery.md",
         "reviewed_app_base_commit": "15cc63b2cac8eeb2c95dd01986367301caa09049",
         "new_original_junit_tests": 5,
         "new_original_assertions": 3912,
@@ -11741,7 +11741,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/WrittenTieOwners.java",
       "standalone_sha256": "5343100c70f21ab99d057c8dedca63d809f90f25bfc158c9cfb3a42004d05c46",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged."
+      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged."
     },
     "ShortFinalStaff.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ShortFinalStaff.java",
@@ -11785,7 +11785,7 @@
       "recognition93_review_note": "Reviewed recognition93: complete same-owner accent/returning-slur partitions carry their proven chevron classification through the ordinary caller; dot recognition and subsequent contrast/text/numeral/semantic guards remain. The released slur fit and complete finite-strip proof are retained, with one prepaid weighted8M search ledger and at most8 bounded strip certificates; no absolute CPU cap claim. One independent high-arch synthetic rendering remains uncovered. Complete legato directions preserve original unresolved expressive text, without a new performance policy. Tuplet five reads its terminal raster band. A new full-depth bulb-only rest scan requires a complete two-bulb sixteenth and existing note/raw-beam/staff/text ownership. Original procedural regressions only; models, Guide291/audio97 and record layouts unchanged.",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "literal_faint_quarter_review": {
-        "documentation": "docs/literal-faint-quarter-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-quarter-recovery.md",
         "reviewed_app_base_commit": "106af89348d2e89b0768cccf1b7900174bead69c",
         "new_original_junit_tests": 3,
         "new_original_assertions": 268,
@@ -11794,7 +11794,7 @@
         "app_commit": "14b533bf0297b0b36b3910858e847bf5012e9a2d"
       },
       "literal_faint_eighth_review": {
-        "documentation": "docs/literal-faint-eighth-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-eighth-recovery.md",
         "reviewed_app_base_commit": "15cc63b2cac8eeb2c95dd01986367301caa09049",
         "new_original_junit_tests": 5,
         "new_original_assertions": 3912,
@@ -11803,7 +11803,7 @@
         "app_commit": "b55d17a49272925c65fddbf5c41c14a49b75535a"
       },
       "faint_stem_review": {
-        "documentation": "docs/faint-rest-stem-ownership.md",
+        "documentation": "docs/recognition/rhythm/faint-rest-stem-ownership.md",
         "reviewed_app_base_commit": "d4e7be78516806a0e35f855177d16b1818048c0f",
         "recognition_revision": 118,
         "original_assertions": 281,
@@ -12038,7 +12038,7 @@
       "scoped_reviewed_app_commit": "6c4dabfcdb0108e8d4dcede82b09550f5b839c3f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffPitchTrack.java",
       "literal_faint_quarter_review": {
-        "documentation": "docs/literal-faint-quarter-recovery.md",
+        "documentation": "docs/recognition/rhythm/literal-faint-quarter-recovery.md",
         "reviewed_app_base_commit": "106af89348d2e89b0768cccf1b7900174bead69c",
         "new_original_junit_tests": 3,
         "new_original_assertions": 268,
@@ -12047,7 +12047,7 @@
         "app_commit": "14b533bf0297b0b36b3910858e847bf5012e9a2d"
       },
       "full_width_window_review": {
-        "documentation": "docs/full-width-staff-window-work.md",
+        "documentation": "docs/runtime/full-width-staff-window-work.md",
         "reviewed_app_base_commit": "48f3650c8d9b30b6528fe261eb8aa863adb2b398",
         "new_original_junit_tests": 2,
         "differential_requests": 188,
@@ -12199,7 +12199,7 @@
       "license": "Apache-2.0",
       "standalone_sha256": "1f9f9053d1e92051b06dda128cd8792ea2cd03e3c913f390135ba55c2777757f",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
+      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
       "standalone_tab_fret_recovery_review": {
         "reviewed_app_commit": "dcf4b12de8c68354dadbe919a2cc6e3615a83bb1",
         "scope": "Exact shared recovery code binds isolated standalone fret crops and preserves compact and paired notation."
@@ -12313,7 +12313,7 @@
       "reviewed_app_commit": "bd726502235465a6d3e91e6f5abdbaada211d4c8",
       "source_normalized_sha256": "78a468c3607ecf8c5e5c93c7a8af50b7b5c17cd4ab285d4a6bb772991810ceb4",
       "standalone_sha256": "99ca4db064731cca92f695a1a875e27f437a4b7f30caed31fcb14382ebb9e7b3",
-      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
+      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TabTextSource.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
@@ -12626,7 +12626,7 @@
       "reviewed_source_state": "Reviewed committed recognition138 violin-score repair.",
       "release130_review_note": "Namespace-normalized executable tokens or Python AST are equivalent after existing flat-module/package imports.",
       "owned_triplet_context_review": {
-        "documentation": "docs/owned-triplet-context.md",
+        "documentation": "docs/recognition/rhythm/owned-triplet-context.md",
         "reviewed_app_commit": "f1e84d2fbbcd151fd05ac9dcff588fe6e1f9c542",
         "reviewed_app_base_commit": "09661162ce10ee87a4abeeae1041253eac336cf2",
         "scope": "Complete real single-beam three-head ownership can qualify in-staff numeral context. Existing twelve photometric observations support deferred distinct-threshold consensus only after the entire legacy search would fail. Original successful returns retain priority. No model, raster probe count, thresholds, resource caps, audio or wire layouts change.",
@@ -12640,7 +12640,7 @@
         "rollout": "Reviewed source; cumulative matched rollout deferred during active goal."
       },
       "literal_tuplet_review": {
-        "documentation": "docs/literal-tuplet-ownership.md",
+        "documentation": "docs/recognition/rhythm/literal-tuplet-ownership.md",
         "reviewed_app_base_commit": "da1fd953b71cf1b539052c0d16f3b26eb615ac53",
         "new_original_tests": 25,
         "focused_tests_passed": 184,
@@ -12763,11 +12763,11 @@
       "source_normalized_sha256": "5d79298f2a08d37bfd0f44bb79d7daa46df8a7bb49b1bcbbb828e57dacbad729",
       "standalone_sha256": "66da7da653b889a7e75aeb2a6798d879115029aba048cb3fdbf3d4bc1206d34c",
       "license": "Apache-2.0",
-      "local_phase_uniqueness_review": "docs/local-frame-phase-uniqueness.md",
+      "local_phase_uniqueness_review": "docs/recognition/beams/local-frame-phase-uniqueness.md",
       "local_phase_uniqueness_app_commit": "de946d8968fa588ae7273095b0d175d48811b924",
       "reviewed_app_commit": "f775c4e20d3707ae4d6f545054be67d1ea808a14",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed local dyadic sample-family consensus and invocation-local paid contrast memo; package-only Java adaptation, unchanged Guide299/audio101 layouts and allowances. Original procedural controls; see docs/printed-beam-local-samples.md."
+      "review_note": "Reviewed local dyadic sample-family consensus and invocation-local paid contrast memo; package-only Java adaptation, unchanged Guide299/audio101 layouts and allowances. Original procedural controls; see docs/recognition/beams/printed-beam-local-samples.md."
     },
     "UnboundPhaseVetoOriginalsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/UnboundPhaseVetoOriginalsTest.java",
@@ -12776,7 +12776,7 @@
       "source_normalized_sha256": "9019e6d64d8b43740285997f9e9ae152dfae840ea3468fe3085809682eb72e2e",
       "standalone_sha256": "fa927ddf58ef65e4f0b6da6ebf06295134fa036aa3ba34b4485cae4366cf40b6",
       "license": "Apache-2.0",
-      "local_phase_uniqueness_review": "docs/local-frame-phase-uniqueness.md",
+      "local_phase_uniqueness_review": "docs/recognition/beams/local-frame-phase-uniqueness.md",
       "local_phase_uniqueness_app_commit": "de946d8968fa588ae7273095b0d175d48811b924"
     },
     "UnisonWrittenDurationOriginalTest.java": {
@@ -12961,7 +12961,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/YoutubeDescriptionCredits.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
+      "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
       "reviewed_app_commit": "f976eec8bc8c5f07ae7a775fb9b62af5aeafaf24",
       "standalone_sha256": "c44022b4fd2369691ca3a02293cbdc03e35f4ebf1cb32dfa8c05d53a8a04dcd9"
     },
@@ -19913,7 +19913,7 @@
   },
   "intrinsic_clef_and_physical_ownership_review": {
     "summary": "Intrinsic octave bass clefs, complete contested ledger ownership, grace accidentals, independently rooted beam/slur separation, and below-staff full octave-word ownership. Original procedural/licensed-font regressions; no private score pixels, model changes or song-specific rules.",
-    "numeral_provenance": "docs/intrinsic-clef-numeral-provenance.md",
+    "numeral_provenance": "docs/recognition/rhythm/intrinsic-clef-numeral-provenance.md",
     "native_analysis_marker": -27,
     "guide_version": 290,
     "record_layout": "Existing paired-tremolo and 80-byte note fields retained; old formats reject the new clef enum. Ordinary old-clef analysis stays byte-identical -26.",
@@ -20404,7 +20404,7 @@
     "record_layout_changed": false
   },
   "native_tile_partial_acquisition_review": {
-    "documentation_path": "docs/two-lane-retirement.md",
+    "documentation_path": "docs/runtime/two-lane-retirement.md",
     "license": "Apache-2.0",
     "reviewed_app_base_commit": "a4ddc0a49bca2474534879c17dc02f6ee13827c5",
     "reviewed_app_commit": "45a1a305e56b7f52c03c10774c92bd512e4c3d8a",
@@ -20443,7 +20443,7 @@
     "privacy": "Only reviewed Apache-2.0 portable source and original synthetic owner regressions are published; no Android service implementation, private score/input/provider, library, device log or signing material."
   },
   "native_tile_restart_required_review": {
-    "documentation_path": "docs/two-lane-retirement.md",
+    "documentation_path": "docs/runtime/two-lane-retirement.md",
     "license": "Apache-2.0",
     "reviewed_app_base_commit": "96557327af009bcae91e5de5b729a62c7670f6eb",
     "reviewed_app_commit": "d711aa5e9872c7156d1aba1015507d9700eb4416",
@@ -20484,7 +20484,7 @@
     "privacy": "Only reviewed Apache-2.0 portable source and original synthetic owner regressions are published; no Android implementation, private source score, library, device log, signing material or app history is included."
   },
   "native_tile_retirement_admission_review": {
-    "documentation_path": "docs/two-lane-retirement.md",
+    "documentation_path": "docs/runtime/two-lane-retirement.md",
     "license": "Apache-2.0",
     "reviewed_app_base_commit": "e9ddb5a5bd10088db6721a0fb8bab417bad3bd03",
     "reviewed_app_commit": "02bc9bf851b081971bc8a67aee9f630eb216959c",
@@ -20517,7 +20517,7 @@
     "privacy": "Only original Apache-2.0 synthetic owner regressions and portable source are included; no private libraries, score scans, logs, assets or signing data."
   },
   "navigation_performance_admission_adapters_review": {
-    "documentation": "docs/navigation-performance-admission.md",
+    "documentation": "docs/notation/navigation-performance-admission.md",
     "app_adapters": [
       {
         "source_path": "app/src/main/java/com/musicsheets/app/playback/SheetInterpreterNavigation.java",
@@ -20562,7 +20562,7 @@
     "record_layout_changed": false
   },
   "standalone_fractional_navigation_review": {
-    "documentation": "docs/navigation-performance-admission.md",
+    "documentation": "docs/notation/navigation-performance-admission.md",
     "reviewed_app_commit": "f73f765c41cf059de576aec7d4c524d076e45c51",
     "review_note": "Android already constructs exact playback clocks and checks physical page adjacency for reconstructed repeats. The standalone transport now keeps fractional durations and qualifies backward jumps against retained pages in ordinary and expressive export.",
     "public_normalized_sha256": {
@@ -21641,7 +21641,7 @@
   "printed_slur_source_review": {
     "license": "Apache-2.0",
     "reviewed_app_commit": "e4552477d7aa77b5e257ce0b0954ac670255b973",
-    "documentation_path": "docs/slur-source-ownership.md",
+    "documentation_path": "docs/recognition/markings/slur-source-ownership.md",
     "scope": "Original printed-slur source ownership, explicit edit/page maps and bounded SLT1/SLP1 retention. No pixel recognition or model change.",
     "android_app_only": "Android cache/UI/capture and app arrangement/MusicXML adapters stay outside the standalone API; pure source semantics and procedural regressions are ported.",
     "verification": "8054 standalone Java tests passed. Python suite and PNG/PDF MIDI/MusicXML/MP3 smoke passed; skipped Python cases remain separately reported.",
@@ -21934,7 +21934,7 @@
     "guide_format": 299,
     "audio_cache_version": 99,
     "scope": "Recognition epoch counterparts and original tests only. Audio99 is an app/desktop release cache invalidation, not a new standalone audio API.",
-    "documentation_path": "docs/recognition116-audio99-cache.md",
+    "documentation_path": "docs/history/recognition116-audio99-cache.md",
     "license": "Apache-2.0"
   },
   "recognition11_review_20261007": {
@@ -23933,7 +23933,7 @@
     ]
   },
   "tablature_rhythm_tuning_review": {
-    "documentation_path": "docs/guitar-tabs.md",
+    "documentation_path": "docs/notation/guitar-tabs.md",
     "reviewed_app_commit": "e9ddb5a5bd10088db6721a0fb8bab417bad3bd03",
     "app_version": "1.18.470",
     "license": "Apache-2.0",
@@ -23973,7 +23973,7 @@
     "privacy": "Original synthetic OCR boxes, raster and expected clock/pitch cases only. No score scans, library data, device logs, signing material, model or dependency changes."
   },
   "tablature_tie_review": {
-    "documentation_path": "docs/tab-ties.md",
+    "documentation_path": "docs/notation/tab-ties.md",
     "reviewed_app_commit": "45e2ac2fae5c5cdbda4f83f78bf1c71731bccac9",
     "app_version": "1.18.468",
     "license": "Apache-2.0",
@@ -24187,13 +24187,13 @@
   },
   "complete_raw_staccato_review": {
     "reviewed_app_commit": "083201768a545cfbde1177a011a47cb70923b91a",
-    "documentation": "docs/complete-raw-staccato.md",
+    "documentation": "docs/recognition/markings/complete-raw-staccato.md",
     "adaptation": "Package-only source and original test; reviewed native decoder selection already includes detector. No worker record-layout changes.",
     "validation_boundary": "Original procedural tests plus private all-five-page saved OMR qualification; cumulative native model and paired deployment remain completion gates."
   },
   "qualified_dynamic_source_review": {
     "reviewed_app_commit": "4304d51eaf22263f19b76ef79f95ebe3d1c11c00",
-    "documentation": "docs/qualified-dynamic-source.md",
+    "documentation": "docs/recognition/markings/qualified-dynamic-source.md",
     "adapter_boundary": "Mapped native MusicalOcr uses equivalent standalone invocation-local adapter and SheetInterpreter final normalization. Android OmrMeasureAnalyzer remains separately reviewed. Exact original expression Acquisition and existing inference/strip/glyph/supplement ordering are retained; no record-layout change.",
     "validation": "70 focused Android tests;143 standalone dynamic, source-provenance, cache and adapter tests. Preceding staccato baseline full suite14482tests/1881classes reused. Actual current501-source native model/OCR page run changes only one duplicate point; final expressions, clock and all other page fields equal.",
     "deployment": "Source checkpoint; cumulative paired app/worker package and deployment remain required. No model, threshold, resource cap or wire changes.",
@@ -24206,19 +24206,19 @@
   },
   "closed_dot_fringe_review": {
     "reviewed_app_commit": "89d11fac0b729757fc2ec319ecd402d219f98304",
-    "documentation": "docs/closed-dot-fringes.md",
+    "documentation": "docs/recognition/rhythm/closed-dot-fringes.md",
     "adaptation": "Package-only source and original test; selected detector already ships in native source closure. No helper, model or record-layout addition.",
     "validation": "1096 Android tests,171 standalone original/retained tests, and actual compiled all-five saved OMR outputs equal reviewed ten-dot gain with no lost frozen controls or other changed saved fields. Fresh combined native pipeline and paired deployment remain completion gates."
   },
   "certified_core_darkness_review": {
     "reviewed_app_commit": "0fcc5c4aa8b521c7b57a3fef199f7c62a1ca3c29",
-    "documentation": "docs/closed-dot-fringes.md",
+    "documentation": "docs/recognition/rhythm/closed-dot-fringes.md",
     "validation": "Nine original controls fail three positive cases on prior source and pass on candidate;180 original/retained tests pass. Private all-five saved OMR outputs add seven source-reviewed staccato bits with other fields exact. Source expectation correction remains separate from frozen comparison. Combined fresh native and cumulative app/public/deployment gates remain required.",
     "adaptation": "Package-only source and original test, with standalone AOSP line wrapping; no helper, model or wire changes."
   },
   "complete_opposed_hairpin_review": {
     "reviewed_app_commit": "3a659ab2150e002e666081d205f3b473f1d560bd",
-    "documentation": "docs/complete-opposed-hairpins.md",
+    "documentation": "docs/recognition/markings/complete-opposed-hairpins.md",
     "native_helper": "CompleteOpposedHairpinPair.java",
     "native_selection_sha256": "05153feaf1eff575b361eac9d4b9c72ef5f0d63a4de7372d084c93a20f086651",
     "validation": "161 original/retained tests per namespace; independent vertical-phase/claim-window preservation regressions. Private current pages1-3 detector-input replay restores exactly two short wedges with all prior dynamic records/events unchanged. Actual all-five native and cumulative app/public/deployment gates remain required.",
@@ -24226,7 +24226,7 @@
   },
   "whole_staff_slur_review": {
     "reviewed_app_commit": "1c53d7f0b6fd34dace3974e914a3d73b00ce9efc",
-    "documentation": "docs/whole-staff-slur-rules.md",
+    "documentation": "docs/recognition/markings/whole-staff-slur-rules.md",
     "native_helper": "WholeStaffSlurRules.java",
     "native_selection_sha256": "fbe6078522ac15aceb1c5e23391c1e54351689de905a98a9b12d866d7aaa50c8",
     "validation": "595 original/retained app-package tests;21 independent tests and24 challenged entry cases. Private source reconciliation adds seven active and eleven deferred curves while preserving legacy records/IDs and all other same-entry fields. Final later clock/full native and cumulative app/public/deployment gates remain required.",
@@ -24250,7 +24250,7 @@
   },
   "complete_faint_arms_review": {
     "reviewed_app_commit": "211dc40cf62a04c4e7333c390d97e0198bf02c4a",
-    "documentation": "docs/complete-faint-hairpin-arms.md",
+    "documentation": "docs/recognition/markings/complete-faint-hairpin-arms.md",
     "native_helper": "CompleteFaintHairpinArms.java",
     "native_selection_sha256": "abb28860477d8cd831dd9e35d6199374f4b161144ca9e156ad4cd4ee74a354d4",
     "validation": "18 original regressions; 445 focused standalone tests. Fresh current-source native model/OCR all-five-page qualification adds one reviewed ordinary crescendo, preserves every old dynamic record and all other final fields. Previous full suite evidence retained for unchanged dependencies. Matched app/worker package, device and deployment qualification remain separate.",
@@ -24258,7 +24258,7 @@
   },
   "qualified_complete_faint_hairpin_review": {
     "reviewed_app_commit": "41710cb205b83db6d4661cd6076170c88748a5de",
-    "documentation": "docs/complete-faint-hairpin-arms.md",
+    "documentation": "docs/recognition/markings/complete-faint-hairpin-arms.md",
     "native_helper": "CompleteFaintHairpinArms.java",
     "native_selection_sha256": "abb28860477d8cd831dd9e35d6199374f4b161144ca9e156ad4cd4ee74a354d4",
     "validation": "16 new original regressions; 379 focused app and 461 standalone tests pass. Fresh current-source native model/OCR processing of all five pages adds exactly one compact crescendo. Every prior dynamic and every other final score field, including all notes, beams, slurs, clock context and expressive events, remains exact. Matched packaging/device/deployment gates remain separate.",
@@ -24267,7 +24267,7 @@
   },
   "detached_caret_review": {
     "reviewed_app_commit": "4fb71f2f7abae8f52233f59f4fea770d73a9b406",
-    "documentation": "docs/detached-caret-bodies.md",
+    "documentation": "docs/recognition/markings/detached-caret-bodies.md",
     "native_helpers": [
       "DetachedCaretBodies.java",
       "DetachedCaretCosts.java"
@@ -24278,7 +24278,7 @@
   },
   "closed_counter_review": {
     "reviewed_app_commit": "db250b52c54b69b5a16701867836692143094b04",
-    "documentation": "docs/closed-counter-rest-proof.md",
+    "documentation": "docs/recognition/rhythm/closed-counter-rest-proof.md",
     "native_helpers": [
       "ClosedCounterRestInk.java",
       "ClosedCounterRestInvocation.java"
@@ -24289,7 +24289,7 @@
   },
   "staff_rule_exposure_and_expression_column_review": {
     "reviewed_app_commit": "2028a9a086b31c152688918309600aa1f2e8bb41",
-    "documentation": "docs/staff-rule-exposure.md",
+    "documentation": "docs/recognition/beams/staff-rule-exposure.md",
     "original_exposure_tests": 10,
     "original_column_membership_tests": 8,
     "independent_contrast_controls": 4,
@@ -24317,7 +24317,7 @@
     "installed_or_deployed_claim": false
   },
   "retained_branch_recovery_review": {
-    "documentation": "docs/retained-branch-integration.md",
+    "documentation": "docs/history/retained-branch-integration.md",
     "reviewed_app_commit": "619cf57ee08c59765af88152ec67286859c969bc",
     "scope": "Reviewed retained-branch recovery: independently owned faded flag shafts and centered broad tremolo mask islands with existing bilateral raw proof. Original synthetic regressions and negative controls only. Recognition121; Guide299/audio101, models and dependencies unchanged. Matched runtime packaging/deployment remains deferred.",
     "history": "889454bf PDF-word adapters were already represented by 052ebc47; history-only reconciliation preserves newer provenance.",
@@ -24326,7 +24326,7 @@
   },
   "beam_relative_paper_exposure_review": {
     "reviewed_app_commit": "c9c131488f7e6ca8d9b77174e2c92a8443efdbbb",
-    "documentation": "docs/beam-paper-exposure.md",
+    "documentation": "docs/recognition/beams/beam-paper-exposure.md",
     "recognition": 122,
     "guide": 299,
     "audio": 101,
@@ -24352,7 +24352,7 @@
     "app_focused_tests": 149,
     "audio": 101,
     "correct_raw_bow_controls_retained": 3,
-    "documentation": "docs/bow-arm-completeness.md",
+    "documentation": "docs/recognition/markings/bow-arm-completeness.md",
     "extra_component_work_prepaid_existing_caps": true,
     "false_bow_occurrences_removed": 2,
     "guide": 299,
@@ -24370,7 +24370,7 @@
   },
   "literal_bow_tip_stroke_and_ci_review": {
     "reviewed_app_commit": "ec64db10457eb4d20537a219122c61f4d86bd386",
-    "documentation": "docs/bow-mark-anchors-and-strokes.md",
+    "documentation": "docs/recognition/markings/bow-mark-anchors-and-strokes.md",
     "recognition": 124,
     "guide": 299,
     "audio": 101,
@@ -24395,7 +24395,7 @@
   },
   "literal_bow_cap_overtrace_review": {
     "reviewed_app_commit": "2da0da4579cb33b72becdc67d2de4d7a300733fa",
-    "documentation": "docs/bow-cap-overtrace.md",
+    "documentation": "docs/recognition/markings/bow-cap-overtrace.md",
     "recognition": 126,
     "guide": 299,
     "audio": 101,
@@ -24419,7 +24419,7 @@
   },
   "head_owned_distant_caret_review": {
     "reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
-    "documentation": "docs/head-owned-distant-carets.md",
+    "documentation": "docs/recognition/markings/head-owned-distant-carets.md",
     "recognition": 127,
     "guide": 299,
     "audio": 101,
@@ -24449,7 +24449,7 @@
   },
   "owned_caret_clock_context_review": {
     "reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
-    "documentation": "docs/head-owned-distant-carets.md",
+    "documentation": "docs/recognition/markings/head-owned-distant-carets.md",
     "recognition": 127,
     "guide": 299,
     "audio": 101,

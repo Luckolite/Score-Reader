@@ -40,8 +40,8 @@ The ONNX artifact was converted from that exact TFLite with tf2onnx 1.16.1,
 opset 16. It stores the same weights and retains float32 grayscale inputs and
 int64 class outputs. This change does not reconvert, train, quantize or replace
 any artifact. The original weights remain part of the project's own synthetic
-training lineage; see the [model card](../models/MODEL_CARD.md) and
-[lineage](../models/lineage.json).
+training lineage; see the [model card](../../models/MODEL_CARD.md) and
+[lineage](../../models/lineage.json).
 
 A local desktop paired test on one 5.8-megapixel page completed segmentation in
 33.4 rather than 48.8 seconds, with exact complete labels in four paired runs.

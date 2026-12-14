@@ -100,7 +100,7 @@ import io.github.luckolite.interpreter.SheetInterpreter;
 ScorePageInterpretation page = SheetInterpreter.analyze(labels, gray, width, height);
 ```
 
-Java decodes the supplied pixels; the Python reader also runs the model and OCR. Java callers can supply `SheetInterpreter.Annotations` for OCR results. See the [model card](../models/MODEL_CARD.md) for label IDs and the [decoder reference](decoder-reference.md) for runtime limits and advanced APIs.
+Java decodes the supplied pixels; the Python reader also runs the model and OCR. Java callers can supply `SheetInterpreter.Annotations` for OCR results. See the [model card](../models/MODEL_CARD.md) for label IDs and the [decoder reference](runtime/decoder-reference.md) for runtime limits and advanced APIs.
 
 ## JSON output
 
@@ -131,7 +131,7 @@ while `positionInMeasure` still describes the decoded written position. Evidence
 whose original coordinates belong to the corrected analysis view retains that
 view's dimensions and provenance.
 
-`clefInferred` flags a fallback clef; `durationFallback` flags an unresolved duration. These flags are not confidence scores. See [playback behavior](expressive-performance.md) for how written notation becomes a preview.
+`clefInferred` flags a fallback clef; `durationFallback` flags an unresolved duration. These flags are not confidence scores. See [playback behavior](notation/expressive-performance.md) for how written notation becomes a preview.
 
 ## Supply your own annotations
 
@@ -148,4 +148,4 @@ Python normally runs local OCR. Pass one object per selected page to
 ]
 ```
 
-Boxes use normalized coordinates on the full page. Other optional lists are `tabWords`, `measureNumbers`, `tempoNumbers`, and `restCounts`. Number entries use `value` in place of `text` and accept an optional `annotationLeft` for the start of the printed direction. Tempo and rest counts still need supporting printed symbols. See the [decoder reference](decoder-reference.md#ocr) for Java OCR and meter matching.
+Boxes use normalized coordinates on the full page. Other optional lists are `tabWords`, `measureNumbers`, `tempoNumbers`, and `restCounts`. Number entries use `value` in place of `text` and accept an optional `annotationLeft` for the start of the printed direction. Tempo and rest counts still need supporting printed symbols. See the [decoder reference](runtime/decoder-reference.md#ocr) for Java OCR and meter matching.

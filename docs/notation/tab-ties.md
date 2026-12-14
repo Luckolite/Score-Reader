@@ -29,7 +29,7 @@ Guide 284 and native analysis -25 implement this identity in the existing
 boundary integer. They preserve 80-byte notes and 33-byte rests, reject tagged
 identity in every older layout, and use recognition revision 27. Transport
 protocol 1, playback audio format 77, models and production dependencies are
-unchanged. See [the binary contract](native-decoder.md#typed-tab-boundary-identity).
+unchanged. See [the binary contract](../runtime/native-decoder.md#typed-tab-boundary-identity).
 
 Original generated pixel and scalar controls cover true holds, chains, wide
 frets, filled and antialiased bows, touching pale glyphs, owned stems, explicit

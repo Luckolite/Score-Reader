@@ -1,8 +1,82 @@
-# Score Reader guide
+# Score Reader · From print to playback
 
-[First conversion](../README.md#try-the-bundled-scale) · [Command builder](#command-builder) · [Troubleshooting](#troubleshooting) · [Python and Java](integration.md) · [Source map](#source-map)
+Turn a photo or scanned PDF of printed music into editable notation or audio.
+Try the two bars below first. The sample comes with Score Reader.
 
-## What do you want to make?
+| Printed music | Recognized notes, engraved from MusicXML |
+| :---: | :---: |
+| ![Two bars of quarter notes ascending from G4 to G5](../examples/scale.png) | ![Eight recognized notes in two measures](../examples/review/scale-rendered.png) |
+
+[Listen to the scale](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/review/scale.mp3) · [See the notes in JSON](../examples/review/scale.json) · [Open the MusicXML](../examples/review/scale.musicxml)
+
+[Try the demo](#try-the-demo) · [Read your music](#read-your-music) · [Choose an export](#choose-an-export) · [Troubleshooting](#troubleshooting) · [Python and Java](integration.md) · [Reference](#reference)
+
+## Try the demo
+
+**1. Install Score Reader.** Use Python 3.10 or 3.11 and Java 17+. Open a terminal in a folder where you can save files.
+
+```sh
+python -m pip install "score-reader[pdf,audio]"
+```
+
+**2. Read the scale.** This runs locally and writes three files in the current folder.
+
+```sh
+score-reader --demo -o demo.json --musicxml demo.musicxml --midi demo.mid
+```
+
+**3. Check the result.** Look for `1 page(s), 8 detected notes`. Open `demo.musicxml` in a notation editor or play `demo.mid`. Each note lasts one beat.
+
+| | Bar 1 | Bar 2 |
+| --- | --- | --- |
+| Pitch | G4 → A4 → B4 → C5 | D5 → E5 → F5 → G5 |
+| MIDI number | 67 · 69 · 71 · 72 | 74 · 76 · 77 · 79 |
+| Start beat | 0 · 1 · 2 · 3 | 4 · 5 · 6 · 7 |
+
+<details>
+<summary>Find the first note in the data</summary>
+
+Open `demo.json` and look at the first event in the first page, `pages[0].events[0]`.
+The fields below describe the opening G4. Both measure and beat counts start at zero.
+
+```json
+{
+  "measureIndex": 0,
+  "midi": 67,
+  "startBeat": 0.0,
+  "durationBeats": 1.0
+}
+```
+
+[Inspect notes on the original page](../examples/review/) · [Read the JSON field guide](integration.md#json-output)
+
+</details>
+
+## Read your music
+
+Replace the quoted filenames with your own paths. Use different output names for each run you want to keep.
+
+**Edit an image of a score** in a notation editor.
+
+```sh
+score-reader "My score.png" -o notes.json --musicxml edit.musicxml
+```
+
+**Hear the first page of a scan** and compare the opening measure with the print. Check pitches, rests and rhythm before processing the rest.
+
+```sh
+score-reader "My scan.pdf" --pages 1 -o preview.json --mp3 preview.mp3
+```
+
+**Convert a whole PDF** to notation and playback files in one run.
+
+```sh
+score-reader "My scan.pdf" -o full.json --musicxml full.musicxml --midi full.mid
+```
+
+To select pages, add `--pages 1,3`. To set the starting tempo to 90 quarter notes per minute, add `--bpm 90`.
+
+## Choose an export
 
 | I want to… | Choose | What to expect |
 | --- | --- | --- |
@@ -12,29 +86,14 @@
 | Inspect a recognition error | `-o notes.json` | Pitches, timing and page coordinates for the [visual reviewer](../examples/review/). |
 | Print a new score | [Engraved PDF](../README.md#optional-engraved-pdf-preview) | New page layout. Requires the separate LilyPond runtime. |
 
-Combine exports in one run. Give each file a different name. For example,
-read just the first page and compare what you see with what you hear.
+Keep the JSON to [export again without repeating recognition](integration.md#export-saved-json).
 
-```sh
-score-reader "My scan.pdf" --pages 1 -o notes.json --musicxml edit.musicxml --mp3 listen.mp3
-```
+<details>
+<summary>Optional offline command builder</summary>
 
-## Command builder
+[Download start.html](start.html) using GitHub’s **Download raw file** button and open the saved file in a browser. Play a note or choose the files you want to generate, then copy the command into your terminal.
 
-On GitHub, open **[start.html](start.html)**, choose **Download raw file**, then open the saved file in your browser.
-From a checkout, open [docs/start.html](start.html) directly. Play the eight
-notes from the [sample JSON](../examples/review/scale.json), choose an input
-and copy a command. The guide works offline. Run the command in a terminal.
-
-## Check your first result
-
-![Original two measures of the bundled scale](../examples/scale.png)
-
-The [bundled demo](../README.md#try-the-bundled-scale) starts on G4.
-In `demo.json`, look at `pages[0].events[0]`. Its MIDI pitch is `67`,
-its start beat is `0` and it lasts one beat. The last note is G5 (MIDI `79`).
-[Inspect each note on the page](../examples/review/) or
-[export again from saved JSON](integration.md#export-saved-json).
+</details>
 
 ## Troubleshooting
 
@@ -44,12 +103,22 @@ its start beat is `0` and it lasts one beat. The last note is G5 (MIDI `79`).
 | Java fails to start | Check `java -version`. Point `JAVA_HOME` at a Java 17+ installation and reopen your terminal. |
 | Images work but PDFs or MP3s fail | Run `python -m pip install "score-reader[pdf,audio]"`. The `pdf` extra reads scans. [Printing a PDF](../README.md#optional-engraved-pdf-preview) needs a separate install. |
 | A PDF page selection fails | Use increasing page numbers starting at 1, with no duplicates. For example, `--pages 1,3` skips page 2. |
-| Notes sound wrong | Compare pitches and durations with the print in the [reviewer](../examples/review/). Check [playback markings](expressive-performance.md) and [tab rhythm](guitar-tabs.md) before [reporting a bug](../CONTRIBUTING.md). |
+| Notes sound wrong | Compare pitches and durations with the print in the [reviewer](../examples/review/). Check [playback markings](notation/expressive-performance.md) and [tab rhythm](notation/guitar-tabs.md) before [reporting a bug](../CONTRIBUTING.md). |
 
 ## Evaluate or integrate
 
 - **Accuracy and speed** · [Real scores](../benchmarks/corpus/BASELINE.md) · [Full-page piano](../benchmarks/complex/README.md) · [Compare engines](../benchmarks/corpus/README.md) · [Synthetic smoke test](../benchmarks/heldout/README.md)
 - **Build an app** · [Python](integration.md#python) · [Java](integration.md#java) · [JSON fields](integration.md#json-output) · [Licensing](licensing.md)
+
+## Reference
+
+- **Recognition and export:** [Model card and limitations](../models/MODEL_CARD.md), [guitar tab](notation/guitar-tabs.md), [tab effects](notation/tab-gestures.md), [tab ties](notation/tab-ties.md), [playback](notation/expressive-performance.md), [expression records](notation/expressive-events.md), and [unpitched notes](notation/unpitched-events.md).
+- **Runtimes:** [Java decoder internals](runtime/decoder-reference.md), [local decoder service](runtime/native-decoder.md), [Java OCR](runtime/portable-ocr.md), [ONNX segmentation](runtime/portable-segmentation.md), and [Android adapters](../android-adapters/README.md).
+- **Training and sources:** [Training guide](../training/README.md), [evaluation data](../models/evaluation.json), [source provenance](source-provenance.md), and [third-party notices](../THIRD_PARTY_NOTICES.md).
+- **Topic indexes** · [Notation and playback](notation/README.md) · [Recognition notes](recognition/README.md) · [Decoder and runtime](runtime/README.md) · [Integration history](history/README.md) · [Beam test sources](source-beam-tests/README.md)
+
+<details>
+<summary>For contributors · source map and repository layout</summary>
 
 ## Source map
 
@@ -61,7 +130,7 @@ to write MusicXML, MIDI, audio, or an engraved PDF.
 | --- | --- |
 | CLI options and supported file types | [CLI](../src/sheet_music_recognition/cli.py), [public Python package](../src/score_reader/) |
 | PDF pages, model inference, and decoder orchestration | [Document reader](../src/sheet_music_recognition/document.py), [page reader](../src/sheet_music_recognition/reader.py), [runtime selection](../src/sheet_music_recognition/runtime.py) |
-| Note recognition and score assembly | [Java entry point](../java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java), [score interpreter](../java/src/main/java/io/github/luckolite/interpreter/OmrScoreInterpreter.java), [decoder internals](decoder-reference.md) |
+| Note recognition and score assembly | [Java entry point](../java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java), [score interpreter](../java/src/main/java/io/github/luckolite/interpreter/OmrScoreInterpreter.java), [decoder internals](runtime/decoder-reference.md) |
 | Retained score data and host integration | [Guide writer](../src/sheet_music_recognition/guide_writer.py), [score schema](schema/score-v1.json), [Android adapters](../android-adapters/), [optional runtimes](../optional/) |
 | MusicXML and notation | [Export planning](../src/sheet_music_recognition/musicxml.py), [XML element writers](../src/sheet_music_recognition/_musicxml_elements.py), [voice evidence](../src/sheet_music_recognition/_musicxml_voice_evidence.py), [notation and durations](../src/sheet_music_recognition/musicxml_notation.py) |
 | Playback, repeats, and rendering | [Navigation](../src/sheet_music_recognition/navigation.py), [expression timing](../src/sheet_music_recognition/performance.py), [MIDI](../src/sheet_music_recognition/midi.py), [audio](../src/sheet_music_recognition/audio.py), [engraved PDF](../src/sheet_music_recognition/sheet_pdf.py) |
@@ -82,8 +151,4 @@ to write MusicXML, MIDI, audio, or an engraved PDF.
 The local \`build/\` and \`dist/\` directories contain generated outputs and are
 ignored by Git.
 
-## Reference
-
-- **Recognition and export:** [Model card and limitations](../models/MODEL_CARD.md), [guitar tab](guitar-tabs.md), [tab effects](tab-gestures.md), [tab ties](tab-ties.md), [playback](expressive-performance.md), [expression records](expressive-events.md), and [unpitched notes](unpitched-events.md).
-- **Runtimes:** [Java decoder internals](decoder-reference.md), [local decoder service](native-decoder.md), [Java OCR](portable-ocr.md), [ONNX segmentation](portable-segmentation.md), and [Android adapters](../android-adapters/README.md).
-- **Training and sources:** [Training guide](../training/README.md), [evaluation data](../models/evaluation.json), [source provenance](source-provenance.md), and [third-party notices](../THIRD_PARTY_NOTICES.md).
+</details>

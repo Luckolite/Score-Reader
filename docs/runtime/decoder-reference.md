@@ -1,12 +1,12 @@
 # Java decoder reference
 
-Start with the [Java API example](integration.md#java). For a separate local process, see the [decoder service](native-decoder.md).
+Start with the [Java API example](../integration.md#java). For a separate local process, see the [decoder service](native-decoder.md).
 
 ## Input
 
 The decoder accepts grayscale pixels and segmentation labels as unsigned byte values. It rejects invalid shapes, unknown labels, and pages over 20 million analysis pixels. It has no Android dependency.
 
-To run the bundled segmentation model yourself, pass float32 `[1,3,320,320]` values from 0 to 255, repeating the same grayscale plane across all three channels. The model normalizes its input and returns int64 `[1,320,320]` class IDs. Use the analysis scale, tile stride, and overlap rules in the [model card](../models/MODEL_CARD.md).
+To run the bundled segmentation model yourself, pass float32 `[1,3,320,320]` values from 0 to 255, repeating the same grayscale plane across all three channels. The model normalizes its input and returns int64 `[1,320,320]` class IDs. Use the analysis scale, tile stride, and overlap rules in the [model card](../../models/MODEL_CARD.md).
 
 ## OCR
 
@@ -14,7 +14,7 @@ The standard `SheetInterpreter.analyze` overload uses supplied `Annotations` and
 
 `MeterFontMatcher` takes a cleaned ARGB crop, staff-line offset and spacing, and `java/assets/Bravura.otf`. `MusicalOcrEvidence` accepts a strong pair of digits or compatible partial OCR; it leaves conflicts unresolved.
 
-For PDFs, the Python CLI also uses embedded tab text when available. See [tablature](guitar-tabs.md) for tuning and rhythm, and [tab effects](tab-gestures.md) for supported marks.
+For PDFs, the Python CLI also uses embedded tab text when available. See [tablature](../notation/guitar-tabs.md) for tuning and rhythm, and [tab effects](../notation/tab-gestures.md) for supported marks.
 
 ## Playback and navigation
 
@@ -33,11 +33,11 @@ Wire values 0–3 are segno, to-coda, D.S. al Coda, and coda. Values 4–13 are 
 
 Dynamic records default missing `fixedTarget` to false and missing `sharedTiming` to `sharedStaffs`. When `fixedTarget` is true, a hairpin's `decibels` is the absolute endpoint for that lane. `sharedTiming` uses both staves' onset geometry independently of which staff receives the gain. Shared-staff broadcasts always use shared timing.
 
-Python MIDI and MP3 can use the Java route from saved JSON. They reattack a held note when entering it after a jump and cannot reuse a tie from a skipped predecessor. MusicXML stays in score order. See [expressive previews](expressive-performance.md) for export behavior; these writers do not take a caller's resolved Java performance clock.
+Python MIDI and MP3 can use the Java route from saved JSON. They reattack a held note when entering it after a jump and cannot reuse a tie from a skipped predecessor. MusicXML stays in score order. See [expressive previews](../notation/expressive-performance.md) for export behavior; these writers do not take a caller's resolved Java performance clock.
 
 ## Source identities and retained guides
 
-Use `SheetInterpreter.analyze(labels, gray, width, height, annotations, ocr, physicalPageIndex)` to retain the zero-based source page. Older overloads leave the page unknown. `page.slurSource().spans()` contains confirmed slurs; `candidates()` contains arcs that still need musical context. Keep original note IDs when joining or editing pages. Once the assembled score has a written clock, grace ordering, sounding pitches, and tie ownership, `ScoreSlurClassification.resolve` can classify the remaining arcs. See [printed slurs](printed-slur-recognition.md).
+Use `SheetInterpreter.analyze(labels, gray, width, height, annotations, ocr, physicalPageIndex)` to retain the zero-based source page. Older overloads leave the page unknown. `page.slurSource().spans()` contains confirmed slurs; `candidates()` contains arcs that still need musical context. Keep original note IDs when joining or editing pages. Once the assembled score has a written clock, grace ordering, sounding pitches, and tie ownership, `ScoreSlurClassification.resolve` can classify the remaining arcs. See [printed slurs](../recognition/markings/printed-slur-recognition.md).
 
 Raw notes encode a double sharp as `writtenAccidental: 3`; `2` means no local accidental. A treble clef with an 8 above uses `clefBottomDiatonic: 37` (E5). MIDI pitches already include these adjustments. The grace bit in `articulations` is `NoteOrnament.GRACE` (32768). Preview grace groups borrow at most 0.25 quarter beats or a quarter of the principal note's duration, whichever is smaller.
 
