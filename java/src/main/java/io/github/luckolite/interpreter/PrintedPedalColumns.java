@@ -61,13 +61,20 @@ final class PrintedPedalColumns {
                 }
             } else {
                 float tolerance = Math.max(.000001f, Math.min(gap * .06f, 1.5f) / (r - l));
+                boolean capital = owned.partner() != null && mark.bottom() - mark.top() >= 1.7f * gap
+                        && mark.right() - mark.left() > 3 * gap;
+                // On a wide script word the capital sits under the attack and the
+                // trailing letters can extend under the following sixteenth.
+                float start = mark.left() + (mark.right() - mark.left()) * .32f;
+                if (capital) tolerance = Math.min(.1f, gap * .2f / (r - l));
                 for (var n : score.notes())
                     if (n.measureIndex() == i
                             && n.staffIndex() == staff.index()
                             && n.staffCount() == staff.count()
                             && (n.articulations() & NoteOrnament.GRACE) == 0) {
                         float x = l + n.positionInMeasure() * (r - l);
-                        if (x >= mark.left() && x <= mark.right())
+                        if (x >= mark.left() && x <= mark.right()
+                                && (!capital || Math.abs(x - start) <= gap * .64f))
                             candidates.add(
                                     new PedalBracketAnchors.Hook(
                                             i, 1, n.positionInMeasure(), tolerance));
@@ -78,7 +85,8 @@ final class PrintedPedalColumns {
                             && rest.staffCount() == staff.count()) {
                         float x = l + rest.positionInMeasure() * (r - l);
                         float margin = rest.isFullMeasure() ? gap * .65f : 0;
-                        if (x >= mark.left() - margin && x <= mark.right() + margin)
+                        if (x >= mark.left() - margin && x <= mark.right() + margin
+                                && (!capital || rest.isFullMeasure() || Math.abs(x - start) <= gap * .64f))
                             candidates.add(
                                     new PedalBracketAnchors.Hook(
                                             i, 2, rest.positionInMeasure(), tolerance));
@@ -110,8 +118,11 @@ final class PrintedPedalColumns {
                 || mark.left() < 0 || mark.top() < 0 || mark.right() > width || mark.bottom() > height)
             return false;
         int radius = Math.round((side - 1) / 2.52f);
-        return radius >= 5 && PrintedPedalGlyphs.eightPetals(ink, width,
-                mark.left() + side / 2, mark.top() + side / 2, radius);
+        if (radius < 5) return false;
+        for (int phase = -2; phase <= 2; phase++)
+            if (PrintedPedalGlyphs.eightPetals(ink, width, mark.left() + side / 2,
+                    mark.top() + side / 2, radius, phase)) return true;
+        return false;
     }
 
     private static boolean barline(

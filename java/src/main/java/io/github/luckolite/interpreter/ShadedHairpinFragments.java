@@ -635,4 +635,68 @@ final class ShadedHairpinFragments {
     private static double row(Rail rail, int x) {
         return rail.intercept() + rail.slope() * x;
     }
+
+    /** A faint lower arm can leave a narrow joined tip, then drop out of the upper
+     * component abruptly. Trace both separated ends before accepting the wedge. */
+    static Shape splitCrescendo(PlayingTechniqueDetector.Staff staff, int left, int[] upper, int[] lower,
+            byte[] prepared, byte[] original, int width, int height) {
+        if (staff == null || staff.count() != 2 || staff.index() != 0 || prepared == null
+                || original == null || prepared == original || width <= 0 || height <= 0
+                || prepared.length != (long) width * height || original.length != prepared.length
+                || upper == null || lower == null || upper.length != lower.length) return null;
+        float gap = staff.gap();
+        int len = upper.length, right = left + len - 1;
+        if (!Float.isFinite(gap + staff.bottom()) || gap < 10 || gap > 32 || len < 12 * gap || len > 28 * gap
+                || left < gap || right >= width - gap || upper[0] < staff.bottom() + 2.5f * gap
+                || lower[0] > staff.bottom() + 6.5f * gap || lower[0] - upper[0] > .32f * gap
+                || upper[0] - upper[len - 1] < .85f * gap || upper[0] - upper[len - 1] > 2.6f * gap)
+            return null;
+        int split = -1;
+        for (int i = len / 4; i <= len * 3 / 4; i++) {
+            if (lower[i - 1] - lower[i] > .36f * gap && Math.abs(upper[i - 1] - upper[i]) < .2f * gap
+                    && lower[i] - upper[i] < .3f * gap) {
+                split = i;
+                break;
+            }
+        }
+        if (split < 0) return null;
+        int tip = (upper[0] + lower[0]) / 2;
+        int top = (upper[len - 1] + lower[len - 1]) / 2;
+        int bottom = lower[split - 1] - 1;
+        if (bottom < tip - .55f * gap || bottom > tip + .32f * gap
+                || bottom - top < .84f * gap || bottom - top > 2.1f * gap) return null;
+        int radius = Math.round(.27f * gap), upperEnd = right, lowerEnd = right;
+        double slope = (top - tip) / (double) (len - 1);
+        for (int x = right + 1; x < width && x <= right + gap * 4; x++) {
+            int row = top + (int) Math.round((x - right) * slope);
+            if (pairedInk(prepared, original, width, height, x, row, radius)) upperEnd = x;
+            if (pairedInk(prepared, original, width, height, x, bottom, radius)) lowerEnd = x;
+        }
+        int end = Math.min(upperEnd, lowerEnd);
+        if (end < right + .75f * gap || Math.abs(upperEnd - lowerEnd) > .5f * gap
+                || end >= right + 3.9f * gap || end + .35f * gap >= width) return null;
+        int apex = left;
+        for (int x = left - 1; x >= left - .8f * gap; x--) {
+            if (apex - x > .24f * gap) break;
+            if (pairedInk(prepared, original, width, height, x, tip, radius)) apex = x;
+        }
+        int endY = top + (int) Math.round((end - right) * slope);
+        for (int y = tip; y >= tip - .14f * gap; y--) {
+            var a = ray(staff, left, end, y, endY);
+            var b = ray(staff, left, end, y, bottom);
+            if (interruptedArms(a, b, prepared, width, height) && interruptedArms(a, b, original, width, height))
+                return new Shape(staff, apex, end, 1);
+        }
+        return null;
+    }
+
+    private static boolean pairedInk(byte[] prepared, byte[] original, int width, int height, int x, int y, int r) {
+        if (y < r || y + r >= height) return false;
+        for (int row = y - r; row <= y + r; row++) {
+            int p = row * width + x;
+            if ((prepared[p] & 255) < 175 && (original[p] & 255) < 175) return true;
+        }
+        return false;
+    }
+
 }

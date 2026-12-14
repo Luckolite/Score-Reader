@@ -16,6 +16,9 @@ final class PrintedTripletTransitionSlurs {
         score = TupletBracketSlurs.recover(score, page, raw, gray, labels, width, height);
         score = BracketCrossingPhrase.append(score, page, raw, gray, labels, width, height);
         long area = (long) width * height;
+        if (page >= 0 && width > 0 && height > 0 && raw != null && gray != null
+                && raw.length == area && gray.length == raw.length)
+            score = risingBassPhrases(score, page, raw, gray, width, height);
         if (page < 0 || raw == null || gray == null || labels == null
                 || raw.length != area || gray.length != area || labels.length != area
                 || score.beamSource().groups().isEmpty()) return score;
@@ -309,5 +312,115 @@ final class PrintedTripletTransitionSlurs {
         if (!reachedStaff || overlaps == 0 || tail < gap * 2.5f) return null;
         var bow = PrintedSlurContours.fitPixelCells(columns, track);
         return owns(bow, a, b, gap) ? bow : null;
+    }
+
+    /** A rising sixteenth run can end on a separately flagged eighth. The lower lip
+     * of this steep slur crosses several staff rules before the upper tip flattens. */
+    private static ScorePageInterpretation risingBassPhrases(ScorePageInterpretation score, int page,
+            byte[] original, byte[] ready, int width, int height) {
+        var source = score.slurSource();
+        if (original == ready || !source.hasOriginalOwners()) return score;
+        var notes = score.notes();
+        var candidates = new ArrayList<>(source.candidates());
+        var rows = new HashMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() == 2 && n.staffIndex() == 1 && n.measureIndex() >= 0
+                    && n.measureIndex() < score.measures().size())
+                rows.computeIfAbsent(n.measureIndex(), unused -> new ArrayList<>()).add(i);
+        }
+        for (var row : rows.values()) {
+            if (row.size() < 4) continue;
+            row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var bar = score.measures().get(notes.get(row.get(0)).measureIndex());
+            float gap = (bar.bottom() - bar.top()) * height / 20;
+            if (!(gap >= 12 && gap <= 32)) continue;
+            float span = (bar.right() - bar.left()) * width;
+            for (int i = 0; i + 3 < row.size(); i++) {
+                var a = notes.get(row.get(i));
+                var b = notes.get(row.get(i + 3));
+                float rise = (a.pageY() - b.pageY()) * height;
+                float run = (b.positionInMeasure() - a.positionInMeasure()) * span;
+                if (a.beamCount() != 2 || b.beamCount() != 1 || rise < 3.5f * gap || rise > 6 * gap
+                        || run < 4 * gap || run > 7 * gap
+                        || i > 0 && (a.positionInMeasure() - notes.get(row.get(i - 1)).positionInMeasure()) * span < .7f * gap
+                        || i + 4 < row.size() && (notes.get(row.get(i + 4)).positionInMeasure() - b.positionInMeasure()) * span < .7f * gap)
+                    continue;
+                boolean ascending = true;
+                for (int k = i; k <= i + 3; k++) {
+                    var n = notes.get(row.get(k));
+                    if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                            || n.beamCount() != (k == i + 3 ? 1 : 2) || n.stemDirection() != -1
+                            || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.augmentationDots() != 0
+                            || n.tiedFromPrevious() || n.boundaryTies() != 0 || ScoreNoteTiming.grace(n)
+                            || n.clefBottomDiatonic() != a.clefBottomDiatonic() || n.octaveShift() != a.octaveShift()
+                            || k > i && n.leadingRestBeats() != 0 || k < i + 3 && n.followingRestBeats() != 0)
+                        ascending = false;
+                    if (k == i) continue;
+                    var prior = notes.get(row.get(k - 1));
+                    float dx = (n.positionInMeasure() - prior.positionInMeasure()) * span;
+                    if (dx < gap || dx > 3 * gap || n.staffStep() <= prior.staffStep()
+                            || n.pageY() >= prior.pageY()) ascending = false;
+                }
+                if (!ascending) continue;
+                var first = source.noteOrigins().get(row.get(i)).orElse(null);
+                var last = source.noteOrigins().get(row.get(i + 3)).orElse(null);
+                if (first == null || last == null || first.pageIndex() != page || last.pageIndex() != page
+                        || first.noteIndex() >= last.noteIndex()
+                        || java.util.stream.Stream.concat(source.spans().stream(), candidates.stream())
+                                .anyMatch(s -> first.equals(s.start()) || last.equals(s.end()))) continue;
+                float x = bar.left() * width + a.positionInMeasure() * span;
+                var evidence = risingBassBow(original, ready, width, height, page, gap, x, a.pageY() * height,
+                        x + run, b.pageY() * height);
+                if (evidence == null) continue;
+                candidates.add(new ScoreSlurPages.Span("printed-rising-bass:" + page + ":" + first.noteIndex(),
+                        first, last, ScoreSlurSpan.Placement.ABOVE, ScoreSlurSpan.LineType.SOLID, List.of(evidence)));
+            }
+        }
+        return candidates.size() == source.candidates().size() ? score
+                : score.withSlurSource(new ScoreSlurSource(source.spans(), source.noteOrigins(), candidates))
+                        .withClockContextSource(score.clockContextSource());
+    }
+
+    private static ScoreSlurSpan.ArcEvidence risingBassBow(byte[] original, byte[] ready, int w, int h,
+            int page, float gap, float ax, float ay, float bx, float by) {
+        float x0 = ax - .33f * gap, x1 = bx - .92f * gap;
+        float y0 = ay - 1.22f * gap, y1 = by - .58f * gap;
+        if (!(x0 >= gap && x1 < w - gap && y1 > 3 * gap && y0 < h - gap)) return null;
+        int wing = Math.round(.35f * gap), tolerance = Math.round(.17f * gap);
+        for (float lift : new float[]{1, .86f, 1.12f}) {
+            int hits = 0, blanks = 0, first = -1, last = -1;
+            for (int k = 0; k <= 24; k++) {
+                float t = k / 24f;
+                int x = Math.round(x0 + t * (x1 - x0));
+                int y = Math.round(y0 + t * (y1 - y0) - gap * (lift + .7f * (.5f - t)) * 4 * t * (1 - t));
+                int pixel = -1;
+                for (int d = -tolerance; d <= tolerance; d++) {
+                    int p = (y + d) * w + x;
+                    if (risingRidge(original, p, w, wing) && risingRidge(ready, p, w, wing)) {
+                        pixel = p;
+                        break;
+                    }
+                }
+                if (pixel < 0) {
+                    if (++blanks > 3) break;
+                    continue;
+                }
+                if (first < 0) first = pixel;
+                last = pixel;
+                hits++;
+                blanks = 0;
+                if (k >= 22 && hits >= 20)
+                    return new ScoreSlurSpan.ArcEvidence(page, (first % w) / (float) w, (first / w) / (float) h,
+                            (last % w) / (float) w, (last / w) / (float) h);
+            }
+        }
+        return null;
+    }
+
+    private static boolean risingRidge(byte[] ink, int p, int width, int wing) {
+        int value = ink[p] & 255;
+        return value < 175 && Math.min(ink[p - width * wing] & 255, ink[p + width * wing] & 255) > value + 18
+                && Math.max(ink[p - wing] & 255, ink[p + wing] & 255) > value + 18;
     }
 }

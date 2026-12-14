@@ -130,7 +130,8 @@ final class PrintedPedalGlyphs {
         var retained = kept == null ? notes : List.copyOf(kept);
         // Additional pairs are notation evidence only. Never let them erase a sounding attack.
         var pairs = pairedPedals(retained, measures, staffs, gray, original, width, height);
-        return new HeadReconciliation(retained, retainStaffContact(pairs, marks));
+        var scripts = scriptPairs(measures, staffs, gray, original, width, height);
+        return new HeadReconciliation(retained, retainStaffContact(retainStaffContact(pairs, scripts), marks));
     }
 
     /** Historic script is often split into curls or touches the note above it. Search under
@@ -831,4 +832,91 @@ final class PrintedPedalGlyphs {
         return true;
     }
 
+    /** A historic pedal word may sit well below its attack. Search the bass margin
+     * once per system and accept only complete word/release pairs inside a bar. */
+    private List<OwnedMark> scriptPairs(List<MeasureRegion> measures,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] gray, byte[] raw, int width, int height) {
+        if (gray == raw || measures.isEmpty() || measures.size() > 2048 || staffs.size() > 512)
+            return List.of();
+        var pairs = new ArrayList<OwnedMark>();
+        var components = new PrintedInkComponents();
+        long budget = 2_500_000;
+        for (var staff : staffs) {
+            float gap = staff.gap();
+            if (staff.index() != 1 || staff.count() != 2 || !(gap >= 12 && gap <= 30)
+                    || !Float.isFinite(staff.top() + staff.bottom()) || staff.top() >= staff.bottom()) continue;
+            float center = (staff.top() + staff.bottom()) * .5f / height;
+            int left = width, right = 0;
+            for (var bar : measures) {
+                if (center < bar.top() || center > bar.bottom()) continue;
+                left = Math.min(left, Math.round(bar.left() * width - 2 * gap));
+                right = Math.max(right, Math.round(bar.right() * width + gap));
+            }
+            left = Math.max(0, left);
+            right = Math.min(width, right);
+            int top = Math.max(0, Math.round(staff.bottom() + .28f * gap));
+            int bottom = Math.min(height, Math.round(staff.bottom() + 10 * gap));
+            for (var other : staffs)
+                if (other.top() > staff.bottom())
+                    bottom = Math.min(bottom, Math.round(other.top() - gap));
+            if (right <= left || bottom <= top) continue;
+            budget -= (long) (bottom - top) * (right - left);
+            if (budget < 0) break;
+            var marks = new ArrayList<Mark>();
+            for (var m : detect(raw, width, height, left, top, right, bottom, gap, components, .29f)) {
+                int w = m.right - m.left, h = m.bottom - m.top;
+                if (m.kind == 1) {
+                    if (h < 1.7f * gap || h > 2.65f * gap || w < 1.36f * h || w > 1.72f * h) continue;
+                    var bounds = new PortableNoteOrnaments.Bounds(m.left, m.top, m.right, m.bottom);
+                    var corrected = templates.templateMatch(gray, width, bounds);
+                    if (corrected.kind() == 1 && corrected.score() >= .26f && corrected.margin() >= .10f
+                            && (hasPedalPeriod(raw, width, m, gap, components)
+                                    && hasPedalPeriod(gray, width, m, gap, components)
+                                || m.score >= .33f && corrected.score() >= .30f
+                                    && corrected.margin() >= .13f && w >= 3.1f * gap)) marks.add(m);
+                } else if (m.kind == 2 && h >= 1.4f * gap && h <= 2.3f * gap && Math.abs(w - h) <= .25f * gap) {
+                    var star = pairedRosette(m, raw, gray, width, height, gap);
+                    if (star != null) marks.add(star);
+                }
+            }
+            marks.sort(Comparator.comparingInt(Mark::left));
+            for (int i = 1; i < marks.size(); i++) {
+                var word = marks.get(i - 1);
+                var star = marks.get(i);
+                if (word.kind != 1 || star.kind != 2 || star.left - word.right < gap
+                        || Math.abs(word.bottom - star.bottom) > 1.7f * gap) continue;
+                for (var bar : measures) {
+                    if (center < bar.top() || center > bar.bottom() || word.left < bar.left() * width - gap
+                            || star.right > bar.right() * width + gap) continue;
+                    pairs.add(new OwnedMark(word, staff, star));
+                    pairs.add(new OwnedMark(star, staff, word));
+                    break;
+                }
+            }
+        }
+        return pairs;
+    }
+
+    private Mark pairedRosette(Mark mark, byte[] raw, byte[] gray, int width, int height, float gap) {
+        int x = (mark.left + mark.right) / 2, y = (mark.top + mark.bottom) / 2;
+        int half = Math.round((mark.bottom - mark.top) / 2.52f);
+        for (int dr : new int[]{0, -1, 1}) {
+            int radius = half + dr, outer = Math.round(radius * 1.26f);
+            if (radius < .58f * gap || radius > .87f * gap) continue;
+            for (int cy = y - 2; cy <= y + 2; cy++) {
+                for (int cx = x - 2; cx <= x + 2; cx++) {
+                    if (cx < outer || cy < outer || cx + outer >= width || cy + outer >= height) continue;
+                    for (int phase = -2; phase <= 2; phase++) {
+                        if (!eightPetals(raw, width, cx, cy, radius, phase)
+                                || !eightPetals(gray, width, cx, cy, radius, phase)) continue;
+                        var bounds = new PortableNoteOrnaments.Bounds(cx - outer, cy - outer, cx + outer + 1, cy + outer + 1);
+                        var corrected = templates.templateMatch(gray, width, bounds);
+                        if (corrected.kind() == 2 && corrected.score() >= .24f && corrected.margin() >= .17f)
+                            return new Mark(2, cx - outer, cy - outer, cx + outer + 1, cy + outer + 1, mark.score);
+                    }
+                }
+            }
+        }
+        return null;
+    }
 }

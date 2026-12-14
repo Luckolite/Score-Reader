@@ -834,7 +834,7 @@ final class ScoreDynamicsDetector {
         Set<ScoreDynamicChange> closedDiminuendos = null;
         List<CompleteOpposedHairpinPair.Shape> completeOpposedShapes = List.of();
         List<CompleteFaintHairpinArms.Shape> completeFaintShapes = List.of();
-        List<ShadedHairpinFragments.Shape> interruptedLongShapes = List.of();
+        var interruptedLongShapes = new ArrayList<ShadedHairpinFragments.Shape>();
         List<FlatClosing> flatClosingShapes = List.of();
         var compactAttackWedges = new ArrayList<ScoreDynamicChange>();
         Map<ScoreDynamicChange, PlayingTechniqueDetector.Word> lexicalWords = new HashMap<>();
@@ -1053,6 +1053,15 @@ final class ScoreDynamicsDetector {
                     upper[x] = Math.min(upper[x], y);
                     lower[x] = Math.max(lower[x], y);
                 }
+                if (paperProposals && originalRaster && possibleHairpin && w >= gap * 12
+                        && owner.count() == 2 && owner.index() == 0 && top > owner.bottom() + gap) {
+                    var shape = ShadedHairpinFragments.splitCrescendo(
+                            owner, left, upper, lower, ownershipGray, original, width, height);
+                    int floor = bottom;
+                    if (shape != null && shared.stream().anyMatch(pair -> pair.upper().equals(shape.staff())
+                            && floor < pair.lower().top() - gap)) interruptedLongShapes.add(shape);
+                }
+
                 if (opposedCandidate)
                     completeOpposed.candidate(owner, left, right, top, bottom, n, upper, lower);
                 if (opposedCandidate && owner.count() == 1 && w >= gap * 4.2f && w <= gap * 6
@@ -1262,8 +1271,8 @@ final class ScoreDynamicsDetector {
             if (completeOpposed != null) completeOpposedShapes = completeOpposed.finish();
             if (completeFaint != null) completeFaintShapes = completeFaint.finish();
             if (paperProposals && originalRaster)
-                interruptedLongShapes = ShadedHairpinFragments.recoverLongInterrupted(
-                        faintPairCores, ownershipGray, original, width, height);
+                interruptedLongShapes.addAll(ShadedHairpinFragments.recoverLongInterrupted(
+                        faintPairCores, ownershipGray, original, width, height));
             if (paperProposals && originalRaster)
                 flatClosingShapes = flatClosingDiminuendos(
                         faintPairCores, measures, notes, ownershipGray, original, width, height);
@@ -1607,41 +1616,43 @@ final class ScoreDynamicsDetector {
         if (paper != null) {
             for (float level : new float[] {340f, 190f, 180f}) {
                 byte[] normalized = paper.normalize(level);
-                var proposed =
-                        detectDirectionCore(
-                                words,
-                                staffs,
-                                measures,
-                                notes,
-                                normalized,
-                                width,
-                                height,
-                                gray,
-                                false, null);
-                for (var change : proposed.changes()) {
-                    if (change.direction() == 0) continue;
-                    boolean claimed = false;
-                    for (var old : scoped)
-                        if (old.direction() == change.direction()
-                                && old.measureIndex() == change.measureIndex()
-                                && old.staffIndex() == change.staffIndex()
-                                && old.staffCount() == change.staffCount()
-                                && Math.abs(
-                                                old.positionInMeasure()
-                                                        - change.positionInMeasure())
-                                        < .06f) claimed = true;
-                        else if (old.direction() == change.direction()
-                                && old.staffIndex() == change.staffIndex()
-                                && old.staffCount() == change.staffCount()
-                                && old.sharedStaffs() == change.sharedStaffs()
-                                && old.measureIndex() == change.measureIndex()
-                                && old.endMeasureIndex() == change.endMeasureIndex()
-                                && old.positionInMeasure() < change.positionInMeasure()
-                                && Math.abs(old.endPosition() - change.endPosition()) < .012f
-                                && change.endPosition() > change.positionInMeasure()
-                                && change.endMeasureIndex() == change.measureIndex())
-                            claimed = true;
-                    if (!claimed) scoped.add(change);
+                if (normalized != gray) {
+                    var proposed =
+                            detectDirectionCore(
+                                    words,
+                                    staffs,
+                                    measures,
+                                    notes,
+                                    normalized,
+                                    width,
+                                    height,
+                                    gray,
+                                    false, null);
+                    for (var change : proposed.changes()) {
+                        if (change.direction() == 0) continue;
+                        boolean claimed = false;
+                        for (var old : scoped)
+                            if (old.direction() == change.direction()
+                                    && old.measureIndex() == change.measureIndex()
+                                    && old.staffIndex() == change.staffIndex()
+                                    && old.staffCount() == change.staffCount()
+                                    && Math.abs(
+                                                    old.positionInMeasure()
+                                                            - change.positionInMeasure())
+                                            < .06f) claimed = true;
+                            else if (old.direction() == change.direction()
+                                    && old.staffIndex() == change.staffIndex()
+                                    && old.staffCount() == change.staffCount()
+                                    && old.sharedStaffs() == change.sharedStaffs()
+                                    && old.measureIndex() == change.measureIndex()
+                                    && old.endMeasureIndex() == change.endMeasureIndex()
+                                    && old.positionInMeasure() < change.positionInMeasure()
+                                    && Math.abs(old.endPosition() - change.endPosition()) < .012f
+                                    && change.endPosition() > change.positionInMeasure()
+                                    && change.endMeasureIndex() == change.measureIndex())
+                                claimed = true;
+                        if (!claimed) scoped.add(change);
+                    }
                 }
             }
         }
