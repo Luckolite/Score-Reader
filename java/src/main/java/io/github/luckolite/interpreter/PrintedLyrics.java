@@ -5,9 +5,11 @@ package io.github.luckolite.interpreter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -142,6 +144,38 @@ public final class PrintedLyrics {
     public static List<Match> align(
             List<Word> words, List<Anchor> anchors, Predicate<String> knownWord) {
         if (words.isEmpty() || anchors.isEmpty()) return List.of();
+        var rows = staffRows(anchors);
+        if (rows.isEmpty()) return List.of();
+        var text = new ArrayList<Word>();
+        for (var w : words) if (w != null && w.valid()) text.add(w);
+        text.sort(Comparator.comparingDouble(Word::baseline).thenComparingDouble(Word::left));
+        // The closest staff above the text owns it. A pitch stave below never steals verse two.
+        int cursor = -1;
+        for (var word : text) {
+            while (cursor + 1 < rows.size() && rows.get(cursor + 1).bottom < word.baseline())
+                cursor++;
+            if (cursor < 0) continue;
+            var row = rows.get(cursor);
+            float distance = (word.baseline() - row.bottom) / row.gap;
+            if (distance < .55f || distance > 13 || word.bottom() - word.top() > 3.4f * row.gap)
+                continue;
+            row.add(word);
+        }
+        List<Match> out = new ArrayList<>();
+        for (var row : rows) row.assign(out, knownWord);
+        return finish(out, rows);
+    }
+
+    /**
+     * Repair one physical page without OCR. Both lists must use the same note index origin.
+     * Drops isolated dynamic abbreviations. Other words, including manual edits, stay intact.
+     */
+    public static List<Match> repair(List<Match> matches, List<Anchor> anchors) {
+        if (matches.isEmpty() || anchors.isEmpty()) return List.copyOf(matches);
+        return finish(matches, staffRows(anchors));
+    }
+
+    private static List<Row> staffRows(List<Anchor> anchors) {
         var sorted = new ArrayList<>(anchors);
         sorted.sort(
                 Comparator.comparingDouble(Anchor::staffBottom).thenComparingInt(Anchor::staff));
@@ -161,27 +195,20 @@ public final class PrintedLyrics {
             }
             row.notes.add(a);
         }
-        if (rows.isEmpty()) return List.of();
         for (var row : rows) row.collapseChords();
-        var text = new ArrayList<Word>();
-        for (var w : words) if (w != null && w.valid()) text.add(w);
-        text.sort(Comparator.comparingDouble(Word::baseline).thenComparingDouble(Word::left));
-        // The closest staff above the text owns it. A pitch stave below never steals verse two.
-        int cursor = -1;
-        for (var word : text) {
-            while (cursor + 1 < rows.size() && rows.get(cursor + 1).bottom < word.baseline())
-                cursor++;
-            if (cursor < 0) continue;
-            var row = rows.get(cursor);
-            float distance = (word.baseline() - row.bottom) / row.gap;
-            if (distance < .55f || distance > 13 || word.bottom() - word.top() > 3.4f * row.gap)
-                continue;
-            row.add(word);
-        }
-        List<Match> out = new ArrayList<>();
-        for (var row : rows) row.assign(out, knownWord);
-        out.sort(Comparator.comparingInt(Match::index).thenComparingInt(Match::verse));
-        return List.copyOf(out);
+        return rows;
+    }
+
+    private static List<Match> finish(List<Match> matches, List<Row> rows) {
+        if (matches.isEmpty()) return List.of();
+        var byNote = new HashMap<Integer, List<Match>>();
+        for (var match : matches)
+            byNote.computeIfAbsent(match.index(), k -> new ArrayList<>()).add(match);
+        var result = new LinkedHashSet<>(matches);
+        for (var row : rows) row.repair(byNote, result);
+        var sorted = new ArrayList<>(result);
+        sorted.sort(Comparator.comparingInt(Match::index).thenComparingInt(Match::verse));
+        return List.copyOf(sorted);
     }
 
     private static final class Line {
@@ -194,6 +221,12 @@ public final class PrintedLyrics {
         }
     }
 
+    // These abbreviations can occur on the same OCR baseline as genuine sung text.
+    // Keep ordinary words such as "fine", "solo" and "voice" in mixed lines.
+    private static final Pattern DYNAMIC =
+            Pattern.compile(
+                    "(?:p{1,4}|f{1,4}|m[pf]|s?fz?p?|rfz|cresc|decresc|ritardando|rall[ae]ntando)\\.?",
+                    Pattern.CASE_INSENSITIVE);
     private static final Pattern MARKING =
             Pattern.compile(
                     "(?:p{1,4}|f{1,4}|mp|mf|s?fz?p?|sfz|rfz|fp|cresc|decresc|dim|rit|rall|accel|rubato|"
@@ -263,7 +296,8 @@ public final class PrintedLyrics {
                     if (value.length() > 120
                             || value.contains("www.")
                             || value.contains("@")
-                            || value.contains("://")) continue;
+                            || value.contains("://")
+                            || DYNAMIC.matcher(value).matches()) continue;
                     if (phrase.length() > 0) phrase.append(' ');
                     phrase.append(value);
                     if (!CHORD.matcher(value).matches()
@@ -350,6 +384,72 @@ public final class PrintedLyrics {
                                 edges[splits[i + 1]]));
             }
             return true;
+        }
+
+        void repair(Map<Integer, List<Match>> byNote, Set<Match> result) {
+            var previous = new HashMap<Integer, Integer>();
+            var afterMarking = new LinkedHashSet<Integer>();
+            for (int j = 0; j < notes.size(); j++) {
+                var entries = byNote.get(notes.get(j).index());
+                if (entries == null) continue;
+                for (var match : entries) {
+                    int verse = match.verse();
+                    if (DYNAMIC.matcher(match.text()).matches()) {
+                        result.remove(match);
+                        afterMarking.add(verse);
+                        continue;
+                    }
+                    Integer start = previous.get(verse);
+                    if (match.text().isEmpty()) {
+                        if (afterMarking.contains(verse)) result.remove(match);
+                        continue;
+                    }
+                    afterMarking.remove(verse);
+                    previous.put(verse, j);
+                    if (start == null || j - start < 2 || j - start > 5) continue;
+                    boolean ornament = compressedApproach(start, j);
+                    if (!ornament && !stepwiseRun(start, j)) continue;
+                    for (int k = start + 1; k < j; k++) {
+                        var note = notes.get(k);
+                        var extension = new Match(note.index(), verse, "");
+                        if (!ornament) result.add(extension);
+                        else if (!note.tied()) result.remove(extension);
+                    }
+                }
+            }
+        }
+
+        // A tiny, leaping pickup immediately before a printed syllable belongs to that
+        // attack. Do not stretch the preceding vowel through the pickup cluster.
+        boolean compressedApproach(int start, int end) {
+            var before = notes.get(end - 1);
+            var next = notes.get(end);
+            return end - start <= 3
+                    && next.x() - notes.get(start + 1).x() < 3.5f * gap
+                    && !before.tied()
+                    && !next.tied()
+                    && next.x() - before.x() < 1.5f * gap
+                    && Math.abs(next.y() - before.y()) > 1.5f * gap;
+        }
+
+        // Wide engraving can spread a short melisma across several measures. A moving
+        // stepwise cluster surrounded by two lyrics is stronger evidence than width alone.
+        boolean stepwiseRun(int start, int end) {
+            if (end - start < 3) return false;
+            int steps = 0;
+            boolean clustered = false;
+            for (int k = start + 1; k <= end; k++) {
+                var prev = notes.get(k - 1);
+                var note = notes.get(k);
+                float distance = note.x() - prev.x();
+                if (distance > 17 * gap) return false;
+                if (k == end) break;
+                float move = Math.abs(note.y() - prev.y());
+                if (move > .85f * gap) return false;
+                if (move > .25f * gap) steps++;
+                if (k > start + 1 && distance < 4.5f * gap) clustered = true;
+            }
+            return clustered && steps >= 2;
         }
 
         void assignLine(

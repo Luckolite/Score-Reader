@@ -161,4 +161,130 @@ public final class PrintedLyricsTest {
                 List.of(new Match(0, 1, "Sing"), new Match(0, 2, "Dance"), new Match(1, 1, "Sing")),
                 align(words, notes));
     }
+
+    @Test
+    public void mixedBaselineDoesNotTurnDynamicsIntoSyllables() {
+        var notes =
+                List.of(
+                        note(10, .12f),
+                        note(11, .22f),
+                        note(12, .32f),
+                        note(13, .42f),
+                        note(14, .52f));
+        var markings =
+                List.of(
+                        word("f", .12f, .32f),
+                        word("mf", .22f, .32f),
+                        word("cresc.", .32f, .32f),
+                        word("poco", .42f, .32f),
+                        word("a", .52f, .32f),
+                        word("poco", .62f, .32f));
+        assertTrue(align(markings, notes).isEmpty());
+        var words =
+                List.of(
+                        word("mf", .12f, .32f),
+                        word("My", .22f, .32f),
+                        word("voice", .32f, .32f),
+                        word("cresc.", .42f, .32f),
+                        word("rallentando", .52f, .32f));
+        var lyrics = List.of(new Match(11, 1, "My"), new Match(12, 1, "voice"));
+        assertEquals(lyrics, align(words, notes));
+        assertEquals(
+                lyrics,
+                PrintedLyrics.repair(
+                        List.of(
+                                new Match(10, 1, "mf"),
+                                lyrics.get(0),
+                                lyrics.get(1),
+                                new Match(13, 1, "cresc"),
+                                new Match(14, 1, "")),
+                        notes));
+    }
+
+    private static List<Anchor> wideRun() {
+        return List.of(
+                note(50, .15f),
+                new Anchor(51, 0, .25f, .275f, .30f, .01f),
+                note(52, .29f),
+                new Anchor(53, 0, .36f, .285f, .30f, .01f),
+                note(54, .51f));
+    }
+
+    @Test
+    public void stepwiseRunBridgesWideEngravingOnNewAndCachedPages() {
+        var notes = wideRun();
+        var start = new Match(50, 1, "High");
+        var end = new Match(54, 1, "up");
+        var expected =
+                List.of(
+                        start,
+                        new Match(51, 1, ""),
+                        new Match(52, 1, ""),
+                        new Match(53, 1, ""),
+                        end);
+        assertEquals(
+                expected, align(List.of(word("High", .15f, .32f), word("up", .51f, .32f)), notes));
+        assertEquals(expected, PrintedLyrics.repair(List.of(start, end), notes));
+        assertEquals(expected, PrintedLyrics.repair(expected, notes));
+        assertEquals(
+                expected, PrintedLyrics.repair(List.of(start, new Match(51, 1, "p"), end), notes));
+    }
+
+    @Test
+    public void repairPreservesManualEntriesAndSeparatesVerses() {
+        var edited =
+                List.of(
+                        new Match(50, 1, "Light"),
+                        new Match(50, 2, "Glow"),
+                        new Match(52, 1, "of"),
+                        new Match(53, 2, "fine"),
+                        new Match(54, 1, "dawn"));
+        var expected =
+                List.of(
+                        edited.get(0),
+                        edited.get(1),
+                        new Match(51, 2, ""),
+                        edited.get(2),
+                        new Match(52, 2, ""),
+                        edited.get(3),
+                        edited.get(4));
+        assertEquals(expected, PrintedLyrics.repair(edited, wideRun()));
+        var still =
+                List.of(
+                        note(50, .15f),
+                        note(51, .25f),
+                        note(52, .29f),
+                        note(53, .36f),
+                        note(54, .51f));
+        var sparse = List.of(edited.get(0), edited.get(4));
+        assertEquals(sparse, PrintedLyrics.repair(sparse, still));
+        var far = new java.util.ArrayList<>(wideRun());
+        far.set(4, note(54, .8f));
+        assertEquals(sparse, PrintedLyrics.repair(sparse, far));
+        far.set(4, new Anchor(54, 1, .51f, .28f, .30f, .01f));
+        assertEquals(sparse, PrintedLyrics.repair(sparse, far));
+    }
+
+    @Test
+    public void tightlyPackedLeapingPickupDoesNotExtendTheLastVowel() {
+        var notes =
+                List.of(
+                        note(0, .2f),
+                        note(1, .25f),
+                        note(2, .27f),
+                        new Anchor(3, 0, .28f, .26f, .30f, .01f));
+        var a = new Match(0, 1, "Fly");
+        var b = new Match(3, 1, "free");
+        assertEquals(
+                List.of(a, b),
+                PrintedLyrics.repair(
+                        List.of(a, new Match(1, 1, ""), new Match(2, 1, ""), b), notes));
+        assertEquals(
+                List.of(a, b),
+                align(List.of(word("Fly", .2f, .32f), word("free", .28f, .32f)), notes));
+        var tied =
+                List.of(note(0, .2f), new Anchor(1, 0, .27f, .28f, .30f, .01f, true), notes.get(3));
+        var original = List.of(a, new Match(1, 1, ""), b);
+        assertEquals(original, PrintedLyrics.repair(original, tied));
+    }
 }

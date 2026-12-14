@@ -18293,9 +18293,9 @@
     "PrintedLyrics.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedLyrics.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedLyrics.java",
-      "source_sha256": "ee4549fc44d19731d130fa1927bfc045ffdbc1c528ecc66110bde534befcf992",
-      "source_normalized_sha256": "ee4549fc44d19731d130fa1927bfc045ffdbc1c528ecc66110bde534befcf992",
-      "standalone_sha256": "655dc602604b746c5c855b9ee1d01e421cd676a1c48d95ee671b1c89ddaddc05",
+      "source_sha256": "e5fd9bb3a1d5da64df854924c59d53c6de0bb2a9f427a006ee28e1971aa8d740",
+      "source_normalized_sha256": "e5fd9bb3a1d5da64df854924c59d53c6de0bb2a9f427a006ee28e1971aa8d740",
+      "standalone_sha256": "b919d06e072d4f9e396715233b465bb46437cde3c06ab39f1c3ebe100f9aae2f",
       "license": "Apache-2.0"
     },
     "PrintedLyricsSeams.java": {
@@ -18309,9 +18309,9 @@
     "PrintedLyricsTest.java": {
       "source_path": "tools/singing/lyrics-tests/PrintedLyricsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedLyricsTest.java",
-      "source_sha256": "d2a7599ecff4f1a577a4bba6d058acc1955c74f046cec1a200e6992275cc9b9a",
-      "source_normalized_sha256": "d2a7599ecff4f1a577a4bba6d058acc1955c74f046cec1a200e6992275cc9b9a",
-      "standalone_sha256": "c209c0a9966568c91c5275356b4a70de32f9baea85dd6b546d1fd87158a3a145",
+      "source_sha256": "1bca5880318673349e54ff4cf17af0eb000c28c51d72090499f779003d6cb1b6",
+      "source_normalized_sha256": "1bca5880318673349e54ff4cf17af0eb000c28c51d72090499f779003d6cb1b6",
+      "standalone_sha256": "12c01224d183bae111b0fece6901f4ef778964856242c8dcc5ddb8a9b4ba3df1",
       "license": "Apache-2.0"
     },
     "PrintedStaffLabels.java": {
