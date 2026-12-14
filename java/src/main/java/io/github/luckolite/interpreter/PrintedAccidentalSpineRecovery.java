@@ -417,6 +417,40 @@ final class PrintedAccidentalSpineRecovery {
                 .withClockContextSource(score.clockContextSource());
     }
 
+    /** At a system entry, a courtesy flat can be much fainter above the ledger lines.
+     * Require separate ink for both signs and an unchanged sounding octave. */
+    private static boolean courtesyOctave(ScorePageInterpretation score, ScoreNoteEvent high,
+            ScoreNoteEvent low, byte[] labels, byte[] raw, byte[] gray, int width, int height) {
+        if (raw == gray || high.measureIndex() != low.measureIndex()
+                || high.measureIndex() < 0 || high.measureIndex() >= score.measures().size()
+                || high.staffStep() - low.staffStep() != 7 || high.staffStep() < 10
+                || high.clefBottomDiatonic() != low.clefBottomDiatonic()
+                || high.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || low.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT) return false;
+        for (var n : List.of(high, low))
+            if (n.staffIndex() != 0 || n.staffCount() != 2 || n.positionInMeasure() > .15f
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.stemDirection() != -1 || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1
+                    || n.augmentationDots() != 1 || n.tupletDivisor() != 1 || n.tiedFromPrevious()
+                    || n.crossStaffBeam() || ScoreNoteTiming.grace(n)) return false;
+        int pitch = ScoreTiePitchGuard.midi(low, score.keyChanges());
+        if (pitch < 0 || ScoreTiePitchGuard.midi(high, score.keyChanges()) != pitch + 12) return false;
+        var bar = score.measures().get(high.measureIndex());
+        float x = headX(bar, high, width), y = high.pageY() * height;
+        float lx = headX(bar, low, width), ly = low.pageY() * height;
+        float gap = (ly - y) / 3.5f;
+        if (gap < 10 || gap > 26 || Math.abs(lx - x) > gap * .2f
+                || !PrintedFlatGlyph.matchesOwnedInk(labels, raw, width, height, lx, ly, gap)
+                || !PrintedFlatGlyph.matchesOwnedInk(labels, gray, width, height, lx, ly, gap)) return false;
+        int left = Math.round(x - gap * 1.55f), right = Math.round(x - gap * .72f);
+        int top = Math.round(y - gap * 1.8f), bottom = Math.round(y + gap * .85f);
+        for (var ink : List.of(raw, gray))
+            if (!PrintedFlatGlyph.matchesOwnedInk(labels, ink, width, height, x, y, gap)
+                    && !PrintedFlatGlyph.matchesPaleInlineFlat(ink, width, height, left, top, right, bottom, gap))
+                return false;
+        return true;
+    }
+
     /** Recover label-supported flats in aligned, shared-stem sixths. */
     static ScorePageInterpretation reconcileDyadFlats(
             ScorePageInterpretation score, byte[] labels, byte[] raw, byte[] normalized, int width, int height,
@@ -427,6 +461,19 @@ final class PrintedAccidentalSpineRecovery {
             var first = notes.get(i);
             var second = notes.get(i + 1);
             int measure = first.measureIndex();
+            if (first.staffCount() == 2 && first.staffIndex() == 0 && first.augmentationDots() == 1) {
+                var high = first.staffStep() > second.staffStep() ? first : second;
+                var low = high == first ? second : first;
+                if (courtesyOctave(score, high, low, labels, raw, normalized, width, height)) {
+                    if (edited == null) edited = new ArrayList<>(notes);
+                    var explicit = high.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FLAT);
+                    edited.set(high == first ? i : i + 1, explicit);
+                    printed.accept(new SourceLocalAccidental.ProvedMark(explicit, explicit.writtenAccidental(), false));
+                    printed.accept(new SourceLocalAccidental.ProvedMark(low, low.writtenAccidental(), false));
+                    i++;
+                }
+                continue;
+            }
             if (measure < 0 || measure >= score.measures().size() || second.measureIndex() != measure
                     || first.octaveShift() != second.octaveShift()
                     || first.stemDirection() != second.stemDirection()

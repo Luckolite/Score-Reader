@@ -921,7 +921,15 @@ final class CalibratedGraceSlurs {
                 if (end != low && !above || ties.contains(new PrintedSlurOwners.Tie(grace.owner(), end.owner())))
                     continue;
                 // A second bow above a compact chord must have its own independent ridge.
-                if (above ? !upper && high.y() < grace.y() - gap * 2 : !lower) continue;
+                if (above && !upper && high.y() < grace.y() - gap * 2) continue;
+                boolean descending = !above && upper;
+                if (descending && (chord.size() != 2 || note.stemDirection() != 1
+                        || notes.get(high.owner()).stemDirection() != 1 || notes.get(low.owner()).stemDirection() != -1
+                        || low.y() - grace.y() < 2 * gap || low.y() - grace.y() > 3 * gap
+                        || spans.stream().noneMatch(s -> s.start().pageIndex() == page
+                                && s.start().noteIndex() == grace.owner() && s.end().pageIndex() == page
+                                && s.end().noteIndex() == high.owner() && s.placement() == ScoreSlurSpan.Placement.ABOVE)))
+                    continue;
                 var side = above ? ScoreSlurSpan.Placement.ABOVE : ScoreSlurSpan.Placement.BELOW;
                 if (spans.stream().anyMatch(s -> s.start().pageIndex() == page
                         && s.start().noteIndex() == grace.owner() && s.placement() == side)) continue;
@@ -930,9 +938,11 @@ final class CalibratedGraceSlurs {
                 // Staff spacing is estimated across the system. Allow a pixel of local rule drift.
                 PrintedSlurContours.Bow raw = null;
                 for (float local : new float[] {gap, gap - .5f, gap + .5f, gap - 1, gap + 1}) {
-                    var bow = chordGraceBow(original, w, h, grace.x(), end.x(), center, local, offset, above);
+                    var bow = descending ? descendingGraceBow(original, w, h, grace, low, local)
+                            : chordGraceBow(original, w, h, grace.x(), end.x(), center, local, offset, above);
                     if (bow != null && OuterRuleSlurInk.sameStroke(bow,
-                            chordGraceBow(prepared, w, h, grace.x(), end.x(), center, local, offset, above))) {
+                            descending ? descendingGraceBow(prepared, w, h, grace, low, local)
+                                    : chordGraceBow(prepared, w, h, grace.x(), end.x(), center, local, offset, above))) {
                         raw = bow;
                         break;
                     }
@@ -946,6 +956,52 @@ final class CalibratedGraceSlurs {
         }
         return spans.size() == source.spans().size() ? source : ScoreSlurSource.capture(
                 spans, candidates, List.of(new ScoreSlurPages.Page(page, notes.size())));
+    }
+
+    /** Scan across a steep return along diagonals so neither a rule nor a shaft can own it.
+     * The tip leaves the grace below its ledger and the tail flattens into the lower head. */
+    private static PrintedSlurContours.Bow descendingGraceBow(byte[] ink, int w, int h,
+            PrintedSlurOwners.Head grace, PrintedSlurOwners.Head low, float gap) {
+        int left = Math.round(grace.x() - gap * .12f), top = Math.round(low.y() - gap * 1.20f);
+        int right = Math.round(low.x() - gap * .62f), bottom = Math.round(low.y() - gap * .25f);
+        if (left < gap || top < gap || right + gap >= w || bottom + gap >= h) return null;
+        int length = right - left + bottom - top;
+        int radius = Math.round(gap * .11f);
+        var points = new ArrayList<PrintedSlurContours.Point>();
+        int contrast = 0, prior = -1;
+        float error = 0, projection = 0, weight = 0;
+        for (int i = 0; i <= length; i++) {
+            float u = (float) i / length;
+            float chord = left + u * (right - left), basis = 4 * u * (1 - u);
+            float center = chord - gap * .22f * basis;
+            int x = Math.round(center), y = top + left + i - x;
+            int best = 176, shift = 0;
+            for (int d = -radius; d <= radius; d++) {
+                int tone = ink[(y - d) * w + x + d] & 255;
+                if (tone < best) {
+                    best = tone;
+                    shift = d;
+                }
+            }
+            if (best == 176) continue;
+            x += shift;
+            y -= shift;
+            int dx = Math.round((1 - u) * gap * .25f), dy = Math.round(u * gap * .25f);
+            if (Math.min(ink[(y - dy) * w + x + dx] & 255, ink[(y + dy) * w + x - dx] & 255)
+                    >= best + 22) contrast++;
+            if (i - prior > gap * .22f) return null;
+            prior = i;
+            points.add(new PrintedSlurContours.Point(x, y));
+            projection += basis * (chord - x);
+            weight += basis * basis;
+            error += (x - center) * (x - center);
+        }
+        if (length - prior > gap * .18f || points.size() < length * .9f || contrast < length * .74f)
+            return null;
+        float rms = (float) Math.sqrt(error / points.size()) / gap;
+        float bend = projection / (gap * weight);
+        if (rms > .07f || bend < .15f || bend > .30f) return null;
+        return new PrintedSlurContours.Bow(points, false, bend, rms);
     }
 
     /** Follow a thin bowed ridge inside one interline, allowing narrow stem intersections. */

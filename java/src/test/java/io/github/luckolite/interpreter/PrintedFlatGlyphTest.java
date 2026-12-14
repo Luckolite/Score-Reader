@@ -33,6 +33,42 @@ public class PrintedFlatGlyphTest {
     }
 
     @Test
+    public void courtesyOctaveNeedsBothPrintedFlatsAndMatchingKey() {
+        flat();
+        var ink = new byte[260 * 240];
+        Arrays.fill(ink, (byte) 255);
+        var labels = new byte[ink.length];
+        for (int y = 50; y <= 90; y++)
+            for (int x = 60; x <= 74; x++)
+                if (gray[y * w + x] == 0)
+                    for (int offset : new int[]{0, 56}) {
+                        int pixel = (y + offset) * 260 + x;
+                        ink[pixel] = 0;
+                        labels[pixel] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+                    }
+        var high = new ScoreNoteEvent(0, .1f, 14, 0, 2, 78f / 240, false, 1, 0)
+                .withClef(ScoreNoteEvent.CLEF_TREBLE).withBeamAndStem(0, -1, 1);
+        var low = new ScoreNoteEvent(0, .1f, 7, 0, 2, 134f / 240, false, 1, 0)
+                .withClef(ScoreNoteEvent.CLEF_TREBLE).withBeamAndStem(0, -1, 1).withWrittenAccidental(-1);
+        var bar = new MeasureRegion(66f / 260, 246f / 260, .1f, .9f);
+        var marks = new ArrayList<SourceLocalAccidental.ProvedMark>();
+        for (int key : new int[]{0, -2}) {
+            var score = new ScorePageInterpretation(List.of(bar), List.of(high, low), 1,
+                    List.of(new ScoreKeyChange(0, key)), List.of(), List.of(), List.of(), List.of(), List.of());
+            var missing = ink.clone();
+            Arrays.fill(missing, 0, 100 * 260, (byte) 255);
+            assertSame(score, PrintedAccidentalSpineRecovery.reconcileDyadFlats(
+                    score, labels, ink, missing, 260, 240, marks::add));
+            assertTrue(marks.isEmpty());
+            var corrected = PrintedAccidentalSpineRecovery.reconcileDyadFlats(
+                    score, labels, ink, ink.clone(), 260, 240, marks::add);
+            assertEquals(key == 0 ? 0 : 2, marks.size());
+            assertEquals(ScoreTiePitchGuard.midi(high, score.keyChanges()),
+                    ScoreTiePitchGuard.midi(corrected.notes().get(0), score.keyChanges()));
+        }
+    }
+
+    @Test
     public void sourceFlatSurvivesStaffCrossings() {
         flat();
         for (int y : new int[] {54, 70, 86}) rect(20, y, 120, 2);

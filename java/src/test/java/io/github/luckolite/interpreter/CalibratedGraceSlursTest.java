@@ -410,4 +410,49 @@ public class CalibratedGraceSlursTest {
         assertEquals(1, result.spans().size());
         assertEquals(2, result.spans().get(0).end().noteIndex());
     }
+
+    @Test
+    public void splitChordRequiresIndependentDescendingGraceInk() {
+        int w = 220, h = 240;
+        var high = new ScoreNoteEvent(0, .4f, 11, 0, 2, .3f, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 2, 1, 0, 0, 30, false, 0, false, 0, 0, 1, 1);
+        var notes = List.of(chordMember(11, true), high, chordMember(6, false));
+        var heads = List.of(new PrintedSlurOwners.Head(0, 80, 70, 0, 2, 1, 0, -1, 82),
+                new PrintedSlurOwners.Head(1, 118, 70, 0, 2, 1, 0, 82),
+                new PrintedSlurOwners.Head(2, 118, 120, 0, 2, 2, 0, 74));
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(100, 180, 20, 0, 2));
+        var empty = ScoreSlurSource.empty(3);
+        byte[] ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 255);
+        Arrays.fill(ink, 100 * w, 101 * w, (byte) 0);
+        for (int x = 82; x <= 114; x++) {
+            double t = (x - 82) / 32.;
+            ink[(54 - (int) Math.round(24 * t * (1 - t))) * w + x] = 0;
+        }
+        byte[] upper = ink.clone();
+        byte[] straight = ink.clone();
+        for (int i = 0; i <= 47; i++) {
+            double u = i / 47.;
+            int x = (int) Math.round(78 + 28 * u);
+            straight[(96 + i - (x - 78)) * w + x] = 0;
+            x = (int) Math.round(78 + 28 * u - 16 * u * (1 - u));
+            ink[(96 + i - (x - 78)) * w + x] = 0;
+        }
+        var one = CalibratedGraceSlurs.appendChordGraces(empty, 0, notes, heads, staffs, upper, ink, w, h,
+                Set.of());
+        assertEquals(1, one.spans().size());
+        assertEquals(1, one.spans().get(0).end().noteIndex());
+        assertSame(one, CalibratedGraceSlurs.appendChordGraces(
+                one, 0, notes, heads, staffs, straight, straight.clone(), w, h, Set.of()));
+        assertSame(one, CalibratedGraceSlurs.appendChordGraces(
+                one, 0, notes, heads, staffs, ink, ink.clone(), w, h, Set.of(new PrintedSlurOwners.Tie(0, 2))));
+        var both = CalibratedGraceSlurs.appendChordGraces(empty, 0, notes, heads, staffs, ink, ink.clone(),
+                w, h, Set.of());
+        assertEquals(2, both.spans().size());
+        assertTrue(both.spans().stream().anyMatch(s -> s.end().noteIndex() == 2
+                && s.placement() == ScoreSlurSpan.Placement.BELOW));
+        Arrays.fill(ink, 0, 60 * w, (byte) 255);
+        assertSame(empty, CalibratedGraceSlurs.appendChordGraces(
+                empty, 0, notes, heads, staffs, ink, ink.clone(), w, h, Set.of()));
+    }
 }
