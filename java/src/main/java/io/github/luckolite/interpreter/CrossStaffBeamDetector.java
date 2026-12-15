@@ -574,9 +574,14 @@ final class CrossStaffBeamDetector {
     }
 
     private static boolean shaftContrast(byte[] ink, int at, int flank) {
+        return shaftContrast(ink, at, flank, false);
+    }
+
+    private static boolean shaftContrast(byte[] ink, int at, int flank, boolean sourceConfirmed) {
         int core = Math.min(ink[at] & 255, Math.min(ink[at - 1] & 255, ink[at + 1] & 255));
         int sides = Math.min(ink[at - flank] & 255, ink[at + flank] & 255);
-        return core < 200 && sides - core >= 12;
+        // Preparation can bleach a thin stroke. Require stronger local contrast on those rows.
+        return core < 200 ? sides - core >= 12 : sourceConfirmed && core < 220 && sides - core >= 24;
     }
 
     /** A vertical shared shaft can take the upper head into the bass voice. */
@@ -601,7 +606,9 @@ final class CrossStaffBeamDetector {
                 var low = heads.get(bass);
                 float gap = low.gap;
                 if (n.staffIndex() != 1 || n.staffStep() < 7 || n.staffStep() > 11
-                        || n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_BASS || gap < 12 || gap > 24) continue;
+                        || (n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_BASS
+                            && n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN)
+                        || gap < 12 || gap > 24) continue;
                 AlignedBassPair pair = null;
                 for (int treble : bar) {
                     var high = heads.get(treble);
@@ -636,11 +643,19 @@ final class CrossStaffBeamDetector {
                 continue;
             var beam = terminalBassBeam(pairedInk, width, height, a, b, c, aLow.y, gap);
             if (beam == null) continue;
-            accepted.add(new AlignedBassTail(notes.get(a.bass).measureIndex(), aLow, cLow,
+            // An unread lower clef defaults to bass only after both rasters prove the complete
+            // figure. Never override an explicit clef change elsewhere in the same measure.
+            int measure = notes.get(a.bass).measureIndex();
+            if (notes.stream().anyMatch(n -> n.measureIndex() == measure && n.staffIndex() == 1
+                    && n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_BASS
+                    && n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN)) continue;
+            accepted.add(new AlignedBassTail(measure, aLow, cLow,
                     java.util.List.of(a.bass, a.upper, b.bass, b.upper, c.bass, c.upper), beam));
             for (var pair : pairs) {
                 int beams = pair == b ? 1 : 2, dots = pair == b ? 1 : 0;
                 var bass = notes.get(pair.bass).withBeamDotsAndStem(beams, dots, -1, 0);
+                if (bass.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN)
+                    bass = bass.withClef(ScoreNoteEvent.CLEF_BASS);
                 notes.set(pair.bass, bass);
                 notes.set(pair.upper, notes.get(pair.upper).withCrossedBassDyad(bass)
                         .withPositionInMeasure(bass.positionInMeasure()).withBeamDotsAndStem(beams, dots, -1, 0));
@@ -686,8 +701,8 @@ final class CrossStaffBeamDetector {
                 for (int y = start; y <= end; y++) {
                     float t = (y - upper.y) / (lower.y - upper.y);
                     int at = y * width + Math.round(a + t * (b - a));
-                    for (int p = 0; p < planes.length; p++) {
-                        if (shaftContrast(planes[p], at, flank)) {
+                    for (int p = 1; p >= 0; p--) {
+                        if (shaftContrast(planes[p], at, flank, p == 0 && miss[1] == 0)) {
                             hits[p]++;
                             miss[p] = 0;
                         } else if (++miss[p] > gap * 1.10f) break;

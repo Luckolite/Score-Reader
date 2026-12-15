@@ -68881,13 +68881,15 @@ final class OmrScoreInterpreter {
                     && n.tupletDivisor() == 1 && !n.tiedFromPrevious() && n.boundaryTies() == 0) {
                 if (n.staffStep() >= -1 && n.staffStep() <= 3 && n.beamCount() == 0
                         && n.augmentationDots() == 0 && n.unbeamedDurationBeats() == 1
-                        && n.stemDirection() == -1) quarters.add(i);
+                        && n.stemDirection() <= 0) quarters.add(i);
                 else if (n.staffStep() >= 5 && n.stemDirection() == 1
                         && n.beamCount() == 1 && n.augmentationDots() == 1) uppers.add(i);
                 else return;
             }
         }
         if (bass == null || quarters.size() != 2 || uppers.size() != 2) return;
+        // The shared downstem can be assigned to just one head. Verify its ink below.
+        if (quarters.stream().noneMatch(i -> notes.get(i).stemDirection() == -1)) return;
         quarters.sort(Comparator.comparingDouble(i -> heads.get(i).centerY));
         uppers.sort(Comparator.comparingDouble(i -> heads.get(i).centerY));
         var a = heads.get(quarters.get(0));
@@ -68948,7 +68950,7 @@ final class OmrScoreInterpreter {
     private static boolean openingShaftShade(byte[] ink, int at, int flank, int contrast) {
         int core = ink[at] & 255;
         int paper = ((ink[at - flank] & 255) + (ink[at + flank] & 255)) / 2;
-        return core < 221 && paper - core >= contrast;
+        return paper - core >= contrast && (core < 221 || (contrast == 19 && paper - core >= 26));
     }
 
 
