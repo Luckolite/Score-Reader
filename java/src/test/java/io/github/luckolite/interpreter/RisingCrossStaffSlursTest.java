@@ -30,6 +30,37 @@ public class RisingCrossStaffSlursTest {
                 notes, 1, List.of(), List.of()).withSlurSource(new ScoreSlurSource(List.of(), origins));
     }
 
+    @Test public void captureRisingEighthsBeforeAnyOtherPhraseProvidesOwners() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 6; i++) {
+            int staff = i < 3 ? 1 : 0;
+            int y = (staff == 1 ? 413 : 268) - i * 30;
+            notes.add(new ScoreNoteEvent(0, (95 + i * 56) / (float) W, i * 3, staff, 2, y / (float) H,
+                    false, 0, 1, 2, 0, 1, 0, 0, staff == 1 ? 18 : 30).withStemDirection(1));
+        }
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 60f/H, 400f/H)),
+                notes, 1, List.of(), List.of());
+        var source = page.slurSource();
+        var ink = raster(true, false);
+        var line = raster(true, true);
+        var found = RisingCrossStaffSlurs.appendEighths(source, page, 7, ink, ink.clone(), W, H);
+        assertEquals(1, found.candidates().size());
+        assertTrue(found.spans().isEmpty());
+        assertEquals(new ScoreSlurPages.Anchor(7, 0), found.candidates().get(0).start());
+        assertEquals(new ScoreSlurPages.Anchor(7, 5), found.candidates().get(0).end());
+        assertSame(found, RisingCrossStaffSlurs.appendEighths(found, page, 7, ink, ink.clone(), W, H));
+        assertSame(source, RisingCrossStaffSlurs.appendEighths(source, page, 7, ink, line, W, H));
+        assertSame(source, RisingCrossStaffSlurs.appendEighths(source, page, 7, line, line.clone(), W, H));
+        assertSame(source, RisingCrossStaffSlurs.appendEighths(source, page, -1, ink, ink.clone(), W, H));
+        var brokenArc = ink.clone();
+        for (int row = 0; row < H; row++)
+            Arrays.fill(brokenArc, row * W + 130, row * W + 215, (byte) 219);
+        assertSame(source, RisingCrossStaffSlurs.appendEighths(source, page, 7, ink, brokenArc, W, H));
+        notes.set(2, notes.get(2).withStemDirection(-1));
+        var broken = new ScorePageInterpretation(page.measures(), notes, 1, List.of(), List.of());
+        assertSame(source, RisingCrossStaffSlurs.appendEighths(source, broken, 7, ink, ink.clone(), W, H));
+    }
+
     private static byte[] raster(boolean crossing, boolean straight) {
         byte[] image = new byte[W * H];
         Arrays.fill(image, (byte) 219);

@@ -126,6 +126,9 @@ final class PrintedSlurRecognition {
             if (!captured.limitReached())
                 source = CalibratedGraceSlurs.appendSingleSlashedGrace(
                         source, score, physicalPage, prepared.frames(), originalInk, gray, width, height);
+            if (!captured.limitReached())
+                source = RisingCrossStaffSlurs.appendEighths(
+                        source, score, physicalPage, originalInk, gray, width, height);
             var result = captured.limitReached() || source.candidates().isEmpty() && captured.pageEdges().isEmpty()
                     ? score : score.withSlurSource(source);
             return Optional.of(
@@ -312,6 +315,8 @@ final class PrintedSlurRecognition {
         if (!captured.limitReached())
             ownedPhrases = PrintedSystemSlurJoins.appendSeparatedPortato(
                     ownedPhrases, score, physicalPage, staffs, gray, originalInk, width, height, ties);
+        ownedPhrases = RisingCrossStaffSlurs.appendEighths(
+                ownedPhrases, score, physicalPage, originalInk, gray, width, height);
         var result = recoverDynamicContact(score, ownedPhrases, physicalPage, gray,
                 width, height, prepared.frames());
         return new Result(

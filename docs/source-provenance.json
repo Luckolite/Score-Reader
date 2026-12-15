@@ -1778,13 +1778,13 @@
     },
     "RisingCrossStaffSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RisingCrossStaffSlurs.java",
-      "source_sha256": "a59122fdd98415ed2e057d8bf799b959b1629507343cce4375de1dc32337a64d",
-      "source_normalized_sha256": "a59122fdd98415ed2e057d8bf799b959b1629507343cce4375de1dc32337a64d",
+      "source_sha256": "11258572753b924a1b46f4cc9c1464727cbdfdfd13442523faba5ff7a9ddc8d5",
+      "source_normalized_sha256": "11258572753b924a1b46f4cc9c1464727cbdfdfd13442523faba5ff7a9ddc8d5",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RisingCrossStaffSlurs.java",
-      "standalone_sha256": "a65b8b63359d6583c190dbd5512ab01a2a3f7d775e5d5d95830074790659bfac",
-      "standalone_normalized_sha256": "a65b8b63359d6583c190dbd5512ab01a2a3f7d775e5d5d95830074790659bfac",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
-      "review_note": "Verified identical after package and line-ending normalization."
+      "standalone_sha256": "59dfe0182ca133ac1f4acff76d5f957295bb5b023c9089be7edb2f442e8e1f70",
+      "standalone_normalized_sha256": "59dfe0182ca133ac1f4acff76d5f957295bb5b023c9089be7edb2f442e8e1f70",
+      "reviewed_app_commit": "f611773aa15f01b2cc2cc46210e9bedf29b3713a",
+      "review_note": "Trace long rising eighth phrases on both rasters, allowing a concurrent bass voice and deferring part classification."
     },
     "LowerPianoSlursTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LowerPianoSlursTest.java",
@@ -1798,13 +1798,13 @@
     },
     "RisingCrossStaffSlursTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RisingCrossStaffSlursTest.java",
-      "source_sha256": "d2678f8f1065b765888ca36633ca507962cd2c6fc98f2c377a815b7b4af4ee88",
-      "source_normalized_sha256": "d2678f8f1065b765888ca36633ca507962cd2c6fc98f2c377a815b7b4af4ee88",
+      "source_sha256": "7c148ea546b1844e7a4958d8797e052c21aa07194f6d7119167b0b7f5e172ec2",
+      "source_normalized_sha256": "7c148ea546b1844e7a4958d8797e052c21aa07194f6d7119167b0b7f5e172ec2",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RisingCrossStaffSlursTest.java",
-      "standalone_sha256": "952645037bb9c6245cb1ca40d0e76d5e59ebcdbc5e49ef591c27d0d2048e6c19",
-      "standalone_normalized_sha256": "952645037bb9c6245cb1ca40d0e76d5e59ebcdbc5e49ef591c27d0d2048e6c19",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
-      "review_note": "Verified identical after package and line-ending normalization."
+      "standalone_sha256": "45c244032635b8957039e9fd0ccd2a3312de7b20aba92c665a8c298216a9439f",
+      "standalone_normalized_sha256": "45c244032635b8957039e9fd0ccd2a3312de7b20aba92c665a8c298216a9439f",
+      "reviewed_app_commit": "f611773aa15f01b2cc2cc46210e9bedf29b3713a",
+      "review_note": "Test physical slot assignment, independent ink, continuity, stem and duplicate guards."
     },
     "LedgerStaffAlias.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LedgerStaffAlias.java",
@@ -8867,17 +8867,17 @@
     },
     "PrintedSlurRecognition.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedSlurRecognition.java",
-      "source_sha256": "62360c25d2016d078d5e134557ce649aded6b64da05a5e0e4a5de3f2bccb1071",
-      "source_normalized_sha256": "62360c25d2016d078d5e134557ce649aded6b64da05a5e0e4a5de3f2bccb1071",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
+      "source_sha256": "cf2c9518d21af61b86d5435e96ab8fbc906bf13a5f9777c5dfc06283eab5865e",
+      "source_normalized_sha256": "5d70af1297d7d8160d0d34795f835f13be8f1703e089356c174336e663bc94ce",
+      "reviewed_app_commit": "f611773aa15f01b2cc2cc46210e9bedf29b3713a",
       "scoped_reviewed_app_commit": "eb6ea2eeb554232ed604da2894e4e3d1b46c848f",
       "reviewed_source_state": "Reviewed committed recognition138 violin-score repair.",
-      "review_note": "Verified identical after package and line-ending normalization.",
-      "standalone_sha256": "ec020222b74d441852135a1ed3b4b5cfac4c140fee14704ab6e8200fe32d76bb",
+      "review_note": "Capture rising eighth bows during physical page ownership, with and without a visible meter.",
+      "standalone_sha256": "e9c3c882402261a90f9f7e37f594ccd7437413d9ae7e8a5ebbff650abb64e452",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedSlurRecognition.java",
       "release130_review_note": "Namespace-normalized executable tokens or Python AST are equivalent after existing flat-module/package imports.",
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "ec020222b74d441852135a1ed3b4b5cfac4c140fee14704ab6e8200fe32d76bb",
+      "standalone_normalized_sha256": "5abd21ee7c54ae9af1908e7e46ad49b46208816e9197fe1bee3637d0aed63361",
       "whole_staff_slur_review": "Slur-only supplemental capture after complete legacy capture uses unique raw whole-width five-rule/no-sixth proof on failed staff slots. Source-sealed, independently bounded, atomic refusal and valid larger-page legacy preservation. Default frame consumers and existing source IDs remain unchanged; existing broad head-row tolerance confers no new pitch/clock authority.",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
       "recognition139_review_note": "Reviewed namespace-equivalent source port.",

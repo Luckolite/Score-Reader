@@ -41,7 +41,7 @@ final class RisingCrossStaffSlurs {
                     : bx - ax < 7 * g || bx - ax > 15 * g || by - ay < 4 * g || by - ay > 9 * g) continue;
             var arc = trace(raw, ready, width, height, g, firstOrigin.pageIndex(), rising,
                     ax + (rising ? .25f * g : 0), ay - (rising ? 5 : .9f) * g,
-                    bx + .25f * g, by - (rising ? 4.5f : 5) * g);
+                    bx + .25f * g, by - (rising ? 4.5f : 5) * g, false);
             if (arc == null || java.util.stream.Stream.concat(source.spans().stream(), candidates.stream())
                     .anyMatch(s -> s.start().equals(firstOrigin) || s.end().equals(lastOrigin))) continue;
             candidates.add(new ScoreSlurPages.Span(
@@ -52,6 +52,65 @@ final class RisingCrossStaffSlurs {
         return candidates.size() == source.candidates().size() ? score
                 : score.withSlurSource(new ScoreSlurSource(source.spans(), source.noteOrigins(), candidates))
                             .withClockContextSource(score.clockContextSource());
+    }
+
+    /** Bind the optical tips while indices are still physical page slots. Defer
+     * classification until both endpoints are known to belong to one part. */
+    static ScoreSlurSource appendEighths(ScoreSlurSource source, ScorePageInterpretation score,
+            int page, byte[] raw, byte[] ready, int w, int h) {
+        var notes = score.notes();
+        if (page < 0 || raw == null || ready == null || raw == ready || w <= 0 || h <= 0
+                || raw.length != (long) w * h || raw.length != ready.length
+                || source.noteOrigins().size() != notes.size()) return source;
+        var candidates = new ArrayList<>(source.candidates());
+        for (int i = 0; i + 5 < notes.size(); i++) {
+            var a = notes.get(i);
+            int m = a.measureIndex();
+            if (m < 0 || m >= score.measures().size() || a.staffIndex() != 1
+                    || a.beamCount() != 1 || a.stemDirection() != 1) continue;
+            var bar = score.measures().get(m);
+            float g = (bar.bottom() - bar.top()) * h / 17;
+            float span = (bar.right() - bar.left()) * w;
+            if (!(g >= 9 && g <= 36 && span > 8 * g)) continue;
+            int last = eighthEnd(notes, i, span, g, h);
+            if (last < 0) continue;
+            var b = notes.get(last);
+            float ax = bar.left() * w + a.positionInMeasure() * span + .25f * g;
+            float bx = bar.left() * w + b.positionInMeasure() * span + .25f * g;
+            float ay = a.pageY() * h - 6.25f * g, by = b.pageY() * h - 3.5f * g;
+            if (!(ay - by > 5 * g && ay - by < 13 * g)) continue;
+            var arc = trace(raw, ready, w, h, g, page, true, ax, ay, bx, by, true);
+            if (arc == null) continue;
+            var start = new ScoreSlurPages.Anchor(page, i);
+            var end = new ScoreSlurPages.Anchor(page, last);
+            if (java.util.stream.Stream.concat(source.spans().stream(), candidates.stream())
+                    .anyMatch(s -> s.start().equals(start) || s.end().equals(end))) continue;
+            candidates.add(new ScoreSlurPages.Span("printed-rising-eighths:" + page + ":" + i,
+                    start, end, ScoreSlurSpan.Placement.ABOVE, ScoreSlurSpan.LineType.SOLID, List.of(arc)));
+        }
+        return candidates.size() == source.candidates().size() ? source
+                : ScoreSlurSource.capture(source.spans(), candidates,
+                        List.of(new ScoreSlurPages.Page(page, notes.size())));
+    }
+
+    private static int eighthEnd(List<ScoreNoteEvent> notes, int start, float span, float g, int h) {
+        var previous = notes.get(start);
+        int count = 0;
+        for (int i = start; i < notes.size() && i <= start + 6; i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() != previous.measureIndex() || !regular(n)
+                    || n.beamCount() != 1 || n.augmentationDots() != 0) return -1;
+            float dx = (n.positionInMeasure() - previous.positionInMeasure()) * span;
+            // A simultaneous down-stem bass voice is independent of the treble run.
+            if (count >= 4 && n.staffIndex() == 1 && n.stemDirection() == -1
+                    && Math.abs(dx) < .35f * g) continue;
+            if (n.staffIndex() != (count < 3 ? 1 : 0) || n.stemDirection() != 1) return -1;
+            if (count > 0 && !(dx >= 1.25f * g && dx <= 3.5f * g
+                    && (previous.pageY() - n.pageY()) * h >= .4f * g)) return -1;
+            if (++count == 6) return i;
+            previous = n;
+        }
+        return -1;
     }
 
     private static boolean regular(ScoreNoteEvent n) {
@@ -100,15 +159,15 @@ final class RisingCrossStaffSlurs {
     /** Sample both planes normal to the chord. Curvature can vary gradually as the
      * arc approaches a stem, but a straight rail or an interrupted beam cannot fill it. */
     private static ScoreSlurSpan.ArcEvidence trace(byte[] raw, byte[] ready, int w, int h,
-            float g, int page, boolean rising, float ax, float ay, float bx, float by) {
+            float g, int page, boolean rising, float ax, float ay, float bx, float by, boolean eighths) {
         float dx = bx - ax, dy = by - ay, length = (float) Math.hypot(dx, dy);
         float nx = dy / length, ny = -dx / length;
         int wingX = Math.round(.4f * g * nx), wingY = Math.round(.4f * g * ny);
         int wing = wingY * w + wingX;
-        int tolerance = Math.round(.26f * g), offset = 0, hits = 0, blank = 0, first = -1, last = -1;
+        int tolerance = Math.round((eighths ? .38f : .26f) * g), offset = 0, hits = 0, blank = 0, first = -1, last = -1;
         for (int i = 0; i <= 40; i++) {
             float t = i / 40f;
-            float lift = length * 4 * t * (1 - t) * (rising ? .21f * (1 + .32f * (t - .5f)) : .11f);
+            float lift = length * 4 * t * (1 - t) * (eighths ? .215f : rising ? .21f * (1 + .32f * (t - .5f)) : .11f);
             int found = -1;
             for (int k = 0; k <= 2 * tolerance; k++) {
                 int delta = offset + (k % 2 == 0 ? -k / 2 : (k + 1) / 2);
@@ -120,7 +179,7 @@ final class RisingCrossStaffSlurs {
                 int p = y * w + x;
                 if (!ridge(raw, p, wing) || !ridge(ready, p, wing)) continue;
                 found = p;
-                offset = delta;
+                if (!eighths) offset = delta;
                 break;
             }
             if (found < 0) {
