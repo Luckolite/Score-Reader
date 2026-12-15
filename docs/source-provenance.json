@@ -4775,13 +4775,14 @@
     },
     "ForteInkShape.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ForteInkShape.java",
-      "source_sha256": "54bf16cefb77e8a7c1967fdc33317aba8bbbaaa688011427d6886eefcc1ac5d8",
-      "source_normalized_sha256": "41a4ded7a4224843d28b3ccfed7de691f7f03f3050972502b344fea76b038d79",
-      "reviewed_app_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
+      "source_sha256": "aac4adfc3bc07f278c3141bd1b09b08a0678f1e54468d17a89767eb4e1bd805a",
+      "source_normalized_sha256": "aac4adfc3bc07f278c3141bd1b09b08a0678f1e54468d17a89767eb4e1bd805a",
+      "reviewed_app_commit": "8e59882b298a6da0be8b6cb599ad672f22acae6e",
       "reviewed_source_state": "working-tree",
-      "review_note": "Exclude false off-staff rests inside connected dynamic lettering using independently separated right-contour rows and complete f hook, cross stroke and foot topology. Original Bezier lettering, missing-stroke, genuine-rest, blank, translated and scaled controls; no private score pixels.",
-      "standalone_sha256": "5a75867ee07a3cb0a92e2a87d9ff0b6b9d62b3a2d809f0f958270345c4c9538a",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ForteInkShape.java"
+      "review_note": "Admit the heavier hook and crossbar contour only after independent modifier evidence.",
+      "standalone_sha256": "b71abfe66c5e9ea3069773ab534b539c17b4880ee445751bdeacfd688ffac74e",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ForteInkShape.java",
+      "standalone_normalized_sha256": "b71abfe66c5e9ea3069773ab534b539c17b4880ee445751bdeacfd688ffac74e"
     },
     "ForteRestGuard.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ForteRestGuard.java",
@@ -8363,14 +8364,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedHairpinArrival.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedHairpinArrival.java",
       "license": "Apache-2.0",
-      "review_note": "Proved printed hairpin arrival ownership; generalized helper and source-free originals.",
-      "source_sha256": "a9514c34f863e23b580e73f20a0ec598c0879840107ca7d3c6515b949ea0f9ce",
-      "source_normalized_sha256": "990829c052ce5cb5a1286e67c32efbe8e126f582c38f9ae395861f1d79d09334",
-      "standalone_sha256": "45f12a6918d55acefcbb2eda2e0897b354b024a09f200630a93971250b0dab2e",
+      "review_note": "Resolve a shared displaced arrival on a unique pair of aligned note attacks after the wedge.",
+      "source_sha256": "3ef5fc071bd7017b6de1acc0e271c4e39d30d2b154bfd30cd68dd7d2826947c5",
+      "source_normalized_sha256": "3ef5fc071bd7017b6de1acc0e271c4e39d30d2b154bfd30cd68dd7d2826947c5",
+      "standalone_sha256": "773041670aa5a26ff14e82fd34e0bfe1b78386acd2500073a275c3bb6fa4bb19",
       "recognition106_review_note": "Recognition106 adds printed hairpin clocks from proved staff-scoped arrivals and written bar boundaries. Source-free 37 portable and five app writer originals; Python whole-hold ownership also respects staff count. No private score payloads, model, OCR, wire layout, or song-specific rules.",
-      "reviewed_app_commit": "4842c4b47ef5904afcc55d5d46f42179d1edf2b0",
+      "reviewed_app_commit": "8e59882b298a6da0be8b6cb599ad672f22acae6e",
       "reviewed_app_state": "Reviewed recognition106 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_normalized_sha256": "881fffbe0177592dd02d8688d9e6f43e83f53a2c2255945acbcfbe5cb824e2da",
+      "standalone_normalized_sha256": "773041670aa5a26ff14e82fd34e0bfe1b78386acd2500073a275c3bb6fa4bb19",
       "niente_and_arrival_review": "An opening level can supply the arrival for an open wedge that reaches the preceding divider."
     },
     "PrintedHairpinBoundary.java": {
@@ -10169,17 +10170,17 @@
     },
     "ScoreDynamicsDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreDynamicsDetector.java",
-      "source_sha256": "020340286f0b3750029fba9824ad0f0d2a92fae81c0cf2e6587f3351478019a1",
-      "source_normalized_sha256": "020340286f0b3750029fba9824ad0f0d2a92fae81c0cf2e6587f3351478019a1",
-      "review_note": "Verified identical after package and line-ending normalization.",
+      "source_sha256": "0a5349d1e026bb8230f7b00fa52de7f4b951787531649c8b4200e41dfe3d905a",
+      "source_normalized_sha256": "0a5349d1e026bb8230f7b00fa52de7f4b951787531649c8b4200e41dfe3d905a",
+      "review_note": "Reject a cropped piano alias when a separate heavy forte follows printed modifier strokes on both rasters. Use the first sounding attack.",
       "reviewed_app_base_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
       "reviewed_app_state": "Reviewed recognition108 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_sha256": "6e1438b6aed177b1f29a10abc1facc7935b55deeddb21e7075747f1825589326",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
+      "standalone_sha256": "988b8fe97214a2e88254aa62e68102da775b085ae493df7584924725335242a8",
+      "reviewed_app_commit": "8e59882b298a6da0be8b6cb599ad672f22acae6e",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreDynamicsDetector.java",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
-      "standalone_normalized_sha256": "6e1438b6aed177b1f29a10abc1facc7935b55deeddb21e7075747f1825589326",
+      "standalone_normalized_sha256": "988b8fe97214a2e88254aa62e68102da775b085ae493df7584924725335242a8",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "complete_opposed_hairpin_review": "Complete short pairs use independently accepted ordinary long-wedge, literal two-rail, same-staff, common-axis, paper-gap and unique-neighbor proof. Optional publication follows all legacy recovery/scoping/events/normalization and retains the original claim window. Original procedural controls and bounded atomic refusal.",
       "complete_faint_arms_review": "An original dark fragment seeds complete connected literal locally contrasted arms. Existing enclosing-section, ordinary-long geometry and owner/arrival laws remain. Same-staff membership reuse includes gap/phase. Input-linear optional work and fixed storage prepay; complete-set refusal. Every old route and claim retains priority; original procedural regressions only.",
@@ -19983,6 +19984,16 @@
       "standalone_normalized_sha256": "743a4ebd9f90b191d2f3c40c19e0c64767d238ecf6805879c59f35e466e4b4de",
       "review_note": "Cover triple silent pickup, page ownership, missing pulses and conflicting rests. Retain app-only font matcher fixture binding.",
       "reviewed_app_commit": "898d28799d4ef6e34c81b717bb9821d9bec7f954"
+    },
+    "SharedDynamicArrivalTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedDynamicArrivalTest.java",
+      "source_sha256": "355fcb2979464363abea14aaaa52f94b7f512376ed9c87924a0349308ca91a75",
+      "source_normalized_sha256": "355fcb2979464363abea14aaaa52f94b7f512376ed9c87924a0349308ca91a75",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SharedDynamicArrivalTest.java",
+      "standalone_sha256": "69493296ef7b94c2f68a3f475e4ec94858db6a368f71caeb6c77adff60bd5cb6",
+      "standalone_normalized_sha256": "69493296ef7b94c2f68a3f475e4ec94858db6a368f71caeb6c77adff60bd5cb6",
+      "review_note": "Protect real piano marks, ambiguous arrivals, existing bindings and conflicting ink.",
+      "reviewed_app_commit": "8e59882b298a6da0be8b6cb599ad672f22acae6e"
     }
   },
   "finite_curved_approach_review": {

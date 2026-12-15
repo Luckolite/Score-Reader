@@ -6,14 +6,19 @@ package io.github.luckolite.interpreter;
 final class ForteInkShape {
     static boolean matches(
             byte[] ink, int width, int left, int right, int top, int bottom, float gap) {
-        return matches(ink, width, left, right, top, bottom, gap, false);
+        return matches(ink, width, left, right, top, bottom, gap, false, false);
     }
 
     // A connected preceding letter may widen the full component. Its separated
     // rows permit checking the terminal f contour with the same hook/bar/foot proof.
     static boolean rightContour(
             byte[] ink, int width, int left, int right, int top, int bottom, float gap) {
-        return matches(ink, width, left, right, top, bottom, gap, true);
+        return matches(ink, width, left, right, top, bottom, gap, true, false);
+    }
+
+    // Heavy faces close the narrow valley between the hook and the cross stroke.
+    static boolean afterModifier(byte[] mask, int width, int height, float gap) {
+        return matches(mask, width, 0, width - 1, 0, height - 1, gap, false, true);
     }
 
     private static boolean matches(
@@ -24,7 +29,7 @@ final class ForteInkShape {
             int top,
             int bottom,
             float gap,
-            boolean contour) {
+            boolean contour, boolean modified) {
         int splitRows = 0;
         int h = bottom - top + 1, w = right - left + 1;
         if (h < gap * 1.8f || h > gap * 3.8f || w < gap || w > gap * 3 || h < 4) return false;
@@ -74,11 +79,11 @@ final class ForteInkShape {
                 || spans[upper] < stem * 1.4f
                 || spans[cross] < stem * 1.65f
                 || spans[lower] < stem * 1.5f
-                || cross - upper < gap * .3f
+                || cross - upper < gap * (modified ? .24f : .3f)
                 || centers[upper] - centers[cross] < gap * .4f
                 || centers[cross] - centers[lower] < gap * 1.2f) return false;
         int valley = Integer.MAX_VALUE;
         for (int y = upper + 1; y < cross; y++) valley = Math.min(valley, spans[y]);
-        return valley <= Math.min(spans[upper], spans[cross]) * .65f;
+        return valley <= Math.min(spans[upper], spans[cross]) * (modified ? .72f : .65f);
     }
 }

@@ -650,6 +650,80 @@ final class ScoreDynamicsDetector {
             arrivals.add(new PrintedHairpinArrival.Level(word, local, at.measure(), at.position(), true));
     }
 
+    // A cropped initial p in italic text can precede two bowl-shaped letters and
+    // a separate forte. The entire phrase belongs to the opening attack.
+    static void recoverQualifiedForte(List<ScoreDynamicChange> changes,
+            List<PrintedHairpinArrival.Level> levels, List<MeasureRegion> bars,
+            List<ScoreNoteEvent> notes, byte[] ink, byte[] original, int width, int height,
+            int left, int right, int top, int bottom) {
+        if (original == null || original == ink || original.length != ink.length) return;
+        for (int i = 0; i < levels.size(); i++) {
+            var mark = levels.get(i);
+            var staff = mark.owner();
+            var word = mark.word();
+            float g = staff.gap();
+            if (mark.actualColumn() || staff.index() != 0 || staff.count() != 2
+                    || !word.text().equals("p") || !(g >= 9 && g <= 64)
+                    || top <= staff.bottom() || mark.position() > .12f
+                    || bottom - top < 1.8f * g || bottom - top > 3 * g
+                    || right - left < 1.3f * g || right - left > 2.7f * g
+                    || Math.abs(word.bottom() * height - bottom) > .4f * g
+                    || Math.abs(word.top() * height - top) > .7f * g) continue;
+            int prefix = Math.round(word.right() * width);
+            if (prefix < 0 || left - prefix < 3 * g || left - prefix > 4.7f * g) continue;
+            var bar = bars.get(mark.measure());
+            if (right >= bar.right() * width || word.left() < bar.left()) continue;
+            float first = Float.POSITIVE_INFINITY;
+            for (var n : notes)
+                if (n.measureIndex() == mark.measure() && n.staffCount() == 2
+                        && n.kind() == ScoreNoteEvent.Kind.PITCHED && !ScoreNoteTiming.grace(n))
+                    first = Math.min(first, n.positionInMeasure());
+            float x = (bar.left() + first * (bar.right() - bar.left())) * width;
+            if (!(x > prefix && x < left)) continue;
+            var old = new ScoreDynamicChange(mark.measure(), mark.position(), 0, 2,
+                    mark.measure(), mark.position(), level("p"), 0, true);
+            int index = changes.indexOf(old);
+            if (index < 0 || changes.stream().anyMatch(c -> !c.equals(old)
+                    && c.measureIndex() == mark.measure() && c.direction() == 0
+                    && c.positionInMeasure() <= (right / (float) width - bar.left()) / (bar.right() - bar.left())))
+                continue;
+            if (!qualifiedForteInk(ink, width, prefix, left, right, top, bottom, g)
+                    || !qualifiedForteInk(original, width, prefix, left, right, top, bottom, g)) continue;
+            changes.set(index, new ScoreDynamicChange(mark.measure(), first, 0, 2,
+                    mark.measure(), first, level("f"), 0, true));
+            levels.set(i, new PrintedHairpinArrival.Level(new PlayingTechniqueDetector.Word(
+                    "f", left / (float) width, top / (float) height, (right + 1f) / width,
+                    (bottom + 1f) / height), staff, mark.measure(), first, true));
+            return;
+        }
+    }
+
+    private static boolean qualifiedForteInk(byte[] ink, int stride, int prefix, int left, int right,
+            int top, int bottom, float g) {
+        int w = right - left + 1, h = bottom - top + 1;
+        // Require both counters, a substantial intervening stroke and a word space.
+        int rows = 0;
+        for (int y = top + h / 3; y < top + 2 * h / 3; y++) {
+            int runs = 0, gap = 0, holes = 0, last = -1;
+            for (int x = prefix; x < left; x++) {
+                if ((ink[y * stride + x] & 255) >= 145) { gap++; continue; }
+                if (gap > 0 || last < 0) {
+                    if (last >= 0 && gap >= g * .13f && gap < g * .6f) holes++;
+                    runs++;
+                }
+                last = x;
+                gap = 0;
+            }
+            if (runs >= 4 && holes >= 2 && gap >= .3f * g && gap <= g) rows++;
+        }
+        if (rows < h * .14f) return false;
+        byte[] mask = new byte[w * h];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                if ((ink[(top + y) * stride + left + x] & 255) < 145) mask[y * w + x] = 1;
+        return ForteInkShape.afterModifier(mask, w, h, g);
+    }
+
     private static boolean narrowForteInk(byte[] gray, int width, int height,
             int left, int right, int top, int bottom, float gap) {
         int w = right - left + 1, h = bottom - top + 1;
@@ -955,6 +1029,9 @@ final class ScoreDynamicsDetector {
                     paperProposals && originalRaster
                             ? new CompleteFaintHairpinArms.Page(gray, width, height, staffs)
                             : null;
+            boolean checkModifiers = paperProposals && originalRaster && original != null
+                    && arrivalLevels.stream().anyMatch(l -> !l.actualColumn() && l.owner().count() == 2
+                            && l.word().text().equals("p"));
             var strokes = new ArrayList<HairpinContinuation.Stroke>();
             var wedges = new ArrayList<HairpinContinuation.Wedge>();
             var fragments = new ArrayList<ShadedHairpinFragments.Rail>();
@@ -967,6 +1044,10 @@ final class ScoreDynamicsDetector {
             while ((n = components.next()) != 0) {
                 int left = components.left, right = components.right, top = components.top, bottom = components.bottom;
                 int w = right - left + 1, h = bottom - top + 1;
+                if (checkModifiers
+                        && w >= h * .6f && w <= h * 1.25f && h >= minimumGap * 1.8f && h <= maximumGap * 3)
+                    recoverQualifiedForte(result, arrivalLevels, measures, notes, gray, original,
+                            width, height, left, right, top, bottom);
                 if (paperProposals && w < h * .6f)
                     recoverCurvedForte(result, arrivalLevels, words, staffs, measures, notes, gray, original,
                             width, height, left, right, top, bottom, n);
@@ -1815,6 +1896,7 @@ final class ScoreDynamicsDetector {
                     && old.endMeasureIndex() + old.endPosition() > start);
             if (!claimed) scoped.add(change);
         }
+        PrintedHairpinArrival.bindSharedArrivals(scoped, arrivalLevels, measures, notes, width);
         var printedSides = new java.util.HashMap<ScoreDynamicChange, Integer>();
         for (var observed : arrivalLevels) {
             var staff = observed.owner();

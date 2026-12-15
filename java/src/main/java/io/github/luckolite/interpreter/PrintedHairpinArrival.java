@@ -19,6 +19,62 @@ final class PrintedHairpinArrival {
 
     record Arrival(Optional<Point> column, boolean observed) {}
 
+    /** A shared level displaced to the left by the closing tip still belongs to
+     * the next simultaneous attack. Do not move an already bound mark. */
+    static void bindSharedArrivals(List<ScoreDynamicChange> changes, List<Level> levels,
+            List<MeasureRegion> bars, List<ScoreNoteEvent> notes, int width) {
+        if (levels.isEmpty() || changes.size() < 2) return;
+        for (var mark : levels) {
+            var staff = mark.owner();
+            var word = mark.word();
+            if (mark.actualColumn() || staff.count() != 2 || staff.index() != 0
+                    || !word.text().equals("p") && !word.text().equals("f")) continue;
+            int m = mark.measure();
+            float pos = mark.position(), gap = staff.gap();
+            var bar = bars.get(m);
+            float scale = (bar.right() - bar.left()) * width;
+            if (!(gap >= 4 && scale > gap * 5)) continue;
+            var old = new ScoreDynamicChange(m, pos, 0, 2, m, pos,
+                    ScoreDynamicsDetector.level(word.text()), 0, true);
+            int index = changes.indexOf(old);
+            if (index < 0) continue;
+            int closing = 0;
+            for (var wedge : changes)
+                if (wedge.endMeasureIndex() == m && wedge.sharedStaffs() && wedge.staffCount() == 2
+                        && wedge.direction() == (word.text().equals("p") ? -1 : 1)
+                        && wedge.endPosition() <= pos && (pos - wedge.endPosition()) * scale < 2 * gap)
+                    closing++;
+            if (closing != 1) continue;
+            float upper = Float.NaN, lower = Float.NaN;
+            boolean ambiguous = false;
+            for (var n : notes) {
+                if (n.measureIndex() != m) continue;
+                float p = n.positionInMeasure(), dx = (p - pos) * scale;
+                if (dx < 0 || dx > 3.5f * gap) continue;
+                if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.tiedFromPrevious() || ScoreNoteTiming.grace(n) || dx < gap) {
+                    ambiguous = true;
+                    break;
+                }
+                if (n.staffIndex() == 0) {
+                    if (Float.isFinite(upper) && upper != p) ambiguous = true;
+                    upper = p;
+                } else if (n.staffIndex() == 1) {
+                    if (Float.isFinite(lower) && lower != p) ambiguous = true;
+                    lower = p;
+                }
+            }
+            if (ambiguous || !(Math.abs(upper - lower) * scale <= .2f * gap)
+                    || (bar.left() - word.right()) * width + upper * scale > gap * 1.35f) continue;
+            float target = upper;
+            if (changes.stream().anyMatch(c -> c.direction() == 0 && c.measureIndex() == m
+                    && c.positionInMeasure() > pos && c.positionInMeasure() <= target)) continue;
+            changes.set(index, new ScoreDynamicChange(m, target, 0, 2, m, target,
+                    old.decibels(), 0, true));
+        }
+    }
+
+
     static Arrival resolve(
             List<Level> levels,
             PlayingTechniqueDetector.Staff owner,
