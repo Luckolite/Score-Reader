@@ -2470,7 +2470,11 @@ final class OmrScoreInterpreter {
                             head, physicalStaff, staff, heads);
             boolean beamedBassLedgerFifth = !unpitched && physicalStaff != null && !beamedBassLedgerThird
                     && beamedBassLedgerFifth(gray, annotationGray, width, height, head, physicalStaff, staff, heads);
-            boolean bassLedgerThird = false;
+            // A head admitted by an earlier ledger check still needs its chord's pitch evidence.
+            boolean bassLedgerThird = !unpitched && physicalStaff != null
+                    && !beamedBassLedgerThird && !beamedBassLedgerFifth
+                    && openingBassLedgerThird(labels, gray, annotationGray, width, height,
+                            head, physicalStaff, staff, heads, measures);
             int shallowBassLedgerStep = 0;
             int hollowThirdStep = unpitched ? 0 : hollowLedgerThirds.getOrDefault(head, 0);
             int pairedUpperLedgerStep = !unpitched && physicalStaff != null
@@ -2612,9 +2616,7 @@ final class OmrScoreInterpreter {
                             width, height, head, physicalStaff, staff, heads)) == 0
                     && (shallowBassLedgerStep = openingBassLedgerArch(
                             gray, annotationGray, width, height, head, physicalStaff, staff, heads, measures)) == 0
-                    && !beamedBassLedgerThird && !beamedBassLedgerFifth
-                    && !(bassLedgerThird = openingBassLedgerThird(labels, gray, annotationGray,
-                            width, height, head, physicalStaff, staff, heads, measures))
+                    && !beamedBassLedgerThird && !beamedBassLedgerFifth && !bassLedgerThird
                     && !(recoveredShadedChordHeads.contains(head)
                             && ShadedChordHeadRecovery.hasLedgerRails(
                                     gray,
@@ -3664,6 +3666,15 @@ final class OmrScoreInterpreter {
                     if (sign != null) writtenChoice = new WrittenAccidentalChoice(
                             ScoreNoteEvent.ACCIDENTAL_DOUBLE_FLAT, sign, head, 1, 1, false);
                 }
+                if (staff.count == 2 && staff.index == 0 && beamCount == 2 && step >= 1 && step <= 7
+                        && (step & 1) != 0 && writtenChoice.accidental() == ScoreNoteEvent.ACCIDENTAL_SHARP
+                        && writtenChoice.ambiguous() && !writtenChoice.naturalPrefix() && !writtenChoice.provedSharp()
+                        && writtenChoice.glyph() instanceof Component sign
+                        && BeamOccludedNatural.fadedNatural(gray, annotationGray, width, height,
+                                sign.minX, sign.maxX, sign.minY, sign.maxY, head.minX, head.centerY, accidentalGap, false)) {
+                    sourceProvedNaturals.put(head, sign);
+                    writtenChoice = writtenChoice.withAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL);
+                }
                 writtenAccidentalChoices.put(head, writtenChoice);
                 writtenAccidental = writtenChoice.accidental();
                 boolean clippedLowerSharp = beamCount == 2 && step == -3;
@@ -3938,6 +3949,24 @@ final class OmrScoreInterpreter {
                                 head, accidentalGap)) {
                     writtenAccidental = ScoreNoteEvent.ACCIDENTAL_SHARP;
                     writtenAccidentalChoices.put(head, writtenChoice.withProvedSharp());
+                }
+                if (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_SHARP && !typedStackedAccidental
+                        && writtenChoice.accidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        && !writtenChoice.ambiguous() && writtenChoice.glyph() == null
+                        && staff.count == 2 && staff.index == 0 && beamCount > 0 && (step & 1) == 0
+                        && step >= 0 && step <= 8 && !accidentalGraces.contains(head)) {
+                    for (var seed : localAccidentals) {
+                        var sign = seed.component;
+                        if (seed.label != OmrMeasurePostProcessor.CLEF_OR_KEY
+                                || !BeamOccludedNatural.fadedNatural(gray, annotationGray, width, height,
+                                        sign.minX, sign.maxX, sign.minY, sign.maxY, head.minX, head.centerY,
+                                        accidentalGap, true)) continue;
+                        writtenAccidental = ScoreNoteEvent.ACCIDENTAL_NATURAL;
+                        writtenChoice = new WrittenAccidentalChoice(writtenAccidental, sign, head, 1, 1, false);
+                        writtenAccidentalChoices.put(head, writtenChoice);
+                        sourceProvedNaturals.put(head, sign);
+                        break;
+                    }
                 }
                 if (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && !writtenChoice.ambiguous()) {
                     var cross = staffBoundDoubleSharp(
@@ -22487,7 +22516,7 @@ final class OmrScoreInterpreter {
         return row;
     }
 
-    private static int shortUpperLedgerWing(
+    static int shortUpperLedgerWing(
             byte[] ink, int width, int height, int edge, int direction, int low, int high, float gap) {
         int flank = Math.round(gap * .23f), length = Math.round(gap * .39f);
         int far = edge + direction * Math.round(gap * .96f);
@@ -22495,7 +22524,16 @@ final class OmrScoreInterpreter {
                 || low - flank < 0 || high + flank >= height) return -1;
         int best = -1, bestWeight = 0;
         for (int y = low; y <= high; y++) {
-            if ((ink[y * width + far] & 255) < 185) continue;
+            // The far probe can land on the next stem or ledger. A continuous paper
+            // gap beyond the wing still proves that this stroke ends before it.
+            if ((ink[y * width + far] & 255) < 185) {
+                int blank = 0, required = Math.max(3, Math.round(gap * .22f));
+                for (int x = edge + direction * length; x != far; x += direction) {
+                    blank = (ink[y * width + x] & 255) >= 185 ? blank + 1 : 0;
+                    if (blank >= required) break;
+                }
+                if (blank < required) continue;
+            }
             int hits = 0, weight = 0;
             for (int i = 0; i < length; i++) {
                 int at = y * width + edge + direction * i;
@@ -68514,7 +68552,7 @@ final class OmrScoreInterpreter {
 
 
     /** Two complete matching quarter-rest shapes can be lost where both staffs cross them. */
-    private static List<ScoreRestEvent> recoverParallelTerminalQuarterRests(
+    static List<ScoreRestEvent> recoverParallelTerminalQuarterRests(
             List<ScoreRestEvent> rests, List<ScoreNoteEvent> notes, List<MeasureRegion> measures,
             List<SixteenthRestDetector.Staff> staffs,
             byte[] labels, byte[] prepared, byte[] original, int width, int height) {
@@ -68522,8 +68560,19 @@ final class OmrScoreInterpreter {
         List<ScoreRestEvent> result = null;
         for (int measure = 0; measure < measures.size(); measure++) {
             int index = measure;
-            if (rests.stream().anyMatch(rest -> rest.measureIndex() == index && rest.kind() == ScoreRestEvent.Kind.LITERAL))
-                continue;
+            // An isolated short-rest proposal can be one of two printed quarter rests.
+            ScoreRestEvent suspect = null;
+            boolean occupied = false;
+            for (var r : rests) {
+                if (r.measureIndex() != index || r.kind() != ScoreRestEvent.Kind.LITERAL) continue;
+                if (suspect != null || r.staffCount() != 2 || r.positionInMeasure() < .65f
+                        || r.durationBeats() != .25 && r.durationBeats() != .125) {
+                    occupied = true;
+                    break;
+                }
+                suspect = r;
+            }
+            if (occupied) continue;
             var bar = measures.get(measure);
             float barWidth = (bar.right() - bar.left()) * width;
             float last = -1;
@@ -68557,7 +68606,15 @@ final class OmrScoreInterpreter {
                             Math.round(upper.centerX), Math.round(upper.centerY),
                             Math.round(lower.centerX), Math.round(lower.centerY), gap, 1.83f, .87f))
                 continue;
+            if (suspect != null) {
+                var glyph = suspect.staffIndex() == 0 ? upper : lower;
+                if (Math.abs(restGlyphX(suspect, bar, width) - glyph.centerX) > gap * .32f
+                        || Math.abs(suspect.pageY() * height - glyph.centerY) > gap * .35f
+                        || Math.abs(suspect.pageHeight() * height - (glyph.maxY - glyph.minY + 1)) > gap * .38f)
+                    continue;
+            }
             if (result == null) result = new ArrayList<>(rests);
+            if (suspect != null) result.remove(suspect);
             for (int staff = 0; staff < pair.length; staff++) {
                 var glyph = pair[staff];
                 result.add(new ScoreRestEvent(measure, (glyph.centerX - left) / barWidth,
@@ -69429,12 +69486,41 @@ final class OmrScoreInterpreter {
             if (secondX - firstX < gap * 2.3f || secondX - firstX > gap * 6
                     || restX - secondX < gap * 2.2f || restX - secondX > gap * 5.8f) continue;
             if (repaired == null) repaired = new ArrayList<>(notes);
+            for (int i : right.subList(0, 3)) repaired.set(i, notes.get(i).withFollowingRest(1));
+            for (var chord : List.of(left, right)) {
+                int top = chord.get(0), middle = chord.get(1), bottom = chord.get(2);
+                var n = repaired.get(top);
+                if (n.staffStep() == 10 && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY) {
+                    var h = heads.get(top);
+                    // Both lower heads must independently place the top in the space, not on the ledger.
+                    float fromMiddle = notes.get(middle).staffStep() + 2 * (heads.get(middle).centerY - h.centerY) / gap;
+                    float fromBottom = notes.get(bottom).staffStep() + 2 * (heads.get(bottom).centerY - h.centerY) / gap;
+                    if (Math.abs(fromMiddle - 9) < .46f && Math.abs(fromBottom - 9) < .46f
+                            && clearLedgerShoulder(prepared, width, height, h.centerX, h.centerY, gap)
+                            && clearLedgerShoulder(original, width, height, h.centerX, h.centerY, gap))
+                        repaired.set(top, n.withStaffStep(9));
+                }
+            }
             for (int i : a) repaired.set(i, notes.get(i).withCrossedBassQuarter()
                     .withBeamDotsAndStem(0, 0, -1, 1).withFollowingRest(0));
             for (int i : b) repaired.set(i, notes.get(i).withCrossedBassQuarter()
                     .withBeamDotsAndStem(0, 0, -1, 1).withFollowingRest(1));
         }
         return repaired == null ? notes : repaired;
+    }
+
+    // The first space above a treble staff has no ledger extending left of the filled head.
+    static boolean clearLedgerShoulder(byte[] ink, int width, int height, float x, float y, float gap) {
+        int left = Math.round(x - 1.08f * gap), right = Math.round(x - .7f * gap);
+        int top = Math.round(y - .52f * gap), bottom = Math.round(y + .36f * gap);
+        if (left < 0 || right >= width || top < 0 || bottom >= height) return false;
+        for (int row = top; row <= bottom; row++) {
+            int dark = 0;
+            for (int col = left; col <= right; col++)
+                if ((ink[row * width + col] & 255) < 180) dark++;
+            if (dark * 3 >= right - left + 1) return false;
+        }
+        return true;
     }
 
     private static boolean closingQuarterOnStaff(ScoreRestEvent rest, int staff) {
@@ -69460,7 +69546,8 @@ final class OmrScoreInterpreter {
         var q = notes.get(qIndex);
         var high = heads.get(qIndex);
         if (q.staffStep() < 0 || q.staffStep() > 3 || q.stemDirection() > 0
-                || q.augmentationDots() != 0 || q.beamCount() > 1
+                || q.augmentationDots() != 0 || q.beamCount() > 2
+                || q.beamCount() == 2 && (q.stemDirection() != 0 || group.size() != 5)
                 || q.beamCount() == 0 && q.unbeamedDurationBeats() != 1) return List.of();
         boolean recognizedLow = group.size() == 5;
         if (recognizedLow && notes.get(group.get(4)).staffStep() > -2) return List.of();

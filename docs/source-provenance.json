@@ -2742,15 +2742,18 @@
     },
     "BeamOccludedNatural.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamOccludedNatural.java",
-      "source_sha256": "f13a291200220f700d1c5a37c7b372069ca5247d1dd04846f674ab2ff15204eb",
-      "reviewed_app_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
-      "source_normalized_sha256": "f13a291200220f700d1c5a37c7b372069ca5247d1dd04846f674ab2ff15204eb",
+      "source_sha256": "59408cd59cddab70d51faa4360907d06a0cefb96c24578e7c7d2618e941ec908",
+      "reviewed_app_commit": "0d3c2d76c5c584485eedfbe33c30560261e22ca1",
+      "source_normalized_sha256": "59408cd59cddab70d51faa4360907d06a0cefb96c24578e7c7d2618e941ec908",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BeamOccludedNatural.java",
       "prior_note_natural_bridge_review": {
         "reviewed_app_commit": "fe613325afe04800491fac71727ad0f9f814133c",
         "scope": "Prior-note natural recognition proves both crossbars and the descender. The legacy beam witness continues to use its existing proof.",
         "shared_source_sha256": "d1451f256d27ddb832b9494919188bf4fbafc9d8874ee93492a8347b98c0a927"
-      }
+      },
+      "standalone_sha256": "b8158eca523d34cec938a092bec509606b05184e5fc072d019bc258551efcecb",
+      "standalone_normalized_sha256": "b8158eca523d34cec938a092bec509606b05184e5fc072d019bc258551efcecb",
+      "review_note": "Shared faded natural evidence for staff lines and spaces."
     },
     "BeamOccludedStaffPhase.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamOccludedStaffPhase.java",
@@ -6866,13 +6869,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "6f7d20bf022c00e77cf45345571f44fbe2e3f60790ea0aafe1c42b417f612cc9",
-      "review_note": "Paired missing piano rest recovery, rest contour and shared rail ownership. Existing platform adapters remain.",
-      "source_normalized_sha256": "6f7d20bf022c00e77cf45345571f44fbe2e3f60790ea0aafe1c42b417f612cc9",
+      "source_sha256": "e3f20b2e09848ac6003634c84e30605b917cad9e02981c920cfbc2cba7010981",
+      "review_note": "Mirrored paired rests, opposed quarter chords, ledger placement and naturals. The app stores natural evidence with originalNaturalChoice and list-based alternatives. Standalone uses sourceProvedNaturals and counts.",
+      "source_normalized_sha256": "e3f20b2e09848ac6003634c84e30605b917cad9e02981c920cfbc2cba7010981",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "2e4abc36a0da5c5ea98eef2719fc4cde61663377f060085bc12730d1eda47169",
+      "standalone_sha256": "c4cc7bae2180f7e492031870e431fd80571597735ff14f6015df04a62b1ca67c",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "049c162291b5c723a84a2f665217f9ba9a67a566",
+      "reviewed_app_commit": "0d3c2d76c5c584485eedfbe33c30560261e22ca1",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -6883,7 +6886,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "2e4abc36a0da5c5ea98eef2719fc4cde61663377f060085bc12730d1eda47169",
+      "standalone_normalized_sha256": "c4cc7bae2180f7e492031870e431fd80571597735ff14f6015df04a62b1ca67c",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -19534,6 +19537,46 @@
       "standalone_normalized_sha256": "3ddd57f8964633654f6581695fb9b9a4e774a54d823726f9deac4ba26da3f621",
       "review_note": "Synthetic dyad hook, triple rail, voice timing and incomplete source controls.",
       "reviewed_app_commit": "049c162291b5c723a84a2f665217f9ba9a67a566"
+    },
+    "PairedClosingQuarterTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedClosingQuarterTest.java",
+      "source_sha256": "089cd44c0bb847acba4a3ed44c61d63028c3e464a6a9f507479a4be4651efeb0",
+      "source_normalized_sha256": "089cd44c0bb847acba4a3ed44c61d63028c3e464a6a9f507479a4be4651efeb0",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedClosingQuarterTest.java",
+      "standalone_sha256": "44c0018c54f71ab429abe1a70c4be774c1e391cef0038e217e4b35ddf6b913ed",
+      "standalone_normalized_sha256": "44c0018c54f71ab429abe1a70c4be774c1e391cef0038e217e4b35ddf6b913ed",
+      "review_note": "Matched closing rest and ledger shoulder controls.",
+      "reviewed_app_commit": "0d3c2d76c5c584485eedfbe33c30560261e22ca1"
+    },
+    "OpeningBassLedgerThirdTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningBassLedgerThirdTest.java",
+      "source_sha256": "57e067a100826ff5e40ebab93d28df9468824f0158ce839c1d6de5aac8c5a9e7",
+      "source_normalized_sha256": "57e067a100826ff5e40ebab93d28df9468824f0158ce839c1d6de5aac8c5a9e7",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningBassLedgerThirdTest.java",
+      "standalone_sha256": "860b62e54e7a864d44ea415ea074ef2b12dbae39c7f2de9a5357b5488795376d",
+      "standalone_normalized_sha256": "860b62e54e7a864d44ea415ea074ef2b12dbae39c7f2de9a5357b5488795376d",
+      "review_note": "Shared opening third, ledger and shaft controls.",
+      "reviewed_app_commit": "0d3c2d76c5c584485eedfbe33c30560261e22ca1"
+    },
+    "AdjacentLedgerWingTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/AdjacentLedgerWingTest.java",
+      "source_sha256": "3831236493a18ed586ac984808e8901ba847f36f08690a254f1cf0bbe1f027c5",
+      "source_normalized_sha256": "3831236493a18ed586ac984808e8901ba847f36f08690a254f1cf0bbe1f027c5",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AdjacentLedgerWingTest.java",
+      "standalone_sha256": "baf0df8d0f6a3c9db37abae57178073c5bfd91fddbd49c6f5e09a6076eb4e9a1",
+      "standalone_normalized_sha256": "baf0df8d0f6a3c9db37abae57178073c5bfd91fddbd49c6f5e09a6076eb4e9a1",
+      "review_note": "Shared ledger separation controls.",
+      "reviewed_app_commit": "0d3c2d76c5c584485eedfbe33c30560261e22ca1"
+    },
+    "FadedNaturalTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FadedNaturalTest.java",
+      "source_sha256": "b20b651cc696610d9671720644db3aaf3ff89d6622514e06ac88fc6b8ad4c072",
+      "source_normalized_sha256": "b20b651cc696610d9671720644db3aaf3ff89d6622514e06ac88fc6b8ad4c072",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FadedNaturalTest.java",
+      "standalone_sha256": "674ab37bd42eafce00d72958aeb50c10d0d06be3c38a628869428a9c5594fc36",
+      "standalone_normalized_sha256": "674ab37bd42eafce00d72958aeb50c10d0d06be3c38a628869428a9c5594fc36",
+      "review_note": "Shared natural and sharp controls.",
+      "reviewed_app_commit": "0d3c2d76c5c584485eedfbe33c30560261e22ca1"
     }
   },
   "finite_curved_approach_review": {
