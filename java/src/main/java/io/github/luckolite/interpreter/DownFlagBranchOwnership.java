@@ -153,9 +153,100 @@ final class DownFlagBranchOwnership {
                 .anyMatch(column -> matchesFlagProfile(raw, width, height, head, column.x(), column.endY(), head.gap()));
     }
 
+    /** The only upper attack after printed rests can be a single flag crossed by a staff rule. */
+    static List<ScoreNoteEvent> restoreTerminalDyads(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            List<MeasureRegion> bars, byte[] gray, byte[] raw, int width, int height) {
+        if (rests.isEmpty() || gray == null || raw == null || gray == raw || width <= 0 || height <= 0
+                || gray.length != (long) width * height || raw.length != gray.length) return notes;
+        var candidates = new HashMap<Integer, List<Integer>>();
+        for (var n : notes)
+            if (terminalMember(n) && n.measureIndex() >= 0 && n.measureIndex() < bars.size())
+                candidates.computeIfAbsent(n.measureIndex(), k -> new ArrayList<>(2));
+        if (candidates.isEmpty()) return notes;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            var row = candidates.get(n.measureIndex());
+            if (row != null && n.staffIndex() == 0) row.add(i);
+        }
+        var silence = new HashMap<Integer, Double>();
+        for (var rest : rests) {
+            var row = candidates.get(rest.measureIndex());
+            if (row == null || row.size() != 2 || rest.staffIndex() != 0) continue;
+            if (rest.staffCount() != 2 || rest.isFullMeasure()
+                    || rest.durationBeats() != .5 && rest.durationBeats() != 1 && rest.durationBeats() != 2
+                    || !(rest.positionInMeasure() < notes.get(row.get(0)).positionInMeasure() - .05f)) {
+                candidates.remove(rest.measureIndex());
+                continue;
+            }
+            silence.merge(rest.measureIndex(), rest.durationBeats(), Double::sum);
+        }
+        List<ScoreNoteEvent> result = null;
+        for (var entry : candidates.entrySet()) {
+            var row = entry.getValue();
+            if (row.size() != 2) continue;
+            var a = notes.get(row.get(0));
+            var b = notes.get(row.get(1));
+            if (!terminalMember(a) || !terminalMember(b) || a.leadingRestBeats() != b.leadingRestBeats()
+                    || a.leadingRestBeats() != silence.getOrDefault(entry.getKey(), 0d)
+                    || a.clefBottomDiatonic() != b.clefBottomDiatonic()) continue;
+            var low = a.staffStep() < b.staffStep() ? a : b;
+            var high = a == low ? b : a;
+            int interval = high.staffStep() - low.staffStep();
+            if (interval < 2 || interval > 7) continue;
+            float gap = (low.pageY() - high.pageY()) * 2 * height / interval;
+            var bar = bars.get(entry.getKey());
+            float span = (bar.right() - bar.left()) * width;
+            float x = bar.left() * width + span * low.positionInMeasure();
+            if (!(gap >= 12 && gap <= 40 && span > 4 * gap
+                    && Math.abs(a.positionInMeasure() - b.positionInMeasure()) * span <= .22f * gap)) continue;
+            var head = new NoteSlideDetector.Head(x, low.pageY() * height, gap, 0, entry.getKey());
+            if (!provesPairedTracedDownFlag(gray, raw, width, height, head, true)) continue;
+            if (result == null) result = new ArrayList<>(notes);
+            for (int i : row) result.set(i, notes.get(i).withBeamCount(1));
+        }
+        return result == null ? notes : result;
+    }
+
+    private static boolean terminalMember(ScoreNoteEvent n) {
+        return n.staffCount() == 2 && n.staffIndex() == 0 && n.stemDirection() == -1
+                && n.beamCount() == 2 && n.unbeamedDurationBeats() == 0 && n.tupletDivisor() == 1
+                && n.augmentationDots() == 0 && n.leadingRestBeats() >= .5f
+                && n.leadingRestBeats() % 1 == .5f && n.followingRestBeats() == 0
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.articulations() == 0 && !n.crossStaffBeam() && !n.tiedFromPrevious() && n.boundaryTies() == 0;
+    }
+
+    /** A single narrow arc leaves an open channel before returning to the shaft.
+     * A second hook crosses that channel or produces two separate branches. */
+    private static boolean singleReturn(byte[] ink, int width, int height, float gap, int sx, int end) {
+        int left = sx + Math.round(.29f * gap), right = sx + Math.round(1.36f * gap);
+        int from = end - Math.round(2.65f * gap), to = end - Math.round(1.39f * gap);
+        if (from < 0 || right >= width) return false;
+        int open = 0, blocked = 0;
+        for (int y = from; y <= to; y++) {
+            if (FlagRootStaffRule.matches(ink, width, height, y, sx, gap, 150)) continue;
+            int first = -1, last = -1;
+            for (int x = left; x <= right; x++) {
+                if ((ink[y * width + x] & 255) >= 150) continue;
+                if (last >= 0 && x - last > 2) return false;
+                if (first < 0) first = x;
+                last = x;
+            }
+            if (first < 0) continue;
+            if (first - sx >= .59f * gap && last - first < .34f * gap) open++;
+            else if (++blocked >= 2) return false;
+        }
+        return open >= .50f * gap;
+    }
+
     /** A line crossing may interrupt the strict shaft without obscuring its returning flag. */
     static boolean provesPairedTracedDownFlag(
             byte[] gray, byte[] raw, int width, int height, NoteSlideDetector.Head head) {
+        return provesPairedTracedDownFlag(gray, raw, width, height, head, false);
+    }
+
+    private static boolean provesPairedTracedDownFlag(
+            byte[] gray, byte[] raw, int width, int height, NoteSlideDetector.Head head, boolean requireSingle) {
         if (gray == null || raw == null || gray == raw || gray.length != (long) width * height
                 || raw.length != gray.length) return false;
         float gap = head.gap();
@@ -165,7 +256,9 @@ final class DownFlagBranchOwnership {
                 && Math.abs(prepared.x() - original.x()) <= gap * .15f
                 && Math.abs(prepared.endY() - original.endY()) <= gap * .20f
                 && matchesFlagProfile(gray, width, height, head, prepared.x(), prepared.endY(), gap)
-                && matchesFlagProfile(raw, width, height, head, original.x(), original.endY(), gap);
+                && matchesFlagProfile(raw, width, height, head, original.x(), original.endY(), gap)
+                && (!requireSingle || singleReturn(gray, width, height, gap, prepared.x(), prepared.endY())
+                        && singleReturn(raw, width, height, gap, original.x(), original.endY()));
     }
 
     /** Raw counterpart of the existing narrow curved-flag profile, without invented labels. */

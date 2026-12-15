@@ -4723,6 +4723,7 @@ final class OmrScoreInterpreter {
                 labels, gray, annotationGray, width, height);
         resolveNaturalOnDisplacedHalves(detected, writtenAccidentalChoices, sourceProvedNaturals,
                 labels, gray, annotationGray, width, height);
+        resolveBrokenNaturals(detected, writtenAccidentalChoices, labels, gray, annotationGray, width, height);
         List<Component> printedAccidentalHeads = new ArrayList<>();
         for (DetectedNote note : detected)
             if (note.event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
@@ -6095,6 +6096,8 @@ final class OmrScoreInterpreter {
         voicedNotes = closeDottedBassOctaves(voicedNotes, rests);
         voicedNotes = closeOctaveBeams(voicedNotes, measures, gray, annotationGray, width, height);
         voicedNotes = closeIsolatedBassSubdivision(voicedNotes, rests);
+        voicedNotes = DownFlagBranchOwnership.restoreTerminalDyads(
+                voicedNotes, rests, measures, gray, annotationGray, width, height);
         var capturedAnalysis =
                 new Analysis(
                         voicedNotes,
@@ -67155,6 +67158,82 @@ final class OmrScoreInterpreter {
         }
     }
 
+
+    /** Two diagonal crossbars can survive a scan even when the natural's right stem breaks. */
+    private static void resolveBrokenNaturals(List<DetectedNote> notes,
+            IdentityHashMap<Object, WrittenAccidentalChoice> choices,
+            byte[] labels, byte[] gray, byte[] raw, int width, int height) {
+        if (gray == raw || !sameRaster(gray, raw) || labels == null || labels.length != gray.length
+                || width <= 0 || height <= 0 || gray.length != (long) width * height) return;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT
+                    || n.event.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.event.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || (n.event.articulations() & NoteOrnament.GRACE) != 0) continue;
+            var pick = choices.get(n.head);
+            if (pick == null || pick.accidental() != ScoreNoteEvent.ACCIDENTAL_FLAT
+                    || pick.ambiguous() || pick.naturalPrefix() || !(pick.glyph() instanceof Component g)) continue;
+            float gap = n.staffGap, y = n.head.centerY, x = g.centerX;
+            if (!(gap >= 14 && gap <= 34 && x >= gap && x + gap < width
+                    && y >= 2 * gap && y + 2 * gap < height
+                    && n.head.minX - g.maxX >= .28f * gap && n.head.centerX - x < 2.6f * gap
+                    && Math.abs(g.centerY - y) < .26f * gap && g.maxY - y > .82f * gap
+                    && g.maxY - y < 1.45f * gap && y - g.minY > 1.12f * gap
+                    && y - g.minY < 1.92f * gap && g.maxX - g.minX >= gap * .67f
+                    && g.maxX - g.minX < gap * 1.32f)) continue;
+            if (!brokenNaturalInk(labels, gray, width, x, y, gap)
+                    || !brokenNaturalInk(labels, raw, width, x, y, gap)) continue;
+            notes.set(i, new DetectedNote(n.event.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL),
+                    n.head, gap));
+            choices.put(n.head, pick.withAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL));
+        }
+    }
+
+    static boolean brokenNaturalInk(byte[] labels, byte[] ink, int width, float x, float y, float gap) {
+        // Sample above the staff rules. A flat bowl lacks the high bar and closes at the right.
+        int left = Math.round(x - gap * .20f), right = Math.round(x + gap * .40f);
+        int radius = Math.max(1, Math.round(gap * .09f));
+        int spine = 0, tail = 0, open = 0;
+        int top = Math.round(y - gap * 1.20f), base = Math.round(y + gap * .52f);
+        for (int row = top; row <= base; row++) {
+            for (int col = left - radius; col <= left + radius; col++) {
+                int p = row * width + col;
+                if (labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY && (ink[p] & 255) < 170) {
+                    spine++;
+                    break;
+                }
+            }
+        }
+        if (spine < .77f * (base - top + 1)) return false;
+        for (int row = Math.round(y + gap * .72f); row <= Math.round(y + gap * 1.02f); row++) {
+            for (int col = right - radius; col <= right + radius; col++) {
+                int p = row * width + col;
+                if ((ink[p] & 255) < 170 && labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY) {
+                    tail++;
+                    break;
+                }
+            }
+        }
+        if (tail < .18f * gap) return false;
+        int first = left + radius + 1, last = right;
+        int paired = 0;
+        for (int col = first; col <= last; col++) {
+            float offset = (col - left) * .24f;
+            int high = Math.round(y - gap * .61f - offset);
+            int low = Math.round(y + gap * .44f - offset);
+            int hits = 0;
+            for (int row = -radius; row <= radius; row++)
+                if ((ink[(high + row) * width + col] & 255) < 170
+                        && (ink[(low + row) * width + col] & 255) < 170) hits++;
+            if (hits >= radius) paired++;
+            int clear = 0;
+            for (int row = Math.round(y - gap * .24f); row <= Math.round(y + gap * .13f); row++)
+                if ((ink[row * width + col] & 255) > 190) clear++;
+            if (clear > .29f * gap) open++;
+        }
+        return paired >= .78f * (last - first + 1) && open >= .82f * (last - first + 1);
+    }
 
     /** One natural cannot alter both displaced half notes when its source aligns with only one. */
     private static void resolveNaturalOnDisplacedHalves(List<DetectedNote> notes,

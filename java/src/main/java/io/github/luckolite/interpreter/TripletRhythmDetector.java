@@ -17,6 +17,143 @@ import java.util.Optional;
 final class TripletRhythmDetector extends TripletOnsetOwnership {
     private TripletRhythmDetector() {}
 
+    /** Reconcile uniform, uninterrupted piano bass beams against both printed rasters.
+     * A displaced dotted half can share the first strike, but does not divide the beam. */
+    static List<ScoreNoteEvent> singlePianoRails(List<ScoreNoteEvent> original, List<ScoreNoteEvent> marked,
+            List<MeasureRegion> bars, byte[] gray, byte[] raw, int w, int h) {
+        if (original == null || marked == null || original.size() != marked.size() || bars == null
+                || gray == null || raw == null || w < 1 || h < 1 || gray.length != (long) w * h
+                || raw.length != gray.length) return marked;
+        var candidates = new java.util.HashMap<Integer, List<Integer>>();
+        for (var n : marked)
+            if (n.staffCount() == 2 && n.staffIndex() == 1 && n.measureIndex() >= 0 && n.measureIndex() < bars.size()
+                    && (n.beamCount() == 2 || n.tupletDivisor() == 3))
+                candidates.computeIfAbsent(n.measureIndex(), k -> new ArrayList<>());
+        if (candidates.isEmpty()) return marked;
+        for (int i = 0; i < marked.size(); i++) {
+            var n = marked.get(i);
+            var row = candidates.get(n.measureIndex());
+            if (row != null && n.staffIndex() == 1) row.add(i);
+        }
+        List<ScoreNoteEvent> result = null;
+        for (var entry : candidates.entrySet()) {
+            var row = entry.getValue();
+            if (row.size() < 6 || row.size() > 7) continue;
+            row.sort(Comparator.comparingDouble(i -> marked.get(i).positionInMeasure()));
+            var bar = bars.get(entry.getKey());
+            int changed = singleRailCandidate(row, original, marked, bar, gray, raw, w, h);
+            if (changed < 0) continue;
+            if (result == null) result = new ArrayList<>(marked);
+            if (changed == 0) {
+                for (int i : row) if (marked.get(i).tupletDivisor() == 3)
+                    result.set(i, marked.get(i).withTupletRatio(1, 1));
+            } else {
+                int i = row.get(changed);
+                result.set(i, marked.get(i).withBeamCount(1));
+            }
+        }
+        return result == null ? marked : List.copyOf(result);
+    }
+
+    private static int singleRailCandidate(List<Integer> row, List<ScoreNoteEvent> original,
+            List<ScoreNoteEvent> notes, MeasureRegion bar, byte[] gray, byte[] raw, int w, int h) {
+        var first = notes.get(row.get(0));
+        var last = notes.get(row.get(row.size() - 1));
+        int direction = first.stemDirection();
+        float left = bar.left() * w, span = (bar.right() - bar.left()) * w;
+        float x = left + first.positionInMeasure() * span;
+        float step = (last.positionInMeasure() - first.positionInMeasure()) * span / 5;
+        boolean triplet = first.tupletDivisor() == 3;
+        if (direction != (triplet ? -1 : 1) || first.beamCount() != 1 || step < 32) return -1;
+        int changed = triplet ? 0 : -1, slots = 0;
+        float gap = 0;
+        for (int k = 0; k < row.size(); k++) {
+            int index = row.get(k);
+            var n = notes.get(index);
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam()
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.articulations() != 0
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.clefBottomDiatonic() != first.clefBottomDiatonic()
+                    || original.get(index).tupletDivisor() != 1) return -1;
+            float at = (n.positionInMeasure() - first.positionInMeasure()) * span / step;
+            if (k == 1 && !triplet && n.stemDirection() == -1 && n.beamCount() == 0
+                    && n.unbeamedDurationBeats() == 2 && n.augmentationDots() == 1
+                    && n.staffStep() == first.staffStep() && at < .48f) continue;
+            if (n.stemDirection() != direction || n.augmentationDots() != 0 || n.unbeamedDurationBeats() != 0)
+                return -1;
+            boolean chord = k == 1 && triplet && at < .08f;
+            int slot = chord ? 0 : slots++;
+            if (Math.abs(at - slot) > .13f || n.tupletDivisor() != (triplet && slot < 3 ? 3 : 1)) return -1;
+            if (n.beamCount() != 1) {
+                if (changed >= 0 || slot < 1 || slot > 4 || n.beamCount() != 2) return -1;
+                changed = k;
+            }
+            int delta = n.staffStep() - first.staffStep();
+            if (Math.abs(delta) >= 5 && gap == 0) gap = 2 * (first.pageY() - n.pageY()) * h / delta;
+        }
+        if (slots != 6 || changed < 0 || gap < 10 || gap > 36 || step < 3.5f * gap || step > 7 * gap)
+            return -1;
+        float y = first.pageY() * h, end = last.pageY() * h;
+        if (triplet && row.size() == 7) y = Math.max(y, notes.get(row.get(1)).pageY() * h);
+        if (triplet) for (int k = row.size() - 5; k < row.size(); k++)
+            if (notes.get(row.get(k)).staffStep() != last.staffStep()) return -1;
+        return uninterruptedRail(gray, w, h, x, y, end, step, gap, direction)
+                && (gray == raw || uninterruptedRail(raw, w, h, x, y, end, step, gap, direction)) ? changed : -1;
+    }
+
+    private static boolean uninterruptedRail(byte[] ink, int w, int h, float x, float y, float end,
+            float step, float gap, int direction) {
+        int left = Math.round(x + direction * .55f * gap + gap);
+        int right = Math.round(x + 5 * step + direction * .55f * gap - gap);
+        if (left < 0 || right >= w || right < left || x + 5 * step >= w) return false;
+        int a = railCenter(ink, w, h, left, y, gap, direction);
+        int b = railCenter(ink, w, h, right, end, gap, direction);
+        if (a < 0 || b < 0 || Math.abs(a - b) > .23f * (right - left)) return false;
+        int radius = Math.round(gap * .14f);
+        for (int i = 0; i < 5; i++) {
+            int dark = 0, second = 0;
+            for (int k = 1; k <= 15; k++) {
+                int u = Math.round(left + i * step + k * (step - 2 * gap) / 16);
+                int v = Math.round(a + (b - a) * (u - left) / (float) (right - left));
+                if (v < 2 * gap || v + 2 * gap >= h) return false;
+                if ((ink[(v - radius) * w + u] & 255) < 178 && (ink[(v + radius) * w + u] & 255) < 178)
+                    dark++;
+                int inner = v + direction * Math.round(.78f * gap);
+                if ((ink[(inner - radius) * w + u] & 255) < 178
+                        && (ink[inner * w + u] & 255) < 178 && (ink[(inner + radius) * w + u] & 255) < 178)
+                    second++;
+            }
+            if (dark < 12 || second > 2) return false;
+        }
+        // A centered printed three or bracket on the beam side wins over the spacing evidence.
+        if (direction < 0) {
+            int cx = Math.round(x + step);
+            for (int u = cx - Math.round(1.9f * gap); u <= cx + Math.round(1.9f * gap); u++) {
+                float v = a + (b - a) * (u - left) / (float) (right - left);
+                if (Math.round(v + 4 * gap) >= h || end < 3.2f * gap || u < 0 || u >= w) return false;
+                for (int t = Math.round(end - 3.1f * gap); t < Math.round(end - .76f * gap); t++)
+                    if ((ink[t * w + u] & 255) < 160) return false;
+                for (int t = Math.round(v + .60f * gap); t <= Math.round(v + 4 * gap); t++)
+                    if ((ink[t * w + u] & 255) < 160) return false;
+            }
+        }
+        return true;
+    }
+
+    private static int railCenter(byte[] ink, int w, int h, int x, float y, float gap, int direction) {
+        int run = 0;
+        for (int d = Math.round(gap * 1.4f); d < gap * 8.5f; d++) {
+            int v = Math.round(y) - direction * d;
+            if (v < 0 || v >= h) return -1;
+            if ((ink[v * w + x] & 255) < 165) run++;
+            else {
+                if (run >= gap * .42f && run <= gap * .94f) return v + direction * ((run + 1) / 2);
+                run = 0;
+            }
+        }
+        return -1;
+    }
+
     record Rhythm(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {}
 
     private static final class PrintedStaffs {
@@ -180,7 +317,8 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
         if (rests == null || rests.isEmpty()) {
             var marked = apply(notes, measures, gray, width, height);
             marked = PrintedTupletGroups.recover(marked, measures, notes.size(), sourceGray, width, height);
-            return new Rhythm(markMovingSeptuplets(marked, notes.size(), measures, gray, sourceGray, width, height), rests);
+            marked = markMovingSeptuplets(marked, notes.size(), measures, gray, sourceGray, width, height);
+            return new Rhythm(singlePianoRails(notes, marked, measures, gray, sourceGray, width, height), rests);
         }
         var printedStaffs = new PrintedStaffs();
         var aliases = new java.util.HashSet<>(septupletNumeralRests(notes, rests, measures, gray, width, height));

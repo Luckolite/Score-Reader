@@ -2364,6 +2364,12 @@ final class NoteArticulationDetector {
             if (legacyResult == null) throw refusal;
             return legacyResult;
         }
+        if (raw && sourceGray != gray && current == null) {
+            for (int i = 0; i < notes.size(); i++)
+                if ((result[i] & (NoteArticulation.ACCENT | NoteArticulation.MARCATO)) == 0
+                        && upperStemAccent(notes.get(i), gray, sourceGray, width, height))
+                    result[i] |= NoteArticulation.ACCENT;
+        }
         for (var accent : beamedAccents)
             for (int i = 0; i < notes.size(); i++) {
                 var head = notes.get(i);
@@ -2480,6 +2486,52 @@ final class NoteArticulationDetector {
                     marks[i] |= NoteArticulation.ACCENT;
             }
         }
+    }
+
+    /** On cropped piano systems the page-relative glyph cap can discard a complete
+     * accent, or a staff line can touch its lower arm. Require both arms and an
+     * upstem ending immediately below the tip on both images. */
+    static boolean upperStemAccent(Anchor note, byte[] gray, byte[] raw, int width, int height) {
+        float gap = note.gap;
+        if (!(note.staffCount == 2 && note.staffIndex == 0 && gap >= 10 && gap <= 36
+                && note.x > 2 * gap && note.x < width - 2 * gap
+                && note.y > 3 * gap && note.y < height && Float.isFinite(note.staffTop))) return false;
+        int left = Math.round(note.x + .78f * gap), right = Math.round(note.x + 1.58f * gap);
+        int top = Math.max(Math.round(gap), Math.round(Math.max(note.staffTop - 3.2f * gap, note.y - 6 * gap)));
+        int bottom = Math.round(Math.min(note.staffTop - .20f * gap, note.y - 2.8f * gap));
+        for (int y = top; y <= bottom; y++) {
+            for (int x = right; x >= left; x--) {
+                int p = y * width + x;
+                if ((gray[p] & 255) >= 158 || (gray[p + 1] & 255) < 158
+                        || (raw[p] & 255) >= 158 || (raw[p + 1] & 255) < 158) continue;
+                if (wideAccent(gray, width, x, y, gap) && wideAccent(raw, width, x, y, gap)
+                        && shaftUnderAccent(note, gray, width, y)
+                        && shaftUnderAccent(note, raw, width, y)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean shaftUnderAccent(Anchor note, byte[] ink, int width, int tip) {
+        float gap = note.gap;
+        int stop = Math.round(note.y - .35f * gap);
+        for (int x = Math.round(note.x + .35f * gap); x <= Math.round(note.x + .80f * gap); x++) {
+            int start = tip + Math.round(.42f * gap);
+            // Skip an intervening staff rule before measuring shaft continuity.
+            int run = 0;
+            for (int y = start; y <= stop; y++) {
+                run = (ink[y * width + x] & 255) < 170 ? run + 1 : 0;
+                if (run >= .35f * gap) {
+                    start = y - run + 1;
+                    break;
+                }
+            }
+            if (start - tip < .48f * gap || start - tip > 1.55f * gap) continue;
+            int dark = 0;
+            for (int y = start; y <= stop; y++) if ((ink[y * width + x] & 255) < 165) dark++;
+            if (dark >= 1.8f * gap && dark >= .87f * (stop - start + 1)) return true;
+        }
+        return false;
     }
 
     private static boolean wideAccent(byte[] ink, int width, int x, int y, float gap) {
