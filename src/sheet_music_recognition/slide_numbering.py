@@ -1,9 +1,9 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
-"""Bound straight-slide numbers by their paired endpoints in MusicXML document order."""
+"""Bound slide, glissando and trill-wave numbers by their paired endpoints in MusicXML document order."""
 
 
-def assign(root):
+def assign(root, tag='slide'):
     """Replace internal relation tokens with number-level values 1..16.
 
     MusicXML overlap follows document order, including backups and voices. A
@@ -13,16 +13,16 @@ def assign(root):
     """
     planned = []
     for part in root.findall('part'):
-        markers = list(part.iter('slide'))
+        markers = list(part.iter(tag))
         pairs = {}
         for marker in markers:
             token = marker.get('number')
             kind = marker.get('type')
             if token is None or kind not in ('start', 'stop'):
-                raise ValueError('Straight slide needs an explicit paired endpoint identity')
+                raise ValueError(f'{tag} needs an explicit paired endpoint identity')
             pairs.setdefault(token, []).append(kind)
         if any(sorted(kinds) != ['start', 'stop'] for kinds in pairs.values()):
-            raise ValueError('Straight slide needs exactly one start and one stop per identity')
+            raise ValueError(f'{tag} needs exactly one start and one stop per identity')
         active = {}
         available = set(range(1, 17))
         for marker in markers:
@@ -32,12 +32,12 @@ def assign(root):
                 available.add(number)
             else:
                 if not available:
-                    raise ValueError('More than 16 overlapping straight slides in MusicXML document order are unsupported')
+                    raise ValueError(f'More than 16 overlapping {tag} spans in MusicXML document order are unsupported')
                 number = min(available)
                 available.remove(number)
                 active[token] = number
             planned.append((marker, number))
         if active:
-            raise ValueError('Straight slide has an unclosed endpoint identity')
+            raise ValueError(f'{tag} has an unclosed endpoint identity')
     for marker, number in planned:
         marker.set('number', str(number))

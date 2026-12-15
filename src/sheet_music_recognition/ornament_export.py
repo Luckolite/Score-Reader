@@ -17,7 +17,6 @@ LONG_MORDENT = 1 << 8
 def bind_trill_waves(notes, tie_links):
     """Attach wave endpoints to the existing written notes and proved ties."""
     successors = {earlier: current for current, earlier in tie_links.items()}
-    occupied = {}
     trills = []
     chain = set()
     for index, note in enumerate(notes):
@@ -41,12 +40,10 @@ def bind_trill_waves(notes, tie_links):
                 break
             last = following
             chain.add(last)
-        number = next((i for i in range(1, 17) if occupied.get(i, -1) <= note['start']), None)
-        if number is None:
-            raise ValueError('Too many overlapping MusicXML trill waves')
-        occupied[number] = notes[last]['end']
-        note['trillWaveStart'] = number
-        notes[last]['trillWaveStop'] = number
+        # Allocate MusicXML levels after voices and paired staves have been ordered.
+        token = note['sourceIdentity'] + 1
+        note['trillWaveStart'] = token
+        notes[last]['trillWaveStop'] = token
 
 
 def retained(page, index):

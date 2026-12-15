@@ -25,3 +25,20 @@ Recognition revision 27 invalidates earlier derived interpretations. Guide 284,
 native analysis -25, 80-byte notes, 33-byte rests, protocol 1, playback audio 77,
 models and production dependencies are unchanged. The existing
 [tie ownership rules](tab-ties.md) still apply.
+
+## Paired tablature in standalone MusicXML
+
+A single pitched staff with verified fret positions and a consistent six- or
+seven-string tuning across the selected pages gets a linked TAB part. The
+standard staff carries playback. The TAB part uses silent full-size cues and
+preserves voice timing, page breaks, barlines and the low-to-high tuning lines.
+A missing fret leaves an invisible placeholder. Edited pitches, conflicting
+positions and mismatched source owners cannot supply fret numbers.
+
+The guitar sheet layout keeps the verified tuning and fingerings. The
+single-staff layout keeps the sounding part. Both omit the extra cue part.
+
+Hammer-ons, pull-offs and slides use paired symbols when the target identifies
+one preceding pitch ending at the attack on the same page and staff. Known
+strings must match. Ambiguous gestures keep a text description. The TAB part
+shows a connection only when both frets are visible on the same string.

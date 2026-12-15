@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 
 from . import (
     articulation_export, beam_export, bow_export, clef_export, cue_caption, fingering_export,
-    grace_export, grand_staff_export, harmonic_export, navigation_export, ornament_export,
+    grace_export, grand_staff_export, guitar_export, harmonic_export, navigation_export, ornament_export,
     parenthesized_note_group, printed_string_export, slide_numbering, spelling_export,
     printed_tab_export, straight_slide, tremolo_export, visual_size,
 )
@@ -67,6 +67,52 @@ def _printed_note_owners(expression_marks, source_notes):
             expression_owners[mark_index] = owner_index
             owner_counts[kind, owner_index] += 1
     return expression_owners, owner_counts
+
+
+def _number_directions(marks):
+    from .printed_tempo_spans import SOURCE, GRADUAL
+    hairpins, dashes = {}, {}
+    for mark in marks:
+        if mark.get('_hairpin'):
+            pool, field, label = hairpins, '_hairpinNumber', 'hairpins'
+        elif (mark['kind'] in GRADUAL and mark.get('endTick') is not None
+              and mark['endTick'] > mark['startTick']
+              and any(e.get('sourceId') == SOURCE for e in mark.get('evidence', []))):
+            pool, field, label = dashes, '_dashNumber', 'printed tempo extensions'
+        else:
+            continue
+        number = next((n for n in range(1, 17) if pool.get(n, -1) <= mark['startTick']), None)
+        if number is None:
+            raise ValueError(f'Too many overlapping {label}')
+        mark[field] = str(number)
+        pool[number] = mark['endTick']
+
+
+def _bind_glissandos(notes):
+    sources = [n for n in notes if not n.get('grace') and n.get('glissando') is not None]
+    if not sources:
+        return
+    attacks = defaultdict(list)
+    for n in notes:
+        if not n.get('grace'):
+            attacks[n['start']].append(n)
+    claims = defaultdict(list)
+    for source in sources:
+        gliss = source['glissando']
+        if (not isinstance(gliss, dict) or gliss.get('style') != 'white_keys'
+                or type(gliss.get('targetMidi')) is not int or not 0 <= gliss['targetMidi'] <= 127):
+            raise ValueError('Unsupported glissando notation')
+        candidates = [n for tick in range(source['end']-2, source['end']+3)
+                      for n in attacks.get(tick, ()) if n['start'] > source['start']]
+        if any(event_kind(n) != 'PITCHED' for n in candidates):
+            continue
+        targets = [n for n in candidates if n['midi'] == gliss['targetMidi']]
+        if len(targets) == 1:
+            claims[targets[0]['sourceIdentity']].append((source, targets[0]))
+    for token, pairs in claims.items():
+        if len(pairs) == 1:
+            source, target = pairs[0]
+            source['gliss_start'] = target['gliss_stop'] = token + 1
 
 
 def _chord_stem(chord):
@@ -147,7 +193,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             if rest_kind(row) == 'FULL_MEASURE':
                 full_measure_span(page, row)
     document = resolve_boundary_ties(document)
-    from .printed_tempo_spans import resolve_pages, preserve_end, SOURCE, GRADUAL
+    from .printed_tempo_spans import resolve_pages, preserve_end, GRADUAL
     document = dict(document, pages=resolve_pages(document['pages']))
     single_shared_direction = grand_staff_export.has_complete_pair(document['pages'])
     from .navigation import tempo_restart_pages
@@ -197,9 +243,12 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     printed_octaves = []
     offset = 0
     current_meter, current_key = meter, key_fifths
+    tab_tunings = set()
     for page_index, page in enumerate(document['pages']):
         score = page['score']
-        paired_tab_frets = printed_tab_export.read_frets(score)
+        tuning, paired_tab_frets = printed_tab_export.read(page)
+        if page['measureBeats']:
+            tab_tunings.add(tuning)
         local_start = 0
         first_bar = len(bars)
         continuation_rows = page.get('printedMeasureContinuations', [])
@@ -407,7 +456,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                retainedBow=bow_export.retained(page, note_index),
                                retainedFingering=printed_fingerings.get(note_index),
                                retainedPrintedString=printed_strings.get(note_index),
-                               retainedTabFret=paired_tab_frets.get(n.get('sourceNoteIndex')),
+                               retainedTabFret=paired_tab_frets.get(note_index),
                                retainedVisualSize=visual_size.retained(page, note_index),
                                retainedSpelling=spelling,
                                hasSourceAccidental=note_index in printed_accidentals,
@@ -561,6 +610,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                   stealPercent=placement['steal'], graceWrittenDuration=duration,
                                   graceSourcePosition=source_notes[note_index].get('positionInMeasure'),
                                   principalSourceIdentity=first_event+placement['principal'])
+        guitar_export.bind_links(events[first_event:])
         string_continuations.extend(printed_string_export.continuations(
             page, events[first_event:], bars[first_bar:]))
         from . import technique_export, bow_position_export
@@ -724,6 +774,9 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             bars, continuations, full_rests, printed_rest_groups)
     from .sudden_dynamic import combine as combine_sudden_dynamics
     expressions = combine_sudden_dynamics(expressions)
+    if single_shared_direction:
+        # Both staves share one set of direction numbers in the joined part.
+        _number_directions(sorted(expressions, key=lambda m: (m['startTick'], m.get('staffIndex', 0))))
     root = ET.Element('score-partwise', version='4.0')
     element(element(root, 'work'), 'work-title', document.get('inputName', 'Interpreted score'))
     identification = element(root, 'identification')
@@ -799,19 +852,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         literal_edges = {tick for rest in printed_rests for tick in rest}
         display_rests = {(r['start'], r['end']): r['restDisplay'] for r in literal_rests
                          if same_staff(r) and 'restDisplay' in r}
-        for index, n in enumerate(notes):
-            if n.get('grace', False):
-                continue
-            gliss = n.get('glissando')
-            if gliss is None:
-                continue
-            if (not isinstance(gliss,dict) or gliss.get('style') != 'white_keys'
-                    or type(gliss.get('targetMidi')) is not int or not 0 <= gliss['targetMidi'] <= 127):
-                raise ValueError('Unsupported glissando notation')
-            targets = [target for target in notes if not target.get('grace', False) and abs(target['start']-n['end']) <= 2]
-            if len(targets) == 1 and event_kind(targets[0]) == 'PITCHED' and targets[0]['midi'] == gliss['targetMidi']:
-                n['gliss_start'] = index % 16 + 1
-                targets[0]['gliss_stop'] = n['gliss_start']
+        _bind_glissandos(notes)
         def belongs(mark):
             if owns_staff_label(mark) or printed_tab_export.owns(mark):
                 return False
@@ -824,27 +865,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
 
         marks = sorted((m for m in expressions if belongs(m)),
                        key=lambda m: (m['startTick'], 0 if m['kind'] == 'PEDAL_UP' else 1))
-        dash_numbers = {}
-        occupied = []
-        for mark in marks:
-            if mark['kind'] not in GRADUAL or mark.get('endTick') is None or mark['endTick'] <= mark['startTick'] or not any(e['sourceId'] == SOURCE for e in mark.get('evidence', [])):
-                continue
-            occupied = [(end, number) for end, number in occupied if end > mark['startTick']]
-            number = next((n for n in range(1, 17) if n not in {number for _, number in occupied}), None)
-            if number is None:
-                raise ValueError('Too many overlapping printed tempo extensions')
-            dash_numbers[mark['identity']] = number
-            occupied.append((mark['endTick'], number))
-        occupied = []
-        for mark in marks:
-            if not mark.get('_hairpin'):
-                continue
-            occupied = [(end, number) for end, number in occupied if end > mark['startTick']]
-            number = next((n for n in range(1, 17) if n not in {number for _, number in occupied}), None)
-            if number is None:
-                raise ValueError('Too many overlapping hairpins')
-            mark['_hairpinNumber'] = str(number)
-            occupied.append((mark['endTick'], number))
+        if not single_shared_direction:
+            _number_directions(marks)
         rendered, rest_symbols = set(), []
         for mark in marks:
             if mark['kind'] not in ('FERMATA', 'BREATH', 'CAESURA'):
@@ -921,7 +943,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 index = written_direction_bar(mark['_hairpinEndBarStart'], mark['endTick'])
                 if index is not None:
                     directions_by_bar[index].append(('wedge', mark))
-            if mark['identity'] in dash_numbers:
+            if '_dashNumber' in mark:
                 index = direction_bar(mark['endTick'], allow_final=True)
                 if index is not None:
                     directions_by_bar[index].append(('dashes', mark))
@@ -1098,12 +1120,14 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             for bow_position in bow_positions_by_bar.get(index, ()):
                 bow_position_export.write(measure, bow_position, bow_position['start'] - a)
             for action, mark in bar_directions:
+                if single_shared_direction and staff != 0 and mark.get('scope') == 'SCORE':
+                    continue
                 if action == 'start':
                     expression_direction(measure, mark, mark['startTick']-a,
                                          playback_bpm=bpm if mark is opening_tempo_word else None)
-                    if mark['identity'] in dash_numbers:
+                    if '_dashNumber' in mark:
                         dash = element(measure, 'direction', placement='above')
-                        element(element(dash, 'direction-type'), 'dashes', type='start', number=str(dash_numbers[mark['identity']]))
+                        element(element(dash, 'direction-type'), 'dashes', type='start', number=mark['_dashNumber'])
                         element(dash, 'offset', mark['startTick']-a)
                 elif action == 'wedge':
                     stop = element(measure, 'direction', placement='below')
@@ -1113,7 +1137,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                     element(stop, 'offset', mark['endTick']-a)
                 else:
                     dash = element(measure, 'direction', placement='above')
-                    element(element(dash, 'direction-type'), 'dashes', type='stop', number=str(dash_numbers[mark['identity']]))
+                    element(element(dash, 'direction-type'), 'dashes', type='stop', number=mark['_dashNumber'])
                     element(dash, 'offset', mark['endTick']-a)
             # Carry sustained notes forward and consume each onset in score order.
             present = [n for n in present if n['end'] > a]
@@ -1322,7 +1346,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                         retained_slur_ties, known_meter and known_key,
                                         exported_slur_parts)
     slur_export.apply(root, retained_slurs, slur_attacks, events)
-    slide_numbering.assign(root)
+    for tag in ('slide', 'glissando', 'wavy-line', 'hammer-on', 'pull-off'):
+        slide_numbering.assign(root, tag)
     if len(printed_string_attacks) != printed_string_count:
         raise ValueError('A printed string mark has no written attack')
     for note, mark in printed_string_attacks.values():
@@ -1343,5 +1368,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             elif bar['systemBreak']:
                 measure.insert(0, ET.Element('print', {'new-system': 'yes'}))
     navigation_export.measure_repeats(root, bars)
+    if len(tab_tunings) == 1 and None not in tab_tunings:
+        printed_tab_export.project(root, next(iter(tab_tunings)))
     ET.indent(root)
     ET.ElementTree(root).write(Path(path), encoding='utf-8', xml_declaration=True)

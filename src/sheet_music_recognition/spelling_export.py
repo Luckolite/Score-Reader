@@ -59,6 +59,7 @@ def fill_required_accidentals(root, source_marks, octave_shifts):
         groups = defaultdict(lambda: defaultdict(list))
         grace_counts = defaultdict(int)
         cursor = onset = 0
+        grace_position = None
         for note in measure:
             if note.tag in ('backup', 'forward'):
                 cursor += int(note.findtext('duration')) * (-1 if note.tag == 'backup' else 1)
@@ -68,6 +69,13 @@ def fill_required_accidentals(root, source_marks, octave_shifts):
             if note.find('chord') is None:
                 onset = cursor
                 cursor += int(note.findtext('duration', '0'))
+                grace_position = None
+                if grace is not None:
+                    # Only the leader carries the steal-time side and advances the ordinal.
+                    phase = 0 if 'steal-time-previous' in grace.attrib else 1
+                    grace_key = onset, phase, note.findtext('voice')
+                    grace_position = onset, phase, grace_counts[grace_key]
+                    grace_counts[grace_key] += 1
             pitch = note.find('pitch')
             if pitch is None or note.get('print-object') == 'no':
                 continue
@@ -75,12 +83,7 @@ def fill_required_accidentals(root, source_marks, octave_shifts):
             if mark is None and (note in source_marks or note.find('cue') is not None
                                  or note.find('tie[@type="stop"]') is not None):
                 continue
-            position = onset, 2, 0
-            if grace is not None:
-                phase = 0 if 'steal-time-previous' in grace.attrib else 1
-                grace_key = onset, phase, note.findtext('voice')
-                position = onset, phase, grace_counts[grace_key]
-                grace_counts[grace_key] += 1
+            position = grace_position or (onset, 2, 0)
             letter = pitch.findtext('step')
             written_octave = int(pitch.findtext('octave')) - octave_shifts.get(note, 0)
             alteration = int(pitch.findtext('alter', '0'))

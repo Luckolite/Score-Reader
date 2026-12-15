@@ -269,7 +269,9 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
                          if event and event.get('retainedParenthesisStop') and grace is None
                          and fragment_end == event['end'] else None)
     fingering = event.get('retainedFingering') if event and attack_fragment and grace is None else None
-    if stop or start or effect or symbols or gliss_start or gliss_stop or slide_start or slide_stop or articulation_flags or ornament_flags or trill_wave_start or trill_wave_stop or paired or arpeggio or natural_harmonic or fall_off or parenthesis_left or parenthesis_right or bow_direction is not None or fingering is not None:
+    fret_start = event.get('fretStart') if event and attack_fragment else None
+    fret_stop = event.get('fretStop') if event and attack_fragment else None
+    if stop or start or effect or fret_start or symbols or gliss_start or gliss_stop or slide_start or slide_stop or articulation_flags or ornament_flags or trill_wave_start or trill_wave_stop or paired or arpeggio or natural_harmonic or fall_off or parenthesis_left or parenthesis_right or bow_direction is not None or fingering is not None:
         notation = element(node, 'notations')
         if arpeggio:
             element(notation, 'arpeggiate')
@@ -306,8 +308,12 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
         for active, kind in ((slide_stop, 'stop'), (slide_start, 'start')):
             if active:
                 element(notation, 'slide', type=kind, number=event['slide_'+kind], **{'line-type':'solid'})
+        if fret_stop:
+            guitar_export.write_link(notation, 'stop', fret_stop)
+        if fret_start:
+            guitar_export.write_link(notation, 'start', fret_start)
         if effect:
-            guitar_export.write(notation, effect)
+            guitar_export.write(notation, effect, linked=bool(fret_stop))
         if articulation_flags:
             articulation_export.write(notation, articulation_flags)
         if bow_direction is not None:
@@ -326,7 +332,7 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
                     articulations = element(notation, 'articulations')
                 element(articulations, 'caesura' if kind == 'CAESURA' else 'breath-mark',
                         None if kind == 'CAESURA' else symbol.get('value', 'comma'))
-    if event and event.get('retainedTabFret') is not None:
+    if event and attack_fragment and event.get('retainedTabFret') is not None:
         printed_tab_export.write(node, event['retainedTabFret'])
     fingers = (event.get('retainedMixedHarmonicFingering')
                or event.get('retainedCompoundHarmonicFingering')) if event else None
