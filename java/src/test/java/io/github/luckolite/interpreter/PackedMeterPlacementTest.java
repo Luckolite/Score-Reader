@@ -8,13 +8,26 @@ import static org.junit.Assert.assertEquals;
 
 public class PackedMeterPlacementTest {
     @Test
+    public void widePlacementIgnoresInkOutsideTheValidMask() {
+        var ink = new boolean[65];
+        ink[0] = true;
+        ink[64] = true;
+        var glyph = new MeterGlyphMatcher.Glyph(65, 1, ink);
+
+        assertEquals(0f, MeterGlyphMatcher.bestPackedWide(
+                glyph, 65, 0, new long[] {1L, 1L}, new long[] {0L, 0L}), 0f);
+        assertEquals(1f, MeterGlyphMatcher.bestPackedWide(
+                glyph, 65, 1, new long[] {1L, 1L}, new long[] {0L, 1L}), 0f);
+    }
+
+    @Test
     public void clippedAndIgnoredPixelsMatchAtTheWordBoundary() {
         var random = new Random(4327);
-        for (int width : new int[] {1, 7, 32, 60, 63, 64, 65, 67, 96, 127, 128}) {
+        for (int width : new int[] {1, 7, 32, 60, 63, 64, 65, 67, 96, 127, 128, 129, 151, 191, 192, 193, 257}) {
             int words = (width + Long.SIZE - 1) / Long.SIZE;
             int[] glyphWidths = words == 1
                     ? new int[] {1, width, Math.min(Long.SIZE, width + 4)}
-                    : new int[] {1, Long.SIZE, Long.SIZE + 1, width, Math.min(2 * Long.SIZE, width + 4)};
+                    : new int[] {1, Long.SIZE, Long.SIZE + 1, width, width + 4, width + 8};
             for (int gw : glyphWidths) {
                 int h = 12, gh = 14, sourceCount = 0;
                 long[] source = new long[h * words], valid = new long[h * words];
@@ -24,8 +37,8 @@ public class PackedMeterPlacementTest {
                         int visible = Math.min(Long.SIZE, width - word * Long.SIZE);
                         long mask = -1L >>> (Long.SIZE - visible);
                         valid[index] = y % 4 == 0 ? 0 : random.nextLong() & mask;
-                        source[index] = valid[index] & random.nextLong();
-                        sourceCount += Long.bitCount(source[index]);
+                        source[index] = random.nextLong();
+                        sourceCount += Long.bitCount(source[index] & valid[index]);
                     }
                 }
                 boolean[] ink = new boolean[gw * gh];
@@ -42,7 +55,7 @@ public class PackedMeterPlacementTest {
                                 if (!ink[y * gw + x] || col < 0 || col >= width) continue;
                                 int index = (y + dy) * words + col / Long.SIZE;
                                 target += (valid[index] >>> col) & 1;
-                                hits += (source[index] >>> col) & 1;
+                                hits += ((source[index] & valid[index]) >>> col) & 1;
                             }
                         }
                         best = Math.max(best, 2f * hits / Math.max(1, sourceCount + target));

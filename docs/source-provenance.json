@@ -5979,18 +5979,30 @@
         "scoped_standalone_sha256": "e64b1a3236927f8ec577e8634e779e15b4131ccf6c85b6e6c83c4e4f30664407"
       }
     },
+    "PackedMeterPlacementTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PackedMeterPlacementTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PackedMeterPlacementTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "bf1b85ab8234f6eb100daf78d8a2fa126fdef0f6c7442385aab1d1aca26d357c",
+      "source_normalized_sha256": "bf1b85ab8234f6eb100daf78d8a2fa126fdef0f6c7442385aab1d1aca26d357c",
+      "standalone_sha256": "4f10bf307598043bafc384fd93cb45d7691452ee7e33bca1c0f03789b20086a3",
+      "standalone_normalized_sha256": "4f10bf307598043bafc384fd93cb45d7691452ee7e33bca1c0f03789b20086a3",
+      "reviewed_app_commit": "d5795ebc061faa7565129f84548ede5af0829d95",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Identical after Java package normalization. Original packed mask comparisons with clipped and ignored pixels."
+    },
     "MeterGlyphMatcher.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeterGlyphMatcher.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeterGlyphMatcher.java",
       "license": "Apache-2.0",
-      "source_sha256": "cb362203a506585ca09fb24e9dfcad1653093ca2e03f07456f6ee98429258ded",
-      "source_normalized_sha256": "cb362203a506585ca09fb24e9dfcad1653093ca2e03f07456f6ee98429258ded",
-      "standalone_sha256": "11220c3ac8bc1639af38ce447e6387283308961f3c48e943d7d9913973aa9bb4",
-      "review_note": "Global recognition/performance repairs; namespace-equivalent portable helpers and separately reviewed caller adapters. Original synthetic regressions; no private score assets.",
+      "source_sha256": "c0995f47ed42cf55f4caf7d17acddc2adbce81bdd439aba85bd24493c8e948e5",
+      "source_normalized_sha256": "c0995f47ed42cf55f4caf7d17acddc2adbce81bdd439aba85bd24493c8e948e5",
+      "standalone_sha256": "f6ababeab67c9c15da8794d23573bf336870f4cf0ad1086884c173e58be2a2e8",
+      "review_note": "Identical after Java package normalization. Original packed mask comparisons with clipped and ignored pixels.",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "b1058c2aeee0ac4859b603c5e10f29bab979bb4c",
-      "standalone_normalized_sha256": "11220c3ac8bc1639af38ce447e6387283308961f3c48e943d7d9913973aa9bb4",
-      "app_optimization_port_review": "Packs valid pixels for narrow glyph scoring and preserves Android ranking plus scalar wide-glyph fallback.",
+      "reviewed_app_commit": "d5795ebc061faa7565129f84548ede5af0829d95",
+      "standalone_normalized_sha256": "f6ababeab67c9c15da8794d23573bf336870f4cf0ad1086884c173e58be2a2e8",
+      "app_optimization_port_review": "Wide placements use packed rows with zero sentinels. Only complete readings can vote at displaced digit boundaries.",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization."
     },

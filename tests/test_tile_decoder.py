@@ -12,6 +12,24 @@ from sheet_music_recognition.runtime import inference_interpreter
 
 
 class TileDecoderTest(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "win32", "Windows mixed tile planning")
+    def test_resident_bundled_arena_can_enter_mixed_plan_after_small_page(self):
+        from sheet_music_recognition import _mixed_tile_decoder as mixed
+
+        if inference_interpreter(bundled=True).__module__ != "ai_edge_litert.interpreter":
+            self.skipTest("LiteRT not available")
+        engine = reader.Interpreter(threads=2)
+        if type(engine.runtime).__module__ != "ai_edge_litert.interpreter":
+            self.skipTest("Requires stock LiteRT")
+        engine.predict(np.full((320, 320), 255, dtype=np.uint8))
+        gray = np.full((1664, 1664), 238, dtype=np.uint8)
+        labels = np.zeros_like(gray)
+        with patch.object(mixed, "predict", return_value=labels) as predict:
+            self.assertIs(engine.predict(gray), labels)
+        path, previous = predict.call_args.args[-2:]
+        self.assertEqual(path.name, reader.MODEL_NAME)
+        self.assertEqual(previous, (path, 320, None))
+
     def test_encoder_overlap_is_scoped_to_adjacent_unpaired_jobs(self):
         from sheet_music_recognition import _mixed_tile_decoder as mixed
 
