@@ -6881,13 +6881,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "e6089a7e2c7fb276696d7f049c0f635bedbed13aaadbfde2aca4de1f2be893fd",
-      "review_note": "Double-hook rests, regional pitch track, opening sharp and slurred grace recovery match on both platforms. Existing natural evidence uses list alternatives in app and counts in standalone.",
-      "source_normalized_sha256": "e6089a7e2c7fb276696d7f049c0f635bedbed13aaadbfde2aca4de1f2be893fd",
+      "source_sha256": "d7c8e36857ea052c4a95a8445cbfeb81467ca21c85122d681cbb4e3d93a6d5e3",
+      "review_note": "Identical paired changes for staff displacement, signature fragments, octave rests and dotted bass. Existing natural evidence uses list alternatives in app and counts in standalone.",
+      "source_normalized_sha256": "d7c8e36857ea052c4a95a8445cbfeb81467ca21c85122d681cbb4e3d93a6d5e3",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "5a8dcc04fd068b50a3883760e0502c1b71c96b8294a3afc1ab73f1c33bb84c3a",
+      "standalone_sha256": "d4aa313fba8d63619aee4f3d5cdc4ed5915d59ba757ba4f42f4932c21b7a76af",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "c382f8f1cace2aa9fc5311955acdcf7abcfb7548",
+      "reviewed_app_commit": "b7fba7b0ea0c57e811c1a374b1d2e9dee6b1b6db",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -6898,7 +6898,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "5a8dcc04fd068b50a3883760e0502c1b71c96b8294a3afc1ab73f1c33bb84c3a",
+      "standalone_normalized_sha256": "d4aa313fba8d63619aee4f3d5cdc4ed5915d59ba757ba4f42f4932c21b7a76af",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -18365,10 +18365,13 @@
     "FloatingTremoloStrokes.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/FloatingTremoloStrokes.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/FloatingTremoloStrokes.java",
-      "source_sha256": "105da903240188d8da832edac70c71d9adef0dc66c7c88bf5ac87e6469953be5",
-      "source_normalized_sha256": "105da903240188d8da832edac70c71d9adef0dc66c7c88bf5ac87e6469953be5",
-      "standalone_sha256": "16d3c8858515c48ff9c19798182b898b092fa18a5108f2777d5b3b945ee58716",
-      "license": "Apache-2.0"
+      "source_sha256": "bc6e8aa6a20b3d6ce027961b107d60cd0ef5eab9ae1712051bf95584ae50bb96",
+      "source_normalized_sha256": "bc6e8aa6a20b3d6ce027961b107d60cd0ef5eab9ae1712051bf95584ae50bb96",
+      "standalone_sha256": "15b7beee657d146569dd11f01f9cc082644fdfe5bedbfea87cf20f28c7699918",
+      "license": "Apache-2.0",
+      "standalone_normalized_sha256": "15b7beee657d146569dd11f01f9cc082644fdfe5bedbfea87cf20f28c7699918",
+      "review_note": "Verify wide tilted tremolos independently of thin crossing staff lines.",
+      "reviewed_app_commit": "b7fba7b0ea0c57e811c1a374b1d2e9dee6b1b6db"
     },
     "PrintedBarlineStyles.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBarlineStyles.java",
@@ -18511,10 +18514,13 @@
     "FloatingTremoloStrokesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FloatingTremoloStrokesTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FloatingTremoloStrokesTest.java",
-      "source_sha256": "06e74ade8926d81d3a9c8c8dab6799e5923c6decd8d892947bab0b0479805123",
-      "source_normalized_sha256": "06e74ade8926d81d3a9c8c8dab6799e5923c6decd8d892947bab0b0479805123",
-      "standalone_sha256": "881a4fdabe1c3ccc34e6660dbaf38aa8d69fb2c1f968377116a28a3814d6b3d3",
-      "license": "Apache-2.0"
+      "source_sha256": "b694445cf7ce7adc6001e94b7ea772f4bd4514fbefee5c1fb2e851f925dc2f92",
+      "source_normalized_sha256": "b694445cf7ce7adc6001e94b7ea772f4bd4514fbefee5c1fb2e851f925dc2f92",
+      "standalone_sha256": "cfe1b582ab9f32b9e15d3313542dd437aee834c9b18a3d876732bb58aa4deb16",
+      "license": "Apache-2.0",
+      "standalone_normalized_sha256": "cfe1b582ab9f32b9e15d3313542dd437aee834c9b18a3d876732bb58aa4deb16",
+      "review_note": "Wide tremolo tilt and endpoint controls.",
+      "reviewed_app_commit": "b7fba7b0ea0c57e811c1a374b1d2e9dee6b1b6db"
     },
     "PairedGracePrincipalDotTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedGracePrincipalDotTest.java",
@@ -19727,33 +19733,33 @@
     },
     "RegionalStaffTrackTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegionalStaffTrackTest.java",
-      "source_sha256": "91fa04ebe2d65ab1a2c681ba1de579d5266c2729c30c04b8dd634ede2b3b0274",
-      "source_normalized_sha256": "91fa04ebe2d65ab1a2c681ba1de579d5266c2729c30c04b8dd634ede2b3b0274",
+      "source_sha256": "33320de75129ad60f3e61816016c801077876f1fd3769d72875836d9bcfe1c05",
+      "source_normalized_sha256": "33320de75129ad60f3e61816016c801077876f1fd3769d72875836d9bcfe1c05",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegionalStaffTrackTest.java",
-      "standalone_sha256": "169c7be370f1d35980486e1731e6243b126edae3618f0211729eb1a062f595bf",
-      "standalone_normalized_sha256": "169c7be370f1d35980486e1731e6243b126edae3618f0211729eb1a062f595bf",
-      "review_note": "Check verified slope recovery and reject a one-line shift.",
-      "reviewed_app_commit": "c382f8f1cace2aa9fc5311955acdcf7abcfb7548"
+      "standalone_sha256": "7408c6b2f860d85fe5d53d8874271ef439142c522ff331a6cc4c8b717ee836d6",
+      "standalone_normalized_sha256": "7408c6b2f860d85fe5d53d8874271ef439142c522ff331a6cc4c8b717ee836d6",
+      "review_note": "Verify five physical lines before replacing a displaced sloping fit.",
+      "reviewed_app_commit": "b7fba7b0ea0c57e811c1a374b1d2e9dee6b1b6db"
     },
     "DoubleHookLeadTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DoubleHookLeadTest.java",
-      "source_sha256": "272411c74e36316495f74289a14de5bd0b52045e57ac4a30d932bcc89de30b13",
-      "source_normalized_sha256": "272411c74e36316495f74289a14de5bd0b52045e57ac4a30d932bcc89de30b13",
+      "source_sha256": "cdf65ab74721f3325312d1021c604ffcb404c9d78c7b095a690ebc9e6cd293fe",
+      "source_normalized_sha256": "cdf65ab74721f3325312d1021c604ffcb404c9d78c7b095a690ebc9e6cd293fe",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DoubleHookLeadTest.java",
-      "standalone_sha256": "44349e33cd3468c3e5fd39c34dd383327d03c8a3548c7d131a3afb6b217b2bb8",
-      "standalone_normalized_sha256": "44349e33cd3468c3e5fd39c34dd383327d03c8a3548c7d131a3afb6b217b2bb8",
-      "review_note": "Paired staff attack and printed hook evidence for opening rests.",
-      "reviewed_app_commit": "c382f8f1cace2aa9fc5311955acdcf7abcfb7548"
+      "standalone_sha256": "3ba1898c70445d97be26079affcf603e4d7b71c58a49c72e60b4106329de6d19",
+      "standalone_normalized_sha256": "3ba1898c70445d97be26079affcf603e4d7b71c58a49c72e60b4106329de6d19",
+      "review_note": "Paired octave rests and dotted bass alignment controls.",
+      "reviewed_app_commit": "b7fba7b0ea0c57e811c1a374b1d2e9dee6b1b6db"
     },
     "OpeningSharpBarsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningSharpBarsTest.java",
-      "source_sha256": "91220f0270ded4b62a4323fcbdce03d5a703e08ff0b8e3962e7bef7834e0d006",
-      "source_normalized_sha256": "91220f0270ded4b62a4323fcbdce03d5a703e08ff0b8e3962e7bef7834e0d006",
+      "source_sha256": "f805f80f9f6208dc65b209fbcffa2999607d6da3578bdb5ec2024df691a1b5f2",
+      "source_normalized_sha256": "f805f80f9f6208dc65b209fbcffa2999607d6da3578bdb5ec2024df691a1b5f2",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningSharpBarsTest.java",
-      "standalone_sha256": "126d297e74eae8f31a0c1f68fdff16e70d8b138dd0ae113b0ef67063e12be88e",
-      "standalone_normalized_sha256": "126d297e74eae8f31a0c1f68fdff16e70d8b138dd0ae113b0ef67063e12be88e",
-      "review_note": "Require matching opening header ink.",
-      "reviewed_app_commit": "c382f8f1cace2aa9fc5311955acdcf7abcfb7548"
+      "standalone_sha256": "b51636ca171e2c1d30a8887216a81cd9a763642625927b7074379bd94272a397",
+      "standalone_normalized_sha256": "b51636ca171e2c1d30a8887216a81cd9a763642625927b7074379bd94272a397",
+      "review_note": "Check crossed header ink across staves.",
+      "reviewed_app_commit": "b7fba7b0ea0c57e811c1a374b1d2e9dee6b1b6db"
     },
     "SlurredLedgerLeadTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SlurredLedgerLeadTest.java",

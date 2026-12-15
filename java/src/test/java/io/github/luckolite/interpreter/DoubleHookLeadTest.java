@@ -63,4 +63,88 @@ public class DoubleHookLeadTest {
         assertNull(read(false, 3, .34f));
         assertNull(read(false, 0, .27f));
     }
+
+    private static OmrScoreInterpreter.RestLead octaves(int hooks, int interval) {
+        int w = 500, h = 400;
+        byte[] g = new byte[w*h], labels = new byte[g.length];
+        Arrays.fill(g, (byte) 245);
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int staff = 0; staff < 2; staff++) {
+            int x = staff == 0 ? 30 : 100;
+            int bottom = staff == 0 ? 88 : 288;
+            for (int i = 0; i < (staff == 0 ? hooks : 3); i++) {
+                int mid = bottom - 40 + 16 * i;
+                for (int y = mid - 3; y <= mid + 3; y++)
+                    for (int col = x - 4; col < x + (i == 2 ? 0 : 5); col++)
+                        g[y*w+col] = 42;
+            }
+        }
+        for (int col : new int[]{0, 1, 2, 3, 3}) {
+            boolean lower = col == 0 || notes.size() == 8;
+            for (int step : new int[]{1, 1 + interval}) {
+                var n = note(.06f + col * .07f, lower ? 1 : 0, 0, col == 1 ? .5f : 0)
+                        .withStaffStep(step).withBeamAndStem(col == 0 || col == 2 ? 1 : 2, lower ? 1 : -1);
+                notes.add(col == 0 ? n.withFollowingRest(.5f) : n);
+            }
+        }
+        return OmrScoreInterpreter.recoverOctaveHookRests(notes,
+                List.of(new ScoreRestEvent(0, .06f, .16f, .10f, 0, 2, .5),
+                        new ScoreRestEvent(0, .20f, .66f, .10f, 1, 2, .5)),
+                List.of(new MeasureRegion(0, 1, 0, 1)),
+                List.of(new SixteenthRestDetector.Staff(24, 88, 16, 0, 2),
+                        new SixteenthRestDetector.Staff(224, 288, 16, 1, 2)),
+                labels, g, g.clone(), w, h);
+    }
+
+    @Test public void exchangedRestsCorrectBothHeadsAndPreserveTheirOwners() {
+        var result = octaves(3, 7);
+        assertNotNull(result);
+        for (var r : result.rests()) assertEquals(.25, r.durationBeats(), 0);
+        for (int i = 0; i < 2; i++) {
+            assertEquals(.25, result.notes().get(i).followingRestBeats(), 0);
+            assertEquals(.25, result.notes().get(i+2).leadingRestBeats(), 0);
+            assertEquals(2, result.notes().get(i+4).beamCount());
+        }
+        assertNull(octaves(2, 7));
+        assertNull(octaves(3, 6));
+    }
+
+    private static ScoreNoteEvent bassPairNote(float x, int staff, int step, int stem, int dots) {
+        return new ScoreNoteEvent(0, x, step, staff, 2, staff == 0 ? .2f : .7f, false, dots, 1,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0, 1, 0, 0, staff == 0 ? 30 : 18, false, 0,
+                false, 0, 0, 1, stem, ScoreNoteEvent.Kind.PITCHED, ScoreNoteEvent.VisualSize.FULL);
+    }
+
+    @Test public void dottedBassTailNeedsIndependentEighthAnchors() {
+        var notes = new java.util.ArrayList<>(java.util.List.of(
+                bassPairNote(.05f, 1, -6, 1, 1), bassPairNote(.051f, 1, 1, 1, 1),
+                bassPairNote(.21f, 1, 5, 1, 0), bassPairNote(.28f, 1, 7, -1, 0),
+                bassPairNote(.28f, 1, 11, -1, 0), bassPairNote(.39f, 1, 3, -1, 0),
+                bassPairNote(.05f, 0, 3, 1, 0), bassPairNote(.16f, 0, 2, 1, 0),
+                bassPairNote(.28f, 0, 4, -1, 0), bassPairNote(.39f, 0, 6, -1, 0)));
+        var repaired = OmrScoreInterpreter.closeDottedBassOctaves(notes, java.util.List.of());
+        assertEquals(2, repaired.get(2).beamCount());
+        assertEquals(1, notes.get(2).beamCount());
+        assertSame(repaired, OmrScoreInterpreter.closeDottedBassOctaves(repaired, java.util.List.of()));
+        notes.set(8, bassPairNote(.34f, 0, 4, -1, 0));
+        assertSame(notes, OmrScoreInterpreter.closeDottedBassOctaves(notes, java.util.List.of()));
+        notes.set(8, bassPairNote(.28f, 0, 4, -1, 0));
+        notes.set(7, bassPairNote(.16f, 0, 2, 1, 1));
+        assertSame(notes, OmrScoreInterpreter.closeDottedBassOctaves(notes, java.util.List.of()));
+    }
+
+    @Test public void tiedLowerOctaveClosesDottedPairOnlyAtAlignedNextAttack() {
+        for (float anchor : new float[]{.55f, .57f}) {
+            var notes = new java.util.ArrayList<ScoreNoteEvent>();
+            for (int step : new int[]{0, 7}) {
+                notes.add(bassPairNote(.34f, 0, step, -1, 1));
+                notes.add(bassPairNote(.48f, 0, step, -1, 0));
+                notes.add(bassPairNote(.55f, 0, step, -1, 0).withBeamCount(2));
+                notes.add(bassPairNote(anchor, 1, step, 1, 0).withBeamAndStem(0, 1, 1)
+                        .withIncomingTie(ScoreNoteEvent.ACCIDENTAL_FROM_KEY));
+            }
+            OmrScoreInterpreter.closeDottedOctaveBeforeTie(notes, List.of(0, 4, 1, 5, 2, 6, 3, 7), .34f, .07f);
+            for (int i : new int[]{1, 5}) assertEquals(anchor == .55f ? 2 : 1, notes.get(i).beamCount());
+        }
+    }
 }

@@ -42,7 +42,8 @@ final class FloatingTremoloStrokes {
         int usableInk = (int) Math.ceil(span * .85), usableLabels = (int) Math.ceil(span * .60);
         if (lastRow - firstRow > 12 * gap) return null;
         int first = Math.max(2, firstRow), last = Math.min(height - 3, lastRow);
-        Mark best = null;
+        Mark best = null, dense = null;
+        int denseQuality = 0;
         int bestQuality = 0;
         double[] offsets = new double[span];
         for (int step = -32; step <= 32; step++) {
@@ -85,31 +86,49 @@ final class FloatingTremoloStrokes {
                 int quality = a.thickness() + b.thickness() + c.thickness();
                 if (quality <= bestQuality) continue;
                 Mark mark = finiteMark(labels, gray, width, height, leftHead, rightHead, midpoint,
-                        slope, gap, List.of(a, b, c));
+                        slope, gap, List.of(a, b, c), false);
+                // In a wide opening a thin staff line can extend a stroke beyond its true end.
+                // Use only thick, isolated, consistently tilted strokes for this fallback.
+                if (mark == null && best == null && distance > 11 * gap && quality > denseQuality
+                        && Math.min(a.thickness(), Math.min(b.thickness(), c.thickness())) >= 4) {
+                    var candidate = finiteMark(labels, gray, width, height, leftHead, rightHead, midpoint,
+                            slope, gap, List.of(a, b, c), true);
+                    if (candidate != null && candidate.right() - candidate.left() >= .40 * distance) {
+                        dense = candidate;
+                        denseQuality = quality;
+                    }
+                }
                 if (mark == null || distance > 11 * gap
                         && mark.right() - mark.left() < .40 * distance) continue;
                 best = mark;
                 bestQuality = quality;
             }
         }
-        return best;
+        return best != null ? best : dense;
     }
 
     private static Mark finiteMark(
             byte[] labels, byte[] gray, int width, int height, int leftHead, int rightHead,
-            double center, double slope, double gap, List<Band> bands) {
+            double center, double slope, double gap, List<Band> bands, boolean denseEdges) {
+        double tiltSum = 0;
         int left = rightHead, right = leftHead, top = height, bottom = 0;
         int latestLeft = leftHead, earliestRight = rightHead, tilted = 0;
         int inset = (int) Math.ceil(.30 * gap);
         int midpoint = (int) Math.round(center);
         for (Band band : bands) {
             int leftEdge = boundary(labels, gray, width, height, midpoint, leftHead + inset,
-                    -1, center, slope, gap, band);
+                    -1, center, slope, gap, band, denseEdges);
             int rightEdge = boundary(labels, gray, width, height, midpoint, rightHead - inset,
-                    1, center, slope, gap, band);
+                    1, center, slope, gap, band, denseEdges);
             if (leftEdge <= leftHead + inset || rightEdge >= rightHead - inset
                     || rightEdge - leftEdge < 1.9 * gap) return null;
-            if (tiltedBand(labels, gray, width, height, leftEdge, rightEdge, center, slope, gap, band)) tilted++;
+            double measured = bandSlope(labels, gray, width, height, leftEdge, rightEdge, center, slope, gap, band);
+            if (Math.abs(measured) >= .065 && Math.abs(measured - slope) <= .075) tilted++;
+            if (denseEdges) {
+                if (!Double.isFinite(measured) || Math.abs(measured) < .04 || Math.abs(measured - slope) > .075)
+                    return null;
+                tiltSum += Math.abs(measured);
+            }
             latestLeft = Math.max(latestLeft, leftEdge);
             earliestRight = Math.min(earliestRight, rightEdge);
             left = Math.min(left, leftEdge);
@@ -118,20 +137,19 @@ final class FloatingTremoloStrokes {
             top = Math.min(top, (int) Math.floor(band.first + Math.min(a, b)));
             bottom = Math.max(bottom, (int) Math.ceil(band.last + Math.max(a, b)));
         }
-        if (tilted < 2 || latestLeft - left > .72 * gap || right - earliestRight > .72 * gap
+        if ((denseEdges ? tiltSum < .055 * bands.size() : tilted < 2) || latestLeft - left > .72 * gap || right - earliestRight > .72 * gap
                 || top < 0 || bottom >= height) return null;
         return new Mark(left, top, right + 1, bottom + 1, center, slope, List.copyOf(bands));
     }
 
-    private static boolean tiltedBand(
+    private static double bandSlope(
             byte[] labels, byte[] gray, int width, int height, int left, int right,
             double center, double slope, double gap, Band band) {
         int inset = (int) Math.round((right - left) * .2);
         int l = left + inset, r = right - inset;
         double first = strokeCenter(labels, gray, width, height, l, center, slope, gap, band);
         double last = strokeCenter(labels, gray, width, height, r, center, slope, gap, band);
-        double measured = (last - first) / (r - l);
-        return Math.abs(measured) >= .065 && Math.abs(measured - slope) <= .075;
+        return (last - first) / (r - l);
     }
 
     private static double strokeCenter(
@@ -167,20 +185,19 @@ final class FloatingTremoloStrokes {
 
     private static int boundary(
             byte[] labels, byte[] gray, int width, int height, int midpoint, int limit,
-            int direction, double center, double slope, double gap, Band band) {
+            int direction, double center, double slope, double gap, Band band, boolean denseEdges) {
         int edge = midpoint, blank = 0;
         for (int x = midpoint; (limit - x) * direction >= 0; x += direction) {
             int y = (int) Math.round(band.center() + slope * (x - center));
             if (y < 2 || y >= height - 2) break;
-            boolean match = false;
+            int match = 0;
             for (int dy = -2; dy <= 2; dy++) {
                 int pixel = (y + dy) * width + x;
                 if (labels[pixel] == 5 && (gray[pixel] & 255) < 145) {
-                    match = true;
-                    break;
+                    if (++match == (denseEdges ? 4 : 1)) break;
                 }
             }
-            if (match) {
+            if (match >= (denseEdges ? 4 : 1)) {
                 edge = x;
                 blank = 0;
             } else if (++blank > Math.max(2, (int) (.32 * gap))) break;

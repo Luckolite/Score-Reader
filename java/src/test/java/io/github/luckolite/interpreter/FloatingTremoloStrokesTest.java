@@ -61,4 +61,13 @@ public class FloatingTremoloStrokesTest {
             }
         return FloatingTremoloStrokes.find(labels, gray, WIDTH, HEIGHT, 40, rightHead, 34, 110, 17);
     }
+
+    @Test
+    public void shallowWideTripleNeedsSharedTiltAndSubstantialEdges() {
+        assertNotNull(read(3, -.06, true, true, 254, 101, 203));
+        assertNull(read(3, -.025, true, true, 254, 101, 203));
+        assertNull(read(3, -.06, true, false, 254, 101, 203));
+        assertNull(read(4, -.06, true, true, 254, 101, 203));
+        assertNull(read(3, -.06, true, true, 254, 101, 173));
+    }
 }

@@ -4589,6 +4589,15 @@ final class OmrScoreInterpreter {
                     : note);
         removeOwnedSharpFragments(detected, writtenAccidentalChoices, labels, gray, width);
         removePrintedSharpFragments(detected, labels, gray, annotationGray, width, height);
+        for (int i = detected.size() - 1; i >= 0; i--) {
+            var note = detected.get(i);
+            if (note.event.staffCount() == 2 && note.event.staffIndex() == 1
+                    && note.event.positionInMeasure() == 0 && note.event.measureIndex() >= 0
+                    && note.event.measureIndex() < measures.size()
+                    && pairedSignatureFragment(note.head, measures.get(note.event.measureIndex()),
+                            staffs, rawClefGlyphs, labels, gray, annotationGray, width, height))
+                detected.remove(i);
+        }
         detected = alignDisplacedSeconds(detected, gray, width, height);
         detected = reconcileSingleShaftChords(detected, labels, gray, width, height);
         detected =
@@ -6053,6 +6062,13 @@ final class OmrScoreInterpreter {
             voicedNotes = lead.notes();
             rests = lead.rests();
         }
+        var octaveLead = recoverOctaveHookRests(voicedNotes, rests, measures, restStaffs,
+                labels, gray, annotationGray, width, height);
+        if (octaveLead != null) {
+            voicedNotes = octaveLead.notes();
+            rests = octaveLead.rests();
+        }
+        voicedNotes = closeDottedBassOctaves(voicedNotes, rests);
         var capturedAnalysis =
                 new Analysis(
                         voicedNotes,
@@ -6453,7 +6469,16 @@ final class OmrScoreInterpreter {
     private static boolean floatingRailHead(
             byte[] labels, byte[] gray, int width, int height, Component h, float gap,
             FloatingTremoloStrokes.Mark mark, ScoreNoteEvent n) {
-        if (n.beamCount() == 0 || h.minX < mark.left() - 2 || h.maxX >= mark.right() + 2
+        // An isolated mask at a detached stroke tip can borrow a default quarter value.
+        boolean tip = n.beamCount() == 0;
+        if (tip && (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.unbeamedDurationBeats() != 1
+                || n.stemDirection() != 0 || n.tiedFromPrevious() || n.augmentationDots() != 0
+                || n.articulations() != 0 || n.crossStaffBeam() || n.tupletDivisor() != 1
+                || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || h.area > .35f * gap * gap || h.maxX - h.minX + 1 > .70f * gap
+                || h.maxY - h.minY + 1 > .70f * gap
+                || Math.min(h.centerX - mark.left(), mark.right() - h.centerX) > .45f * gap)) return false;
+        if (h.minX < mark.left() - 2 || h.maxX >= mark.right() + 2
                 || h.minY < mark.top() - 2 || h.maxY >= mark.bottom() + 2
                 || enclosedHollowInk(gray, width, h, true)
                 || attachedRawStem(gray, width, height, h, gap) != null) return false;
@@ -6464,7 +6489,7 @@ final class OmrScoreInterpreter {
                 ink++;
                 if (mark.onStroke(x, y) && (gray[y * width + x] & 255) < 185) overlap++;
             }
-        return overlap >= 5 && overlap >= ink * .72f;
+        return overlap >= 5 && overlap >= ink * (tip ? .96f : .72f);
     }
 
     private static int floatingChordDots(
@@ -12423,7 +12448,14 @@ final class OmrScoreInterpreter {
                     if (index != i
                             && index != j
                             && Math.abs(n.head.centerX - a.head.centerX) > gap * .3f
-                            && Math.abs(n.head.centerX - b.head.centerX) > gap * .3f) continue;
+                            && Math.abs(n.head.centerX - b.head.centerX) > gap * .3f
+                            && !(shared && singleEighths && e.beamCount() == 1 && e.stemDirection() == 0
+                                    && e.augmentationDots() == 0 && !e.crossStaffBeam()
+                                    && e.staffStep() == Math.min(a.event.staffStep(), b.event.staffStep()) - 2
+                                    && n.head.centerY > Math.max(a.head.centerY, b.head.centerY) + gap * .65f
+                                    && n.head.centerY < Math.max(a.head.centerY, b.head.centerY) + gap * 1.35f
+                                    && n.head.centerX >= Math.min(a.head.centerX, b.head.centerX)
+                                    && n.head.centerX <= Math.max(a.head.maxX, b.head.maxX))) continue;
                     chord.add(index);
                     position = Math.min(position, e.positionInMeasure());
                 }
@@ -14195,6 +14227,59 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    // At a system boundary, both crossbars of a bass sharp can be labeled
+    // as noteheads. Require the paired clefs and the treble signature above it.
+    private static boolean pairedSignatureFragment(Component head, MeasureRegion bar,
+            List<Staff> staffs, List<Component> clefs, byte[] labels, byte[] gray, byte[] raw,
+            int width, int height) {
+        if (head.centerX > bar.left() * width || head.centerX > width * .22f
+                || !sameRaster(gray, raw) || gray == raw) return false;
+        for (int i = 1; i < staffs.size(); i++) {
+            Staff upper = staffs.get(i - 1), lower = staffs.get(i);
+            if (lower.index != 1 || upper.index != 0 || lower.count != 2 || upper.count != 2) continue;
+            Staff a = headerPrintedFrame(upper, head.centerX);
+            Staff b = headerPrintedFrame(lower, head.centerX);
+            float gap = b.gap;
+            if (gap < 10 || gap > 30 || Math.abs(a.gap - gap) > gap * .15f
+                    || Math.abs(head.centerY - b.top - gap) > gap * .95f
+                    || head.maxY - head.minY > gap * 1.2f || head.maxX - head.minX > gap * 1.55f
+                    || bar.left() * width - head.centerX > gap * 4) continue;
+            for (var clef : clefs) {
+                float distance = head.centerX - clef.maxX;
+                if (distance < gap * .65f || distance > gap * 1.85f || !completeHeaderTreble(clef, upper))
+                    continue;
+                for (var mate : clefs) {
+                    if (Math.abs(mate.minX - clef.minX) > .55f * gap || mate.maxX >= head.minX
+                            || Math.abs(mate.minY - b.top) > .7f * gap
+                            || mate.maxY - mate.minY < 2.6f * gap || mate.maxY - mate.minY > 4.1f * gap
+                            || mate.maxX - mate.minX < 1.8f * gap || mate.maxX - mate.minX > 3.1f * gap)
+                        continue;
+                    return matchingSharpBars(labels, gray, raw, width, height, a, b, head.centerX);
+                }
+            }
+        }
+        return false;
+    }
+
+    static boolean matchingSharpBars(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            Staff upper, Staff lower, float x) {
+        float gap = lower.gap;
+        if (x < 2 * gap || x >= width - 2 * gap || upper.top < 2 * gap || lower.bottom >= height)
+            return false;
+        int radius = Math.round(.42f * gap);
+        for (int col = Math.round(x) - radius; col <= Math.round(x) + radius; col++) {
+            for (int dy = -radius; dy <= radius; dy++) {
+                if (!sharpBarInk(labels, gray, raw, width, col, Math.round(upper.top) + dy, upper.gap))
+                    continue;
+                for (int offset = -radius; offset <= radius; offset++)
+                    if (sharpBarInk(null, gray, raw, width, col,
+                            Math.round(lower.top + gap) + offset, gap)) return true;
+                break;
+            }
+        }
+        return false;
+    }
+
     private static boolean sharpBarInk(byte[] labels, byte[] gray, byte[] raw, int width, int x, int y, float gap) {
         int mask = 0;
         int reach = Math.round(.32f * gap);
@@ -14202,7 +14287,7 @@ final class OmrScoreInterpreter {
             int hits = 0, contrast = 0;
             for (int dx = -reach; dx <= reach; dx++) {
                 int p = (y + Math.round(side * gap * .5f - dx * .45f)) * width + x + dx;
-                if (labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY) mask++;
+                if (labels != null && labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY) mask++;
                 int dark = Math.max(gray[p] & 255, raw[p] & 255);
                 if (dark < 121) hits++;
                 int flank = p + side * Math.round(.47f * gap) * width;
@@ -14210,7 +14295,7 @@ final class OmrScoreInterpreter {
             }
             if (hits < (2 * reach + 1) * .8f || contrast < (2 * reach + 1) * 17) return false;
         }
-        return mask >= reach;
+        return labels == null || mask >= reach;
     }
 
     /** Two matching stacked numeral silhouettes end the signature on both staves. */
@@ -20988,6 +21073,31 @@ final class OmrScoreInterpreter {
         return sliced;
     }
 
+    // A local line fit can follow a bend correctly and still miss by a whole
+    // rule at the far end. Only override it when independent strips spanning
+    // the page confirm the original five-line group and its spacing.
+    static StaffPitchTrack verifyDisplacedPitchFrame(
+            byte[] labels, byte[] gray, int width, int height, Staff staff) {
+        float offset = Math.abs(staff.pitchBottom - staff.bottom);
+        if (offset < .3f * staff.gap || offset > .65f * staff.gap
+                || Math.abs(staff.pitchSlope) * width < .75f * staff.gap
+                || Math.abs(staff.pitchGap - staff.gap) > .1f * staff.gap) return null;
+        var seed = new RegionalStaffSeeds.Seed(staff.top, staff.bottom, staff.gap, 0);
+        var track = RegionalStaffSeeds.track(labels, gray, width, height, seed);
+        if (track == null || !track.verifiedAt(.3f * width) || !track.verifiedAt(.7f * width)) return null;
+        float[] center = track.at(.5f * width);
+        if (Math.abs(center[0] - staff.bottom) > .24f * staff.gap
+                || Math.abs(center[1] - staff.gap) > .08f * staff.gap) return null;
+        float error = 0;
+        for (float x : new float[] {.3f * width, .7f * width}) {
+            float[] local = track.at(x);
+            if (Math.abs(local[1] - staff.gap) > .1f * staff.gap) return null;
+            float projected = staff.pitchBottom + staff.pitchSlope * (x - .5f * width);
+            error = Math.max(error, Math.abs(projected - local[0]));
+        }
+        return error >= .55f * staff.gap ? track : null;
+    }
+
     static StaffPitchTrack regionalPitchTrack(
             byte[] labels, byte[] gray, int width, int height, RegionalStaffSeeds.Seed seed) {
         var original = RegionalStaffSeeds.track(labels, gray, width, height, seed);
@@ -21103,6 +21213,219 @@ final class OmrScoreInterpreter {
         if (result != null) result.rests().sort(Comparator.comparingInt(ScoreRestEvent::measureIndex)
                 .thenComparingDouble(ScoreRestEvent::positionInMeasure));
         return result;
+    }
+
+    // A pair of octave figures can exchange a sixteenth rest between the staves.
+    // Require both hooks in both rasters and the same four-column grid on both staves.
+    static RestLead recoverOctaveHookRests(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            List<MeasureRegion> bars, List<SixteenthRestDetector.Staff> staffs,
+            byte[] labels, byte[] gray, byte[] raw, int width, int height) {
+        if (rests.size() < 2 || !sameRaster(gray, raw) || gray == raw) return null;
+        var heads = new HashMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() == 2 && n.positionInMeasure() < .75f)
+                heads.computeIfAbsent(n.measureIndex(), key -> new ArrayList<>()).add(i);
+        }
+        RestLead result = null;
+        for (int ri = 0; ri < rests.size(); ri++) {
+            var treble = rests.get(ri);
+            int m = treble.measureIndex();
+            if (m < 0 || m >= bars.size() || treble.staffCount() != 2 || treble.staffIndex() != 0
+                    || treble.positionInMeasure() > .12f
+                    || treble.durationBeats() != .25 && treble.durationBeats() != .5) continue;
+            var ids = heads.get(m);
+            if (ids == null || ids.size() < 10) continue;
+            ids.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            float origin = treble.positionInMeasure();
+            float unit = (notes.get(ids.get(9)).positionInMeasure() - origin) / 3;
+            float span = width * (bars.get(m).right() - bars.get(m).left());
+            if (unit <= 0 || unit * span < 10) continue;
+            int bi = -1;
+            for (int k = 0; k < rests.size(); k++) {
+                var r = rests.get(k);
+                if (k == ri || r.measureIndex() != m || r.positionInMeasure() >= origin + unit * 3.4f) continue;
+                if (bi != -1 || r.staffCount() != 2 || r.staffIndex() != 1
+                        || Math.abs(r.positionInMeasure() - origin - 2 * unit) > .20f * unit
+                        || r.durationBeats() != .25 && r.durationBeats() != .5 && r.durationBeats() != 1) {
+                    bi = -1;
+                    break;
+                }
+                bi = k;
+            }
+            if (bi < 0) continue;
+            var bass = rests.get(bi);
+            var columns = new int[5][2];
+            var counts = new int[5];
+            boolean valid = true;
+            for (int i : ids) {
+                var n = notes.get(i);
+                float slot = (n.positionInMeasure() - origin) / unit;
+                if (slot > 3.4f) break;
+                int beat = Math.round(slot);
+                boolean low = n.staffIndex() == 1;
+                int col = low ? (beat == 0 ? 0 : beat == 3 ? 4 : -1) : beat;
+                if (col < 0 || col >= 5 || counts[col] == 2 || !low && beat < 1
+                        || Math.abs(slot - beat) > .2f || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.crossStaffBeam() || n.augmentationDots() != 0 || n.tupletDivisor() != 1
+                        || n.stemDirection() != (low ? 1 : -1) || n.tiedFromPrevious()
+                        || (n.articulations() & NoteOrnament.GRACE) != 0
+                        || n.leadingRestBeats() != (col == 1 ? treble.durationBeats() : 0)
+                        || col == 0 && n.followingRestBeats() != bass.durationBeats()
+                        || col > 0 && col < 4 && n.followingRestBeats() != 0
+                        || n.beamCount() != (col == 0 ? 1 : 2) && !((col == 2 || col == 4) && n.beamCount() == 1)) {
+                    valid = false;
+                    break;
+                }
+                columns[col][counts[col]++] = i;
+            }
+            if (!valid) continue;
+            for (int col = 0; col < 5; col++) {
+                if (counts[col] != 2) { valid = false; break; }
+                var a = notes.get(columns[col][0]);
+                var b = notes.get(columns[col][1]);
+                if (Math.abs(a.staffStep() - b.staffStep()) != 7
+                        || Math.abs(a.positionInMeasure() - b.positionInMeasure()) > .10f * unit
+                        || a.beamCount() != b.beamCount()) valid = false;
+            }
+            if (!valid || !octaveRestInk(treble, bars.get(m), staffs, labels, gray, raw, width, height, unit)
+                    || !octaveRestInk(bass, bars.get(m), staffs, labels, gray, raw, width, height, unit)) continue;
+            if (result == null) result = new RestLead(new ArrayList<>(notes), new ArrayList<>(rests));
+            for (int i : new int[]{ri, bi}) {
+                var r = rests.get(i);
+                result.rests().set(i, new ScoreRestEvent(m, r.positionInMeasure(), r.pageY(),
+                        r.pageHeight(), r.staffIndex(), 2, .25));
+            }
+            for (int i : columns[0]) result.notes().set(i, notes.get(i).withFollowingRest(.25f));
+            for (int i : columns[1]) result.notes().set(i, notes.get(i).withLeadingRest(.25f));
+            for (int col : new int[]{2, 4})
+                for (int i : columns[col]) result.notes().set(i, notes.get(i).withBeamCount(2));
+            closeDottedOctaveBeforeTie(result.notes(), ids, origin + 4 * unit, unit);
+        }
+        return result;
+    }
+
+    // The tied lower attack fixes the end of the beat independently of the
+    // upper beam. A dotted eighth leaves one sixteenth before that attack.
+    static void closeDottedOctaveBeforeTie(List<ScoreNoteEvent> notes, List<Integer> ids,
+            float start, float unit) {
+        int[] counts = new int[4];
+        int[][] pairs = new int[4][2];
+        for (int id : ids) {
+            var n = notes.get(id);
+            float slot = (n.positionInMeasure() - start) / unit;
+            if (slot < -.35f || slot > 3.25f) continue;
+            if (n.staffIndex() == 1 && slot < 2.4f) continue;
+            int col = n.staffIndex() == 1 ? 3 : slot < .4f ? 0 : slot < 2.4f ? 1 : 2;
+            if (counts[col] == 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor() != 1
+                    || n.crossStaffBeam() || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.augmentationDots() != (col == 0 ? 1 : 0) || n.tiedFromPrevious() != (col == 3)
+                    || n.beamCount() != (col == 3 ? 0 : col == 2 ? 2 : 1)
+                    || col == 3 && n.unbeamedDurationBeats() != 1
+                    || col != 3 && (n.stemDirection() != -1 || n.articulations() != 0)
+                    || col == 1 && Math.abs(slot - 1.85f) > .25f
+                    || col >= 2 && Math.abs(slot - 2.85f) > .30f) return;
+            pairs[col][counts[col]++] = id;
+        }
+        for (int col = 0; col < 4; col++) {
+            if (counts[col] != 2) return;
+            var a = notes.get(pairs[col][0]);
+            var b = notes.get(pairs[col][1]);
+            if (Math.abs(a.staffStep() - b.staffStep()) != 7
+                    || Math.abs(a.positionInMeasure() - b.positionInMeasure()) > .1f * unit) return;
+        }
+        float end = notes.get(pairs[2][0]).positionInMeasure();
+        if (Math.abs(end - notes.get(pairs[3][0]).positionInMeasure()) > .1f * unit
+                || Math.abs(end - notes.get(pairs[1][0]).positionInMeasure() - unit) > .15f * unit) return;
+        for (int id : pairs[1]) notes.set(id, notes.get(id).withBeamCount(2));
+    }
+
+    private static boolean octaveRestInk(ScoreRestEvent r, MeasureRegion bar,
+            List<SixteenthRestDetector.Staff> staffs, byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, float unit) {
+        float span = width * (bar.right() - bar.left());
+        float x = bar.left() * width + span * r.positionInMeasure();
+        for (var staff : staffs) {
+            if (staff.index() != r.staffIndex() || staff.count() != 2) continue;
+            float[] f = PrintedRestFrameEvidence.restFrame(staff, x);
+            float gap = f[1];
+            if (gap < 12 || gap > 26 || unit * span < 1.6f * gap || unit * span > 3.4f * gap
+                    || Math.abs(r.pageY() * height - (f[0] - 1.5f * gap)) > gap * .8f) continue;
+            if (doubleHookInk(labels, gray, raw, width, height, x, f[0], gap, true)) return true;
+        }
+        return false;
+    }
+
+    /** A broken secondary hook can leave a dotted octave followed by an eighth.
+     * Two independent upper eighths and the following aligned attacks bound one beat. */
+    static List<ScoreNoteEvent> closeDottedBassOctaves(
+            List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {
+        var bars = new HashMap<Integer, List<Integer>>();
+        for (var n : notes)
+            if (n.staffCount() == 2 && n.staffIndex() == 1 && n.beamCount() == 1
+                    && n.augmentationDots() == 1 && n.stemDirection() == 1 && n.positionInMeasure() < .13f)
+                bars.computeIfAbsent(n.measureIndex(), ignored -> new ArrayList<>());
+        if (bars.isEmpty()) return notes;
+        for (var rest : rests)
+            if (rest.positionInMeasure() < .40f) bars.remove(rest.measureIndex());
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            var row = bars.get(n.measureIndex());
+            if (row == null || n.positionInMeasure() > .48f || ScoreNoteTiming.grace(n)) continue;
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam()
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tupletDivisor() != 1
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.staffIndex() == 1 && NoteOrnament.tremoloBeams(n.articulations()) != 0) bars.remove(n.measureIndex());
+            else row.add(i);
+        }
+        List<ScoreNoteEvent> updated = null;
+        for (var row : bars.values()) {
+            row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var lower = new ArrayList<Integer>();
+            var upper = new ArrayList<Integer>();
+            for (int i : row) (notes.get(i).staffIndex() == 1 ? lower : upper).add(i);
+            if (lower.size() < 6 || upper.size() < 4) continue;
+            var a = notes.get(lower.get(0));
+            var b = notes.get(lower.get(1));
+            var tail = notes.get(lower.get(2));
+            var chord = notes.get(lower.get(3));
+            var mate = notes.get(lower.get(4));
+            var next = notes.get(lower.get(5));
+            if (Math.abs(a.staffStep() - b.staffStep()) != 7 || b.positionInMeasure() - a.positionInMeasure() > .014f
+                    || a.augmentationDots() != 1 || b.augmentationDots() != 1
+                    || a.beamCount() != 1 || b.beamCount() != 1 || tail.beamCount() != 1
+                    || a.stemDirection() != 1 || b.stemDirection() != 1 || tail.stemDirection() != 1
+                    || tail.augmentationDots() != 0 || tail.tiedFromPrevious() || tail.boundaryTies() != 0
+                    || tail.positionInMeasure() - b.positionInMeasure() < .1f
+                    || chord.positionInMeasure() - tail.positionInMeasure() < .035f
+                    || chord.positionInMeasure() - tail.positionInMeasure() > .10f
+                    || mate.positionInMeasure() - chord.positionInMeasure() > .014f
+                    || chord.stemDirection() != -1 || mate.stemDirection() != -1
+                    || next.positionInMeasure() - mate.positionInMeasure() < .06f
+                    || next.stemDirection() != -1 || chord.beamCount() != 1 || mate.beamCount() != 1
+                    || chord.augmentationDots() != 0 || mate.augmentationDots() != 0) continue;
+            float[] anchors = {a.positionInMeasure(), Float.NaN, chord.positionInMeasure(), next.positionInMeasure()};
+            int col = -1;
+            boolean valid = true;
+            for (int i : upper) {
+                var n = notes.get(i);
+                float x = n.positionInMeasure();
+                if (x > anchors[3] + .018f) break;
+                if (col < 0 || x > anchors[col] + .018f) col++;
+                if (col == 1 && Float.isNaN(anchors[1])) anchors[1] = x;
+                if (col >= 4 || Math.abs(x - anchors[col]) > .018f
+                        || col < 3 && (n.beamCount() != 1 || n.augmentationDots() != 0
+                                || NoteOrnament.tremoloBeams(n.articulations()) != 0)) {
+                    valid = false;
+                    break;
+                }
+            }
+            if (!valid || col != 3 || tail.positionInMeasure() - anchors[1] < .025f
+                    || anchors[1] - anchors[0] < .06f) continue;
+            if (updated == null) updated = new ArrayList<>(notes);
+            updated.set(lower.get(2), tail.withBeamCount(2));
+        }
+        return updated == null ? notes : updated;
     }
 
     private static boolean doubleHookInk(byte[] labels, byte[] gray, byte[] raw, int width, int height,
@@ -21371,6 +21694,8 @@ final class OmrScoreInterpreter {
                     && staff.pitchTrack != null
                     && Math.abs(staff.pitchTrack.at(width * .5f)[0] - staff.pitchBottom)
                             > staff.pitchGap * .5f) staff.pitchTrack = null;
+            if (staff.pitchTrack == null && staff.printedPhase)
+                staff.pitchTrack = verifyDisplacedPitchFrame(labels, gray, width, height, staff);
             if (staff.pitchTrack == null && !staff.printedPhase && !staff.printedSlope)
                 staff.pitchTrack =
                         StaffPitchTrack.closedTail(

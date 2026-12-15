@@ -38,6 +38,24 @@ public final class RegionalStaffTrackTest {
         }
     }
 
+    @Test
+    public void replaceDisplacedSlopingFitOnlyWhenPrintedRulesSupportTheOriginalFrame() {
+        Page page = fan(180, 10, 0, 0);
+        var staff = new OmrScoreInterpreter.Staff(180, 220, 10);
+        staff.pitchBottom = 215;
+        staff.pitchSlope = .02f;
+        var track = OmrScoreInterpreter.verifyDisplacedPitchFrame(
+                page.labels, page.gray, page.width, page.height, staff);
+        assertNotNull(track);
+        assertEquals(220, track.at(160)[0], .5f);
+        Page shifted = fan(175, 10, .02f, 0);
+        assertNull(OmrScoreInterpreter.verifyDisplacedPitchFrame(
+                shifted.labels, shifted.gray, shifted.width, shifted.height, staff));
+        Arrays.fill(page.gray, (byte) 255);
+        assertNull(OmrScoreInterpreter.verifyDisplacedPitchFrame(
+                page.labels, page.gray, page.width, page.height, staff));
+    }
+
     private static void assertFan(float slope, float gapSlope) {
         float top = 180, gap = 10;
         Page p = fan(top, gap, slope, gapSlope);

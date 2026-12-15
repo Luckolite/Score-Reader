@@ -21,6 +21,8 @@ public class OpeningSharpBarsTest {
                 }
             }
         }
+        assertTrue(OmrScoreInterpreter.matchingSharpBars(labels, gray, gray.clone(), w, h, upper, lower, 76));
+        assertFalse(OmrScoreInterpreter.matchingSharpBars(labels, gray, gray.clone(), w, h, upper, lower, 60));
         assertFalse(OmrScoreInterpreter.pairedSharpMeterInk(labels, gray, gray.clone(), w, h, upper, lower, 60));
         for (int top : new int[]{48, 160})
             for (int row = 0; row < 64; row++)
@@ -32,6 +34,7 @@ public class OpeningSharpBarsTest {
         for (int row = 155; row < 196; row++)
             java.util.Arrays.fill(raw, row * w + 69, row * w + 90, (byte) 245);
         assertFalse(OmrScoreInterpreter.pairedSharpMeterInk(labels, gray, raw, w, h, upper, lower, 60));
+        assertFalse(OmrScoreInterpreter.matchingSharpBars(labels, gray, raw, w, h, upper, lower, 76));
         java.util.Arrays.fill(labels, (byte) 0);
         assertFalse(OmrScoreInterpreter.pairedSharpMeterInk(labels, gray, gray.clone(), w, h, upper, lower, 60));
     }
