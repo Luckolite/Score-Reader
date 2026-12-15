@@ -267,6 +267,11 @@ class Interpreter:
         self._model_height = selected_height
         self._model_visible_height = visible_capacity
         self._compact_model_path = path if visible_capacity != 320 else None
+        # A reusable reader may already have a full arena after a small first
+        # page. Let the mixed planner reuse it for the full-size tiles.
+        self._stock_tile_path = (path if bundled and selected_height == 320
+                                 and type(self.runtime).__module__ == "ai_edge_litert.interpreter"
+                                 else None)
         # Pairing relies on the spatial support of this exact graph.
         self._sparse_pairs_enabled = bundled and model_sha256 == (
             "92ab7c34c27cb704d95f0cde247b3611d1563fdf1c114b9f9817abb18a7b6a93")
@@ -357,6 +362,10 @@ class Interpreter:
         tile_layout = getattr(self, "_tile_layout", None)
         mix_path = pending[0] if pending is not None and pending[1] else None
         previous_mix = None
+        if tile_layout is None and pending is None and compact_path is None:
+            mix_path = getattr(self, "_stock_tile_path", None)
+            if mix_path is not None:
+                previous_mix = (mix_path, 320, None)
         if tile_layout is not None and pending is None:
             mix_path, mode, column = tile_layout
             if mode == "mixed":
