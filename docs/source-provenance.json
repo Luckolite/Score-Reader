@@ -6881,13 +6881,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "d7c8e36857ea052c4a95a8445cbfeb81467ca21c85122d681cbb4e3d93a6d5e3",
-      "review_note": "Identical paired changes for staff displacement, signature fragments, octave rests and dotted bass. Existing natural evidence uses list alternatives in app and counts in standalone.",
-      "source_normalized_sha256": "d7c8e36857ea052c4a95a8445cbfeb81467ca21c85122d681cbb4e3d93a6d5e3",
+      "source_sha256": "9975ee1f720d73275f68c23e9d47fdc7dd6252f05a115073d87fbd3f2526c3ab",
+      "review_note": "Identical changes to meter ownership, tremolo, chord tone recovery and paired beams. Existing natural evidence uses list alternatives in app and counts in standalone.",
+      "source_normalized_sha256": "9975ee1f720d73275f68c23e9d47fdc7dd6252f05a115073d87fbd3f2526c3ab",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "d4aa313fba8d63619aee4f3d5cdc4ed5915d59ba757ba4f42f4932c21b7a76af",
+      "standalone_sha256": "1663bfea70853cacdfade8d2a67493ac8766926da135a8e21ad05c3e10747bb2",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "b7fba7b0ea0c57e811c1a374b1d2e9dee6b1b6db",
+      "reviewed_app_commit": "e3d2faef67ae49c5c0d91ca28be62635cd8bb826",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -6898,7 +6898,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "d4aa313fba8d63619aee4f3d5cdc4ed5915d59ba757ba4f42f4932c21b7a76af",
+      "standalone_normalized_sha256": "1663bfea70853cacdfade8d2a67493ac8766926da135a8e21ad05c3e10747bb2",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -18514,13 +18514,13 @@
     "FloatingTremoloStrokesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FloatingTremoloStrokesTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FloatingTremoloStrokesTest.java",
-      "source_sha256": "b694445cf7ce7adc6001e94b7ea772f4bd4514fbefee5c1fb2e851f925dc2f92",
-      "source_normalized_sha256": "b694445cf7ce7adc6001e94b7ea772f4bd4514fbefee5c1fb2e851f925dc2f92",
-      "standalone_sha256": "cfe1b582ab9f32b9e15d3313542dd437aee834c9b18a3d876732bb58aa4deb16",
+      "source_sha256": "c956ca686507bc72bf795d42576aa7755567e5d09c5b15d412ee44ebc57d27e9",
+      "source_normalized_sha256": "c956ca686507bc72bf795d42576aa7755567e5d09c5b15d412ee44ebc57d27e9",
+      "standalone_sha256": "7b36aadb3c61f16428b0f21de793b6fc5867ea07ef44bb8592e02a8991800db3",
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "cfe1b582ab9f32b9e15d3313542dd437aee834c9b18a3d876732bb58aa4deb16",
-      "review_note": "Wide tremolo tilt and endpoint controls.",
-      "reviewed_app_commit": "b7fba7b0ea0c57e811c1a374b1d2e9dee6b1b6db"
+      "standalone_normalized_sha256": "7b36aadb3c61f16428b0f21de793b6fc5867ea07ef44bb8592e02a8991800db3",
+      "review_note": "Whole endpoint pocket and flank controls.",
+      "reviewed_app_commit": "e3d2faef67ae49c5c0d91ca28be62635cd8bb826"
     },
     "PairedGracePrincipalDotTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedGracePrincipalDotTest.java",
@@ -18823,13 +18823,13 @@
     },
     "PianoSharpCarry.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PianoSharpCarry.java",
-      "source_sha256": "ae4cd6fe83fb5b277ea1f7831ef2e939e1abbb8e06f3ac81e4a4b8c69fca4d32",
-      "source_normalized_sha256": "ae4cd6fe83fb5b277ea1f7831ef2e939e1abbb8e06f3ac81e4a4b8c69fca4d32",
+      "source_sha256": "a21d391c6116812e517fefe97abd8d5c78fc175d8fa59694f5a35586ad991cf2",
+      "source_normalized_sha256": "a21d391c6116812e517fefe97abd8d5c78fc175d8fa59694f5a35586ad991cf2",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PianoSharpCarry.java",
-      "standalone_sha256": "62bb56ac84b374d74daed343249b312bb166dd13d940c16753e4a2b906c8e7d8",
-      "standalone_normalized_sha256": "62bb56ac84b374d74daed343249b312bb166dd13d940c16753e4a2b906c8e7d8",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
-      "review_note": "Verified identical after package and line-ending normalization."
+      "standalone_sha256": "9ffa83ca211393b79e67a3d250ce5f2e3698fba46175de2667c24104f1e74e1c",
+      "standalone_normalized_sha256": "9ffa83ca211393b79e67a3d250ce5f2e3698fba46175de2667c24104f1e74e1c",
+      "reviewed_app_commit": "e3d2faef67ae49c5c0d91ca28be62635cd8bb826",
+      "review_note": "Require a separate outer sharp spine near chord stems."
     },
     "PianoVoiceHandoffs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PianoVoiceHandoffs.java",
@@ -19173,13 +19173,13 @@
     },
     "PianoSharpCarryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PianoSharpCarryTest.java",
-      "source_sha256": "47618384a87a2e80ede74d16396c46cc511c8d38aae55f36b17f41cc562d3558",
-      "source_normalized_sha256": "47618384a87a2e80ede74d16396c46cc511c8d38aae55f36b17f41cc562d3558",
+      "source_sha256": "e658f7991c07ce12e78621ba8469ea13f13b231a766f73cdfa367117d90f5028",
+      "source_normalized_sha256": "e658f7991c07ce12e78621ba8469ea13f13b231a766f73cdfa367117d90f5028",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PianoSharpCarryTest.java",
-      "standalone_sha256": "c489ce723c42fcda966f489d0908c350074ecd243dcb534997127f2eee279254",
-      "standalone_normalized_sha256": "c489ce723c42fcda966f489d0908c350074ecd243dcb534997127f2eee279254",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
-      "review_note": "Verified identical after package and line-ending normalization."
+      "standalone_sha256": "acabe88122d8ee3b11af640bece7db589563d40d5080ca48a27dbc245366a43d",
+      "standalone_normalized_sha256": "acabe88122d8ee3b11af640bece7db589563d40d5080ca48a27dbc245366a43d",
+      "reviewed_app_commit": "e3d2faef67ae49c5c0d91ca28be62635cd8bb826",
+      "review_note": "Regression for an unsupported near-head sharp."
     },
     "PianoVoiceHandoffsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PianoVoiceHandoffsTest.java",
@@ -19743,23 +19743,23 @@
     },
     "DoubleHookLeadTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DoubleHookLeadTest.java",
-      "source_sha256": "cdf65ab74721f3325312d1021c604ffcb404c9d78c7b095a690ebc9e6cd293fe",
-      "source_normalized_sha256": "cdf65ab74721f3325312d1021c604ffcb404c9d78c7b095a690ebc9e6cd293fe",
+      "source_sha256": "d96c5286ae96ebe065af3308b4b56fc36f4a62fbc41e6e52080eb2f2a235d267",
+      "source_normalized_sha256": "d96c5286ae96ebe065af3308b4b56fc36f4a62fbc41e6e52080eb2f2a235d267",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DoubleHookLeadTest.java",
-      "standalone_sha256": "3ba1898c70445d97be26079affcf603e4d7b71c58a49c72e60b4106329de6d19",
-      "standalone_normalized_sha256": "3ba1898c70445d97be26079affcf603e4d7b71c58a49c72e60b4106329de6d19",
-      "review_note": "Paired octave rests and dotted bass alignment controls.",
-      "reviewed_app_commit": "b7fba7b0ea0c57e811c1a374b1d2e9dee6b1b6db"
+      "standalone_sha256": "31a3f3fc1f4b61f870ec3aac9eb27c6251f33504a6f602f591a1a0e469a195d2",
+      "standalone_normalized_sha256": "31a3f3fc1f4b61f870ec3aac9eb27c6251f33504a6f602f591a1a0e469a195d2",
+      "review_note": "Occluded chord and octave beam controls.",
+      "reviewed_app_commit": "e3d2faef67ae49c5c0d91ca28be62635cd8bb826"
     },
     "OpeningSharpBarsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningSharpBarsTest.java",
-      "source_sha256": "f805f80f9f6208dc65b209fbcffa2999607d6da3578bdb5ec2024df691a1b5f2",
-      "source_normalized_sha256": "f805f80f9f6208dc65b209fbcffa2999607d6da3578bdb5ec2024df691a1b5f2",
+      "source_sha256": "3b092a949e874813619f25b614a387912fda04465c66a27b7e17655d2111aefb",
+      "source_normalized_sha256": "3b092a949e874813619f25b614a387912fda04465c66a27b7e17655d2111aefb",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningSharpBarsTest.java",
-      "standalone_sha256": "b51636ca171e2c1d30a8887216a81cd9a763642625927b7074379bd94272a397",
-      "standalone_normalized_sha256": "b51636ca171e2c1d30a8887216a81cd9a763642625927b7074379bd94272a397",
-      "review_note": "Check crossed header ink across staves.",
-      "reviewed_app_commit": "b7fba7b0ea0c57e811c1a374b1d2e9dee6b1b6db"
+      "standalone_sha256": "362400897ba0c5a395974d6240f01cde658374ef876423a247a17d2afe3d4b8f",
+      "standalone_normalized_sha256": "362400897ba0c5a395974d6240f01cde658374ef876423a247a17d2afe3d4b8f",
+      "review_note": "Distinguish stacked meter digits from a true rest.",
+      "reviewed_app_commit": "e3d2faef67ae49c5c0d91ca28be62635cd8bb826"
     },
     "SlurredLedgerLeadTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SlurredLedgerLeadTest.java",

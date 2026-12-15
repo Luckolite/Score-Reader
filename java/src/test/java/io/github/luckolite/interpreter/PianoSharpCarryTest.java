@@ -69,4 +69,16 @@ public final class PianoSharpCarryTest {
         assertEquals(List.of(2, 1, 2, 1), fixed.notes().stream().map(ScoreNoteEvent::writtenAccidental).toList());
         assertEquals(1, marks.size());
     }
+
+    @Test public void rejectsNearHeadStemWithAnEmptyOuterSpine() {
+        sharp(93, 130);
+        var original = score(List.of(head(0, 110, 6), head(0, 170, 6)));
+        var broken = ink.clone();
+        for (int row = 126; row <= 134; row++)
+            Arrays.fill(broken, W * row + 80, W * row + 94, (byte) 240);
+        assertSame(original, PianoSharpCarry.apply(original, new byte[ink.length], broken, broken.clone(),
+                W, H, mark -> fail("One chord stem cannot prove both sharp spines")));
+        var result = PianoSharpCarry.apply(original, new byte[ink.length], ink, ink.clone(), W, H, mark -> {});
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, result.notes().get(0).writtenAccidental());
+    }
 }

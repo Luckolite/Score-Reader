@@ -132,9 +132,22 @@ final class PianoSharpCarry {
         for (int cx = Math.round(x - 1.7f * g); cx <= x - .65f * g; cx++) {
             for (int cy = Math.round(y - .24f * g); cy <= y + .24f * g; cy++) {
                 if (angledSharp(raw, width, cx, cy, g) && angledSharp(gray, width, cx, cy, g)
+                        && (cx <= x - 1.05f * g || outerSpine(raw, width, cx, cy, g)
+                                && outerSpine(gray, width, cx, cy, g))
                         && ++hits >= (paired ? 2 : 5)) return true;
             }
         }
+        return false;
+    }
+
+    // Next to a chord, one long stem can supply both ends of a supposed sharp.
+    // Its outer spine must also cross the space between the two crossbars.
+    private static boolean outerSpine(byte[] plane, int width, int x, int y, float gap) {
+        int at = y * width + x - Math.round(.27f * gap);
+        int radius = Math.round(.12f * gap);
+        for (int row = -1; row <= 1; row++)
+            for (int dx = -radius; dx <= radius; dx++)
+                if ((plane[at + row * width + dx] & 255) < 166) return true;
         return false;
     }
 

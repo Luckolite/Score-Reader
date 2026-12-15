@@ -30,6 +30,16 @@ public class OpeningSharpBarsTest {
                     if (col >= 108 && col <= 115 || row % 32 > 14 && row % 32 < 21)
                         gray[(top + row) * w + col] = 47;
         assertTrue(OmrScoreInterpreter.pairedSharpMeterInk(labels, gray, gray.clone(), w, h, upper, lower, 60));
+        upper.count = lower.count = 2;
+        lower.index = 1;
+        var bars = java.util.List.of(new MeasureRegion(.52f, 1, 0, 1));
+        var staffs = java.util.List.of(upper, lower);
+        var digit = new ScoreRestEvent(0, .04f, 80f / h, 60f / h, 0, 2, 1);
+        assertTrue(OmrScoreInterpreter.pairedMeterOwnsOpeningRest(
+                digit, bars, staffs, labels, gray, gray.clone(), w, h));
+        assertFalse(OmrScoreInterpreter.pairedMeterOwnsOpeningRest(
+                new ScoreRestEvent(0, .04f, 80f / h, 40f / h, 0, 2, 1),
+                bars, staffs, labels, gray, gray.clone(), w, h));
         byte[] raw = gray.clone();
         for (int row = 155; row < 196; row++)
             java.util.Arrays.fill(raw, row * w + 69, row * w + 90, (byte) 245);

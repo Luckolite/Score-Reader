@@ -147,4 +147,88 @@ public class DoubleHookLeadTest {
             for (int i : new int[]{1, 5}) assertEquals(anchor == .55f ? 2 : 1, notes.get(i).beamCount());
         }
     }
+
+    @Test public void aSecondRailMustEndAtTheMiddleOctave() {
+        int w = 160, h = 140;
+        byte[] ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 240);
+        for (int y = 44; y <= 50; y++) Arrays.fill(ink, y * w + 25, y * w + 106, (byte) 30);
+        assertFalse(OmrScoreInterpreter.pairedOctaveSecondary(ink, ink.clone(), w, h, 25, 101, 16, 40));
+        for (int y = 56; y <= 62; y++) Arrays.fill(ink, y * w + 25, y * w + 66, (byte) 30);
+        assertTrue(OmrScoreInterpreter.pairedOctaveSecondary(ink, ink.clone(), w, h, 25, 101, 16, 40));
+        byte[] raw = ink.clone();
+        for (int y = 56; y <= 62; y++) Arrays.fill(raw, y * w + 65, y * w + 106, (byte) 30);
+        assertFalse(OmrScoreInterpreter.pairedOctaveSecondary(ink, raw, w, h, 25, 101, 16, 40));
+    }
+
+    @Test public void upperFigureAndFollowingChordBoundFourBassSixteenths() {
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i <= 4; i++) {
+            float x = .32f + i * .06f;
+            notes.add(note(x, 1, 0, 0).withBeamAndStem(i == 4 ? 1 : i == 2 ? 3 : 2, i == 4 ? -1 : 1));
+            if (i != 3) notes.add(note(x, 0, 0, 0).withBeamAndStem(i == 2 ? 1 : 2, -1));
+        }
+        assertSame(notes, OmrScoreInterpreter.closeIsolatedBassSubdivision(notes, List.of()));
+        notes.add(note(.56f, 1, 0, 0).withStaffStep(8).withBeamAndStem(1, -1));
+        var repaired = OmrScoreInterpreter.closeIsolatedBassSubdivision(notes, List.of());
+        assertEquals(2, repaired.get(4).beamCount());
+        assertEquals(3, notes.get(4).beamCount());
+        notes.set(6, notes.get(6).withBeamCount(3));
+        assertSame(notes, OmrScoreInterpreter.closeIsolatedBassSubdivision(notes, List.of()));
+    }
+
+    @Test public void mislabeledSpaceRequiresFilledInkAndAnAttachedStem() {
+        int w = 80;
+        byte[] ink = new byte[w * w], labels = new byte[ink.length];
+        Arrays.fill(ink, (byte) 235);
+        for (int y = 33; y <= 47; y++)
+            for (int x = 30; x <= 50; x++) {
+                ink[y * w + x] = 45;
+                labels[y * w + x] = OmrMeasurePostProcessor.SYMBOL;
+            }
+        assertFalse(OmrScoreInterpreter.maskedSpaceInk(labels, ink, ink.clone(), w, w, 40, 40, 16));
+        for (int y = 41; y <= 62; y++) {
+            ink[y * w + 31] = 45;
+            labels[y * w + 31] = OmrMeasurePostProcessor.STEM_OR_REST;
+        }
+        assertTrue(OmrScoreInterpreter.maskedSpaceInk(labels, ink, ink.clone(), w, w, 40, 40, 16));
+        byte[] raw = ink.clone();
+        raw[40 * w + 40] = (byte) 235;
+        assertFalse(OmrScoreInterpreter.maskedSpaceInk(labels, ink, raw, w, w, 40, 40, 16));
+    }
+
+    @Test public void requireARepeatedUpperFigureBeforeLengtheningTheHeldNote() {
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 4; i++) notes.add(note(.40f + i * .06f, 1, 0, 0).withBeamAndStem(2, 1));
+        for (int i : new int[]{3, 5}) notes.add(note(.64f, 1, 0, 0).withStaffStep(i).withBeamAndStem(1, -1));
+        for (int i : new int[]{0, 1, 2, 4, 5, 6})
+            notes.add(note(.40f + i * .06f, 0, 0, 0).withStaffStep(6 - i % 4)
+                    .withBeamAndStem(i == 6 ? 1 : 2, -1));
+        var fixed = OmrScoreInterpreter.closeIsolatedBassSubdivision(notes, List.of());
+        assertEquals(1, fixed.get(8).beamCount());
+        assertEquals(2, notes.get(8).beamCount());
+        notes.set(11, notes.get(11).withStaffStep(7));
+        assertSame(notes, OmrScoreInterpreter.closeIsolatedBassSubdivision(notes, List.of()));
+    }
+
+    @Test public void separateHookRequiresSupportedBulbAndNarrowTailOnBothPlanes() {
+        int w = 80;
+        var ink = new byte[w * w];
+        var labels = ink.clone();
+        Arrays.fill(ink, (byte) 240);
+        for (int y = 27; y < 34; y++)
+            for (int x = 30; x < 38; x++) {
+                labels[y*w+x] = OmrMeasurePostProcessor.STEM_OR_REST;
+                ink[y*w+x] = 40;
+            }
+        assertFalse(OmrScoreInterpreter.singleHookInk(labels, ink, ink.clone(), w, w, 40, 30, 16));
+        for (int y = 30; y <= 52; y++) {
+            int x = 45 - Math.round(.44f * (y - 30));
+            Arrays.fill(ink, y*w+x-1, y*w+x+2, (byte) 40);
+        }
+        assertTrue(OmrScoreInterpreter.singleHookInk(labels, ink, ink.clone(), w, w, 40, 30, 16));
+        var raw = ink.clone();
+        Arrays.fill(raw, 46*w, 47*w, (byte) 240);
+        assertFalse(OmrScoreInterpreter.singleHookInk(labels, ink, raw, w, w, 40, 30, 16));
+    }
 }

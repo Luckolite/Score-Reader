@@ -70,4 +70,21 @@ public class FloatingTremoloStrokesTest {
         assertNull(read(4, -.06, true, true, 254, 101, 203));
         assertNull(read(3, -.06, true, true, 254, 101, 173));
     }
+
+    @Test
+    public void blurredWholePocketRequiresCoincidentInkAndTwoRims() {
+        var raw = new byte[WIDTH * HEIGHT];
+        var corrected = raw.clone();
+        for (int y = 82; y <= 84; y++)
+            for (int x = 99; x <= 101; x++) {
+                raw[y * WIDTH + x] = (byte) 164;
+                corrected[y * WIDTH + x] = (byte) 200;
+            }
+        org.junit.Assert.assertTrue(OmrScoreInterpreter.pairedFloatingPocket(raw, corrected, WIDTH, HEIGHT, 100, 81, 16));
+        org.junit.Assert.assertFalse(OmrScoreInterpreter.pairedFloatingPocket(raw, raw, WIDTH, HEIGHT, 100, 81, 16));
+        org.junit.Assert.assertFalse(OmrScoreInterpreter.pairedFloatingPocket(new byte[raw.length], corrected, WIDTH, HEIGHT, 100, 81, 16));
+        for (int y = 82; y <= 84; y++)
+            Arrays.fill(raw, y * WIDTH + 107, y * WIDTH + 110, (byte) 205);
+        org.junit.Assert.assertFalse(OmrScoreInterpreter.pairedFloatingPocket(raw, corrected, WIDTH, HEIGHT, 100, 81, 16));
+    }
 }
