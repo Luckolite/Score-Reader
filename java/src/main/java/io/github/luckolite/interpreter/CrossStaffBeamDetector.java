@@ -356,6 +356,84 @@ final class CrossStaffBeamDetector {
         return support < (bottom - top + 1) * .80f ? Float.NaN : best - .6f * gap;
     }
 
+    /** In a piano ending both hands can finish entirely on the treble staff.
+     * Look for repeated opposing eighth pairs below a dotted sixteenth and
+     * thirty-second, with a common closing quarter. Keep all owners atomic. */
+    static boolean restoreRepeatedOpposedChords(java.util.List<ScoreNoteEvent> notes,
+            java.util.List<Head> heads, java.util.List<Integer> bar,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (bar.size() < 19 || (bar.size() - 3) % 8 != 0 || raw == null || raw == gray
+                || raw.length != gray.length) return false;
+        var attacks = new java.util.ArrayList<java.util.List<Integer>>();
+        for (int index : bar) {
+            var n = notes.get(index);
+            var h = heads.get(index);
+            if (!plainDyadPitch(n) || n.staffIndex() != 0 || n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_TREBLE
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || h.gap < 12 || h.gap > 26) return false;
+            if (attacks.isEmpty() || h.x - heads.get(attacks.get(attacks.size() - 1).get(0)).x > .38f * h.gap)
+                attacks.add(new java.util.ArrayList<>());
+            attacks.get(attacks.size() - 1).add(index);
+        }
+        if (attacks.size() != (bar.size() - 3) / 8 * 3 + 1) return false;
+        for (int k = 0; k < attacks.size(); k++) {
+            var group = attacks.get(k);
+            int phase = k % 3;
+            if (group.size() != (phase == 0 ? 3 : phase == 1 ? 4 : 1)) return false;
+            group.sort(java.util.Comparator.comparingDouble(i -> heads.get(i).y));
+            var top = heads.get(group.get(0));
+            var upper = notes.get(group.get(0));
+            boolean closing = k == attacks.size() - 1;
+            if (upper.beamCount() != (closing ? 0 : phase + 1)
+                    || upper.augmentationDots() != (phase == 1 ? 1 : 0)
+                    || upper.stemDirection() < 0 || closing && upper.unbeamedDurationBeats() != 1) return false;
+            if (phase == 2) continue;
+            if (heads.get(group.get(1)).y - top.y < 1.65f * top.gap) return false;
+            boolean down = false;
+            for (int i = 1; i < group.size(); i++) {
+                var n = notes.get(group.get(i));
+                if (n.stemDirection() > 0 || n.augmentationDots() != 0
+                        || n.beamCount() != (closing ? 0 : 1) || closing && n.unbeamedDurationBeats() != 1)
+                    return false;
+                down |= n.stemDirection() < 0;
+            }
+            if (!down) return false;
+            if (phase == 1) {
+                var left = heads.get(attacks.get(k - 1).get(2));
+                var low = heads.get(group.get(3));
+                float gap = low.gap;
+                if (!OmrScoreInterpreter.fallingBassRail(gray, raw, width, height, left.x - .5f * gap,
+                        low.x - .5f * gap, left.y, gap)) return false;
+                int step = notes.get(group.get(3)).staffStep();
+                if (step == -4 && (notes.get(group.get(2)).staffStep() != -1
+                        || !ledgerBetweenHeads(gray, width, height, low)
+                        || !ledgerBetweenHeads(raw, width, height, low))) return false;
+            }
+        }
+        for (var group : attacks) for (int i = 1; i < group.size(); i++) {
+            int index = group.get(i);
+            var n = notes.get(index);
+            if (i == 3 && n.staffStep() == -4) n = n.withStaffStep(-3);
+            notes.set(index, n.withCrossedBassQuarter().withFollowingRest(0));
+        }
+        return true;
+    }
+
+    private static boolean ledgerBetweenHeads(byte[] ink, int width, int height, Head low) {
+        int x = Math.round(low.x), y = Math.round(low.y), gap = Math.round(low.gap);
+        if (x < gap || x + gap >= width || y < gap || y + gap >= height) return false;
+        int rows = 0;
+        for (int row = y - Math.round(.84f * gap); row <= y - .35f * gap; row++) {
+            int hits = 0;
+            int radius = Math.round(.77f * gap);
+            for (int col = x - radius; col <= x + radius; col++)
+                if ((ink[row * width + col] & 255) < 170) hits++;
+            if (hits >= .9f * (2 * radius + 1)) rows++;
+        }
+        return rows >= .12f * gap && rows < .48f * gap;
+    }
+
+
     /** A bass stem can carry a chord through the gap under an independent dotted treble ending. */
     private static boolean restoreCrossedBassEnding(java.util.List<ScoreNoteEvent> notes,
             java.util.List<Head> heads, java.util.List<Integer> bar,
@@ -475,6 +553,7 @@ final class CrossStaffBeamDetector {
         int candidates = 4096;
         for (var bar : byMeasure.values()) {
             if (bar.size() < 6 || bar.size() > 64) continue;
+            if (restoreRepeatedOpposedChords(notes, heads, bar, gray, raw, width, height)) continue;
             if (restoreCrossedBassEnding(notes, heads, bar, gray, raw, width, height)) continue;
             var pairs = new java.util.ArrayList<CrossedDyad>();
             int lowerAttacks = 0;

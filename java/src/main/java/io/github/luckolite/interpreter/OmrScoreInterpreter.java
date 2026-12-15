@@ -2271,6 +2271,8 @@ final class OmrScoreInterpreter {
                     && onCompactGraceRail(head, compactGraceRails)) continue;
             if (isHeavyRestCount(gray, width, height, head, staff)) continue;
             if (semanticFlagPocketHead(labels, gray, width, height, head, staff, heads)) continue;
+            if (splitBassFlatTip(labels, gray, width, height, head, staff, headerGlyphs, measures)
+                    || shortUpstemHookAlias(gray, annotationGray, width, height, head, staff, heads)) continue;
             if (miniatureRailJointHead(labels, gray, annotationGray, width, height, head, staff, heads)
                     || terminalRailJointHead(labels, gray, annotationGray, width, height, head, staff, heads)
                     || downstemRailCapHead(labels, gray, annotationGray, width, height, head, staff, heads))
@@ -6023,6 +6025,7 @@ final class OmrScoreInterpreter {
         voicedNotes = restoreLeadingOpposedBassFlag(voicedNotes, clockFinalHeads, rests,
                 labels, gray, annotationGray, width, height);
         voicedNotes = finishOpeningLedgerOctave(voicedNotes, clockFinalHeads, openingLedgerOctave);
+        rests = restoreDottedRestBeforeSixteenth(voicedNotes, clockFinalHeads, rests, gray, annotationGray, width, height);
         rests = restoreRaisedEighthRests(voicedNotes, clockFinalHeads, rests, gray, annotationGray, width, height);
         voicedNotes = clearTiesAcrossSharedRests(voicedNotes, rests);
         voicedNotes = clearGraceSourceTies(voicedNotes, clockFinalHeads, tieSources);
@@ -7823,6 +7826,84 @@ final class OmrScoreInterpreter {
                                     gap))) return true;
         }
         return false;
+    }
+
+    /** Both sides of a key flat can be fragmented into note masks at the end of a signature. */
+    private static boolean splitBassFlatTip(byte[] labels, byte[] gray, int width, int height,
+            Component tip, Staff staff, List<Component> glyphs, List<MeasureRegion> bars) {
+        float g = staff.pitchGap;
+        if (staff.count != 2 || staff.index != 1 || g < 12 || g > 26 || tip.centerX > width * .25f
+                || tip.area > .23f * g * g || tip.maxX - tip.minX > .55f * g
+                || tip.maxY - tip.minY > .88f * g || Math.abs(tip.centerY - staff.pitchBottom) > 1.5f * g)
+            return false;
+        float mid = (staff.top + staff.bottom) * .5f / height;
+        float start = Float.POSITIVE_INFINITY;
+        for (var bar : bars) if (bar.top() <= mid && bar.bottom() >= mid) start = Math.min(start, bar.left() * width);
+        if (start - tip.centerX < .6f * g || start - tip.centerX > 2.6f * g) return false;
+        for (var flat : glyphs) {
+            float dx = tip.centerX - flat.centerX, dy = tip.centerY - flat.maxY;
+            if (dx < .74f * g || dx > 1.4f * g || dy < 1.24f * g || dy > 2.15f * g
+                    || flat.maxY - flat.minY < 1.65f * g || flat.maxY - flat.minY > 3.1f * g
+                    || flat.maxX - flat.minX > 1.15f * g || flat.area < .49f * g * g) continue;
+            return splitBassFlatInk(labels, gray, width, height, Math.round(tip.centerX),
+                    Math.round(tip.centerY), g);
+        }
+        return false;
+    }
+
+    static boolean splitBassFlatInk(byte[] labels, byte[] ink, int width, int height, int x, int y, float g) {
+        if (labels == null || ink == null || labels.length != (long) width * height || ink.length != labels.length
+                || x < g || x + g >= width || y < 3 * g || y + g >= height) return false;
+        int top = y - Math.round(2.2f * g), end = y - Math.round(.42f * g);
+        int spine = 0, bowl = 0;
+        for (int col = x - Math.round(.24f * g); col <= x; col++) {
+            int count = 0;
+            for (int row = top; row <= end; row++) {
+                int p = row * width + col;
+                if (labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY && (ink[p] & 255) < 175) count++;
+            }
+            if (count >= (end - top + 1) * .83f) spine++;
+        }
+        if (spine < 2) return false;
+        for (int row = y - Math.round(.82f * g); row <= end; row++) {
+            for (int col = x + Math.round(.32f * g); col <= x + Math.round(.65f * g); col++) {
+                int p = row * width + col;
+                if (labels[p] == OmrMeasurePostProcessor.NOTEHEAD && (ink[p] & 255) < 175) bowl++;
+            }
+        }
+        return bowl >= .055f * g * g && grayInk(ink, width, x, x, y, y + Math.round(.65f * g), 160) < .39f * g;
+    }
+
+    /** An isolated third hook can acquire a false head mask above its own attack. */
+    private static boolean shortUpstemHookAlias(byte[] gray, byte[] raw, int width, int height,
+            Component hook, Staff staff, List<Component> heads) {
+        float g = staff.pitchGap;
+        if (staff.count != 2 || staff.index != 0 || g < 12 || g > 26 || gray == null || raw == null
+                || gray == raw || gray.length != (long) width * height || raw.length != gray.length
+                || hook.area > .55f * g * g || hook.maxX - hook.minX > g || hook.maxY - hook.minY > .82f * g
+                || hook.centerY > staff.top || hook.centerY < staff.top - 3 * g) return false;
+        float x = hook.centerX, y = hook.centerY;
+        if (!shortUpstemHookInk(gray, width, height, x, y, g)
+                || !shortUpstemHookInk(raw, width, height, x, y, g)) return false;
+        boolean owner = false, previous = false;
+        for (var h : heads) {
+            float dx = x - h.centerX, dy = h.centerY - y;
+            if (h.area < .68f * g * g || h.maxX - h.minX < .8f * g) continue;
+            if (Math.abs(dx) < .25f * g && dy > 1.15f * g && dy < 2.05f * g) owner = true;
+            if (dx > 2 * g && dx < 3.4f * g && dy > .65f * g && dy < 1.65f * g) previous = true;
+        }
+        return owner && previous;
+    }
+
+    static boolean shortUpstemHookInk(byte[] ink, int width, int height, float x, float y, float g) {
+        if (x < 3 * g || x + 1.5f * g >= width || y < 3 * g || y + g >= height) return false;
+        return hookStripe(ink, width, x, y, g, -1.85f, .38f, -1.9f, .29f)
+                && hookStripe(ink, width, x, y, g, -1.85f, .38f, -.97f, .29f)
+                && hookStripe(ink, width, x, y, g, -.25f, .35f, 0, .28f)
+                && !hookStripe(ink, width, x, y, g, -.95f, -.54f, 0, .15f)
+                && !hookStripe(ink, width, x, y, g, .62f, 1.05f, 0, .15f)
+                && !hookStripe(ink, width, x, y, g, -.3f, .3f, -.49f, 0)
+                && !hookStripe(ink, width, x, y, g, -.3f, .3f, -1.44f, 0);
     }
 
     /**
@@ -33920,13 +34001,13 @@ final class OmrScoreInterpreter {
                     && a.event.beamCount() == 0
                     && a.event.unbeamedDurationBeats() == 1 && a.event.stemDirection() >= 0
                     && sameGraceVoice(a, principal)
-                    && compactDetachedGraceHead(a)
+                    && (compactDetachedGraceHead(a) || detachedGraceWithLineDot(a, principal))
                     && principal.head.area > a.head.area * 1.8f
                     && prefixDistance >= gap * 1.35f && prefixDistance <= gap * 2.5f
                     && Math.abs(principal.head.centerY - a.head.centerY) <= gap
                     && SlashedGraceFlagInk.detachedUpstemPrefix(
                             gray, source, width, height, a.head.centerX, a.head.centerY, a.head.maxX, gap)) {
-                var grace = asEngravedGrace(events.get(i), 1).withStemDirection(1);
+                var grace = asEngravedGrace(events.get(i), 1).withBeamDotsAndStem(1, 0, 1, 0);
                 events.set(i, grace.withArticulations(grace.articulations() | NoteOrnament.GRACE_SLASH));
                 continue;
             }
@@ -34509,11 +34590,25 @@ final class OmrScoreInterpreter {
         return repaired;
     }
 
+    // An engraved rule fleck can be attached as a dot to a small accidental prefix.
+    // This exception is only used when both rasters prove the detached crossed flag.
+    private static boolean detachedGraceWithLineDot(DetectedNote prefix, DetectedNote principal) {
+        var event = prefix.event;
+        return event.augmentationDots() == 1 && event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && event.staffStep() >= 0 && event.staffStep() <= 8 && (event.staffStep() & 1) == 0
+                && !event.tiedFromPrevious() && event.tupletDivisor() == 1 && !event.crossStaffBeam()
+                && principal.event.unbeamedDurationBeats() == 1 && principal.event.beamCount() == 0
+                && principal.head.area > prefix.head.area * 2 && compactDetachedGraceBody(prefix);
+    }
+
     private static boolean compactDetachedGraceHead(DetectedNote note) {
+        return note.event.augmentationDots() == 0 && compactDetachedGraceBody(note);
+    }
+
+    private static boolean compactDetachedGraceBody(DetectedNote note) {
         float gap = note.staffGap;
         var head = note.head;
-        return note.event.augmentationDots() == 0
-                && head.maxX - head.minX + 1 <= Math.ceil(gap * .83f)
+        return head.maxX - head.minX + 1 <= Math.ceil(gap * .83f)
                 && head.maxY - head.minY + 1 <= Math.ceil(gap * .94f)
                 && head.area <= gap * gap * .57f;
     }
@@ -47721,6 +47816,94 @@ final class OmrScoreInterpreter {
                 .thenComparingDouble(ScoreRestEvent::positionInMeasure));
         return result;
     }
+
+    // A raised dotted eighth rest can share its x with a crossed bass chord.
+    // Confirm the slanting tail and the isolated dot before delaying the last sixteenth.
+    private static List<ScoreRestEvent> restoreDottedRestBeforeSixteenth(List<ScoreNoteEvent> notes,
+            List<Component> heads, List<ScoreRestEvent> rests, byte[] gray, byte[] raw, int width, int height) {
+        if (gray == raw || !sameRaster(gray, raw) || heads.size() != notes.size()) return rests;
+        List<ScoreRestEvent> result = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var tail = notes.get(i);
+            if (tail.staffCount() != 2 || tail.staffIndex() != 0 || tail.beamCount() != 2
+                    || tail.positionInMeasure() < .83f || tail.augmentationDots() != 0 || tail.tupletDivisor() != 1
+                    || tail.leadingRestBeats() != 0 || tail.tiedFromPrevious() || ScoreNoteTiming.grace(tail)
+                    || tail.crossStaffBeam() || tail.kind() != ScoreNoteEvent.Kind.PITCHED) continue;
+            int prior = -1, chord = -1, base = -1;
+            for (int k = i - 1; k >= 0 && notes.get(k).measureIndex() == tail.measureIndex(); k--) {
+                var n = notes.get(k);
+                if (n.staffIndex() == 0) { prior = k; break; }
+                if (n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_BASS || n.beamCount() != 1
+                        || n.stemDirection() != -1 || n.augmentationDots() != 0) continue;
+                if (chord < 0) chord = k;
+                else if (base < 0) base = k;
+                else { prior = -1; break; }
+            }
+            if (prior < 0 || base < 0) continue;
+            var lead = notes.get(prior);
+            if (notes.get(base).staffStep() < notes.get(chord).staffStep()) {
+                int swap = chord;
+                chord = base;
+                base = swap;
+            }
+            int interval = lead.clefBottomDiatonic() + lead.staffStep()
+                    - notes.get(base).clefBottomDiatonic() - notes.get(base).staffStep();
+            if (lead.unbeamedDurationBeats() != 1 || lead.augmentationDots() != 0 || lead.beamCount() != 0
+                    || lead.followingRestBeats() != 0 || lead.tupletDivisor() != 1 || ScoreNoteTiming.grace(lead)
+                    || interval < 4 || interval > 7 || notes.get(base).staffStep() - notes.get(chord).staffStep() != 2
+                    || rests.stream().anyMatch(r -> r.measureIndex() == tail.measureIndex()
+                            && r.staffIndex() == 0 && r.positionInMeasure() > lead.positionInMeasure())) continue;
+            var a = heads.get(prior);
+            var b = heads.get(base);
+            var c = heads.get(chord);
+            var end = heads.get(i);
+            if (a == null || b == null || c == null || end == null) continue;
+            float gap = (b.centerY - a.centerY) * 2 / interval;
+            if (gap < 12 || gap > 26 || Math.abs(c.centerX - b.centerX) > .3f * gap
+                    || c.centerY - b.centerY < .8f * gap || c.centerY - b.centerY > 1.45f * gap
+                    || b.centerX - a.centerX < 3 * gap || end.centerX - b.centerX < 2.6f * gap
+                    || end.centerX - b.centerX > 6.5f * gap) continue;
+            int x = Math.round(b.centerX), y = Math.round(a.centerY);
+            if (!dottedRestInk(gray, width, height, x, y, gap)
+                    || !dottedRestInk(raw, width, height, x, y, gap)) continue;
+            if (result == null) result = new ArrayList<>(rests);
+            result.add(new ScoreRestEvent(tail.measureIndex(), notes.get(base).positionInMeasure(),
+                    (y + .55f * gap) / height, 2 * gap / height, 0, 2, .75));
+            notes.set(prior, lead.withFollowingRest(.75f));
+        }
+        if (result == null) return rests;
+        result.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex)
+                .thenComparingDouble(ScoreRestEvent::positionInMeasure));
+        return result;
+    }
+
+    static boolean dottedRestInk(byte[] ink, int width, int height, int x, int y, float gap) {
+        if (x < gap || x + 2.2f * gap >= width || y < gap || y + 2 * gap >= height) return false;
+        if (!hookStripe(ink, width, x, y, gap, -.29f, .18f, -.02f, .22f)
+                || !hookStripe(ink, width, x, y, gap, -.21f, .47f, .22f, .14f)) return false;
+        int tail = 0;
+        for (int dy = Math.round(.65f * gap); dy <= 1.32f * gap; dy++) {
+            int center = x + Math.round(.62f * gap - .46f * dy);
+            int flank = Math.round(.31f * gap);
+            int at = (y + dy) * width + center;
+            if ((ink[at] & 255) < 175 && (ink[at - flank] & 255) > 175 && (ink[at + flank] & 255) > 175)
+                tail++;
+        }
+        if (tail < .42f * gap) return false;
+        int dots = 0;
+        for (int dy = Math.round(-.18f * gap); dy <= .43f * gap; dy++) {
+            int start = Math.round(1.13f * gap), end = Math.round(2 * gap);
+            int count = 0;
+            for (int dx = start; dx <= end; dx++) {
+                if ((ink[(y + dy) * width + x + dx] & 255) >= 165) continue;
+                if (dx == start || dx == end) return false;
+                count++;
+            }
+            if (count >= .18f * gap && count <= .52f * gap) dots++;
+        }
+        return dots >= .25f * gap && dots <= .56f * gap;
+    }
+
 
     static boolean raisedRestHook(byte[] ink, int w, int h, int x, int y, float gap) {
         int radius = Math.round(gap);
