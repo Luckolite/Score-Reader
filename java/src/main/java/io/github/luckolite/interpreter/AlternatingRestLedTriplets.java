@@ -10,7 +10,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Rest-led piano triplets anchored by the opposing voice. */
+/** Rest-led piano rhythms anchored by the opposing voice. */
 final class AlternatingRestLedTriplets {
     private static final double THIRD = 1.0 / 3;
     private record Pulse(int quarter, int rest, int first, int second) {}
@@ -87,14 +87,12 @@ final class AlternatingRestLedTriplets {
 
     record RestPulse(double onset, double beats) {}
 
-    // A sixteenth rest and two triplet attacks fill one eighth in the upper voice.
-    // Align to the regular eighth chord even when it moves onto the other staff.
-    static Map<ScoreNoteEvent, RestPulse> sixteenthPulses(ScorePageInterpretation score) {
+    static Map<ScoreNoteEvent, RestPulse> restPulses(ScorePageInterpretation score) {
         if (score.rests().size() < 4) return Map.of();
         var candidates = new HashMap<Integer, List<ScoreRestEvent>>();
         for (var r : score.rests())
             if (r.staffCount() == 2 && r.staffIndex() == 0 && !r.isFullMeasure()
-                    && Math.abs(r.durationBeats() - THIRD / 2) <= .0001)
+                    && (Math.abs(r.durationBeats() - THIRD / 2) <= .0001 || r.durationBeats() == .5))
                 candidates.computeIfAbsent(r.measureIndex(), ignored -> new ArrayList<>());
         if (candidates.isEmpty()) return Map.of();
         for (var r : score.rests()) {
@@ -114,11 +112,81 @@ final class AlternatingRestLedTriplets {
                     || score.measures().get(m).cadenceQuarterBeats() != 0) continue;
             var rests = candidates.get(m);
             rests.sort(Comparator.comparingDouble(ScoreRestEvent::positionInMeasure));
-            result.putAll(sixteenthBar(rests, entry.getValue()));
+            result.putAll(rests.stream().allMatch(r -> r.durationBeats() == .5)
+                    ? alternatingEighths(rests, entry.getValue()) : sixteenthBar(rests, entry.getValue()));
         }
         return result;
     }
 
+    // Opposing voices alternate eighth chords while an independent upstem quarter
+    // line sounds across the rests. Each bass silence must meet an upper attack.
+    private static Map<ScoreNoteEvent, RestPulse> alternatingEighths(
+            List<ScoreRestEvent> rests, List<ScoreNoteEvent> notes) {
+        var melody = new ArrayList<ScoreNoteEvent>();
+        for (var n : notes) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam()
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.augmentationDots() != 0
+                    || n.tupletDivisor() != 1 || n.leadingRestBeats() != 0
+                    || n.followingRestBeats() != 0 && (n.beamCount() != 1 || n.followingRestBeats() != .5)
+                    || (n.articulations() & NoteOrnament.GRACE) != 0
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return Map.of();
+            if (n.staffIndex() == 0 && n.stemDirection() == 1) melody.add(n);
+        }
+        int beats = melody.size();
+        if (beats < 3 || beats > 4 || rests.size() < 2 * (beats - 1) - 1) return Map.of();
+        melody.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        float first = melody.get(0).positionInMeasure();
+        float stride = (melody.get(beats - 1).positionInMeasure() - first) / (beats - 1);
+        if (!(stride > .65f / beats && stride < 1.24f / beats)) return Map.of();
+        for (int beat = 0; beat < beats; beat++) {
+            var n = melody.get(beat);
+            if (n.beamCount() != 0 || n.unbeamedDurationBeats() != 1
+                    || !(Math.abs(n.positionInMeasure() - first - beat * stride) < .12f * stride)) return Map.of();
+        }
+        boolean[] occupied = new boolean[2 * (beats - 1)];
+        for (var r : rests) {
+            float slot = 2 * (r.positionInMeasure() - first) / stride;
+            int i = Math.round(slot);
+            if (r.staffCount() != 2 || r.durationBeats() != .5 || r.isFullMeasure()
+                    || i < 0 || i >= 2 * (beats - 1) || r.staffIndex() != (i & 1)
+                    || !(Math.abs(slot - i) < .20f) || occupied[i]) return Map.of();
+            occupied[i] = true;
+        }
+        // A single rest under the melody may be obscured. Never assume a missing bass rest.
+        for (int i = 1; i < 2 * (beats - 1); i += 2)
+            if (!occupied[i]) return Map.of();
+        var pulses = new IdentityHashMap<ScoreNoteEvent, RestPulse>();
+        int[] bass = new int[beats], lowerVoice = new int[beats];
+        int flaggedDown = 0;
+        for (var n : notes) {
+            float slot = 2 * (n.positionInMeasure() - first) / stride;
+            int i = Math.round(slot), beat = i / 2;
+            if (i < 0 || i > 2 * (beats - 1) || !(Math.abs(slot - i) < .20f)) return Map.of();
+            boolean last = beat == beats - 1;
+            if (n.staffIndex() == 0 && n.stemDirection() == 1) {
+                pulses.put(n, new RestPulse(beat, beats));
+                continue;
+            }
+            if (last ? n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 : n.beamCount() != 1)
+                return Map.of();
+            if (n.staffIndex() == 1) {
+                if ((i & 1) != 0 || n.stemDirection() != 1) return Map.of();
+                bass[beat]++;
+            } else if (n.staffIndex() == 0) {
+                if (last ? n.stemDirection() != -1 : (i & 1) != 1) return Map.of();
+                lowerVoice[beat]++;
+                if (!last && n.stemDirection() == -1) flaggedDown |= 1 << beat;
+            } else return Map.of();
+            pulses.put(n, new RestPulse(i * .5, beats));
+        }
+        for (int beat = 0; beat < beats; beat++)
+            if (bass[beat] < 1 || bass[beat] > 3 || lowerVoice[beat] < 1 || lowerVoice[beat] > 3)
+                return Map.of();
+        return Integer.bitCount(flaggedDown) >= beats - 2 ? pulses : Map.of();
+    }
+
+    // A sixteenth rest and two triplet attacks fill one eighth in the upper voice.
+    // Align to the regular eighth chord even when it moves onto the other staff.
     private static Map<ScoreNoteEvent, RestPulse> sixteenthBar(
             List<ScoreRestEvent> rests, List<ScoreNoteEvent> notes) {
         int count = rests.size();

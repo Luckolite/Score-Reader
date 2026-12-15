@@ -6881,13 +6881,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "2aa9ae89e7bbca407c05c45432d7294dcfc44cd13e2286be50383c01c033a02d",
-      "review_note": "Same key bowl, ledger and natural ownership changes. App natural detection retains alternative candidates instead of counts.",
-      "source_normalized_sha256": "2aa9ae89e7bbca407c05c45432d7294dcfc44cd13e2286be50383c01c033a02d",
+      "source_sha256": "256d1c339d9bf49b08dc2030c679b17f150263216ac8962cbeb7dfdfdc8ba472",
+      "review_note": "Both readers recover staggered flat thirds and reject independently witnessed interior double rail aliases. Existing alternative accidental candidates remain platform specific.",
+      "source_normalized_sha256": "256d1c339d9bf49b08dc2030c679b17f150263216ac8962cbeb7dfdfdc8ba472",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "4cdfeb5f2c156780c5a192e61ff42f72c928132156d73ca5e9e08d35d289f38f",
+      "standalone_sha256": "bb738d4a88cbd4d2314136483792478768ca895b9cbfa7d07efb534569b656c1",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "8d44753dba375ee63c20a2286caf1334bfc70286",
+      "reviewed_app_commit": "4bb013e590b34b408d6078e6a5aa920bdc37d8d4",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -6898,7 +6898,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "4cdfeb5f2c156780c5a192e61ff42f72c928132156d73ca5e9e08d35d289f38f",
+      "standalone_normalized_sha256": "bb738d4a88cbd4d2314136483792478768ca895b9cbfa7d07efb534569b656c1",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -9960,13 +9960,13 @@
     "AlternatingRestLedTriplets.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AlternatingRestLedTriplets.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/AlternatingRestLedTriplets.java",
-      "source_sha256": "3c2fc1e8762135506ac79b7fdc02e0bca792bf155051931bbbfb32f370b70000",
-      "source_normalized_sha256": "3c2fc1e8762135506ac79b7fdc02e0bca792bf155051931bbbfb32f370b70000",
-      "standalone_sha256": "3a5849dbb288aa7214cebae036a23133f21f858237b2fa62b054f71997cf7625",
-      "reviewed_app_commit": "8d44753dba375ee63c20a2286caf1334bfc70286",
+      "source_sha256": "ccda9feb90bb3962b22ab1d7308ca1e5b614491de1670de782b2c8f2ee1b7f3b",
+      "source_normalized_sha256": "ccda9feb90bb3962b22ab1d7308ca1e5b614491de1670de782b2c8f2ee1b7f3b",
+      "standalone_sha256": "e96c1eb4b6ab3a2113a3f121316e0de8e8549c0f3afeffa07670142a975d875a",
+      "reviewed_app_commit": "4bb013e590b34b408d6078e6a5aa920bdc37d8d4",
       "license": "Apache-2.0",
-      "review_note": "Require complete matched triplet rest and note columns before anchoring two voices.",
-      "standalone_normalized_sha256": "3a5849dbb288aa7214cebae036a23133f21f858237b2fa62b054f71997cf7625"
+      "review_note": "Anchor opposed quarter and offbeat dyad voices to printed eighth rests.",
+      "standalone_normalized_sha256": "e96c1eb4b6ab3a2113a3f121316e0de8e8549c0f3afeffa07670142a975d875a"
     },
     "AlternatingRestLedTripletsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/AlternatingRestLedTripletsTest.java",
@@ -10557,17 +10557,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "a0186775ac87b4a9f88f274d525a9cfde3895c9e6d782bce9d92420e40df798d",
-      "review_note": "Identical rest-led pulse map and lookup. Standalone retains separate clock helpers and hold condition grouping.",
-      "source_normalized_sha256": "a0186775ac87b4a9f88f274d525a9cfde3895c9e6d782bce9d92420e40df798d",
+      "source_sha256": "9ded48847b04ea195de86cef7fd8878330aa0f2edb4234790d0c2c01ce968ca9",
+      "review_note": "Call the shared rest pulse resolver for both subdivisions. Earlier clock helper differences retained.",
+      "source_normalized_sha256": "9ded48847b04ea195de86cef7fd8878330aa0f2edb4234790d0c2c01ce968ca9",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "Committed combined source snapshot; paired package deployment and whole-library accuracy acceptance pending.",
-      "standalone_sha256": "928c5a06f528cf29e4e02eccb852a6218942ff4b370e2e3be900dc29ae5f6f2c",
-      "reviewed_app_commit": "8d44753dba375ee63c20a2286caf1334bfc70286",
+      "standalone_sha256": "4f55f2b0f86151becdb32afc2174d366ecf6762f2c9b452069b991fa84cf4df6",
+      "reviewed_app_commit": "4bb013e590b34b408d6078e6a5aa920bdc37d8d4",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "928c5a06f528cf29e4e02eccb852a6218942ff4b370e2e3be900dc29ae5f6f2c",
+      "standalone_normalized_sha256": "4f55f2b0f86151becdb32afc2174d366ecf6762f2c9b452069b991fa84cf4df6",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -11337,14 +11337,14 @@
     "SixteenthBeamRailAlias.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SixteenthBeamRailAlias.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SixteenthBeamRailAlias.java",
-      "source_sha256": "de121ca9f637c3eea0347070683f0fdaad53a717b59d8c162bed9eb2e3d9f245",
-      "source_normalized_sha256": "de121ca9f637c3eea0347070683f0fdaad53a717b59d8c162bed9eb2e3d9f245",
-      "standalone_normalized_sha256": "f6b5c2bbf29284c12c3a0790ddf6a97fe6bad6c25a54b6558f82b05eadd10bba",
+      "source_sha256": "43cadd0e4a13a7df70633079803c5dfce6a3b2f7ed8d7a36eb9f8c3fab2248e2",
+      "source_normalized_sha256": "43cadd0e4a13a7df70633079803c5dfce6a3b2f7ed8d7a36eb9f8c3fab2248e2",
+      "standalone_normalized_sha256": "1a16adf839ae893e7df9bef65f91b0e48ea7b31c5e2bfb41e2e4973527572be7",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "0492eb010679484438088e50496f7c69f8f56ee4",
+      "reviewed_app_commit": "4bb013e590b34b408d6078e6a5aa920bdc37d8d4",
       "reviewed_app_state": "Shared early monophonic rail shadow proof and paper gutter check. Android OmrMeasureAnalyzer and desktop NativePageGuide both call the shared-shaft family.",
-      "standalone_sha256": "f6b5c2bbf29284c12c3a0790ddf6a97fe6bad6c25a54b6558f82b05eadd10bba",
-      "review_note": "Package-normalized source with paired focused recognition checks.",
+      "standalone_sha256": "1a16adf839ae893e7df9bef65f91b0e48ea7b31c5e2bfb41e2e4973527572be7",
+      "review_note": "Require both neighboring downstems and two independently verified beam rails for an interior alias.",
       "reviewed_source_state": "Committed."
     },
     "ParentheticalFingerings.java": {
@@ -19844,13 +19844,13 @@
     },
     "RestLedSixteenthsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RestLedSixteenthsTest.java",
-      "source_sha256": "b6c54c8885e9f3f33322f3ea812d736f0c818401d715a5885976231b0169a921",
-      "source_normalized_sha256": "b6c54c8885e9f3f33322f3ea812d736f0c818401d715a5885976231b0169a921",
+      "source_sha256": "d0579dd1ebe709bf0afb4b1670f72afb53f5c0ea68571e75362859f8d4d9266a",
+      "source_normalized_sha256": "d0579dd1ebe709bf0afb4b1670f72afb53f5c0ea68571e75362859f8d4d9266a",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RestLedSixteenthsTest.java",
-      "standalone_sha256": "e58a5cfc904ac420076936c1a19db8195799a07b2f69d5945d27cf59fe8212fc",
-      "standalone_normalized_sha256": "e58a5cfc904ac420076936c1a19db8195799a07b2f69d5945d27cf59fe8212fc",
-      "review_note": "Verify sixteenth pulses and reject missing or displaced rests.",
-      "reviewed_app_commit": "8d44753dba375ee63c20a2286caf1334bfc70286"
+      "standalone_sha256": "72d0ffd45b1728e37db254ca7c845efe8d95031eca3039a6a5c7a2e61ae3b95d",
+      "standalone_normalized_sha256": "72d0ffd45b1728e37db254ca7c845efe8d95031eca3039a6a5c7a2e61ae3b95d",
+      "review_note": "Retain full quarters and verify rest opposition across piano staves.",
+      "reviewed_app_commit": "4bb013e590b34b408d6078e6a5aa920bdc37d8d4"
     },
     "SplitBassClefTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SplitBassClefTest.java",
@@ -19881,6 +19881,26 @@
       "standalone_normalized_sha256": "468a8ac6590f85e0c6f7eba505fab6fc7b8e738c73c783ec3f21ad2094480397",
       "review_note": "Protect the independent timing of offbeat chords.",
       "reviewed_app_commit": "8d44753dba375ee63c20a2286caf1334bfc70286"
+    },
+    "PaleInlineFlatOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PaleInlineFlatOwnershipTest.java",
+      "source_sha256": "b9f7507b55050fa0f7ccb53c17c4ec1464d695c471fa28989e11b3ab20d8b26f",
+      "source_normalized_sha256": "b9f7507b55050fa0f7ccb53c17c4ec1464d695c471fa28989e11b3ab20d8b26f",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PaleInlineFlatOwnershipTest.java",
+      "standalone_sha256": "6c0b87a01395ed320e27e20883a60c8547a1b1c9feb6b091c1bd78ddb7d87afd",
+      "standalone_normalized_sha256": "6c0b87a01395ed320e27e20883a60c8547a1b1c9feb6b091c1bd78ddb7d87afd",
+      "review_note": "Require independent stem and bowl evidence for stacked flats.",
+      "reviewed_app_commit": "4bb013e590b34b408d6078e6a5aa920bdc37d8d4"
+    },
+    "InteriorDoubleRailTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/InteriorDoubleRailTest.java",
+      "source_sha256": "2f9b91bc1701a35dba47d1a31b6f36934a5353588b0cb70aac10ede0addfa374",
+      "source_normalized_sha256": "2f9b91bc1701a35dba47d1a31b6f36934a5353588b0cb70aac10ede0addfa374",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/InteriorDoubleRailTest.java",
+      "standalone_sha256": "fd41c2bfa1c99150895c5bfd646aab09d05d83f8f318760f46551cefcae2f0f1",
+      "standalone_normalized_sha256": "fd41c2bfa1c99150895c5bfd646aab09d05d83f8f318760f46551cefcae2f0f1",
+      "review_note": "Reject independent stems and single beams in either raster.",
+      "reviewed_app_commit": "4bb013e590b34b408d6078e6a5aa920bdc37d8d4"
     }
   },
   "finite_curved_approach_review": {

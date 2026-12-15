@@ -306,7 +306,7 @@ public final class ScoreNoteTiming {
             restClosedTripletOnsets = WrittenThreeBeatSpans.restClosedTripletOnsets(score);
             restLedEighthBassOnsets = WrittenThreeBeatSpans.restLedEighthBassOnsets(score);
             mixedDupleOnsets = ShortSixteenthMeasure.mixedDupleOnsets(score);
-            restPulses = AlternatingRestLedTriplets.sixteenthPulses(score);
+            restPulses = AlternatingRestLedTriplets.restPulses(score);
             alternatingTripletOnsets = AlternatingRestLedTriplets.onsets(score);
         }
 

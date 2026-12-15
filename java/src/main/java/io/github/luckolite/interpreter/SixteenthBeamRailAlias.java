@@ -13,6 +13,116 @@ import java.util.Map;
 final class SixteenthBeamRailAlias {
     private SixteenthBeamRailAlias() {}
 
+    /** A stemless reading inside a sloping double beam must have paper on both sides
+     * of the rail and a separate shaft at each neighboring attack. */
+    static List<ScoreNoteEvent> removeInteriorRails(List<ScoreNoteEvent> notes, List<?> owners,
+            List<MeasureRegion> bars, byte[] gray, byte[] raw, int width, int height) {
+        if (notes.size() != owners.size() || gray == null || raw == null || width <= 0 || height <= 0
+                || gray.length != (long) width * height || raw.length != gray.length) return notes;
+        var rows = new HashMap<Integer, List<Integer>>();
+        for (var n : notes) {
+            if (interiorCandidate(n) && n.measureIndex() >= 0 && n.measureIndex() < bars.size())
+                rows.computeIfAbsent(n.measureIndex(), k -> new ArrayList<>());
+        }
+        if (rows.isEmpty()) return notes;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            var row = rows.get(n.measureIndex());
+            if (row != null && n.staffCount() == 2 && n.staffIndex() == 1) row.add(i);
+        }
+        var removed = new java.util.BitSet();
+        for (var entry : rows.entrySet()) {
+            var row = entry.getValue();
+            row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var bar = bars.get(entry.getKey());
+            float span = width * (bar.right() - bar.left());
+            for (int k = 1; k + 1 < row.size(); k++) {
+                var n = notes.get(row.get(k));
+                if (!interiorCandidate(n)) continue;
+                var a = notes.get(row.get(k - 1));
+                var b = notes.get(row.get(k + 1));
+                if (a.stemDirection() != -1 || b.stemDirection() != -1 || a.beamCount() != 2
+                        || b.beamCount() != 2 || a.crossStaffBeam() || b.crossStaffBeam()
+                        || a.followingRestBeats() != 0 || b.leadingRestBeats() != 0
+                        || a.clefBottomDiatonic() != n.clefBottomDiatonic()
+                        || b.clefBottomDiatonic() != n.clefBottomDiatonic()) continue;
+                int da = a.staffStep() - n.staffStep(), db = b.staffStep() - n.staffStep();
+                if (da < 5 || db < 5 || da > 14 || db > 14) continue;
+                float gap = 2 * height * (n.pageY() - a.pageY()) / da;
+                float other = 2 * height * (n.pageY() - b.pageY()) / db;
+                float x = width * bar.left() + span * n.positionInMeasure(), y = n.pageY() * height;
+                float ax = x - span * (n.positionInMeasure() - a.positionInMeasure());
+                float bx = x + span * (b.positionInMeasure() - n.positionInMeasure());
+                if (!(gap >= 11 && gap <= 42 && Math.abs(gap - other) < .11f * gap
+                        && x - ax > 1.3f * gap && bx - x > 1.4f * gap && bx - ax < 5 * gap
+                        && ax > gap && bx < width - 1 && y > 2 * gap && y + 3 * gap < height)) continue;
+                if (betweenShafts(gray, width, ax, bx, x, y, gap)
+                        && (raw == gray || betweenShafts(raw, width, ax, bx, x, y, gap)))
+                    removed.set(row.get(k));
+            }
+        }
+        if (removed.isEmpty()) return notes;
+        var result = new ArrayList<>(notes);
+        for (int i = removed.length() - 1; i >= 0; i = removed.previousSetBit(i - 1)) {
+            result.remove(i);
+            owners.remove(i);
+        }
+        return result;
+    }
+
+    private static boolean interiorCandidate(ScoreNoteEvent n) {
+        return n.staffCount() == 2 && n.staffIndex() == 1 && n.beamCount() == 2 && n.stemDirection() == 0
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && !n.crossStaffBeam()
+                && n.tupletDivisor() == 1 && n.articulations() == 0 && n.augmentationDots() == 0
+                && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0 && !n.tiedFromPrevious()
+                && n.boundaryTies() == 0 && n.openStringTouch() == null && n.harmonicSemitones() == 0;
+    }
+
+    private static boolean betweenShafts(byte[] ink, int width, float ax, float bx, float x, float y, float gap) {
+        int top = Math.round(y - 1.55f * gap), bottom = Math.round(y - .32f * gap);
+        int left = shaftAt(ink, width, ax, gap, top, bottom);
+        int right = shaftAt(ink, width, bx, gap, top, bottom);
+        if (left < 0 || right < 0) return false;
+        int from = Math.round(left + .23f * gap), to = Math.round(right - .23f * gap);
+        // A real stem would cross at least one of the clear margins around the candidate.
+        for (int u = Math.round(x - .65f * gap); u <= Math.round(x + .65f * gap); u++) {
+            if (denseColumn(ink, width, u, top, bottom)
+                    || denseColumn(ink, width, u, Math.round(y + 1.45f * gap), Math.round(y + 1.95f * gap)))
+                return false;
+        }
+        for (int t = -5; t <= 5; t++) {
+            float slope = .04f * t;
+            int matched = 0, gutter = 0;
+            for (int u = from; u <= to; u++) {
+                float center = y + slope * (u - x);
+                for (int v = Math.round(center + .39f * gap); v <= Math.round(center + .78f * gap); v++)
+                    if ((ink[v * width + u] & 255) > 162) {
+                        gutter++;
+                        break;
+                    }
+                if ((ink[Math.round(center + .20f * gap) * width + u] & 255) < 155
+                        && (ink[Math.round(center + .97f * gap) * width + u] & 255) < 155
+                        && (ink[Math.round(center - .48f * gap) * width + u] & 255) > 190
+                        && (ink[Math.round(center + 1.49f * gap) * width + u] & 255) > 190) matched++;
+            }
+            if (gutter >= .50f * (to - from + 1) && matched >= .88f * (to - from + 1)) return true;
+        }
+        return false;
+    }
+
+    private static int shaftAt(byte[] ink, int width, float x, float gap, int top, int bottom) {
+        for (int u = Math.round(x - .75f * gap); u <= Math.round(x - .3f * gap); u++)
+            if (denseColumn(ink, width, u, top, bottom)) return u;
+        return -1;
+    }
+
+    private static boolean denseColumn(byte[] ink, int width, int x, int top, int bottom) {
+        int dark = 0;
+        for (int y = top; y <= bottom; y++) if ((ink[y * width + x] & 255) < 175) dark++;
+        return dark >= .85f * (bottom - top + 1);
+    }
+
     static List<ScoreNoteEvent> remove(
             List<ScoreNoteEvent> notes, List<MeasureRegion> measures, byte[] gray, byte[] raw,
             int width, int height) {

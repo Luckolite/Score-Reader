@@ -102,6 +102,57 @@ public class PaleInlineFlatOwnershipTest {
         return new Recognition(notes, owners, (ScoreNoteEvent) accessor.invoke(notes.get(1)));
     }
 
+    @Test
+    public void twoStaggeredFlatsCanShareOneBowlComponent() throws Exception {
+        byte[] ink = new byte[WIDTH * HEIGHT], labels = new byte[ink.length];
+        Arrays.fill(ink, (byte) 255);
+        for (int i = 0; i < 2; i++) {
+            int x = 84 - i * 19, y = 65 + i * 20;
+            draw(ink, y - 38, y + 6, x, x + 3, 0);
+            draw(ink, y - 11, y - 9, x, x + 15, 0);
+            draw(ink, y - 10, y + 2, x + 12, x + 16, 0);
+            draw(ink, y + 3, y + 4, x + 8, x + 13, 0);
+            draw(ink, y + 5, y + 6, x, x + 9, 0);
+        }
+        draw(ink, 72, 74, 20, 140, 0);
+        for (int i = 0; i < ink.length; i++)
+            if (ink[i] == 0 && (i / WIDTH < 72 || i / WIDTH > 74))
+                labels[i] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+        assertEquals(2, recoverThird(labels, ink, ink.clone(), 2));
+        assertEquals(0, recoverThird(labels, ink, ink.clone(), 3));
+        byte[] broken = ink.clone();
+        draw(broken, 76, 88, 76, 82, 255);
+        assertEquals(0, recoverThird(labels, ink, broken, 2));
+        assertEquals(0, recoverThird(labels, broken, ink, 2));
+        draw(labels, 47, 73, 65, 68, 0);
+        assertEquals(0, recoverThird(labels, ink, ink.clone(), 2));
+    }
+
+    private static int recoverThird(byte[] labels, byte[] prepared, byte[] source, int interval) throws Exception {
+        var component = nested("Component");
+        var noteClass = nested("DetectedNote");
+        var ctor = noteClass.getDeclaredConstructor(ScoreNoteEvent.class, component, float.class);
+        ctor.setAccessible(true);
+        var notes = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            int y = 65 + 20 * i;
+            var event = new ScoreNoteEvent(0, .7f, i == 0 ? interval : 0, 0, 2, y / (float) HEIGHT,
+                    false, 0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);
+            notes.add(ctor.newInstance(event, glyph(component, 225, 109, 130, y - 8, y + 8, 120f, (float) y), GAP));
+        }
+        var joined = glyph(component, 330, 77, 100, 27, 87, 88f, 58f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverInlineSplitFlatBowls",
+                List.class, List.class, Map.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        var result = (Map<?, ?>) method.invoke(null, notes, List.of(joined), Map.of(),
+                labels, prepared, source, WIDTH, HEIGHT);
+        var accessor = noteClass.getDeclaredMethod("event");
+        accessor.setAccessible(true);
+        for (var n : notes) assertEquals(result.isEmpty() ? ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                : ScoreNoteEvent.ACCIDENTAL_FLAT, ((ScoreNoteEvent) accessor.invoke(n)).writtenAccidental());
+        return result.size();
+    }
+
     private static ScoreNoteEvent note(float x) {
         return new ScoreNoteEvent(0, x / WIDTH, 0, 0, 2, 86f / HEIGHT,
                 false, 0, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);

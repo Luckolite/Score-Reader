@@ -76,12 +76,52 @@ public final class RestLedSixteenthsTest {
             double expected = (i / 5) * .5 + (member < 2 ? 0 : member < 4 ? 1. / 6 : 1. / 3);
             assertEquals(expected, rhythm.get(i).onsetBeats(), 1.e-6);
             assertEquals(member < 2 ? .5 : 1. / 6, rhythm.get(i).durationBeats(), 1.e-6);
-            assertEquals(2., AlternatingRestLedTriplets.sixteenthPulses(score).get(notes.get(i)).beats(), 0);
+            assertEquals(2., AlternatingRestLedTriplets.restPulses(score).get(notes.get(i)).beats(), 0);
         }
-        assertTrue(AlternatingRestLedTriplets.sixteenthPulses(
+        assertTrue(AlternatingRestLedTriplets.restPulses(
                 score.withRests(score.rests().subList(0, 3))).isEmpty());
         var misplaced = new ArrayList<>(score.rests());
         misplaced.set(1, new ScoreRestEvent(0, .98f, .2f, .05f, 0, 2, 1. / 6));
-        assertTrue(AlternatingRestLedTriplets.sixteenthPulses(score.withRests(misplaced)).isEmpty());
+        assertTrue(AlternatingRestLedTriplets.restPulses(score.withRests(misplaced)).isEmpty());
+    }
+
+    @Test public void alternatingRestsDoNotShortenOrDelayTheQuarterVoice() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var rests = new ArrayList<ScoreRestEvent>();
+        for (int beat = 0; beat < 4; beat++) {
+            float x = .06f + .23f * beat;
+            int flag = beat == 3 ? 0 : 1;
+            notes.add(voiceHead(x, 0, 3, 0, 1).withBoundaryTies(beat == 0 ? 1 : 0));
+            for (int step : new int[]{-3, -1})
+                notes.add(voiceHead(x + .115f * flag, 0, step, flag, beat == 0 ? 0 : -1)
+                        .withFollowingRest(beat == 0 ? .5f : 0));
+            for (int step : new int[]{-4, 3})
+                notes.add(voiceHead(x, 1, step, flag, 1).withFollowingRest(.5f * flag));
+            if (beat == 3) break;
+            if (beat != 0) rests.add(new ScoreRestEvent(0, x, .4f, .05f, 0, 2, .5));
+            rests.add(new ScoreRestEvent(0, x + .115f, .7f, .05f, 1, 2, .5));
+        }
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withRests(List.copyOf(rests));
+        var rhythm = ScoreRhythmProjection.resolve(score, notes, 4);
+        for (int i = 0; i < notes.size(); i++) {
+            int beat = i / 5, member = i % 5;
+            double offset = beat < 3 && (member == 1 || member == 2) ? .5 : 0;
+            assertEquals(beat + offset, rhythm.get(i).onsetBeats(), 0);
+            assertEquals(member == 0 || beat == 3 ? 1 : .5, rhythm.get(i).durationBeats(), 0);
+        }
+        rests.add(new ScoreRestEvent(0, .06f, .4f, .05f, 0, 2, .5));
+        assertEquals(20, AlternatingRestLedTriplets.restPulses(score.withRests(List.copyOf(rests))).size());
+        rests.remove(0);
+        assertTrue(AlternatingRestLedTriplets.restPulses(score.withRests(List.copyOf(rests))).isEmpty());
+        rests.add(new ScoreRestEvent(0, .06f, .7f, .05f, 1, 2, .5));
+        assertTrue(AlternatingRestLedTriplets.restPulses(score.withRests(rests)).isEmpty());
+    }
+
+    private static ScoreNoteEvent voiceHead(float x, int staff, int step, int beams, int stem) {
+        return new ScoreNoteEvent(0, x, step, staff, 2, .3f + .4f * staff - step * .01f,
+                false, 0, beams, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, beams == 0 ? 1 : 0,
+                1, 0, 0, staff == 0 ? 30 : 18, false, 0, false, 0, 0, 1, stem,
+                ScoreNoteEvent.Kind.PITCHED, ScoreNoteEvent.VisualSize.FULL);
     }
 }

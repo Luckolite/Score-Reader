@@ -6029,6 +6029,8 @@ final class OmrScoreInterpreter {
         var recoveredNaturalGlyphs = new IdentityHashMap<>(beamedThirdNaturals);
         sourceProvedNaturals.forEach(recoveredNaturalGlyphs::putIfAbsent);
         if (retainedPairs.isEmpty()) {
+            voicedNotes = SixteenthBeamRailAlias.removeInteriorRails(voicedNotes, clockFinalHeads,
+                    measures, gray, annotationGray, width, height);
             voicedNotes = ShortSixteenthMeasure.removeQuartetRailHeads(voicedNotes, clockFinalHeads,
                     measures, rests, restStaffs, gray, annotationGray, width, height);
         }
@@ -71797,6 +71799,104 @@ final class OmrScoreInterpreter {
 
     private record CrossHeadIdentity(int x, int y, int staffIndex, int staffCount) {}
 
+    /** Staff rules can split a flat's stem while its bowl merges with the flat one step above. */
+    private static void recoverStaggeredFlatThirds(
+            List<DetectedNote> notes, List<Component> signs, byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, Map<Component, Component> owned) {
+        for (int i = 1; i < notes.size(); i++) {
+            var a = notes.get(i - 1);
+            var b = notes.get(i);
+            if (!sharesAccidentalAttack(a, b)
+                    || i > 1 && sharesAccidentalAttack(a, notes.get(i - 2))
+                    || i + 1 < notes.size() && sharesAccidentalAttack(a, notes.get(i + 1))) continue;
+            var upper = a.head.centerY < b.head.centerY ? a : b;
+            var lower = upper == a ? b : a;
+            float gap = lower.staffGap, x = upper.head.centerX, y = upper.head.centerY;
+            float dy = lower.head.centerY - y;
+            if (gap < 14 || gap > 26 || dy < gap * .91f || dy > gap * 1.12f
+                    || upper.event.staffStep() - lower.event.staffStep() != 2
+                    || !unsignedFlatMember(upper.event) || !unsignedFlatMember(lower.event)
+                    || x < 3.2f * gap || y < 2.2f * gap || lower.head.centerY + gap >= height) continue;
+            Component owner = null;
+            for (var sign : signs) {
+                float lead = x - sign.maxX;
+                if (lead < gap * .66f || lead > gap * 1.21f || y - sign.minY < gap * 1.55f
+                        || y - sign.minY > gap * 2.18f || sign.maxY - y < gap * .68f
+                        || sign.maxY - y > gap * 1.45f || sign.minX < x - gap * 2.75f
+                        || sign.maxX - sign.minX < gap * .86f) continue;
+                int upperX = staggeredFlatSpine(labels, prepared, source, width, y, gap,
+                        sign.maxX - Math.round(gap * .96f), sign.maxX - Math.round(gap * .65f));
+                if (upperX < 0 || staggeredFlatSpine(labels, prepared, source, width, lower.head.centerY,
+                        gap, upperX - Math.round(gap * 1.10f), upperX - Math.round(gap * .74f)) < 0) continue;
+                if (owner != null) {
+                    owner = null;
+                    break;
+                }
+                owner = sign;
+            }
+            if (owner == null) continue;
+            for (int k = i - 1; k <= i; k++) {
+                var n = notes.get(k);
+                notes.set(k, new DetectedNote(n.event.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FLAT),
+                        n.head, n.staffGap));
+                owned.put(n.head, owner);
+            }
+        }
+    }
+
+    private static boolean unsignedFlatMember(ScoreNoteEvent n) {
+        return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.staffCount() == 2 && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && (n.articulations() & NoteOrnament.GRACE) == 0;
+    }
+
+    private static int staggeredFlatSpine(byte[] labels, byte[] gray, byte[] raw, int width,
+            float y, float gap, int first, int last) {
+        if (first < 0 || last + gap >= width) return -1;
+        for (int x = first; x <= last; x++)
+            if (staggeredFlatInk(labels, gray, width, x, y, gap)
+                    && staggeredFlatInk(labels, raw, width, x, y, gap)) return x;
+        return -1;
+    }
+
+    private static boolean staggeredFlatInk(byte[] labels, byte[] ink, int width, int x, float y, float gap) {
+        int shaft = 0, owned = 0;
+        for (int row = Math.round(y - gap * 1.54f); row <= Math.round(y - gap * .69f); row++) {
+            int at = row * width + x;
+            if ((ink[at] & 255) < 165 && (ink[at + 1] & 255) < 165
+                    && (ink[at + Math.round(.42f * gap)] & 255) >= 165) {
+                shaft++;
+                if (labels[at] == OmrMeasurePostProcessor.CLEF_OR_KEY) owned++;
+            }
+        }
+        if (shaft < gap * .57f || owned < 3) return false;
+        // Require an open counter at pitch height and a rim returning to the spine below.
+        int rim = 0, rows = 0;
+        for (int row = Math.round(y - gap * .36f); row <= Math.round(y + gap * .08f); row++) {
+            int at = row * width + x, hole = Math.round(gap * .32f);
+            if ((ink[at] & 255) >= 165 || (ink[at + hole] & 255) < 165
+                    || (ink[at + hole + 1] & 255) < 165) continue;
+            for (int k = Math.round(gap * .90f); k >= Math.round(gap * .57f); k--) {
+                if ((ink[at + k] & 255) < 165 && labels[at + k] == OmrMeasurePostProcessor.CLEF_OR_KEY) {
+                    rim += k;
+                    rows++;
+                    break;
+                }
+            }
+        }
+        if (rows < 3) return false;
+        int tip = Math.round(rim / (float) rows - gap * .17f);
+        for (int row = Math.round(y + gap * .19f); row <= Math.round(y + gap * .45f); row++) {
+            int at = row * width + x;
+            if ((ink[at] & 255) >= 165 || (ink[at + tip] & 255) < 165
+                    || (ink[at + tip + 1] & 255) < 165) continue;
+            int end = Math.round(gap * .35f);
+            while (end < tip && (ink[at + end] & 255) >= 165) end++;
+            if (end < tip) return true;
+        }
+        return false;
+    }
+
     /** Recover a flat whose pale upper shaft was split from its labelled bowl by a staff rule. */
     private static Map<Component, Component> recoverInlineSplitFlatBowls(
             List<DetectedNote> notes, List<Component> signs, Map<?, WrittenAccidentalChoice> existing,
@@ -71863,6 +71963,7 @@ final class OmrScoreInterpreter {
             notes.set(i, new DetectedNote(event.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FLAT),
                     note.head, gap));
         }
+        recoverStaggeredFlatThirds(notes, signs, labels, prepared, source, width, height, owned);
         return owned;
     }
 
