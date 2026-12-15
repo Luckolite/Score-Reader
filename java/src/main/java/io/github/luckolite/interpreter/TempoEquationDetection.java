@@ -113,10 +113,10 @@ final class TempoEquationDetection {
         var match =
                 java.util.regex.Pattern.compile(
                                 ACCEPTS_ROOT_EQUALS
-                                    ? "^(?:[Jjâ™©â™ªâˆš]\\s*\\.?\\s*)?=\\s*([0-9]{2,3})(?![0-9])"
-                                    : "^(?:[Jjâ™©â™ª]\\s*\\.?\\s*)?=\\s*([0-9]{2,3})(?![0-9])")
+                                    ? "^(?:[Jj♩♪√]\\s*\\.?\\s*)?=\\s*([0-9]{2,3})(?![0-9])"
+                                    : "^(?:[Jj♩♪]\\s*\\.?\\s*)?=\\s*([0-9]{2,3})(?![0-9])")
                         .matcher(text);
-        if (!match.find() || text.substring(match.end()).trim().matches("[-â€“â€”/].*|[.,]\\s*[0-9].*"))
+        if (!match.find() || text.substring(match.end()).trim().matches("[-–—/].*|[.,]\\s*[0-9].*"))
             return null;
         int value = Integer.parseInt(match.group(1)), digits = match.group(1).length();
         if (value < MIN_HALF_NOTE_RATE

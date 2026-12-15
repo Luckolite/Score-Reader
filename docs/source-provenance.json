@@ -17135,13 +17135,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TempoEquationDetection.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TempoEquationDetection.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "c382f8f1cace2aa9fc5311955acdcf7abcfb7548",
+      "reviewed_app_commit": "b853041babb3843459a5472b08b1e985fe9f69bf",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared isolation, prefix raster and equation word checks with existing source-specific entry shortcuts.",
-      "source_sha256": "0b394dba27cdf07c5b459d5e2f2e9487c6578570b8e6e2c5eac2717f4b25fddf",
-      "source_normalized_sha256": "0b394dba27cdf07c5b459d5e2f2e9487c6578570b8e6e2c5eac2717f4b25fddf",
-      "standalone_sha256": "3df406d208d082e91c256b97b651a6b68940c06b45dd343bd2afde9af47642ef",
-      "standalone_normalized_sha256": "3df406d208d082e91c256b97b651a6b68940c06b45dd343bd2afde9af47642ef",
+      "source_sha256": "216797e2d05c5b22d8c12a802f579a6c747aad0fc1caf54645c6f7f63beda513",
+      "source_normalized_sha256": "216797e2d05c5b22d8c12a802f579a6c747aad0fc1caf54645c6f7f63beda513",
+      "standalone_sha256": "a96c33ea9da6e16fa91c9b8b6c4ba11e48f8546fa980a32966b1d2d782e828a1",
+      "standalone_normalized_sha256": "a96c33ea9da6e16fa91c9b8b6c4ba11e48f8546fa980a32966b1d2d782e828a1",
       "review_note": "Verify a blurred tempo equals sign against the beat and heading."
     },
     "TempoEquationInk.java": {
