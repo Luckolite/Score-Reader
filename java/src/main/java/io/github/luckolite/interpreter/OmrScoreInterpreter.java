@@ -2201,6 +2201,9 @@ final class OmrScoreInterpreter {
             Staff closest = nearestHeadStaff(staffs, head.centerY);
             HighBassLedger highBass = highBassLedger(
                     labels, gray, annotationGray, width, height, head, closest, staffs, heads);
+            // A proved two-ledger bass space can sit closer to the treble staff.
+            // Keep its owner for clef and articulation lookup as well as pitch.
+            if (highBass != null && highBass.step() == 13) paleBassOwners.put(head, highBass.staff());
             boolean interruptedTripleBass = highBass == null && (highBass = interruptedTripleBassLedger(
                     labels, gray, annotationGray, width, height, head, closest, staffs, heads)) != null;
             if (highBass == null && closest != null && closest.count == 2) {
