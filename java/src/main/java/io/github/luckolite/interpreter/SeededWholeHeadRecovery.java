@@ -182,6 +182,63 @@ final class SeededWholeHeadRecovery {
     }
 
 
+    /** The ledger head of a whole chord may be the only labelled oval.
+     * Recover its two touching inner spaces only when both bowls are independently enclosed. */
+    static List<Head> ledgerSpacePair(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            float gap, float staffTop, float x, float y) {
+        if (!(gap >= 10 && gap <= 28) || !(Math.abs(staffTop - y - gap) <= gap * .4f)
+                || !Float.isFinite(x) || labels == null || gray == null || raw == null || gray == raw
+                || labels.length != (long) width * height || gray.length != labels.length
+                || raw.length != labels.length || x < gap * 2 || x + gap * 2 >= width
+                || y < gap || y + gap * 3.6f >= height) return List.of();
+        int cx = Math.round(x), cy = Math.round(y);
+        int dx = Math.round(gap * .74f), dy = Math.round(gap * .54f);
+        if (!WholeHeadPocketEvidence.shortLedgerPocket(gray, width, height,
+                cx - dx, cy - dy, cx + dx, cy + dy, x, y, gap)
+                || !WholeHeadPocketEvidence.shortLedgerPocket(raw, width, height,
+                cx - dx, cy - dy, cx + dx, cy + dy, x, y, gap)) return List.of();
+        int radius = Math.round(gap);
+        var pockets = apertures(gray, width, cx - radius, cy + radius / 2,
+                cx + radius, cy + radius * 3 + radius / 3, gap);
+        if (pockets.size() != 2) return List.of();
+        var upper = pockets.get(0);
+        var lower = pockets.get(1);
+        if (Math.abs(upper.x() - lower.x()) > gap * .18f
+                || Math.abs(lower.y() - upper.y() - gap) > gap * .18f
+                || Math.abs(upper.y() - y - gap * 1.5f) > gap * .24f) return List.of();
+        var heads = new ArrayList<Head>(2);
+        for (var p : pockets) {
+            if (Math.abs(p.x() - x) > gap * .23f || p.height() < gap * .55f) return List.of();
+            int l = Math.round(p.x() - gap * .70f), r = Math.round(p.x() + gap * .70f);
+            int t = Math.round(p.y() - gap * .5f), b = Math.round(p.y() + gap * .5f);
+            int symbols = 0, marked = 0, ink = 0;
+            for (int row = t; row <= b; row++) {
+                for (int col = l; col <= r; col++) {
+                    int at = row * width + col;
+                    if (labels[at] == OmrMeasurePostProcessor.SYMBOL) symbols++;
+                    if (labels[at] == OmrMeasurePostProcessor.NOTEHEAD) marked++;
+                    if ((gray[at] & 255) < 170) ink++;
+                }
+            }
+            if (symbols < gap * gap * .29f || marked > gap * gap * .25f
+                    || !WholeHeadPocketEvidence.proved(gray, width, height, l, t, r, b, gap)
+                    || !openBetweenWalls(raw, width, p, gap)) return List.of();
+            heads.add(new Head(l, t, r, b, ink, p.x(), p.y()));
+        }
+        return heads;
+    }
+
+    // Raw paper may stay gray inside the bowl after the working raster is whitened.
+    private static boolean openBetweenWalls(byte[] raw, int width, Pocket p, float gap) {
+        int side = Math.round(gap * .42f), count = 0;
+        for (int y = p.top(); y <= p.bottom(); y++) {
+            int mid = y * width + Math.round(p.x());
+            int wall = Math.max(raw[mid - side] & 255, raw[mid + side] & 255);
+            if (wall < 135 && (raw[mid] & 255) > wall + 75) count++;
+        }
+        return count >= gap * .33f;
+    }
+
     /** Recover a symbol-labelled extension of a column with two labelled whole heads. */
     static Head wholeColumnEnd(byte[] labels, byte[] gray, byte[] raw, int width, int height,
             float gap, float staffTop, float staffBottom, float x, float y, int direction) {

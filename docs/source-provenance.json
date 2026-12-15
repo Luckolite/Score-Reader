@@ -1891,14 +1891,14 @@
     },
     "CrossStaffBassAccompaniment.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CrossStaffBassAccompaniment.java",
-      "source_sha256": "2b8f9967f746ffbc59e66e32d2234842ef478fd17dee9675fab1594c3d21de3a",
-      "source_normalized_sha256": "2b8f9967f746ffbc59e66e32d2234842ef478fd17dee9675fab1594c3d21de3a",
+      "source_sha256": "15bcca0be6c3bd02d1deea846e739f4866b980a116008221fd029a0a2e4605b7",
+      "source_normalized_sha256": "15bcca0be6c3bd02d1deea846e739f4866b980a116008221fd029a0a2e4605b7",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CrossStaffBassAccompaniment.java",
-      "standalone_sha256": "327dd3f92438b8e44e13350d91d86f0c67108b91d26d2999800f14c8a13f71f0",
-      "standalone_normalized_sha256": "327dd3f92438b8e44e13350d91d86f0c67108b91d26d2999800f14c8a13f71f0",
+      "standalone_sha256": "6feea898033d1955f1214d2b756ede01e792003eed59079ae916b1687a7fc9cc",
+      "standalone_normalized_sha256": "6feea898033d1955f1214d2b756ede01e792003eed59079ae916b1687a7fc9cc",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "74e128c9b62dd74e7ce784fc5cb910108834a6a5",
-      "review_note": "Exact shared Java source after package namespace normalization."
+      "reviewed_app_commit": "c40c6d57038355456086d566a35c2e7fb672d73f",
+      "review_note": "Shared third dyad and flagged response recovery on three closed cross-staff beams."
     },
     "OpposedChordSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OpposedChordSlurs.java",
@@ -6866,13 +6866,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "783d6070173ef58ad80a78bbfc663c3acaa2981217e8c204d459e924995f83ac",
-      "review_note": "Both readers require intervening printed rules for high grace pitch recovery. Existing detector and adapter differences remain.",
-      "source_normalized_sha256": "783d6070173ef58ad80a78bbfc663c3acaa2981217e8c204d459e924995f83ac",
+      "source_sha256": "b6905b9b9747510ab9e6f53fc927c51949bdbbb852b8101515a05b571346fa2e",
+      "review_note": "Mirrored ledger space pair recovery and sustained dyad tie checks. Prepared raster is named guideGray in standalone and preparedGray in the app. Existing adapter differences remain.",
+      "source_normalized_sha256": "b6905b9b9747510ab9e6f53fc927c51949bdbbb852b8101515a05b571346fa2e",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "f5693b8cfacb2f792c37a8562d46616b7df9a52975624623c7b0040744a6de39",
+      "standalone_sha256": "71b68a74cb8e278480a619d04cecd03509c0b4b02cdd0b7b9e59a591de0f92e4",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "05ef14b595fd8eb613e095a33d73c868ca90ca4e",
+      "reviewed_app_commit": "c40c6d57038355456086d566a35c2e7fb672d73f",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -6883,7 +6883,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "f5693b8cfacb2f792c37a8562d46616b7df9a52975624623c7b0040744a6de39",
+      "standalone_normalized_sha256": "71b68a74cb8e278480a619d04cecd03509c0b4b02cdd0b7b9e59a591de0f92e4",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11072,15 +11072,15 @@
     },
     "SeededWholeHeadRecovery.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SeededWholeHeadRecovery.java",
-      "source_sha256": "7cefc063fa6245f2e6f3ac8891558c106789c80aafed6019afd26e18614e75f9",
-      "source_normalized_sha256": "7cefc063fa6245f2e6f3ac8891558c106789c80aafed6019afd26e18614e75f9",
-      "standalone_sha256": "7be6ea6348227e3de5d48667761910db424f168f3d90a86f6618ae80bffca7de",
-      "reviewed_app_commit": "b4f21c37816ff5865e0dd2cb69f052ed3dd37c52",
-      "review_note": "Shared original and prepared raster checks for missing hollow heads and augmentation dots.",
+      "source_sha256": "eb6b3599e32514e34a7de415484343d6f4bfe7675c4e7468b452adfc9478f288",
+      "source_normalized_sha256": "eb6b3599e32514e34a7de415484343d6f4bfe7675c4e7468b452adfc9478f288",
+      "standalone_sha256": "43f44a39640c0ffc9e6f7db52d1f32335f2ff8d6e151e51f86701ce2fab269b0",
+      "reviewed_app_commit": "c40c6d57038355456086d566a35c2e7fb672d73f",
+      "review_note": "Shared enclosed pocket and stem checks for lower whole chords.",
       "reviewed_source_state": "Committed source; paired deployment and whole-library acceptance pending.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SeededWholeHeadRecovery.java",
       "seeded_whole_head_review": "Namespace-equivalent hollow recovery, displaced stack and column ends. The paired adapter retains terminal second and interior recovery admissions.",
-      "standalone_normalized_sha256": "7be6ea6348227e3de5d48667761910db424f168f3d90a86f6618ae80bffca7de"
+      "standalone_normalized_sha256": "43f44a39640c0ffc9e6f7db52d1f32335f2ff8d6e151e51f86701ce2fab269b0"
     },
     "SegnoFragmentInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SegnoFragmentInk.java",
@@ -17580,14 +17580,14 @@
     },
     "RepeatedBeamedTriplets.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedBeamedTriplets.java",
-      "source_sha256": "91a266c2ca82736e5b071f36f8ee6f407a75ca852b8eb1b4c62f3fa205bf4daf",
-      "source_normalized_sha256": "91a266c2ca82736e5b071f36f8ee6f407a75ca852b8eb1b4c62f3fa205bf4daf",
+      "source_sha256": "ec6a9e64069ae38e28045e71e28bf0d5cafdf3b29569f1eaca86c41e9c980cf1",
+      "source_normalized_sha256": "0c62417dac377d9cd4052dc0a3f75fdadca67d51981d575c3d160d737e410638",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatedBeamedTriplets.java",
-      "standalone_sha256": "1a8cf028264c9660f5aab555223772f984465213908c13b8ce2960774782d746",
-      "standalone_normalized_sha256": "1a8cf028264c9660f5aab555223772f984465213908c13b8ce2960774782d746",
+      "standalone_sha256": "7ac7f1cd2c470d322063176a48ed4e3cf6dc0aa02fc3e6488bf5efd3fa5cd2c4",
+      "standalone_normalized_sha256": "a41355b5da9632fd4039ba97e8db269eebc2d0a58c17804a3272c9cffa130ff7",
       "license": "Apache-2.0",
-      "review_note": "Verified identical after package and line-ending normalization.",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
+      "review_note": "Shared accompaniment pass receives the segmentation plane.",
+      "reviewed_app_commit": "c40c6d57038355456086d566a35c2e7fb672d73f",
       "historical_piano_review": "Matched the exact sources after newline and Java namespace normalization, with original synthetic controls and retained private evidence.",
       "historical_piano_triplet_and_ledger_review": "Exact namespace-normalized source. Paired generated controls cover the rest-led rhythm and preservation of existing beam ownership.",
       "historical_piano_voice_review": "Exact source after Java namespace and newline normalization.",
@@ -19474,6 +19474,36 @@
       "standalone_normalized_sha256": "39c1ea8fedeb70ff9d8854d048ddfe7b01f1c8fe40247b4284a30f980c89727a",
       "review_note": "Shared pitched grace regression and negative ledger controls.",
       "reviewed_app_commit": "05ef14b595fd8eb613e095a33d73c868ca90ca4e"
+    },
+    "LedgerSpacePairTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LedgerSpacePairTest.java",
+      "source_sha256": "9529388d7b7ae2397ab21536c985003e34d79f94c2f5b579ad330ff06f338bec",
+      "source_normalized_sha256": "9529388d7b7ae2397ab21536c985003e34d79f94c2f5b579ad330ff06f338bec",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LedgerSpacePairTest.java",
+      "standalone_sha256": "32654c9bdf6b047bb0431f322e61267ae67a1eafde7c6a1211192d2ec6b6e293",
+      "standalone_normalized_sha256": "32654c9bdf6b047bb0431f322e61267ae67a1eafde7c6a1211192d2ec6b6e293",
+      "review_note": "Shared hollow ledger space controls.",
+      "reviewed_app_commit": "c40c6d57038355456086d566a35c2e7fb672d73f"
+    },
+    "SustainedDyadTieTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SustainedDyadTieTest.java",
+      "source_sha256": "b66d9cfe657eb7045da2f98acf123e11a8b99969621d0e49a78da16e50db8dc9",
+      "source_normalized_sha256": "b66d9cfe657eb7045da2f98acf123e11a8b99969621d0e49a78da16e50db8dc9",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SustainedDyadTieTest.java",
+      "standalone_sha256": "cf1e41b948a6e23fb13739a08e69c140d7866aefe0ac2798cfab205be3064503",
+      "standalone_normalized_sha256": "cf1e41b948a6e23fb13739a08e69c140d7866aefe0ac2798cfab205be3064503",
+      "review_note": "Shared sustained dyad tie controls.",
+      "reviewed_app_commit": "c40c6d57038355456086d566a35c2e7fb672d73f"
+    },
+    "CrossStaffDyadRecoveryTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CrossStaffDyadRecoveryTest.java",
+      "source_sha256": "ef5833e56addeb784e4f74920b4fd8067260b72d87c99face1071f83a9c7f48e",
+      "source_normalized_sha256": "ef5833e56addeb784e4f74920b4fd8067260b72d87c99face1071f83a9c7f48e",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CrossStaffDyadRecoveryTest.java",
+      "standalone_sha256": "126db810d153ced9bb878bd1a830ff6ce35f1fcaf71f5c5a2c21c268d41871cf",
+      "standalone_normalized_sha256": "126db810d153ced9bb878bd1a830ff6ce35f1fcaf71f5c5a2c21c268d41871cf",
+      "review_note": "Shared alternating bass and flagged answer controls.",
+      "reviewed_app_commit": "c40c6d57038355456086d566a35c2e7fb672d73f"
     }
   },
   "finite_curved_approach_review": {

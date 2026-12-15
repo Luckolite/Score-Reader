@@ -298,6 +298,17 @@ final class OmrScoreInterpreter {
                     || seed.maxY - seed.minY + 1 < gap * .65f
                     || seed.maxY - seed.minY + 1 > gap * 1.25f
                     || hasAttachedStem(labels, width, height, seed, gap)) continue;
+            for (var oval : SeededWholeHeadRecovery.ledgerSpacePair(labels, gray, annotationGray,
+                    width, height, gap, owner.top, seed.centerX, seed.centerY)) {
+                var recovered = new Component(oval.area(), oval.left(), oval.right(),
+                        oval.top(), oval.bottom(), oval.x(), oval.y());
+                if (attachedRawStem(gray, width, height, recovered, gap) != null
+                        || attachedRawStem(annotationGray, width, height, recovered, gap) != null
+                        || wholeColumnEnds.stream().anyMatch(prior ->
+                                Math.abs(prior.centerX - oval.x()) <= gap * .25f
+                                        && Math.abs(prior.centerY - oval.y()) <= gap * .25f)) continue;
+                wholeColumnEnds.add(recovered);
+            }
             for (int direction = -1; direction <= 1; direction += 2) {
                 var end = SeededWholeHeadRecovery.wholeColumnEnd(labels, gray, annotationGray,
                         width, height, gap, owner.top, owner.bottom, seed.centerX, seed.centerY, direction);
@@ -65553,7 +65564,10 @@ final class OmrScoreInterpreter {
             if (!tied && previousIndex >= 0 && previousIndex + 1 < currentIndex
                     && currentIndex + 1 < result.size())
                 tied = hasDisplacedLowerChordTie(labels, gray, width, height,
-                        result.get(previousIndex), current, result.get(previousIndex + 1), result.get(currentIndex + 1));
+                        result.get(previousIndex), current, result.get(previousIndex + 1), result.get(currentIndex + 1))
+                        || lowerSustainedDyadTie(labels, guideGray, annotationGray, width, height, staffs,
+                                result.get(previousIndex), current,
+                                result.get(previousIndex + 1), result.get(currentIndex + 1));
             if (!tied && previousIndex >= 0)
                 tied = hasDetachedLowestChordTie(
                         guideGray, annotationGray, width, height, result, previousIndex, currentIndex);
@@ -66339,6 +66353,52 @@ final class OmrScoreInterpreter {
                 return false;
         }
         return true;
+    }
+
+    /** A sustained dyad can have a second tie low enough to cross two staff rules.
+     * Require a matching pitched chord and two independently witnessed bows. */
+    private static boolean lowerSustainedDyadTie(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, List<Staff> staffs, DetectedNote first, DetectedNote last,
+            DetectedNote firstUpper, DetectedNote lastUpper) {
+        var a = first.event;
+        var b = last.event;
+        float gap = (first.staffGap + last.staffGap) * .5f;
+        float span = last.head.centerX - first.head.centerX;
+        if (b.measureIndex() != a.measureIndex() + 1 || b.positionInMeasure() > .3f
+                || a.staffStep() != b.staffStep() || a.diatonicPitchIdentity() != b.diatonicPitchIdentity()
+                || a.unbeamedDurationBeats() < ScoreNoteEvent.DURATION_HALF
+                || b.unbeamedDurationBeats() < ScoreNoteEvent.DURATION_QUARTER
+                || gap < 10 || gap > 26 || span < 7 * gap || span > 24 * gap
+                || Math.abs(first.head.centerY - last.head.centerY) > .35f * gap
+                || labels == null || gray == raw || !sameRaster(gray, raw)
+                || labels.length != gray.length || gray.length != (long) width * height
+                || !sustainedDyad(first, firstUpper, gap) || !sustainedDyad(last, lastUpper, gap)
+                || firstUpper.event.diatonicPitchIdentity() != lastUpper.event.diatonicPitchIdentity()
+                || Math.abs(firstUpper.head.centerY - lastUpper.head.centerY) > .45f * gap) return false;
+        if (!hasTieArc(labels, gray, width, height, firstUpper, lastUpper,
+                verifiedTieFrame(labels, gray, width, height, staffs, firstUpper, lastUpper))) return false;
+        // Clear the lower stem and retain the native profile's two-plane continuity checks.
+        for (int band = 0; band <= 1; band++) {
+            float shift = band * .75f * gap;
+            var bow = DenseTieArcProof.findLongReturningBow(labels, gray, raw, width, height,
+                    first.head.centerX, first.head.centerY + shift, last.head.centerX,
+                    last.head.centerY + shift, gap);
+            if (bow != null && bow.bend() > 0) return true;
+        }
+        return false;
+    }
+
+    private static boolean sustainedDyad(DetectedNote low, DetectedNote high, float gap) {
+        var a = low.event;
+        var b = high.event;
+        return b.kind() == ScoreNoteEvent.Kind.PITCHED && a.staffIndex() == b.staffIndex()
+                && a.staffCount() == b.staffCount() && b.staffStep() >= a.staffStep() + 4
+                && samePrintedOnset(low, high) && Math.abs(low.head.centerX - high.head.centerX) < .24f * gap
+                && low.head.centerY - high.head.centerY >= 1.65f * gap
+                && a.beamCount() == 0 && b.beamCount() == 0
+                && a.augmentationDots() == b.augmentationDots()
+                && a.unbeamedDurationBeats() == b.unbeamedDurationBeats()
+                && a.stemDirection() <= 0 && b.stemDirection() <= 0;
     }
 
     private static boolean hasDetachedLowestChordTie(

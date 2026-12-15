@@ -930,7 +930,7 @@ final class RepeatedBeamedTriplets {
                 || gray.length != (long) width * height || original.length != gray.length
                 || labels == null || labels.length != gray.length
                 || score.measures().size() < 3) return score;
-        score = CrossStaffBassAccompaniment.restore(score, gray, original, width, height);
+        score = CrossStaffBassAccompaniment.restore(score, labels, gray, original, width, height);
         var notes = score.notes();
         var bars = score.measures();
         var byBar = new ArrayList<List<Integer>>(bars.size());
