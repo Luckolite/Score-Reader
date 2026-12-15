@@ -133,4 +133,28 @@ public final class IncompleteRhythmTest {
         for (int i = 0; i < notes.size(); i++)
             assertEquals(i * .5, clock.get(i).onsetBeats(), .0001);
     }
+
+    @Test
+    public void rapidChordColumnsKeepTheirBeatsAcrossGapsAndTrailingSilence() {
+        for (int beats : new int[] {3, 4, 6}) {
+            int slots = beats * 8;
+            for (int gap : new int[] {7, slots / 2 - 1, slots - 2, slots}) {
+                var notes = new ArrayList<ScoreNoteEvent>();
+                var expected = new ArrayList<Double>();
+                for (int i = 0; i < slots; i++) {
+                    if (i == gap || i == gap + 1) continue;
+                    float x = (float) (.02 + (i + .22 * Math.sin(i * 2.98)) * .92 / slots);
+                    notes.add(new ScoreNoteEvent(2, x, 1, 0, 1, .4f, false, 0, 3));
+                    expected.add(i * .125);
+                    if (i % 2 == 0) {
+                        notes.add(new ScoreNoteEvent(2, x + .003f, 4, 0, 1, .4f, false, 0, 3));
+                        expected.add(i * .125);
+                    }
+                }
+                var clock = ScoreRhythmProjection.resolve(notes, notes, beats, List.of());
+                for (int i = 0; i < notes.size(); i++)
+                    assertEquals(expected.get(i), clock.get(i).onsetBeats(), .0001);
+            }
+        }
+    }
 }

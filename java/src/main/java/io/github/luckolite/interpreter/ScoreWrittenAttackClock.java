@@ -25,6 +25,10 @@ final class ScoreWrittenAttackClock {
         if (Double.isFinite(movingOnset)) return movingOnset;
         double heldVoiceOnset = ScoreWrittenVoiceClocks.onsetBesideHold(target, voice, safeBeats);
         if (Double.isFinite(heldVoiceOnset)) return heldVoiceOnset;
+        if (voice.size() >= 22 && target.beamCount() == 3) {
+            double dense = denseRunOnset(target, voice, safeBeats);
+            if (Double.isFinite(dense)) return dense;
+        }
         List<RhythmGroup> groups = ScoreNoteTiming.rhythmGroups(voice);
         if (groups.isEmpty()) return ScoreNoteTiming.beatInMeasure(target, (float) safeBeats);
         double[] parallelClock = ScoreWrittenVoiceClocks.parallelWrittenClock(groups, safeBeats);
@@ -369,6 +373,55 @@ final class ScoreWrittenAttackClock {
                     || !(Math.abs(ScoreWrittenVoiceClocks.uniformLiteralDuration(two) - duration) < .001)) return false;
         }
         return true;
+    }
+
+    // Fast runs can have neighboring columns inside the normal chord tolerance.
+    // Test complete and trailing-silence interpretations before inferring any gaps.
+    private static double denseRunOnset(
+            ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
+        int slots = (int) (beats * 8);
+        if (slots < 24 || slots != beats * 8 || voice.size() < slots - 2) return Double.NaN;
+        float first = voice.get(0).positionInMeasure();
+        if (first > .05f) return Double.NaN;
+        double chordWidth = .25 / slots;
+        double column = first;
+        int count = 0;
+        double targetColumn = Double.NaN;
+        for (ScoreNoteEvent note : voice) {
+            if (note.beamCount() != 3 || note.tupletDivisor() != 1
+                    || note.crossStaffBeam() || note.compactOpening()
+                    || note.leadingRestBeats() > 0 || note.followingRestBeats() > 0
+                    || ScoreNoteTiming.writtenDurationBeats(note) != .125) return Double.NaN;
+            double x = note.positionInMeasure();
+            if (count == 0 || x - column > chordWidth) {
+                column = x;
+                count++;
+            }
+            if (note == target) targetColumn = column;
+        }
+        if (count < slots - 2 || count > slots || column - first < .78) return Double.NaN;
+        for (int span = count - 1; span < slots; span++) {
+            double scale = span / (column - first);
+            int previous = -1;
+            double start = first;
+            boolean valid = true;
+            for (ScoreNoteEvent note : voice) {
+                double x = note.positionInMeasure();
+                if (previous >= 0 && x - start <= chordWidth) continue;
+                double position = (x - first) * scale;
+                int index = (int) Math.round(position);
+                if (index <= previous || Math.abs(position - index) > .46
+                        || (previous >= 0 && Math.round((x - start) * scale) != index - previous)) {
+                    valid = false;
+                    break;
+                }
+                start = x;
+                previous = index;
+            }
+            if (valid && Double.isFinite(targetColumn))
+                return Math.rint((targetColumn - first) * scale) / 8;
+        }
+        return Double.NaN;
     }
 
     /** A long, single line of rapid attacks can be narrower than the chord tolerance. */
