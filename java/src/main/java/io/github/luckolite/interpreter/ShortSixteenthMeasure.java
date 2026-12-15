@@ -326,6 +326,110 @@ final class ShortSixteenthMeasure {
     private record BassQuartets(List<Integer> owners, float gap) {}
 
     /** Use complete neighboring evidence without substituting an inferred page-wide meter. */
+    record OpposedPulse(double onset, double duration) {}
+
+    // Two quarter-note columns on the other staff corroborate the pulse of
+    // eight equally spaced sixteenths even when there is no printed meter.
+    static Map<ScoreNoteEvent, OpposedPulse> opposedPulses(ScorePageInterpretation score) {
+        var rows = new HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var n : score.notes())
+            if (n.staffCount() == 2 && n.staffIndex() == 0 && n.stemDirection() == -1
+                    && n.beamCount() == 2 && n.measureIndex() >= 0 && n.measureIndex() < score.measures().size())
+                rows.computeIfAbsent(n.measureIndex(), k -> new ArrayList<>());
+        if (rows.size() < 2) return Map.of();
+        if (score.openingPickup()) rows.remove(0);
+        for (var rest : score.rests()) rows.remove(rest.measureIndex());
+        for (var n : score.notes()) {
+            var row = rows.get(n.measureIndex());
+            if (row != null) row.add(n);
+        }
+        var candidates = new HashMap<Integer, Map<ScoreNoteEvent, OpposedPulse>>();
+        for (var entry : rows.entrySet()) {
+            int bar = entry.getKey();
+            if (contradictedByMeter(score, bar) || score.measures().get(bar).cadenceQuarterBeats() != 0) continue;
+            var pulses = opposedBar(entry.getValue());
+            if (!pulses.isEmpty()) candidates.put(bar, pulses);
+        }
+        var result = new IdentityHashMap<ScoreNoteEvent, OpposedPulse>();
+        for (var entry : candidates.entrySet()) {
+            int bar = entry.getKey();
+            var region = score.measures().get(bar);
+            for (int other = bar - 2; other <= bar + 2; other++) {
+                if (other == bar || !candidates.containsKey(other)) continue;
+                if (Math.abs(region.top() - score.measures().get(other).top()) < (region.bottom() - region.top()) * .2f) {
+                    result.putAll(entry.getValue());
+                    break;
+                }
+            }
+        }
+        return result;
+    }
+
+    private static Map<ScoreNoteEvent, OpposedPulse> opposedBar(List<ScoreNoteEvent> notes) {
+        if (notes.size() < 11 || notes.size() > 23) return Map.of();
+        var moving = new ArrayList<ScoreNoteEvent>();
+        var melody = new ArrayList<ScoreNoteEvent>();
+        var accompaniment = new ArrayList<ScoreNoteEvent>();
+        notes.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        for (var n : notes) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tiedFromPrevious()
+                    || n.boundaryTies() != 0 || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.articulations() != 0) return Map.of();
+            if (n.staffIndex() == 1 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1
+                    && n.augmentationDots() == 0) accompaniment.add(n);
+            else if (n.staffIndex() == 0 && n.stemDirection() == -1 && n.beamCount() == 2
+                    && n.augmentationDots() == 0) moving.add(n);
+            else if (n.staffIndex() == 0 && n.stemDirection() == 1) melody.add(n);
+            else return Map.of();
+        }
+        if (melody.size() < 2 || melody.size() > 3 || accompaniment.size() < 4) return Map.of();
+        var opening = melody.get(0);
+        var last = melody.get(melody.size() - 1);
+        // At a touching second, the dotted upstem can inherit both rails of
+        // the first downstem. Keep the empty slot without inventing its pitch.
+        boolean touching = moving.size() == 7 && opening.beamCount() == 2 && opening.augmentationDots() == 1;
+        if (touching) moving.add(0, opening);
+        if (moving.size() != 8 || !touching && (opening.beamCount() != 0 || opening.unbeamedDurationBeats() != 1))
+            return Map.of();
+        float first = moving.get(0).positionInMeasure();
+        float stride = (moving.get(7).positionInMeasure() - first) / 7;
+        if (first > .19f || stride < .09f || stride > .14f || moving.get(7).positionInMeasure() < .82f)
+            return Map.of();
+        var pulses = new IdentityHashMap<ScoreNoteEvent, OpposedPulse>();
+        for (int i = 0; i < moving.size(); i++) {
+            var n = moving.get(i);
+            if (Math.abs(n.positionInMeasure() - first - i * stride) > .42f * stride) return Map.of();
+            pulses.put(n, new OpposedPulse(i * .25, .25));
+        }
+        int[] counts = new int[2];
+        for (var n : accompaniment) {
+            int beat = n.positionInMeasure() < first + 2 * stride ? 0 : 1;
+            if (Math.abs(n.positionInMeasure() - moving.get(4 * beat).positionInMeasure()) > .23f * stride)
+                return Map.of();
+            counts[beat]++;
+            pulses.put(n, new OpposedPulse(beat, 1));
+        }
+        if (counts[0] < 2 || counts[1] < 2) return Map.of();
+        int end = last.beamCount() == 0 ? 4 : 6;
+        if (end == 4 && (last.unbeamedDurationBeats() != 1 || melody.size() != 2)
+                || end == 6 && last.beamCount() > 2 || last.augmentationDots() != 0
+                || (end == 4 || melody.size() == 3) && opening.augmentationDots() != 0
+                || melody.size() == 3 && (melody.get(1).beamCount() != 1 || last.beamCount() != 1
+                        || melody.get(1).augmentationDots() != 0)) return Map.of();
+        for (int i = 0; i < melody.size(); i++) {
+            var n = melody.get(i);
+            int slot = i == 0 ? 0 : n == last ? end : 4;
+            var tied = moving.get(slot);
+            if (Math.abs(n.positionInMeasure() - tied.positionInMeasure()) > .20f * stride
+                    || n != tied && n.staffStep() <= tied.staffStep()) return Map.of();
+            pulses.put(n, new OpposedPulse(slot * .25,
+                    i == 0 ? (melody.size() == 3 ? 1 : end * .25) : n == last ? 2 - end * .25 : .5));
+        }
+        return pulses;
+    }
+
     static Map<ScoreNoteEvent, Double> onsets(ScorePageInterpretation score) {
         var proved = lanes(score);
         var source = score.beamSource();

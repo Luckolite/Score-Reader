@@ -12,6 +12,43 @@ import java.util.Optional;
 import org.junit.Test;
 
 public class ShortSixteenthMeasureTest {
+    @Test public void alignedQuarterChordsConfirmIndependentSixteenths() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int m = 0; m < 2; m++) {
+            for (int i = 0; i < 8; i++) {
+                float x = .10f + i * .11f;
+                notes.add(opposed(m, x, 0, 3 + i % 3, 2, -1));
+                if (i % 4 == 0) {
+                    notes.add(opposed(m, x + .01f, 1, 1, 0, 1));
+                    notes.add(opposed(m, x + .01f, 1, 5, 0, 1));
+                }
+                if (i == 0 || i == 4 || i == 6)
+                    notes.add(opposed(m, x, 0, 9, i == 0 ? 0 : 1, 1));
+            }
+        }
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(.05f, .48f, .1f, .9f),
+                new MeasureRegion(.5f, .92f, .1f, .9f)), notes);
+        var rhythm = ScoreRhythmProjection.resolve(score, notes, 4);
+        for (int i = 0; i < notes.size(); i++) {
+            var note = notes.get(i);
+            assertEquals(Math.round((note.positionInMeasure() - .10f) / .11f) * .25,
+                    rhythm.get(i).onsetBeats(), 1.e-8);
+            assertEquals(note.beamCount() == 0 ? 1 : note.beamCount() == 1 ? .5 : .25,
+                    rhythm.get(i).durationBeats(), 1.e-8);
+        }
+        assertTrue(ShortSixteenthMeasure.opposedPulses(score.withMeterChanges(
+                List.of(new ScoreMeterChange(0, 4, 4)))).isEmpty());
+        assertTrue(ShortSixteenthMeasure.opposedPulses(score.withRests(
+                List.of(new ScoreRestEvent(1, .4f, .2f, .01f, 0, 2, .5)))).isEmpty());
+    }
+
+    private static ScoreNoteEvent opposed(int bar, float x, int staff, int step, int beams, int stem) {
+        return new ScoreNoteEvent(bar, x, step, staff, 2, .3f + .4f * staff - step * .01f,
+                false, 0, beams, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, beams == 0 ? 1 : 0,
+                1, 0, 0, 18, false, 0, false, 0, 0, 1, stem,
+                ScoreNoteEvent.Kind.PITCHED, ScoreNoteEvent.VisualSize.FULL);
+    }
+
     @Test
     public void neighboringCompleteDoubleRailsAdvanceAtWrittenSixteenthValues() {
         var score = score(true, false);

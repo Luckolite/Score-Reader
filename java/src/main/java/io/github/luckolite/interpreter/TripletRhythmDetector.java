@@ -1560,6 +1560,178 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
     }
 
     /** Recheck printed ratios after faint-page OCR and final note ownership have settled. */
+    private record RestLedPair(int measure, float x, float spacing, float gap, Onset first,
+            Onset second, float restX, float restY) {}
+
+    // The upper voice rests while the lower voice strikes an eighth. The following
+    // two sixteenths occupy the remaining two thirds, even when the first is a chord.
+    static ScorePageInterpretation recoverRestLedPairs(ScorePageInterpretation score, List<Onset> groups,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (gray == null || raw == null || gray == raw || gray.length != (long) width * height
+                || raw.length != gray.length || groups.size() < 8) return score;
+        var notes = score.notes();
+        var run = new ArrayList<RestLedPair>();
+        var accepted = new ArrayList<RestLedPair>();
+        int markers = 0;
+        for (int i = 0; i + 1 < groups.size(); i++) {
+            var a = groups.get(i);
+            var b = groups.get(i + 1);
+            if (a.indices().size() > 2 || b.indices().size() != 1) continue;
+            var n = notes.get(a.indices().get(0));
+            int m = n.measureIndex();
+            if (m < 0 || m >= score.measures().size() || !upperSixteenths(notes, a, m)
+                    || !upperSixteenths(notes, b, m)) continue;
+            var bar = score.measures().get(m);
+            float g = (bar.bottom() - bar.top()) * height / 18;
+            float span = (bar.right() - bar.left()) * width;
+            float x = bar.left() * width + span * a.position();
+            float dx = span * (b.position() - a.position());
+            if (!(g >= 12 && g <= 25 && dx > 1.3f * g && dx < 2.1f * g)) continue;
+            if (!run.isEmpty()) {
+                var prior = run.get(run.size() - 1);
+                float stride = x - prior.x();
+                if (m < prior.measure() || m > prior.measure() + 1 || stride < dx * 2.45f
+                        || stride > dx * (m == prior.measure() ? 3.65f : 4.1f) || Math.abs(prior.spacing() - dx) > .32f * g) {
+                    if (markers >= 2 && run.size() >= 4) accepted.addAll(run);
+                    markers = 0;
+                    run.clear();
+                }
+            }
+            // A lower-staff accompaniment may continue the same two-voice figure.
+            float restX = x - dx;
+            boolean lowerPulse = false;
+            if (i > 0) {
+                var last = groups.get(i - 1);
+                var lower = notes.get(last.indices().get(0));
+                if (lower.measureIndex() == m && lower.staffIndex() == 0 && lower.beamCount() == 1
+                        && lower.stemDirection() == -1 && last.indices().size() == 2
+                        && Math.abs((a.position() - last.position()) * span - dx) < 1.2f * g) {
+                    restX = bar.left() * width + span * last.position();
+                    lowerPulse = true;
+                }
+            }
+            if (!lowerPulse) {
+                if (markers < 2) continue;
+                for (int k = i + 2; k < groups.size(); k++) {
+                    var chord = groups.get(k);
+                    var lower = notes.get(chord.indices().get(0));
+                    if (lower.measureIndex() != m) break;
+                    if (lower.staffIndex() == 1 && chord.indices().size() == 2 && lower.beamCount() == 1
+                            && Math.abs((a.position() - chord.position()) * span - dx) < .6f * g) {
+                        lowerPulse = true;
+                        break;
+                    }
+                }
+            }
+            if (!lowerPulse) continue;
+            float restY = pairedRestCenter(gray, raw, width, height, restX, a.top() * height, g);
+            if (!Float.isFinite(restY)) continue;
+            if (markers < 2 && a.indices().size() == 2 && restLedThree(gray, width, height, x, a.top() * height, g)
+                    && restLedThree(raw, width, height, x, a.top() * height, g)) markers++;
+            run.add(new RestLedPair(m, x, dx, g, a, b, restX, restY));
+            i++;
+        }
+        if (markers >= 2 && run.size() >= 4) accepted.addAll(run);
+        if (accepted.isEmpty()) return score;
+        var revised = new ArrayList<>(notes);
+        var rests = new ArrayList<>(score.rests());
+        boolean changed = false;
+        for (var pair : accepted) {
+            var bar = score.measures().get(pair.measure());
+            float pos = (pair.restX() / width - bar.left()) / (bar.right() - bar.left());
+            if (!(pos >= 0 && pos < pair.first().position())) continue;
+            int owner = -1;
+            for (int i = 0; i < rests.size(); i++) {
+                var r = rests.get(i);
+                if (r.measureIndex() != pair.measure() || r.staffIndex() != 0
+                        || Math.abs((r.positionInMeasure() - pos) * (bar.right() - bar.left()) * width) > .7f * pair.gap()
+                        || Math.abs(r.pageY() * height - pair.restY()) > .75f * pair.gap()) continue;
+                if (owner >= 0 || r.isFullMeasure()) { owner = -2; break; }
+                owner = i;
+            }
+            if (owner == -2) continue;
+            var rest = new ScoreRestEvent(pair.measure(), pos, pair.restY() / height,
+                    2.5f * pair.gap() / height, 0, 2, 1.0 / 6);
+            if (owner < 0) rests.add(rest);
+            else rests.set(owner, rest);
+            for (var attack : List.of(pair.first(), pair.second()))
+                for (int id : attack.indices()) revised.set(id, notes.get(id).withTupletRatio(3, 2)
+                        .withLeadingRest(0).withFollowingRest(0));
+            changed = true;
+        }
+        if (!changed) return score;
+        return score.withNotes(revised, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withRests(rests).withClockContextSource(score.clockContextSource().withRestCount(rests.size()));
+    }
+
+    private static boolean upperSixteenths(List<ScoreNoteEvent> notes, Onset onset, int m) {
+        for (int id : onset.indices()) {
+            var n = notes.get(id);
+            if (n.measureIndex() != m || n.staffIndex() != 0 || n.staffCount() != 2
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.stemDirection() != 1 || n.beamCount() != 2 || n.tupletDivisor() != 1
+                    || n.augmentationDots() != 0 || n.crossStaffBeam()
+                    || (n.articulations() & NoteOrnament.GRACE) != 0) return false;
+        }
+        return true;
+    }
+
+    private static boolean restLedThree(byte[] ink, int width, int height, float x, float y, float gap) {
+        int left = Math.round(x - 1.35f * gap), right = Math.round(x + 1.55f * gap);
+        int top = Math.max(0, Math.round(y - 5.9f * gap)), bottom = Math.round(y - 2.48f * gap);
+        if (left < 0 || right >= width || bottom >= height || bottom - top < gap) return false;
+        for (var d : RawNumeralComponents.captureLongWindow(ink, width, height, left, top, right, bottom, 128).components()) {
+            int w = d.right - d.left + 1, h = d.bottom - d.top + 1;
+            if (d.left <= left || d.right >= right || d.top <= top || d.bottom >= bottom
+                    || w < gap * .65f || w > gap * 1.42f || h < gap || h > gap * 1.6f
+                    || Math.abs((d.left + d.right) * .5f - x) > .78f * gap) continue;
+            if (isIsolatedThree(d, width) || italicRestThree(d, width)) return true;
+        }
+        return false;
+    }
+
+    private static boolean italicRestThree(RawNumeralComponents.Component d, int width) {
+        int h = d.bottom - d.top + 1, right = 0, left = Integer.MAX_VALUE;
+        for (int i = 0; i < d.size(); i++) {
+            int p = d.pixel(i), x = p % width - d.left + Math.round((p / width - d.top) * .35f);
+            right = Math.max(right, x);
+            left = Math.min(left, x);
+        }
+        int w = right - left + 1;
+        byte[] pixels = new byte[w * h];
+        java.util.Arrays.fill(pixels, (byte) 255);
+        for (int i = 0; i < d.size(); i++) {
+            int p = d.pixel(i), y = p / width - d.top;
+            pixels[y * w + p % width - d.left + Math.round(y * .35f) - left] = 0;
+        }
+        return looksLikeThree(pixels, w, 0, 0, w, h);
+    }
+
+    private static float pairedRestCenter(byte[] gray, byte[] raw, int width, int height,
+            float x, float y, float gap) {
+        int start = Math.max(0, Math.round(y - 1.55f * gap));
+        int end = Math.min(height - 1, Math.round(y + 1.3f * gap));
+        int left = Math.round(x - .75f * gap), right = Math.round(x + .75f * gap);
+        if (left < 0 || right >= width) return Float.NaN;
+        int first = -1, run = -1, last = -1;
+        for (int row = start; row <= end; row++) {
+            int dark = 0;
+            for (int col = left; col <= right; col++) {
+                int at = row * width + col;
+                if ((gray[at] & 255) < 145 && (raw[at] & 255) < 155) dark++;
+            }
+            if (dark < .41f * gap || dark > 1.26f * gap) continue;
+            if (run < 0 || row - last > .17f * gap) run = row;
+            last = row;
+            if (row - run < .26f * gap) continue;
+            if (first >= 0 && run - first >= .74f * gap && run - first < 1.18f * gap)
+                return first + 1.23f * gap;
+            first = run;
+        }
+        return Float.NaN;
+    }
+
+
     static ScorePageInterpretation recoverSourceTriplets(
             ScorePageInterpretation score, byte[] gray, int width, int height) {
         return recoverSourceTriplets(score, gray, gray, width, height);
@@ -1682,6 +1854,7 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                 ? score.withNotes(result, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
                         .withClockContextSource(score.clockContextSource())
                 : score;
+        recovered = recoverRestLedPairs(recovered, groups, decoderGray, gray, width, height);
         return NearHeadBeamedTriplets.recover(recovered, gray, decoderGray, width, height);
     }
 

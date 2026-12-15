@@ -4300,6 +4300,19 @@ final class OmrScoreInterpreter {
                                     : denseUpperLedgerStep != 0 ? -1
                                     : fadedLedgerBeam || bassLedgerThird || beamedBassLedgerThird || beamedBassLedgerFifth || bareLowerChordSpaceStep != 0 ? -1
                                     : harmonicShaft != 0 ? harmonicShaft : provedHalfShaft);
+            if (event.staffStep() >= 13 && (event.staffStep() & 1) != 0
+                    && event.kind() == ScoreNoteEvent.Kind.PITCHED && event.stemDirection() == 0
+                    && event.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE
+                    && physicalStaff != null && physicalStaff.ledgerStepOffset == 0
+                    && gray != null && annotationGray != null) {
+                var frame = headerPrintedFrame(physicalStaff, head.centerX);
+                int printedStep = upperWholeLedgerStep(gray, width, height,
+                        head.centerX, head.centerY, frame.top, frame.gap);
+                if (Math.abs(printedStep - event.staffStep()) == 1
+                        && printedStep == upperWholeLedgerStep(annotationGray, width, height,
+                                head.centerX, head.centerY, frame.top, frame.gap))
+                    event = event.withStaffStep(printedStep);
+            }
             // A tie reaching a low hollow head can mimic a half-note stem.
             if (event.staffStep() == -5 && event.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_HALF
                     && event.stemDirection() == 0 && event.augmentationDots() == 0
@@ -4589,6 +4602,7 @@ final class OmrScoreInterpreter {
                     : note);
         removeOwnedSharpFragments(detected, writtenAccidentalChoices, labels, gray, width);
         removePrintedSharpFragments(detected, labels, gray, annotationGray, width, height);
+        reclaimPartialBeams(detected, gray, annotationGray, width, height);
         for (int i = detected.size() - 1; i >= 0; i--) {
             var note = detected.get(i);
             if (note.event.staffCount() == 2 && note.event.staffIndex() == 1
@@ -14613,7 +14627,7 @@ final class OmrScoreInterpreter {
         return false;
     }
 
-    private static boolean sharpBarInk(byte[] labels, byte[] gray, byte[] raw, int width, int x, int y, float gap) {
+    static boolean sharpBarInk(byte[] labels, byte[] gray, byte[] raw, int width, int x, int y, float gap) {
         int mask = 0;
         int reach = Math.round(.32f * gap);
         for (int side : new int[]{-1, 1}) {
@@ -24564,6 +24578,40 @@ final class OmrScoreInterpreter {
             if (sample >= 8 && sample <= 13) crest = Math.min(crest, y);
         }
         return hits >= 11 && left >= 0 && right >= 0 && Math.min(left, right) - crest >= .23f * gap;
+    }
+
+    /** Whole heads can sit on slightly expanded ledger spacing. Count the short, separated
+     * rules back to the staff instead of projecting its gap over several lines. */
+    static int upperWholeLedgerStep(byte[] ink, int width, int height, float x, float y,
+            float staffTop, float gap) {
+        if (ink == null || gap < 9 || gap > 32 || y < gap || staffTop >= height
+                || x < 1.7f * gap || x >= width - 1.7f * gap
+                || staffTop - y < 2.6f * gap || staffTop - y > 6.6f * gap) return 0;
+        int radius = Math.round(1.02f * gap);
+        int outer = Math.round(1.55f * gap), center = Math.round(x);
+        int start = -1, count = 0;
+        float last = y - gap;
+        for (int row = Math.round(y - .4f * gap); row < staffTop - .28f * gap; row++) {
+            int at = row * width + center;
+            boolean line = (ink[at - radius] & 255) < 170 && (ink[at + radius] & 255) < 170
+                    && (ink[at - outer] & 255) >= 170 && (ink[at + outer] & 255) >= 170;
+            if (line) {
+                int paper = 0;
+                for (int k = -radius; k <= radius; k++) if ((ink[at + k] & 255) >= 170) paper++;
+                line = paper <= .15f * gap;
+            }
+            if (line) {
+                if (start < 0) start = row;
+            } else if (start >= 0) {
+                float mid = (start + row - 1) * .5f;
+                if (row - start > gap * .38f || Math.abs(mid - last - gap) > .24f * gap) return 0;
+                count++;
+                last = mid;
+                start = -1;
+            }
+        }
+        return start < 0 && count >= 3 && Math.abs(staffTop - last - gap) <= gap * .26f
+                ? 8 + 2 * count : 0;
     }
 
     private static List<DetectedNote> restoreUpperLedgerTiePitches(List<DetectedNote> notes,
@@ -42452,6 +42500,60 @@ final class OmrScoreInterpreter {
     }
 
     /** A short crossbar of a complete printed sharp can be mistaken for a beamed note. */
+    /** A short second beam touching a rule can look like a small independent head.
+     * Require its owner's shaft, the continuing rail and a free end on both planes. */
+    private static void reclaimPartialBeams(List<DetectedNote> notes, byte[] gray, byte[] raw,
+            int width, int height) {
+        if (gray == raw || !sameRaster(gray, raw)) return;
+        for (int i = notes.size() - 1; i >= 0; i--) {
+            var fragment = notes.get(i);
+            var n = fragment.event;
+            float g = fragment.staffGap;
+            if (g < 12 || g > 26 || n.staffCount() != 2 || n.staffIndex() != 0
+                    || n.stemDirection() != 0 || n.beamCount() > 1 || n.articulations() != 0
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tiedFromPrevious()
+                    || fragment.head.area > .65f * g * g || fragment.head.maxY - fragment.head.minY > .85f * g)
+                continue;
+            boolean forward = n.beamCount() == 0;
+            for (int j = 0; j < notes.size(); j++) {
+                var owner = notes.get(j);
+                var e = owner.event;
+                if (e.measureIndex() != n.measureIndex() || e.staffIndex() != n.staffIndex()
+                        || e.beamCount() != (forward ? 1 : 2) || e.kind() != n.kind()
+                        || e.crossStaffBeam() || e.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || owner.head.area < .8f * g * g || Math.abs(owner.staffGap - g) > .1f * g) continue;
+                float x = owner.head.centerX, y = fragment.head.centerY;
+                float dx = (fragment.head.centerX - x) / g, dy = (owner.head.centerY - y) / g;
+                if (Math.abs(dx - (forward ? 1.2f : -.5f)) > .25f || dy < 2.35f || dy > 4.15f) continue;
+                if (!partialBeamInk(gray, width, height, x, owner.head.centerY, y, g, forward)
+                        || !partialBeamInk(raw, width, height, x, owner.head.centerY, y, g, forward)) continue;
+                if (forward) notes.set(j, new DetectedNote(e.withBeamAndStem(2, 1), owner.head, owner.staffGap));
+                notes.remove(i);
+                break;
+            }
+        }
+    }
+
+    static boolean partialBeamInk(byte[] ink, int width, int height, float x, float headY,
+            float y, float g, boolean forward) {
+        if (x < 3 * g || x + 4 * g >= width || y < 2 * g || headY + g >= height) return false;
+        int start = Math.round(y + g * .4f), end = Math.round(headY - g * .25f);
+        for (int shaft = Math.round(x + .43f * g); shaft <= x + .75f * g; shaft++) {
+            int dark = 0;
+            for (int row = start; row <= end; row++) if ((ink[row * width + shaft] & 255) < 155) dark++;
+            if (dark < (end - start + 1) * .91f) continue;
+            float rail = forward ? -.86f : -.12f, hook = forward ? .03f : .59f;
+            float a = forward ? .18f : -1.04f, b = forward ? .92f : -.25f;
+            float c = forward ? 1.42f : -1.94f, d = forward ? 1.94f : -1.42f;
+            if (hookStripe(ink, width, shaft, y, g, a, b, rail, .33f)
+                    && hookStripe(ink, width, shaft, y, g, c, d, rail, .33f)
+                    && hookStripe(ink, width, shaft, y, g, a, b, hook, .29f)
+                    && !hookStripe(ink, width, shaft, y, g, c, d, hook, .24f)) return true;
+        }
+        return false;
+    }
+
     private static void removePrintedSharpFragments(
             List<DetectedNote> notes, byte[] labels, byte[] gray, byte[] raw, int width, int height) {
         if (gray == raw || !sameRaster(gray, raw)) return;

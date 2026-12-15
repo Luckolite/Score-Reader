@@ -152,6 +152,12 @@ public final class ScoreNoteTiming {
         return clock;
     }
 
+    private static ShortSixteenthMeasure.OpposedPulse opposedPulse(ScoreNoteEvent note, float beats) {
+        var session = SESSION.get();
+        return session == null || note == null || beats != 2 && beats != 4
+                || session.tremoloAdvances.containsKey(note) ? null : session.opposedPulses.get(note);
+    }
+
     static BoundedBeamPulse boundedBeamPulse(ScoreNoteEvent note, float meter) {
         var session = SESSION.get();
         return session == null || note == null || meter != 4 || session.tremoloAdvances.containsKey(note)
@@ -211,6 +217,7 @@ public final class ScoreNoteTiming {
         private ScoreNoteEvent anchoredOpeningQuarter;
         private java.util.Map<ScoreNoteEvent, Double> terminalQuintupletOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> counterStaffOnsets = java.util.Map.of();
+        private java.util.Map<ScoreNoteEvent, ShortSixteenthMeasure.OpposedPulse> opposedPulses = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> shortSixteenthOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> openingDyadQuartetOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> restClosedTripletOnsets = java.util.Map.of();
@@ -240,6 +247,7 @@ public final class ScoreNoteTiming {
                 anchoredOpeningQuarter = previous.anchoredOpeningQuarter;
                 terminalQuintupletOnsets = previous.terminalQuintupletOnsets;
                 counterStaffOnsets = previous.counterStaffOnsets;
+                opposedPulses = previous.opposedPulses;
                 shortSixteenthOnsets = previous.shortSixteenthOnsets;
                 openingDyadQuartetOnsets = previous.openingDyadQuartetOnsets;
                 alternatingTripletOnsets = previous.alternatingTripletOnsets;
@@ -282,6 +290,7 @@ public final class ScoreNoteTiming {
             anchoredOpeningQuarter = openingTiedQuarter(score);
             boundedBeamPulses = openingBeamPulse(score, anchoredOpeningQuarter, terminalQuintupletOnsets);
             counterStaffOnsets = RepeatedBeamedTriplets.counterStaffOnsets(score);
+            opposedPulses = ShortSixteenthMeasure.opposedPulses(score);
             shortSixteenthOnsets = ShortSixteenthMeasure.onsets(score);
             openingDyadQuartetOnsets = OpeningDyadQuartets.onsets(score);
             eighthRelayOnsets = WrittenThreeBeatSpans.eighthRelayOnsets(score);
@@ -807,6 +816,8 @@ public final class ScoreNoteTiming {
         if (target == null || notes == null || notes.isEmpty())
             return beatInMeasure(target, beatsPerMeasure);
         TimingSession timing = SESSION.get();
+        var pulse = opposedPulse(target, beatsPerMeasure);
+        if (pulse != null) return pulse.onset();
         var bounded = boundedBeamPulse(target, beatsPerMeasure);
         if (bounded != null) return bounded.onset();
         if (timing != null && beatsPerMeasure == 4) {
@@ -1060,6 +1071,8 @@ public final class ScoreNoteTiming {
             return advanceDurationBeats(target);
         var sharedFlag = sharedClosingFlagClock(target, notes, beatsPerMeasure);
         if (sharedFlag != null) return sharedFlag.duration();
+        var pulse = opposedPulse(target, beatsPerMeasure);
+        if (pulse != null) return pulse.duration();
         var bounded = boundedBeamPulse(target, beatsPerMeasure);
         if (bounded != null) return bounded.duration();
         var pairedSession = SESSION.get();
@@ -1251,6 +1264,7 @@ public final class ScoreNoteTiming {
      * Their quarter notes may overlap the other voice's eighth-note attacks too. */
     public static boolean hasIndependentDuration(
             ScoreNoteEvent note, List<ScoreNoteEvent> notes, float beats) {
+        if (opposedPulse(note, beats) != null) return true;
         return hasIndependentDuration(note, notes)
                 || note != null && notes != null && note.staffCount() == 2 && Float.isFinite(beats)
                         && ParallelTripletClock.provesIndependentCrossedVoices(

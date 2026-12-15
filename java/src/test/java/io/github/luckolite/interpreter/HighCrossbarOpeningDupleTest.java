@@ -42,6 +42,28 @@ public class HighCrossbarOpeningDupleTest {
         assertFalse(reads(labels, ink, LOWER));
     }
 
+    @Test public void lowCrossbarNeedsBothDigitsAndAnOpenPocket() {
+        byte[] labels = new byte[WIDTH * HEIGHT], ink = new byte[labels.length];
+        Arrays.fill(ink, (byte) 245);
+        for (int y = 9; y < 16; y++) {
+            stroke(labels, ink, UPPER + y, X - 12, X - 5, 35);
+            stroke(labels, ink, UPPER + y, X + 3, X + 10, 35);
+        }
+        for (int y = 23; y < 29; y++) stroke(labels, ink, UPPER + y, X - 3, X + 2, 35);
+        for (int y = 31; y < 38; y++) stroke(labels, ink, UPPER + y, X - 12, X + 10, 35);
+        for (int y = 44; y < 56; y++) stroke(labels, ink, UPPER + y, X - 4, X + 2, 35);
+        for (int y = 63; y < 71; y++) {
+            stroke(labels, ink, UPPER + y, X - 10, X - 7, 35);
+            stroke(labels, ink, UPPER + y, X + 1, X + 8, 35);
+        }
+        assertFalse(MeterChangeDetector.lowBarDuple(labels, ink, WIDTH, crop(UPPER)));
+        for (int y = 73; y < 78; y++) stroke(labels, ink, UPPER + y, X - 13, X + 11, 35);
+        assertTrue(MeterChangeDetector.lowBarDuple(labels, ink, WIDTH, crop(UPPER)));
+        assertFalse(MeterChangeDetector.lowBarDuple(new byte[labels.length], ink, WIDTH, crop(UPPER)));
+        for (int y = 63; y < 71; y++) stroke(labels, ink, UPPER + y, X - 7, X + 1, 35);
+        assertFalse(MeterChangeDetector.lowBarDuple(labels, ink, WIDTH, crop(UPPER)));
+    }
+
     private static boolean reads(byte[] labels, byte[] ink, int staffTop) throws Exception {
         var proof = MeterChangeDetector.class.getDeclaredMethod("highCrossbarTwoFour", byte[].class,
                 byte[].class, int.class, int.class, MeterChangeDetector.Crop.class);

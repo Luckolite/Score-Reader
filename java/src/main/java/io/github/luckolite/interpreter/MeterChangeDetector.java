@@ -142,6 +142,9 @@ public final class MeterChangeDetector {
             List<ScoreRestEvent> rests) {
         var compound = captureOpeningRestMeter(labels, gray, source, width, height, measures, notes, rests);
         if (compound.meter() != null) return compound;
+        var sharp = openingSharpAlias(labels, gray, source, width, height, measures, notes);
+        if (sharp != null) return new OpeningMeterOwnership(
+                notes.stream().filter(n -> n != sharp).toList(), new ScoreMeterChange(0, 2, 4));
         var duple = captureOpeningDupleAlias(labels, gray, source, width, height, measures, notes);
         if (duple.meter() != null) return duple;
         var common = captureCompactOpeningCommonTime(labels, gray, source, width, height, measures, notes, rests);
@@ -341,6 +344,88 @@ public final class MeterChangeDetector {
 
 
 
+
+    // A broken bass sharp can become the first attack, hiding both meter crops.
+    // Remove it only when the two sharp signs and the following digits agree.
+    private static ScoreNoteEvent openingSharpAlias(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, List<MeasureRegion> measures, List<ScoreNoteEvent> notes) {
+        if (measures.isEmpty() || gray == raw || gray == null || raw == null || labels == null
+                || gray.length != (long) width * height || raw.length != gray.length
+                || labels.length != gray.length) return null;
+        var bar = measures.get(0);
+        float gap = (bar.bottom() - bar.top()) * height / 18;
+        if (!(gap >= 10 && gap <= 30)) return null;
+        float span = (bar.right() - bar.left()) * width;
+        ScoreNoteEvent alias = null, upper = null, bass = null;
+        for (var n : notes) {
+            if (n.measureIndex() != 0 || n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED) continue;
+            if (n.staffIndex() == 0) {
+                if (upper == null || n.positionInMeasure() < upper.positionInMeasure()) upper = n;
+            } else if (n.positionInMeasure() * span < 1.5f * gap) {
+                if (alias != null || n.beamCount() != 1 || n.staffStep() != 5 || n.stemDirection() != 0
+                        || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || n.tiedFromPrevious() || n.crossStaffBeam() || n.articulations() != 0) return null;
+                alias = n;
+            } else if (bass == null || n.positionInMeasure() < bass.positionInMeasure()) bass = n;
+        }
+        if (alias == null || upper == null || bass == null
+                || (Math.min(upper.positionInMeasure(), bass.positionInMeasure()) - alias.positionInMeasure())
+                        * span < 4 * gap) return null;
+        float x = bar.left() * width + alias.positionInMeasure() * span;
+        var a = sharpDupleCopy(labels, gray, raw, width, height, upper, x, gap, true);
+        if (a == null) return null;
+        var b = sharpDupleCopy(labels, gray, raw, width, height, alias, x, gap, false);
+        return b != null && samePrintedMeterPair(gray, width, height, a, b)
+                && samePrintedMeterPair(raw, width, height, a, b) ? alias : null;
+    }
+
+    private static Crop sharpDupleCopy(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            ScoreNoteEvent note, float x, float gap, boolean upper) {
+        float bottom = note.pageY() * height + note.staffStep() * gap * .5f;
+        var rules = PrintedDirectionStaff.printedRules(gray, width, height, x + 2.5f * gap, bottom, gap);
+        if (rules == null || Math.abs(rules[1] - gap) > .15f * gap) return null;
+        float g = rules[1];
+        int top = Math.round(rules[0] - 4 * g), y = Math.round(rules[0] - (upper ? 4 : 3) * g);
+        if (x < 2 * g || x + 4 * g >= width || top < 2 * g || rules[0] + g >= height) return null;
+        boolean sharp = false;
+        for (int col = Math.round(x - .45f * g); !sharp && col <= x + .4f * g; col++)
+            for (int row = y - 2; row <= y + 2; row++)
+                if (OmrScoreInterpreter.sharpBarInk(null, gray, raw, width, col, row, g)) {
+                    sharp = true;
+                    break;
+                }
+        if (!sharp) return null;
+        int center = Math.round(x + (upper ? 2.6f : 2.45f) * g);
+        var crop = new Crop(Math.round(center - g), top, Math.round(center + g), Math.round(rules[0]), top, g);
+        return lowBarDuple(labels, gray, width, crop) && lowBarDuple(labels, raw, width, crop) ? crop : null;
+    }
+
+    // The old-style four closes at the bottom rule, below the usual crossbar.
+    static boolean lowBarDuple(byte[] labels, byte[] gray, int width, Crop crop) {
+        float gap = crop.gap();
+        int bowl = 0, waist = 0, foot = 0, arm = 0, pocket = 0, bar = 0;
+        int[] numerator = new int[2], denominator = new int[2];
+        for (int y = crop.firstLine(); y < crop.bottom(); y++) {
+            float phase = (y - crop.firstLine()) / gap;
+            if (Math.abs(phase - Math.round(phase)) < .14f) continue;
+            var r = engravedMeterRow(labels, gray, width, y, crop.left(), crop.right(),
+                    phase < 2 ? numerator : denominator);
+            if (r == null) continue;
+            if (phase > .42f && phase < .9f && r.inkRuns() == 2 && r.leftWidth() > .3f * gap
+                    && r.rightWidth() > .25f * gap && r.space() > .08f * gap) bowl++;
+            if (phase > 1.1f && phase < 1.46f && r.first() > crop.left() + .5f * gap
+                    && (r.inkRuns() == 1 ? r.width() : r.leftWidth()) < gap * .45f) waist++;
+            if (phase > 1.5f && phase < 1.9f && r.inkRuns() == 1 && r.width() > gap * .94f) foot++;
+            if (phase > 2.15f && phase < 2.8f && r.inkRuns() == 1 && r.width() > .22f * gap
+                    && r.width() < .55f * gap) arm++;
+            if (phase > 3.1f && phase < 3.62f && r.inkRuns() == 2 && r.space() > .13f * gap
+                    && r.rightWidth() >= .28f * gap) pocket++;
+            if (phase > 3.6f && r.inkRuns() == 1 && r.width() > gap) bar++;
+        }
+        return ownDigitInk(numerator, gap) && ownDigitInk(denominator, gap)
+                && bowl >= .18f * gap && waist >= .12f * gap && foot >= .16f * gap
+                && arm >= .32f * gap && pocket >= .20f * gap && bar >= .09f * gap;
+    }
 
     private record DupleNumeratorAlias(ScoreNoteEvent owner, Crop upper, Crop lower, float x, float y) {}
 
