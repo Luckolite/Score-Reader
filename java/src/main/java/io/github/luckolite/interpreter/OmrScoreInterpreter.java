@@ -2274,6 +2274,11 @@ final class OmrScoreInterpreter {
                     && onCompactGraceRail(head, compactGraceRails)) continue;
             if (isHeavyRestCount(gray, width, height, head, staff)) continue;
             if (semanticFlagPocketHead(labels, gray, width, height, head, staff, heads)) continue;
+            if (staff.count == 2 && staff.index == 0
+                    && head.centerY > staff.bottom + 1.15f * staff.gap
+                    && head.centerY < staff.bottom + 2.65f * staff.gap
+                    && repeatedDirectionGlyph(labels, gray, annotationGray, width, height,
+                            Math.round(head.centerX), Math.round(head.centerY), staff.gap)) continue;
             if (pedalPetalAlias(gray, annotationGray, width, height, head, staff)
                     || risingBassBeamAlias(gray, annotationGray, width, height, head, staff, heads)) continue;
             if (splitBassFlatTip(labels, gray, width, height, head, staff, headerGlyphs, measures)
@@ -7852,6 +7857,46 @@ final class OmrScoreInterpreter {
                 (l, t, r, b, count) -> l <= left || r >= right || t <= top || b >= bottom
                         || x < l || x >= r || y < t || y >= b || b - t < gap * 1.55f || b - t > gap * 2.55f
                         || !PrintedPedalGlyphs.isPedalRosette(ink, width, l, t, r, b));
+    }
+
+    /** The end of a repeated letter can be labelled as a head. Require the same
+     * isolated ink in the preceding symbol with clear bands above and below. */
+    static boolean repeatedDirectionGlyph(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, int x, int y, float gap) {
+        if (gap < 12 || gap > 26 || !sameRaster(gray, raw) || gray == raw
+                || labels == null || labels.length != gray.length || gray.length != (long) width * height
+                || x < 2 * gap || x + gap >= width || y < gap || y + 1.4f * gap >= height) return false;
+        int margin = Math.round(.66f * gap);
+        for (int dy = Math.round(.62f * gap); dy <= Math.round(.92f * gap); dy++) {
+            int above = (y - dy) * width + x;
+            int below = (y + dy + Math.round(.36f * gap)) * width + x;
+            for (int dx = -margin; dx <= margin; dx++) {
+                if ((gray[above + dx] & 255) < 136 || (raw[above + dx] & 255) < 136
+                        || (gray[below + dx] & 255) < 136 || (raw[below + dx] & 255) < 136) return false;
+            }
+        }
+        int first = Math.round(.8f * gap), last = Math.round(1.2f * gap);
+        int[] matches = new int[last - first + 1];
+        int ink = 0, heads = 0, symbols = 0;
+        int half = Math.round(.4f * gap);
+        for (int dy = -Math.round(.47f * gap); dy <= Math.round(.86f * gap); dy++) {
+            int center = (y + dy) * width + x;
+            for (int at = center - half; at <= center + half; at++) {
+                if ((gray[at] & 255) >= 136 || (raw[at] & 255) >= 136) continue;
+                ink++;
+                if (labels[at] == OmrMeasurePostProcessor.NOTEHEAD) heads++;
+                if (labels[at] == OmrMeasurePostProcessor.SYMBOL) symbols++;
+                for (int offset = first; offset <= last; offset++) {
+                    int peer = at - offset;
+                    if (labels[peer] == OmrMeasurePostProcessor.SYMBOL && (gray[peer] & 255) < 136 && (raw[peer] & 255) < 136)
+                        matches[offset - first]++;
+                }
+            }
+        }
+        if (ink < .23f * gap * gap || ink > .64f * gap * gap
+                || heads < ink * .25f || symbols < ink * .27f) return false;
+        for (int count : matches) if (count >= .79f * ink) return true;
+        return false;
     }
 
     /** A sloped bass beam can be segmented as a head against the lowest staff rule. */

@@ -919,14 +919,25 @@ final class RepeatedBeamedTriplets {
             var row = rows.get(m);
             var bar = bars.get(m);
             float gap = (bar.bottom() - bar.top()) * height / 19f;
-            if (row.size() < 9 || row.size() > 10 || rests.get(m) || gap < 13 || gap > 25
+            if (row.size() < 9 || row.size() > 11 || rests.get(m) || gap < 13 || gap > 25
                     || bar.cadenceQuarterBeats() != 0 || m == 0 && score.openingPickup()
                     || meter != null && (meter.numerator() != 4 || meter.denominator() != 4)) continue;
             row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
             if (!opensWithBassQuarters(notes, row, bar, width, gap)) continue;
 
             var tail = new ArrayList<>(row.subList(3, row.size()));
-            int alias = -1;
+            int alias = -1, tip = -1;
+            if (tail.size() == 8) {
+                // A second mask at the last downstem may borrow its shaft as a quarter.
+                int candidate = tail.get(6);
+                var n = notes.get(candidate);
+                if (!bassQuarter(n) || n.stemDirection() != 1 || n.tiedFromPrevious()
+                        || n.articulations() != 0 || n.boundaryTies() != 0
+                        || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || score.clockContextSource().voiceGroups().stream()
+                                .anyMatch(group -> group.noteIndices().contains(candidate))) continue;
+                tip = tail.remove(6);
+            }
             if (tail.size() == 7) {
                 var unknown = tail.stream().filter(i -> notes.get(i).stemDirection() == 0).toList();
                 if (unknown.size() != 1 || score.clockContextSource().voiceGroups().stream()
@@ -956,6 +967,8 @@ final class RepeatedBeamedTriplets {
                     || fitClosedBassTripletBeam(gray, width, height, gap, xs, ys, 0, 1) == null
                     || fitClosedBassTripletBeam(raw, width, height, gap, xs, ys, 0, 1) == null
                     || alias >= 0 && !closingBeamMask(notes.get(alias), bar, labels, gray, raw,
+                            width, height, gap, prepared, original)
+                    || tip >= 0 && !closingTipMask(notes.get(tip), bar, labels, gray, raw,
                             width, height, gap, prepared, original)) continue;
             var projected = ClosedArpeggioTriplets.replaceGroups(beams, tail,
                     List.of(List.of(1, 1), List.of(1, 1)), 2);
@@ -965,6 +978,7 @@ final class RepeatedBeamedTriplets {
             for (int i : tail) changed.set(i, notes.get(i).withTupletRatio(3, 2));
             rhythmicOwners.addAll(tail);
             if (alias >= 0) removed.set(alias);
+            if (tip >= 0) removed.set(tip);
         }
         if (changed == null) return score;
         var retained = new ArrayList<ScoreNoteEvent>();
@@ -1001,6 +1015,36 @@ final class RepeatedBeamedTriplets {
 
     private static float bassPageX(ScoreNoteEvent note, MeasureRegion bar, int width) {
         return (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
+    }
+
+    private static boolean closingTipMask(ScoreNoteEvent note, MeasureRegion bar,
+            byte[] labels, byte[] gray, byte[] raw, int width, int height, float gap,
+            BassTripletRail prepared, BassTripletRail original) {
+        int x = Math.round(bassPageX(note, bar, width)), y = Math.round(note.pageY() * height);
+        return tipMaskInk(labels, gray, width, height, gap, x, y, prepared.right(),
+                        prepared.at(x), prepared.slope())
+                && tipMaskInk(labels, raw, width, height, gap, x, y, original.right(),
+                        original.at(x), original.slope());
+    }
+
+    static boolean tipMaskInk(byte[] labels, byte[] ink, int width, int height, float gap,
+            int x, int y, int right, float center, float slope) {
+        int reach = Math.round(.5f * gap);
+        if (right < x || right - x > .45f * gap || Math.abs(y - center) > .2f * gap + 1
+                || x - reach < 0 || x + reach >= width || y - reach < 0 || y + reach >= height
+                || labels[y * width + x] != OmrMeasurePostProcessor.NOTEHEAD) return false;
+        int members = 0, supported = 0;
+        for (int dy = -reach; dy <= reach; dy++) {
+            for (int dx = -reach; dx <= reach; dx++) {
+                int pixel = (y + dy) * width + x + dx;
+                if (labels[pixel] != OmrMeasurePostProcessor.NOTEHEAD) continue;
+                if (Math.abs(dx) == reach || Math.abs(dy) == reach) return false;
+                members++;
+                if (x + dx <= right + .15f * gap && Math.abs(y + dy - center - dx * slope) <= .43f * gap + 1
+                        && (ink[pixel] & 255) < 165) supported++;
+            }
+        }
+        return members >= .14f * gap * gap && members <= .52f * gap * gap && supported >= .84f * members;
     }
 
     private static boolean closingBeamMask(ScoreNoteEvent note, MeasureRegion bar,
