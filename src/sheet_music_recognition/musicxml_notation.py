@@ -11,6 +11,15 @@ import xml.etree.ElementTree as ET
 DIVISIONS = 10080  # Exact common binary values and triplet/quintuplet/septuplet subdivisions.
 
 
+PULSE_TYPES = ('whole', 'half', 'quarter', 'eighth', '16th', '32nd', '64th',
+               '128th', '256th', '512th', '1024th')
+# 128ths are the smallest binary notes with an integral number of ticks.
+_BINARY_TYPES = {1 << i: name for i, name in enumerate(PULSE_TYPES) if 4 * DIVISIONS % (1 << i) == 0}
+_WRITTEN_VALUES = frozenset(Fraction(DIVISIONS * numerator, denominator)
+                            for denominator in _BINARY_TYPES for numerator in (4, 6, 7))
+_BINARY_VALUES = tuple(sorted((int(v) for v in _WRITTEN_VALUES if v.denominator == 1), reverse=True))
+
+
 def element(parent, tag, value=None, **attributes):
     node = ET.SubElement(parent, tag, {key: str(value) for key, value in attributes.items()})
     if value is not None:
@@ -42,9 +51,16 @@ def note_type(node, duration, event=None):
             or not 1 <= normal <= 16 or actual == 1 and normal != 1
             or actual == 9 and normal != 4):
         raise ValueError('Unsupported explicit tuplet ratio')
+    if actual == 1 and duration >= 8 * DIVISIONS:
+        for beats, name in ((8, 'breve'), (16, 'long'), (32, 'maxima')):
+            for dots, scale in enumerate((1, 1.5, 1.75)):
+                if duration == beats * DIVISIONS * scale:
+                    element(node, 'type', name)
+                    for _ in range(dots):
+                        element(node, 'dot')
+                    return
     if actual != 1:
-        for denominator, name in ((1,'whole'), (2,'half'), (4,'quarter'), (8,'eighth'),
-                                  (16,'16th'), (32,'32nd'), (64,'64th')):
+        for denominator, name in _BINARY_TYPES.items():
             base = DIVISIONS * 4 // denominator
             for dots, scale in ((0,1), (1,1.5), (2,1.75)):
                 if abs(duration - base*scale*normal/actual) <= 1:
@@ -56,8 +72,7 @@ def note_type(node, duration, event=None):
                     element(modification, 'normal-notes', normal)
                     return
         return  # An explicit ratio must not silently become ordinary or a different tuplet.
-    for denominator, name in ((1, 'whole'), (2, 'half'), (4, 'quarter'), (8, 'eighth'),
-                              (16, '16th'), (32, '32nd'), (64, '64th')):
+    for denominator, name in _BINARY_TYPES.items():
         base = DIVISIONS * 4 // denominator
         for dots, scale in ((0, 1), (1, 1.5), (2, 1.75)):
             if abs(duration - base * scale) <= 1:
@@ -112,26 +127,30 @@ def duration_parts(duration, events=()):
         probes.append(probe)
     if all(probe.find('type') is not None for probe in probes):
         return (duration,)
-    written_values = {Fraction(DIVISIONS * 4, denominator) * Fraction(numerator, 4)
-                      for denominator in (1, 2, 4, 8, 16, 32, 64)
-                      for numerator in (4, 6, 7)}
     if any(event and event.get('tupletActualNotes', 1) != 1 for event in heads):
         common = None
+        shortest = 0
         for event in heads:
             actual = event.get('tupletActualNotes', 1) if event else 1
             normal = event.get('tupletNormalNotes', 1) if event else 1
-            values = {int(value * normal / actual) for value in written_values
+            shortest = max(shortest, Fraction(DIVISIONS * normal, 16 * actual))
+            values = {int(value * normal / actual) for value in _WRITTEN_VALUES
                       if (value * normal / actual).denominator == 1}
             common = values if common is None else common & values
-        parts = exact_written_parts(duration, tuple(sorted(common, reverse=True)))
+        # Prefer a cover without 128ths when equally few ties suffice.
+        values = tuple(sorted(common, reverse=True))
+        parts = exact_written_parts(duration, values)
+        if parts and parts[-1] < shortest:
+            simpler = exact_written_parts(duration, tuple(v for v in values if v >= shortest))
+            if simpler and len(simpler) == len(parts):
+                return simpler
         return parts if parts is not None else (duration,)
-    # Keep the existing inferred-clock boundary: only ordinary 64th-grid spans split.
-    if duration % (DIVISIONS // 16):
+    # Only split exact multiples of the smallest binary note.
+    if duration % _BINARY_VALUES[-1]:
         return (duration,)
-    values = sorted((int(value) for value in written_values if value.denominator == 1), reverse=True)
     parts, remaining = [], duration
     while remaining:
-        value = next(v for v in values if v <= remaining)
+        value = next(v for v in _BINARY_VALUES if v <= remaining)
         parts.append(value)
         remaining -= value
     return tuple(parts)
@@ -203,10 +222,9 @@ def write_inferred_tuplets(elements, eligible):
         denominator, remainder = divmod(DIVISIONS * 4 * candidate[1], elapsed)
         # Require an exact binary base unit. Mixed written values may add up to
         # that unit, including tied fragments and rests.
-        if (len(group) >= 2 and not remainder and denominator in (1, 2, 4, 8, 16, 32, 64)
+        if (len(group) >= 2 and not remainder and denominator in _BINARY_TYPES
                 and any(member in eligible for member in group)):
-            normal_type = ('whole', 'half', 'quarter', 'eighth', '16th', '32nd',
-                           '64th')[denominator.bit_length() - 1]
+            normal_type = _BINARY_TYPES[denominator]
             for member in group:
                 if member.findtext('type') != normal_type or member.find('dot') is not None:
                     element(member.find('time-modification'), 'normal-type', normal_type)

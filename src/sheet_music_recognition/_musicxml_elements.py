@@ -10,13 +10,13 @@ from . import (
     articulation_export, bow_export, fingering_export, guitar_export, harmonic_export,
     ornament_export, parenthesized_note_group, printed_tab_export,
 )
-from .musicxml_notation import DIVISIONS, duration_parts, element, note_type, ticks
+from .musicxml_notation import DIVISIONS, PULSE_TYPES, duration_parts, element, note_type, ticks
 from .printed_chord_export import write_harmony
 from .typed_events import event_kind
 
 
 def metric_pulse(value):
-    for i, name in enumerate(('whole', 'half', 'quarter', 'eighth', '16th', '32nd')):
+    for i, name in enumerate(PULSE_TYPES):
         for dots, scale in enumerate((1, 1.5, 1.75)):
             if value == math.ldexp(4, -i)*scale:
                 return name, dots
@@ -29,9 +29,7 @@ def tempo_mark(tempo):
     if (type(bpm) not in (int, float) or not math.isfinite(bpm) or not 15 <= bpm <= 1600
             or type(pulse) not in (int, float) or not math.isfinite(pulse) or not 0 < pulse <= 4):
         raise ValueError('Invalid printed tempo')
-    names = ('whole', 'half', 'quarter', 'eighth', '16th', '32nd', '64th',
-             '128th', '256th', '512th', '1024th')
-    for i, name in enumerate(names):
+    for i, name in enumerate(PULSE_TYPES):
         for dots, scale in enumerate((1, 1.5, 1.75)):
             unit = math.ldexp(4, -i) * scale
             if abs(unit - pulse) < 1e-9:
@@ -131,7 +129,7 @@ def expression_direction(measure, mark, offset, *, playback_bpm=None):
 def emit_note(measure, duration, voice, event=None, chord=False, stop=False, start=False, flats=False,
               gliss_start=False, gliss_stop=False, slide_start=False, slide_stop=False, fragment_end=None, rest_symbols=(), full_measure=False,
               articulation_flags=0, attack_fragment=True, grace=None, bow_direction=None,
-              hidden_rest=False):
+              hidden_rest=False, source_stem=0):
     artificial = event.get('retainedArtificialHarmonic') if event else None
     open_touch = event.get('retainedCompoundOpenHarmonic') if event else None
     written_harmonic = artificial or open_touch
@@ -204,10 +202,10 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
     if event and event.get('durationFallback'):
         element(node, 'footnote', 'Estimated duration from interpretation')
     element(node, 'voice', voice)
+    paired = event.get('retainedTremolo') if event else None
     if full_measure:
         element(node, 'type', 'whole')
     else:
-        paired = event.get('retainedTremolo') if event else None
         if paired and (grace is not None or stop or start or duration != event['end'] - event['start']):
             raise ValueError('Paired tremolo requires an unsplit original endpoint')
         note_type(node, duration * 2 if paired else duration, event)
@@ -236,15 +234,25 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
                                          else fourth_stem or fourth_touch_stem or closing_stem)
     if event and event.get('retainedPrintedVoiceSide'):
         printed_stem = 'up' if event['retainedPrintedVoiceSide'] < 0 else 'down'
-    if printed_stem or beamed_open:
-        element(node, 'stem', printed_stem or event['retainedBeamedOpenStem'])
-    if event and (event.get('retainedTremolo') or {}).get('printedFilled'):
-        if event['retainedTremolo'].get('printedStem') in (-1, 1):
-            element(node, 'stem', 'down' if event['retainedTremolo']['printedStem'] < 0 else 'up')
-        element(node, 'notehead', 'normal', filled='yes')
-    if event is not None and event_kind(event) == 'UNPITCHED':
-        element(node, 'notehead', 'x')
+    if beamed_open and not printed_stem:
+        printed_stem = event['retainedBeamedOpenStem']
+    filled = paired and paired.get('printedFilled')
+    if filled and paired.get('printedStem') in (-1, 1):
+        printed_stem = 'down' if paired['printedStem'] < 0 else 'up'
+    if (not printed_stem and source_stem and attack_fragment and fragment_end in (None, event['end'])
+            and not written_harmonic
+            and not event.get('durationFallback') and node.findtext('type') not in (None, 'whole', 'breve', 'long', 'maxima')):
+        printed_stem = 'up' if source_stem > 0 else 'down'
+    if printed_stem:
+        element(node, 'stem', printed_stem)
     effect = event.get('guitarEffect') if event and attack_fragment else None
+    if effect and effect.get('type', 'none') == 'none' and not effect.get('vibrato') and not effect.get('palmMute'):
+        guitar_export.validate(effect)
+        effect = None
+    if event is not None and (event_kind(event) == 'UNPITCHED' or effect and effect.get('type') == 'dead'):
+        element(node, 'notehead', 'x')
+    elif filled:
+        element(node, 'notehead', 'normal', filled='yes')
     ornament_flags = event.get('retainedOrnamentFlags', 0) if event and attack_fragment else 0
     trill_wave_start = event.get('trillWaveStart') if event and attack_fragment else None
     trill_wave_stop = event.get('trillWaveStop') if event else None

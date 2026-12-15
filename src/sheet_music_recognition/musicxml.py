@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 
 from . import (
     articulation_export, beam_export, bow_export, clef_export, cue_caption, fingering_export,
-    grace_export, grand_staff_export, harmonic_export, ornament_export,
+    grace_export, grand_staff_export, harmonic_export, navigation_export, ornament_export,
     parenthesized_note_group, printed_string_export, slide_numbering, spelling_export,
     printed_tab_export, straight_slide, tremolo_export, visual_size,
 )
@@ -69,44 +69,26 @@ def _printed_note_owners(expression_marks, source_notes):
     return expression_owners, owner_counts
 
 
-def _printed_repeat_barlines(score, measure_count):
-    """Keep written repeat glyphs independently of playback route resolution."""
-    forward, backward = set(), {}
-    directions = score.get('playbackDirections', ())
-    ending_groups = {(d.get('details') or {}).get('repeatGroupId')
-                     for d in directions if d.get('kind') == 6}
-    for direction in directions:
-        details = direction.get('details') or {}
-        boundary, event_id = direction.get('measureBoundary'), details.get('eventId', '')
-        kind = direction.get('kind')
-        if (kind not in (4, 5) or type(boundary) is not int or details.get('quarterBeatOffset', 0) != 0
-                or not isinstance(event_id, str)):
+def _chord_stem(chord):
+    stems = {tone['retainedStemDirection'] for tone in chord if tone['retainedStemDirection']}
+    return stems.pop() if len(stems) == 1 else 0
+
+
+def _system_breaks(score, count):
+    regions = score.get('measures') or ()
+    if len(regions) != count:
+        return set()
+    result = set()
+    previous = None
+    for i, region in enumerate(regions):
+        top, bottom = region.get('top'), region.get('bottom')
+        if not (type(top) in (float, int) and type(bottom) in (float, int) and 0 <= top < bottom <= 1):
+            previous = None
             continue
-        prefix = 'printed-repeat-start:v1:' if kind == 4 else 'printed-repeat-end:v1:'
-        sources = {e.get('sourceId', '') for e in details.get('evidence', ())}
-        local = event_id.startswith('printed-repeat:') and event_id in sources
-        joined = event_id.startswith('document:printed-repeat:') and any(s.startswith(prefix) for s in sources)
-        if not (local or joined):
-            continue
-        if kind == 4 and 0 <= boundary < measure_count:
-            forward.add(boundary)
-        if kind == 5 and 0 < boundary <= measure_count:
-            plays = details.get('totalPlays', 2)
-            backward[boundary] = 2 if details.get('repeatGroupId') in ending_groups else plays
-    for event in score.get('expressiveEvents', ()):
-        event_id, anchor = event.get('eventId', ''), event.get('start') or {}
-        boundary = anchor.get('measureIndex')
-        if (not isinstance(event_id, str) or not event_id.startswith('unresolved-printed-repeat:')
-                or event.get('kind') != 'UNRESOLVED_DIRECTION' or event.get('scope') != 'UNRESOLVED'
-                or event.get('end') is not None or anchor.get('quarterBeatOffset') != 0
-                or type(boundary) is not int):
-            continue
-        sources = {e.get('sourceId') for e in event.get('evidence', ())}
-        if 0 <= boundary < measure_count and 'printed-repeat-start:v1:' + event_id in sources:
-            forward.add(boundary)
-        if 0 < boundary <= measure_count and 'printed-repeat-end:v1:' + event_id in sources:
-            backward.setdefault(boundary, 2)
-    return forward, backward
+        if previous is not None and previous < top:
+            result.add(i)
+        previous = bottom
+    return result
 
 
 def _join_printed_measures(bars, continuations, full_rests, rest_groups):
@@ -135,8 +117,9 @@ def _join_printed_measures(bars, continuations, full_rests, rest_groups):
                          else round(physical['length'] * tempo['positionInMeasure']))
                 return dict(tempo, _writtenBarOffset=physical['start'] - first['start'] + onset)
 
-            projected[-1] = dict(first, length=length, rightBarline=bar.get('rightBarline'),
-                                 rightRepeat=bar['rightRepeat'], tempos=[
+            projected[-1] = dict(first, length=length, joined=True, rightBarline=bar.get('rightBarline'),
+                                 rightRepeat=bar['rightRepeat'], endingStop=bar['endingStop'],
+                                 navigation=first.get('navigation', []) + bar.get('navigation', []), tempos=[
                 *(tempo_at(tempo, first) for tempo in first['tempos']),
                 *(tempo_at(tempo, bar) for tempo in bar['tempos']),
             ])
@@ -151,8 +134,8 @@ def _join_printed_measures(bars, continuations, full_rests, rest_groups):
 def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     """Write uncompressed .musicxml; each decoded staff becomes a concert-pitch part.
 
-    Derived voices, gap rests and enharmonic spellings are reconstructed. Original
-    Engraving and guitar string/fret placement are reconstructed only where supported.
+    Voices, gap rests and enharmonic spellings are reconstructed. Source geometry
+    can supply page and system starts. Printed directions stay in score order.
     Expressive symbols preserve written evidence; preview holds never lengthen notation.
     """
     from .boundary_ties import resolve_boundary_ties
@@ -240,7 +223,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         tempos_by_measure = defaultdict(list)
         for change in score.get('tempoChanges', []):
             tempos_by_measure[change['measureIndex']].append(change)
-        forward_repeats, backward_repeats = _printed_repeat_barlines(score, len(page['measureBeats']))
+        forward_repeats, backward_repeats = navigation_export.repeat_barlines(score, len(page['measureBeats']))
         barline_rows = page.get('printedBarlineStyles', [])
         barline_styles = {}
         if not isinstance(barline_rows, list):
@@ -257,6 +240,9 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         measure_starts = list(accumulate(page['measureBeats'], initial=0))
         for first, last, staff, count, shift, bounds in octave_shift_export.retained(page, continuation_rows):
             printed_octaves.append((first_bar + first, first_bar + last, staff, count, shift, bounds))
+        count = len(page['measureBeats'])
+        ending_starts, ending_stops = navigation_export.endings(score, count, continuation_rows)
+        systems = _system_breaks(score, count)
         for index, beats in enumerate(page['measureBeats']):
             length = ticks(beats)
             if length <= 0:
@@ -267,7 +253,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 change = meters[index]
                 current_meter = (change['numerator'], change['denominator'])
             bar = dict(start=offset+local_start, length=length, meter=current_meter, key=current_key,
-                       sourcePageIndex=page_index,
+                       sourcePageIndex=page_index, systemBreak=index in systems,
+                       endingStart=ending_starts.get(index), endingStop=ending_stops.get(index+1),
                        leftRepeat=index in forward_repeats, rightRepeat=backward_repeats.get(index + 1),
                        resetTempo=index == 0 and page_index in tempo_restarts,
                        tempos=[dict(c, _sourceTempoOnset=source_tempo_clock.onset(page, c))
@@ -276,6 +263,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 bar['rightBarline'] = barline_styles[index]
             bars.append(bar)
             local_start += length
+        navigation_export.bind(score, bars[first_bar:])
         for index, chords in harmonic_export.written_open_harmonics(
                 page, measure_starts, continuation_rows, bars[first_bar:]).items():
             bars[first_bar + index]['writtenOpenHarmonics'] = chords
@@ -1026,9 +1014,11 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 lead_grace = lead
                 if len(attack) > 1:
                     lead_grace = dict(lead, stealPercent=math.fsum(g['stealPercent'] for g in attack))
+                source_stem = _chord_stem(attack)
                 for member, g in enumerate(attack):
                     emitted = emit_note(measure, g['graceWrittenDuration'], g['voice'], g, flats=flats,
-                                        chord=member > 0, articulation_flags=g['retainedArticulations'],
+                                        chord=member > 0, source_stem=source_stem,
+                                        articulation_flags=g['retainedArticulations'],
                                         grace=g if member else lead_grace, bow_direction=g.get('retainedBow'))
                     octave_owned[emitted] = 0 if event_kind(g) == 'UNPITCHED' else g.get('octaveShift', 0)
                     if g['hasSourceAccidental']:
@@ -1064,10 +1054,17 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 emitted_clefs.add(bar['start'])
             for group in rest_groups_by_bar.get(index, ()):
                 element(element(attributes, 'measure-style'), 'multiple-rest', group['measureCount'])
-            if bar['leftRepeat']:
-                repeat_barline = element(measure, 'barline', location='left')
-                element(repeat_barline, 'bar-style', 'heavy-light')
-                element(repeat_barline, 'repeat', direction='forward')
+            if bar['leftRepeat'] or bar['endingStart']:
+                left = element(measure, 'barline', location='left')
+                if bar['leftRepeat']:
+                    element(left, 'bar-style', 'heavy-light')
+                if bar['endingStart']:
+                    number, label = bar['endingStart']
+                    element(left, 'ending', label, number=number, type='start')
+                if bar['leftRepeat']:
+                    element(left, 'repeat', direction='forward')
+            if not single_shared_direction or staff == 0:
+                navigation_export.write(measure, bar)
             tempos = list(bar['tempos'])
             bar_directions = directions_by_bar.get(index, ())
             opening_tempo_word = None
@@ -1197,6 +1194,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                         else:
                             emit_rest_gap(measure, cursor, start, voice, rest_symbols, literal_edges, **gap_options)
                     fragment_start = start
+                    source_stem = _chord_stem(chord)
                     for duration in duration_parts(end-start, chord):
                         fragment_end = fragment_start + duration
                         if any(fragment_start == n['start'] for n in chord) and start in clef_changes and start not in emitted_clefs:
@@ -1206,7 +1204,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                         articulation_flags = articulation_export.chord_marks(chord, fragment_start)
                         bow_directions = bow_export.chord_marks(chord, fragment_start)
                         for ci, n in enumerate(chord):
-                            emitted = emit_note(measure, duration, voice, n, chord=ci>0,
+                            emitted = emit_note(measure, duration, voice, n, chord=ci>0, source_stem=source_stem,
                                       stop=fragment_start > n['start'] or n['tie_stop'],
                                       start=fragment_end < n['end'] or n['tie_start'], flats=bar['key']<0,
                                       gliss_start=fragment_end==n['end'] and 'gliss_start' in n,
@@ -1291,14 +1289,19 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                         emit_rest_gap(measure, cursor, b, voice, rest_symbols, literal_edges, **gap_options)
                 if eligible_tuplets:
                     write_inferred_tuplets(measure[first_voice_element:], eligible_tuplets)
-            if bar['rightRepeat'] is not None:
-                repeat_barline = element(measure, 'barline', location='right')
-                element(repeat_barline, 'bar-style', 'light-heavy')
-                repeat = element(repeat_barline, 'repeat', direction='backward')
-                if bar['rightRepeat'] != 2:
-                    repeat.set('times', str(bar['rightRepeat']))
-            elif bar.get('rightBarline'):
-                element(element(measure, 'barline', location='right'), 'bar-style', bar['rightBarline'])
+            plays = bar['rightRepeat']
+            style = 'light-heavy' if plays is not None else bar.get('rightBarline')
+            if style or bar['endingStop']:
+                right = element(measure, 'barline', location='right')
+                if style:
+                    element(right, 'bar-style', style)
+                if bar['endingStop']:
+                    number, close = bar['endingStop']
+                    element(right, 'ending', number=number, type=close)
+                if plays is not None:
+                    repeat = element(right, 'repeat', direction='backward')
+                    if plays != 2:
+                        repeat.set('times', str(plays))
         if staff_spans:
             emitted_measures = part.findall('measure')
             octave_staff_spans[part] = [(emitted_measures[first:last + 1], shift, bounds)
@@ -1327,5 +1330,18 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     for measure, chords in open_harmonic_measures:
         harmonic_export.write_open_harmonics(measure, chords)
     spelling_export.fill_required_accidentals(root, accidental_source_marks, octave_owned)
+    # Staff joining requires attributes first. Apply layout once per final measure.
+    for part in root.findall('part'):
+        for i, measure in enumerate(part.findall('measure')):
+            bar = bars[i]
+            left = measure.find("barline[@location='left']")
+            if left is not None:
+                measure.remove(left)
+                measure.insert(0, left)
+            if i and bar['sourcePageIndex'] != bars[i-1]['sourcePageIndex']:
+                measure.insert(0, ET.Element('print', {'new-page': 'yes'}))
+            elif bar['systemBreak']:
+                measure.insert(0, ET.Element('print', {'new-system': 'yes'}))
+    navigation_export.measure_repeats(root, bars)
     ET.indent(root)
     ET.ElementTree(root).write(Path(path), encoding='utf-8', xml_declaration=True)

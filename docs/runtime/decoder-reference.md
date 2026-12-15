@@ -35,6 +35,23 @@ Dynamic records default missing `fixedTarget` to false and missing `sharedTiming
 
 Python MIDI and MP3 can use the Java route from saved JSON. They reattack a held note when entering it after a jump and cannot reuse a tie from a skipped predecessor. MusicXML stays in score order. See [expressive previews](../notation/expressive-performance.md) for export behavior; these writers do not take a caller's resolved Java performance clock.
 
+### Written navigation in MusicXML
+
+The standalone writer places a segno or coda at the destination and a return
+instruction or Fine at the end of the preceding measure. A quarter-beat offset
+places the mark inside its measure. These directions add no playback jumps.
+Printed ending brackets carry their pass numbers. When the source omits the
+right hook geometry, the final pass uses an open ending.
+
+For a verified one-bar repeat sign, MusicXML needs both the sign and the notes.
+The writer copies the preceding bar's notes and voice movements only into an
+empty matching bar. A different key, meter or length, a joined measure, conflicting
+notes or a source tie prevents copying. A run of signs ends at the next ordinary bar.
+
+Page changes and vertically separated measure regions supply layout breaks.
+A split measure keeps its internal directions at their original offsets after
+joining. The writer omits a system break inside that measure.
+
 ## Source identities and retained guides
 
 Use `SheetInterpreter.analyze(labels, gray, width, height, annotations, ocr, physicalPageIndex)` to retain the zero-based source page. Older overloads leave the page unknown. `page.slurSource().spans()` contains confirmed slurs; `candidates()` contains arcs that still need musical context. Keep original note IDs when joining or editing pages. Once the assembled score has a written clock, grace ordering, sounding pitches, and tie ownership, `ScoreSlurClassification.resolve` can classify the remaining arcs. See [printed slurs](../recognition/markings/printed-slur-recognition.md).
