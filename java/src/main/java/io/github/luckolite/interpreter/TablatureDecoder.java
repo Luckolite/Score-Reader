@@ -216,7 +216,53 @@ public final class TablatureDecoder {
                     && Math.abs(staff.gap() - proposal.gap()) <= proposal.gap() * .12f
                     && hasUnsupportedOutsideRail(proposal, staff, gray, width, height)) return true;
         }
-        return false;
+        return staggeredFiveLines(proposal, gray, width, height);
+    }
+
+    /** Horizontal projection can count opposite ends of a sloping five-line
+     * staff as separate strings. Verify the actual line count locally. */
+    static boolean staggeredFiveLines(Staff tab, byte[] gray, int w, int h) {
+        if (w < 512 || tab.standardTop() >= 0 || !tab.frets().isEmpty() || !tab.tuning().isEmpty())
+            return false;
+        float gap = tab.gap() * (tab.stringCount() == 7 ? 2 : 1);
+        if (gap < 8 || gap > 42) return false;
+        float center = (tab.top() + tab.bottom()) * .5f;
+        int start = Math.round(center - gap * 4.1f), end = Math.round(center + gap * 4.1f);
+        if (start < 0 || end >= h) return false;
+        int strips = 0, left = 0, right = 0;
+        float lowest = Float.NEGATIVE_INFINITY, highest = Float.POSITIVE_INFINITY;
+        float[] lines = new float[7];
+        for (int band = 2; band < 14; band++) {
+            int from = w * band / 16, to = w * (band + 1) / 16;
+            int count = 0, first = -1;
+            for (int y = start; y <= end; y++) {
+                int dark = 0;
+                for (int x = from; x < to; x++)
+                    if ((gray[y * w + x] & 255) < 150) dark++;
+                if (dark * 5 >= (to - from) * 4) {
+                    if (first < 0) first = y;
+                } else if (first >= 0) {
+                    if (y - first > gap * .48f || count == lines.length) {
+                        count = 0;
+                        break;
+                    }
+                    lines[count++] = (first + y - 1) * .5f;
+                    first = -1;
+                }
+            }
+            if (count < 5) continue;
+            boolean evenlySpaced = true;
+            for (int i = 1; i < count; i++)
+                if (Math.abs(lines[i] - lines[i - 1] - gap) > gap * .16f) evenlySpaced = false;
+            if (!evenlySpaced) continue;
+            if (count > 5 || Math.abs(lines[2] - center) > gap * 1.1f) continue;
+            if (band < 7) left++;
+            if (band >= 9) right++;
+            strips++;
+            highest = Math.min(highest, lines[2]);
+            lowest = Math.max(lowest, lines[2]);
+        }
+        return strips >= 7 && left >= 2 && right >= 2 && lowest - highest >= gap * .58f;
     }
 
     private static boolean hasUnsupportedOutsideRail(

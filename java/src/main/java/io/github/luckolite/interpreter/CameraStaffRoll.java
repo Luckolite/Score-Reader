@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.luckolite.interpreter;
 
-/** Rectifies in-plane rotation when a crop removes the paper boundaries. */
+/** Finds paper against clutter or recovers in-plane rotation from cropped staves. */
 final class CameraStaffRoll {
     private CameraStaffRoll() {}
 
     static CameraPerspective detect(byte[] labels, byte[] gray, int width, int height) {
         if (labels == null || gray == null || width < 128 || height < 128
                 || (long) width * height != labels.length || gray.length != labels.length) return null;
+        var paperFrame = CameraPaperBoundary.clutteredFrame(labels, gray, width, height);
+        if (paperFrame != null) return paperFrame;
         float slope = StaffLabelProjection.estimateCroppedRoll(labels, width, height);
         if (Math.abs(slope) < .155f) return null;
 

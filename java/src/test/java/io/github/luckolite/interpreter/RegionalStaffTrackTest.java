@@ -24,6 +24,20 @@ public final class RegionalStaffTrackTest {
         return new Page(width, height, labels, gray);
     }
 
+    @Test
+    public void excessiveSlopeRequiresVerifiedLinesInTheSameStaff() {
+        for (float slope : new float[] {-.075f, .075f}) {
+            Page p = fan(180, 10, slope, 0);
+            var seed = new RegionalStaffSeeds.Seed(180, 220, 10, slope * 2);
+            assertNull(RegionalStaffSeeds.track(p.labels, p.gray, p.width, p.height, seed));
+            var track = OmrScoreInterpreter.regionalPitchTrack(p.labels, p.gray, p.width, p.height, seed);
+            assertNotNull(track);
+            assertEquals(220 - 180 * slope, track.at(80)[0], .8f);
+            var shifted = new RegionalStaffSeeds.Seed(170, 210, 10, slope * 2);
+            assertNull(OmrScoreInterpreter.regionalPitchTrack(p.labels, p.gray, p.width, p.height, shifted));
+        }
+    }
+
     private static void assertFan(float slope, float gapSlope) {
         float top = 180, gap = 10;
         Page p = fan(top, gap, slope, gapSlope);

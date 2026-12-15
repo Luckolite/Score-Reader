@@ -60,4 +60,64 @@ public class CameraStaffRollTest {
         }
         return new Image(labels, gray);
     }
+
+    @Test public void shadowedPaperNeedsFourBordersAndExteriorNotationClutter() {
+        int w = 768, h = 1024;
+        byte[] labels = new byte[w * h], gray = new byte[w * h];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int i = y * w + x;
+                if (x < 60 || x >= w - 60 || y < 90 - x / 20 || y >= h - 70 + x / 24) {
+                    gray[i] = (byte) (55 + ((x / 14 + y / 13) % 2) * 30);
+                    labels[i] = x % 15 < 7 ? OmrMeasurePostProcessor.STAFF : OmrMeasurePostProcessor.NOTEHEAD;
+                } else {
+                    gray[i] = (byte) (y > h - 160 ? 122 : 205);
+                    if (y > 180 && y < h - 210 && x > 100 && x < w - 100) {
+                        if (y % 140 < 75 && y % 16 < 3) labels[i] = OmrMeasurePostProcessor.STAFF;
+                        else if (x % 40 < 11 && y % 85 < 12) labels[i] = OmrMeasurePostProcessor.NOTEHEAD;
+                        if (labels[i] != 0) gray[i] = 44;
+                    }
+                }
+            }
+        }
+        var camera = CameraStaffRoll.detect(labels, gray, w, h);
+        assertNotNull(camera);
+        assertEquals(.09, camera.source(0, 0).x(), .015);
+        assertEquals(.96, camera.source(1, 1).y(), .02);
+        byte[] noBottom = gray.clone();
+        Arrays.fill(noBottom, w * (h - 90), noBottom.length, (byte) 122);
+        assertNull(CameraPaperBoundary.clutteredFrame(labels, noBottom, w, h));
+        byte[] blank = labels.clone();
+        Arrays.fill(blank, 140 * w, (h - 140) * w, (byte) 0);
+        assertNull(CameraPaperBoundary.clutteredFrame(blank, gray, w, h));
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                if (x < 70 || x > w - 70 || y < 100 || y > h - 100) labels[y * w + x] = 0;
+        assertNull(CameraPaperBoundary.clutteredFrame(labels, gray, w, h));
+    }
+
+    @Test public void rolledPianoRowsMustShowFiveLinesAcrossBothSides() {
+        int w = 1024, h = 560;
+        for (int strings : new int[]{6, 7}) {
+            var tab = new TablatureDecoder.Staff(160, strings == 6 ? 14 : 7, -1,
+                    java.util.List.of(), java.util.List.of(), strings, java.util.List.of());
+            byte[] pixels = new byte[w * h];
+            Arrays.fill(pixels, (byte) 234);
+            for (int x = 0; x < w; x++) {
+                int top = 164 + Math.round(21f * x / w) - 10;
+                if (strings == 7) top -= 11;
+                for (int row = 0; row < 5; row++)
+                    for (int dy = -2; dy <= 2; dy++) pixels[(top + 14 * row + dy) * w + x] = 35;
+            }
+            assertTrue(TablatureDecoder.staggeredFiveLines(tab, pixels, w, h));
+            Arrays.fill(pixels, (byte) 234);
+            for (int x = 0; x < w; x++) {
+                int top = 160 + Math.round(21f * x / w) - 10;
+                for (int row = 0; row < strings; row++)
+                    for (int dy = -2; dy <= 2; dy++)
+                        pixels[(top + Math.round(tab.gap() * row) + dy) * w + x] = 35;
+            }
+            assertFalse(TablatureDecoder.staggeredFiveLines(tab, pixels, w, h));
+        }
+    }
 }

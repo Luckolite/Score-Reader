@@ -113,10 +113,10 @@ final class TempoEquationDetection {
         var match =
                 java.util.regex.Pattern.compile(
                                 ACCEPTS_ROOT_EQUALS
-                                    ? "^(?:[Jj♩♪√]\\s*\\.?\\s*)?=\\s*([0-9]{2,3})(?![0-9])"
-                                    : "^(?:[Jj♩♪]\\s*\\.?\\s*)?=\\s*([0-9]{2,3})(?![0-9])")
+                                    ? "^(?:[Jjâ™©â™ªâˆš]\\s*\\.?\\s*)?=\\s*([0-9]{2,3})(?![0-9])"
+                                    : "^(?:[Jjâ™©â™ª]\\s*\\.?\\s*)?=\\s*([0-9]{2,3})(?![0-9])")
                         .matcher(text);
-        if (!match.find() || text.substring(match.end()).trim().matches("[-–—/].*|[.,]\\s*[0-9].*"))
+        if (!match.find() || text.substring(match.end()).trim().matches("[-â€“â€”/].*|[.,]\\s*[0-9].*"))
             return null;
         int value = Integer.parseInt(match.group(1)), digits = match.group(1).length();
         if (value < MIN_HALF_NOTE_RATE
@@ -201,6 +201,101 @@ final class TempoEquationDetection {
                 : null;
     }
 
+    private static final java.util.regex.Pattern HEADED_RATE =
+            java.util.regex.Pattern.compile("[\\p{L}\\p{M}]{2,32}\\h*=\\h*([1-9][0-9]{1,2})");
+
+    /** A skewed OCR box can swallow the right edge of a blurred equals sign. Recover only
+     * a matching heading with a separate numeral, a two-ridge sign and a stemmed beat. */
+    static int[] blurredHeading(MeasureNumberReconciler.NumberToken token,
+            List<PlayingTechniqueDetector.Word> words, byte[] gray, int w, int h) {
+        if (words == null || words.isEmpty() || words.size() > 10000 || token.value() < 30 || token.value() > 300
+                || !(token.annotationLeft() >= 0 && token.annotationLeft() < token.left()
+                && token.left() < token.right() && token.right() <= 1
+                && token.top() >= 0 && token.top() < token.bottom() && token.bottom() <= 1)) return null;
+        int span = Math.round((token.bottom() - token.top()) * h);
+        int left = Math.round(token.left() * w), right = Math.min(w - 1, Math.round(token.right() * w));
+        if (span < 28 || span > 240 || right - left < span * .5f || right - left > span * 2f) return null;
+        boolean paired = false;
+        for (var word : words) {
+            if (word == null || word.text() == null || word.text().length() > 64
+                    || Math.abs(word.left() - token.annotationLeft()) * w > span * .2f
+                    || Math.abs(word.right() - token.right()) * w > span * .2f
+                    || Math.abs(word.bottom() - token.bottom()) * h > span * .3f
+                    || Math.abs(word.top() - token.top()) * h > span * .4f) continue;
+            var match = HEADED_RATE.matcher(word.text().strip());
+            if (match.matches() && Integer.parseInt(match.group(1)) == token.value()) {
+                paired = true;
+                break;
+            }
+        }
+        if (!paired) return null;
+        int middle = Math.round((token.top() + token.bottom()) * h * .5f);
+        int top = middle - span / 4, bottom = middle + Math.round(span * .30f);
+        int limit = Math.max(0, left - span);
+        int[] starts = new int[5], ends = new int[5], ys = new int[5], ye = new int[5];
+        int groups = 0;
+        for (int x = right; x >= limit && groups < 5; x--) {
+            if (!TempoEquationInk.tempoColumnHasInk(gray, w, x, top, bottom)) continue;
+            ends[groups] = x;
+            ys[groups] = bottom;
+            while (x >= limit && TempoEquationInk.tempoColumnHasInk(gray, w, x, top, bottom)) {
+                for (int y = top; y <= bottom; y++) if ((gray[y * w + x] & 255) <= 155) {
+                    ys[groups] = Math.min(ys[groups], y);
+                    ye[groups] = Math.max(ye[groups], y);
+                }
+                x--;
+            }
+            starts[groups++] = x + 1;
+        }
+        int digits = token.value() < 100 ? 2 : 3;
+        for (int i = 2; i <= digits && i + 1 < groups; i++) {
+            int dt = ys[0], db = ye[0];
+            for (int n = 1; n < i; n++) {
+                dt = Math.min(dt, ys[n]);
+                db = Math.max(db, ye[n]);
+            }
+            int size = db - dt + 1, dl = starts[i - 1], dr = ends[0];
+            int x0 = starts[i], x1 = ends[i], y0 = ys[i], y1 = ye[i];
+            if (size < 12 || dt <= top || db >= bottom || size > span * .62f
+                    || dr - dl < size * digits * .45f || dr - dl > size * digits * .92f
+                    || Math.abs(left - (x0 + x1)/2) > size * .52f
+                    || dl - x1 > size || dl - x1 < size * .16f
+                    || x1 - x0 < size * .42f || x1 - x0 > size
+                    || y1 - y0 < size * .20f || y1 - y0 > size * .5f
+                    || y0 <= dt || y1 >= db || ye[i + 1] < db - size * .35f
+                    || ye[i + 1] > db + size * .2f || x0 - ends[i + 1] > size * .85f
+                    || ends[i + 1] - starts[i + 1] < size * .3f || ends[i + 1] - starts[i + 1] > size * .75f)
+                continue;
+            boolean aligned = true;
+            for (int n = 0; n < i; n++) {
+                if (ye[n] - ys[n] < size * .67f) aligned = false;
+            }
+            if (!aligned) continue;
+            int separated = 0, center = (y0 + y1)/2;
+            for (int x = x0; x <= x1; x++) {
+                int upper = 255, lower = 255;
+                for (int y = y0; y <= center - 2; y++) upper = Math.min(upper, gray[y * w + x] & 255);
+                for (int y = center + 2; y <= y1; y++) lower = Math.min(lower, gray[y * w + x] & 255);
+                int p = center * w + x;
+                int valley = Math.max(gray[p] & 255, Math.max(gray[p - w] & 255, gray[p + w] & 255));
+                if (valley >= Math.max(upper, lower) + 5) separated++;
+            }
+            if (separated < Math.max(3, Math.round((x1 - x0 + 1) * .2f))) continue;
+            int flank = Math.round(size * .25f);
+            for (int x = ends[i + 1] - flank; x <= ends[i + 1]; x++) {
+                int count = 0;
+                if (x < flank || x + flank >= w || dt < flank) continue;
+                for (int y = dt - flank; y < dt + flank; y++) {
+                    int p = y * w + x;
+                    if ((gray[p] & 255) + 9 < Math.min(gray[p - flank] & 255, gray[p + flank] & 255)) count++;
+                }
+                if (count >= flank * 1.6f) return new int[]{dl, dt, dr, db, x0};
+            }
+        }
+        return null;
+    }
+
+
     static List<ScoreTempoChange> detectProved(
             List<MeasureNumberReconciler.NumberToken> tokens,
             byte[] gray, int width, int height, List<MeasureRegion> measures,
@@ -236,7 +331,14 @@ final class TempoEquationDetection {
                     provedApproximation
                             ? provedEquals.get(token)
                             : TempoEquationInk.equalsSignLeft(token, gray, width, height);
-            if (equalsLeft < 0) continue;
+            if (equalsLeft < 0) {
+                int[] box = blurredHeading(token, words, gray, width, height);
+                if (box == null) continue;
+                token = new MeasureNumberReconciler.NumberToken(token.value(),
+                        box[0] / (float) width, box[1] / (float) height,
+                        box[2] / (float) width, box[3] / (float) height, token.annotationLeft());
+                equalsLeft = box[4];
+            }
             if (directionMeasures == null)
                 directionMeasures = geometry.measures();
             token = TempoEquationInk.printedDigitBounds(token, gray, width, height);

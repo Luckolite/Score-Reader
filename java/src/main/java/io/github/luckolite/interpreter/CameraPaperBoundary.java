@@ -57,6 +57,112 @@ final class CameraPaperBoundary {
         return new CameraPaperBoundary(edges);
     }
 
+    /** A patterned surround can generate both staff and head labels. For a nearly
+     * frontal sheet, require those labels outside four independently fitted
+     * paper edges as well as real printed notation inside them. */
+    static CameraPerspective clutteredFrame(byte[] labels, byte[] gray, int width, int height) {
+        if (width < 512 || height < width * 1.15 || height > width * 1.7) return null;
+        int heads = 0, rules = 0, sides = 0;
+        for (int y = 0; y < 256; y++) {
+            int row = (int) ((y + .5) * height / 256) * width;
+            for (int x = 0; x < 192; x++) {
+                if (y >= 5 && y < 251 && x == 4) x = 188;
+                byte label = labels[row + (int) ((x + .5) * width / 192)];
+                if (label == OmrMeasurePostProcessor.STAFF) rules++;
+                if (label == OmrMeasurePostProcessor.NOTEHEAD) {
+                    heads++;
+                    sides |= y < 5 ? 1 : y >= 251 ? 2 : x < 4 ? 4 : 8;
+                }
+            }
+        }
+        if (heads < 60 || rules < 80 || Integer.bitCount(sides) < 3) return null;
+        int[][] grid = sample(gray, width, height);
+        Edge[] edges = new Edge[4];
+        for (int side = 0; side < 4; side++) {
+            var edge = smoothPaperEdge(grid, side);
+            if (edge == null || Math.abs(edge.slope()) > .135
+                    || Math.min(edge.at(0), edge.at(LAST)) < .25
+                    || Math.max(edge.at(0), edge.at(LAST)) > 26) return null;
+            edges[side] = edge;
+        }
+        var corners = paperCorners(edges[0], edges[1], edges[2], edges[3]);
+        var frame = CameraPerspective.checkedCorners(corners[0], corners[1], corners[2], corners[3]);
+        if (frame == null) return null;
+        int interiorHeads = 0, interiorRules = 0, exteriorHeads = 0, exteriorRules = 0;
+        for (int y = 0; y < 256; y++) {
+            int row = (int) ((y + .5) * height / 256) * width;
+            double gy = (y + .5) * GRID / 256 - .5;
+            for (int x = 0; x < 192; x++) {
+                int pos = row + (int) ((x + .5) * width / 192);
+                byte label = labels[pos];
+                if (label != OmrMeasurePostProcessor.STAFF && label != OmrMeasurePostProcessor.NOTEHEAD)
+                    continue;
+                double gx = (x + .5) * GRID / 192 - .5;
+                double margin = Math.min(Math.min(gy - edges[0].at(gx), LAST - gy - edges[1].at(gx)),
+                        Math.min(gx - edges[2].at(gy), LAST - gx - edges[3].at(gy)));
+                if (margin < -1) {
+                    if (label == OmrMeasurePostProcessor.STAFF) exteriorRules++;
+                    else exteriorHeads++;
+                } else if (margin > 5 && (gray[pos] & 255) < 180) {
+                    if (label == OmrMeasurePostProcessor.STAFF) interiorRules++;
+                    else interiorHeads++;
+                }
+            }
+        }
+        if (interiorHeads < 200 || interiorRules < 500 || exteriorHeads < 90 || exteriorRules < 100)
+            return null;
+        // Keep the paper edge itself out of the resampled label plane.
+        double pad = 1.25 / GRID;
+        return CameraPerspective.checkedCorners(frame.source(pad, pad), frame.source(1-pad, pad),
+                frame.source(1-pad, 1-pad), frame.source(pad, 1-pad));
+    }
+
+    /** Average along the edge to suppress fabric texture. A shadowed margin
+     * can still show a strong step followed by a smooth paper plateau. */
+    private static Edge smoothPaperEdge(int[][] grid, int side) {
+        final int first = 24, count = 41;
+        int[][] depths = new int[count][PEAKS], strengths = new int[count][PEAKS];
+        int[] tone = new int[34];
+        int textured = 0;
+        for (int i = 0; i < count; i++) {
+            int along = first + i * 2;
+            for (int depth = 0; depth < tone.length; depth++) {
+                int sum = 0;
+                for (int dx = -3; dx <= 3; dx++) sum += gridPixel(grid, side, along + dx, depth);
+                tone[depth] = (sum + 3) / 7;
+            }
+            int minimum = 255, maximum = 0;
+            for (int dx = -3; dx <= 3; dx++) {
+                int value = gridPixel(grid, side, along + dx, 0);
+                minimum = Math.min(minimum, value);
+                maximum = Math.max(maximum, value);
+            }
+            if (maximum - minimum >= 6) textured++;
+            for (int depth = 2; depth <= 28; depth++) {
+                int step = tone[depth + 1] - tone[depth - 1];
+                if (step < 17) continue;
+                int lo = 255, hi = 0, paper = 0, background = 0;
+                for (int d = 1; d <= 5; d++) {
+                    int value = tone[depth + d];
+                    lo = Math.min(lo, value);
+                    hi = Math.max(hi, value);
+                    paper += value;
+                    if (d <= depth && d <= 4) background += tone[depth - d];
+                }
+                int outside = background / Math.min(depth, 4);
+                int contrast = paper / 5 - outside;
+                // Prefer the outer transition over a stronger illumination step
+                // further inside the same sheet.
+                if (depths[i][0] != 0 && depth > depths[i][0] + 2) break;
+                if (lo < 109 || hi - lo > 20 || contrast < 29 || step + contrast <= strengths[i][0])
+                    continue;
+                depths[i][0] = depth;
+                strengths[i][0] = step + contrast;
+            }
+        }
+        return textured < 10 ? null : fitEdge(new EdgeTransitions(depths, strengths), .15, first, 0, 33, 68);
+    }
+
     static CameraPerspective perspective(byte[] gray, int width, int height) {
         if (width < 512 || height < 512 || height < 1.15 * width
                 || gray.length != (long) width * height) return null;
