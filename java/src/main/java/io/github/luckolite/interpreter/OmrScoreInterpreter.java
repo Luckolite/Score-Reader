@@ -20624,11 +20624,8 @@ final class OmrScoreInterpreter {
     private static List<Staff> findStaffs(
             byte[] labels, byte[] gray, int width, int height, List<MeasureRegion> measures) {
         int[] projection = new int[height];
-        for (int y = 0; y < height; y++) {
-            int row = y * width;
-            for (int x = 0; x < width; x++)
-                if (labels[row + x] == OmrMeasurePostProcessor.STAFF) projection[y]++;
-        }
+        for (int y = 0, row = 0; y < height; y++, row += width)
+            projection[y] = StaffLabelProjection.countStaffLabels(labels, row, row + width);
         int threshold = Math.max(8, Math.round(width * 0.055f));
         List<Staff> staffs = new ArrayList<>();
         for (RawStaffLineDetector.StaffLines semantic :
@@ -20666,12 +20663,7 @@ final class OmrScoreInterpreter {
         float semanticSlope = StaffLabelProjection.estimateStaffSlope(labels, width, height);
         if (Math.abs(semanticSlope) > .001f) {
             int[] deskewed = new int[height];
-            for (int y = 0; y < height; y++)
-                for (int x = 0; x < width; x++)
-                    if (labels[y * width + x] == OmrMeasurePostProcessor.STAFF) {
-                        int row = Math.round(y - semanticSlope * (x - width * .5f));
-                        if (row >= 0 && row < height) deskewed[row]++;
-                    }
+            StaffLabelProjection.projectStaffLabels(labels, 0, width, height, semanticSlope, deskewed);
             for (var lines :
                     RawStaffLineDetector.detectFromStrength(
                             deskewed, Math.max(10, width / 80), height)) {
@@ -20767,30 +20759,9 @@ final class OmrScoreInterpreter {
         // Recover staff geometry from five continuous printed rules on a tilted page.
         // Match nearby groups and require page-scale support for compressed aliases.
         if (gray != null && Math.abs(semanticSlope) > .001f) {
-            int[] printedRows = new int[height];
-            for (int y = 0; y < height; y++)
-                for (int x = 0; x < width; x++)
-                    if ((gray[y * width + x] & 255) < 170) {
-                        int row = Math.round(y - semanticSlope * (x - width * .5f));
-                        if (row >= 0 && row < height) printedRows[row]++;
-                    }
+            int[] printedRows = StaffLabelProjection.projectPrintedRows(gray, width, height, semanticSlope);
             int[] interruptedRows = printedRows.clone();
-            for (int row = 0; row < height; row++)
-                if (printedRows[row] >= width * .25f) {
-                    int run = 0, longest = 0;
-                    for (int x = 0; x < width; x++) {
-                        int y = Math.round(row + semanticSlope * (x - width * .5f));
-                        boolean ink = false;
-                        for (int yy = Math.max(0, y - 1); yy <= Math.min(height - 1, y + 1); yy++)
-                            if ((gray[yy * width + x] & 255) < 180) {
-                                ink = true;
-                                break;
-                            }
-                        if (ink) longest = Math.max(longest, ++run);
-                        else run = 0;
-                    }
-                    if (longest < width * .25f) printedRows[row] = 0;
-                }
+            StaffLabelProjection.filterBrokenRows(gray, width, height, semanticSlope, printedRows);
             for (var raw :
                     RawStaffLineDetector.detectFromStrength(
                             printedRows, Math.max(24, Math.round(width * .25f)), height)) {

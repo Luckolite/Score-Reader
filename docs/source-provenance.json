@@ -6878,13 +6878,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "783d6070173ef58ad80a78bbfc663c3acaa2981217e8c204d459e924995f83ac",
+      "source_sha256": "d7dd907997e91f146a99f4fe1ec1f69eb6891db6b7193183daa7baf94badd84f",
       "review_note": "Both readers require intervening printed rules for high grace pitch recovery. Existing detector and adapter differences remain.",
-      "source_normalized_sha256": "783d6070173ef58ad80a78bbfc663c3acaa2981217e8c204d459e924995f83ac",
+      "source_normalized_sha256": "d7dd907997e91f146a99f4fe1ec1f69eb6891db6b7193183daa7baf94badd84f",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "f5693b8cfacb2f792c37a8562d46616b7df9a52975624623c7b0040744a6de39",
+      "standalone_sha256": "91a5034eeae3a1cd0274b2b89a5d8ed09496fc9e871334714fa065cf2125fbaf",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "05ef14b595fd8eb613e095a33d73c868ca90ca4e",
+      "reviewed_app_commit": "31bd420fbdb8a5d855e4db53bde3e7c9bcafd437",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -6895,7 +6895,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "f5693b8cfacb2f792c37a8562d46616b7df9a52975624623c7b0040744a6de39",
+      "standalone_normalized_sha256": "91a5034eeae3a1cd0274b2b89a5d8ed09496fc9e871334714fa065cf2125fbaf",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -7064,7 +7064,8 @@
         "app_commit": "8b9c3a4e0b10e92678326dfa4f64488553ab8983",
         "scope": "Paired full-page historical piano repairs and control cases. Production changes share the same optical and notation proof, with existing source-specific accidental ownership adapters where applicable."
       },
-      "deduplication_review": "Use the existing note-event copy when rejecting an incoming tie. Later app source fingerprints are retained."
+      "deduplication_review": "Use the existing note-event copy when rejecting an incoming tie. Later app source fingerprints are retained.",
+      "tilted_staff_projection_review": "Use existing packed row counts and slope projection in findStaffs. Preserve both unfiltered and continuous printed row strengths. The same change applies around existing platform differences."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -16188,17 +16189,30 @@
       "standalone_normalized_sha256": "f925ea0e4eb3ae03fd65e65e08090fd94a6defdede550a1305c4ee8776b34553",
       "rhythm_figure_review": "Checks printed stems and beam continuity at candidate boundaries."
     },
+    "StaffLabelProjectionTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffLabelProjectionTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaffLabelProjectionTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "512a55fc611d172d88edae118c34c6fb4d8ac803a31ccb9034eecce281bbdaf7",
+      "source_normalized_sha256": "512a55fc611d172d88edae118c34c6fb4d8ac803a31ccb9034eecce281bbdaf7",
+      "standalone_sha256": "3ad4fa8104290f28bb802f553754a6372fda2a3a2d4f828b041fdf878be77d3e",
+      "standalone_normalized_sha256": "3ad4fa8104290f28bb802f553754a6372fda2a3a2d4f828b041fdf878be77d3e",
+      "reviewed_app_commit": "31bd420fbdb8a5d855e4db53bde3e7c9bcafd437",
+      "reviewed_source_state": "committed",
+      "tilted_staff_projection_review": "Compare printed row counts and continuity with scalar loops across word edges, opposite tilts, partial rows and both grayscale cutoffs."
+    },
     "StaffLabelProjection.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffLabelProjection.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffLabelProjection.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "b1a23972ba2fcbbf0187303f3412e7622a4acfef",
-      "reviewed_source_state": "committed-app-source",
+      "reviewed_app_commit": "31bd420fbdb8a5d855e4db53bde3e7c9bcafd437",
+      "reviewed_source_state": "committed",
       "parallel_interpreter_review": "Verified app/worker and standalone equality after the shared staff, meter crop and optical-grace moves.",
-      "source_sha256": "7a0816dbe15b956e2285013894b4fac455c1c7d6256404aab027c53a82dfcb76",
-      "source_normalized_sha256": "7a0816dbe15b956e2285013894b4fac455c1c7d6256404aab027c53a82dfcb76",
-      "standalone_sha256": "0b88c5cda3ea35dba0af1127536319e6d57bccf20832448794be1d1cb4c057f5",
-      "standalone_normalized_sha256": "0b88c5cda3ea35dba0af1127536319e6d57bccf20832448794be1d1cb4c057f5"
+      "source_sha256": "9994a1d98ac0dbeffb2a530a5eddbab0b3f5537724019bccd1ad20e32fb2c546",
+      "source_normalized_sha256": "9994a1d98ac0dbeffb2a530a5eddbab0b3f5537724019bccd1ad20e32fb2c546",
+      "standalone_sha256": "00ad0be90091158b09637c41dd6284bbe72f70db6e7329c7e7bc87054186fc36",
+      "standalone_normalized_sha256": "00ad0be90091158b09637c41dd6284bbe72f70db6e7329c7e7bc87054186fc36",
+      "tilted_staff_projection_review": "Project only pixels below 170 with the existing packed grayscale reader. Stop the continuity scan once a quarter-width run is proven or impossible. Preserve float rounding and the 180 cutoff."
     },
     "PrintedStaffRuleEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedStaffRuleEvidence.java",

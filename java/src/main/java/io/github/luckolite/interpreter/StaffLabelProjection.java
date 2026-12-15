@@ -245,4 +245,46 @@ final class StaffLabelProjection {
         }
         return total;
     }
+
+    static int[] projectPrintedRows(byte[] gray, int width, int height, float slope) {
+        int[] rows = new int[height];
+        long[] ink = new long[(int) ((width + 63L) >>> 6)];
+        for (int y = 0, offset = 0; y < height; y++, offset += width) {
+            PackedGrayInk.fill(gray, offset, width, 170, ink, 0);
+            for (int word = 0; word < ink.length; word++) {
+                for (long bits = ink[word]; bits != 0; bits &= bits - 1) {
+                    int x = word * Long.SIZE + Long.numberOfTrailingZeros(bits);
+                    int row = Math.round(y - slope * (x - width * .5f));
+                    if (row >= 0 && row < height) rows[row]++;
+                }
+            }
+        }
+        return rows;
+    }
+
+    static void filterBrokenRows(byte[] gray, int width, int height, float slope, int[] rows) {
+        float required = width * .25f;
+        for (int row = 0; row < height; row++) {
+            if (rows[row] < required) continue;
+            int run = 0;
+            for (int x = 0; x < width; x++) {
+                int y = Math.round(row + slope * (x - width * .5f));
+                boolean ink = false;
+                for (int yy = Math.max(0, y - 1); yy <= Math.min(height - 1, y + 1); yy++) {
+                    if ((gray[yy * width + x] & 255) < 180) {
+                        ink = true;
+                        break;
+                    }
+                }
+                if (ink) {
+                    if (++run >= required) break;
+                } else {
+                    run = 0;
+                    if (width - x - 1 < required) break;
+                }
+            }
+            if (run < required) rows[row] = 0;
+        }
+    }
+
 }
