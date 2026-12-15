@@ -16,6 +16,9 @@ final class ParallelTripletClock {
         Clock sextuplet = CrossStaffSextuplets.clock(target, bar, beats);
         if (sextuplet != null) return sextuplet;
         if (beats < 2) return null;
+        if (beats == 4 && target.staffIndex() == 1 && exchangeUnbeamed(target, 2)
+                && heldPivot(target, bar))
+            return new Clock(List.of(), List.of(), Double.NaN, beats, List.of(new Attack(target, 2)));
         Clock aligned = findAlignedMixedTriplets(target, bar, beats);
         if (aligned != null) return aligned;
         Clock exchanged = exchangedEighthClock(bar, beats);
@@ -101,6 +104,39 @@ final class ParallelTripletClock {
                 || !exchangeColumn(bassQuarters.get(0), upperRun.get(0))
                 || !exchangeColumn(bassQuarters.get(1), upperRun.get(3))) return null;
         return new HalfBarExchange(upperQuarters, upperRun, bassRun, bassQuarters, counterQuarter, counterHalf);
+    }
+
+    /** A shared hollow head interrupts the running bass at a stem reversal.
+     * The opposing quarter-half-quarter confirms the downbeats on either side. */
+    private static boolean heldPivot(ScoreNoteEvent held, List<ScoreNoteEvent> bar) {
+        if (bar.size() < 15 || bar.size() > 16 || held.stemDirection() != 0
+                || Math.abs(held.positionInMeasure() - .5f) > .06f) return false;
+        var bass = new ArrayList<ScoreNoteEvent>(12);
+        var upper = new ArrayList<ScoreNoteEvent>(3);
+        for (var n : bar) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()
+                    || n.augmentationDots() != 0 || n.leadingRestBeats() != 0
+                    || n.followingRestBeats() != 0 || ScoreNoteTiming.grace(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return false;
+            if (n.staffIndex() == 1) bass.add(n);
+            else if (n.staffIndex() != 0) return false;
+            else if (n.beamCount() == 0) upper.add(n);
+            else if (!exchangeEighth(n, 0, 1)
+                    || Math.abs(n.positionInMeasure() - held.positionInMeasure()) > SAME) return false;
+        }
+        if (bass.size() != 12 || upper.size() != 3) return false;
+        var order = Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure);
+        bass.sort(order);
+        upper.sort(order);
+        if (!bass.get(6).equals(held) || !exchangeSpacing(bass)
+                || bass.get(0).positionInMeasure() > .1f || bass.get(11).positionInMeasure() < .87f)
+            return false;
+        for (int i = 0; i < 12; i++)
+            if (i != 6 && !exchangeEighth(bass.get(i), i < 6 ? -1 : 1, 1)) return false;
+        return exchangeUnbeamed(upper.get(0), 1) && exchangeColumn(upper.get(0), bass.get(0))
+                && exchangeUnbeamed(upper.get(1), 2) && exchangeColumn(upper.get(1), bass.get(3))
+                && exchangeUnbeamed(upper.get(2), 1) && exchangeColumn(upper.get(2), bass.get(9));
     }
 
     private static boolean exchangeEighth(ScoreNoteEvent note, int stem, int divisor) {

@@ -135,6 +135,7 @@ final class RepeatedBeamedTriplets {
         var closed = changed == null ? score : score.withBeamSource(beams)
                 .withNotes(changed, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
+        closed = restoreOpposedQuarterRests(closed, inherited, gray, raw, width, height);
         closed = restoreMixedBassTriplets(closed, inherited, labels, gray, raw, width, height);
         closed = restoreExchangedEighthTriplets(closed, inherited, gray, raw, width, height);
         closed = restoreClosedUpperTriplets(closed, inherited, labels, gray, raw, width, height);
@@ -610,6 +611,149 @@ final class RepeatedBeamedTriplets {
     }
 
     /** Each lower triplet must have its own finite beam before the upper voice takes over. */
+    /** A rest below a held treble note can acquire a false eighth head.
+     * Resolve both voices together so that the rest belongs only to the lower voice. */
+    static ScorePageInterpretation restoreOpposedQuarterRests(ScorePageInterpretation score,
+            ScoreMeterChange meter, byte[] gray, byte[] raw, int width, int height) {
+        var notes = score.notes();
+        var bars = score.measures();
+        var beams = score.beamSource();
+        var rows = new ArrayList<List<Integer>>(bars.size());
+        for (int i = 0; i < bars.size(); i++) rows.add(new ArrayList<>());
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffIndex() == 0 && n.staffCount() == 2) rows.get(n.measureIndex()).add(i);
+        }
+        var rests = new ArrayList<>(score.rests());
+        var removed = new BitSet();
+        var timed = new java.util.HashSet<Integer>();
+        List<ScoreNoteEvent> edited = null;
+        int nextMeter = 0;
+        for (int m = 0; m < bars.size(); m++) {
+            while (nextMeter < score.meterChanges().size() && score.meterChanges().get(nextMeter).measureIndex() <= m)
+                meter = score.meterChanges().get(nextMeter++);
+            var bar = bars.get(m);
+            var row = rows.get(m);
+            if (row.size() < 8 || row.size() > 9 || bar.cadenceQuarterBeats() != 0 || m == 0 && score.openingPickup()
+                    || meter != null && (meter.numerator() != 4 || meter.denominator() != 4)) continue;
+            float gap = (bar.bottom() - bar.top()) * height / 20f;
+            if (gap < 13 || gap > 25) continue;
+            int measure = m;
+            var existing = rests.stream().filter(r -> r.measureIndex() == measure && r.staffIndex() == 0).toList();
+            if (existing.size() > 1 || !existing.isEmpty() && (existing.get(0).positionInMeasure() < .68f
+                    || existing.get(0).durationBeats() != .5 && existing.get(0).durationBeats() != 1)) continue;
+            if (!existing.isEmpty() && score.clockContextSource().ownsRest(rests.indexOf(existing.get(0)), m))
+                continue;
+            var columns = counterColumns(row, notes);
+            boolean finalNote = row.size() == 9;
+            if (columns.size() != (finalNote ? 6 : 5)) continue;
+            boolean sound = true;
+            for (int k = 0; k < columns.size(); k++) {
+                var column = columns.get(k);
+                if (column.size() != (k == 0 || k == 1 || k == 4 ? 2 : 1)) sound = false;
+                column.sort(Comparator.comparingDouble(i -> notes.get(i).pageY()));
+            }
+            if (!sound || row.stream().map(notes::get).anyMatch(n -> n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tupletDivisor() != 1
+                    || n.augmentationDots() != 0 || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() > .5f)) continue;
+            int alias = columns.get(0).get(1);
+            var mask = notes.get(alias);
+            int opening = columns.get(0).get(0), held = columns.get(4).get(0);
+            var lead = notes.get(opening);
+            var end = notes.get(held);
+            if (mask.positionInMeasure() > .13f || mask.beamCount() != 1 || ownsPrintedBeam(beams, alias)
+                    || lead.stemDirection() != 1 || lead.beamCount() > 1 || ownsPrintedBeam(beams, opening)
+                    || end.stemDirection() != 1 || end.beamCount() != 0 || end.unbeamedDurationBeats() != 1
+                    || (mask.pageY() - lead.pageY()) * height < 2 * gap) continue;
+            var down = new ArrayList<Integer>(3);
+            down.add(columns.get(1).get(1));
+            down.add(columns.get(4).get(1));
+            if (finalNote) down.add(columns.get(5).get(0));
+            if (down.stream().anyMatch(i -> notes.get(i).stemDirection() != -1 || notes.get(i).beamCount() > 1
+                    || ownsPrintedBeam(score.beamSource(), i))) continue;
+            var run = List.of(columns.get(1).get(0), columns.get(2).get(0), columns.get(3).get(0));
+            var first = notes.get(run.get(0));
+            var last = notes.get(run.get(2));
+            if (Math.abs(lead.pageY() - first.pageY()) * height > .28f * gap
+                    || Math.abs(lead.staffStep() - first.staffStep()) > 1
+                    || Math.abs(end.pageY() - last.pageY()) * height > .28f * gap
+                    || end.staffStep() != last.staffStep()
+                    || run.stream().anyMatch(i -> !ordinaryBassEighth(notes.get(i), 1))) continue;
+            float rx = bassPageX(mask, bar, width), ry = mask.pageY() * height;
+            if (!OmrScoreInterpreter.opposedQuarterInk(gray, raw, width, height, rx, ry, gap)) continue;
+            float tx = finalNote ? bassPageX(notes.get(down.get(2)), bar, width)
+                    : existing.isEmpty() ? -1 : (bar.left() + existing.get(0).positionInMeasure()
+                            * (bar.right() - bar.left())) * width;
+            float ty = finalNote ? end.pageY() * height + .5f * gap : ry;
+            if (!OmrScoreInterpreter.opposedQuarterInk(gray, raw, width, height, tx, ty, gap)) continue;
+            float[] xs = new float[3], ys = new float[3];
+            for (int i = 0; i < 3; i++) {
+                xs[i] = bassPageX(notes.get(run.get(i)), bar, width);
+                ys[i] = notes.get(run.get(i)).pageY() * height;
+            }
+            if (!closedUpperTripletRail(gray, raw, width, height, gap, xs, ys, 0, 1, true)
+                    && !opposedTripletBridge(beams, run, gray, raw, width, height, gap, xs, ys)) continue;
+            var projected = ClosedArpeggioTriplets.replaceGroups(beams, run, List.of(List.of(1, 1)), 1);
+            if (projected == beams) continue;
+            beams = projected;
+            if (edited == null) edited = new ArrayList<>(notes);
+            removed.set(alias);
+            timed.addAll(row);
+            edited.set(opening, lead.withStaffStep(first.staffStep()).withBeamAndStem(0, 1, 1));
+            edited.set(held, end.withFollowingRest(1));
+            for (int index : run) edited.set(index, notes.get(index).withTupletRatio(3, 2));
+            for (int i = 0; i < down.size(); i++) {
+                int index = down.get(i);
+                edited.set(index, notes.get(index).withBeamAndStem(0, -1, 1)
+                        .withLeadingRest(i == 0 ? 1 : 0).withFollowingRest(!finalNote && i == 1 ? 1 : 0));
+            }
+
+            rests.add(new ScoreRestEvent(m, mask.positionInMeasure(), mask.pageY(), 2.4f * gap / height, 0, 2, 1));
+            var closing = new ScoreRestEvent(m, (tx / width - bar.left()) / (bar.right() - bar.left()),
+                    (ty + gap * .48f) / height, 2.4f * gap / height, 0, 2, 1);
+            if (existing.isEmpty()) rests.add(closing);
+            else rests.set(rests.indexOf(existing.get(0)), closing);
+        }
+        if (edited == null) return score;
+        var retained = IntStream.range(0, notes.size()).filter(i -> !removed.get(i)).boxed().toList();
+        return score.withBeamSource(beams).withNotes(retained.stream().map(edited::get).toList(), retained)
+                .withRests(rests).withClockContextSource(score.clockContextSource().withoutNoteObservations(timed)
+                        .withoutUnownedNotes(removed).withRestCount(rests.size()));
+    }
+
+
+    // A slur immediately above the beam can hide the start of the first shaft.
+    // The retained last bridge plus a continuous thick band must span all three stems.
+    private static boolean opposedTripletBridge(ScoreBeamSource source, List<Integer> run,
+            byte[] gray, byte[] raw, int width, int height, float gap, float[] xs, float[] ys) {
+        var a = source.noteOrigins().get(run.get(1));
+        var b = source.noteOrigins().get(run.get(2));
+        if (a.isEmpty() || b.isEmpty() || source.groups().stream().noneMatch(g ->
+                g.columns().size() == 2 && g.hooks().isEmpty() && g.tupletMark() == null
+                && g.bridges().equals(List.of(1))
+                && g.columns().get(0).members().equals(List.of(a.get()))
+                && g.columns().get(1).members().equals(List.of(b.get())))) return false;
+        int left = Math.round(xs[0] + .53f * gap), right = Math.round(xs[2] + .53f * gap);
+        if (left < 0 || right >= width || right - left < 2.4f * gap || right - left > 5 * gap
+                || ys[0] < 3.9f * gap || ys[2] < 3.9f * gap || Math.abs(ys[2] - ys[0]) > 1.75f * gap)
+            return false;
+        int radius = Math.round(.19f * gap);
+        for (int rise = Math.round(2.2f * gap); rise <= 3.6f * gap; rise++) {
+            int hits = 0;
+            for (int x = left; x <= right; x++) {
+                int y = Math.round(ys[0] + (ys[2] - ys[0]) * (x - left) / (right - left)) - rise;
+                if (y - radius < 0 || y + radius >= height) return false;
+                int dy = -radius;
+                while (dy <= radius && (gray[(y + dy) * width + x] & 255) < 165
+                        && (raw[(y + dy) * width + x] & 255) < 165) dy++;
+                if (dy > radius) hits++;
+            }
+            if (hits >= .88f * (right - left + 1)) return true;
+        }
+        return false;
+    }
+
     private static ScorePageInterpretation restoreExchangedEighthTriplets(ScorePageInterpretation score,
             ScoreMeterChange meter, byte[] gray, byte[] raw, int width, int height) {
         var notes = score.notes();

@@ -2274,6 +2274,8 @@ final class OmrScoreInterpreter {
                     && onCompactGraceRail(head, compactGraceRails)) continue;
             if (isHeavyRestCount(gray, width, height, head, staff)) continue;
             if (semanticFlagPocketHead(labels, gray, width, height, head, staff, heads)) continue;
+            if (pedalPetalAlias(gray, annotationGray, width, height, head, staff)
+                    || risingBassBeamAlias(gray, annotationGray, width, height, head, staff, heads)) continue;
             if (splitBassFlatTip(labels, gray, width, height, head, staff, headerGlyphs, measures)
                     || shortUpstemHookAlias(gray, annotationGray, width, height, head, staff, heads)) continue;
             if (miniatureRailJointHead(labels, gray, annotationGray, width, height, head, staff, heads)
@@ -7827,6 +7829,80 @@ final class OmrScoreInterpreter {
                                     h,
                                     new AccidentalCandidate(glyph, OmrMeasurePostProcessor.SYMBOL),
                                     gap))) return true;
+        }
+        return false;
+    }
+
+    /** A lower petal may carry both a false head and an apparent augmentation dot. */
+    private static boolean pedalPetalAlias(byte[] gray, byte[] raw, int width, int height,
+            Component head, Staff staff) {
+        float gap = staff.gap;
+        if (staff.count != 2 || staff.index != 1 || gap < 10 || gap > 26
+                || head.area > .47f * gap * gap || head.centerY < staff.bottom + 1.5f * gap
+                || head.centerY > staff.bottom + 5 * gap || gray == raw || !sameRaster(gray, raw)) return false;
+        int x = Math.round(head.centerX), y = Math.round(head.centerY);
+        return pedalPetalInk(gray, width, height, x, y, gap) && pedalPetalInk(raw, width, height, x, y, gap);
+    }
+
+    static boolean pedalPetalInk(byte[] ink, int width, int height, int x, int y, float gap) {
+        int radius = Math.round(2 * gap);
+        int left = Math.max(0, x - radius), top = Math.max(0, y - radius);
+        int right = Math.min(width, x + radius), bottom = Math.min(height, y + radius);
+        return !new PrintedInkComponents().scan(ink, width, left, top, right, bottom, 165,
+                (l, t, r, b, count) -> l <= left || r >= right || t <= top || b >= bottom
+                        || x < l || x >= r || y < t || y >= b || b - t < gap * 1.55f || b - t > gap * 2.55f
+                        || !PrintedPedalGlyphs.isPedalRosette(ink, width, l, t, r, b));
+    }
+
+    /** A sloped bass beam can be segmented as a head against the lowest staff rule. */
+    private static boolean risingBassBeamAlias(byte[] gray, byte[] raw, int width, int height,
+            Component head, Staff staff, List<Component> heads) {
+        float gap = staff.gap;
+        if (staff.count != 2 || staff.index != 1 || gap < 12 || gap > 26 || raw == gray
+                || !sameRaster(gray, raw) || head.area > .62f * gap * gap
+                || Math.abs(head.centerY - staff.bottom) > .75f * gap
+                || head.maxY - head.minY > .86f * gap || head.maxX - head.minX > 1.25f * gap) return false;
+        int x = Math.round(head.centerX), y = Math.round(head.centerY);
+        if (!risingBassBeamInk(gray, width, height, x, y, gap)
+                || !risingBassBeamInk(raw, width, height, x, y, gap)) return false;
+        int owners = 0;
+        for (var peer : heads) {
+            float dx = (peer.centerX - x) / gap;
+            float dy = (y - peer.centerY) / gap;
+            if (peer.area < .6f * gap * gap) continue;
+            if (dx > -2.6f && dx < -1.45f && dy > 1.15f && dy < 2.5f) owners |= 1;
+            if (dx > -.9f && dx < .1f && dy > 2.6f && dy < 4.8f) owners |= 2;
+            if (dx > .62f && dx < 1.6f && dy > 4.5f && dy < 7.5f) owners |= 4;
+        }
+        return owners == 7;
+    }
+
+    static boolean risingBassBeamInk(byte[] ink, int width, int height, int x, int y, float gap) {
+        if (x < 3 * gap || x + gap >= width || y < 2.25f * gap || y + 2.25f * gap >= height) return false;
+        int radius = Math.round(.18f * gap), margin = Math.round(.60f * gap);
+        int left = x - Math.round(2.42f * gap), right = x + Math.round(.27f * gap);
+        for (float slope : new float[]{.43f, .34f, .52f}) {
+            int core = 0, clear = 0;
+            for (int col = left; col <= right; col++) {
+                int row = y + Math.round((x - col) * slope);
+                if ((ink[(row - radius) * width + col] & 255) < 165
+                        && (ink[(row + radius) * width + col] & 255) < 165) core++;
+                if ((ink[(row + margin) * width + col] & 255) > 177) clear++;
+            }
+            if (core < .95f * (right - left + 1) || clear < .85f * (right - left + 1)) continue;
+            int shafts = 0;
+            for (float offset : new float[]{-2.5f, -1f, .4f}) {
+                int axis = x + Math.round(offset * gap);
+                int search = Math.round(.23f * gap);
+                for (int col = axis - search; col <= axis + search; col++) {
+                    int depth = Math.round(1.1f * gap), hits = 0;
+                    int end = y + Math.round((x - col) * slope - .44f * gap);
+                    for (int row = end - depth; row < end; row++)
+                        if ((ink[row * width + col] & 255) < 165) hits++;
+                    if (hits >= .88f * depth) { shafts++; break; }
+                }
+            }
+            if (shafts == 3) return true;
         }
         return false;
     }
@@ -47878,6 +47954,65 @@ final class OmrScoreInterpreter {
         result.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex)
                 .thenComparingDouble(ScoreRestEvent::positionInMeasure));
         return result;
+    }
+
+    /** A small note mask may be cut out of either lobe of a printed quarter rest. */
+    static boolean opposedQuarterInk(byte[] gray, byte[] raw, int width, int height,
+            float x, float y, float gap) {
+        if (!(gap >= 12 && gap <= 26) || gray == null || raw == null || gray == raw
+                || gray.length != (long) width * height || raw.length != gray.length
+                || !(x >= 2 * gap && x < width - 2 * gap && y >= 2.5f * gap && y < height - 2 * gap))
+            return false;
+        int reach = Math.round(.52f * gap);
+        for (int row = Math.round(y - 1.4f * gap); row <= y + .35f * gap; row++) {
+            int axis = Math.round(x);
+            int center = opposedLobeCenter(gray, width, axis, row, gap, reach);
+            if (center < 0 || Math.abs(center - axis) > reach) continue;
+            if (opposedRestContour(gray, width, center, row, gap, 160)
+                    && (opposedRestContour(raw, width, center, row, gap, 160)
+                        || opposedRestContour(raw, width, center, row, gap, 135))) return true;
+        }
+        return false;
+    }
+
+    private static int opposedLobeCenter(byte[] ink, int width, int x, int y, float gap, int reach) {
+        int at = y * width + x;
+        for (int i = 0; i <= reach; i++) {
+            int d = (ink[at - i] & 255) < 160 ? -i : i;
+            if ((ink[at + d] & 255) >= 160) continue;
+            int lo = d, hi = d, bound = Math.round(1.3f * gap);
+            while (lo > -bound && (ink[at + lo - 1] & 255) < 160) lo--;
+            while (hi < bound && (ink[at + hi + 1] & 255) < 160) hi++;
+            int span = hi - lo + 1;
+            return span >= .62f * gap && span <= .98f * gap ? x + Math.round((lo + hi) * .5f) : -1;
+        }
+        return -1;
+    }
+
+    private static boolean opposedRestContour(byte[] ink, int width, int x, int y, float gap, int limit) {
+        // From the pointed cap the thick stroke bends left, pinches and flares into a foot.
+        int cap = 0, shoulder = 0, bend = 0, neck = 0, foot = 0;
+        int radius = Math.round(.96f * gap);
+        for (int dy = -Math.round(.95f * gap); dy <= 1.35f * gap; dy++) {
+            int at = (y + dy) * width + x;
+            int left = -radius, right = radius;
+            while (left <= right && (ink[at + left] & 255) >= limit) left++;
+            while (right >= left && (ink[at + right] & 255) >= limit) right--;
+            if (left > right || left == -radius || right == radius) continue;
+            int span = right - left + 1;
+            float center = (left + right) * .5f;
+            if (dy <= -.63f * gap && span <= .37f * gap && Math.abs(center) <= .3f * gap) cap++;
+            if (dy >= -.24f * gap && dy <= .04f * gap && span >= .49f * gap && span <= gap
+                    && Math.abs(center) <= .24f * gap) shoulder++;
+            if (dy >= .12f * gap && dy <= .44f * gap && span >= .37f * gap && span <= .9f * gap
+                    && center <= -.06f * gap && center >= -.34f * gap) bend++;
+            if (dy >= .56f * gap && dy <= .94f * gap && span <= .48f * gap
+                    && Math.abs(center) <= .29f * gap) neck++;
+            if (dy >= .89f * gap && span >= .68f * gap && span <= 1.24f * gap
+                    && left <= -.35f * gap && right >= .1f * gap) foot++;
+        }
+        return cap >= .12f * gap && shoulder >= .16f * gap && bend >= .15f * gap
+                && neck >= 1 && foot >= .2f * gap;
     }
 
     static boolean dottedRestInk(byte[] ink, int width, int height, int x, int y, float gap) {
