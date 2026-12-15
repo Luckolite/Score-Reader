@@ -1,7 +1,14 @@
 # Score Reader · From print to playback
 
 Turn a photo or scanned PDF of printed music into editable notation or audio.
-Try the two bars below first. The sample comes with Score Reader.
+
+[Try the bundled scale](#try-the-bundled-scale) · [Read your music](#read-your-music) · [Choose an export](#choose-an-export) · [Build a command](#build-your-own-command) · [Troubleshooting](#troubleshooting) · [Python and Java](integration.md) · [Reference](#reference)
+
+<a id="try-the-demo"></a>
+
+## Try the bundled scale
+
+The sample comes with Score Reader. You should hear eight rising notes from G4 to G5.
 
 | Printed music | Recognized notes, engraved from MusicXML |
 | :---: | :---: |
@@ -9,11 +16,7 @@ Try the two bars below first. The sample comes with Score Reader.
 
 [Listen to the scale](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/review/scale.mp3) · [See the notes in JSON](../examples/review/scale.json) · [Open the MusicXML](../examples/review/scale.musicxml)
 
-[Try the demo](#try-the-demo) · [Read your music](#read-your-music) · [Choose an export](#choose-an-export) · [Build a command](#build-your-own-command) · [Troubleshooting](#troubleshooting) · [Python and Java](integration.md) · [Reference](#reference)
-
-## Try the demo
-
-**1. Install Score Reader.** Use Python 3.10 or 3.11 and Java 17+. Open a terminal in a folder where you can save files.
+**1. Install Score Reader.** Use Python 3.10 or 3.11 and Java 17+. Put Java on your `PATH` or set `JAVA_HOME`. Open a terminal in a folder where you can save files.
 
 ```sh
 python -m pip install "score-reader[pdf,audio]"
@@ -109,7 +112,7 @@ score-reader "scan.pdf" --pages 1 -o notes.json --musicxml edit.musicxml --mp3 l
 <details>
 <summary>Which Python package do I need?</summary>
 
-The [demo installation](#try-the-demo) covers every combination. For a smaller install, choose the row that matches your input and output.
+The [demo installation](#try-the-bundled-scale) covers every combination. For a smaller install, choose the row that matches your input and output.
 
 | | Without MP3 | With MP3 |
 | --- | --- | --- |

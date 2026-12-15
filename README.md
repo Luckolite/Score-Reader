@@ -64,24 +64,14 @@ You don't need to publish your own code. [License and notice requirements](https
 
 Import a PDF or image, then generate a play-along track. Download on [Google Play](https://play.google.com/store/apps/details?id=com.musicsheets)
 
-### Try the bundled scale
+### Install the command-line tool
 
 Use **Python 3.10 or 3.11** and **Java 17+** on your PATH (or set `JAVA_HOME`).
 Run these commands in a folder where you can save files.
 
 ```sh
 python -m pip install "score-reader[pdf,audio]"
-score-reader --demo -o demo.json --musicxml demo.musicxml --midi demo.mid
 ```
-
-Look for **1 page and 8 notes**. Open `demo.musicxml` in a notation editor
-or play `demo.mid`. You should hear eight rising notes from G to G.
-The same run saves the note data in `demo.json`.
-
-| Input image | Recognized score |
-| --- | --- |
-| ![Original two-measure scale](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/scale.png) | ![Engraved MusicXML from the conversion](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/review/scale-rendered.png) |
-[Listen to preview](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/review/scale.mp3) · [Inspect notes](https://github.com/Luckolite/Score-Reader/tree/main/examples/review) · [Download MusicXML](https://raw.githubusercontent.com/Luckolite/Score-Reader/main/examples/review/scale.musicxml)
 
 ### Read your own score
 
@@ -95,7 +85,7 @@ score-reader "My scan.pdf" --pages 1 -o preview.json --mp3 preview.mp3
 Remove `--pages 1` to read the whole PDF. Compare the first measure with the
 print before relying on the export. Recognition can miss notes or misread rhythms.
 
-[Walk through the demo](https://github.com/Luckolite/Score-Reader/blob/main/docs/README.md) · [Choose an export](https://github.com/Luckolite/Score-Reader/blob/main/docs/README.md#choose-an-export) · [Troubleshooting](https://github.com/Luckolite/Score-Reader/blob/main/docs/README.md#troubleshooting)
+[Try the bundled scale](https://github.com/Luckolite/Score-Reader/blob/main/docs/README.md#try-the-bundled-scale) · [Choose an export](https://github.com/Luckolite/Score-Reader/blob/main/docs/README.md#choose-an-export) · [Troubleshooting](https://github.com/Luckolite/Score-Reader/blob/main/docs/README.md#troubleshooting)
 
 Processing runs locally. Run `score-reader --help` for all options.
 
