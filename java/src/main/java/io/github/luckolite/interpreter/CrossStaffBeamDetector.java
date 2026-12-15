@@ -356,6 +356,107 @@ final class CrossStaffBeamDetector {
         return support < (bottom - top + 1) * .80f ? Float.NaN : best - .6f * gap;
     }
 
+    /** A bass stem can carry a chord through the gap under an independent dotted treble ending. */
+    private static boolean restoreCrossedBassEnding(java.util.List<ScoreNoteEvent> notes,
+            java.util.List<Head> heads, java.util.List<Integer> bar,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (raw == null || raw == gray || raw.length != gray.length) return false;
+        int bass = -1, last = -1;
+        for (int i : bar) {
+            if (notes.get(i).staffIndex() == 1) {
+                if (bass < 0 || heads.get(i).x > heads.get(bass).x) bass = i;
+            } else if (last < 0 || heads.get(i).x > heads.get(last).x) last = i;
+        }
+        if (bass < 0 || last < 0) return false;
+        var anchor = notes.get(bass);
+        var end = notes.get(last);
+        var bottom = heads.get(bass);
+        var tip = heads.get(last);
+        float g = bottom.gap;
+        if (g < 12 || g > 26 || tip.x - bottom.x < g || tip.x - bottom.x > 2.5f * g
+                || anchor.beamCount() != 1 || anchor.stemDirection() != -1 || anchor.augmentationDots() != 0
+                || end.beamCount() != 2 || end.stemDirection() != 1 || end.augmentationDots() != 0) return false;
+        int high = -1, middle = -1, lead = -1, prior = -1;
+        for (int i : bar) {
+            if (i == bass || i == last) continue;
+            var n = notes.get(i);
+            var h = heads.get(i);
+            if (h.x >= bottom.x - .35f * g) {
+                if (n.staffIndex() != 0 || h.x > bottom.x + .35f * g || n.stemDirection() > 0
+                        || n.beamCount() > 1 || n.augmentationDots() != 0
+                        || n.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN || middle >= 0) return false;
+                if (high < 0 || h.y < heads.get(high).y) {
+                    middle = high;
+                    high = i;
+                } else middle = i;
+            } else if (n.staffIndex() == 0) {
+                if (lead < 0 || h.x > heads.get(lead).x) lead = i;
+            } else if (prior < 0 || h.x > heads.get(prior).x) prior = i;
+        }
+        if (middle < 0 || lead < 0 || prior < 0) return false;
+        var dotted = notes.get(lead);
+        var previous = notes.get(prior);
+        var a = heads.get(lead);
+        var b = heads.get(prior);
+        var top = heads.get(high);
+        var mid = heads.get(middle);
+        if (dotted.beamCount() != 1 || dotted.stemDirection() != 1 || dotted.augmentationDots() < 1
+                || dotted.augmentationDots() > 2 || previous.beamCount() != 1 || previous.stemDirection() != -1
+                || previous.augmentationDots() != 0 || Math.abs(a.x - b.x) > .45f * g
+                || bottom.x - b.x < 2 * g || bottom.x - b.x > 5 * g
+                || mid.y - top.y < 1.8f * g || mid.y - top.y > 4 * g
+                || bottom.y - mid.y < 5 * g || bottom.y - mid.y > 13 * g
+                || top.y - Math.max(a.y, tip.y) < 1.2f * g || Math.abs(bottom.y - b.y) > g
+                || Math.min(a.x, b.x) < 2 * g || tip.x + 2 * g >= width
+                || Math.min(a.y, tip.y) < 6 * g || Math.max(bottom.y, b.y) + 6 * g >= height) return false;
+        for (int i : bar) {
+            if (heads.get(i).x < Math.min(a.x, b.x) - .5f * g) continue;
+            var n = notes.get(i);
+            if (i != high && i != middle && i != bass && i != last && i != prior && i != lead) return false;
+            if (!plainDyadPitch(n) || n.tiedFromPrevious() || n.boundaryTies() != 0
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0) return false;
+        }
+        if (dotted.augmentationDots() == 2) {
+            var dot = WrappedTripletDotInk.singleAugmentationCore(gray, width, height, a.x, a.y, tip.x, g);
+            if (dot == null || !sourceOwnsBassDot(raw, width, dot, g)) return false;
+        }
+        byte[][] planes = {gray, raw};
+        int axis = commonBassShaft(planes, width, height, mid, bottom);
+        if (axis < 0) return false;
+        boolean joined = false;
+        for (int x = Math.round(mid.x - .7f * g); x <= mid.x - .35f * g; x++)
+            if (paleShaftContrast(gray, raw, width, x, Math.round(top.y + .65f * g),
+                    Math.round(mid.y - .65f * g), Math.round(.32f * g), g)) joined = true;
+        if (!joined) return false;
+        for (var ink : planes) {
+            if (!endingRail(ink, width, a, tip, Math.round(tip.x + .52f * g), g, true)
+                    || !endingRail(ink, width, b, bottom, axis, g, false)) return false;
+        }
+        notes.set(high, notes.get(high).withCrossedBassDyad(anchor).withPositionInMeasure(anchor.positionInMeasure()));
+        notes.set(middle, notes.get(middle).withCrossedBassDyad(anchor).withPositionInMeasure(anchor.positionInMeasure()));
+        if (dotted.augmentationDots() == 2) notes.set(lead, dotted.withBeamDotsAndStem(1, 1, 1, 0));
+        return true;
+    }
+
+    private static boolean endingRail(byte[] ink, int width, Head first, Head last,
+            int right, float g, boolean upper) {
+        int left = Math.round(first.x + (upper ? .52f : -.52f) * g);
+        int top = Math.round(last.y - (upper ? 5 : -1) * g);
+        int bottom = Math.round(last.y + (upper ? -.9f : 5) * g);
+        int[] centers = new int[3];
+        int radius = Math.round(.14f * g);
+        if (railCenters(ink, width, right - Math.round(.42f * g), top, bottom, g, centers)
+                != (upper ? 2 : 1)) return false;
+        int y = centers[0];
+        if (upper && (!thickRail(ink, width, right - Math.round(.78f * g), centers[1], right, centers[1], radius)
+                || thickCore(ink, width, right - Math.round(1.2f * g), centers[1], radius))) return false;
+        if (!attachedShaft(ink, width, right, Math.round(last.y), y, g)
+                || railCenters(ink, width, (left + right) / 2, top, bottom, g, centers) != 1) return false;
+        int start = centers[0] * 2 - y;
+        return Math.abs(start - y) <= g && thickRail(ink, width, left, start, right, y, radius)
+                && attachedShaft(ink, width, left, Math.round(first.y), start, g);
+    }
+
     /**
      * A repeating bass figure can put its dyad on the upper staff. Keep the
      * diatonic pitch, but clock each dyad with the lower end of its own beam.
@@ -374,6 +475,7 @@ final class CrossStaffBeamDetector {
         int candidates = 4096;
         for (var bar : byMeasure.values()) {
             if (bar.size() < 6 || bar.size() > 64) continue;
+            if (restoreCrossedBassEnding(notes, heads, bar, gray, raw, width, height)) continue;
             var pairs = new java.util.ArrayList<CrossedDyad>();
             int lowerAttacks = 0;
             int dottedAttacks = 0;

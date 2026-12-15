@@ -2196,6 +2196,7 @@ final class OmrScoreInterpreter {
         var sharedFlaggedLedgers = java.util.Collections.newSetFromMap(new IdentityHashMap<Component, Boolean>());
         byte[] originalInk = annotationGray != null ? annotationGray : gray;
         boolean illustrated = PrintedPageArtworkPolicy.hasDistributedImageTexture(originalInk, width, height);
+        var hookedHeads = new java.util.HashMap<Component, Float>();
         for (Component head : heads) {
             Staff closest = nearestHeadStaff(staffs, head.centerY);
             HighBassLedger highBass = highBassLedger(
@@ -2460,6 +2461,8 @@ final class OmrScoreInterpreter {
                             physicalStaff, staff, heads);
             int remoteBassDoubleStep = 0;
             int remoteBassStep = 0;
+            int hookedStep = unpitched || physicalStaff == null ? 0
+                    : hookedLedgerPair(gray, annotationGray, width, height, head, physicalStaff, staff, heads);
             int denseUpperLedgerStep = 0;
             boolean hollowOctave = false;
             int filledLedgerOctaveStep = 0;
@@ -2493,7 +2496,7 @@ final class OmrScoreInterpreter {
                     : flaggedThirdLedgerCount(labels, gray, annotationGray, width, height, head, staff);
             boolean flaggedThirdLedgerSpace = thirdLedgerFlags > 0;
             if (crossedFlaggedStem == 0 && lowerCrossedDyad == null && !flaggedThirdLedgerSpace
-                    && !lowerOpeningQuarter
+                    && !lowerOpeningQuarter && hookedStep == 0
                     && !stretchedUpperLedgerSpace
                     && !pairedLowerLedgerSpace
                     && !paleBassFlag
@@ -2753,6 +2756,8 @@ final class OmrScoreInterpreter {
                     && pairedSpaceAboveFirstLedger(gray, annotationGray, width, height, head, localPitch[0],
                             localGap);
             if (upperLedgerSpace) step = 11;
+            if (hookedStep != 0) step = hookedStep;
+            if (hookedStep == 12) hookedHeads.put(head, physicalStaff.pitchGap);
             if (!unpitched && staff.count == 2 && staff.index == 0 && step == -3
                     && pairedCenteredFirstLowerLedger(gray, annotationGray, width, height, head,
                             localPitch[0], localGap)) step = -2;
@@ -5134,8 +5139,13 @@ final class OmrScoreInterpreter {
             float silence = 0;
             for (var chordRest : upperChordRests)
                 if (chordRest.chord().contains(event)) silence += (float) chordRest.rest().durationBeats();
-            for (var closing : raisedClosingQuarters)
+            // The raised-rest detector already verified this dotted rhythm and
+            // ruled out competing rests on the same staff. Other bars cannot erase its dot.
+            boolean dottedLead = false;
+            for (var closing : raisedClosingQuarters) {
                 if (closing.attack().equals(event)) silence += (float) closing.rest().durationBeats();
+                if (event.equals(closing.dottedLead())) dottedLead = true;
+            }
             boolean hasSixteenthRest = false;
             for (ScoreRestEvent rest : rests)
                 if (rest.measureIndex() == event.measureIndex()
@@ -5271,7 +5281,7 @@ final class OmrScoreInterpreter {
                                     event.staffCount(),
                                     event.pageY(),
                                     event.tiedFromPrevious(),
-                                    retainsProvedChordDot(dottedHollowChordHeads.get(note.head), event,
+                                    dottedLead || retainsProvedChordDot(dottedHollowChordHeads.get(note.head), event,
                                             rests, measures, accidentalInk, gray, annotationGray,
                                             width, height, dotValidationGap) ? 1 : dotsOutsideRests(
                                             dotCandidates,
@@ -6016,6 +6026,12 @@ final class OmrScoreInterpreter {
         rests = restoreRaisedEighthRests(voicedNotes, clockFinalHeads, rests, gray, annotationGray, width, height);
         voicedNotes = clearTiesAcrossSharedRests(voicedNotes, rests);
         voicedNotes = clearGraceSourceTies(voicedNotes, clockFinalHeads, tieSources);
+        if (!hookedHeads.isEmpty()) {
+            voicedNotes = new ArrayList<>(voicedNotes);
+            rests = new ArrayList<>(rests);
+            restoreHookedSubdivision(voicedNotes, clockFinalHeads, rests, hookedHeads,
+                    gray, annotationGray, width, height);
+        }
         var capturedAnalysis =
                 new Analysis(
                         voicedNotes,
@@ -26273,6 +26289,193 @@ final class OmrScoreInterpreter {
                 }
                 if (supported == 8) return true;
             }
+        return false;
+    }
+
+    /** Keep a hooked pair on the short subdivision even when its inner stem was lost. */
+    private static void restoreHookedSubdivision(List<ScoreNoteEvent> notes, List<Component> heads,
+            List<ScoreRestEvent> rests, java.util.Map<Component, Float> hooks,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (heads.size() != notes.size()) return;
+        for (int i = 0; i + 1 < notes.size(); i++) {
+            var high = heads.get(i);
+            if (high == null || !hooks.containsKey(high)) continue;
+            float gap = hooks.get(high);
+            var note = notes.get(i);
+            int measure = note.measureIndex();
+            if (note.staffIndex() != 0 || note.staffStep() != 12) continue;
+            var upper = new ArrayList<Integer>();
+            var lower = new ArrayList<List<Integer>>();
+            boolean supported = true;
+            for (int k = 0; k < notes.size(); k++) {
+                var n = notes.get(k);
+                if (n.measureIndex() != measure) continue;
+                var h = heads.get(k);
+                if (h == null || n.staffCount() != 2 || n.tupletDivisor() != 1
+                        || n.augmentationDots() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED) {
+                    supported = false;
+                    break;
+                }
+                if (n.staffIndex() == 0 && n.staffStep() >= 5) upper.add(k);
+                else {
+                    if (lower.isEmpty() || h.centerX - heads.get(lower.get(lower.size() - 1).get(0)).centerX > gap * .45f)
+                        lower.add(new ArrayList<>());
+                    lower.get(lower.size() - 1).add(k);
+                }
+            }
+            if (!supported) continue;
+            int start = upper.indexOf(i);
+            if (start < 1 || start + 1 >= upper.size()) continue;
+            int next = upper.get(start + 1);
+            float separation = heads.get(next).centerX - high.centerX;
+            if (notes.get(next).staffStep() != 11 || separation < gap * 1.25f || separation > gap * 1.85f
+                    || notes.get(upper.get(start - 1)).beamCount() != 2) continue;
+            notes.set(i, note.withBeamDotsAndStem(3, 0, 1, 0));
+            notes.set(next, notes.get(next).withBeamDotsAndStem(3, 0, 1, 0));
+            if (start + 5 >= upper.size()) continue;
+            var first = heads.get(upper.get(start + 2));
+            var last = heads.get(upper.get(start + 5));
+            float x = first.centerX + .52f * gap;
+            float span = (last.centerX - first.centerX) / gap;
+            if (span < 3.4f || span > 7 || x + span * gap >= width || high.centerY < 4 * gap
+                    || !threeHookRails(gray, width, x, high.centerY, span, gap)
+                    || !threeHookRails(raw, width, x, high.centerY, span, gap)) continue;
+            for (int k = start + 2; k <= start + 5; k++) {
+                int index = upper.get(k);
+                notes.set(index, notes.get(index).withBeamDotsAndStem(3, 0, 1, 0));
+            }
+            // A split beat above a chain of downward beams can make the chord heads
+            // steal the melody's clock. Only transfer a complete alternating voice.
+            if (start != 1 || upper.size() != 9 || lower.size() != 6
+                    || rests.stream().anyMatch(r -> r.measureIndex() == measure)
+                    || notes.get(upper.get(7)).beamCount() != 0 || notes.get(upper.get(8)).beamCount() != 1)
+                continue;
+            for (int k = 0; k < lower.size(); k++) {
+                var group = lower.get(k);
+                boolean bass = k == 3 || k == 5;
+                if (bass ? group.size() != 1 : group.size() < 2) supported = false;
+                boolean down = false;
+                for (int index : group) {
+                    var n = notes.get(index);
+                    if (n.staffIndex() != (bass ? 1 : 0) || n.beamCount() != 1) supported = false;
+                    down |= n.stemDirection() < 0;
+                }
+                if (bass ? notes.get(group.get(0)).stemDirection() != 1 : !down) supported = false;
+                if (k % 2 == 0) {
+                    var h = heads.get(group.get(0));
+                    var end = heads.get(lower.get(k + 1).get(0));
+                    if (!fallingBassRail(gray, raw, width, height, h.centerX - .5f * gap,
+                            end.centerX + (k == 0 ? -.5f : .5f) * gap, h.centerY, gap)) supported = false;
+                }
+            }
+            if (!supported) continue;
+            var rest = heads.get(lower.get(4).get(0));
+            float restY = rest.centerY - 2.1f * gap;
+            int offset = -Math.round(.25f * gap);
+            for (; offset <= .25f * gap; offset++) {
+                if (raisedHookRest(gray, width, height, rest.centerX, restY + offset, gap)
+                        && raisedHookRest(raw, width, height, rest.centerX, restY + offset, gap)) break;
+            }
+            if (offset > .25f * gap) continue;
+            restY += offset;
+            var bass = notes.get(lower.get(3).get(0));
+            for (var group : lower) for (int index : group) {
+                var n = notes.get(index);
+                if (n.staffIndex() == 0) notes.set(index, n.withCrossedBassDyad(bass));
+            }
+            int before = upper.get(7);
+            notes.set(before, notes.get(before).withFollowingRest(.5f));
+            rests.add(new ScoreRestEvent(measure, notes.get(lower.get(4).get(0)).positionInMeasure(),
+                    restY / height, gap * 2 / height, 0, 2, .5));
+        }
+    }
+
+    private static boolean threeHookRails(byte[] ink, int width, float x, float y, float span, float gap) {
+        for (int k = 0; k < 3; k++)
+            if (!hookStripe(ink, width, x, y, gap, .15f, span - .15f, -2.4f + k * .94f, .35f)) return false;
+        return true;
+    }
+
+    static boolean fallingBassRail(byte[] gray, byte[] raw, int width, int height,
+            float x, float end, float y, float gap) {
+        int left = Math.round(x), right = Math.round(end);
+        if (left < 0 || right >= width || end - x < 2.5f * gap || end - x > 7 * gap || y < 0) return false;
+        for (int row = Math.round(y + 2 * gap); row <= y + 5 * gap; row++) {
+            int hits = 0;
+            for (int col = left; col <= right; col++) {
+                int top = row + Math.round(.28f * (col - left));
+                int bottom = top + Math.round(.28f * gap);
+                if (bottom >= height) return false;
+                int a = top * width + col, b = bottom * width + col;
+                if ((gray[a] & 255) < 150 && (gray[b] & 255) < 150
+                        && (raw[a] & 255) < 150 && (raw[b] & 255) < 150) hits++;
+            }
+            if (hits >= .9f * (right - left + 1)) return true;
+        }
+        return false;
+    }
+
+    static boolean raisedHookRest(byte[] ink, int width, int height, float x, float y, float gap) {
+        if (x < gap || x + gap >= width || y < gap || y + 1.2f * gap >= height) return false;
+        return hookStripe(ink, width, x, y, gap, -.5f, .2f, -.18f, .2f)
+                && hookStripe(ink, width, x, y, gap, -.1f, .09f, .56f, .12f)
+                && !hookStripe(ink, width, x, y, gap, -.7f, -.3f, .56f, .12f);
+    }
+
+
+    // Compressed engravings can lose the middle shaft. Require the two projecting
+    // ledger rows, the descending neighbour and the extra beam under the pair.
+    private static int hookedLedgerPair(byte[] gray, byte[] raw, int width, int height,
+            Component head, Staff physical, Staff staff, List<Component> heads) {
+        float gap = physical.pitchGap;
+        if (staff.count != 2 || staff.index != 0 || physical.index != 0 || gap < 10
+                || gray == null || raw == null || gray == raw || raw.length != gray.length) return 0;
+        float phase = 2 * (physical.pitchBottom - head.centerY) / gap;
+        if (phase < 10.7f || phase > 13.1f) return 0;
+        for (var peer : heads) {
+            float dx = (peer.centerX - head.centerX) / gap;
+            if (Math.abs(dx) < 1.25f || Math.abs(dx) > 1.85f) continue;
+            var high = dx > 0 ? head : peer;
+            var low = dx > 0 ? peer : head;
+            float step = (physical.pitchBottom - high.centerY) * 2 / gap;
+            float drop = (low.centerY - high.centerY) / gap;
+            if (step < 11.8f || step > 13.1f || drop < .35f || drop > .76f
+                    || !compactHookHead(high, gap) || !compactHookHead(low, gap)) continue;
+            if (printedLedgerHook(gray, width, height, high.centerX, high.centerY, gap)
+                    && printedLedgerHook(raw, width, height, high.centerX, high.centerY, gap))
+                return high == head ? 12 : 11;
+        }
+        return 0;
+    }
+
+    private static boolean compactHookHead(Component h, float gap) {
+        return h.area >= .47f * gap * gap && h.maxX - h.minX < 1.45f * gap
+                && h.maxY - h.minY < 1.45f * gap;
+    }
+
+    static boolean printedLedgerHook(byte[] ink, int width, int height, float x, float y, float gap) {
+        if (x < gap || x + 2 * gap >= width || y < 4 * gap || y + 1.5f * gap >= height) return false;
+        return hookStripe(ink, width, x, y, gap, -.8f, -.35f, 0, .07f)
+                && hookStripe(ink, width, x, y, gap, -.71f, .6f, .96f, .08f)
+                && hookStripe(ink, width, x, y, gap, -.85f, 1.8f, -3.05f, .35f)
+                && hookStripe(ink, width, x, y, gap, -.85f, 1.8f, -2.14f, .35f)
+                && hookStripe(ink, width, x, y, gap, .62f, 1.8f, -1.16f, .32f)
+                && !hookStripe(ink, width, x, y, gap, -.85f, -.2f, -1.16f, .12f);
+    }
+
+    private static boolean hookStripe(byte[] ink, int width, float x, float y, float gap,
+            float left, float right, float offset, float radius) {
+        int start = Math.round(x + left * gap), end = Math.round(x + right * gap);
+        int r = Math.round(radius * gap), center = Math.round(y + offset * gap);
+        int consecutive = 0;
+        int thickness = radius < .2f ? 1 : Math.max(2, Math.round(.18f * gap));
+        for (int row = center - r; row <= center + r; row++) {
+            int hits = 0;
+            for (int col = start; col <= end; col++)
+                if ((ink[row * width + col] & 255) < 155) hits++;
+            consecutive = hits >= .88f * (end - start + 1) ? consecutive + 1 : 0;
+            if (consecutive >= thickness) return true;
+        }
         return false;
     }
 

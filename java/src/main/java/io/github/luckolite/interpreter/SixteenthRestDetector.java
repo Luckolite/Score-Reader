@@ -1615,7 +1615,11 @@ final class SixteenthRestDetector {
     }
 
 
-    record RaisedClosingQuarter(ScoreNoteEvent attack, ScoreRestEvent rest) {}
+    record RaisedClosingQuarter(ScoreNoteEvent attack, ScoreRestEvent rest, ScoreNoteEvent dottedLead) {
+        RaisedClosingQuarter(ScoreNoteEvent attack, ScoreRestEvent rest) {
+            this(attack, rest, null);
+        }
+    }
 
     /** A displaced upper-voice rest can start entirely above its staff. */
     static List<RaisedClosingQuarter> recoverRaisedClosingQuarterRests(
@@ -1701,11 +1705,14 @@ final class SixteenthRestDetector {
         for (var note : notes) {
             int m = note.measureIndex();
             if (m >= 0 && m < bars.size() && note.staffCount() == 2
-                    && note.staffIndex() == 0 && note.staffStep() >= 8) upper.get(m).add(note);
+                    && note.staffIndex() == 0 && note.staffStep() >= 7) upper.get(m).add(note);
         }
         for (int m = 0; m < bars.size(); m++) {
             var lane = upper.get(m);
-            if (lane.size() != 4) continue;
+            if (lane.size() < 3) continue;
+            boolean dotted = lane.size() == 3;
+            if (!dotted) lane.removeIf(note -> note.staffStep() < 8);
+            if (!dotted && lane.size() != 4) continue;
             lane.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
             var tail = highClosingQuarterOwner(lane);
             if (tail == null) continue;
@@ -1721,16 +1728,17 @@ final class SixteenthRestDetector {
                         || middle > bar.bottom() * height) continue;
                 var frame = PrintedRestFrameEvidence.restFrame(staff, x);
                 float gap = frame[1], top = frame[0] - 4 * gap;
-                if (tail.pageY() * height < top - gap || tail.pageY() * height > top + .35f * gap
-                        || lane.subList(0,3).stream().anyMatch(note -> note.pageY() * height > top)) continue;
+                if (tail.pageY() * height < top - gap || tail.pageY() * height > top + (dotted ? .75f : .35f) * gap
+                        || lane.subList(0, lane.size() - 1).stream()
+                                .anyMatch(note -> note.pageY() * height > top + (dotted ? .2f : 0) * gap)) continue;
                 float left = bar.left() * width, span = (bar.right() - bar.left()) * width;
                 if (span < gap * 12 || span > gap * 27) continue;
                 int from = Math.round(Math.max(x + 1.6f * gap, left + .62f * span));
-                int to = Math.round(left + .91f * span);
+                int to = Math.round(left + (dotted ? .82f : .91f) * span);
                 var rest = terminalQuarterRestWindow(labels, prepared, original, width, height, staff,
                         bar, m, frame, from, to, HIGH_CLOSING_REST_LIFT);
                 if (rest == null) continue;
-                added.add(new RaisedClosingQuarter(tail, rest));
+                added.add(new RaisedClosingQuarter(tail, rest, dotted ? lane.get(0) : null));
                 break;
             }
         }
@@ -1738,17 +1746,19 @@ final class SixteenthRestDetector {
 
     private static ScoreNoteEvent highClosingQuarterOwner(List<ScoreNoteEvent> lane) {
         if (lane.get(0).positionInMeasure() > .20f) return null;
-        for (int i = 0; i < 4; i++) {
+        int last = lane.size() - 1;
+        for (int i = 0; i <= last; i++) {
             var note = lane.get(i);
-            int beams = i == 3 ? 0 : i == 0 ? 1 : 2;
+            int beams = i == last ? 0 : i == 0 ? 1 : 2;
             if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.beamCount() != beams
-                    || note.unbeamedDurationBeats() != (i == 3 ? 1 : 0)
-                    || note.tupletDivisor() != 1 || note.augmentationDots() != 0 || note.crossStaffBeam()
+                    || note.unbeamedDurationBeats() != (i == last ? 1 : 0)
+                    || note.tupletDivisor() != 1 || note.augmentationDots() != (i == 0 && last == 2 ? 1 : 0)
+                    || note.crossStaffBeam()
                     || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0
                     || note.stemDirection() < 0 || (note.articulations() & NoteOrnament.GRACE) != 0
                     || i > 0 && note.positionInMeasure() - lane.get(i - 1).positionInMeasure() < .025f) return null;
         }
-        var tail = lane.get(3);
+        var tail = lane.get(last);
         return tail.positionInMeasure() >= .34f
                 && tail.positionInMeasure() <= .60f ? tail : null;
     }
@@ -1831,29 +1841,42 @@ final class SixteenthRestDetector {
         float gap = phase[1], staffTop = phase[0] - 4 * gap;
         float protrusion = (staffTop - top) / gap, overlap = (bottom - staffTop) / gap;
         if (protrusion < 1.55f || protrusion > 2.20f || overlap < .38f || overlap > 1.20f) return false;
+        // A tall foot starts at the upper rule. Sample its neck just above that rule.
+        int neckWidth = 0, neckInk = 0, neckSum = 0;
         int[] rowWidth = new int[4], population = new int[4], xSum = new int[4];
         for (int y = top; y <= bottom; y++) {
             float heightPhase = (y - top + .5f) / (bottom - top + 1);
             int band = heightPhase < .13f ? 0 : heightPhase >= .28f && heightPhase <= .49f ? 1
                     : heightPhase >= .63f && heightPhase <= .79f ? 2
                     : heightPhase >= .81f && heightPhase <= .94f ? 3 : -1;
-            if (band < 0) continue;
-            int count = 0;
+            boolean neck = heightPhase >= .57f && heightPhase <= .69f;
+            if (band < 0 && !neck) continue;
+            int count = 0, sum = 0;
             for (int x = left; x <= right; x++) {
                 int at = y * width + x;
                 if (labels[at] == OmrMeasurePostProcessor.STEM_OR_REST && (ink[at] & 255) < 177) {
                     count++;
-                    xSum[band] += x - left;
+                    sum += x - left;
                 }
             }
+            if (neck) {
+                neckInk += count;
+                neckWidth = Math.max(neckWidth, count);
+                neckSum += sum;
+            }
+            if (band < 0) continue;
+            xSum[band] += sum;
             population[band] += count;
             rowWidth[band] = Math.max(rowWidth[band], count);
         }
         return population[0] >= gap * .60f && rowWidth[0] <= gap * .34f
                 && population[1] >= gap * 3.2f && rowWidth[1] >= gap * .66f
-                && population[2] >= gap * .50f && rowWidth[2] <= gap * .38f
                 && population[3] >= gap * 1.25f && rowWidth[3] >= gap * .38f
-                && xSum[1] / (float) population[1] - xSum[3] / (float) population[3] >= gap * .17f;
+                && (population[2] >= gap * .50f && rowWidth[2] <= gap * .38f
+                        && xSum[1] / (float) population[1] - xSum[3] / (float) population[3] >= gap * .17f
+                    || neckInk >= gap * .8f && neckWidth <= gap * .38f && rowWidth[3] >= gap * .62f
+                        && neckSum / (float) neckInk - xSum[3] / (float) population[3] >= gap * .15f
+                        && xSum[1] / (float) population[1] - xSum[3] / (float) population[3] >= gap * .10f);
     }
 
     /** Normalize surrounding paper separately on each image while preserving the rail mask. */
