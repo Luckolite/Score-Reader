@@ -97,6 +97,10 @@ final class ScoreWrittenAttackClock {
         float firstPosition = ScoreSystemGeometry.correctedSystemPosition(groups.get(0).position, systemHeaderShift);
         boolean startsAtBarline =
                 ScoreWrittenVoiceClocks.startsAtBarline(target, notes, groups, durations, safeBeats, firstPosition);
+        if (startsAtBarline || ScoreRhythmGeometry.leadingRest(groups) > 0) {
+            double repaired = missingSlotOnset(target, groups, durations, safeBeats);
+            if (Double.isFinite(repaired)) return repaired;
+        }
         boolean fillsMeasure = ScoreRhythmGeometry.fillsMeasure(durations, safeBeats);
         boolean overfillsMeasure = ScoreRhythmGeometry.overfillsMeasure(durations, safeBeats);
         double firstSpatial = ScoreRhythmGeometry.quantize(firstPosition * safeBeats, grid);
@@ -199,6 +203,65 @@ final class ScoreWrittenAttackClock {
         return ScoreNoteTiming.beatInMeasure(target, (float) safeBeats);
     }
 
+    /**
+     * A short bar can be only one fast note shy of complete. Use the distance between
+     * surviving attacks, excluding the engraving margins. Accept a gap only if every
+     * interval agrees with the same subdivision and all the missing time is accounted
+     * for inside the bar. A partial tail alone is not evidence for an interior rest.
+     */
+    private static double missingSlotOnset(
+            ScoreNoteEvent target, List<RhythmGroup> groups, double[] durations, double beats) {
+        int last = groups.size() - 1;
+        if (last < 3) return Double.NaN;
+        double leading = ScoreRhythmGeometry.leadingRest(groups);
+        double written = leading;
+        double unit = Double.POSITIVE_INFINITY;
+        for (double duration : durations) {
+            written += duration;
+            unit = Math.min(unit, duration);
+        }
+        if (!(written < beats && unit > 0 && unit <= .5)) return Double.NaN;
+        double span = beats - leading - durations[last]
+                - ScoreRhythmGeometry.followingRest(groups.get(last));
+        double width = groups.get(last).position - groups.get(0).position;
+        if (!(span > 0 && width >= .8 * span / beats && width <= 1.2 * span / beats))
+            return Double.NaN;
+
+        double onset = leading;
+        double result = Double.NaN;
+        // Trust a local gap only when the cumulative clock also stays within half a
+        // subdivision of the ink. This rejects a succession of small spacing errors.
+        double unitsPerWidth = span / width;
+        int intact = 0;
+        int singleGaps = 0;
+        for (int i = 0; i <= last; i++) {
+            var group = groups.get(i);
+            if (group.hasTuplet() || group.hasReliableLongDuration()
+                    || durations[i] != group.writtenDuration()) return Double.NaN;
+            if (group.contains(target)) result = onset;
+            double step = durations[i] + ScoreRhythmGeometry.followingRest(group);
+            if (i < last) {
+                double distance = groups.get(i + 1).position - group.position;
+                double extra = (distance * unitsPerWidth - step) / unit;
+                long slots = Math.round(extra);
+                if (slots < 0 || slots > 3 || Math.abs(extra - slots) > .4)
+                    return Double.NaN;
+                if (slots == 0) intact++;
+                if (slots == 1) singleGaps++;
+                step += slots * unit;
+                double elapsed = (groups.get(i + 1).position - groups.get(0).position) * unitsPerWidth;
+                if (Math.abs(onset + step - leading - elapsed) > .5 * unit)
+                    return Double.NaN;
+            }
+            onset += step;
+        }
+        // Two matching double intervals can corroborate a single intact interval
+        // in a sparse voice. Uniformly stretched notes alone never prove a gap.
+        boolean supported = intact >= 2 || (intact == 1 && singleGaps >= 2);
+        return supported && intact < last && Math.abs(onset - beats) < .001
+                ? result : Double.NaN;
+    }
+
     /** Opposed unison stems can put written simultaneous heads side by side. */
     static double displacedUnisonOnset(
             ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
@@ -292,15 +355,48 @@ final class ScoreWrittenAttackClock {
         return true;
     }
 
+    /** A long, single line of rapid attacks can be narrower than the chord tolerance. */
+    private static float groupingTolerance(List<ScoreNoteEvent> voice) {
+        if (voice.size() < 32) return SAME_ONSET_POSITION;
+        double average = (voice.get(voice.size() - 1).positionInMeasure()
+                - voice.get(0).positionInMeasure()) / (voice.size() - 1);
+        if (!(average > 0 && average < 1.3 * SAME_ONSET_POSITION)) return SAME_ONSET_POSITION;
+        // Exclude apparent gaps when estimating the ordinary spacing. Otherwise the
+        // very omissions being repaired can make adjacent short attacks look coincident.
+        double sum = 0;
+        int count = 0;
+        for (int i = 1; i < voice.size(); i++) {
+            double gap = voice.get(i).positionInMeasure() - voice.get(i - 1).positionInMeasure();
+            if (gap < 1.5 * average) {
+                sum += gap;
+                count++;
+            }
+        }
+        if (count < voice.size() * .75) return SAME_ONSET_POSITION;
+        average = sum / count;
+        int exceptions = 0;
+        for (int i = 0; i < voice.size(); i++) {
+            var note = voice.get(i);
+            if (note.beamCount() != 3) exceptions++;
+            if (note.tupletDivisor() != 1 || note.crossStaffBeam()
+                    || note.beamCount() < 2 || exceptions > 1)
+                return SAME_ONSET_POSITION;
+            if (i == 0) continue;
+            double gap = (note.positionInMeasure() - voice.get(i - 1).positionInMeasure()) / average;
+            if (!(gap >= .68 && gap <= 3.4 && Math.abs(gap - Math.round(gap)) <= .4))
+                return SAME_ONSET_POSITION;
+        }
+        return (float) (average * .5);
+    }
+
     static List<RhythmGroup> buildRhythmGroups(List<ScoreNoteEvent> voice) {
         List<RhythmGroup> groups = new ArrayList<>();
+        float ordinary = groupingTolerance(voice);
         for (ScoreNoteEvent note : voice) {
             RhythmGroup group = groups.isEmpty() ? null : groups.get(groups.size() - 1);
-            float tolerance;
-            if (ScoreWrittenClockPolicy.KEEP_ANDROID_CLOCK_REPAIRS)
-                tolerance = note.isDensePrintedTuplet() ? .002f : SAME_ONSET_POSITION;
-            if (group == null || note.positionInMeasure() - group.position
-                    > (ScoreWrittenClockPolicy.KEEP_ANDROID_CLOCK_REPAIRS ? tolerance : SAME_ONSET_POSITION)) {
+            float tolerance = ScoreWrittenClockPolicy.KEEP_ANDROID_CLOCK_REPAIRS
+                    && note.isDensePrintedTuplet() ? .002f : ordinary;
+            if (group == null || note.positionInMeasure() - group.position > tolerance) {
                 group = new RhythmGroup(note.positionInMeasure());
                 groups.add(group);
             }
