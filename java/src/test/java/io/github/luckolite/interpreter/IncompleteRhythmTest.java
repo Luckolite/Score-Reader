@@ -100,4 +100,37 @@ public final class IncompleteRhythmTest {
         for (int i = 0; i < notes.size(); i++)
             assertEquals((i / 2) * .125, clock.get(i).onsetBeats(), .0001);
     }
+
+    @Test
+    public void oppositeSpacingOffsetsStillLeaveRoomForMissingAttacks() {
+        checkUnevenRun(4, 2, 5, 6);
+        checkUnevenRun(5, 3, 5, 6);
+        checkUnevenRun(5, 3, 31, -1);
+    }
+
+    private static void checkUnevenRun(int beats, int beams, int first, int second) {
+        int count = beats << beams;
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var expected = new ArrayList<Double>();
+        for (int i = 0; i < count; i++) {
+            if (i == first || i == second) continue;
+            float x = (float) (.02 + .87 * (i + .22 * Math.sin(i * 1.11)) / count);
+            notes.add(new ScoreNoteEvent(2, x, i % 7, 0, 1, .4f, false, 0, beams));
+            expected.add(i / (double) (1 << beams));
+        }
+        var clock = ScoreRhythmProjection.resolve(notes, notes, beats, List.of());
+        assertEquals(expected.size(), clock.size());
+        for (int i = 0; i < clock.size(); i++)
+            assertEquals(expected.get(i), clock.get(i).onsetBeats(), .0001);
+    }
+
+    @Test
+    public void stretchedIntervalsAloneDoNotConsumeTrailingSilence() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (float x : new float[] {.045f, .138f, .271f, .428f, .530f, .612f, .748f})
+            notes.add(new ScoreNoteEvent(2, x, notes.size(), 0, 1, .4f, false, 0, 1));
+        var clock = ScoreRhythmProjection.resolve(notes, notes, 4, List.of());
+        for (int i = 0; i < notes.size(); i++)
+            assertEquals(i * .5, clock.get(i).onsetBeats(), .0001);
+    }
 }

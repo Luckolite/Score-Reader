@@ -234,6 +234,9 @@ final class ScoreWrittenAttackClock {
         double unitsPerWidth = span / width;
         int intact = 0;
         int singleGaps = 0;
+        boolean uncertain = false;
+        double maxPhase = 0;
+        double maxOrdinaryError = 0;
         for (int i = 0; i <= last; i++) {
             var group = groups.get(i);
             if (group.hasTuplet() || group.hasReliableLongDuration()
@@ -243,20 +246,33 @@ final class ScoreWrittenAttackClock {
             if (i < last) {
                 double distance = groups.get(i + 1).position - group.position;
                 double extra = (distance * unitsPerWidth - step) / unit;
+                double elapsed = (groups.get(i + 1).position - groups.get(0).position) * unitsPerWidth;
                 long slots = Math.round(extra);
-                if (slots < 0 || slots > 3 || Math.abs(extra - slots) > .4)
+                // Opposite engraving offsets can exaggerate one gap. In that case
+                // require a tighter fit to the beat grid across the entire voice.
+                if (Math.abs(extra - slots) > .4) {
+                    uncertain = true;
+                    slots = Math.round((elapsed + leading - onset - step) / unit);
+                    if (slots < 1) return Double.NaN;
+                }
+                if (slots < 0 || slots > 3 || Math.abs(extra - slots) > .6)
                     return Double.NaN;
-                if (slots == 0) intact++;
+                if (slots == 0) {
+                    intact++;
+                    maxOrdinaryError = Math.max(maxOrdinaryError, Math.abs(extra));
+                }
                 if (slots == 1) singleGaps++;
                 step += slots * unit;
-                double elapsed = (groups.get(i + 1).position - groups.get(0).position) * unitsPerWidth;
-                if (Math.abs(onset + step - leading - elapsed) > .5 * unit)
+                maxPhase = Math.max(maxPhase, Math.abs(onset + step - leading - elapsed) / unit);
+                if (maxPhase > (uncertain ? .38 : .5))
                     return Double.NaN;
             }
             onset += step;
         }
-        // Two matching double intervals can corroborate a single intact interval
-        // in a sparse voice. Uniformly stretched notes alone never prove a gap.
+        // A stretched run ending in silence can resemble a single missing
+        // attack. Require ordinary intervals to corroborate a borderline gap.
+        if (uncertain && maxOrdinaryError > .30) return Double.NaN;
+        // Two double intervals can corroborate a single intact interval.
         boolean supported = intact >= 2 || (intact == 1 && singleGaps >= 2);
         return supported && intact < last && Math.abs(onset - beats) < .001
                 ? result : Double.NaN;
@@ -383,7 +399,9 @@ final class ScoreWrittenAttackClock {
                 return SAME_ONSET_POSITION;
             if (i == 0) continue;
             double gap = (note.positionInMeasure() - voice.get(i - 1).positionInMeasure()) / average;
-            if (!(gap >= .68 && gap <= 3.4 && Math.abs(gap - Math.round(gap)) <= .4))
+            // A wider gap can span two or three slots. Either way the heads
+            // are separate. Leave the slot count to the whole-bar timing check.
+            if (!(gap >= .68 && gap <= 3.5 && (gap <= 1.4 || gap >= 1.55)))
                 return SAME_ONSET_POSITION;
         }
         return (float) (average * .5);
