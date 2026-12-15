@@ -667,6 +667,22 @@ final class PrintedPedalGlyphs {
                     }
                 }
             }
+            // The top edge of the search band may clip a low note and its ledger.
+            // Separate it only across a clear horizontal strip above a complete word.
+            if (minimumScore >= .60f && size == 2 && t == top && b - t > 3 * gap) {
+                var firstPart = parts.get(group[0]);
+                var secondPart = parts.get(group[1]);
+                var body = firstPart.t > secondPart.t ? firstPart : secondPart;
+                var head = firstPart == body ? secondPart : firstPart;
+                int bh = body.b - body.t, bw = body.r - body.l;
+                if (body.t - head.b >= .28f * gap && head.l >= body.l && head.r <= body.r
+                        && bh >= 1.6f * gap && bh <= 2.6f * gap && bw > 1.4f * bh && bw < 2 * bh) {
+                    l = body.l;
+                    r = body.r;
+                    t = body.t;
+                    b = body.b;
+                }
+            }
             if (b - t < gap * .8f || b - t > gap * 3 || r - l < gap * .7f || r - l > gap * 5)
                 continue;
             var match =
@@ -699,9 +715,51 @@ final class PrintedPedalGlyphs {
             }
             if (match.kind() > 0 && match.score() >= minimumScore)
                 marks.add(new Mark(match.kind(), l, t, r, b, match.score()));
+            else if (minimumScore >= .60f && size >= 4 && size <= 6 && match.kind() == 1
+                    && match.score() >= .20f && match.margin() >= .15f
+                    && fragmentedScript(parts, group, size, l, t, r - l, b - t, gap)) {
+                // Some editions omit the terminal dot. Reserve only its blank advance
+                // for template comparison and keep the observed bounds for timing.
+                int padded = r + Math.round((b - t) * .18f);
+                if (padded > right || !clearPaper(gray, width, r, t, padded, b)) continue;
+                var full = templates.templateMatch(gray, width,
+                        new PortableNoteOrnaments.Bounds(l, t, padded, b));
+                if (full.kind() == 1 && full.score() >= .38f && full.margin() >= .28f)
+                    marks.add(new Mark(1, l, t, r, b, full.score()));
+            }
         }
         if (minimumScore >= .60f) recoverSeparatedPedalGlyphs(gray, width, gap, parts, marks, components);
         return List.copyOf(marks);
+    }
+
+    private static boolean clearPaper(byte[] ink, int width, int l, int t, int r, int b) {
+        for (int y = t; y < b; y++)
+            for (int x = l; x < r; x++)
+                if ((ink[y * width + x] & 255) < 175) return false;
+        return true;
+    }
+
+    // Require a detached left curl and upper bowl of the capital, a connecting
+    // baseline and a tall right ascender. Ordinary separated text lacks the overlaps.
+    private static boolean fragmentedScript(List<Part> parts, int[] group, int size, int l, int t,
+            int w, int h, float gap) {
+        if (h < 1.65f * gap || h > 2.5f * gap || w < 1.45f * h || w > 1.75f * h) return false;
+        int mask = 0, strokes = 0;
+        for (int i = 0; i < size; i++) {
+            var p = parts.get(group[i]);
+            if (p.ink <= .012f * gap * gap) continue;
+            strokes++;
+            float x = (p.l - l) / (float) w, y = (p.t - t) / (float) h;
+            float right = (p.r - l) / (float) w, bottom = (p.b - t) / (float) h;
+            float density = p.ink / (float) ((p.r - p.l) * (p.b - p.t));
+            if (density < .18f || density > .61f) return false;
+            if (x == 0 && right < .27f && y < .2f && bottom > .5f && bottom < .8f) mask |= 1;
+            if (x > .18f && x < .37f && right > .45f && right < .66f && y == 0
+                    && bottom > .32f && bottom < .60f) mask |= 2;
+            if (x < .22f && right > .72f && right < .95f && y < .3f && bottom == 1) mask |= 4;
+            if (x > .66f && x < .85f && right == 1 && y < .30f && bottom > .8f) mask |= 8;
+        }
+        return strokes == 4 && mask == 15;
     }
 
     /** Ornate pedal starts have two upper curls and a separately printed terminal period. */

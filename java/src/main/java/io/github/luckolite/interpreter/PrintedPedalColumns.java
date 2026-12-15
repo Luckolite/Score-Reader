@@ -78,6 +78,9 @@ final class PrintedPedalColumns {
                 // trailing letters can extend under the following sixteenth.
                 float start = mark.left() + (mark.right() - mark.left()) * .32f;
                 if (capital) tolerance = Math.min(.1f, gap * .2f / (r - l));
+                int first = candidates.size();
+                ScoreNoteEvent head = null;
+                boolean sameStem = true;
                 for (var n : score.notes())
                     if (n.measureIndex() == i
                             && n.staffIndex() == staff.index()
@@ -85,11 +88,24 @@ final class PrintedPedalColumns {
                             && (n.articulations() & NoteOrnament.GRACE) == 0) {
                         float x = l + n.positionInMeasure() * (r - l);
                         if (x >= mark.left() && x <= mark.right()
-                                && (!capital || Math.abs(x - start) <= gap * .72f))
+                                && (!capital || Math.abs(x - start) <= gap * .72f)) {
+                            if (head == null) head = n;
+                            else if (head.stemDirection() == 0 || head.stemDirection() != n.stemDirection()
+                                    || head.beamCount() != n.beamCount() || head.staffStep() == n.staffStep()
+                                    || Math.abs(head.positionInMeasure() - n.positionInMeasure()) * (r - l)
+                                            > gap * .15f) sameStem = false;
                             candidates.add(
                                     new PedalBracketAnchors.Hook(
                                             i, 1, n.positionInMeasure(), tolerance));
+                        }
                     }
+                // Keep every chord member inside the hook so the final clock must
+                // confirm one common onset. Rest and release tolerances stay unchanged.
+                if (!capital && sameStem && candidates.size() > first + 1) {
+                    float spread = Math.min(.1f, gap * .15f / (r - l));
+                    var hook = candidates.get(first);
+                    candidates.set(first, new PedalBracketAnchors.Hook(i, 1, hook.position(), spread));
+                }
                 for (var rest : score.rests())
                     if (rest.measureIndex() == i
                             && rest.staffIndex() == staff.index()

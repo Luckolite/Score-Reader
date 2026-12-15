@@ -8551,27 +8551,27 @@
     },
     "PrintedPedalColumns.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedPedalColumns.java",
-      "source_sha256": "806cfeff6f3bc69df7aac06c975b8cd2b1c24a4b7a8a46440a6d481990cf181f",
-      "source_normalized_sha256": "806cfeff6f3bc69df7aac06c975b8cd2b1c24a4b7a8a46440a6d481990cf181f",
-      "standalone_sha256": "c2567cc3d58e4b6f334a307986159238bf825852df517e8f5a66e6d9122656fe",
+      "source_sha256": "265f5eca3b193d08bfa0b219ad714dedc0ac0dcc380a4dc57e34d3fdc61be2b4",
+      "source_normalized_sha256": "265f5eca3b193d08bfa0b219ad714dedc0ac0dcc380a4dc57e34d3fdc61be2b4",
+      "standalone_sha256": "5a10004a161cb39cadca4f7a42d4207295cf989b558fa82006f015d89ab414b1",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Verified identical after package and line-ending normalization.",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
+      "review_note": "Keep tightly aligned chord heads in one pedal hook subject to the common-onset check.",
+      "reviewed_app_commit": "a75ac706ffbfdd6b8a7db45d71eea714b73225ba",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedPedalColumns.java",
       "license": "Apache-2.0",
       "parallel_interpreter_review": "Shared existing pedal column evidence.",
-      "standalone_normalized_sha256": "c2567cc3d58e4b6f334a307986159238bf825852df517e8f5a66e6d9122656fe"
+      "standalone_normalized_sha256": "5a10004a161cb39cadca4f7a42d4207295cf989b558fa82006f015d89ab414b1"
     },
     "PrintedPedalGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedPedalGlyphs.java",
-      "source_sha256": "5adec8b074196abc26581bd8be49f0788cd40c7053ffbb8e54853b1c38267830",
-      "source_normalized_sha256": "5adec8b074196abc26581bd8be49f0788cd40c7053ffbb8e54853b1c38267830",
-      "standalone_sha256": "e8db5b49609a24903a5d13509040fa32153acb6f37db23a81bd2997a1dc170e2",
+      "source_sha256": "09a75a5dea2aabec93899f03dde8f7b4edf7c3d9b47c1428c47ee0557122b0b4",
+      "source_normalized_sha256": "09a75a5dea2aabec93899f03dde8f7b4edf7c3d9b47c1428c47ee0557122b0b4",
+      "standalone_sha256": "8c6a33ea642e1b49045d7920517c6451bfcbbcfa9d3bd17d5510e99d444d11b9",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Shared fused script counters for stemless pedal lettering. Only namespace differs.",
-      "reviewed_app_commit": "4412d430949560652098fd56730c1d2c916f5d80",
+      "review_note": "Separate clipped low notes from complete pedal words and match broken calligraphic starts without a printed period.",
+      "reviewed_app_commit": "a75ac706ffbfdd6b8a7db45d71eea714b73225ba",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedPedalGlyphs.java",
-      "standalone_normalized_sha256": "e8db5b49609a24903a5d13509040fa32153acb6f37db23a81bd2997a1dc170e2",
+      "standalone_normalized_sha256": "8c6a33ea642e1b49045d7920517c6451bfcbbcfa9d3bd17d5510e99d444d11b9",
       "app_optimization_port_review": "Extracts connected components once per crop and uses the same order and pedal template matching.",
       "license": "Apache-2.0",
       "parallel_interpreter_review": "Shared printed pedal glyph detection and ownership.",
@@ -19994,6 +19994,16 @@
       "standalone_normalized_sha256": "69493296ef7b94c2f68a3f475e4ec94858db6a368f71caeb6c77adff60bd5cb6",
       "review_note": "Protect real piano marks, ambiguous arrivals, existing bindings and conflicting ink.",
       "reviewed_app_commit": "8e59882b298a6da0be8b6cb599ad672f22acae6e"
+    },
+    "PedalScriptColumnTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PedalScriptColumnTest.java",
+      "source_sha256": "b48f9b3dc384d170025eb1bb547f4f5d0dd4406fefd61ea954528f29d7024066",
+      "source_normalized_sha256": "b48f9b3dc384d170025eb1bb547f4f5d0dd4406fefd61ea954528f29d7024066",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PedalScriptColumnTest.java",
+      "standalone_sha256": "cf24e040ec66ddfc50c59a7831cd160fe8b401a23df68f5f0f95121b50e13e25",
+      "standalone_normalized_sha256": "cf24e040ec66ddfc50c59a7831cd160fe8b401a23df68f5f0f95121b50e13e25",
+      "review_note": "Check synthetic connected and fragmented words, independent blank margins and opposed attacks.",
+      "reviewed_app_commit": "a75ac706ffbfdd6b8a7db45d71eea714b73225ba"
     }
   },
   "finite_curved_approach_review": {
