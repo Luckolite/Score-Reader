@@ -156,7 +156,7 @@ public final class ScoreNoteTiming {
         var session = SESSION.get();
         if (session == null || note == null || session.restPulses.isEmpty()) return null;
         var pulse = session.restPulses.get(note);
-        return pulse != null && pulse.beats() == beats && !session.tremoloAdvances.containsKey(note) ? pulse : null;
+        return pulse != null && pulse.accepts(beats) && !session.tremoloAdvances.containsKey(note) ? pulse : null;
     }
 
     private static ShortSixteenthMeasure.OpposedPulse opposedPulse(ScoreNoteEvent note, float beats) {

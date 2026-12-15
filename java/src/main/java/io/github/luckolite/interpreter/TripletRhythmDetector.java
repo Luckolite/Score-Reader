@@ -21,6 +21,11 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
      * A displaced dotted half can share the first strike, but does not divide the beam. */
     static List<ScoreNoteEvent> singlePianoRails(List<ScoreNoteEvent> original, List<ScoreNoteEvent> marked,
             List<MeasureRegion> bars, byte[] gray, byte[] raw, int w, int h) {
+        return singlePianoRails(original, marked, bars, gray, raw, w, h, List.of());
+    }
+
+    static List<ScoreNoteEvent> singlePianoRails(List<ScoreNoteEvent> original, List<ScoreNoteEvent> marked,
+            List<MeasureRegion> bars, byte[] gray, byte[] raw, int w, int h, List<ScoreRestEvent> rests) {
         if (original == null || marked == null || original.size() != marked.size() || bars == null
                 || gray == null || raw == null || w < 1 || h < 1 || gray.length != (long) w * h
                 || raw.length != gray.length) return marked;
@@ -29,6 +34,10 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
             if (n.staffCount() == 2 && n.staffIndex() == 1 && n.measureIndex() >= 0 && n.measureIndex() < bars.size()
                     && (n.beamCount() == 2 || n.tupletDivisor() == 3))
                 candidates.computeIfAbsent(n.measureIndex(), k -> new ArrayList<>());
+        // A quarter rest in the other hand cannot subdivide an unbroken bass beam.
+        for (var r : rests)
+            if (r.staffCount() != 2 || r.staffIndex() != 0 || r.isFullMeasure() || r.durationBeats() != 1)
+                candidates.remove(r.measureIndex());
         if (candidates.isEmpty()) return marked;
         for (int i = 0; i < marked.size(); i++) {
             var n = marked.get(i);
@@ -437,7 +446,9 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
             }
             result.add(withAdjustedRests(note, before, after));
         }
-        return new Rhythm(List.copyOf(result), scaled.stream().filter(r -> !aliases.contains(r)).toList());
+        var retained = scaled.stream().filter(r -> !aliases.contains(r)).toList();
+        return new Rhythm(singlePianoRails(notes, List.copyOf(result), measures, gray, sourceGray,
+                width, height, retained), retained);
     }
 
     private static boolean sustainAt(List<ScoreNoteEvent> notes, float position) {

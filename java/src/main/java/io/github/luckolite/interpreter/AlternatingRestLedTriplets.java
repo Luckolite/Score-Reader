@@ -85,10 +85,137 @@ final class AlternatingRestLedTriplets {
         return recovered;
     }
 
-    record RestPulse(double onset, double beats) {}
+    record RestPulse(double onset, double beats, boolean unmetered) {
+        RestPulse(double onset, double beats) {
+            this(onset, beats, false);
+        }
+
+        // Preserve the caller's bar span. The default fourth beat does not
+        // stretch a fully written three-beat voice or turn it into a pickup.
+        boolean accepts(float span) {
+            return span == beats || unmetered && span == 4;
+        }
+    }
 
     static Map<ScoreNoteEvent, RestPulse> restPulses(ScorePageInterpretation score) {
         if (score.rests().size() < 4) return Map.of();
+        var result = heldBassPulses(score);
+        var alternating = alternatingPulses(score);
+        if (result.isEmpty()) return alternating;
+        result.putAll(alternating);
+        return result;
+    }
+
+    // A dotted half on its own stem is displaced horizontally from the
+    // simultaneously struck eighth. Require two neighboring complete bars
+    // and an independent upper voice before treating that offset as a unison.
+    private static Map<ScoreNoteEvent, RestPulse> heldBassPulses(ScorePageInterpretation score) {
+        if (score.measures().size() < 3 || score.rests().stream().noneMatch(r ->
+                r.staffCount() == 2 && r.staffIndex() == 0 && r.durationBeats() == 1)) return Map.of();
+        var starts = new HashSet<Integer>();
+        var rows = new HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var n : score.notes()) {
+            if (n.staffIndex() != 1 || n.staffCount() != 2 || n.unbeamedDurationBeats() != 2
+                    || n.augmentationDots() != 1 || n.beamCount() != 0 || n.stemDirection() != -1
+                    || n.measureIndex() < 0 || n.measureIndex() > score.measures().size() - 3
+                    || n.measureIndex() == 0 && score.openingPickup()) continue;
+            starts.add(n.measureIndex());
+            for (int m = n.measureIndex(); m <= n.measureIndex() + 2; m++)
+                rows.computeIfAbsent(m, ignored -> new ArrayList<>());
+        }
+        if (starts.isEmpty()) return Map.of();
+        var silences = new HashMap<Integer, List<ScoreRestEvent>>();
+        for (var rest : score.rests())
+            if (rows.containsKey(rest.measureIndex()))
+                silences.computeIfAbsent(rest.measureIndex(), ignored -> new ArrayList<>()).add(rest);
+        for (var n : score.notes()) {
+            var row = rows.get(n.measureIndex());
+            if (row != null) row.add(n);
+        }
+        boolean unmetered = score.meterChanges().isEmpty();
+        var meter = new ScoreMeterMap(4, score.meterChanges());
+        var result = new IdentityHashMap<ScoreNoteEvent, RestPulse>();
+        for (int start : starts) {
+            if (!silences.containsKey(start + 1) || !silences.containsKey(start + 2)) continue;
+            var group = new IdentityHashMap<ScoreNoteEvent, RestPulse>();
+            int m = start;
+            for (; m <= start + 2; m++) {
+                if (score.measures().get(m).cadenceQuarterBeats() != 0
+                        || !unmetered && meter.beatsInMeasure(m) != 3
+                        || !sixEighths(rows.get(m), silences.getOrDefault(m, List.of()),
+                                m == start, unmetered, group)) break;
+            }
+            if (m == start + 3) result.putAll(group);
+        }
+        return result;
+    }
+
+    private static boolean sixEighths(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            boolean opening, boolean unmetered, Map<ScoreNoteEvent, RestPulse> group) {
+        var bass = new ArrayList<ScoreNoteEvent>();
+        ScoreNoteEvent held = null;
+        for (var n : row) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()
+                    || n.tupletDivisor() != 1 || (n.articulations() & NoteOrnament.GRACE) != 0
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return false;
+            if (n.staffIndex() == 0) continue;
+            if (n.staffIndex() != 1 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0)
+                return false;
+            if (n.beamCount() == 1 && n.augmentationDots() == 0 && n.unbeamedDurationBeats() == 0)
+                bass.add(n);
+            else if (opening && held == null && n.beamCount() == 0 && n.unbeamedDurationBeats() == 2
+                    && n.augmentationDots() == 1 && n.stemDirection() == -1) held = n;
+            else return false;
+        }
+        if (bass.size() < 6 || bass.size() > 12 || opening && held == null) return false;
+        bass.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        var first = bass.get(0);
+        double x = first.positionInMeasure(), step = (bass.get(bass.size() - 1).positionInMeasure() - x) / 5;
+        if (!(x <= .24 && step >= .12 && step <= .19 && x + 5 * step >= .79) || first.stemDirection() == 0) return false;
+        if (opening) {
+            double displacement = (held.positionInMeasure() - x) / step;
+            if (first.stemDirection() != 1 || first.staffStep() != held.staffStep()
+                    || first.writtenAccidental() != held.writtenAccidental()
+                    || first.clefBottomDiatonic() != held.clefBottomDiatonic()
+                    || !(displacement > .15 && displacement < .5)) return false;
+            group.put(held, new RestPulse(0, 3, unmetered));
+        }
+        int bassSlots = 0, quarterSlots = 0, eighthSlots = 0, restSlots = 0;
+        for (var r : rests) {
+            double at = (r.positionInMeasure() - x) / step;
+            int slot = (int) Math.round(at);
+            if (r.staffCount() != 2 || r.staffIndex() != 0 || r.isFullMeasure() || r.durationBeats() != 1
+                    || slot < 0 || slot > 4 || slot % 2 != 0 || !(Math.abs(at - slot) < .2)
+                    || (restSlots & (3 << slot)) != 0) return false;
+            restSlots |= 3 << slot;
+        }
+        for (var n : row) {
+            if (n == held) continue;
+            double at = (n.positionInMeasure() - x) / step;
+            int slot = (int) Math.round(at);
+            if (slot < 0 || slot > 5 || !(Math.abs(at - slot) < .14)) return false;
+            if (n.staffIndex() == 1) {
+                if (n.stemDirection() != first.stemDirection()) return false;
+                bassSlots |= 1 << slot;
+            } else {
+                if (n.augmentationDots() != 0 || n.leadingRestBeats() > slot * .5
+                        || n.followingRestBeats() > (5 - slot) * .5) return false;
+                if (n.beamCount() == 0 && n.unbeamedDurationBeats() == 1 && slot % 2 == 0)
+                    quarterSlots |= 3 << slot;
+                else if (n.beamCount() == 1 && n.unbeamedDurationBeats() == 0)
+                    eighthSlots |= 1 << slot;
+                else return false;
+            }
+            group.put(n, new RestPulse(slot * .5, 3, unmetered));
+        }
+        // Each quarter covers two consecutive eighth slots. Eighths must form full pairs.
+        return bassSlots == 0b111111 && quarterSlots != 0 && (quarterSlots | eighthSlots | restSlots) == 0b111111
+                && (restSlots & (quarterSlots | eighthSlots)) == 0
+                && (eighthSlots & 0b010101) == ((eighthSlots >> 1) & 0b010101);
+    }
+
+    private static Map<ScoreNoteEvent, RestPulse> alternatingPulses(ScorePageInterpretation score) {
         var candidates = new HashMap<Integer, List<ScoreRestEvent>>();
         for (var r : score.rests())
             if (r.staffCount() == 2 && r.staffIndex() == 0 && !r.isFullMeasure()

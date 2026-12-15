@@ -22,6 +22,150 @@ final class BeamedHeadQuarterRests {
             float position,
             float pageY) {}
 
+    record QuarterPair(ScoreRestEvent first, ScoreRestEvent second, ScoreNoteEvent alias) {}
+
+    /** Two exposed quarter rests over alternate attacks of a uniform lower eighth run.
+     * The lower turn of an old engraved rest can close against a rule like a half head. */
+    static List<QuarterPair> pairedUpperRests(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            List<MeasureRegion> bars, List<SixteenthRestDetector.Staff> staffs,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (gray == null || raw == null || gray == raw || width <= 0 || height <= 0
+                || gray.length != (long) width * height || raw.length != gray.length) return List.of();
+        var rows = new java.util.LinkedHashMap<Integer, List<ScoreNoteEvent>>();
+        for (var n : notes)
+            if (n.staffCount() == 2 && n.staffIndex() == 1 && n.beamCount() == 1
+                    && n.measureIndex() >= 0 && n.measureIndex() < bars.size())
+                rows.computeIfAbsent(n.measureIndex(), k -> new ArrayList<>());
+        if (rows.isEmpty()) return List.of();
+        for (var r : rests) if (r.staffIndex() == 0) rows.remove(r.measureIndex());
+        for (var n : notes) {
+            var row = rows.get(n.measureIndex());
+            if (row != null) row.add(n);
+        }
+        var pairs = new ArrayList<QuarterPair>();
+        for (var entry : rows.entrySet()) {
+            var row = entry.getValue();
+            var bar = bars.get(entry.getKey());
+            if (row.size() < 7 || row.size() > 15 || !validMeasure(bar)) continue;
+            row.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            var pair = upperRestPair(row, bar, staffs, gray, raw, width, height);
+            if (pair != null) pairs.add(pair);
+        }
+        return pairs;
+    }
+
+    private static QuarterPair upperRestPair(List<ScoreNoteEvent> row, MeasureRegion bar,
+            List<SixteenthRestDetector.Staff> staffs, byte[] gray, byte[] raw, int w, int h) {
+        var bass = new ArrayList<ScoreNoteEvent>(6);
+        ScoreNoteEvent lead = null, alias = null;
+        for (var n : row) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam()
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.augmentationDots() != 0
+                    || n.tupletDivisor() != 1 || (n.articulations() & NoteOrnament.GRACE) != 0) return null;
+            if (n.staffIndex() == 1) {
+                if (n.beamCount() != 1) return null;
+                if (bass.isEmpty() || n.positionInMeasure() - bass.get(bass.size() - 1).positionInMeasure() > .025f)
+                    bass.add(n);
+            } else if (n.beamCount() != 0) return null;
+            else if (n.unbeamedDurationBeats() == 2) {
+                if (alias != null || n.staffStep() < 1 || n.staffStep() > 3
+                        || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.articulations() != 0) return null;
+                alias = n;
+            } else {
+                if (n.unbeamedDurationBeats() != 1 || lead != null
+                        && n.positionInMeasure() - lead.positionInMeasure() > .025f) return null;
+                if (lead == null) lead = n;
+            }
+        }
+        if (bass.size() != 6 || lead == null) return null;
+        float origin = bass.get(0).positionInMeasure(), step = (bass.get(5).positionInMeasure() - origin) / 5;
+        if (step < .12f || step > .19f) return null;
+        for (int i = 1; i < 5; i++)
+            if (Math.abs(bass.get(i).positionInMeasure() - origin - step * i) > .15f * step) return null;
+        int slot = Math.round((lead.positionInMeasure() - origin) / step);
+        if ((slot != 0 && slot != 4) || Math.abs(lead.positionInMeasure() - origin - slot * step) > .15f * step)
+            return null;
+        int start = slot == 0 ? 2 : 0;
+        for (var staff : staffs) {
+            if (staff.index() != 0 || staff.count() != 2) continue;
+            float[] frame = PrintedRestFrameEvidence.restFrame(staff, noteX(bar, lead.positionInMeasure(), w));
+            if (Math.abs(lead.pageY() * h - frame[0] + lead.staffStep() * .5f * frame[1]) > frame[1] * .43f)
+                continue;
+            var a = quarterAt(bass.get(start), bar, staff, gray, raw, w, h);
+            if (a == null) return null;
+            var b = quarterAt(bass.get(start + 2), bar, staff, gray, raw, w, h);
+            if (b == null || Math.abs(a.pageHeight() - b.pageHeight()) * h > .5f * frame[1]) return null;
+            if (alias != null) {
+                var target = Math.abs(alias.positionInMeasure() - a.positionInMeasure()) < .2f * step ? a : b;
+                if (Math.abs(alias.positionInMeasure() - target.positionInMeasure()) > .2f * step
+                        || Math.abs(alias.pageY() - target.pageY()) > .51f * target.pageHeight()) return null;
+            }
+            return new QuarterPair(a, b, alias);
+        }
+        return null;
+    }
+
+    private static ScoreRestEvent quarterAt(ScoreNoteEvent anchor, MeasureRegion bar,
+            SixteenthRestDetector.Staff staff, byte[] gray, byte[] raw, int w, int h) {
+        float x = noteX(bar, anchor.positionInMeasure(), w);
+        float[] frame = PrintedRestFrameEvidence.restFrame(staff, x);
+        float gap = frame[1];
+        if (!(gap >= 12 && gap <= 32 && x > 2 * gap && x < w - 2 * gap && frame[0] >= 4 * gap
+                && frame[0] < h)) return null;
+        int top = Math.round(frame[0] - 4 * gap), bottom = Math.round(frame[0] - .40f * gap);
+        int radius = Math.round(1.50f * gap), left = Math.round(x) - radius, right = left + 2 * radius;
+        int[] body = quarterProfile(gray, w, left, right, top, bottom, gap);
+        if (body == null) return null;
+        int[] other = quarterProfile(raw, w, left, right, top, bottom, gap);
+        if (other == null) return null;
+        for (int k = 0; k < body.length; k++) if (Math.abs(other[k] - body[k]) > .18f * gap) return null;
+        float position = ((body[0] + body[1]) * .5f / w - bar.left()) / (bar.right() - bar.left());
+        if (!(position > 0 && position < 1)) return null;
+        return new ScoreRestEvent(anchor.measureIndex(), position, (body[2] + body[3]) * .5f / h,
+                (body[3] - body[2] + 1f) / h, 0, 2, 1);
+    }
+
+    // Ignore through-going staff rules. A quarter has a narrow cap and waist,
+    // with two broad shoulders, the lower turning back to the left.
+    private static int[] quarterProfile(byte[] ink, int w, int left, int right, int top, int bottom, float gap) {
+        int min = right, max = left, first = bottom, last = top;
+        int[] count = new int[bottom - top + 1], sums = new int[count.length];
+        for (int y = top; y <= bottom; y++) {
+            int l = right, r = left, hits = 0, sum = 0;
+            for (int x = left; x <= right; x++) if ((ink[y * w + x] & 255) < 166) {
+                l = Math.min(l, x);
+                r = x;
+                hits++;
+                sum += x - left;
+            }
+            if (hits < 2 || l <= left + 1 || r >= right - 1 || r - l > gap * 1.11f) continue;
+            min = Math.min(min, l);
+            max = Math.max(max, r);
+            first = Math.min(first, y);
+            last = y;
+            count[y - top] = hits;
+            sums[y - top] = sum;
+        }
+        int height = last - first + 1;
+        if (height < gap * 2.40f || height > gap * 3.18f || max - min < gap * .65f
+                || max - min > gap * 1.26f || first <= top || last >= bottom) return null;
+        int[] broad = new int[4], mass = new int[4], moment = new int[4];
+        for (int y = first; y <= last; y++) {
+            float phase = (y - first + .5f) / height;
+            int i = phase < .1f ? 0 : phase >= .18f && phase <= .42f ? 1
+                    : phase >= .49f && phase <= .61f ? 2 : phase >= .64f && phase <= .88f ? 3 : -1;
+            if (i < 0) continue;
+            broad[i] = Math.max(broad[i], count[y - top]);
+            mass[i] += count[y - top];
+            moment[i] += sums[y - top];
+        }
+        if (mass[0] < 3 || broad[0] > .37f * gap || mass[2] < 3 || broad[2] > .49f * gap
+                || Math.min(broad[1], broad[3]) < .59f * gap || Math.min(mass[1], mass[3]) < 2 * gap
+                || moment[1] / (float) mass[1] - moment[3] / (float) mass[3] < .09f * gap) return null;
+        return new int[]{min, max, first, last};
+    }
+
     static List<Candidate> find(
             byte[] labels, byte[] gray, int w, int h, ScorePageInterpretation score)
             throws Exception {

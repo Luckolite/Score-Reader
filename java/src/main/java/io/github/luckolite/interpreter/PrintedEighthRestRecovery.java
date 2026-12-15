@@ -10,6 +10,136 @@ import java.util.List;
 final class PrintedEighthRestRecovery {
     private PrintedEighthRestRecovery() {}
 
+    record Exchange(ScoreRestEvent rest, ScoreNoteEvent alias) {}
+
+    /** In an exchange of eighths, the end of one hand's run locates the other hand's rest.
+     * Timing suggests a search window only. A bulb and a detached sloping tail must survive. */
+    static List<Exchange> exchanges(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            List<MeasureRegion> measures, List<Staff> staffs, byte[] gray, byte[] raw, int w, int h) {
+        if (gray == raw || gray == null || raw == null || w < 1 || h < 1
+                || gray.length != (long) w * h || raw.length != gray.length) return List.of();
+        var rows = new java.util.HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var r : rests)
+            if (r.staffCount() == 2 && r.staffIndex() == 0 && r.durationBeats() == 1
+                    && r.positionInMeasure() < .27f && r.measureIndex() >= 0 && r.measureIndex() < measures.size())
+                rows.computeIfAbsent(r.measureIndex(), ignored -> new ArrayList<>());
+        if (rows.isEmpty()) return List.of();
+        var silence = new java.util.HashMap<Integer, List<ScoreRestEvent>>();
+        for (var r : rests) if (rows.containsKey(r.measureIndex()))
+            silence.computeIfAbsent(r.measureIndex(), ignored -> new ArrayList<>()).add(r);
+        for (var n : notes) {
+            var row = rows.get(n.measureIndex());
+            if (row != null) row.add(n);
+        }
+        var found = new ArrayList<Exchange>();
+        for (var entry : rows.entrySet()) {
+            var row = entry.getValue();
+            if (row.size() < 6 || row.size() > 8) continue;
+            var bar = measures.get(entry.getKey());
+            row.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            float first = row.get(0).positionInMeasure();
+            float stride = (row.get(row.size() - 1).positionInMeasure() - first) / 5;
+            if (!(stride > .095f && stride < .2f)) continue;
+            ScoreNoteEvent[] attacks = new ScoreNoteEvent[6], aliases = new ScoreNoteEvent[2];
+            boolean valid = true;
+            for (var n : row) {
+                float phase = (n.positionInMeasure() - first) / stride;
+                int slot = Math.round(phase);
+                if (slot < 0 || slot > 5 || n.staffCount() != 2 || n.crossStaffBeam()
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor() != 1
+                        || n.augmentationDots() != 0 || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.unbeamedDurationBeats() != 0 || (n.articulations() & NoteOrnament.GRACE) != 0) {
+                    valid = false;
+                    break;
+                }
+                if (n.staffIndex() == (slot < 3 ? 1 : 0)) {
+                    if (Math.abs(slot - phase) > .19f || n.beamCount() != 1 || attacks[slot] != null) valid = false;
+                    attacks[slot] = n;
+                } else if (slot == 2 || slot == 3) {
+                    int side = slot - 2;
+                    if (aliases[side] != null || phase > slot + .08f || phase < slot - .42f
+                            || n.beamCount() < 1 || n.beamCount() > 2 || n.articulations() != 0
+                            || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                            || n.tiedFromPrevious() || n.boundaryTies() != 0) valid = false;
+                    aliases[side] = n;
+                } else if (slot != 4 || n.staffIndex() != 1 || n.beamCount() != 1) valid = false;
+            }
+            if (!valid || java.util.Arrays.asList(attacks).contains(null)) continue;
+            for (int side = 0; side < 2; side++) {
+                var opposite = attacks[side + 2];
+                float position = opposite.positionInMeasure();
+                float x = w * (bar.left() + position * (bar.right() - bar.left()));
+                boolean occupied = false, supported = false;
+                for (var rest : silence.get(entry.getKey())) {
+                    if (rest.staffCount() != 2 || rest.isFullMeasure()) occupied = true;
+                    if (rest.staffIndex() == side && Math.abs(rest.positionInMeasure() - position) < stride * .7f)
+                        occupied = true;
+                    if (rest.staffIndex() != side && Math.abs(rest.positionInMeasure()
+                            - attacks[3 - side].positionInMeasure()) < .45f * stride) supported = true;
+                }
+                if (occupied || !supported) continue;
+                var alias = aliases[side];
+                for (var staff : staffs) {
+                    if (staff.count() != 2 || staff.index() != side) continue;
+                    float[] frame = PrintedRestFrameEvidence.restFrame(staff, x);
+                    float gap = frame[1], y = frame[0] - 2 * gap;
+                    float dy = (opposite.pageY() * h - y) * (side == 0 ? 1 : -1);
+                    if (!(gap >= 10 && gap <= 42 && dy > 3 * gap && dy < 12 * gap
+                            && x > 2 * gap && x < w - 2 * gap && y > 2 * gap && y < h - 2 * gap)) continue;
+                    if (alias != null && Math.abs(alias.pageY() * h - y + gap * .54f) > gap * .30f) continue;
+                    int center = exchangeCenter(gray, raw, w, x, y, gap);
+                    if (center < 0) continue;
+                    float at = (center / (float) w - bar.left()) / (bar.right() - bar.left());
+                    found.add(new Exchange(new ScoreRestEvent(entry.getKey(), at, y / h, 1.7f * gap / h,
+                            side, 2, .5), alias));
+                    break;
+                }
+            }
+        }
+        return found;
+    }
+
+    private static int exchangeCenter(byte[] gray, byte[] raw, int w, float x, float y, float gap) {
+        for (int shift = 0; shift <= Math.round(.40f * gap); shift++) {
+            int cx = Math.round(x) + (shift % 2 == 0 ? shift / 2 : -(shift + 1) / 2);
+            if (exchangeInk(gray, w, cx, y, gap) && exchangeInk(raw, w, cx, y, gap)) return cx;
+        }
+        return -1;
+    }
+
+    private static boolean exchangeInk(byte[] ink, int w, int cx, float y, float gap) {
+        // The bulb connects to the hook, then only a narrow diagonal remains below the middle rule.
+        int start = Math.round(y - .61f * gap), bottom = Math.round(y - .26f * gap);
+        int bulb = 0, hook = 0;
+        for (int row = start; row <= bottom; row++) {
+            int left = cx - Math.round(.48f * gap);
+            if ((ink[row * w + left] & 255) < 155 && (ink[row * w + left + Math.round(.27f * gap)] & 255) < 155)
+                bulb++;
+            if ((ink[row * w + cx + Math.round(.28f * gap)] & 255) < 155) hook++;
+        }
+        if (bulb < .23f * gap || hook < .14f * gap) return false;
+        int first = Math.round(y + .23f * gap), last = Math.round(y + .68f * gap);
+        int tail = 0;
+        for (int row = first; row <= last; row++) {
+            int mid = cx + Math.round(.22f * gap - .35f * (row - y));
+            int pad = Math.round(.35f * gap);
+            if ((ink[row * w + mid] & 255) < 165 && (ink[row * w + mid - pad] & 255) > 180
+                    && (ink[row * w + mid + pad] & 255) > 180) tail++;
+        }
+        if (tail < .78f * (last - first + 1)) return false;
+        // Preserve a genuine note even when a diagonal slur crosses it.
+        int radius = Math.round(.98f * gap);
+        for (int col = cx - radius; col <= cx + radius; col++) {
+            int up = 0, down = 0;
+            for (int k = Math.round(.87f * gap); k <= Math.round(1.85f * gap); k++) {
+                if ((ink[(Math.round(y) - k) * w + col] & 255) < 165) up++;
+                if ((ink[(Math.round(y) + k) * w + col] & 255) < 165) down++;
+            }
+            if (up > .8f * gap || down > .8f * gap) return false;
+        }
+        return true;
+    }
+
     /** A lowered bulb can generate a compact false notehead while its tail crosses the last rule. */
     static ScoreRestEvent loweredLeadingEighth(
             byte[] gray, int width, int height, List<MeasureRegion> measures,

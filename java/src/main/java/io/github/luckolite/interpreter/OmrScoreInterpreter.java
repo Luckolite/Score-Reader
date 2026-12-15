@@ -5038,6 +5038,22 @@ final class OmrScoreInterpreter {
                 result, heads, measures, gray, annotationGray, width, height);
         rests = recoverOpposedHookQuarterRests(rests, restBodyHeads, restOwnership, joined,
                 result, heads, measures, labels, gray, annotationGray, width, height);
+        var quarterPairs = BeamedHeadQuarterRests.pairedUpperRests(
+                result, rests, measures, restStaffs, gray, annotationGray, width, height);
+        if (!quarterPairs.isEmpty()) {
+            rests = new ArrayList<>(rests);
+            for (var pair : quarterPairs) {
+                if (pair.alias() != null) {
+                    int i = result.indexOf(pair.alias());
+                    if (i < 0 || i >= joined.size() || joined.get(i).event != pair.alias()
+                            || !restOwnership.mayRemove(joined.get(i).head)) continue;
+                    heads.remove(joined.remove(i).head);
+                    result.remove(i);
+                }
+                rests.add(pair.first());
+                rests.add(pair.second());
+            }
+        }
         List<ScoreRestEvent> loweredLeadingRests = new ArrayList<>();
         if (gray != null) {
             var loweredRestAliases = new ArrayList<DetectedNote>();
@@ -5164,6 +5180,21 @@ final class OmrScoreInterpreter {
         if (rests.stream().anyMatch(r -> r.staffIndex() == 0 && r.staffCount() == 2 && r.durationBeats() == 1))
             rests = rests.stream().filter(rest -> !bassNaturalOwnsQuarter(rest, joined, measures,
                     gray, annotationGray, width, height)).toList();
+        var exchanges = PrintedEighthRestRecovery.exchanges(
+                result, rests, measures, restStaffs, gray, annotationGray, width, height);
+        if (!exchanges.isEmpty()) {
+            rests = new ArrayList<>(rests);
+            for (var exchange : exchanges) {
+                if (exchange.alias() != null) {
+                    var alias = joined.stream().filter(n -> n.event == exchange.alias()).findFirst().orElse(null);
+                    if (alias == null || !restOwnership.mayRemove(alias.head)) continue;
+                    joined.remove(alias);
+                    heads.remove(alias.head);
+                    result.remove(alias.event);
+                }
+                rests.add(exchange.rest());
+            }
+        }
         List<ScoreNoteEvent> withRests = new ArrayList<>();
         for (DetectedNote note : joined) {
             ScoreNoteEvent event = note.event;

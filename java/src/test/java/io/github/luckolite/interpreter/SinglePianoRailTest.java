@@ -60,6 +60,12 @@ public class SinglePianoRailTest {
         for (int i = 0; i < 3; i++) marked.set(i, edge.get(i).withTupletRatio(3, 2));
         assertEquals(marked, TripletRhythmDetector.singlePianoRails(edge, marked, BARS,
                 clipped, clipped.clone(), W, 344));
+        var upper = new ScoreRestEvent(0, .45f, .2f, .08f, 0, 2, 1);
+        var lower = new ScoreRestEvent(0, .45f, .7f, .08f, 1, 2, 1);
+        assertEquals(notes, TripletRhythmDetector.singlePianoRails(
+                notes, inferred, BARS, ink, ink.clone(), W, H, List.of(upper)));
+        assertEquals(inferred, TripletRhythmDetector.singlePianoRails(
+                notes, inferred, BARS, ink, ink.clone(), W, H, List.of(lower)));
         byte[] symbol = ink.clone();
         for (int y = 308; y <= 320; y++) Arrays.fill(symbol, y * W + 162, y * W + 168, (byte) 0);
         assertEquals(inferred, TripletRhythmDetector.singlePianoRails(notes, inferred, BARS, symbol, ink, W, H));
