@@ -772,6 +772,13 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         # Preserve the existing literal-only reconstruction and part identities.
         staffs = sorted({n.get('staffIndex', 0) for n in events}
                         | {m['staffIndex'] for m in expressions if m.get('scope') == 'REST'}) or [0]
+    # Consumers assign staff numbers by part order, even if the first ID is P2.
+    # Require explicit grand-staff evidence before filling a silent upper part.
+    silent_upper = bool(events) and all(n.get('staffCount') == 2 and n.get('staffIndex') == 1
+                                        for n in events)
+    silent_upper = silent_upper and staffs == ([(1, 2)] if full_rests else [1])
+    if silent_upper:
+        staffs.insert(0, (0, 2) if full_rests else 0)
     crossed = {(n['staffIndex'], n['start'], n['end']) for n in events if n.get('crossedSixteenth')}
     open_harmonic_measures = []
     octave_staff_spans = {}
@@ -1124,6 +1131,9 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             for vi, voice in enumerate(voices):
                 if vi:
                     element(element(measure, 'backup'), 'duration', bar['length'])
+                if silent_upper and staff == 0 and not bar_printed_rests:
+                    emit_note(measure, bar['length'], voice, fragment_end=b, full_measure=True)
+                    continue
                 if voice in rest_voices:
                     row = rest_voices[voice]
                     emit_note(measure, bar['length'], voice, fragment_end=b,

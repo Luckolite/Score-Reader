@@ -6881,13 +6881,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "9975ee1f720d73275f68c23e9d47fdc7dd6252f05a115073d87fbd3f2526c3ab",
-      "review_note": "Identical changes to meter ownership, tremolo, chord tone recovery and paired beams. Existing natural evidence uses list alternatives in app and counts in standalone.",
-      "source_normalized_sha256": "9975ee1f720d73275f68c23e9d47fdc7dd6252f05a115073d87fbd3f2526c3ab",
+      "source_sha256": "5a6feef5fccd7a3ac5082ab22592fb5bdb0cbb68b0aba1a10db8cf343fc569fa",
+      "review_note": "Identical changes for reduced clef transitions, paired bass key signatures and displaced ledger pitch. Existing app natural detection uses alternatives instead of standalone counts.",
+      "source_normalized_sha256": "5a6feef5fccd7a3ac5082ab22592fb5bdb0cbb68b0aba1a10db8cf343fc569fa",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "1663bfea70853cacdfade8d2a67493ac8766926da135a8e21ad05c3e10747bb2",
+      "standalone_sha256": "10d43f12c39eeaccbbdede5506a44e6ba180f3acf972d8da7085ad54b6b7f677",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "e3d2faef67ae49c5c0d91ca28be62635cd8bb826",
+      "reviewed_app_commit": "96d4f424a6498262f9187be3c5e8b800f512deeb",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -6898,7 +6898,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "1663bfea70853cacdfade8d2a67493ac8766926da135a8e21ad05c3e10747bb2",
+      "standalone_normalized_sha256": "10d43f12c39eeaccbbdede5506a44e6ba180f3acf972d8da7085ad54b6b7f677",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -19780,6 +19780,36 @@
       "standalone_normalized_sha256": "db733601a9dbf64e983ac89b694c01d5892d2496eb1a8118de25636e76f0c8ef",
       "review_note": "Tempo heading and optical evidence controls.",
       "reviewed_app_commit": "c382f8f1cace2aa9fc5311955acdcf7abcfb7548"
+    },
+    "DisplacedLedgerSpaceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedLedgerSpaceTest.java",
+      "source_sha256": "b8fe6ac59a43d611b817e8cbf90faebe67a2f9be57009e6f4bd8cfd9f23116e9",
+      "source_normalized_sha256": "b8fe6ac59a43d611b817e8cbf90faebe67a2f9be57009e6f4bd8cfd9f23116e9",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DisplacedLedgerSpaceTest.java",
+      "standalone_sha256": "06e402d214d47d050e83925dcfbab9e398586508f69cfb8e9c7e6f2bf0baaaef",
+      "standalone_normalized_sha256": "06e402d214d47d050e83925dcfbab9e398586508f69cfb8e9c7e6f2bf0baaaef",
+      "review_note": "Validate displaced ledger space versus ledger line and missing raw ink.",
+      "reviewed_app_commit": "96d4f424a6498262f9187be3c5e8b800f512deeb"
+    },
+    "SplitClefChangesTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SplitClefChangesTest.java",
+      "source_sha256": "56716716eac04d1eca292c3ddf9c0d284ab894e64c6077bf716c53113db76690",
+      "source_normalized_sha256": "56716716eac04d1eca292c3ddf9c0d284ab894e64c6077bf716c53113db76690",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SplitClefChangesTest.java",
+      "standalone_sha256": "a00e760bbf12f05255a33b1a3c02b838bf4175f5aef8dfbb8fcf049b7828a22c",
+      "standalone_normalized_sha256": "a00e760bbf12f05255a33b1a3c02b838bf4175f5aef8dfbb8fcf049b7828a22c",
+      "review_note": "Require matching reduced clef contours and dots.",
+      "reviewed_app_commit": "96d4f424a6498262f9187be3c5e8b800f512deeb"
+    },
+    "PairedDenseFlatHeaderTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedDenseFlatHeaderTest.java",
+      "source_sha256": "270aeb51b952814f814c2f411b3ad307cb547b0d5d5ff691d3d3967ce5db6f06",
+      "source_normalized_sha256": "270aeb51b952814f814c2f411b3ad307cb547b0d5d5ff691d3d3967ce5db6f06",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedDenseFlatHeaderTest.java",
+      "standalone_sha256": "f049da99594e9f967f392905804835eacaefb9f4fdabc52fd73d9469c80857b2",
+      "standalone_normalized_sha256": "f049da99594e9f967f392905804835eacaefb9f4fdabc52fd73d9469c80857b2",
+      "review_note": "Verify matched bass flat spines, ending position and raw source.",
+      "reviewed_app_commit": "96d4f424a6498262f9187be3c5e8b800f512deeb"
     }
   },
   "finite_curved_approach_review": {

@@ -22,6 +22,21 @@ def document(rows):
 
 
 class MusicXmlClefTests(unittest.TestCase):
+    def test_bass_only_grand_staff_preserves_part_order(self):
+        value = document([(0, 4, 43, 18), (4, 4, 47, 18)])
+        page = value['pages'][0]
+        for row in page['score']['notes'] + page['events']:
+            row.update(staffIndex=1, staffCount=2)
+        root = self.export(value)
+        self.assertEqual(['P1', 'P2'], [p.get('id') for p in root.findall('part')])
+        upper, lower = root.findall('part')
+        self.assertEqual(['yes', 'yes'], [r.get('measure') for r in upper.findall('.//rest')])
+        self.assertEqual([str(4 * DIVISIONS)] * 2, [n.text for n in upper.findall('.//duration')])
+        self.assertEqual([], upper.findall('.//pitch'))
+        self.assertEqual(2, len(lower.findall('.//pitch')))
+        self.assertEqual('F', lower.findtext('.//clef/sign'))
+        self.assertEqual(1, len(self.export(document([(0, 4, 43, 18)])).findall('part')))
+
     def export(self, value):
         before=copy.deepcopy(value)
         with tempfile.TemporaryDirectory(prefix='original-clef-export-') as folder:

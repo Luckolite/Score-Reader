@@ -159,4 +159,16 @@ public class PairedDenseFlatHeaderTest {
         assertEquals(0, denseRun(5, 17, 6, 0));
     }
 
+    @Test public void bassFlatSequenceRequiresPrintedMiddleSpineAndTerminalBowl() {
+        Arrays.fill(gray, (byte) 255);
+        Arrays.fill(source, (byte) 255);
+        var frame = new OmrScoreInterpreter.Staff(100, 164, GAP);
+        flat(90, 148, true);
+        flat(105, 124, true);
+        flat(120, 156, true);
+        assertEquals(3, OmrScoreInterpreter.bassFlatSpines(gray, source, W, H, frame, 64, 144).length);
+        assertEquals(null, OmrScoreInterpreter.bassFlatSpines(gray, source, W, H, frame, 64, 165));
+        for (int y = 90; y < 134; y++) Arrays.fill(source, y * W + 105, y * W + 108, (byte) 255);
+        assertEquals(null, OmrScoreInterpreter.bassFlatSpines(gray, source, W, H, frame, 64, 144));
+    }
 }
