@@ -2475,6 +2475,7 @@ final class OmrScoreInterpreter {
             int remoteBassStep = 0;
             int hookedStep = unpitched || physicalStaff == null ? 0
                     : hookedLedgerPair(gray, annotationGray, width, height, head, physicalStaff, staff, heads);
+            boolean raisedThird = false;
             int denseUpperLedgerStep = 0;
             boolean hollowOctave = false;
             int filledLedgerOctaveStep = 0;
@@ -2631,6 +2632,7 @@ final class OmrScoreInterpreter {
                             width, height, head, physicalStaff, staff, heads)) == 0
                     && (shallowBassLedgerStep = openingBassLedgerArch(
                             gray, annotationGray, width, height, head, physicalStaff, staff, heads, measures)) == 0
+                    && !(raisedThird = raisedLedgerThird(gray, annotationGray, width, height, head, physicalStaff, staff, heads))
                     && !beamedBassLedgerThird && !beamedBassLedgerFifth && !bassLedgerThird
                     && !(recoveredShadedChordHeads.contains(head)
                             && ShadedChordHeadRecovery.hasLedgerRails(
@@ -2695,6 +2697,7 @@ final class OmrScoreInterpreter {
                     : paleOpeningUpperStep != 0 ? paleOpeningUpperStep
                     : remoteBassDoubleStep != 0 ? remoteBassDoubleStep
                     : remoteBassStep != 0 ? remoteBassStep
+                    : raisedThird ? 17
                     : denseUpperLedgerStep != 0 ? denseUpperLedgerStep
                     : hollowOctave ? 18
                     : filledLedgerOctaveStep != 0 ? filledLedgerOctaveStep
@@ -4613,6 +4616,7 @@ final class OmrScoreInterpreter {
                 detected.remove(i);
         }
         recoverMaskedOctaveBase(detected, labels, gray, annotationGray, width, height);
+        rejectPairedMeterBowls(detected, measures, gray, annotationGray, width, height);
         detected = alignDisplacedSeconds(detected, gray, width, height);
         detected = reconcileSingleShaftChords(detected, labels, gray, width, height);
         detected =
@@ -14807,7 +14811,10 @@ final class OmrScoreInterpreter {
             if (!rawBassClef(body, gray, width, height, frame, true)) continue;
             float upper = bassTailCenter(gray, width, height, left, right, top, gap, 1.78f, 2.24f);
             float lower = bassTailCenter(gray, width, height, left, right, top, gap, 2.35f, 2.90f);
-            if (lower < upper - gap * .31f) return true;
+            if (lower < upper - gap * .31f) {
+                // A narrow natural can borrow its neighbor's ink as a left-turning tail.
+                return glyphWidth > gap * 1.2f || !isNaturalGlyph(labels, width, height, candidate, gap);
+            }
         }
         return false;
     }
@@ -71879,6 +71886,95 @@ final class OmrScoreInterpreter {
         }
         return false;
     }
+
+    /** A stemless half on the second space from the top can be a common-time bowl.
+     * Both staves must independently read the same sign, and neither may have a stem. */
+    private static void rejectPairedMeterBowls(List<DetectedNote> notes, List<MeasureRegion> measures,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (!sameRaster(gray, raw) || gray == raw || notes.size() < 2) return;
+        for (int i = 0; i < notes.size(); i++) {
+            var a = notes.get(i);
+            if (a.event.staffIndex() != 0 || !possibleMeterBowl(a, measures, width)) continue;
+            for (int k = 0; k < notes.size(); k++) {
+                var b = notes.get(k);
+                if (b.event.measureIndex() != a.event.measureIndex() || b.event.staffIndex() != 1
+                        || Math.abs(b.head.centerX - a.head.centerX) > .28f * a.staffGap
+                        || !possibleMeterBowl(b, measures, width)) continue;
+                if (attachedRawStem(gray, width, height, a.head, a.staffGap) != null
+                        || attachedRawStem(gray, width, height, b.head, b.staffGap) != null
+                        || !commonTimeBowl(gray, raw, width, height, a.head.centerX, a.head.centerY, a.staffGap)
+                        || !commonTimeBowl(gray, raw, width, height, b.head.centerX, b.head.centerY, b.staffGap))
+                    continue;
+                notes.remove(Math.max(i, k));
+                notes.remove(Math.min(i, k));
+                i--;
+                break;
+            }
+        }
+    }
+
+    private static boolean possibleMeterBowl(DetectedNote n, List<MeasureRegion> bars, int width) {
+        var event = n.event;
+        if (event.staffCount() != 2 || event.staffStep() != 5 || event.measureIndex() < 0
+                || event.measureIndex() >= bars.size() || event.beamCount() != 0 || event.augmentationDots() != 0
+                || event.unbeamedDurationBeats() != 2 || event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || event.kind() != ScoreNoteEvent.Kind.PITCHED || event.visualSize() != ScoreNoteEvent.VisualSize.FULL)
+            return false;
+        float dx = n.head.centerX - width * bars.get(event.measureIndex()).left();
+        return dx >= 0 && dx <= 2.45f * n.staffGap;
+    }
+
+    static boolean commonTimeBowl(byte[] gray, byte[] raw, int width, int height, float x, float y, float g) {
+        if (g < 12 || g > 26 || x < 1.5f * g || x + 1.5f * g >= width || y < 2 * g || y + 3 * g >= height)
+            return false;
+        int top = Math.round(y - 1.5f * g);
+        for (int left = Math.round(x - g); left <= x - .69f * g; left++)
+            for (int right = Math.round(x + .62f * g); right <= x + .88f * g; right++)
+                for (int dy = -2; dy <= 2; dy++)
+                    if (CommonTimeMeter.read(gray, width, height, left, right, top + dy, g, 0) == 4
+                            && CommonTimeMeter.read(raw, width, height, left, right, top + dy, g, 0) == 4)
+                        return true;
+        return false;
+    }
+
+    private static boolean raisedLedgerThird(byte[] gray, byte[] raw, int width, int height,
+            Component head, Staff physical, Staff staff, List<Component> heads) {
+        if (!sameRaster(gray, raw) || raw == gray || physical.index != staff.index || staff.index != 0 || staff.count != 2)
+            return false;
+        float g = physical.gap, depth = (physical.top - head.centerY) / g;
+        if (g < 12 || g > 25 || depth < 4.08f || depth > 4.95f
+                || head.area < .60f * g * g || head.area > 1.55f * g * g) return false;
+        for (var peer : heads) {
+            float dy = peer.centerY - head.centerY;
+            if (Math.abs(peer.centerX - head.centerX) > .16f * g || dy < .84f * g || dy > 1.15f * g
+                    || Math.abs(head.maxX - peer.maxX) > .2f * g
+                    || peer.area < .6f * g * g || peer.area > 1.55f * g * g) continue;
+            return ruledUpperThird(gray, raw, width, height, head.centerX, head.centerY, dy);
+        }
+        return false;
+    }
+
+    static boolean ruledUpperThird(byte[] gray, byte[] raw, int width, int height,
+            float x, float y, float gap) {
+        if (gap < 10 || gap > 27 || x < 1.25f * gap || x + 1.25f * gap >= width
+                || y < gap || y + 4.5f * gap >= height) return false;
+        var head = new Component(0, Math.round(x - .65f * gap), Math.round(x + .65f * gap), 0, 0, x, y);
+        if (!pairedOpeningLedgerContrast(gray, raw, width, height, head, gap, y + .5f * gap, true)
+                || !pairedOpeningLedgerContrast(gray, raw, width, height, head, gap, y + 1.5f * gap, true)
+                || !pairedOpeningLedgerContrast(gray, raw, width, height, head, gap, y + 2.5f * gap, false)
+                || !pairedOpeningLedgerContrast(gray, raw, width, height, head, gap, y + 3.5f * gap, false))
+            return false;
+        for (int col = Math.round(x + .45f * gap); col <= x + .78f * gap; col++) {
+            int stem = 0;
+            for (int row = Math.round(y - gap); row < y + .9f * gap; row++) {
+                int at = row * width + col;
+                if ((gray[at] & 255) < 145 && (raw[at] & 255) < 155) stem++;
+            }
+            if (stem > 1.68f * gap) return true;
+        }
+        return false;
+    }
+
 
     private record DetectedNote(ScoreNoteEvent event, Component head, float staffGap) {}
 

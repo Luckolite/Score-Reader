@@ -328,9 +328,121 @@ final class ShortSixteenthMeasure {
     /** Use complete neighboring evidence without substituting an inferred page-wide meter. */
     record OpposedPulse(double onset, double duration) {}
 
+    static Map<ScoreNoteEvent, OpposedPulse> opposedPulses(ScorePageInterpretation score) {
+        var runs = repeatedOpposedPulses(score);
+        if (score.meterChanges().stream().noneMatch(m -> m.numerator() == 2 && m.denominator() == 4))
+            return runs;
+        var bars = new HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var n : score.notes()) {
+            if (n.measureIndex() < 0 || n.measureIndex() >= score.measures().size()) continue;
+            bars.computeIfAbsent(n.measureIndex(), k -> new ArrayList<>()).add(n);
+        }
+        if (score.openingPickup()) bars.remove(0);
+        for (var rest : score.rests()) {
+            if (rest.staffCount() != 2 || rest.durationBeats() != .5
+                    || rest.kind() != ScoreRestEvent.Kind.LITERAL) bars.remove(rest.measureIndex());
+        }
+        var result = new IdentityHashMap<ScoreNoteEvent, OpposedPulse>(runs);
+        for (var entry : bars.entrySet()) {
+            var row = entry.getValue();
+            if (row.size() < 7 || row.size() > 16 || runs.containsKey(row.get(0))) continue;
+            ScoreMeterChange active = null;
+            for (var meter : score.meterChanges())
+                if (meter.measureIndex() <= entry.getKey()) active = meter;
+            if (active != null && active.numerator() == 2 && active.denominator() == 4)
+                result.putAll(offbeatDyads(row));
+        }
+        return result;
+    }
+
+    // A complete upstem line and synchronized bass attacks establish two beats.
+    // Downstem eighth chords halfway through a sustained note occupy a separate
+    // voice. Charging their duration to the melody displaces all later attacks.
+    private static Map<ScoreNoteEvent, OpposedPulse> offbeatDyads(List<ScoreNoteEvent> row) {
+        var melody = new ArrayList<ScoreNoteEvent>();
+        var offbeat = new ArrayList<ScoreNoteEvent>();
+        var bass = new ArrayList<ScoreNoteEvent>();
+        row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        for (var n : row) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()
+                    || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.tupletDivisor() != 1
+                    || n.augmentationDots() != 0 || n.leadingRestBeats() != 0
+                    || n.followingRestBeats() != 0 && (n.staffIndex() != 1 || n.followingRestBeats() != .5)
+                    || n.beamCount() > 2 || n.beamCount() == 0 && n.unbeamedDurationBeats() != 1
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return Map.of();
+            if (n.staffIndex() == 1) bass.add(n);
+            else if (n.stemDirection() == 1) melody.add(n);
+            else if (n.stemDirection() == -1 && n.beamCount() == 1) offbeat.add(n);
+            else return Map.of();
+        }
+        if (melody.size() < 3 || melody.size() > 5 || bass.size() < 2
+                || offbeat.size() != 2 && offbeat.size() != 4) return Map.of();
+        var pulses = new IdentityHashMap<ScoreNoteEvent, OpposedPulse>();
+        double beat = 0;
+        for (var n : melody) {
+            double duration = ScoreNoteTiming.writtenDurationBeats(n);
+            pulses.put(n, new OpposedPulse(beat, duration));
+            beat += duration;
+        }
+        if (beat != 2) return Map.of();
+        double previous = -1;
+        for (int i = 0; i < offbeat.size(); i += 2) {
+            var a = offbeat.get(i);
+            var b = offbeat.get(i + 1);
+            if (b.positionInMeasure() - a.positionInMeasure() > .015f || a.staffStep() == b.staffStep())
+                return Map.of();
+            int j = 0;
+            while (j < melody.size() && melody.get(j).positionInMeasure() < a.positionInMeasure()) j++;
+            if (j == 0) return Map.of();
+            var held = melody.get(j - 1);
+            var pulse = pulses.get(held);
+            double target = Math.floor(pulse.onset()) + .5;
+            if (target <= previous || target <= pulse.onset() || target >= pulse.onset() + pulse.duration())
+                return Map.of();
+            float end = j == melody.size() ? 1 : melody.get(j).positionInMeasure();
+            double fraction = (a.positionInMeasure() - held.positionInMeasure()) / (end - held.positionInMeasure());
+            if (Math.abs(fraction - (target - pulse.onset()) / pulse.duration()) > .15) return Map.of();
+            pulses.put(a, new OpposedPulse(target, .5));
+            pulses.put(b, new OpposedPulse(target, .5));
+            previous = target;
+        }
+        boolean first = false, second = false;
+        double until = 0, onset = -1;
+        for (var n : bass) {
+            ScoreNoteEvent anchor = null;
+            for (var m : melody) {
+                if (Math.abs(m.positionInMeasure() - n.positionInMeasure()) > .026f) continue;
+                if (anchor != null) return Map.of();
+                anchor = m;
+            }
+            if (anchor == null) return Map.of();
+            double start = pulses.get(anchor).onset();
+            double duration = ScoreNoteTiming.writtenDurationBeats(n);
+            // A stemless octave member can borrow a beam from the preceding
+            // pair. Require an aligned, stemmed quarter and a closed final beat.
+            if (n.stemDirection() == 0) {
+                if (start != 1 || duration != .5 || n.followingRestBeats() != 0
+                        || pulses.get(anchor).duration() != 1 || bass.stream().noneMatch(m ->
+                                m.stemDirection() == -1 && m.beamCount() == 0 && m.staffStep() == n.staffStep() + 7
+                                && m.articulations() == n.articulations()
+                                && Math.abs(m.positionInMeasure() - n.positionInMeasure()) < .012f))
+                    return Map.of();
+                duration = 1;
+            }
+            if (start != onset && start < until || start + duration + n.followingRestBeats() > 2) return Map.of();
+            until = Math.max(until, start + duration + n.followingRestBeats());
+            first |= start == 0;
+            second |= start == 1;
+            onset = start;
+            pulses.put(n, new OpposedPulse(start, duration));
+        }
+        return first && second && until == 2 ? pulses : Map.of();
+    }
+
     // Two quarter-note columns on the other staff corroborate the pulse of
     // eight equally spaced sixteenths even when there is no printed meter.
-    static Map<ScoreNoteEvent, OpposedPulse> opposedPulses(ScorePageInterpretation score) {
+    private static Map<ScoreNoteEvent, OpposedPulse> repeatedOpposedPulses(ScorePageInterpretation score) {
         var rows = new HashMap<Integer, List<ScoreNoteEvent>>();
         for (var n : score.notes())
             if (n.staffCount() == 2 && n.staffIndex() == 0 && n.stemDirection() == -1

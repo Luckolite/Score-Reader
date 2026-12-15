@@ -49,6 +49,10 @@ public class SplitBassClefTest {
     }
 
     private boolean splitProof() throws Exception {
+        return splitProof(220, 61, 97, 79, 119, 77f, 98f);
+    }
+
+    private boolean splitProof(Object... bounds) throws Exception {
         String owner = OmrScoreInterpreter.class.getName();
         Class<?> component = Class.forName(owner + "$Component");
         Class<?> staff = Class.forName(owner + "$Staff");
@@ -56,7 +60,7 @@ public class SplitBassClefTest {
         var staffFactory = staff.getDeclaredConstructors()[0];
         glyphFactory.setAccessible(true);
         staffFactory.setAccessible(true);
-        var glyph = glyphFactory.newInstance(220, 61, 97, 79, 119, 77f, 98f);
+        var glyph = glyphFactory.newInstance(bounds);
         var frame = staffFactory.newInstance(80f, 160f, 20f);
         var proof = OmrScoreInterpreter.class.getDeclaredMethod("splitBassClef", component,
                 byte[].class, byte[].class, int.class, int.class, staff);
@@ -88,5 +92,22 @@ public class SplitBassClefTest {
         stroke(81, 90, 93, 90, (byte) 5);
         stroke(80, 110, 93, 110, (byte) 5);
         assertFalse(splitProof());
+    }
+
+    @Test
+    public void narrowNaturalBesideTwoDotsCannotBecomeABassClef() throws Exception {
+        Arrays.fill(raster, (byte) 255);
+        for (int i = 0; i < 5; i++)
+            Arrays.fill(raster, (80 + i * 20) * WIDTH, (80 + i * 20 + 1) * WIDTH, (byte) 0);
+        stroke(68, 82, 68, 120, (byte) 3);
+        stroke(79, 91, 79, 133, (byte) 3);
+        stroke(68, 98, 79, 94, (byte) 3);
+        stroke(68, 118, 79, 114, (byte) 3);
+        dot(93, 90, 4, (byte) 3);
+        dot(93, 110, 4, (byte) 3);
+        // Neighboring ink can supply the leftward sweep of a false F-clef tail.
+        stroke(55, 124, 46, 130, (byte) 5);
+        stroke(54, 126, 44, 131, (byte) 5);
+        assertFalse(splitProof(402, 66, 81, 80, 135, 73.5f, 107f));
     }
 }

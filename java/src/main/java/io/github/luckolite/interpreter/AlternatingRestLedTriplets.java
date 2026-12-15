@@ -10,7 +10,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Rest-led eighth-note triplets alternating between staves above three bass quarter pulses. */
+/** Rest-led piano triplets anchored by the opposing voice. */
 final class AlternatingRestLedTriplets {
     private static final double THIRD = 1.0 / 3;
     private record Pulse(int quarter, int rest, int first, int second) {}
@@ -83,6 +83,87 @@ final class AlternatingRestLedTriplets {
                     List.of(1), List.of()));
         }
         return recovered;
+    }
+
+    record RestPulse(double onset, double beats) {}
+
+    // A sixteenth rest and two triplet attacks fill one eighth in the upper voice.
+    // Align to the regular eighth chord even when it moves onto the other staff.
+    static Map<ScoreNoteEvent, RestPulse> sixteenthPulses(ScorePageInterpretation score) {
+        if (score.rests().size() < 4) return Map.of();
+        var candidates = new HashMap<Integer, List<ScoreRestEvent>>();
+        for (var r : score.rests())
+            if (r.staffCount() == 2 && r.staffIndex() == 0 && !r.isFullMeasure()
+                    && Math.abs(r.durationBeats() - THIRD / 2) <= .0001)
+                candidates.computeIfAbsent(r.measureIndex(), ignored -> new ArrayList<>());
+        if (candidates.isEmpty()) return Map.of();
+        for (var r : score.rests()) {
+            var rests = candidates.get(r.measureIndex());
+            if (rests != null) rests.add(r);
+        }
+        candidates.values().removeIf(row -> row.size() < 4 || row.size() > 8);
+        if (candidates.isEmpty()) return Map.of();
+        var rows = new HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var n : score.notes())
+            if (candidates.containsKey(n.measureIndex()))
+                rows.computeIfAbsent(n.measureIndex(), ignored -> new ArrayList<>()).add(n);
+        var result = new IdentityHashMap<ScoreNoteEvent, RestPulse>();
+        for (var entry : rows.entrySet()) {
+            int m = entry.getKey();
+            if (m < 0 || m >= score.measures().size() || m == 0 && score.openingPickup()
+                    || score.measures().get(m).cadenceQuarterBeats() != 0) continue;
+            var rests = candidates.get(m);
+            rests.sort(Comparator.comparingDouble(ScoreRestEvent::positionInMeasure));
+            result.putAll(sixteenthBar(rests, entry.getValue()));
+        }
+        return result;
+    }
+
+    private static Map<ScoreNoteEvent, RestPulse> sixteenthBar(
+            List<ScoreRestEvent> rests, List<ScoreNoteEvent> notes) {
+        int count = rests.size();
+        if ((count & 1) != 0) return Map.of();
+        int start = rests.get(0).durationBeats() == .5 ? 1 : 0;
+        if (start == 1 && (rests.get(0).staffIndex() != 0 || rests.get(0).staffCount() != 2
+                || rests.get(0).isFullMeasure())) return Map.of();
+        var pulses = new IdentityHashMap<ScoreNoteEvent, RestPulse>();
+        int[] members = new int[3 * count];
+        float stride = (rests.get(count - 1).positionInMeasure() - rests.get(start).positionInMeasure())
+                / (count - start - 1);
+        if (!(stride > .55f / count && stride < 1.25f / count)) return Map.of();
+        for (int i = start; i < count; i++) {
+            var rest = rests.get(i);
+            if (rest.isFullMeasure() || rest.staffCount() != 2 || rest.staffIndex() != 0
+                    || Math.abs(rest.durationBeats() - THIRD / 2) > .0001) return Map.of();
+            if (i > 0 && Math.abs(rest.positionInMeasure() - rests.get(i - 1).positionInMeasure() - stride)
+                    > .35f * stride) return Map.of();
+        }
+        for (var n : notes) {
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.staffCount() != 2 || n.crossStaffBeam()
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || (n.articulations() & NoteOrnament.GRACE) != 0) return Map.of();
+            // Leave the independent sustained bass voice on its written clock.
+            if (n.beamCount() == 0) continue;
+            int i = start;
+            while (i + 1 < count && n.positionInMeasure() >= rests.get(i + 1).positionInMeasure()
+                    - .12f * stride) i++;
+            float local = i + 1 < count ? rests.get(i + 1).positionInMeasure()
+                    - rests.get(i).positionInMeasure() : stride;
+            float offset = (n.positionInMeasure() - rests.get(i).positionInMeasure()) / local;
+            int part = Math.round(3 * offset);
+            if (part < 0 || part > 2 || Math.abs(offset - part / 3f) > .14f || n.augmentationDots() != 0)
+                return Map.of();
+            if (part == 0) {
+                if (n.beamCount() != 1 || n.tupletDivisor() != 1
+                        || n.staffIndex() == 0 && n.stemDirection() != -1) return Map.of();
+            } else if (n.staffIndex() != 0 || n.beamCount() != 2 || n.stemDirection() != 1
+                    || n.tupletDivisor() != 3 || n.tupletNormalNotes() != 2) return Map.of();
+            members[3 * i + part]++;
+            pulses.put(n, new RestPulse(i * .5 + part / 6., count * .5));
+        }
+        for (int i = 3 * start; i < members.length; i++)
+            if (members[i] == 0 || members[i] > 2) return Map.of();
+        return pulses;
     }
 
     static Map<ScoreNoteEvent, Double> onsets(ScorePageInterpretation score) {

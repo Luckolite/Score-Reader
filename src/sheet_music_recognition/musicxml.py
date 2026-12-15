@@ -21,7 +21,7 @@ from ._musicxml_elements import (
 )
 from ._musicxml_voice_evidence import (
     displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
-    terminal_opposed_quarter_voices, tied_eighth_voices,
+    rest_led_columns, rest_led_continuations, terminal_opposed_quarter_voices, tied_eighth_voices,
 )
 from .beam_source import checked as checked_beams
 from .fall_off_notation import MARK as FALL_OFF_MARK
@@ -362,8 +362,9 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         if local_start != nominal_end:
             bars[-1]['length'] = local_start - last_measure_start
         known_rest_spans = {(r['start'], r['end'], r['staffIndex'], r['staffCount']) for r in literal_rests}
-        for rest in displaced_short_rests(page, source_notes, written_clocks,
-                [dict(row, start=row['start']-offset) for row in bars[first_bar:]]):
+        page_bars = [dict(row, start=row['start']-offset) for row in bars[first_bar:]]
+        for rest in (*displaced_short_rests(page, source_notes, written_clocks, page_bars),
+                     *rest_led_columns(page, source_notes, written_clocks, page_bars)):
             shift = dict(rest, start=rest['start']+offset, end=rest['end']+offset)
             identity = (shift['start'], shift['end'], shift['staffIndex'], shift['staffCount'])
             if identity not in known_rest_spans:
@@ -954,9 +955,15 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 octave = 0 if event_kind(n) == 'UNPITCHED' else n.get('octaveShift', 0)
                 side = tied_order.get(n['sourceIdentity'], n['retainedPrintedVoiceSide'])
                 groups[n['start'], n['end'], octave, side, n['parallelLowerRest']].append(n)
+        triplet_links, triplet_owners = rest_led_continuations(notes, printed_rests, bar_ends)
         voice_ends = []
         for (start, end, *_), chord in sorted(groups.items()):
             voice = next((i for i, at in enumerate(voice_ends) if at <= start), len(voice_ends))
+            prior = triplet_links.get(start)
+            if (prior and end - start == DIVISIONS // 6
+                    and all(n['retainedStemDirection'] == 1 and n.get('tupletActualNotes') == 3 for n in chord)
+                    and voice_ends[prior['voice'] - 1] <= start):
+                voice = prior['voice'] - 1
             if voice == len(voice_ends):
                 voice_ends.append(end)
             else:
@@ -1123,6 +1130,10 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             primary_voice = voices[0] if voices else None
             sounding_intervals = [(n['start'], n['end']) for n in present] if len(voices) > 1 else ()
             bar_printed_rests = [span for span in printed_rests if a <= span[0] and span[1] <= b]
+            # A staff change in the accompaniment opens a longer gap. The short
+            # printed rests still belong to the continuing triplet voice.
+            rest_owners = {span: triplet_owners[span]['voice'] for span in bar_printed_rests
+                           if span in triplet_owners}
             claimed_rests = set()
             rest_voices = {max(1000, len(voice_ends))+i+1: row for i, row in enumerate(bar_rests)}
             if not bar_printed_rests and not any(a < at < b for at in clef_changes):
@@ -1143,7 +1154,9 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                    crossed=crossed if not bar_printed_rests and any(
                                        n.get('crossedSixteenth') for n in present) else (),
                                    staff=staff, bar=(a, b), parallel_whole=bool(bar_rests),
-                                   printed_rests=bar_printed_rests, claimed_rests=claimed_rests,
+                                   printed_rests=[r for r in bar_printed_rests
+                                                  if rest_owners.get(r, voice) == voice],
+                                   claimed_rests=claimed_rests,
                                    display_rests=display_rests)
                 first_voice_element = len(measure)
                 eligible_tuplets = set()
@@ -1260,7 +1273,15 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                     rest_values = {n.get('retainedFollowingRest', 0) for n in last_chord}
                     printed = ticks(rest_values.pop()) if len(rest_values) == 1 else 0
                     tail = b - cursor - printed
-                    if (voice, index) in mixed_bars and tail == DIVISIONS // 6:
+                    step = DIVISIONS // 6
+                    relay = (not printed and last_chord and len(rest_owners) >= 4
+                             and tail % (3 * step) == 0
+                             and not any(cursor <= x < b and (x, y) not in rest_owners
+                                         for x, y in bar_printed_rests)
+                             and not any(cursor <= s['start'] < b for s in rest_symbols)
+                             and all(rest_owners.get((at, at + step), voice) != voice
+                                     for at in range(cursor, b, 3 * step)))
+                    if relay or ((voice, index) in mixed_bars and tail == step):
                         if printed:
                             emit_rest_gap(measure, cursor, cursor + printed, voice, rest_symbols, literal_edges)
                         forward = element(measure, 'forward')

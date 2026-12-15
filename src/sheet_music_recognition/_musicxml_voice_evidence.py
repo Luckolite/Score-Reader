@@ -358,3 +358,65 @@ def displaced_short_rests(page, source_notes, written_clocks, bars):
         plausible_step = 10 <= step <= 24 if note['stemDirection'] < 0 else -10 <= step <= 0
         if plausible_step:
             yield dict(rest, start=start, end=end, restDisplay=note['clefBottomDiatonic'] + step)
+
+
+def rest_led_columns(page, source, clocks, bars):
+    """A printed triplet rest can coincide with the other voice's eighth chord."""
+    step = DIVISIONS // 6
+    rows = defaultdict(list)
+    for r in page.get('score', {}).get('rests', ()):
+        if (r.get('staffCount') == 2 and r.get('staffIndex') == 0 and rest_kind(r) == 'LITERAL'
+                and abs(r.get('durationBeats', 0) - 1 / 6) < 1e-5):
+            rows[r.get('measureIndex')].append(r)
+    if not rows or len(source) != len(clocks):
+        return
+    attacks = defaultdict(set)
+    for i, (start, duration, grace) in enumerate(clocks):
+        n, event = source[i], page['events'][i]
+        m = n.get('measureIndex')
+        if (m in rows and not grace and duration == step and n.get('staffCount') == 2
+                and n.get('staffIndex') == 0 and n.get('beamCount') == 2 and n.get('stemDirection') == 1
+                and n.get('tupletDivisor') == event.get('tupletActualNotes') == 3
+                and n.get('tupletNormalNotes') == event.get('tupletNormalNotes') == 2
+                and event.get('sourceNoteIndex', i) == i and not event.get('durationFallback')):
+            attacks[m].add(start)
+    for m, rests in rows.items():
+        if type(m) is not int or not 0 <= m < len(bars) or len(rests) < 4:
+            continue
+        positions = [r.get('positionInMeasure') for r in rests]
+        if (not all(isinstance(x, (float, int)) and 0 <= x <= 1 for x in positions)
+                or len(set(positions)) != len(positions)):
+            continue
+        bar = bars[m]
+        if bar['length'] not in (len(rests) * 3 * step, (len(rests) + 1) * 3 * step):
+            continue
+        start = bar['start'] + bar['length'] - len(rests) * 3 * step
+        slots = range(start, start + len(rests) * 3 * step, 3 * step)
+        if attacks[m] != {t + k * step for t in slots for k in (1, 2)}:
+            continue
+        for r, t in zip(sorted(rests, key=lambda row: row['positionInMeasure']), slots):
+            yield dict(r, start=t, end=t + step)
+
+
+def rest_led_continuations(notes, printed_rests, bar_ends):
+    """Keep an upstem triplet in its voice when its accompaniment switches staves."""
+    step = DIVISIONS // 6
+    rests = {a for a, b in printed_rests if b - a == step}
+    if not rests:
+        return {}, {}
+    attacks = {}
+    for n in notes:
+        if (not n.get('grace') and n['end'] - n['start'] == step and n.get('retainedTupletRatio')
+                and n.get('tupletActualNotes') == 3 and n.get('tupletNormalNotes') == 2
+                and n.get('retainedStemDirection') == 1 and n.get('staffCount') == 2
+                and n.get('staffIndex') == 0):
+            attacks.setdefault(n['start'], n)
+    previous, owners = {}, {}
+    for rest in rests:
+        if (rest + step in attacks and rest + 2 * step in attacks
+                and bisect_right(bar_ends, rest) == bisect_right(bar_ends, rest + 2 * step)):
+            owners[rest, rest + step] = attacks[rest + step]
+            if rest - step in attacks and bisect_right(bar_ends, rest - step) == bisect_right(bar_ends, rest):
+                previous[rest + step] = attacks[rest - step]
+                previous[rest + 2 * step] = attacks[rest + step]
+    return previous, owners

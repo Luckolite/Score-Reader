@@ -29,6 +29,38 @@ class CompositeTupletTests(unittest.TestCase):
             self.assertEqual(str(actual),note.findtext('time-modification/actual-notes'))
             self.assertEqual(str(normal),note.findtext('time-modification/normal-notes'))
 
+    def test_rest_led_triplets_require_complete_unambiguous_columns(self):
+        from sheet_music_recognition._musicxml_voice_evidence import rest_led_columns, rest_led_continuations
+        step = DIVISIONS // 6
+        bars = [dict(start=0, length=12 * step)]
+        rests = [dict(staffIndex=0, staffCount=2, measureIndex=0, kind='LITERAL',
+                      durationBeats=1/6, positionInMeasure=i/4) for i in range(4)]
+        clocks = [(i * step, step, False) for i in range(12) if i % 3]
+        heads = [dict(staffIndex=0, staffCount=2, measureIndex=0, beamCount=2, stemDirection=1,
+                      tupletDivisor=3, tupletNormalNotes=2) for _ in clocks]
+        events = [dict(sourceNoteIndex=i, tupletActualNotes=3, tupletNormalNotes=2)
+                  for i in range(len(heads))]
+        page = dict(score=dict(rests=rests), events=events)
+        def spans():
+            return [(r['start'], r['end']) for r in rest_led_columns(page, heads, clocks, bars)]
+        self.assertEqual([(t * step, (t+1) * step) for t in range(0, 12, 3)], spans())
+        notes = [dict(e, retainedTupletRatio=True, retainedStemDirection=1, staffCount=2,
+                      staffIndex=0, start=t, end=t+step) for e, (t, _, _) in zip(events, clocks)]
+        links, owners = rest_led_continuations(notes, spans(), [12 * step])
+        self.assertEqual(4, len(owners))
+        self.assertIs(notes[1], links[4 * step])
+        notes[1]['grace'] = True
+        self.assertNotIn(4 * step, rest_led_continuations(notes, spans(), [12 * step])[0])
+        heads[0]['stemDirection'] = -1
+        self.assertEqual([], spans())
+        heads[0]['stemDirection'] = 1
+        rests[1]['positionInMeasure'] = 0
+        self.assertEqual([], spans())
+        del rests[1]['positionInMeasure']
+        self.assertEqual([], spans())
+        rests.pop(1)
+        self.assertEqual([], spans())
+
     def test_complete_mixed_value_groups_export_visual_endpoints(self):
         root = self.export([event(5/3), event(1, 5, 4, 62, 2)])
         notes = root.findall('.//note')

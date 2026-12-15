@@ -66,4 +66,22 @@ public final class RestLedSixteenthsTest {
         assertSame(original, read(original, ink(2, true), ink(1, true)));
         assertSame(original, read(original, ink(2, true), ink(2, false)));
     }
+
+    @Test public void anchorsBothVoicesAtTheWrittenEighthPulse() {
+        var score = read(figure(), ink(2, true), ink(2, true));
+        var notes = score.notes();
+        var rhythm = ScoreRhythmProjection.resolve(score, notes, 2);
+        for (int i = 0; i < notes.size(); i++) {
+            int member = i % 5;
+            double expected = (i / 5) * .5 + (member < 2 ? 0 : member < 4 ? 1. / 6 : 1. / 3);
+            assertEquals(expected, rhythm.get(i).onsetBeats(), 1.e-6);
+            assertEquals(member < 2 ? .5 : 1. / 6, rhythm.get(i).durationBeats(), 1.e-6);
+            assertEquals(2., AlternatingRestLedTriplets.sixteenthPulses(score).get(notes.get(i)).beats(), 0);
+        }
+        assertTrue(AlternatingRestLedTriplets.sixteenthPulses(
+                score.withRests(score.rests().subList(0, 3))).isEmpty());
+        var misplaced = new ArrayList<>(score.rests());
+        misplaced.set(1, new ScoreRestEvent(0, .98f, .2f, .05f, 0, 2, 1. / 6));
+        assertTrue(AlternatingRestLedTriplets.sixteenthPulses(score.withRests(misplaced)).isEmpty());
+    }
 }
