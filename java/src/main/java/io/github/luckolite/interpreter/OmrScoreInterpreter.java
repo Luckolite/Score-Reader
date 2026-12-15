@@ -5944,6 +5944,10 @@ final class OmrScoreInterpreter {
         }
         var recoveredNaturalGlyphs = new IdentityHashMap<>(beamedThirdNaturals);
         sourceProvedNaturals.forEach(recoveredNaturalGlyphs::putIfAbsent);
+        if (retainedPairs.isEmpty()) {
+            voicedNotes = ShortSixteenthMeasure.removeQuartetRailHeads(voicedNotes, clockFinalHeads,
+                    measures, rests, restStaffs, gray, annotationGray, width, height);
+        }
         voicedNotes = ShortSixteenthMeasure.trimOvercountedUpperQuartets(
                 voicedNotes, rests, measures, gray, annotationGray, width, height);
         voicedNotes = WrittenPlacementResolution.retainSupportedOpticalGrace(voicedNotes);
@@ -5957,8 +5961,9 @@ final class OmrScoreInterpreter {
                 labels, gray, annotationGray, width, height);
         if (!recoveredBassTails.isEmpty() && retainedPairs.isEmpty()) {
             voicedNotes = new ArrayList<>(voicedNotes);
+            rests = new ArrayList<>(rests);
             restoreClosedBassTailClock(voicedNotes, clockFinalHeads, rests, measures, restStaffs,
-                    recoveredBassTails, labels, gray, annotationGray, width, height);
+                    recoveredBassTails, symbolComponents, labels, gray, annotationGray, width, height);
         }
         rests = SixteenthRestDetector.recoverParallelLowerHalfRests(rests, voicedNotes, measures, restStaffs,
                 gray, annotationGray, width, height);
@@ -68623,6 +68628,13 @@ final class OmrScoreInterpreter {
     private static boolean repeatedRestContour(byte[] labels, byte[] prepared, byte[] original,
             int width, int height, int x, int y, int sourceX, int sourceY,
             float gap, float heightInSpaces, float match) {
+        return repeatedRestContour(labels, prepared, original, width, height, x, y, sourceX, sourceY,
+                gap, heightInSpaces, match, false);
+    }
+
+    private static boolean repeatedRestContour(byte[] labels, byte[] prepared, byte[] original,
+            int width, int height, int x, int y, int sourceX, int sourceY,
+            float gap, float heightInSpaces, float match, boolean split) {
         int halfWidth = Math.round(gap * .95f), halfHeight = Math.round(gap * heightInSpaces);
         int shiftX = Math.round(gap * .39f), shiftY = Math.round(gap * .55f);
         if (Math.min(x, sourceX) < halfWidth + shiftX || Math.max(x, sourceX) + halfWidth + shiftX >= width
@@ -68639,10 +68651,10 @@ final class OmrScoreInterpreter {
                 int at = center + dy * stride + dx;
                 int targetIndex = (y + dy) * width + x + dx;
                 int sampleIndex = (sourceY + dy) * width + sourceX + dx;
-                target[at] = restContourPixel(labels, prepared, original, targetIndex);
+                target[at] = restContourPixel(labels, prepared, original, targetIndex, split);
                 targetPrepared += target[at] & 1;
                 targetOriginal += target[at] >>> 1;
-                sample[at] = restContourPixel(labels, prepared, original, sampleIndex);
+                sample[at] = restContourPixel(labels, prepared, original, sampleIndex, split);
                 samplePrepared += sample[at] & 1;
                 sampleOriginal += sample[at] >>> 1;
             }
@@ -68669,8 +68681,10 @@ final class OmrScoreInterpreter {
         return false;
     }
 
-    private static byte restContourPixel(byte[] labels, byte[] prepared, byte[] original, int index) {
-        if (labels[index] != OmrMeasurePostProcessor.STEM_OR_REST) return 0;
+    private static byte restContourPixel(byte[] labels, byte[] prepared, byte[] original, int index, boolean split) {
+        if (labels[index] != OmrMeasurePostProcessor.STEM_OR_REST && !(split
+                && (labels[index] == OmrMeasurePostProcessor.NOTEHEAD || labels[index] == OmrMeasurePostProcessor.SYMBOL)))
+            return 0;
         return (byte) (((prepared[index] & 255) < 171 ? 1 : 0) | ((original[index] & 255) < 171 ? 2 : 0));
     }
 
@@ -68796,10 +68810,110 @@ final class OmrScoreInterpreter {
     private record RecoveredBassTail(
             CrossStaffBeamDetector.AlignedBassTail optical, List<Component> ownedHeads) {}
 
+    /** Only propose the missing opening when both rests can be read independently on this system. */
+    private static List<ScoreRestEvent> missingBassRestPair(List<ScoreNoteEvent> notes, List<Component> heads,
+            List<ScoreRestEvent> rests, List<MeasureRegion> measures, List<SixteenthRestDetector.Staff> staffs,
+            List<Component> symbols, int measure, float gap, byte[] labels, byte[] prepared, byte[] original,
+            int width, int height) {
+        float first = Float.POSITIVE_INFINITY;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() == measure && n.staffIndex() == 0 && n.stemDirection() > 0
+                    && n.beamCount() == 1 && n.augmentationDots() == 1)
+                first = Math.min(first, heads.get(i).centerX);
+        }
+        var bar = measures.get(measure);
+        if (!Float.isFinite(first) || first > width * (bar.left() + .35f * (bar.right() - bar.left())))
+            return List.of();
+        int trials = 8;
+        for (var staff : staffs) {
+            if (staff.index() != 1 || staff.count() != 2 || staff.top() < bar.top() * height
+                    || staff.bottom() > bar.bottom() * height + gap || Math.abs(staff.gap() - gap) > .15f * gap)
+                continue;
+            var body = terminalQuarterRestBody(labels, prepared, width, height, staff,
+                    Math.max(Math.round(bar.left() * width), Math.round(first - 1.55f * gap)),
+                    Math.round(first + 1.15f * gap));
+            if (body == null || Math.abs(body.centerX - first) > .75f * gap
+                    || body.maxY - body.minY < 2.45f * gap || body.maxY - body.minY > 3.5f * gap
+                    || body.maxX - body.minX > 1.4f * gap) continue;
+            boolean matched = false;
+            var candidates = new ArrayList<ScoreRestEvent>();
+            for (var r : rests) {
+                if (r.staffIndex() != 1 || r.staffCount() != 2 || r.kind() != ScoreRestEvent.Kind.LITERAL
+                        || r.measureIndex() == measure || r.pageY() * height < staff.top() - gap
+                        || r.pageY() * height > staff.bottom() + gap) continue;
+                if (r.durationBeats() == .75) candidates.add(r);
+                if (!matched && r.durationBeats() == 1 && trials-- > 0)
+                    matched = repeatedRestContour(labels, prepared, original, width, height,
+                            Math.round(body.centerX), Math.round(body.centerY),
+                            restGlyphX(r, measures.get(r.measureIndex()), width), Math.round(r.pageY() * height),
+                            gap, 1.83f, .89f);
+            }
+            if (!matched || candidates.isEmpty()) continue;
+            var quarter = new ScoreRestEvent(measure, (body.centerX / width - bar.left()) / (bar.right() - bar.left()),
+                    body.centerY / height, (body.maxY - body.minY + 1f) / height, 1, 2, 1);
+            candidates.add(quarter);
+            var result = restoreRepeatedDottedBassRests(candidates, notes, measures, staffs, symbols,
+                    labels, prepared, original, width, height);
+            if (result.size() == candidates.size() + 1) return List.of(quarter, result.get(candidates.size()));
+        }
+        return List.of();
+    }
+
+    /** Two small lobes of the same terminal rest can be labelled as a chord above the shared beam. */
+    private static void recoverSplitQuarterRest(List<ScoreNoteEvent> notes, List<Component> heads,
+            List<ScoreRestEvent> rests, List<MeasureRegion> measures, CrossStaffBeamDetector.AlignedBassTail tail,
+            byte[] labels, byte[] prepared, byte[] original, int width, int height) {
+        int measure = tail.measure();
+        if (rests.stream().anyMatch(r -> r.measureIndex() == measure && r.staffIndex() == 0)) return;
+        float gap = tail.first().gap();
+        int first = -1, second = -1;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() != measure || n.staffIndex() != 0 || heads.get(i).centerX < tail.first().x()) continue;
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.beamCount() != 1 || n.augmentationDots() != 0
+                    || n.stemDirection() < 0 || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || n.articulations() != 0 || n.tupletDivisor() != 1 || n.tiedFromPrevious()
+                    || n.boundaryTies() != 0 || n.crossStaffBeam() || n.visualSize() != ScoreNoteEvent.VisualSize.FULL)
+                return;
+            if (first < 0) first = i;
+            else if (second < 0) second = i;
+            else return;
+        }
+        if (second < 0) return;
+        var a = heads.get(first);
+        var b = heads.get(second);
+        float x = (a.centerX + b.centerX) * .5f, y = (a.centerY + b.centerY) * .5f;
+        if (Math.abs(a.centerX - b.centerX) > gap * .38f || Math.abs(a.centerY - b.centerY) < .8f * gap
+                || Math.abs(a.centerY - b.centerY) > 1.4f * gap || tail.last().x() - x < gap
+                || Math.abs(notes.get(first).staffStep() - notes.get(second).staffStep()) != 2) return;
+        int trials = 6;
+        for (var r : rests) {
+            if (r.staffIndex() != 0 || r.staffCount() != 2 || r.kind() != ScoreRestEvent.Kind.LITERAL
+                    || r.durationBeats() != 1 || r.pageHeight() * height < gap * 2.5f
+                    || r.pageHeight() * height > gap * 3.5f || Math.abs(r.pageY() * height - y) > gap) continue;
+            if (--trials < 0) return;
+            if (!repeatedRestContour(labels, prepared, original, width, height, Math.round(x), Math.round(y),
+                    restGlyphX(r, measures.get(r.measureIndex()), width), Math.round(r.pageY() * height),
+                    gap, 1.83f, .85f, true)) continue;
+            var bar = measures.get(measure);
+            notes.remove(second);
+            heads.remove(second);
+            notes.remove(first);
+            heads.remove(first);
+            rests.add(new ScoreRestEvent(measure, (x / width - bar.left()) / (bar.right() - bar.left()),
+                    y / height, r.pageHeight(), 0, 2, 1));
+            CrossStaffBeamDetector.closeDottedTrebleDyads(notes, measure, gap / (width * (bar.right() - bar.left())));
+            return;
+        }
+    }
+
+
     /** A complete printed bass voice can reject the detached classifier fragments that shift its attacks. */
     private static void restoreClosedBassTailClock(List<ScoreNoteEvent> notes, List<Component> heads,
             List<ScoreRestEvent> rests, List<MeasureRegion> measures, List<SixteenthRestDetector.Staff> staffs,
-            List<RecoveredBassTail> tails, byte[] labels, byte[] prepared, byte[] original, int width, int height) {
+            List<RecoveredBassTail> tails, List<Component> symbols, byte[] labels, byte[] prepared, byte[] original,
+            int width, int height) {
         if (tails.isEmpty() || heads.size() != notes.size()) return;
         for (var tail : tails) {
             var optical = tail.optical();
@@ -68808,6 +68922,9 @@ final class OmrScoreInterpreter {
             if (bar.cadenceQuarterBeats() != 0 && bar.cadenceQuarterBeats() != 3) continue;
             var lowerRests = rests.stream().filter(r -> r.measureIndex() == measure && r.staffIndex() == 1
                     && r.staffCount() == 2).sorted(Comparator.comparingDouble(ScoreRestEvent::positionInMeasure)).toList();
+            boolean missing = lowerRests.isEmpty();
+            if (missing) lowerRests = missingBassRestPair(notes, heads, rests, measures, staffs, symbols,
+                    measure, optical.first().gap(), labels, prepared, original, width, height);
             if (lowerRests.size() == 1) {
                 restoreRaisedOpeningBassChord(notes, heads, tail, lowerRests.get(0), bar,
                         prepared, original, width, height);
@@ -68839,6 +68956,7 @@ final class OmrScoreInterpreter {
                 }
             }
             if (conflict || owned.size() != 6 || aliases.isEmpty()) continue;
+            if (missing) rests.addAll(lowerRests);
             float first = 1;
             for (int j : owned) first = Math.min(first, notes.get(j).positionInMeasure());
             float leading = (float) (lowerRests.get(0).durationBeats() + lowerRests.get(1).durationBeats());
@@ -68851,6 +68969,7 @@ final class OmrScoreInterpreter {
                 notes.remove(index);
                 heads.remove(index);
             }
+            recoverSplitQuarterRest(notes, heads, rests, measures, optical, labels, prepared, original, width, height);
         }
     }
 

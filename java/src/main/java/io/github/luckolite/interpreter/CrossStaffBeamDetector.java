@@ -660,8 +660,198 @@ final class CrossStaffBeamDetector {
                 notes.set(pair.upper, notes.get(pair.upper).withCrossedBassDyad(bass)
                         .withPositionInMeasure(bass.positionInMeasure()).withBeamDotsAndStem(beams, dots, -1, 0));
             }
+            restoreDottedDyadHook(notes, heads, measure, pairedInk, width, height);
+            restoreDottedBeamEnding(notes, heads, measure, pairedInk, width, height);
         }
         return accepted;
+    }
+
+    /** A confirmed terminal quarter rest closes the upper voice independently of the bass pickup. */
+    static void closeDottedTrebleDyads(java.util.List<ScoreNoteEvent> notes, int measure, float space) {
+        if (!(space > 0 && space < .15f)) return;
+        var row = new java.util.ArrayList<Integer>(6);
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() != measure || n.staffIndex() != 0) continue;
+            if (!plainDyadPitch(n) || n.staffCount() != 2 || n.stemDirection() < 0 || n.tiedFromPrevious()
+                    || n.boundaryTies() != 0 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0) return;
+            row.add(i);
+        }
+        if (row.size() != 6) return;
+        row.sort(java.util.Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+        for (int i = 0; i < 6; i += 2) {
+            var u = notes.get(row.get(i));
+            var v = notes.get(row.get(i + 1));
+            if (v.positionInMeasure() - u.positionInMeasure() > .32f * space
+                    || u.stemDirection() + v.stemDirection() == 0
+                    || u.augmentationDots() != (i == 0 ? 1 : 0) || v.augmentationDots() != u.augmentationDots()
+                    || u.unbeamedDurationBeats() != (i == 4 ? 1 : 0)
+                    || v.unbeamedDurationBeats() != u.unbeamedDurationBeats()
+                    || i > 0 && u.positionInMeasure() - notes.get(row.get(i - 1)).positionInMeasure() < space)
+                return;
+            if (i == 2) {
+                if (Math.max(u.beamCount(), v.beamCount()) != 2 || Math.min(u.beamCount(), v.beamCount()) < 1)
+                    return;
+            } else if (u.beamCount() != (i == 0 ? 1 : 0) || v.beamCount() != u.beamCount()) return;
+        }
+        for (int i = 2; i < 4; i++) {
+            int owner = row.get(i);
+            notes.set(owner, notes.get(owner).withBeamDotsAndStem(2, 0, 1, 0));
+        }
+        for (int i = 4; i < 6; i++) {
+            int owner = row.get(i);
+            notes.set(owner, notes.get(owner).withFollowingRest(1));
+        }
+    }
+
+
+    /** A dotted eighth and two short attacks close a beat when three rails reach both short stems. */
+    static void restoreDottedBeamEnding(java.util.List<ScoreNoteEvent> notes, java.util.List<Head> heads,
+            int measure, byte[][] planes, int width, int height) {
+        int first = -1, second = -1, last = -1;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() != measure || n.staffIndex() != 0 || n.staffCount() != 2) continue;
+            if (!plainDyadPitch(n) || n.tiedFromPrevious() || n.boundaryTies() != 0) return;
+            if (upperDottedDyadHead(n) && n.augmentationDots() == 1) {
+                if (first >= 0 && Math.abs(heads.get(i).x - heads.get(first).x) > heads.get(i).gap * .35f) return;
+                if (first < 0 || heads.get(i).y < heads.get(first).y) first = i;
+            } else if (n.beamCount() >= 2) {
+                if (n.beamCount() > 3 || n.augmentationDots() != 0 || n.stemDirection() < 0
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || n.unbeamedDurationBeats() != 0 || last >= 0) return;
+                if (second < 0) second = i;
+                else last = i;
+            } else if (n.beamCount() != 0) return;
+        }
+        if (first < 0 || last < 0) return;
+        if (heads.get(second).x > heads.get(last).x) {
+            int tmp = second;
+            second = last;
+            last = tmp;
+        }
+        if (notes.get(second).beamCount() + notes.get(last).beamCount() != 5) return;
+        var a = heads.get(first);
+        var b = heads.get(second);
+        var c = heads.get(last);
+        float gap = a.gap;
+        if (gap < 12 || gap > 25 || b.x - a.x < 1.6f * gap || b.x - a.x > 6 * gap
+                || c.x - b.x < 1.4f * gap || c.x - b.x > 3.8f * gap) return;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() == measure && n.staffIndex() == 0 && n.beamCount() == 0
+                    && heads.get(i).x > a.x + gap * .5f && heads.get(i).x < c.x + gap * .5f) return;
+        }
+        int left = Math.round(a.x + gap * .53f), middle = Math.round(b.x + gap * .53f);
+        int right = Math.round(c.x + gap * .53f);
+        int top = Math.round(Math.min(b.y, c.y) - 5.5f * gap);
+        int bottom = Math.round(Math.min(b.y, c.y) - .62f * gap);
+        if (top < 3 || bottom + 3 >= height || left < gap || right + gap >= width) return;
+        int[] centers = new int[3];
+        int[] reference = new int[3];
+        int thickness = Math.round(.12f * gap);
+        for (var ink : planes) {
+            for (int i = 0; i < 5; i++) {
+                int x = middle + Math.round((right - middle) * (.27f + i * .115f));
+                if (railCenters(ink, width, x, top, bottom, gap, centers) != 3) return;
+                if (i == 0 && ink == planes[0]) System.arraycopy(centers, 0, reference, 0, 3);
+                for (int k = 0; k < 3; k++)
+                    if (Math.abs(centers[k] - reference[k]) > .23f * gap) return;
+            }
+            if (a.y - reference[0] < 2 * gap || a.y - reference[0] > 6 * gap
+                    || !thickRail(ink, width, left, reference[0], right, reference[0], thickness)) return;
+            for (int k = 1; k < 3; k++) {
+                int y = reference[k];
+                if (!thickRail(ink, width, middle, y, right, y, thickness)
+                        || thickCore(ink, width, middle - Math.round(gap * .55f), y, thickness)
+                        || thickCore(ink, width, right + Math.round(gap * .55f), y, thickness)) return;
+            }
+        }
+        notes.set(second, notes.get(second).withBeamDotsAndStem(3, 0, 1, 0));
+        notes.set(last, notes.get(last).withBeamDotsAndStem(3, 0, 1, 0));
+    }
+
+    /** A short inward hook belongs to both heads on the stem even if only one was labelled beamed. */
+    static void restoreDottedDyadHook(java.util.List<ScoreNoteEvent> notes, java.util.List<Head> heads,
+            int measure, byte[][] planes, int width, int height) {
+        var row = new java.util.ArrayList<Integer>();
+        for (int i = 0; i < notes.size(); i++)
+            if (notes.get(i).measureIndex() == measure && notes.get(i).staffIndex() == 0) row.add(i);
+        if (row.size() < 4) return;
+        row.sort(java.util.Comparator.comparingDouble(i -> heads.get(i).x));
+        int a = row.get(0), b = row.get(1), c = row.get(2), d = row.get(3);
+        if (notes.get(c).beamCount() == 0) { int tmp = c; c = d; d = tmp; }
+        var weak = notes.get(d);
+        if (!upperDottedDyadHead(notes.get(a)) || !upperDottedDyadHead(notes.get(b))
+                || notes.get(a).augmentationDots() != 1 || notes.get(b).augmentationDots() != 1
+                || !upperDottedDyadHead(notes.get(c)) || notes.get(c).augmentationDots() != 0
+                || !plainDyadPitch(weak) || weak.beamCount() != 0 || weak.unbeamedDurationBeats() != 1
+                || weak.stemDirection() != 0 || weak.augmentationDots() != 0 || weak.tiedFromPrevious()
+                || weak.boundaryTies() != 0 || weak.leadingRestBeats() != 0 || weak.followingRestBeats() != 0) return;
+        float gap = heads.get(c).gap;
+        if (gap < 12 || gap > 26 || Math.abs(heads.get(a).x - heads.get(b).x) > .3f * gap
+                || Math.abs(heads.get(c).x - heads.get(d).x) > .3f * gap
+                || Math.abs(heads.get(c).y - heads.get(d).y) > 1.8f * gap
+                || Math.abs(heads.get(c).y - heads.get(d).y) < .75f * gap) return;
+        int left = Math.round(heads.get(a).x + .54f * gap), right = Math.round(heads.get(c).x + .54f * gap);
+        int first = Math.round(Math.min(heads.get(a).y, heads.get(b).y));
+        int last = Math.round(Math.min(heads.get(c).y, heads.get(d).y));
+        if (right - left < 2 * gap || right - left > 5.5f * gap || left < gap || right + gap >= width
+                || Math.min(first, last) < 5 * gap || Math.max(first, last) >= height) return;
+        for (var ink : planes) {
+            int probe = right - Math.round(.4f * gap);
+            int[] centers = new int[3];
+            int count = railCenters(ink, width, probe, last - Math.round(4.5f * gap),
+                    last - Math.round(.68f * gap), gap, centers);
+            if (count != 2) return;
+            int radius = Math.round(.14f * gap);
+            if (!thickRail(ink, width, right - Math.round(.8f * gap), centers[1], right, centers[1], radius)
+                    || thickCore(ink, width, right - Math.round(1.25f * gap), centers[1], radius)
+                    || thickCore(ink, width, right + Math.round(.4f * gap), centers[1], radius)
+                    || !attachedShaft(ink, width, right, last, centers[0], gap)) return;
+            boolean linked = false;
+            for (int y = centers[0] - Math.round(gap); y <= centers[0] + gap; y++)
+                if (y < first - gap && thickRail(ink, width, left, y, right, centers[0], radius)
+                        && (attachedShaft(ink, width, left, first, y, gap)
+                                || fadedHookShaft(ink, width, left, first, y, gap))) {
+                    linked = true;
+                    break;
+                }
+            if (!linked) return;
+        }
+        notes.set(c, notes.get(c).withBeamDotsAndStem(2, 0, 1, 0));
+        notes.set(d, weak.withBeamDotsAndStem(2, 0, 1, 0));
+    }
+
+    private static boolean fadedHookShaft(byte[] ink, int width, int axis, int head, int rail, float gap) {
+        int inset = Math.round(.48f * gap), flank = Math.round(.31f * gap);
+        int length = head - rail - 2 * inset;
+        if (length < gap) return false;
+        for (int x = axis - 2; x <= axis + 2; x++) {
+            int hits = 0;
+            for (int y = rail + inset; y < head - inset; y++)
+                if (shaftContrast(ink, y * width + x, flank)) hits++;
+            if (hits >= length * .85f) return true;
+        }
+        return false;
+    }
+
+    private static int railCenters(byte[] ink, int width, int x, int top, int bottom,
+            float gap, int[] centers) {
+        int count = 0, previous = -1;
+        for (int y = top; y <= bottom; y++) {
+            if ((ink[y * width + x] & 255) >= 120) continue;
+            int start = y;
+            while (y <= bottom && (ink[y * width + x] & 255) < 120) y++;
+            if (y - start < .32f * gap) continue;
+            if (y - start > .94f * gap || start == top || y > bottom) return -1;
+            int center = (start + y - 1) / 2;
+            if (previous >= 0 && (center - previous < .7f * gap || center - previous > 1.16f * gap)) return -1;
+            if (count == 3) return -1;
+            centers[count++] = center;
+            previous = center;
+        }
+        return count;
     }
 
     record AlignedBassTail(int measure, Head first, Head last, java.util.List<Integer> indices,

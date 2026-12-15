@@ -17,6 +17,88 @@ final class ShortSixteenthMeasure {
 
     private ShortSixteenthMeasure() {}
 
+    /** A beam end can borrow the final downstem and appear as an extra upstem eighth. */
+    static List<ScoreNoteEvent> removeQuartetRailHeads(List<ScoreNoteEvent> notes, List<?> owners,
+            List<MeasureRegion> bars, List<ScoreRestEvent> rests, List<SixteenthRestDetector.Staff> staffs,
+            byte[] prepared, byte[] original, int width, int height) {
+        if (notes.size() != owners.size() || prepared == null || original == null || prepared == original
+                || prepared.length != (long) width * height || original.length != prepared.length) return notes;
+        var rows = new java.util.LinkedHashMap<Integer, List<Integer>>();
+        for (var n : notes)
+            if (n.staffIndex() == 0 && n.staffCount() == 2 && n.stemDirection() > 0 && n.beamCount() == 1
+                    && n.positionInMeasure() > .66f && n.measureIndex() >= 0 && n.measureIndex() < bars.size())
+                rows.computeIfAbsent(n.measureIndex(), k -> new ArrayList<>());
+        if (rows.isEmpty()) return notes;
+        for (var r : rests) if (r.staffIndex() == 0) rows.remove(r.measureIndex());
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            var row = rows.get(n.measureIndex());
+            if (row != null && n.staffIndex() == 0) row.add(i);
+        }
+        var removed = new BitSet();
+        List<ScoreNoteEvent> result = null;
+        for (var entry : rows.entrySet()) {
+            var row = entry.getValue();
+            var bar = bars.get(entry.getKey());
+            if (row.size() != 13 || bar.cadenceQuarterBeats() != 0 && bar.cadenceQuarterBeats() != 3) continue;
+            row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            int candidate = row.remove(11);
+            var n = notes.get(candidate);
+            if (n.stemDirection() != 1 || n.beamCount() != 1 || n.articulations() != 0
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || !plainRailOwner(n)) continue;
+            var heads = new ArrayList<ClosedSixteenthDyads.Head>(12);
+            float scale = (bar.right() - bar.left()) * width;
+            for (int i : row) {
+                var owner = notes.get(i);
+                if (!plainRailOwner(owner) || owner.stemDirection() > 0 || owner.beamCount() < 1
+                        || owner.beamCount() > 2) break;
+                heads.add(new ClosedSixteenthDyads.Head(i, owner,
+                        bar.left() * width + scale * owner.positionInMeasure(), owner.pageY() * height));
+            }
+            if (heads.size() != 12) continue;
+            float x = bar.left() * width + scale * n.positionInMeasure(), y = n.pageY() * height;
+            for (var staff : staffs) {
+                float gap = staff.gap();
+                if (staff.count() != 2 || staff.index() != 0 || gap < 12 || gap > 26
+                        || y < staff.top() - gap || y > staff.bottom() + gap
+                        || heads.get(11).x() - x < .45f * gap || heads.get(11).x() - x > 1.15f * gap
+                        || y - heads.get(11).y() < 2 * gap || y - heads.get(11).y() > 5 * gap) continue;
+                if (!ownsRailEnd(prepared, width, height, heads, gap, x, y)
+                        || !ownsRailEnd(original, width, height, heads, gap, x, y)) continue;
+                if (result == null) result = new ArrayList<>(notes);
+                removed.set(candidate);
+                for (var head : heads)
+                    if (head.note().beamCount() == 1) result.set(head.owner(), head.note().withBeamAndStem(2, -1));
+                break;
+            }
+        }
+        if (result == null) return notes;
+        for (int i = removed.length() - 1; i >= 0; i = removed.previousSetBit(i - 1)) {
+            result.remove(i);
+            owners.remove(i);
+        }
+        return result;
+    }
+
+    private static boolean plainRailOwner(ScoreNoteEvent n) {
+        return n.staffCount() == 2 && n.kind() == ScoreNoteEvent.Kind.PITCHED
+                && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && !n.tiedFromPrevious()
+                && n.boundaryTies() == 0 && !n.crossStaffBeam() && n.tupletDivisor() == 1
+                && n.augmentationDots() == 0 && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
+                && n.unbeamedDurationBeats() == 0 && NoteOrnament.tremoloBeams(n.articulations()) == 0;
+    }
+
+    private static boolean ownsRailEnd(byte[] ink, int width, int height, List<ClosedSixteenthDyads.Head> heads,
+            float gap, float x, float y) {
+        var last = quartetRails(ink, width, height, heads.subList(8, 12), gap, QuartetShafts.DOWN);
+        if (last == null || x > last.rightX + .12f * gap || x < last.rightX - .65f * gap
+                || y < last.rightY - .22f * gap || y > last.rightY + last.spacing + .22f * gap
+                || (ink[Math.round(y) * width + Math.round(x)] & 255) >= 145) return false;
+        return quartetRails(ink, width, height, heads.subList(0, 4), gap, QuartetShafts.DOWN) != null
+                && quartetRails(ink, width, height, heads.subList(4, 8), gap, QuartetShafts.DOWN) != null;
+    }
+
+
     static ScorePageInterpretation restoreBeamGroups(
             ScorePageInterpretation score, byte[] ink, int width, int height) {
         if (ink == null || ink.length != (long) width * height || width <= 0 || height <= 0) return score;
