@@ -6,21 +6,35 @@ import java.util.List;
 
 /** Complete silent bars veto a numbering-only pickup without guessing ambiguous contents. */
 final class OpeningPickupContent {
-    /** A verified paired compound header can precede a narrow, explicitly silent first bar. */
+    /** A verified paired header can precede a narrow, explicitly silent first bar. */
     static boolean provesPairedRestPickup(
             ScorePageInterpretation score, ScoreMeterChange ownedOpening, int physicalPage) {
-        if (physicalPage != 0 || ownedOpening == null || ownedOpening.measureIndex() != 0
-                || ownedOpening.numerator() != 6 || ownedOpening.denominator() != 8
-                || score.firstMeasureNumber() > 1 || score.measures().size() < 3
-                || !score.meterChanges().contains(ownedOpening)
+        if (physicalPage != 0 || score.firstMeasureNumber() > 1 || score.measures().size() < 3
+                || score.meterChanges().isEmpty()
                 || score.notes().stream().anyMatch(note -> note.measureIndex() == 0)) return false;
+        // A clean triple header has no note alias to reclaim. Require two complete
+        // following bars before using the literal quarter rests as a pickup.
+        boolean triple = ownedOpening == null;
+        if (triple) {
+            ScoreMeterChange header = null;
+            for (var meter : score.meterChanges()) {
+                if (meter.measureIndex() > 2) continue;
+                if (header != null || meter.measureIndex() != 0
+                        || meter.numerator() != 3 || meter.denominator() != 4) return false;
+                header = meter;
+            }
+            if (header == null) return false;
+        } else if (ownedOpening.measureIndex() != 0 || ownedOpening.numerator() != 6
+                || ownedOpening.denominator() != 8 || !score.meterChanges().contains(ownedOpening))
+            return false;
+        double length = triple ? 1 : .5;
         var rests = score.rests().stream().filter(rest -> rest.measureIndex() == 0).limit(3).toList();
         if (rests.size() != 2) return false;
         var a = rests.get(0);
         var b = rests.get(1);
         if (a.staffCount() != 2 || b.staffCount() != 2 || Math.min(a.staffIndex(), b.staffIndex()) != 0
                 || Math.max(a.staffIndex(), b.staffIndex()) != 1 || a.isFullMeasure() || b.isFullMeasure()
-                || a.durationBeats() != .5 || b.durationBeats() != .5
+                || a.durationBeats() != length || b.durationBeats() != length
                 || !Float.isFinite(a.positionInMeasure()) || !Float.isFinite(b.positionInMeasure())
                 || a.positionInMeasure() < .35f || a.positionInMeasure() > .9f
                 || b.positionInMeasure() < .35f || b.positionInMeasure() > .9f
@@ -28,7 +42,7 @@ final class OpeningPickupContent {
         var first = score.measures().get(0);
         float span = first.right() - first.left();
         float staffHeight = first.bottom() - first.top();
-        if (span <= 0 || staffHeight <= 0) return false;
+        if (!(span > 0 && staffHeight > 0)) return false;
         float right = first.right();
         for (int bar = 1; bar <= 2; bar++) {
             var next = score.measures().get(bar);
@@ -43,12 +57,35 @@ final class OpeningPickupContent {
                         && note.kind() == ScoreNoteEvent.Kind.PITCHED
                         && (note.articulations() & NoteOrnament.GRACE) == 0) staves |= 1 << note.staffIndex();
             }
-            if (staves != 3) return false;
+            if (staves != 3 || triple && !completeEighthBar(score, bar)) return false;
             right = next.right();
         }
         return true;
     }
 
+
+    private static boolean completeEighthBar(ScorePageInterpretation score, int bar) {
+        // Count onset columns once even when both hands play together.
+        var columns = new java.util.TreeSet<Float>();
+        for (var note : score.notes()) {
+            if (note.measureIndex() != bar) continue;
+            float x = note.positionInMeasure();
+            if (!(x >= 0 && x <= 1) || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.staffCount() != 2 || note.beamCount() != 1
+                    || note.augmentationDots() != 0 || note.tupletDivisor() != 1
+                    || (note.articulations() & NoteOrnament.GRACE) != 0) return false;
+            columns.add(x);
+        }
+        float last = -1;
+        int pulses = 0;
+        for (float x : columns) {
+            if (x - last < .04f) continue;
+            if (last >= 0 && (x - last < .07f || x - last > .25f)) return false;
+            pulses++;
+            last = x;
+        }
+        return pulses == 6;
+    }
 
     static boolean keepsNumberedPickup(
             List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, List<ScoreMeterChange> meters) {

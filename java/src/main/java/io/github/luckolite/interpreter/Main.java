@@ -284,6 +284,8 @@ public final class Main {
             if (Double.isFinite(closing)) beats[beats.length - 1] = (float) closing;
         }
         CrossStaffSextuplets.applyWrittenSpans(score, beats);
+        if (initialMeter.numerator() == 4 && initialMeter.denominator() == 4)
+            AlternatingRestLedTriplets.applyHeldBassSpans(score, beats);
         boolean[] cadences = PrintedCadenceDurations.apply(score, beats);
         ClosedBeamedHalfBar.apply(
                 score,

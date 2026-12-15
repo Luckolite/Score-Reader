@@ -106,6 +106,17 @@ final class AlternatingRestLedTriplets {
         return result;
     }
 
+    // A common-time fallback can leave an extra beat after every complete
+    // three-beat bar. Only shorten local spans proved by both voices together.
+    static void applyHeldBassSpans(ScorePageInterpretation score, float[] beats) {
+        if (beats.length < 3 || beats.length != score.measures().size()
+                || !score.meterChanges().isEmpty() || score.rests().size() < 4) return;
+        for (var note : heldBassPulses(score).keySet()) {
+            int bar = note.measureIndex();
+            if (beats[bar] == 4 || beats[bar] == Float.POSITIVE_INFINITY) beats[bar] = 3;
+        }
+    }
+
     // A dotted half on its own stem is displaced horizontally from the
     // simultaneously struck eighth. Require two neighboring complete bars
     // and an independent upper voice before treating that offset as a unison.

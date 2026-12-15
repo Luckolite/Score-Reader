@@ -127,6 +127,31 @@ public class PairedRestMeterTest {
                 silentOpening(new MeasureRegion(.125f, .43f, .13f, .81f)), meter, 0));
     }
 
+    @Test
+    public void silentQuarterNeedsTwoCompleteTripleBarsAndDocumentStart() {
+        var bars = silentOpening(new MeasureRegion(.30f, .40f, .13f, .81f)).measures();
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int bar = 1; bar <= 2; bar++)
+            for (int i = 0; i < 6; i++)
+                notes.add(new ScoreNoteEvent(bar, .10f + i * .15f, 4, i % 2, 2)
+                        .withBeamAndStem(1, 1, 0));
+        var rests = List.of(new ScoreRestEvent(0, .41f, .23f, .06f, 0, 2, 1),
+                new ScoreRestEvent(0, .42f, .71f, .06f, 1, 2, 1));
+        var meters = List.of(new ScoreMeterChange(0, 3, 4));
+        var page = new ScorePageInterpretation(bars, List.copyOf(notes), 0,
+                List.of(), List.of(), meters, rests);
+        assertTrue(OpeningPickupContent.provesPairedRestPickup(page, null, 0));
+        assertEquals(1, ScoreOpeningDuration.provedQuarterBeats(page.withOpeningPickup(true), 3), 0);
+        assertFalse(OpeningPickupContent.provesPairedRestPickup(page, null, -1));
+        assertFalse(OpeningPickupContent.provesPairedRestPickup(page, null, 1));
+        assertFalse(OpeningPickupContent.provesPairedRestPickup(page.withRests(RESTS), null, 0));
+        assertFalse(OpeningPickupContent.provesPairedRestPickup(new ScorePageInterpretation(
+                bars, notes, 0, List.of(), List.of(), List.of(), rests), null, 0));
+        notes.remove(11);
+        assertFalse(OpeningPickupContent.provesPairedRestPickup(new ScorePageInterpretation(
+                bars, notes, 0, List.of(), List.of(), meters, rests), null, 0));
+    }
+
     private static ScorePageInterpretation silentOpening(MeasureRegion first) {
         var second = new MeasureRegion(.44f, .69f, .13f, .81f);
         var third = new MeasureRegion(.70f, .97f, .13f, .81f);

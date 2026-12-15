@@ -52,6 +52,21 @@ public class SixEighthPulseTest {
         }
     }
 
+    @Test public void closedVoicesTrimOnlyFallbackSpans() {
+        var page = score(2, -1);
+        float[] spans = {4, 4, 4};
+        AlternatingRestLedTriplets.applyHeldBassSpans(page, spans);
+        org.junit.Assert.assertArrayEquals(new float[]{3, 3, 3}, spans, 0);
+        float[] other = {1, Float.POSITIVE_INFINITY, 5};
+        AlternatingRestLedTriplets.applyHeldBassSpans(page, other);
+        org.junit.Assert.assertArrayEquals(new float[]{1, 3, 5}, other, 0);
+        float[] keep = {4, 4, 4};
+        AlternatingRestLedTriplets.applyHeldBassSpans(score(2, 3), keep);
+        AlternatingRestLedTriplets.applyHeldBassSpans(
+                page.withMeterChanges(List.of(new ScoreMeterChange(0, 4, 4))), keep);
+        org.junit.Assert.assertArrayEquals(new float[]{4, 4, 4}, keep, 0);
+    }
+
     @Test public void rejectConflictingMeterUnisonAndIncompleteColumns() {
         var score = score(2, -1);
         assertTrue(AlternatingRestLedTriplets.restPulses(
