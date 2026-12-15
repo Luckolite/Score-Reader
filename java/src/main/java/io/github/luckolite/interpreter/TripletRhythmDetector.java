@@ -376,6 +376,8 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                     gray, sourceGray, width, height);
         marked = PrintedTupletGroups.recover(marked, measures, notes.size(), sourceGray, width, height);
         marked = markMovingSeptuplets(marked, notes.size(), measures, gray, sourceGray, width, height);
+        marked = bracketedRestChord(marked, notes.size(), rests, restIndices, measures,
+                gray, sourceGray, width, height);
         List<ScoreRestEvent> scaled = new ArrayList<>(rests);
         for (int i = 0; i < restIndices.size(); i++) {
             int index = restIndices.get(i);
@@ -450,6 +452,76 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
         return new Rhythm(singlePianoRails(notes, List.copyOf(result), measures, gray, sourceGray,
                 width, height, retained), retained);
     }
+
+    /** An eighth rest plus a quarter chord fills one triplet beat. Preserve the
+     * virtual rest until the common duration and leading-rest adjustment pass. */
+    private static List<ScoreNoteEvent> bracketedRestChord(List<ScoreNoteEvent> marked, int count,
+            List<ScoreRestEvent> rests, List<Integer> indices, List<MeasureRegion> bars,
+            byte[] gray, byte[] raw, int w, int h) {
+        if (gray == null || raw == null || gray == raw) return marked;
+        var heads = new java.util.HashMap<Integer, List<Integer>>();
+        var candidates = new ArrayList<Integer>();
+        for (int k = 0; k < indices.size(); k++) {
+            var r = rests.get(indices.get(k));
+            if (r.staffCount() == 2 && r.durationBeats() == .5 && r.measureIndex() >= 0
+                    && r.measureIndex() < bars.size() && r.positionInMeasure() <= .35f
+                    && marked.get(count + k).tupletDivisor() == 1) {
+                candidates.add(k);
+                heads.computeIfAbsent(r.measureIndex(), ignored -> new ArrayList<>());
+            }
+        }
+        if (candidates.isEmpty()) return marked;
+        for (int i = 0; i < count; i++) {
+            var row = heads.get(marked.get(i).measureIndex());
+            if (row != null) row.add(i);
+        }
+        List<ScoreNoteEvent> out = marked;
+        for (int k : candidates) {
+            var rest = rests.get(indices.get(k));
+            int m = rest.measureIndex();
+            var row = heads.get(m);
+            var bar = bars.get(m);
+            float gap = (bar.bottom() - bar.top()) * h / 18, span = (bar.right() - bar.left()) * w;
+            float p = Float.POSITIVE_INFINITY;
+            for (int i : row) {
+                var n = marked.get(i);
+                if (n.staffIndex() == rest.staffIndex()) p = Math.min(p, n.positionInMeasure());
+            }
+            if (!Float.isFinite(p) || p <= rest.positionInMeasure()) continue;
+            boolean conflict = false;
+            for (var other : rests)
+                if (other != rest && other.measureIndex() == m && other.staffIndex() == rest.staffIndex()
+                        && other.positionInMeasure() <= p + .018f) conflict = true;
+            if (conflict) continue;
+            var chord = new ArrayList<Integer>();
+            float y = h;
+            for (int i : row) {
+                var n = marked.get(i);
+                if (n.measureIndex() != m || n.staffIndex() != rest.staffIndex()
+                        || n.positionInMeasure() > p + .018f) continue;
+                if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.augmentationDots() != 0
+                        || n.leadingRestBeats() != .5f || n.tupletDivisor() != 1
+                        || n.crossStaffBeam() || ScoreNoteTiming.grace(n) || n.stemDirection() != -1
+                        || (n.positionInMeasure() - p) * span > .25f * gap) {
+                    conflict = true;
+                    break;
+                }
+                y = Math.min(y, n.pageY() * h);
+                chord.add(i);
+            }
+            if (conflict || chord.size() < 2) continue;
+            float x1 = bar.left() * w + rest.positionInMeasure() * span, x2 = bar.left() * w + p * span;
+            var mark = HookedQuarterEighth.joinedAbove(gray, w, h, x1, x2, y, gap);
+            if (mark == null || !mark.equals(HookedQuarterEighth.joinedAbove(raw, w, h, x1, x2, y, gap)))
+                continue;
+            if (out == marked) out = new ArrayList<>(marked);
+            out.set(count + k, marked.get(count + k).withTupletRatio(3, 2));
+            for (int i : chord) out.set(i, marked.get(i).withTupletRatio(3, 2));
+        }
+        return out;
+    }
+
 
     private static boolean sustainAt(List<ScoreNoteEvent> notes, float position) {
         for (var note : notes) {

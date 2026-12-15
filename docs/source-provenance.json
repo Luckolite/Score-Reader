@@ -12630,11 +12630,11 @@
         "integrated_app_normalized_sha256": "821fa7e9ac4f4c29bd00821cc39c86648178705533281574dadf7db6c70e37bc"
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TripletRhythmDetector.java",
-      "source_sha256": "7235f65e4362ce22205f750a255391d62edd759458aa5361ff6cf2dd2a65cf19",
-      "source_normalized_sha256": "7235f65e4362ce22205f750a255391d62edd759458aa5361ff6cf2dd2a65cf19",
-      "review_note": "Permit the same single-rail proof with independent upper quarter rests. Existing tuplets outside that path retain their source differences.",
-      "standalone_sha256": "6f43a97ac4330ae999a02e5879eb438abc380e8ec28d0a076f10d82a57c084af",
-      "reviewed_app_commit": "dd3f7aa19987f6c4d12b4f24a9decddb6800f770",
+      "source_sha256": "86bbad683e70a0781002259e28697292f255a0ce706f19b62b709f66ba4b13dc",
+      "source_normalized_sha256": "86bbad683e70a0781002259e28697292f255a0ce706f19b62b709f66ba4b13dc",
+      "review_note": "Scale bracketed opening eighth rests and all heads in the following quarter chord together. Keep existing platform-specific rest indexing.",
+      "standalone_sha256": "3f6bed22cc0d7f4f98fb60529cd4b0a6eff58c8c7fe4055b8fc0faeb68f0d467",
+      "reviewed_app_commit": "49f798aba503b703ce9ac585e18d163bca50896e",
       "reviewed_app_base_commit": "e9ed7bb25697a8d657285ebd9bdef7bb8df15880",
       "scoped_reviewed_app_commit": "cb837eed837cdbe6f36214e34e0079053adae02c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TripletRhythmDetector.java",
@@ -12668,7 +12668,7 @@
         "reviewed_app_commit": "c8206f732dbc4b1e09f8f4e184c252560a2712a2"
       },
       "recognition151_review_note": "Both include complete bracket and beam ownership, evidence-gated neutral pairs, source rest offsets, and correct chord/voice clocks. Standalone retains indexed groups and work reuse while preserving source note fields in ratio and rest copies.",
-      "standalone_normalized_sha256": "6f43a97ac4330ae999a02e5879eb438abc380e8ec28d0a076f10d82a57c084af",
+      "standalone_normalized_sha256": "3f6bed22cc0d7f4f98fb60529cd4b0a6eff58c8c7fe4055b8fc0faeb68f0d467",
       "dense_decode_performance_review": "Retains slope order, ink thresholds, shape and ownership. Both bracket searches share bounded call-local pixel probes and reject a slope only when remaining columns cannot meet a threshold.",
       "app_optimization_port_review": "Raw four eligibility and middle-band proof preserve app numeral callback order, including repeated observations needed by literal fallback.",
       "optimization_port_review": "Ports packed next-ink scanning using portable byte loads without replacing Android's existing component traversal.",
@@ -20004,6 +20004,26 @@
       "standalone_normalized_sha256": "cf24e040ec66ddfc50c59a7831cd160fe8b401a23df68f5f0f95121b50e13e25",
       "review_note": "Check synthetic connected and fragmented words, independent blank margins and opposed attacks.",
       "reviewed_app_commit": "a75ac706ffbfdd6b8a7db45d71eea714b73225ba"
+    },
+    "HookedQuarterEighth.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/HookedQuarterEighth.java",
+      "source_sha256": "7b1f0483f3729ee4127fd567fee1ce6d2e2c9334d4f7fa72b3955480f187ce75",
+      "source_normalized_sha256": "7b1f0483f3729ee4127fd567fee1ce6d2e2c9334d4f7fa72b3955480f187ce75",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/HookedQuarterEighth.java",
+      "standalone_sha256": "5728e6cff520e277c1de3d7a691b518632abf212d1b431e6479640bc1e82e61d",
+      "standalone_normalized_sha256": "5728e6cff520e277c1de3d7a691b518632abf212d1b431e6479640bc1e82e61d",
+      "review_note": "Read an attached heavy three only on a complete two-hook bracket with a supported lower curl.",
+      "reviewed_app_commit": "49f798aba503b703ce9ac585e18d163bca50896e"
+    },
+    "JoinedRestChordTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/JoinedRestChordTest.java",
+      "source_sha256": "094aba396a5a371dcc74beb855c10010044fad0ed0ae2450270afa02208b3c0f",
+      "source_normalized_sha256": "094aba396a5a371dcc74beb855c10010044fad0ed0ae2450270afa02208b3c0f",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/JoinedRestChordTest.java",
+      "standalone_sha256": "27a0c8667bba5de19fb519a96f654f7d2b8ba456d4d5d8d1b67fcc64ea135659",
+      "standalone_normalized_sha256": "27a0c8667bba5de19fb519a96f654f7d2b8ba456d4d5d8d1b67fcc64ea135659",
+      "review_note": "Cover both ink planes, broken hooks, numeral fragments and opposed voices.",
+      "reviewed_app_commit": "49f798aba503b703ce9ac585e18d163bca50896e"
     }
   },
   "finite_curved_approach_review": {

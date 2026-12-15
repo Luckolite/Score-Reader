@@ -55,6 +55,65 @@ final class HookedQuarterEighth {
         return mark;
     }
 
+    /** A sloping bracket can touch a heavy three. Its two hooks, long rail and
+     * curled lower bowl must all belong to a single, unclipped ink component. */
+    static Mark joinedAbove(byte[] gray, int w, int h, float x1, float x2, float y, float gap) {
+        if (gray == null || gray.length != (long) w * h || !(gap >= 9 && gap <= 32)
+                || !(x2 - x1 >= 2 * gap && x2 - x1 <= 6 * gap)) return null;
+        int l = Math.max(0, Math.round(x1 - 1.6f * gap)), r = Math.min(w - 1, Math.round(x2 + 1.6f * gap));
+        int t = Math.max(0, Math.round(y - 5 * gap)), b = Math.min(h - 1, Math.round(y - .25f * gap));
+        if (l >= r || t >= b) return null;
+        for (var c : RawNumeralComponents.captureLongWindow(gray, w, h, l, t, r, b, 145).components()) {
+            int span = c.right - c.left + 1, depth = c.bottom - c.top + 1;
+            if (c.left <= l || c.right >= r || c.top <= t || c.bottom >= b
+                    || Math.abs(c.left - x1) > 1.2f * gap || Math.abs(c.right - x2) > 1.2f * gap
+                    || span < 3.4f * gap || depth < gap || depth > 2.1f * gap) continue;
+            int[] top = new int[span], bottom = new int[span];
+            java.util.Arrays.fill(top, h);
+            for (int i = 0; i < c.size(); i++) {
+                int p = c.pixel(i), x = p % w - c.left;
+                top[x] = Math.min(top[x], p / w);
+                bottom[x] = Math.max(bottom[x], p / w);
+            }
+            if (!alignedRail(top, gap)) continue;
+            int a = span, z = -1, hooks = 0, thin = 0;
+            for (int x = 0; x < span; x++) {
+                int drop = bottom[x] - top[x];
+                if (drop < .32f * gap) thin++;
+                if (drop < .52f * gap) continue;
+                if (x < .33f * gap) hooks |= 1;
+                else if (x >= span - .33f * gap) hooks |= 2;
+                else {
+                    a = Math.min(a, x);
+                    z = x;
+                }
+            }
+            if (hooks != 3 || thin < .54f * span || z - a < .65f * gap || z - a > 1.48f * gap
+                    || Math.abs((a + z) * .5f - span * .5f) > .5f * gap) continue;
+            int start = top[(a + z) / 2] + Math.round(.24f * gap);
+            if (c.bottom - start < .85f * gap || c.bottom - start > 1.6f * gap) continue;
+            int curled = 0, open = 0, foot = 0;
+            for (int row = start; row <= c.bottom; row++) {
+                float f = (row - start) / (float) (c.bottom - start);
+                int runs = 0, first = z + 1, last = a - 1;
+                for (int x = a; x <= z; x++) {
+                    if ((gray[row * w + c.left + x] & 255) >= 145) continue;
+                    if (last + 1 != x || last < a) runs++;
+                    first = Math.min(first, x);
+                    last = x;
+                }
+                if (f < .38f && first >= a + .19f * gap && last >= z - .22f * gap) open++;
+                if (f > .50f && f < .88f && runs == 2 && first < a + .3f * gap
+                        && last > a + .65f * gap) curled++;
+                if (f > .84f && runs == 1 && last - first >= .38f * gap && last <= z - .19f * gap) foot++;
+            }
+            if (open >= gap * .22f && curled >= gap * .17f && foot >= 1)
+                return new Mark(c.left, c.top, c.right, c.bottom);
+        }
+        return null;
+    }
+
+
     private static boolean alignedRail(int[] edge, float gap) {
         int a = edge.length / 6, b = edge.length - 1 - a;
         if (edge[a] == Integer.MIN_VALUE || edge[b] == Integer.MIN_VALUE) return false;
