@@ -30,4 +30,27 @@ public class CommonTimeNoteOwnershipTest {
     public void noteOnAnotherStaffDoesNotOwnTheSign() {
         assertEquals(List.of(new ScoreMeterChange(0, 4, 4)), read(126, 205));
     }
+
+    @Test
+    public void smallTerminalNearTheRightEdgeNeedsBothCommonTimeSigns() throws Exception {
+        var p = new HeaderSymbolNormalizationTest.Page(false, true);
+        var absent = new HeaderSymbolNormalizationTest.Page(false, true);
+        absent.eraseSign();
+        String owner = OmrScoreInterpreter.class.getName();
+        var body = Class.forName(owner + "$Component").getDeclaredConstructors()[0];
+        var staff = Class.forName(owner + "$Staff")
+                .getDeclaredConstructor(float.class, float.class, float.class);
+        body.setAccessible(true);
+        staff.setAccessible(true);
+        var head = body.newInstance(30, 135, 141, 96, 102, 138f, 99f);
+        var read = OmrScoreInterpreter.class.getDeclaredMethod("soloOpeningCommonTimeHeads",
+                byte[].class, byte[].class, int.class, int.class, List.class, List.class, List.class);
+        read.setAccessible(true);
+        var bars = List.of(new MeasureRegion(110f / p.w, 450f / p.w, 60f / p.h, 170f / p.h));
+        var frame = List.of(staff.newInstance(80f, 144f, 16f));
+        assertEquals(List.of(head), read.invoke(null, p.gray, p.gray.clone(), p.w, p.h,
+                List.of(head), frame, bars));
+        assertEquals(List.of(), read.invoke(null, p.gray, absent.gray, p.w, p.h,
+                List.of(head), frame, bars));
+    }
 }

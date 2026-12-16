@@ -127,6 +127,11 @@ from Java. See [API examples and output format](https://github.com/Luckolite/Sco
 An optional [native Java decoding service](https://github.com/Luckolite/Score-Reader/blob/main/docs/runtime/native-decoder.md) supports
 bounded, source-matched geometry and analysis requests from local workers.
 The Python reader runs bundled-model OCR automatically on images and scanned PDFs.
+When a photo shows one small page surrounded by empty space, the reader looks for
+the paper edges or a group of staves on a light background. It straightens the page
+and runs recognition again at the larger scale. It keeps the original image and
+maps the result back to it. For best results, show all four corners of a single page.
+If the crop has too few notes or measures, the reader falls back to the original.
 The separate [shared Java OCR pipeline](https://github.com/Luckolite/Score-Reader/blob/main/docs/runtime/portable-ocr.md) and optional ONNX
 binding remain available for cross-platform evaluation. The optional
 [desktop ONNX segmentation adapter](https://github.com/Luckolite/Score-Reader/blob/main/docs/runtime/portable-segmentation.md) uses the pinned

@@ -29,6 +29,11 @@ final class CameraPaperBoundary {
     static final int MIN_RECTIFIED_NOTES = 12;
     static final int MIN_RECTIFIED_MEASURES = 2;
 
+    static boolean acceptsRectified(ScorePageInterpretation score) {
+        return score != null && score.notes().size() >= MIN_RECTIFIED_NOTES
+                && score.measures().size() >= MIN_RECTIFIED_MEASURES;
+    }
+
     private final Edge[] edges;
     private final int tightSide;
 
@@ -1156,7 +1161,7 @@ final class CameraPaperBoundary {
         return hits;
     }
 
-    private record PixelLine(double x, double y, double dx, double dy) {}
+    record PixelLine(double x, double y, double dx, double dy) {}
 
     private static PixelLine refinePaperSide(byte[] gray, int width, int height,
             CameraPerspective.Point a, CameraPerspective.Point b, boolean requireCompleteBorder) {
@@ -1231,7 +1236,7 @@ final class CameraPaperBoundary {
                 + fy * ((1 - fx) * (gray[at + width] & 255) + fx * (gray[at + width + 1] & 255));
     }
 
-    private static CameraPerspective.Point intersect(PixelLine a, PixelLine b, int width, int height) {
+    static CameraPerspective.Point intersect(PixelLine a, PixelLine b, int width, int height) {
         double divisor = a.dx() * b.dy() - a.dy() * b.dx();
         if (Math.abs(divisor) < 1) return null;
         double t = ((b.x() - a.x()) * b.dy() - (b.y() - a.y()) * b.dx()) / divisor;

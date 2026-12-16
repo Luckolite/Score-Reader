@@ -10,6 +10,17 @@ and font notices are retained in [NOTICE](../NOTICE),
 Model lineage, evaluation and checksums are documented separately in
 [the model card](../models/MODEL_CARD.md) and `models/artifacts.json`.
 
+## Recognition 234 photo handling
+
+Music Sheets on Android and Windows uses one Java implementation for finding a
+distant page, checking its staves and sampling the enlarged image. The standalone
+reader uses the same geometry. Its Python adapter runs the selected model on the
+requested pixels in an isolated interpreter so document prediction can continue
+on another page. Java verifies the raster digest and lengths before decoding.
+Callers that supply only a label map can still use the original Java interface.
+The model files and guide layout are unchanged. The regression examples use
+procedurally drawn staves and symbols.
+
 ## Recognition 219 score fidelity
 
 The Android, Windows and standalone interpreters share the local staff, beam,

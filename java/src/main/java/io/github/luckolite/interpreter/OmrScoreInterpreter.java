@@ -2279,6 +2279,12 @@ final class OmrScoreInterpreter {
                     && head.centerY < staff.bottom + 2.65f * staff.gap
                     && repeatedDirectionGlyph(labels, gray, annotationGray, width, height,
                             Math.round(head.centerX), Math.round(head.centerY), staff.gap)) continue;
+            if (head.area <= .32f * staff.gap * staff.gap
+                    && head.maxY - head.minY + 1 <= .55f * staff.gap
+                    && head.maxX - head.minX + 1 <= staff.gap
+                    && (head.centerY > staff.bottom + staff.gap || head.centerY < staff.top - staff.gap)
+                    && repeatedDirectionDash(labels, gray, annotationGray, width, height,
+                            Math.round(head.centerX), Math.round(head.centerY), staff.gap)) continue;
             if (pedalPetalAlias(gray, annotationGray, width, height, head, staff)
                     || risingBassBeamAlias(gray, annotationGray, width, height, head, staff, heads)) continue;
             if (splitBassFlatTip(labels, gray, width, height, head, staff, headerGlyphs, measures)
@@ -8003,6 +8009,72 @@ final class OmrScoreInterpreter {
                         || !PrintedPedalGlyphs.isPedalRosette(ink, width, l, t, r, b));
     }
 
+    /** One dash touching a direction line can gain a tiny head mask. Check the
+     * crossing line and the regular run of symbol dashes in both ink planes. */
+    static boolean repeatedDirectionDash(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, int x, int y, float gap) {
+        int radius = Math.round(gap), start = Math.round(.55f * gap);
+        if (radius < 8 || !sameRaster(gray, raw) || labels == null || labels.length != gray.length
+                || gray.length != (long) width * height || x < radius || x >= width - radius
+                || y < radius || y >= height - radius) return false;
+        // Keep independently stemmed notes and nearby unrecognized chords.
+        for (int dy = Math.round(.8f * gap); dy <= radius; dy++) {
+            int above = (y - dy) * width + x, below = (y + dy) * width + x;
+            for (int dx = -radius; dx <= radius; dx++)
+                if ((gray[above + dx] & 255) < 136 || (raw[above + dx] & 255) < 136
+                        || (gray[below + dx] & 255) < 136 || (raw[below + dx] & 255) < 136)
+                    return false;
+        }
+        int reach = Math.round(.32f * gap);
+        for (int dy = -reach; dy <= reach; dy++) {
+            int at = (y + dy) * width + x, hits = 0;
+            for (int dx = start; dx <= radius; dx++) {
+                int a = at - dx, b = at + dx;
+                if (labels[a] == OmrMeasurePostProcessor.SYMBOL && labels[b] == OmrMeasurePostProcessor.SYMBOL
+                        && (gray[a] & 255) < 136 && (gray[b] & 255) < 136
+                        && (raw[a] & 255) < 136 && (raw[b] & 255) < 136) hits++;
+            }
+            if (hits < (radius - start + 1) * .8f) continue;
+            for (int direction = -1; direction <= 1; direction += 2)
+                if (regularDashes(labels, gray, width, x, y, gap, direction)
+                        && regularDashes(labels, raw, width, x, y, gap, direction)) return true;
+            break;
+        }
+        return false;
+    }
+
+    private static boolean regularDashes(byte[] labels, byte[] ink, int width, int x, int y,
+            float gap, int direction) {
+        int row = y * width, limit = direction > 0 ? width - x : x + 1;
+        int first = 0, length = 0, previous = 0, interval = 0;
+        if ((ink[row + x] & 255) >= 136) return false;
+        while (first > -Math.round(gap)
+                && (ink[row + x + direction * (first - 1)] & 255) < 136) first--;
+        for (int dash = 0; dash < 4; dash++) {
+            int end = first, symbols = 0;
+            while (end < limit && end - first <= gap && (ink[row + x + direction * end] & 255) < 136) {
+                if (labels[row + x + direction * end] == OmrMeasurePostProcessor.SYMBOL) symbols++;
+                end++;
+            }
+            int span = end - first;
+            if (end >= limit || span < .5f * gap || span > .95f * gap) return false;
+            if (dash == 0) length = span;
+            else {
+                if (symbols < span * .75f || Math.abs(span - length) > .2f * gap) return false;
+                int spacing = first - previous;
+                if (spacing < 1.5f * gap || spacing > 4.5f * gap) return false;
+                if (dash == 1) interval = spacing;
+                else if (Math.abs(spacing - interval) > gap * .22f) return false;
+            }
+            if (dash == 3) return true;
+            previous = first;
+            first = end;
+            while (first < limit && first - previous <= gap * 4.5f
+                    && (ink[row + x + direction * first] & 255) >= 136) first++;
+        }
+        return false;
+    }
+
     /** The end of a repeated letter can be labelled as a head. Require the same
      * isolated ink in the preceding symbol with clear bands above and below. */
     static boolean repeatedDirectionGlyph(byte[] labels, byte[] gray, byte[] raw,
@@ -9629,7 +9701,11 @@ final class OmrScoreInterpreter {
             for (Component head : heads) {
                 Staff local = headerPrintedFrame(staff, head.centerX);
                 float gap = local.gap;
-                if (head.centerX < edge || head.centerX > edge + gap * 1.25f
+                // A C may place its small terminal near the far edge of a two-space sign.
+                // Keep full-size heads in the original window and verify both printed rasters.
+                boolean smallTip = head.maxX - head.minX + 1 <= gap * .75f
+                        && head.maxY - head.minY + 1 <= gap * .75f;
+                if (head.centerX < edge || head.centerX > edge + gap * (smallTip ? 2f : 1.25f)
                         || Math.abs(head.centerY - (local.top + local.bottom) * .5f) > gap * 1.15f
                         || head.maxX - head.minX > gap * 1.2f || head.maxY - head.minY > gap
                         || stemLeavesCommonTimeStaff(gray, width, height, head, staff)
@@ -9647,7 +9723,9 @@ final class OmrScoreInterpreter {
         int finalLeft = Math.min(head.minX, Math.round(edge + gap * .32f));
         int end = Math.min(width - 1, Math.round(head.maxX + gap * .18f));
         int firstRight = Math.round(head.maxX - gap * .14f);
-        int top = Math.round(local.top), tolerance = Math.max(1, Math.round(gap * .36f));
+        // Shifting the fit beyond the rule mask can make bare staff lines look like a wide C.
+        float fit = head.centerX > edge + gap * 1.25f ? .12f : .36f;
+        int top = Math.round(local.top), tolerance = Math.max(1, Math.round(gap * fit));
         for (int y = top - tolerance; y <= top + tolerance; y++)
             for (int left = start; left <= finalLeft; left++)
                 for (int right = firstRight; right <= end; right++) {
@@ -13041,6 +13119,9 @@ final class OmrScoreInterpreter {
                                     ? ScoreNoteEvent.CLEF_TREBLE_OTTAVA
                                     : ScoreNoteEvent.CLEF_TREBLE;
                     clefs.add(new ClefGlyph(header.maxX, clef));
+                } else if (staff == staffs.get(0) && staff.count == 1) {
+                    var alto = splitOpeningAlto(headerPieces, source, gray, width, height, staff, firstNoteX);
+                    if (alto != null) clefs.add(new ClefGlyph(alto.maxX, ScoreNoteEvent.CLEF_ALTO));
                 }
             }
             addFragmentedUpperTrebleReturns(clefs, glyphs, result, noteStaffs, staff,
@@ -17888,6 +17969,35 @@ final class OmrScoreInterpreter {
         return Math.abs(top + pitch - predicted) <= rules[1] * .29f;
     }
 
+    /** Staff lines can split a C clef between the central notch and its upper bowl. */
+    private static Component splitOpeningAlto(List<AccidentalCandidate> pieces,
+            byte[] source, byte[] gray, int width, int height, Staff staff, float edge) {
+        if (source == null || source == gray || !sameRaster(gray, source)) return null;
+        float gap = staff.gap;
+        for (var upper : pieces) {
+            var a = upper.component;
+            if (upper.label != OmrMeasurePostProcessor.CLEF_OR_KEY
+                    || a.maxX >= edge || a.minX < edge - 16 * gap
+                    || Math.abs(a.minY - staff.top) > gap * .5f
+                    || a.maxY - a.minY < gap * 1.3f || a.maxY - a.minY > gap * 2.3f
+                    || a.maxX - a.minX < gap * .55f || a.maxX - a.minX > gap * 1.15f) continue;
+            for (var middle : pieces) {
+                var b = middle.component;
+                if (middle.label != upper.label || b.maxX >= a.minX || b.maxX < a.minX - gap * .35f
+                        || b.minY < a.minY + gap * .5f || b.minY >= a.maxY
+                        || b.maxY - a.minY < gap * 2.6f || b.maxY - a.minY > gap * 3.7f
+                        || b.maxX - b.minX < gap * .5f || b.maxX - b.minX > gap * 1.15f) continue;
+                var rules = PrintedDirectionStaff.printedRules(
+                        source, width, height, a.maxX + gap * 1.2f, staff.bottom, gap);
+                if (rules != null && PrintedCClef.splitAlto(source, gray, width, height,
+                        b.minX, a.maxX, a.minY, b.maxY, rules[0], rules[1]))
+                    return new Component(a.area + b.area, b.minX, a.maxX, a.minY, b.maxY,
+                            (b.minX + a.maxX) * .5f, (a.minY + b.maxY) * .5f);
+            }
+        }
+        return null;
+    }
+
     /**
      * A C clef or displaced F clef may leave the complete key before the first bar.
      * Require both printed clef shapes and a complete, pitch-ordered run before the bar.
@@ -17908,6 +18018,11 @@ final class OmrScoreInterpreter {
                 .sorted(Comparator.comparingInt(candidate -> candidate.component.minX))
                 .toList();
         if (header.size() < 3) return List.of();
+        var split = splitOpeningAlto(header, source, gray, width, height, staff, edge);
+        if (split != null) {
+            header = new ArrayList<>(header);
+            header.add(0, new AccidentalCandidate(split, OmrMeasurePostProcessor.CLEF_OR_KEY));
+        }
         for (var candidate : header) {
             Component clef = candidate.component;
             Staff frame = headerPrintedFrame(staff, clef.centerX);
@@ -17917,9 +18032,10 @@ final class OmrScoreInterpreter {
             float[] rules = PrintedDirectionStaff.printedRules(
                     source, width, height, clef.maxX + frame.gap * 1.2f, frame.bottom, frame.gap);
             if (rules == null) continue;
-            int headerClef = PrintedCClef.detect(source, width, height, clef.minX, clef.maxX,
+            int headerClef = clef == split ? ScoreNoteEvent.CLEF_ALTO
+                    : PrintedCClef.detect(source, width, height, clef.minX, clef.maxX,
                     clef.minY, clef.maxY, rules[0], rules[1]);
-            if (headerClef != ScoreNoteEvent.CLEF_UNKNOWN
+            if (clef != split && headerClef != ScoreNoteEvent.CLEF_UNKNOWN
                     && headerClef != PrintedCClef.detect(gray, width, height, clef.minX, clef.maxX,
                             clef.minY, clef.maxY, rules[0], rules[1])) continue;
             if (headerClef == ScoreNoteEvent.CLEF_UNKNOWN)
@@ -17934,7 +18050,11 @@ final class OmrScoreInterpreter {
                 int ink = ShadedInkWindow.limit(source, width, height, clef.minX,
                         Math.round(printed.top), Math.round(clef.maxX + printed.gap * 1.6f),
                         Math.round(printed.bottom), 165);
-                if (!rawBassClef(clef, source, width, height, printed, true, ink)) continue;
+                // A resampled dot may touch the bass bowl at the paper threshold.
+                // The darker source core must still prove both dots and the tail.
+                if (!rawBassClef(clef, source, width, height, printed, true, ink)
+                        && (ink <= 130 || !rawBassClef(clef, source, width, height, printed, true, 130)))
+                    continue;
                 headerClef = ScoreNoteEvent.CLEF_BASS;
             }
             var flats = new ArrayList<AccidentalCandidate>();
@@ -17942,13 +18062,32 @@ final class OmrScoreInterpreter {
             for (var flat : header) {
                 Component glyph = flat.component;
                 if (glyph.minX <= clef.maxX) continue;
-                if (glyph.minX <= end || glyph.minX - end > rules[1] * 1.5f
+                // Component limits are inclusive. Count only the blank columns.
+                if (glyph.minX <= end || glyph.minX - end - 1 > rules[1] * 1.5f
                         || flats.size() >= 7) return List.of();
+                // A missing label between the flat spine and its bowl leaves two pieces.
+                // Reunite them only before the next sign and verify the complete ink below.
+                if (clef == split && glyph.maxX - glyph.minX < rules[1] * .35f) {
+                    for (var piece : candidates) {
+                        var bowl = piece.component;
+                        if (piece.label != flat.label || bowl.minX <= glyph.maxX
+                                || bowl.minX > glyph.maxX + rules[1] * .25f
+                                || bowl.maxX - glyph.minX > rules[1] || bowl.maxX >= edge
+                                || bowl.minY < glyph.centerY || bowl.maxY > glyph.maxY
+                                || bowl.maxY - bowl.minY < rules[1] * .5f) continue;
+                        glyph = new Component(glyph.area + bowl.area, glyph.minX, bowl.maxX,
+                                glyph.minY, glyph.maxY, (glyph.minX + bowl.maxX) * .5f, glyph.centerY);
+                        flat = new AccidentalCandidate(glyph, flat.label);
+                        break;
+                    }
+                }
                 float[] local = PrintedDirectionStaff.printedRules(
                         source, width, height, glyph.centerX, rules[0], rules[1]);
                 if (local == null
-                        || !PrintedFlatGlyph.matches(source, width, height, glyph.minX, glyph.minY,
+                        || (!PrintedFlatGlyph.matches(source, width, height, glyph.minX, glyph.minY,
                                 glyph.maxX, glyph.maxY, local[1])
+                            && (clef != split || !PrintedFlatGlyph.headerCore(source, width, height,
+                                    glyph.minX, glyph.minY, glyph.maxX, glyph.maxY, local[1])))
                         || !PrintedFlatGlyph.matches(gray, width, height, glyph.minX, glyph.minY,
                                 glyph.maxX, glyph.maxY, local[1])) return List.of();
                 float center = flatPitchCenter(labels, width, flat, local[1]);
@@ -34392,7 +34531,7 @@ final class OmrScoreInterpreter {
             for (Component main : heads) {
                 float distance = Math.abs(main.centerY - candidate.centerY);
                 if (broad && main.area >= candidate.area * 1.3f
-                        && main.area < candidate.area * 1.7f
+                        && (!compact || main.area < candidate.area * 1.7f)
                         && main.centerY - candidate.centerY >= gap * 2.3f
                         && main.centerY - candidate.centerY <= gap * 3.4f
                         && Math.abs(main.maxX - candidate.centerX) <= gap * .22f
@@ -34514,7 +34653,6 @@ final class OmrScoreInterpreter {
         if (cap < gap * .45f || cap > gap * 1.1f
                 || Math.abs(slash.centerX - x) > gap * .16f
                 || slash.minX > x - gap * .49f || slash.maxX < x + gap * .49f
-                || !hasOpenCenter(null, ink, width, height, owner, gap)
                 || hasOpenCenter(null, ink, width, height, slash, gap)
                 || attachedRawStem(ink, width, height, slash, gap, 1) != null) return false;
         int inset = Math.round(gap * .42f), wing = Math.round(gap * .53f),
@@ -34522,17 +34660,54 @@ final class OmrScoreInterpreter {
         int top = slash.minY - margin, bottom = slash.maxY + margin;
         if (x < outside || x + outside >= width || top < 1 || bottom >= height - 1) return false;
         int threshold = BeamInkThreshold.at(ink, width, height, x, top, bottom, gap);
-        int nearLeft = broadSlashWingEnd(ink, width, x - inset, top, bottom, gap, threshold),
-                nearRight = broadSlashWingEnd(ink, width, x + inset, top, bottom, gap, threshold),
-                farLeft = broadSlashWingEnd(ink, width, x - wing, top, bottom, gap, threshold),
-                farRight = broadSlashWingEnd(ink, width, x + wing, top, bottom, gap, threshold);
+        boolean open = hasOpenCenter(null, ink, width, height, owner, gap);
+        if (open && slantedSlashEdge(ink, width, x, top, bottom, gap, threshold, inset, wing,
+                        false, .86f)
+                && broadSlashWingEdge(ink, width, x - outside, top, bottom, gap, threshold, false, .86f) < 0
+                && broadSlashWingEdge(ink, width, x + outside, top, bottom, gap, threshold, false, .86f) < 0)
+            return true;
+
+        // A staff line can fuse with either edge of the slash, and the same blur can
+        // fill the sustained head's center. Require an enclosed pocket on its stem.
+        int middle = (slash.minX + slash.maxX) >>> 1;
+        int center = Math.round(slash.centerY), radius = Math.round(gap * .68f);
+        if (middle < outside || middle + outside >= width
+                || center - radius < 0 || center + radius >= height
+                || !open && !ClosedWrittenHeadPocket.proved(ink, width, height, owner.minX,
+                        owner.minY, owner.maxX, owner.maxY, owner.centerX, owner.centerY, gap, 0))
+            return false;
+        int first = -1, last = -1;
+        boolean crosses = false;
+        int reach = Math.round(gap * .5f);
+        for (int y = center - reach; y <= center + reach; y++) {
+            boolean left = (ink[y * width + middle - outside] & 255) < threshold;
+            boolean right = (ink[y * width + middle + outside] & 255) < threshold;
+            crosses |= left && right;
+            if (left || right) {
+                if (first < 0) first = y;
+                last = y;
+            }
+        }
+        if (!crosses || last - first + 1 > gap * .36f
+                || Math.abs((first + last) * .5f - center) > gap * .42f) return false;
+        // Probe the edge opposite the crossing rule in two columns of each wing.
+        // Keep the columns inside the mask even when the stem hugs one side.
+        int inner = Math.round(gap * .38f), outer = Math.round(gap * .45f);
+        return inner < outer && slantedSlashEdge(ink, width, middle, center - radius,
+                center + radius, gap, threshold, inner, outer, first + last > 2 * center, 1f);
+    }
+
+    private static boolean slantedSlashEdge(byte[] ink, int width, int x, int top, int bottom,
+            float gap, int threshold, int inset, int wing, boolean topEdge, float maxThickness) {
+        int nearLeft = broadSlashWingEdge(ink, width, x - inset, top, bottom, gap, threshold, topEdge, maxThickness),
+                nearRight = broadSlashWingEdge(ink, width, x + inset, top, bottom, gap, threshold, topEdge, maxThickness),
+                farLeft = broadSlashWingEdge(ink, width, x - wing, top, bottom, gap, threshold, topEdge, maxThickness),
+                farRight = broadSlashWingEdge(ink, width, x + wing, top, bottom, gap, threshold, topEdge, maxThickness);
         return nearLeft >= 0 && nearRight >= 0 && farLeft >= 0 && farRight >= 0
                 && slantedSlashWings(nearLeft, nearRight, gap)
                 && slantedSlashWings(farLeft, farRight, gap)
                 && Math.abs(nearLeft - farLeft) <= gap * .25f
-                && Math.abs(nearRight - farRight) <= gap * .25f
-                && broadSlashWingEnd(ink, width, x - outside, top, bottom, gap, threshold) < 0
-                && broadSlashWingEnd(ink, width, x + outside, top, bottom, gap, threshold) < 0;
+                && Math.abs(nearRight - farRight) <= gap * .25f;
     }
 
     private static boolean slantedSlashWings(int leftEnd, int rightEnd, float gap) {
@@ -34540,8 +34715,9 @@ final class OmrScoreInterpreter {
         return pitch >= gap * .23f && pitch <= gap * .67f;
     }
 
-    private static int broadSlashWingEnd(
-            byte[] ink, int width, int x, int top, int bottom, float gap, int threshold) {
+    private static int broadSlashWingEdge(
+            byte[] ink, int width, int x, int top, int bottom, float gap, int threshold,
+            boolean topEdge, float maxThickness) {
         int start = -1, wingEnd = -1;
         for (int y = top; y <= bottom + 1; y++) {
             if (y <= bottom && (ink[y * width + x] & 255) < threshold) {
@@ -34549,9 +34725,9 @@ final class OmrScoreInterpreter {
             } else if (start >= 0) {
                 int length = y - start;
                 if (length >= gap * .37f) {
-                    if (wingEnd >= 0 || start == top || y > bottom || length > gap * .86f)
+                    if (wingEnd >= 0 || start == top || y > bottom || length > gap * maxThickness)
                         return -1;
-                    wingEnd = y - 1;
+                    wingEnd = topEdge ? start : y - 1;
                 }
                 start = -1;
             }

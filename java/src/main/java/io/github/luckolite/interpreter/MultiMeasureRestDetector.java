@@ -633,8 +633,12 @@ final class MultiMeasureRestDetector {
             }
         int paper = 0, seen = histogram[0];
         while (paper < 255 && seen < count * .85f) seen += histogram[++paper];
-        if (paper < 100 || paper >= 200) return null;
-        int shift = 200 - paper;
+        if (paper < 100) return null;
+        // Upsampling can close the gaps in a bold count even on white paper.
+        // Read just its dark core only over an independently proved pair of caps.
+        if (paper >= 200 && MultiRestBarGeometry.cappedRestWindow(gray, width, height, region) == null)
+            return null;
+        int shift = paper >= 200 ? 40 : 200 - paper;
         byte[] contrasted = new byte[localWidth * localHeight];
         for (int y = 0; y < localHeight; y++)
             for (int x = 0; x < localWidth; x++)

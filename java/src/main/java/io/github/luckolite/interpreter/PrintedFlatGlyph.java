@@ -83,6 +83,12 @@ final class PrintedFlatGlyph {
         return tone;
     }
 
+    /** Verify the darker core of a blurred header already confirmed on the prepared page. */
+    static boolean headerCore(byte[] gray, int width, int height,
+            int left, int top, int right, int bottom, float gap) {
+        return matchesAt(gray, width, height, left, top, right, bottom, gap, 130, false);
+    }
+
     /** Pale spines still require a dark bowl and every original shape constraint. */
     private static boolean matchesAt(
             byte[] gray,

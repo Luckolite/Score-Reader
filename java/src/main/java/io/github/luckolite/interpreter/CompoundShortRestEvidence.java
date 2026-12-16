@@ -106,6 +106,9 @@ final class CompoundShortRestEvidence {
                     }
                 }
                 if (!bulbSeed) continue;
+                // A resampled rule can extend one row past the predicted band and join
+                // a neighboring flag to this shaft. Prove the edge before masking the shaft.
+                line = RestStaffRuleEdge.extend(gray, width, height, top, printedTop, gap, line);
                 // Remove only the physically continuous independent shaft from a local copy.
                 // The known lower head is excluded from this local component plane;
                 // the upper glyph must still pass every bulb/tail contour check;

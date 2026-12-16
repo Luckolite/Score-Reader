@@ -84,6 +84,46 @@ public class DistantSheetTest {
         assertNull(CameraPaperBoundary.perspective(gray, W, H));
     }
 
+    @Test public void ignoresDetachedHighlightsAndFollowsShadowedPaper() {
+        byte[] photo = page(60, 240, true);
+        for (int y = 100; y < 900; y++) {
+            for (int x = 240; x < 840; x++)
+                if (photo[y * W + x] == -1) photo[y * W + x] = (byte) (145 + (x - 240) / 6);
+            Arrays.fill(photo, y * W + 920, y * W + 990, (byte) 255);
+        }
+        var camera = CameraPaperBoundary.perspective(photo, W, H);
+        assertNotNull(camera);
+        assertEquals(240, camera.source(0, 0).x() * W, 1);
+        assertEquals(840, camera.source(1, 1).x() * W, 1);
+    }
+
+    @Test public void straightensWhiteSurroundWithoutLosingFaintMarkings() {
+        byte[] input = page(255, 300, true);
+        byte[] photo = new byte[input.length];
+        Arrays.fill(photo, (byte) 255);
+        for (int x = 340; x < 860; x++)
+            for (int y = 100; y < 900; y++)
+                photo[(y + (x - 340) / 12) * W + x] = input[y * W + x];
+        photo[10 * W + 9] = (byte) 230;
+        photo[90 * W + 278] = photo[90 * W + 279] = (byte) 230;
+        var camera = CameraPaperBoundary.perspective(photo, W, H);
+        assertNotNull(camera);
+        var mark = camera.analysis(278.0 / W, 90.0 / H);
+        assertTrue(mark.x() > 0 && mark.y() > 0);
+        assertTrue(camera.source(1, 0).y() - camera.source(0, 0).y() > .04);
+    }
+
+    @Test public void refusesCompetingPagesAndContinuousRuling() {
+        byte[] photo = page(70, 60, true);
+        for (int y = 100; y < 900; y++)
+            Arrays.fill(photo, y * W + 710, y * W + 1140, (byte) 255);
+        assertNull(CameraPaperBoundary.perspective(photo, W, H));
+        photo = page(70, 300, false);
+        for (int y = 120; y < 880; y += 8)
+            Arrays.fill(photo, y * W + 345, y * W + 855, (byte) 60);
+        assertNull(CameraPaperBoundary.perspective(photo, W, H));
+    }
+
     @Test public void segmentsTheEnlargedPaperAndFallsBackOnSparseResults() throws Exception {
         byte[] gray = page(70, 72, true);
         var camera = CameraPaperBoundary.perspective(gray, W, H);

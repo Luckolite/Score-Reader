@@ -45,11 +45,16 @@ public class ShiftedBassFlatHeaderTest {
         return result;
     }
 
-    @SuppressWarnings("unchecked")
     private List<Integer> readKey(boolean lowerDot, int secondFlatOffset)
             throws ReflectiveOperationException {
+        return readKey(lowerDot, secondFlatOffset, 0, false);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Integer> readKey(boolean lowerDot, int secondFlatOffset, int inset, boolean blur)
+            throws ReflectiveOperationException {
         Arrays.fill(gray, (byte) 255);
-        Arrays.fill(shadow, (byte) 154);
+        Arrays.fill(shadow, (byte) (blur ? 210 : 154));
         for (int line = 0; line < 5; line++)
             for (int x = 11; x < W - 11; x++) {
                 ink(x, TOP + line * GAP, 4);
@@ -62,9 +67,14 @@ public class ShiftedBassFlatHeaderTest {
         }
         dot(82, 108);
         if (lowerDot) dot(82, 124);
-        flat(97, 148);
-        flat(116, 124 + secondFlatOffset);
-        flat(135, 156);
+        flat(97 + inset, 148);
+        flat(116 + inset, 124 + secondFlatOffset);
+        flat(135 + inset, 156);
+
+        if (blur) {
+            // At the paper cutoff the left dot edge joins the clef shoulder.
+            for (int x = 72; x <= 78; x++) shadow[108 * W + x] = (byte) 154;
+        }
 
         String owner = OmrScoreInterpreter.class.getName();
         var component = Class.forName(owner + "$Component");
@@ -80,7 +90,7 @@ public class ShiftedBassFlatHeaderTest {
                 (byte) 3));
         int[] centers = {148, 124 + secondFlatOffset, 156};
         for (int i = 0; i < centers.length; i++) {
-            int left = 97 + i * 19, center = centers[i];
+            int left = 97 + inset + i * 19, center = centers[i];
             headers.add(accidental.newInstance(glyph.newInstance(190, left, left + 12, center - 28,
                     center + 7, left + 4f, center - 7f), (byte) 3));
         }
@@ -104,6 +114,14 @@ public class ShiftedBassFlatHeaderTest {
     @Test
     public void restoresThreeFlatsBeforeTheOpeningMeasure() throws Exception {
         assertEquals(List.of(-3), readKey(true, 0));
+    }
+
+    @Test
+    public void countBlankColumnsAndConfirmTheDarkerBassDotCore() throws Exception {
+        assertEquals(List.of(-3), readKey(true, 0, 3, true));
+        assertEquals(List.of(), readKey(false, 0, 3, true));
+        assertEquals(List.of(), readKey(true, 0, 5, true));
+        assertEquals(List.of(), readKey(true, 8, 3, true));
     }
 
     @Test

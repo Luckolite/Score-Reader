@@ -162,6 +162,7 @@ class Interpreter:
         if not path.is_file():
             raise FileNotFoundError("Model missing: run python scripts/build_java.py or use the release wheel")
         self._threads = threads
+        self._model_path = path if model_path else None
         self.edge = _tile_edges()
         self.ocr = None
         self._decoder_scope = None
@@ -758,6 +759,7 @@ class Interpreter:
 
     def _decode_page(self, prepared, meter, key_fifths, page_index, instrument, *, run_decoder=None):
         gray, labels, annotations, corrected = prepared
+        annotation_hash = corrected.raw_sha256
         numerator, denominator = meter
         with tempfile.TemporaryDirectory(prefix="sheet-music-recognition-") as folder:
             page = Path(folder) / "page.page.gz"
@@ -771,16 +773,44 @@ class Interpreter:
                 arguments.extend(["--page-index", str(page_index)])
             if instrument is not None:
                 arguments.extend(["--instrument", instrument])
-            if run_decoder is not None:
-                run_decoder(arguments)
-            elif not self._try_reusable_decoder(arguments, gray.size):
-                run = run_page_decoder(java_executable(), self.jar, gray.size, arguments)
-                if run.returncode:
-                    raise RuntimeError("Decoder failed: " + run.stderr.strip())
-            result = json.loads(output.read_text(encoding="utf-8"))
+
+            def decode(options):
+                if run_decoder is not None:
+                    run_decoder(options)
+                elif not self._try_reusable_decoder(options, gray.size):
+                    run = run_page_decoder(java_executable(), self.jar, gray.size, options)
+                    if run.returncode:
+                        raise RuntimeError("Decoder failed: " + run.stderr.strip())
+                return json.loads(output.read_text(encoding="utf-8"))
+
+            # A distant sheet needs inference at paper scale. Java owns all geometry.
+            # The original labels stay available when the enlarged read is inconclusive.
+            request = Path(folder) / "crop.gray"
+            response = Path(folder) / "crop.mask"
+            result = decode(arguments + ["--request-crop", str(request)])
+            if "cropRequest" in result:
+                w, h = result["cropRequest"]
+                if w != gray.shape[1] or h < 1 or w * h > 20_000_000 or request.stat().st_size != w * h:
+                    raise ValueError("Invalid crop dimensions from the page decoder")
+                crop = np.fromfile(request, dtype=np.uint8).reshape(h, w)
+                # A document decode can overlap prediction on the next page. Never
+                # touch the other thread's TFLite arena, whitening model or tile memo.
+                worker = Interpreter(self._model_path, self._threads)
+                if worker.model_sha256 != self.model_sha256:
+                    raise ValueError("The recognition model changed during a page read")
+                mask = worker.predict(crop)
+                paper = worker.paper_whitening.correct(crop, mask)
+                with response.open("xb") as stream:
+                    stream.write(hashlib.sha256(memoryview(crop)).digest())
+                    stream.write(memoryview(np.ascontiguousarray(mask)))
+                    stream.write(memoryview(np.ascontiguousarray(paper.decoder_gray)))
+                del worker, crop, mask
+                result = decode(arguments + ["--supply-crop", str(response)])
+                if result.pop("cropAccepted", False):
+                    corrected = paper
         result["paperWhitening"] = dict(policy=RASTER_POLICY, modelSha256=PAPER_FIELD_SHA256,
                                        segmentationRasterSha256=corrected.raw_sha256,
-                                       annotationRasterSha256=corrected.raw_sha256,
+                                       annotationRasterSha256=annotation_hash,
                                        decoderRasterSha256=corrected.decoder_sha256,
                                        changed=corrected.changed)
         result["modelSha256"] = self.model_sha256

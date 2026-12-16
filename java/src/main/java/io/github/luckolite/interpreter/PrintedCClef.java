@@ -45,6 +45,14 @@ final class PrintedCClef {
         return detectCompressed(gray, width, height, minX, maxX, minY, maxY, trackedBottom, trackedGap, 165);
     }
 
+    static boolean splitAlto(byte[] source, byte[] gray, int width, int height, int minX,
+            int maxX, int minY, int maxY, float bottom, float gap) {
+        return detectCompressed(gray, width, height, minX, maxX, minY, maxY, bottom, gap)
+                        == ScoreNoteEvent.CLEF_ALTO
+                && detectCompressed(source, width, height, minX, maxX, minY, maxY, bottom, gap, 130)
+                        == ScoreNoteEvent.CLEF_ALTO;
+    }
+
     /** Confirm the compressed clef in both the prepared and original shaded header. */
     static int detectShadedOpening(byte[] source, byte[] gray, int width, int height,
             int minX, int maxX, int minY, int maxY, float bottom, float gap) {

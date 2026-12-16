@@ -110,6 +110,24 @@ final class CameraPerspective {
         return new CameraPerspective(tl, tr, br, bl, rollHeight, distant);
     }
 
+    /** Sample the proposed page without allocating a transformed image or per-pixel points. */
+    boolean samplePaperRows(byte[] gray, int width, int height, int[] intensity, int inset) {
+        for (int y = 0; y < intensity.length; y++) {
+            double v = (y + .5) / intensity.length;
+            int total = 0;
+            for (int x = inset; x < 128 - inset; x++) {
+                double u = (x + .5) / 128;
+                double w = g * u + h * v + 1;
+                int sx = (int) ((a * u + b * v + c) / w * width);
+                int sy = (int) ((d * u + e * v + f) / w * height);
+                if (sx < 0 || sx >= width || sy < 0 || sy >= height) return false;
+                total += gray[sy * width + sx] & 255;
+            }
+            intensity[y] = total;
+        }
+        return true;
+    }
+
     Point source(double x, double y) {
         double w = g * x + h * y + 1;
         return new Point((a * x + b * y + c) / w, (d * x + e * y + f) / w);

@@ -1,6 +1,7 @@
 package io.github.luckolite.interpreter;
 
 import java.util.Arrays;
+import java.util.List;
 import org.junit.Test;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -29,6 +30,44 @@ public class StemSlashOwnershipTest {
         assertFalse(owns(prepared, original));
     }
 
+    @Test
+    public void recoversTheExposedEdgeWhenAStaffLineMergesWithTheOtherEdge() throws Exception {
+        byte[] prepared = ruled(246), original = ruled(219);
+        assertTrue(owns(prepared, original));
+        assertFalse(owns(prepared, page(219, false, true, false)));
+
+        byte[] continuedBeam = original.clone();
+        for (int y = 49; y < 57; y++)
+            Arrays.fill(continuedBeam, y * WIDTH + 88, y * WIDTH + 120, (byte) 25);
+        assertFalse(owns(prepared, continuedBeam));
+
+        byte[] filled = prepared.clone();
+        for (int y = 92; y < 105; y++)
+            Arrays.fill(filled, y * WIDTH + 59, y * WIDTH + 76, (byte) 25);
+        assertFalse(owns(filled, original));
+    }
+
+    @Test
+    public void largerHalfNoteDoesNotStrandAMaskTooLargeForTheCompactFilter() throws Exception {
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var constructor = component.getDeclaredConstructor(int.class, int.class, int.class,
+                int.class, int.class, float.class, float.class);
+        constructor.setAccessible(true);
+        Object slash = constructor.newInstance(202, 67, 88, 45, 60, 77.45f, 52.64f);
+        Object owner = constructor.newInstance(355, 56, 78, 90, 107, 67.15f, 98.55f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("stemSlashFragments",
+                byte[].class, byte[].class, int.class, int.class, List.class, List.class);
+        method.setAccessible(true);
+        var staff = new OmrScoreInterpreter.Staff(14, 83, GAP);
+        var result = (List<?>) method.invoke(null, page(246, true, true, false),
+                page(219, true, true, false), WIDTH, HEIGHT, List.of(owner, slash), List.of(staff));
+        org.junit.Assert.assertEquals(List.of(slash), result);
+    }
+
+    private static byte[] ruled(int paper) {
+        return page(paper, true, true, false, true);
+    }
+
     private static boolean owns(byte[] prepared, byte[] original) throws Exception {
         var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var constructor = component.getDeclaredConstructor(int.class, int.class, int.class,
@@ -44,10 +83,16 @@ public class StemSlashOwnershipTest {
     }
 
     private static byte[] page(int paper, boolean slash, boolean cap, boolean chord) {
+        return page(paper, slash, cap, chord, false);
+    }
+
+    private static byte[] page(int paper, boolean slash, boolean cap, boolean chord, boolean lowerRule) {
         byte[] ink = new byte[WIDTH * HEIGHT];
         Arrays.fill(ink, (byte) paper);
-        for (int line : new int[] {14, 31, 48, 65, 82}) {
-            Arrays.fill(ink, line * WIDTH, (line + 2) * WIDTH, (byte) 25);
+        int first = lowerRule ? 3 : 14;
+        for (int line = first; line <= first + 68; line += 17) {
+            int thickness = lowerRule ? 5 : 2;
+            Arrays.fill(ink, line * WIDTH, (line + thickness) * WIDTH, (byte) 25);
         }
         for (int y = 90; y <= 107; y++) {
             for (int x = 56; x <= 78; x++) {

@@ -73,6 +73,48 @@ public class BassInkAliasTest {
         assertFalse(OmrScoreInterpreter.repeatedDirectionGlyph(labels, gray, raw, w, h, x, y, 20));
     }
 
+    @Test public void crossingLineNeedsThreeRegularSymbolDashesAndNoIndependentStem() {
+        for (int direction : new int[]{-1, 1}) {
+            int x = direction < 0 ? W - 30 : 30;
+            byte[] labels = new byte[W * H], gray = new byte[W * H];
+            Arrays.fill(gray, (byte) 246);
+            for (int i = 0; i < 4; i++) {
+                int at = Y * W + x + direction * 45 * i;
+                for (int dy = -2; dy <= 2; dy++) {
+                    Arrays.fill(gray, at + dy * W - 6, at + dy * W + 6, (byte) 50);
+                    Arrays.fill(labels, at + dy * W - 6, at + dy * W + 6,
+                            i == 0 ? OmrMeasurePostProcessor.NOTEHEAD : OmrMeasurePostProcessor.SYMBOL);
+                }
+            }
+            assertFalse(directionDash(labels, gray, gray.clone(), x));
+            for (int dy = -4; dy <= -3; dy++) {
+                int at = (Y + dy) * W + x;
+                Arrays.fill(gray, at - 23, at + 23, (byte) 60);
+                Arrays.fill(labels, at - 23, at + 23, OmrMeasurePostProcessor.SYMBOL);
+            }
+            byte[] raw = gray.clone();
+            assertTrue(directionDash(labels, gray, raw, x));
+            byte[] stemmed = raw.clone();
+            for (int dy = 0; dy < 32; dy++) stemmed[(Y - dy) * W + x + 5] = 30;
+            assertFalse(directionDash(labels, gray, stemmed, x));
+            int peer = Y * W + x + direction * 90;
+            byte[] missing = raw.clone();
+            Arrays.fill(missing, peer - 6, peer + 6, (byte) 245);
+            assertFalse(directionDash(labels, gray, missing, x));
+            assertFalse(directionDash(labels, missing, raw, x));
+            Arrays.fill(missing, peer + 3, peer + 15, (byte) 50);
+            byte[] shifted = labels.clone();
+            Arrays.fill(shifted, peer + 3, peer + 15, OmrMeasurePostProcessor.SYMBOL);
+            assertFalse(directionDash(shifted, missing, missing.clone(), x));
+            Arrays.fill(labels, peer - 6, peer + 6, OmrMeasurePostProcessor.NOTEHEAD);
+            assertFalse(directionDash(labels, gray, raw, x));
+        }
+    }
+
+    private static boolean directionDash(byte[] labels, byte[] gray, byte[] raw, int x) {
+        return OmrScoreInterpreter.repeatedDirectionDash(labels, gray, raw, W, H, x, Y, 16);
+    }
+
     @Test public void tipNeedsSmallMaskConfinedToTheTerminalRail() {
         byte[] labels = new byte[W * H];
         for (int dx = -6; dx <= 5; dx++) {

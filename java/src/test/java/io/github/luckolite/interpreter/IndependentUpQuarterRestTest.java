@@ -175,4 +175,41 @@ public final class IndependentUpQuarterRestTest {
         assertEquals(first, read(gray, notes, false));
         assertArrayEquals(before, gray);
     }
+
+    @Test
+    public void oneResampledRuleEdgeCannotJoinAnEighthFlagToTheNextQuarter() {
+        float gap = 16.75f;
+        byte[] gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        // The second printed rule lies slightly below its projected center, so the
+        // bottom edge falls just outside the nominal mask after contrast recovery.
+        for (int y : new int[] {93, 111, 126, 143, 160}) {
+            Arrays.fill(gray, y * W + 20, y * W + W - 20, (byte) 130);
+            Arrays.fill(gray, (y + 1) * W + 20, (y + 1) * W + W - 20, (byte) 152);
+        }
+        // A curved flag enters the left edge of the quarter's rest-search window.
+        for (int y = 96; y < 136; y++) {
+            int right = 170 - Math.round((y - 116) * (y - 116) / 36f);
+            Arrays.fill(gray, y * W + right - 4, y * W + right + 1, (byte) 100);
+        }
+        ellipse(gray, 183.5f, 144, 10, 8, 0);
+        for (int y = 87; y <= 142; y++)
+            Arrays.fill(gray, y * W + 191, y * W + 194, (byte) 110);
+        var note = new ScoreNoteEvent(0, (183.5f - 40) / 315, 2, 0, 1, 144f / H, false, 0, 0, 2, 1)
+                .withStemDirection(1);
+        var rests = CompoundShortRestEvidence.independentUpQuarterRests(
+                gray, W, H, List.of(new MeasureRegion(40f / W, 355f / W, 50f / H, 200f / H)),
+                List.of(new SixteenthRestDetector.Staff(93, 160, gap, 0, 1)), List.of(note));
+        assertTrue(rests.toString(), rests.isEmpty());
+    }
+
+    @Test
+    public void genuineRestBesideTheShaftSurvivesAResampledRuleEdge() {
+        byte[] gray = page(true, true, 1, true, 0);
+        int center = Math.round(TOP + 3 * GAP);
+        for (int y = center + 1; y <= center + 2; y++)
+            for (int x = 20; x < W - 20; x++)
+                if ((gray[y * W + x] & 255) > 152) gray[y * W + x] = (byte) 152;
+        eighth(read(gray, List.of(quarter()), true));
+    }
 }

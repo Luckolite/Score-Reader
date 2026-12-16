@@ -232,6 +232,37 @@ public final class MultiMeasureRestDetectorTest {
     }
 
     @Test
+    public void recoversSoftCountOnWhiteOnlyWithBothRestCaps() {
+        int width = 300, height = 240;
+        byte[] labels = new byte[width * height], gray = new byte[width * height];
+        java.util.Arrays.fill(gray, (byte) 255);
+        var region = new MeasureRegion(.30f, .70f, .35f, .85f);
+        for (int y = 67; y <= 95; y++) {
+            int row = y * width;
+            // A dark 2 with a light grey halo closing the diagonal.
+            for (int x = 140; x <= 160; x++) {
+                boolean ink = y <= 70 || y >= 92 || y < 78 && x >= 157
+                        || y >= 78 && Math.abs(x - 158 + (y - 78) * 1.2) < 2;
+                gray[row + x] = (byte) (ink ? 20 : 150);
+            }
+        }
+        for (int y = 114; y <= 174; y += 15)
+            for (int x = 70; x < 230; x++) {
+                gray[y * width + x] = 0;
+                labels[y * width + x] = OmrMeasurePostProcessor.STAFF;
+            }
+        addHorizontalBar(labels, gray, width, 123, 177, 139, 148);
+        assertTrue(MultiMeasureRestDetector.detect(labels, gray, width, height,
+                List.of(region), List.of()).isEmpty());
+        for (int y = 128; y <= 159; y++)
+            for (int x : new int[]{123, 124, 176, 177}) gray[y * width + x] = 0;
+        var counts = MultiMeasureRestDetector.detect(labels, gray, width, height,
+                List.of(region), List.of());
+        assertEquals(1, counts.size());
+        assertEquals(2, counts.get(0).value());
+    }
+
+    @Test
     public void standaloneThreeCannotMasqueradeAsTwo() {
         int width = 200, height = 120;
         byte[] gray = new byte[width * height];
