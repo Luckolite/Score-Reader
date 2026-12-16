@@ -10,6 +10,7 @@ final class CameraPerspective {
     private static final long MAX_PIXELS = 20_000_000;
     private final double a, b, c, d, e, f, g, h;
     private final int rollHeight;
+    final boolean distant;
 
     record Point(double x, double y) {}
 
@@ -17,7 +18,8 @@ final class CameraPerspective {
 
     private record Box(float left, float top, float right, float bottom) {}
 
-    private CameraPerspective(Point tl, Point tr, Point br, Point bl, int rollHeight) {
+    private CameraPerspective(Point tl, Point tr, Point br, Point bl, int rollHeight, boolean distant) {
+        this.distant = distant;
         this.rollHeight = rollHeight;
         double dx1 = tr.x - br.x, dx2 = bl.x - br.x, dx3 = tl.x - tr.x + br.x - bl.x;
         double dy1 = tr.y - br.y, dy2 = bl.y - br.y, dy3 = tl.y - tr.y + br.y - bl.y;
@@ -87,21 +89,25 @@ final class CameraPerspective {
 
     static CameraPerspective fromRollCorners(Point tl, Point tr, Point br, Point bl, int outputHeight) {
         if (outputHeight < 1) return null;
-        return checkedCorners(tl, tr, br, bl, outputHeight);
+        return checkedCorners(tl, tr, br, bl, outputHeight, false);
+    }
+
+    static CameraPerspective distantSheet(Point tl, Point tr, Point br, Point bl, int outputHeight) {
+        return checkedCorners(tl, tr, br, bl, outputHeight, true);
     }
 
     static CameraPerspective checkedCorners(Point tl, Point tr, Point br, Point bl) {
-        return checkedCorners(tl, tr, br, bl, 0);
+        return checkedCorners(tl, tr, br, bl, 0, false);
     }
 
-    private static CameraPerspective checkedCorners(Point tl, Point tr, Point br, Point bl, int rollHeight) {
+    private static CameraPerspective checkedCorners(Point tl, Point tr, Point br, Point bl, int rollHeight, boolean distant) {
         Point[] corners = {tl, tr, br, bl};
         for (int i = 0; i < corners.length; i++) {
             Point a = corners[i], b = corners[(i + 1) % 4], c = corners[(i + 2) % 4];
             if (!(a.x >= -.02 && a.x <= 1.02 && a.y >= 0 && a.y <= 1)
                     || !((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) > 0)) return null;
         }
-        return new CameraPerspective(tl, tr, br, bl, rollHeight);
+        return new CameraPerspective(tl, tr, br, bl, rollHeight, distant);
     }
 
     Point source(double x, double y) {
@@ -159,10 +165,10 @@ final class CameraPerspective {
     Rasters rectify(byte[] labels, byte[] gray, byte[] corrected, int width, int height) {
         int outputHeight = rollHeight > 0 ? rollHeight : (int) Math.round(width * PORTRAIT_HEIGHT);
         if (width <= 0 || height <= 0 || (long) width * outputHeight > MAX_PIXELS
-                || gray.length != (long) width * height || labels.length != gray.length
+                || gray.length != (long) width * height || (labels != null && labels.length != gray.length)
                 || corrected.length != gray.length) return null;
         int length = width * outputHeight;
-        byte[] rectLabels = new byte[length], rectGray = new byte[length];
+        byte[] rectLabels = labels == null ? null : new byte[length], rectGray = new byte[length];
         byte[] rectCorrected = corrected == gray ? rectGray : new byte[length];
         for (int y = 0; y < outputHeight; y++) {
             double v = (y + .5) / outputHeight;
@@ -171,8 +177,10 @@ final class CameraPerspective {
                 double w = g * u + h * v + 1;
                 double px = (a * u + b * v + c) / w * width - .5;
                 double py = (d * u + e * v + f) / w * height - .5;
-                int nx = (int) Math.floor(px + .5), ny = (int) Math.floor(py + .5);
-                rectLabels[i] = nx < 0 || nx >= width || ny < 0 || ny >= height ? 0 : labels[ny * width + nx];
+                if (labels != null) {
+                    int nx = (int) Math.floor(px + .5), ny = (int) Math.floor(py + .5);
+                    rectLabels[i] = nx < 0 || nx >= width || ny < 0 || ny >= height ? 0 : labels[ny * width + nx];
+                }
                 rectGray[i] = interpolate(gray, width, height, px, py);
                 if (rectCorrected != rectGray) rectCorrected[i] = interpolate(corrected, width, height, px, py);
             }
