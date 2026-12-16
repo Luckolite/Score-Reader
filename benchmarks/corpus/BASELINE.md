@@ -16,6 +16,27 @@
 | Challenging phone photos | 6/6 | 830/835 | 99.46% | 99.46% | 99.94% | 1m 17s / 1m 27s | 1m 18s / 1m 27s |
 | Tilted photos (subset) | 2/2 | 309/309 | 100% | 100% | 100% | 1m 16s / 1m 16s | 1m 16s / 1m 16s |
 
+## Local decoder replay, December 16
+
+At `e6c88f09`, the 30 pages above produced 5,587 exact matches from 6,349
+predicted notes and 6,309 reference notes (88.28% exact-note F1). This
+replay reused captured segmentation and page data and regenerated MusicXML.
+The release measurements and timings above are unchanged.
+
+Two additional groups of OLiMPiC excerpts used the local
+`work-disjoint-20261214-v1` selection. These are separate from the published
+piano holdout. They measure regression performance on known inputs.
+
+| Group | Exports | Exact matches | Predicted | Reference | Exact-note F1 |
+|---|---:|---:|---:|---:|---:|
+| Rhythm and header diagnostics | 12/12 | 543 | 740 | 742 | 73.28% |
+| Additional controls | 12/12 | 490 | 560 | 556 | 87.81% |
+
+Compared with `ce0bba90`, the paired header and rhythm changes recovered
+47 exact matches across two diagnostic excerpts. Mean notation error on
+those 12 excerpts fell from 38.33% to 33.94%. The 30-page set and the
+12 additional controls produced byte-identical MusicXML.
+
 ## Changes since December 14
 
 Both runs used the same 30 pages, 6,309 reference notes, recognition model, and scorers. Higher exact-note F1 and lower notation error (OMR-NED) are better.
