@@ -212,4 +212,40 @@ public class MovingLowerBowTest {
                     empty, notes, 0, heads, staffs, ink, missing, width, height, Set.of()));
         }
     }
+
+    @Test public void heldBassDoesNotTakeTheSlurFromMovingUpstems() {
+        int w = 560, h = 250;
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        var heads = new java.util.ArrayList<PrintedSlurOwners.Head>();
+        for (int pulse = 0; pulse < 4; pulse++) {
+            for (int stem : pulse % 2 == 0 ? new int[]{1, -1} : new int[]{1}) {
+                int step = stem > 0 ? 5 - pulse : -2;
+                heads.add(new PrintedSlurOwners.Head(notes.size(), 60 + pulse * 140, 184 - step * 10,
+                        1, 2, 0, pulse * 15120L, 43 + step));
+                notes.add(new ScoreNoteEvent(pulse / 2, pulse % 2 == 0 ? .1f : .6f, step, 1, 2,
+                        (184 - step * 10f) / h, false, 1, 0, 2, stem > 0 ? 1 : 2, 1, 0, 0, 18,
+                        false, 0, false, 0, 0, 1, stem, ScoreNoteEvent.Kind.PITCHED));
+            }
+        }
+        var empty = ScoreSlurSource.empty(notes.size());
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(104, 184, 20, 1, 2));
+        var raw = new byte[w * h];
+        Arrays.fill(raw, (byte) 255);
+        for (int x = 71; x <= 491; x++) {
+            double t = (x - 71) / 420.;
+            int y = (int) Math.round(110 - 120 * t * (1 - t));
+            for (int dy = -2; dy <= 2; dy++) raw[(y + dy) * w + x] = 0;
+        }
+        var fixed = PrintedSlurRecognition.appendMovingLowerBows(
+                empty, notes, 0, heads, staffs, raw, raw.clone(), w, h, Set.of());
+        assertEquals(1, fixed.spans().size());
+        assertEquals(0, fixed.spans().get(0).start().noteIndex());
+        assertEquals(5, fixed.spans().get(0).end().noteIndex());
+        assertSame(empty, PrintedSlurRecognition.appendMovingLowerBows(
+                empty, notes, 0, heads, staffs, raw, raw.clone(), w, h, Set.of(new PrintedSlurOwners.Tie(0, 5))));
+        var cut = raw.clone();
+        for (int y = 0; y < h; y++) Arrays.fill(cut, y * w + 200, y * w + 245, (byte) 255);
+        assertSame(empty, PrintedSlurRecognition.appendMovingLowerBows(
+                empty, notes, 0, heads, staffs, raw, cut, w, h, Set.of()));
+    }
 }

@@ -392,6 +392,7 @@ final class RepeatedBeamedTriplets {
             if (rest.staffCount() == 2 && rest.staffIndex() == 0) rests.set(rest.measureIndex());
         List<PlayingTechniqueDetector.Staff> staffs = null;
         List<ScoreNoteEvent> changed = null;
+        var removed = new BitSet();
         var clockOwners = new java.util.HashSet<Integer>();
         int nextMeter = 0;
         for (int m = 0; m < bars.size(); m++) {
@@ -400,7 +401,7 @@ final class RepeatedBeamedTriplets {
                 meter = score.meterChanges().get(nextMeter++);
             var row = rows.get(m);
             var bar = bars.get(m);
-            if ((row.size() != ATTACKS && row.size() != ATTACKS + 1) || rests.get(m)
+            if ((row.size() < ATTACKS || row.size() > ATTACKS + 2) || rests.get(m)
                     || bar.cadenceQuarterBeats() != 0 || m == 0 && score.openingPickup()
                     || meter != null && (meter.numerator() != 4 || meter.denominator() != 4)
                     || row.stream().anyMatch(i -> !plainUpperRunNote(notes.get(i)))) continue;
@@ -414,6 +415,15 @@ final class RepeatedBeamedTriplets {
             if (staff == null || staff.gap() < 13 || staff.gap() > 26) continue;
             float gap = staff.gap();
 
+            int alias = -1;
+            if (row.size() > ATTACKS) {
+                alias = downBeamIsland(notes, row, bar, gray, raw, width, height, gap);
+                if (alias >= 0) {
+                    if (score.clockContextSource().ownsNote(alias) || ownsPrintedBeam(beams, alias)) continue;
+                    row.remove(Integer.valueOf(alias));
+                }
+            }
+            if (row.size() > ATTACKS + 1) continue;
             int counter = -1;
             if (row.size() == ATTACKS + 1) {
                 var a = notes.get(row.get(9));
@@ -432,7 +442,11 @@ final class RepeatedBeamedTriplets {
                 var n = notes.get(row.get(i));
                 x[i] = bassPageX(n, bar, width);
                 y[i] = n.pageY() * height;
-                if (n.beamCount() < 1 || n.beamCount() > 2 || n.unbeamedDurationBeats() != 0
+                boolean clipped = alias >= 0 && i % 3 == 2 && n.beamCount() == 0
+                        && n.unbeamedDurationBeats() == 1 && n.stemDirection() == -1
+                        && Math.abs(notes.get(alias).positionInMeasure()
+                            - notes.get(row.get(i - 1)).positionInMeasure()) < .025f;
+                if (!clipped && (n.beamCount() < 1 || n.beamCount() > 2 || n.unbeamedDurationBeats() != 0)
                         || n.stemDirection() == 0 || i > 0 && n.tiedFromPrevious()
                         || i > 0 && (x[i] - x[i - 1] < gap * .85f || x[i] - x[i - 1] > gap * 3.5f)
                         || i % 3 != 0 && n.stemDirection() != notes.get(row.get(i - 1)).stemDirection()) {
@@ -449,7 +463,10 @@ final class RepeatedBeamedTriplets {
                 boolean suspectExtraRail = n.beamCount() == 2 || notes.get(row.get(i + 1)).beamCount() == 2
                         || notes.get(row.get(i + 2)).beamCount() == 2;
                 paired = closedUpperTripletRail(gray, raw, width, height, gap, x, y, i,
-                        n.stemDirection(), suspectExtraRail);
+                        n.stemDirection(), suspectExtraRail || alias >= 0);
+                if (!paired && alias >= 0)
+                    paired = closedUpperTripletRail(gray, raw, width, height, gap * 1.05f, x, y, i,
+                            n.stemDirection(), true);
             }
             if (!paired) continue;
 
@@ -463,6 +480,7 @@ final class RepeatedBeamedTriplets {
                 changed.set(i, n.withBeamAndStem(1, n.stemDirection(), 0).withTupletRatio(3, 2));
             }
             clockOwners.addAll(row);
+            if (alias >= 0) removed.set(alias);
             if (counter >= 0) {
                 var n = notes.get(counter);
                 changed.set(counter, n.withBeamAndStem(0, -1, 1));
@@ -470,8 +488,56 @@ final class RepeatedBeamedTriplets {
             }
         }
         if (changed == null) return score;
-        return score.withBeamSource(beams).withNotes(changed, IntStream.range(0, notes.size()).boxed().toList())
-                .withClockContextSource(score.clockContextSource().withoutNoteObservations(clockOwners));
+        var retained = IntStream.range(0, notes.size()).filter(i -> !removed.get(i)).boxed().toList();
+        return score.withBeamSource(beams).withNotes(retained.stream().map(changed::get).toList(), retained)
+                .withClockContextSource(score.clockContextSource().withoutNoteObservations(clockOwners)
+                        .withoutUnownedNotes(removed));
+    }
+
+
+    /** A sloping beam crossing a staff rule can be labelled as a head below its middle attack. */
+    private static int downBeamIsland(List<ScoreNoteEvent> notes, List<Integer> row, MeasureRegion bar,
+            byte[] gray, byte[] raw, int width, int height, float gap) {
+        for (int at = 0; at + 3 < row.size(); at += 3) {
+            var left = notes.get(row.get(at));
+            var middle = notes.get(row.get(at + 1));
+            var island = notes.get(row.get(at + 2));
+            var right = notes.get(row.get(at + 3));
+            if (middle.stemDirection() > 0) {
+                var swap = middle;
+                middle = island;
+                island = swap;
+            }
+            if (left.stemDirection() != -1 || middle.stemDirection() != -1 || right.stemDirection() != -1
+                    || left.beamCount() != 1 || middle.beamCount() != 1 || right.beamCount() > 1
+                    || island.stemDirection() != 1 || island.beamCount() != 0 || island.unbeamedDurationBeats() != 1
+                    || island.articulations() != 0 || island.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || island.tiedFromPrevious() || island.staffStep() < 0 || island.staffStep() > 8) continue;
+            float x = bassPageX(island, bar, width), y = island.pageY() * height;
+            if (Math.abs(x - bassPageX(middle, bar, width)) > .25f * gap
+                    || y - middle.pageY() * height < 2.5f * gap) continue;
+            float[] xs = {bassPageX(left, bar, width), bassPageX(middle, bar, width), bassPageX(right, bar, width)};
+            float[] ys = {left.pageY() * height, middle.pageY() * height, right.pageY() * height};
+            if (beamIslandInk(gray, width, height, xs, ys, x, y, gap)
+                    && beamIslandInk(raw, width, height, xs, ys, x, y, gap))
+                return row.get(notes.get(row.get(at + 1)) == island ? at + 1 : at + 2);
+        }
+        return -1;
+    }
+
+    static boolean beamIslandInk(byte[] ink, int width, int height, float[] xs, float[] ys,
+            float x, float y, float gap) {
+        // The apparent upstem must be the neighbouring downstem read backwards.
+        var up = PairedTremoloInk.stem(ink, width, height, x, y, gap, 1, 165);
+        if (up == null || Math.abs(up.endY() - ys[2]) > .4f * gap) return false;
+        for (float scale : new float[] {1, 1.05f, .92f}) {
+            var rail = fitClosedBassTripletBeam(ink, width, height, gap * scale, xs, ys, 0, -1, .55f, null);
+            if (rail == null || Math.abs(rail.right() - up.x()) > 1 || Math.abs(rail.slope()) < .12f
+                    || x < rail.left() + gap * .55f || x > rail.right() - gap * .55f) continue;
+            float offset = rail.at(Math.round(x)) - y;
+            if (offset >= 0 && offset <= .56f * gap) return true;
+        }
+        return false;
     }
 
     private static boolean plainUpperRunNote(ScoreNoteEvent n) {

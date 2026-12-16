@@ -91,6 +91,21 @@ class DynamicColumnClockTests(unittest.TestCase):
         p['events'].append(dict(p['events'][0],staffIndex=1,sourceNoteIndex=2,midi=48,startBeat=lower_beat,durationBeats=4-lower_beat))
         p['score']['dynamicChanges'][0].update(staffCount=2,sharedStaffs=True)
         return d
+    def test_shared_level_stays_between_staves_during_upper_rest(self):
+        d = self.shared()
+        p = d['pages'][0]
+        p['printedGrandStaff'] = dict(upperStaffIndex=0, lowerStaffIndex=1, staffCount=2)
+        p['measureBeats'].append(4)
+        for n, e in zip(p['score']['notes'][:2], p['events'][:2]):
+            n['measureIndex'] = e['measureIndex'] = 1
+            e['startBeat'] += 4
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'score.musicxml'
+            write_musicxml(d, path)
+            root = ET.parse(path).getroot()
+        levels = [v for v in root.iter('direction') if v.find('direction-type/dynamics') is not None]
+        self.assertEqual([('below', '1')], [(v.get('placement'), v.findtext('staff')) for v in levels])
+
     def test_shared_dynamic_is_printed_on_both_existing_parts(self):
         self.assertEqual([('P1',1,'ff',0),('P2',1,'ff',0)],self.xml(self.shared()))
     def test_shared_dynamic_does_not_need_a_simultaneous_attack_on_each_part(self):

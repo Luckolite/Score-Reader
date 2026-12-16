@@ -8,6 +8,8 @@ import java.util.List;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 
 public class RepeatedBeamedTripletsTest {
     private static final int WIDTH = 2300;
@@ -65,6 +67,26 @@ public class RepeatedBeamedTripletsTest {
 
     private static void paint(byte[] gray, int x1, int y1, int x2, int y2, byte shade) {
         for (int y = y1; y <= y2; y++) Arrays.fill(gray, y * WIDTH + x1, y * WIDTH + x2 + 1, shade);
+    }
+
+    @Test public void reverseShaftRequiresAnIntactSlopingBeam() {
+        int w = 210, h = 210;
+        var ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 255);
+        float[] xs = {60, 88, 116}, ys = {87, 77, 67};
+        for (int k = 0; k < 3; k++) {
+            int x = (int) xs[k] - 10;
+            for (int y = (int) ys[k]; y < 155 - k * 8; y++)
+                Arrays.fill(ink, y * w + x - 1, y * w + x + 2, (byte) 0);
+        }
+        for (int x = 50; x <= 106; x++) {
+            int end = 155 - Math.round((x - 50) * 2f / 7);
+            for (int y = end - 10; y < end; y++) ink[y * w + x] = 0;
+        }
+        assertTrue(RepeatedBeamedTriplets.beamIslandInk(ink, w, h, xs, ys, 94, 138, 20));
+        assertFalse(RepeatedBeamedTriplets.beamIslandInk(ink, w, h, xs, ys, 94, 114, 20));
+        for (int y = 117; y < 167; y++) Arrays.fill(ink, y * w + 58, y * w + 71, (byte) 255);
+        assertFalse(RepeatedBeamedTriplets.beamIslandInk(ink, w, h, xs, ys, 94, 138, 20));
     }
 
     @Test public void repeatedLedgerTripletRequiresAllFourClosedBeams() {

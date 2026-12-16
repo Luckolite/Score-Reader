@@ -36,6 +36,35 @@ public class RepeatedTripleRailBassTest {
         assertSame(score, RepeatedTripleRailBass.capture(score, prepared, raw, WIDTH, HEIGHT, 0));
     }
 
+    @Test
+    public void independentBeamsCanHaveSeparateShadows() {
+        var score = page();
+        var raw = raster();
+        var prepared = raw.clone();
+        shadeBridge(raw, 1);
+        shadeBridge(raw, 13);
+        shadeBridge(prepared, 13);
+        assertEquals(18, RepeatedTripleRailBass.onsets(
+                RepeatedTripleRailBass.capture(score, prepared, raw, WIDTH, HEIGHT, 0)).size());
+        shadeBridge(prepared, 3);
+        assertSame(score, RepeatedTripleRailBass.capture(score, prepared, raw, WIDTH, HEIGHT, 0));
+    }
+
+    @Test
+    public void missedFlagWithIntactShaftNeedsBothRailBridges() {
+        var notes = new ArrayList<>(page().notes());
+        notes.set(12, notes.get(12).withBeamAndStem(3, -1));
+        notes.set(13, notes.get(13).withBeamAndStem(0, -1, ScoreNoteEvent.DURATION_QUARTER));
+        var score = new ScorePageInterpretation(page().measures(), notes);
+        var raw = raster();
+        var prepared = raw.clone();
+        var fixed = RepeatedTripleRailBass.capture(score, prepared, raw, WIDTH, HEIGHT, 0);
+        assertEquals(3, fixed.notes().get(13).beamCount());
+        for (int y = 351; y <= 360; y++)
+            Arrays.fill(raw, y * WIDTH + shaftX(13) + 2, y * WIDTH + shaftX(14), (byte) 255);
+        assertSame(score, RepeatedTripleRailBass.capture(score, prepared, raw, WIDTH, HEIGHT, 0));
+    }
+
     private static void shadeBridge(byte[] pixels, int i) {
         for (int y : new int[] {347, 348, 349, 350, 361, 362, 363, 364})
             Arrays.fill(pixels, y * WIDTH + shaftX(i) + 1, y * WIDTH + shaftX(i + 1), (byte) 120);
@@ -379,6 +408,41 @@ public class RepeatedTripleRailBassTest {
     }
 
 
+
+    @Test public void chordsOnTheSameStaffKeepTheirOwnDuration() {
+        var notes = new ArrayList<>(page().notes().subList(0, 18));
+        for (int i = 0; i < 18; i += 6) {
+            notes.add(note(headX(i), 210, 10, 1, 1).withBeamDotsAndStem(1, 1, 1));
+            notes.add(note(headX(i), 237, 7, 1, 1).withBeamDotsAndStem(1, 1, 1));
+        }
+        var score = new ScorePageInterpretation(page().measures(), notes);
+        var raw = raster();
+        var fixed = RepeatedTripleRailBass.capture(score, raw.clone(), raw, WIDTH, HEIGHT, 0);
+        assertEquals(18, RepeatedTripleRailBass.onsets(fixed).size());
+        try (var session = ScoreNoteTiming.beginTimingSession(fixed)) {
+            var chord = fixed.notes().get(20);
+            assertEquals(.75, ScoreNoteTiming.beatInMeasure(chord, fixed.notes(), 4), 0);
+            assertEquals(.75, ScoreNoteTiming.resolvedWrittenDurationBeats(chord, fixed.notes(), 4), 0);
+            assertEquals(.125, ScoreNoteTiming.resolvedWrittenDurationBeats(fixed.notes().get(6), fixed.notes(), 4), 0);
+        }
+        var blocked = score.withRests(List.of(new ScoreRestEvent(0, .24f, .55f, .1f, 1, 2, .5)));
+        assertSame(blocked, RepeatedTripleRailBass.capture(blocked, raw.clone(), raw, WIDTH, HEIGHT, 0));
+        notes.remove(22);
+        var partial = new ScorePageInterpretation(page().measures(), notes);
+        assertSame(partial, RepeatedTripleRailBass.capture(partial, raw.clone(), raw, WIDTH, HEIGHT, 0));
+    }
+
+    @Test public void separatedShadowsNeedAnIndependentClearView() {
+        var raw = raster();
+        shadeBridge(raw, 1);
+        shadeBridge(raw, 3);
+        var score = page();
+        var fixed = RepeatedTripleRailBass.capture(score, raster(), raw, WIDTH, HEIGHT, 0);
+        assertEquals(18, RepeatedTripleRailBass.onsets(fixed).size());
+        assertSame(score, RepeatedTripleRailBass.capture(score, raw.clone(), raw, WIDTH, HEIGHT, 0));
+        shadeBridge(raw, 2);
+        assertSame(score, RepeatedTripleRailBass.capture(score, raster(), raw, WIDTH, HEIGHT, 0));
+    }
 
     private static ScorePageInterpretation page() {
         return page(0);

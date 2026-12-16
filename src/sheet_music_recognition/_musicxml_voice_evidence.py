@@ -10,6 +10,58 @@ from .musicxml_notation import DIVISIONS, ticks
 from .rest_kinds import rest_kind
 
 
+def repeated_opposed_quarters(page, source_notes, clocks):
+    """Keep repeated simultaneous up- and downstem chords on separate voices."""
+    columns = defaultdict(lambda: defaultdict(list))
+    for i, event in enumerate(page['events']):
+        if event.get('staffCount') != 2 or event.get('staffIndex') != 1:
+            continue
+        owner = event.get('sourceNoteIndex')
+        if type(owner) is not int or not 0 <= owner < len(source_notes):
+            return {}
+        n = source_notes[owner]
+        bar = event.get('measureIndex')
+        if (type(bar) is not int or n.get('measureIndex') != bar
+                or n.get('staffCount') != 2 or n.get('staffIndex') != 1):
+            return {}
+        columns[bar][clocks[i][0]].append((i, n))
+    result = {}
+    for bar, attacks in columns.items():
+        if not 0 <= bar < len(page['measureBeats']) or page['measureBeats'][bar] != 4 or len(attacks) != 4:
+            continue
+        starts = sorted(attacks)
+        if any(at != starts[0] + beat * DIVISIONS for beat, at in enumerate(starts)):
+            continue
+        sides = {}
+        opposed = 0
+        for at in starts:
+            heads = attacks[at]
+            if any(clocks[i] != (at, DIVISIONS, False)
+                   or type(n.get('stemDirection')) is not int or n['stemDirection'] not in (-1, 1)
+                   or type(n.get('staffStep')) is not int or type(n.get('positionInMeasure')) not in (float, int)
+                   or not 0 <= n['positionInMeasure'] <= 1 or n.get('tupletDivisor', 1) != 1
+                   or n.get('kind', 'PITCHED') != 'PITCHED' or n.get('visualSize', 'FULL') != 'FULL'
+                   or n.get('articulations', 0) & (1 << 15 | 7 << 16)
+                   or any(n.get(key) for key in ('crossStaffBeam', 'tiedFromPrevious', 'augmentationDots',
+                                                   'leadingRestBeats', 'followingRestBeats', 'octaveShift'))
+                   for i, n in heads):
+                break
+            positions = [n['positionInMeasure'] for _, n in heads]
+            if max(positions) - min(positions) > .025:
+                break
+            up = [n['staffStep'] for _, n in heads if n['stemDirection'] == 1]
+            down = [n['staffStep'] for _, n in heads if n['stemDirection'] == -1]
+            if up and down:
+                if min(len(up), len(down)) < 2 or min(up) <= max(down):
+                    break
+                opposed += 1
+                sides.update((i, -n['stemDirection']) for i, n in heads)
+        else:
+            if opposed >= 2:
+                result.update(sides)
+    return result
+
+
 def terminal_opposed_quarter_voices(page, source_notes, written_clocks):
     regions = page['score'].get('measures', [])
     last = len(page['measureBeats']) - 1

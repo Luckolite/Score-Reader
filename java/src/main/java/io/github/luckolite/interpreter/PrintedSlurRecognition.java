@@ -429,6 +429,88 @@ final class PrintedSlurRecognition {
     }
 
     /** A lower voice may leave a held chord under a long bow crossing the bottom rules. */
+    /** In a shared bass staff the moving upstems can carry a phrase over a held downstem. */
+    private static void appendDottedBassPhrases(List<ScoreSlurPages.Span> spans,
+            List<ScoreSlurPages.Span> candidates, int page, List<ScoreNoteEvent> notes,
+            List<PrintedSlurOwners.Head> heads, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] raw, byte[] gray, int width, int height, Set<PrintedSlurOwners.Tie> ties) {
+        var bars = new TreeMap<Integer, List<PrintedSlurOwners.Head>>();
+        for (var h : heads)
+            if (!h.grace() && h.staffCount() == 2 && h.staffIndex() == 1)
+                bars.computeIfAbsent(notes.get(h.owner()).measureIndex(), k -> new ArrayList<>()).add(h);
+        for (var e : bars.entrySet()) {
+            var next = bars.get(e.getKey() + 1);
+            if (next == null || e.getValue().size() < 3 || e.getValue().size() > 4
+                    || next.size() < 3 || next.size() > 4) continue;
+            var line = new ArrayList<PrintedSlurOwners.Head>();
+            for (var bar : List.of(e.getValue(), next)) {
+                for (var h : bar) {
+                    var n = notes.get(h.owner());
+                    if (n.stemDirection() > 0 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1
+                            && n.augmentationDots() == 1 && !n.crossStaffBeam() && !n.tiedFromPrevious()
+                            && n.tupletDivisor() == 1 && n.kind() == ScoreNoteEvent.Kind.PITCHED
+                            && n.visualSize() == ScoreNoteEvent.VisualSize.FULL) line.add(h);
+                }
+            }
+            if (line.size() != 4) continue;
+            line.sort(Comparator.comparingInt(PrintedSlurOwners.Head::owner));
+            var a = line.get(0);
+            var b = line.get(3);
+            if (!e.getValue().contains(line.get(1)) || !next.contains(line.get(2))
+                    || a.soundingPitch() == b.soundingPitch() || a.soundingPitch() < 0 || b.soundingPitch() < 0
+                    || ties.contains(new PrintedSlurOwners.Tie(a.owner(), b.owner()))
+                    || spans.stream().anyMatch(s -> s.start().pageIndex() == page
+                        && (s.start().noteIndex() == a.owner() || s.end().noteIndex() == b.owner()))) continue;
+            for (var staff : staffs) {
+                float g = staff.gap();
+                if (staff.count() != 2 || staff.index() != 1 || g < 12 || g > 32
+                        || b.x() - a.x() < 14 * g || b.x() - a.x() > 36 * g
+                        || Math.abs(a.y() - staff.bottom()) > 4 * g
+                        || Math.abs(b.y() - staff.bottom()) > 4 * g
+                        || e.getValue().stream().noneMatch(h -> notes.get(h.owner()).stemDirection() < 0
+                            && Math.abs(h.x() - a.x()) < .4f * g && h.y() - a.y() > .75f * g)) continue;
+                boolean ordered = true;
+                for (int i = 1; i < line.size(); i++) {
+                    float dx = line.get(i).x() - line.get(i - 1).x();
+                    if (dx < 3 * g || dx > 14 * g || line.get(i).voice() != a.voice()
+                            || line.get(i).attack() - line.get(i - 1).attack() != lowerDurationTicks(notes.get(line.get(i - 1).owner())))
+                        ordered = false;
+                }
+                if (!ordered) break;
+                var arc = dottedBassBow(raw, gray, width, height, a.x(), b.x(), staff.top(), g);
+                if (arc != null) addMovingBow(spans, candidates, page, a, b, arc,
+                        width, height, ScoreSlurSpan.Placement.ABOVE);
+                break;
+            }
+        }
+    }
+
+    private static VoiceBow dottedBassBow(byte[] raw, byte[] gray, int width, int height,
+            float first, float last, float top, float gap) {
+        // Sample just inside the shafts. A shallow curve may merge with a rule
+        // near one end, so move the sample inwards before abandoning the bow.
+        for (float inset : new float[]{.7f, 1.1f, 1.5f}) {
+            int left = Math.round(first + gap * (.55f + inset));
+            int right = Math.round(last + gap * (.55f - inset));
+            for (float scale : new float[]{1.3f, 1.5f}) {
+                var a = staffTopBow(raw, width, height, left, right, top, gap, scale);
+                if (a != null && a.agrees(staffTopBow(gray, width, height, left, right, top, gap, scale), gap))
+                    return a;
+            }
+        }
+        return null;
+    }
+
+    private static VoiceBow staffTopBow(byte[] ink, int width, int height,
+            int left, int right, float top, float gap, float scale) {
+        float stroke = gap * scale;
+        var starts = voiceBands(ink, width, height, left, top - 1.3f * gap, top + 1.2f * gap, stroke);
+        var ends = voiceBands(ink, width, height, right, top - 1.3f * gap, top + 1.2f * gap, stroke);
+        var centers = voiceBands(ink, width, height, (left + right) / 2,
+                top - 2.5f * gap, top - .35f * gap, stroke);
+        return fitVoiceBow(ink, width, height, stroke, left, right, starts, ends, centers, true, false);
+    }
+
     static ScoreSlurSource appendMovingLowerBows(ScoreSlurSource source, List<ScoreNoteEvent> notes,
             int page, List<PrintedSlurOwners.Head> heads, List<PlayingTechniqueDetector.Staff> staffs,
             byte[] raw, byte[] gray, int width, int height, Set<PrintedSlurOwners.Tie> ties) {
@@ -441,6 +523,7 @@ final class PrintedSlurRecognition {
         }
         var spans = new ArrayList<>(source.spans());
         var candidates = new ArrayList<>(source.candidates());
+        appendDottedBassPhrases(spans, candidates, page, notes, heads, staffs, raw, gray, width, height, ties);
         for (var bar : bars.values()) {
             if (bar.size() < 4 || bar.size() > 10) continue;
             appendLedgerBow(spans, candidates, notes, page, bar, staffs, raw, gray, width, height, ties);

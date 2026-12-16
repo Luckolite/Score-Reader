@@ -74,6 +74,34 @@ public final class OpposedOpeningChordVoicesTest {
         assertEquals(false, proof.invoke(null, source, W, H, first, last, 17f));
     }
 
+    @Test
+    public void openingTieEvidencePreservesTheTwoIndependentBeams() {
+        var plain = page();
+        var notes = new java.util.ArrayList<>(plain.notes());
+        notes.set(0, notes.get(0).withBoundaryTies(2));
+        var score = new ScorePageInterpretation(plain.measures(), notes).withRests(plain.rests());
+        var raw = ink();
+        for (int y = 159; y < 169; y++) {
+            raw[y * W + 134] = (byte) 255;
+            raw[y * W + 133] = 55;
+        }
+        var fixed = OpposedOpeningChordVoices.capture(score, raw, raw.clone(), W, H, 0);
+        assertEquals(2, fixed.beamSource().groups().size());
+        assertEquals(2, fixed.notes().get(0).boundaryTies());
+        for (int y = 159; y < 169; y++) raw[y * W + 133] = (byte) 255;
+        assertSame(score, OpposedOpeningChordVoices.capture(score, raw, ink(), W, H, 0));
+    }
+
+    @Test public void terminalShaftAcceptsOnlyAShortGap() {
+        var page = page();
+        var raw = ink();
+        for (int y = 146; y < 152; y++) raw[y * W + 187] = (byte) 255;
+        var fixed = OpposedOpeningChordVoices.capture(page, raw, ink(), W, H, 0);
+        assertEquals(2, fixed.beamSource().groups().size());
+        for (int y = 146; y < 166; y++) raw[y * W + 187] = (byte) 255;
+        assertSame(page, OpposedOpeningChordVoices.capture(page, raw, ink(), W, H, 0));
+    }
+
     private static ScorePageInterpretation page() {
         var notes = List.of(note(70, 92, 9, 1, 1, 1, 0), note(72, 160, 1, 1, 1, 1, 0),
                 note(95, 120, 6, 2, -1, 0, 0), note(143, 110, 7, 2, -1, 0, 0),

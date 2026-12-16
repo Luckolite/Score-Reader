@@ -152,6 +152,14 @@ public final class ScoreNoteTiming {
         return clock;
     }
 
+    private static GrandStaffPulseClock.Placement grandStaffPulsePlacement(ScoreNoteEvent note, float beats) {
+        var session = SESSION.get();
+        if (session == null || note == null || session.grandStaffPulse.isEmpty()
+                || session.tremoloAdvances.containsKey(note)) return null;
+        var placement = session.grandStaffPulse.get(note);
+        return placement != null && placement.span() == beats ? placement : null;
+    }
+
     private static AlternatingRestLedTriplets.RestPulse restPulse(ScoreNoteEvent note, float beats) {
         var session = SESSION.get();
         if (session == null || note == null || session.restPulses.isEmpty()) return null;
@@ -211,6 +219,7 @@ public final class ScoreNoteTiming {
         private final java.util.Map<ScoreNoteEvent, ScoreNoteEvent> tremoloPredecessors;
         private OpeningDupleClock openingDuple;
         private java.util.Map<ScoreNoteEvent, Double> opposedThirtySecondOnsets = java.util.Map.of();
+        private java.util.Map<ScoreNoteEvent, Double> railChordOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> repeatedTripleRailOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> opposedDottedEighthOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> opposedOpeningChordOnsets = java.util.Map.of();
@@ -228,6 +237,7 @@ public final class ScoreNoteTiming {
         private java.util.Map<ScoreNoteEvent, Double> shortSixteenthOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> openingDyadQuartetOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> restClosedTripletOnsets = java.util.Map.of();
+        private java.util.Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> grandStaffPulse = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> eighthRelayOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> restLedEighthBassOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> mixedDupleOnsets = java.util.Map.of();
@@ -245,11 +255,13 @@ public final class ScoreNoteTiming {
             if (previous != null) {
                 commonTimeOpeningOnsets = previous.commonTimeOpeningOnsets;
                 opposedThirtySecondOnsets = previous.opposedThirtySecondOnsets;
+                railChordOnsets = previous.railChordOnsets;
                 repeatedTripleRailOnsets = previous.repeatedTripleRailOnsets;
                 opposedDottedEighthOnsets = previous.opposedDottedEighthOnsets;
                 opposedOpeningChordOnsets = previous.opposedOpeningChordOnsets;
                 restLedMixedBeamOnsets = previous.restLedMixedBeamOnsets;
                 restLedEighthChordOnsets = previous.restLedEighthChordOnsets;
+                grandStaffPulse = previous.grandStaffPulse;
                 dottedLedgerClock = previous.dottedLedgerClock;
                 boundedBeamPulses = previous.boundedBeamPulses;
                 anchoredOpeningQuarter = previous.anchoredOpeningQuarter;
@@ -289,7 +301,8 @@ public final class ScoreNoteTiming {
                     ? ScoreWrittenVoiceClocks.openingBassClock(score) : null;
             commonTimeOpeningOnsets = ScoreWrittenVoiceClocks.openingCommonTimeClock(score);
             opposedThirtySecondOnsets = OpposedThirtySecondClock.onsets(score);
-            repeatedTripleRailOnsets = RepeatedTripleRailBass.onsets(score);
+            railChordOnsets = new java.util.IdentityHashMap<>();
+            repeatedTripleRailOnsets = RepeatedTripleRailBass.onsets(score, railChordOnsets);
             opposedDottedEighthOnsets = OpposedDottedEighthVoices.onsets(score, repeatedTripleRailOnsets);
             opposedOpeningChordOnsets = OpposedOpeningChordVoices.onsets(score);
             restLedMixedBeamOnsets = RestLedMixedBeamRun.onsets(score);
@@ -302,6 +315,7 @@ public final class ScoreNoteTiming {
             opposedPulses = ShortSixteenthMeasure.opposedPulses(score);
             shortSixteenthOnsets = ShortSixteenthMeasure.onsets(score);
             openingDyadQuartetOnsets = OpeningDyadQuartets.onsets(score);
+            grandStaffPulse = GrandStaffPulseClock.resolve(score);
             eighthRelayOnsets = WrittenThreeBeatSpans.eighthRelayOnsets(score);
             restClosedTripletOnsets = WrittenThreeBeatSpans.restClosedTripletOnsets(score);
             restLedEighthBassOnsets = WrittenThreeBeatSpans.restLedEighthBassOnsets(score);
@@ -826,6 +840,8 @@ public final class ScoreNoteTiming {
         if (target == null || notes == null || notes.isEmpty())
             return beatInMeasure(target, beatsPerMeasure);
         TimingSession timing = SESSION.get();
+        var grandStaffPulse = grandStaffPulsePlacement(target, beatsPerMeasure);
+        if (grandStaffPulse != null) return grandStaffPulse.onset();
         var restLed = restPulse(target, beatsPerMeasure);
         if (restLed != null) return restLed.onset();
         var pulse = opposedPulse(target, beatsPerMeasure);
@@ -853,6 +869,8 @@ public final class ScoreNoteTiming {
         Double thirtySecond = sourceThirtySecondOnset(timing, target, beatsPerMeasure);
         if (thirtySecond != null) return thirtySecond;
         if (timing != null && beatsPerMeasure >= RepeatedTripleRailBass.WRITTEN_SPAN) {
+            Double chord = timing.railChordOnsets.get(target);
+            if (chord != null) return chord;
             Double anchored = timing.dottedLedgerClock.onsets().get(target);
             if (anchored != null) return anchored;
         }
@@ -1083,6 +1101,8 @@ public final class ScoreNoteTiming {
             return advanceDurationBeats(target);
         var sharedFlag = sharedClosingFlagClock(target, notes, beatsPerMeasure);
         if (sharedFlag != null) return sharedFlag.duration();
+        var grandStaffPulse = grandStaffPulsePlacement(target, beatsPerMeasure);
+        if (grandStaffPulse != null) return grandStaffPulse.duration();
         if (restPulse(target, beatsPerMeasure) != null) return writtenDurationBeats(target);
         var pulse = opposedPulse(target, beatsPerMeasure);
         if (pulse != null) return pulse.duration();
@@ -1103,6 +1123,7 @@ public final class ScoreNoteTiming {
         if (sourceThirtySecondOnset(pairedSession, target, beatsPerMeasure) != null)
             return target.crossStaffBeam() ? writtenDurationBeats(target) : .125;
         if (pairedSession != null && beatsPerMeasure >= RepeatedTripleRailBass.WRITTEN_SPAN) {
+            if (pairedSession.railChordOnsets.containsKey(target)) return writtenDurationBeats(target);
             Double duration = pairedSession.dottedLedgerClock.sharedDurations().get(target);
             if (duration != null) return duration;
         }
@@ -1277,6 +1298,7 @@ public final class ScoreNoteTiming {
      * Their quarter notes may overlap the other voice's eighth-note attacks too. */
     public static boolean hasIndependentDuration(
             ScoreNoteEvent note, List<ScoreNoteEvent> notes, float beats) {
+        if (grandStaffPulsePlacement(note, beats) != null) return true;
         if (restPulse(note, beats) != null) return true;
         if (opposedPulse(note, beats) != null) return true;
         return hasIndependentDuration(note, notes)
@@ -1402,7 +1424,7 @@ public final class ScoreNoteTiming {
 
     private record SharedFlagPlacement(double onset, double duration) {}
 
-    /** The dotted eighth closes compound triple time while its shared sixteenth begins the last pulse. */
+    /** The dotted eighth closes grandStaffPulse triple time while its shared sixteenth begins the last pulse. */
     private static SharedFlagPlacement sharedClosingFlagClock(ScoreNoteEvent target,
             List<ScoreNoteEvent> notes, double beats) {
         if (target == null || notes == null || beats != 2.25 || target.staffCount() != 2

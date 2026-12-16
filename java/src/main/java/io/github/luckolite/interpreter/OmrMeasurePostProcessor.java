@@ -82,6 +82,10 @@ final class OmrMeasurePostProcessor {
         if (gray != null && staffs.size() > 1) {
             byte[] raster = gray;
             staffs.removeIf(staff -> unsupportedFullWidthStaff(raster, width, height, staff));
+            if (source != null && source != raster && source.length == raster.length
+                    && staffs.stream().anyMatch(s -> s.right - s.left >= width / 2))
+                staffs.removeIf(s -> s.track == null && s.right - s.left < width / 3
+                        && blankStaffFragment(raster, source, width, height, s.left, s.right, s.top, s.bottom));
         }
         if (gray != null && staffs.size() > 1) restoreSlopingOpening(staffs, labels, gray, width, height, origins);
         List<SystemRun> systems = mergeAlignedStaffs(staffs, labels, gray, width, height);
@@ -354,6 +358,19 @@ final class OmrMeasurePostProcessor {
                 Math.round(above.left - above.gap), Math.round(above.left + 3 * above.gap),
                 Math.round(above.top - above.gap), Math.round(above.bottom + above.gap));
         return clefInk < above.gap * .45f;
+    }
+
+    /** A short semantic staff in an otherwise blank margin cannot start a new system. */
+    static boolean blankStaffFragment(byte[] gray, byte[] raw, int width, int height,
+            int left, int right, int top, int bottom) {
+        if (left < 0 || top < 0 || right >= width || bottom >= height || right <= left || bottom <= top)
+            return false;
+        for (int y = top; y <= bottom; y++)
+            for (int x = left; x <= right; x++) {
+                int index = y * width + x;
+                if ((gray[index] & 255) < 210 || (raw[index] & 255) < 210) return false;
+            }
+        return true;
     }
 
     /** Edge-to-edge regions need repeated physical rails to qualify as a system. */

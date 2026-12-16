@@ -131,7 +131,9 @@ def plan(page, rendered, bars, page_identity, *, single_shared_direction=False):
                           and n.get('measureIndex') == m}) if shared else [staff]
         physical_shared = single_shared_direction and shared and count == 2
         if physical_shared:
-            targets = targets[:1]
+            # Place a single shared level between the staves even when only
+            # the lower staff supplies the timing anchor in this measure.
+            targets = [0] if targets else []
         for target in targets:
             key = (m, target, count, name, start, physical_shared)
             if key in seen:

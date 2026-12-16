@@ -390,7 +390,10 @@ final class OpposedOpeningChordVoices {
         for (int i : members) {
             var n = notes.get(i);
             if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
-                    || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.crossStaffBeam()
+                    || n.tiedFromPrevious() || n.crossStaffBeam()
+                    // Incoming optical tie candidates on the opening chord do not change its written attacks.
+                    || n.boundaryTies() != 0 && (n.stemDirection() != 1 || n.augmentationDots() != 1
+                            || (n.boundaryTies() & ~3) != 0)
                     || n.tupletDivisor() != 1 || n.tupletNormalNotes() != 1 || n.clefBottomDiatonic() != clef
                     || n.leadingRestBeats() != 0
                     || (n.articulations() & NoteOrnament.GRACE) != 0
@@ -441,12 +444,51 @@ final class OpposedOpeningChordVoices {
         PairedTremoloInk.Stem previous = null;
         for (int i : f.moving()) {
             var arm = shaft(notes.get(i), row, gray, width, height, gap);
-            if (arm == null || previous == null && (arm.x() - first.x() < .16f * gap
-                    || arm.x() - first.x() > 1.05f * gap)
-                    || previous != null && !rail(gray, width, height, previous, arm, gap, -1, 2)) return false;
+            if (previous != null && arm == null && i == f.moving().get(2))
+                arm = fadedTerminalShaft(notes.get(i), row, gray, width, height, gap, previous);
+            if (arm == null) return false;
+            if (previous == null) {
+                if (arm.x() - first.x() < .16f * gap || arm.x() - first.x() > 1.05f * gap) return false;
+            } else if (!rail(gray, width, height, previous, arm, gap, -1, 2)) {
+                arm = followDownstem(gray, width, height, arm, gap);
+                if (arm == null || !rail(gray, width, height, previous, arm, gap, -1, 2)) return false;
+            }
             previous = arm;
         }
         return true;
+    }
+
+    /** Follow a single short interruption between the last head and two attached beam ends. */
+    private static PairedTremoloInk.Stem fadedTerminalShaft(ScoreNoteEvent note, MeasureRegion bar,
+            byte[] ink, int width, int height, float gap, PairedTremoloInk.Stem previous) {
+        int headX = Math.round((bar.left() + (bar.right() - bar.left()) * note.positionInMeasure()) * width);
+        int headY = Math.round(note.pageY() * height);
+        int end = previous.endY() + Math.round(.65f * gap);
+        if (headY < 0 || end >= height || end - headY < 2.5f * gap || end - headY > 6 * gap) return null;
+        for (int x = headX - Math.round(.7f * gap); x <= headX - Math.round(.32f * gap); x++) {
+            if (x < 0 || x >= width || !dark(ink, width, height, x, headY)) continue;
+            int missed = 0, last = headY;
+            for (int y = headY; y <= end; y++) {
+                if (dark(ink, width, height, x, y)) last = y;
+                else if (y < previous.endY() - gap * .65f) missed++;
+                else if (last >= previous.endY() - .35f * gap) break;
+            }
+            if (missed > Math.round(gap * .35f) || Math.abs(last - previous.endY()) > .5f * gap) continue;
+            var stem = new PairedTremoloInk.Stem(x, headY, last);
+            if (rail(ink, width, height, previous, stem, gap, -1, 2)) return stem;
+        }
+        return null;
+    }
+
+    // A thin, slightly tilted shaft can drift out of its initial pixel column.
+    // Follow continuous ink only. Both adjacent spans still need two distinct rails.
+    private static PairedTremoloInk.Stem followDownstem(byte[] ink, int width, int height,
+            PairedTremoloInk.Stem arm, float gap) {
+        int x = arm.x(), y = arm.endY();
+        int limit = Math.min(height - 1, y + Math.round(2.2f * gap));
+        while (y < limit && (dark(ink, width, height, x, y + 1)
+                || dark(ink, width, height, x - 1, y + 1) || dark(ink, width, height, x + 1, y + 1))) y++;
+        return y == limit ? null : new PairedTremoloInk.Stem(x, arm.headY(), y);
     }
 
     private static PairedTremoloInk.Stem commonShaft(List<Integer> chord, List<ScoreNoteEvent> notes,

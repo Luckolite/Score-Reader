@@ -989,8 +989,19 @@ final class ScoreDynamicsDetector {
                     if (at == null) continue;
                     onset = onsetKind(at, target, notes);
                 } else if (common != null && !compound) {
-                    at = companionDynamicColumn(word, target, shared, measures, notes, ownershipGray,
+                    var companion = companionDynamicColumn(word, target, shared, measures, notes, ownershipGray,
                             width, height, anchor, at);
+                    if (companion != at) {
+                        at = companion;
+                        onset = 2;
+                    } else {
+                        float first = sharedChordEntry(word, target, shared, measures.get(at.measure()), at.measure(),
+                                notes, gray, original, width, height);
+                        if (first >= 0) {
+                            at = new Slot(at.measure(), first);
+                            onset = 2;
+                        }
+                    }
                 }
             }
             if (onset == 0 && !compound && common == null && at.measure() == 0) {
@@ -2826,6 +2837,42 @@ final class ScoreDynamicsDetector {
             }
             return floor;
         }
+    }
+
+    /** An interstaff level just before the first chord can precede both voices. */
+    static float sharedChordEntry(PlayingTechniqueDetector.Word word, PlayingTechniqueDetector.Staff upper,
+            List<GrandStaffDynamics.Pair> pairs, MeasureRegion bar, int measure, List<ScoreNoteEvent> notes,
+            byte[] prepared, byte[] raw, int width, int height) {
+        float g = upper.gap();
+        if (upper.index() != 0 || upper.count() != 2 || !(g >= 10 && g <= 40)
+                || prepared == null || raw == null || prepared == raw || width <= 0 || height <= 0
+                || prepared.length != (long) width * height || raw.length != prepared.length
+                || !word.text().matches("p{1,3}|mp|mf|f{1,3}")
+                || !(word.left() >= 0 && word.right() <= 1 && word.top() >= 0 && word.bottom() <= 1)
+                || (word.right() - word.left()) * width > 4.5f * g
+                || (word.bottom() - word.top()) * height > 3 * g
+                || pairs.stream().noneMatch(pair -> pair.upper().equals(upper)
+                    && word.top() * height > upper.bottom() && word.bottom() * height < pair.lower().top())
+                || !containsInk(word, prepared, width, height) || !containsInk(word, raw, width, height)) return -1;
+        float first = 1, span = (bar.right() - bar.left()) * width;
+        for (var n : notes)
+            if (n.measureIndex() == measure) first = Math.min(first, n.positionInMeasure());
+        float x = bar.left() * width + first * span;
+        if (first > .36f || x < word.left() * width || x > word.right() * width + 1.5f * g) return -1;
+        int members = 0;
+        for (var n : notes) {
+            if (n.measureIndex() != measure) continue;
+            float distance = (n.positionInMeasure() - first) * span;
+            if (distance > .4f * g) {
+                if (x + distance <= word.right() * width + .35f * g) return -1;
+                continue;
+            }
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tiedFromPrevious()
+                    || n.leadingRestBeats() != 0 || ScoreNoteTiming.grace(n)) return -1;
+            members++;
+        }
+        return members >= 2 ? first : -1;
     }
 
     /** A shared inter-staff level can address the lower attack while the upper staff rests. */

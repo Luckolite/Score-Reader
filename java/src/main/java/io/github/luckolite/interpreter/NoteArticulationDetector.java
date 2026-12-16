@@ -2491,6 +2491,82 @@ final class NoteArticulationDetector {
     /** On cropped piano systems the page-relative glyph cap can discard a complete
      * accent, or a staff line can touch its lower arm. Require both arms and an
      * upstem ending immediately below the tip on both images. */
+    /** Bare upstems can own marks on the shaft side, including dots between two rules. */
+    static void recoverShaftMarks(List<ScoreNoteEvent> notes, List<Anchor> anchors,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (gray == null || raw == null || gray == raw || notes.size() != anchors.size()
+                || gray.length != (long) width * height || raw.length != gray.length) return;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            var head = anchors.get(i);
+            float g = head.gap;
+            if (head.staffCount != 2 || n.stemDirection() != 1 || n.beamCount() != 0
+                    || n.unbeamedDurationBeats() != 1 || n.augmentationDots() != 0
+                    || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.articulations() != 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || !(g >= 12 && g <= 36 && head.x > 3.5f * g && head.x < width - 3 * g
+                        && head.y > 4 * g && head.y < height - g)) continue;
+            var shaft = PairedTremoloInk.stem(gray, width, height, head.x, head.y, g, 1, 165);
+            if (shaft == null || head.y - shaft.endY() < 2 * g || head.y - shaft.endY() > 6.5f * g) continue;
+            var original = PairedTremoloInk.stem(raw, width, height, head.x, head.y, g, 1, 165);
+            if (original == null || Math.abs(original.x() - shaft.x()) > .2f * g
+                    || Math.abs(original.endY() - shaft.endY()) > .35f * g) continue;
+            int mark = 0;
+            if (head.staffIndex == 0 && shaft.endY() < head.staffTop + 1.1f * g
+                    && shortAccent(gray, raw, width, shaft, g))
+                mark = NoteArticulation.ACCENT;
+            else if (tipDot(gray, raw, width, shaft, g))
+                mark = NoteArticulation.STACCATO;
+            if (mark != 0) notes.set(i, n.withArticulations(mark));
+        }
+    }
+
+    private static boolean shortAccent(byte[] gray, byte[] raw, int width, PairedTremoloInk.Stem shaft, float g) {
+        int first = Math.max(Math.round(g), shaft.endY() - Math.round(1.95f * g));
+        for (int y = first; y <= shaft.endY() - .7f * g; y++) {
+            for (int x = shaft.x() + Math.round(.65f * g); x <= shaft.x() + 1.45f * g; x++) {
+                int pos = y * width + x;
+                if ((gray[pos] & 255) >= 158 || (gray[pos + 1] & 255) < 158
+                        || (raw[pos] & 255) >= 165 || (raw[pos + 2] & 255) < 165) continue;
+                if (wideAccent(gray, width, x, y, 1.28f * g)
+                        && wideAccent(raw, width, x, y, 1.28f * g)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean tipDot(byte[] gray, byte[] raw, int width, PairedTremoloInk.Stem shaft, float g) {
+        int first = shaft.endY() - Math.round(1.3f * g);
+        if (first < g) return false;
+        for (int y = first; y <= shaft.endY() - .48f * g; y++) {
+            int at = y * width + shaft.x();
+            if ((gray[at] & 255) < 145 && (raw[at] & 255) < 155
+                    && roundTip(gray, at, width, g) && roundTip(raw, at, width, g)) return true;
+        }
+        return false;
+    }
+
+    private static boolean roundTip(byte[] ink, int at, int width, float gap) {
+        int inner = Math.round(.13f * gap), outer = Math.round(.36f * gap);
+        int white = 0;
+        for (int dy = -inner; dy <= inner; dy++) {
+            int p = at + width * dy;
+            if ((ink[p - inner] & 255) >= 165 || (ink[p + inner] & 255) >= 165) return false;
+            if ((ink[p - outer] & 255) >= 170 && (ink[p + outer] & 255) >= 170) white++;
+        }
+        if (white < 2 * inner) return false;
+        // A rule may touch one edge. Both sides must narrow, and there must
+        // be an actual gap before the stem resumes.
+        boolean above = false, below = false;
+        for (int d = inner + 1; d <= outer; d++) {
+            int a = at - d * width, b = at + d * width;
+            above |= (ink[a - inner] & 255) >= 165 && (ink[a + inner] & 255) >= 165;
+            below |= (ink[b - inner] & 255) >= 165 && (ink[b + inner] & 255) >= 165
+                    && (ink[b] & 255) >= 165;
+        }
+        return above && below;
+    }
+
     static boolean upperStemAccent(Anchor note, byte[] gray, byte[] raw, int width, int height) {
         float gap = note.gap;
         if (!(note.staffCount == 2 && note.staffIndex == 0 && gap >= 10 && gap <= 36

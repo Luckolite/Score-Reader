@@ -21,7 +21,7 @@ final class RepeatedTripleRailBass {
     private static final List<Integer> TRIPLE_RAILS = Collections.nCopies(GROUP_SIZE - 1, 7);
 
     private record OpposedEnd(int lower, int crossed) {}
-    private record Lane(List<Integer> owners, OpposedEnd opposed) {}
+    private record Lane(List<Integer> owners, OpposedEnd opposed, List<Integer> chords) {}
 
     private RepeatedTripleRailBass() {}
 
@@ -72,7 +72,7 @@ final class RepeatedTripleRailBass {
             int preparedBridge = original == gray ? rawBridge
                     : shadedBridge(gray, width, height, score, owners, xs, ys, gap, refit, terminalAlias);
             if (preparedBridge == UNPROVED_LANE
-                    || preparedBridge >= 0 && rawBridge >= 0 && preparedBridge != rawBridge) continue;
+                    || !consistentShading(rawBridge, preparedBridge)) continue;
             var captured = captureGroups(source, page, owners);
             if (captured == source) continue;
             source = captured;
@@ -523,6 +523,10 @@ final class RepeatedTripleRailBass {
     }
 
     static Map<ScoreNoteEvent, Double> onsets(ScorePageInterpretation score) {
+        return onsets(score, null);
+    }
+
+    static Map<ScoreNoteEvent, Double> onsets(ScorePageInterpretation score, Map<ScoreNoteEvent, Double> chords) {
         if (score.beamSource().groups().isEmpty()) return Map.of();
         var lanes = completeLanes(score, false);
         if (lanes.isEmpty()) return Map.of();
@@ -547,6 +551,11 @@ final class RepeatedTripleRailBass {
                 continue;
             for (int i = 0; i < NOTE_COUNT; i++)
                 result.put(score.notes().get(owners.get(i)), i * .125);
+            if (chords != null) for (int i : lane.chords()) {
+                var note = score.notes().get(i);
+                for (int start = 0; start < NOTE_COUNT; start += GROUP_SIZE)
+                    if (aligned(note, score.notes().get(owners.get(start)))) chords.put(note, start * .125);
+            }
             if (lane.opposed() != null) result.put(score.notes().get(lane.opposed().crossed()), (NOTE_COUNT - 2) * .125);
         }
         return result;
@@ -554,8 +563,14 @@ final class RepeatedTripleRailBass {
 
     private static Map<Integer, Lane> completeLanes(ScorePageInterpretation score, boolean capture) {
         var result = new HashMap<Integer, Lane>();
-        for (var entry : bassLanes(score).entrySet()) {
+        var rests = bassRests(score);
+        for (var entry : bassLanes(score, java.util.Set.of()).entrySet()) {
             var owners = entry.getValue();
+            List<Integer> chords = List.of();
+            if (owners.size() > NOTE_COUNT + 1) {
+                chords = separateChords(score, owners);
+                if (chords.isEmpty()) continue;
+            } else if (rests.contains(entry.getKey())) continue;
             OpposedEnd crossed = null;
             if (owners.size() == NOTE_COUNT + 1) {
                 crossed = opposedEnd(score.notes(), owners, capture);
@@ -567,7 +582,7 @@ final class RepeatedTripleRailBass {
                 var start = score.notes().get(owners.get(NOTE_COUNT - GROUP_SIZE));
                 // A tail with no partner on the other staff cannot belong to an opposed beam.
                 if (!capture && last.crossStaffBeam() && hasUpperOwnerInTail(score.notes(), start)) continue;
-                result.put(entry.getKey(), new Lane(owners, crossed));
+                result.put(entry.getKey(), new Lane(owners, crossed, chords));
             }
         }
         return result;
@@ -676,11 +691,70 @@ final class RepeatedTripleRailBass {
                 && railBridge(gray, width, height, start, end, new int[0], gap, 1, 145, 2);
     }
 
-    private static Map<Integer, List<Integer>> bassLanes(ScorePageInterpretation score) {
-        var lanes = new HashMap<Integer, List<Integer>>();
+    private static boolean aligned(ScoreNoteEvent a, ScoreNoteEvent b) {
+        return Math.abs(a.positionInMeasure() - b.positionInMeasure()) <= .014f;
+    }
+
+    // Upper voices can descend into the same staff. Require a separate chord over
+    // every group start and a complete downstem lane with no unassigned attacks.
+    private static List<Integer> separateChords(ScorePageInterpretation score, List<Integer> owners) {
+        var notes = score.notes();
+        var chords = new ArrayList<Integer>();
+        for (int i : owners) {
+            var n = notes.get(i);
+            if (n.stemDirection() < 0) continue;
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.beamCount() != 1 || n.augmentationDots() > 1 || n.tupletDivisor() != 1
+                    || n.crossStaffBeam() || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0) return List.of();
+            chords.add(i);
+        }
+        if (owners.size() - chords.size() != NOTE_COUNT || chords.size() < 6) return List.of();
+        owners.removeAll(chords);
+        owners.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+        int assigned = 0;
+        for (int start = 0; start < NOTE_COUNT; start += GROUP_SIZE) {
+            var anchor = notes.get(owners.get(start));
+            int count = 0, dots = -1;
+            boolean up = false;
+            for (int i : chords) {
+                var n = notes.get(i);
+                if (!aligned(n, anchor)) continue;
+                if (n.staffStep() < anchor.staffStep() + 3 || dots >= 0 && dots != n.augmentationDots())
+                    return List.of();
+                dots = n.augmentationDots();
+                up |= n.stemDirection() > 0;
+                count++;
+            }
+            if (!up || count < 2) return List.of();
+            assigned += count;
+            for (var rest : score.rests()) {
+                if (rest.measureIndex() != anchor.measureIndex() || rest.staffIndex() != 1) continue;
+                if (rest.isFullMeasure() || rest.positionInMeasure() < notes.get(owners.get(0)).positionInMeasure())
+                    return List.of();
+                if (rest.positionInMeasure() >= anchor.positionInMeasure()
+                        && (start + GROUP_SIZE == NOTE_COUNT || rest.positionInMeasure()
+                            < notes.get(owners.get(start + GROUP_SIZE)).positionInMeasure())
+                        && (dots != 0 || rest.positionInMeasure() <= notes.get(owners.get(start + 3)).positionInMeasure()))
+                    return List.of();
+            }
+        }
+        return assigned == chords.size() ? chords : List.of();
+    }
+
+    private static HashSet<Integer> bassRests(ScorePageInterpretation score) {
         var rests = new HashSet<Integer>();
         for (var rest : score.rests())
             if (rest.staffCount() != 2 || rest.staffIndex() == 1) rests.add(rest.measureIndex());
+        return rests;
+    }
+
+    private static Map<Integer, List<Integer>> bassLanes(ScorePageInterpretation score) {
+        return bassLanes(score, bassRests(score));
+    }
+
+    private static Map<Integer, List<Integer>> bassLanes(ScorePageInterpretation score, java.util.Set<Integer> rests) {
+        var lanes = new HashMap<Integer, List<Integer>>();
         for (int i = 0; i < score.notes().size(); i++) {
             var note = score.notes().get(i);
             if (note.staffCount() == 2 && note.staffIndex() == 1)
@@ -758,7 +832,18 @@ final class RepeatedTripleRailBass {
 
     private static final int UNPROVED_LANE = -2;
 
-    /** Index of the one bridge needing dark-core proof, or -1 if every bridge used ordinary ink. */
+    // Each flagged span has three dark cores. Accept two separated shadows only
+    // if the corrected raster independently resolves the whole group at normal contrast.
+    static boolean consistentShading(int raw, int prepared) {
+        int group = (1 << GROUP_SIZE) - 1;
+        for (int start = 0; start < NOTE_COUNT; start += GROUP_SIZE) {
+            int mask = (raw | prepared) & (group << start);
+            if (Integer.bitCount(mask) <= 1) continue;
+            if (Integer.bitCount(mask) > 2 || (prepared & mask) != 0 || (mask & (mask >> 1)) != 0) return false;
+        }
+        return true;
+    }
+
     private static int shadedBridge(byte[] gray, int width, int height,
             ScorePageInterpretation score, List<Integer> owners, float[] xs, float[] ys, float gap, int refit,
             boolean terminalAlias) {
@@ -768,7 +853,7 @@ final class RepeatedTripleRailBass {
                 && score.notes().get(owners.get(GROUP_SIZE)).stemDirection() > 0
                 && score.notes().get(owners.get(2 * GROUP_SIZE)).stemDirection() > 0)
             recoverUpperRulesBetweenGroups(gray, width, height, xs, rules, gap);
-        int shaded = -1;
+        int shaded = 0;
         for (int start = 0; start < NOTE_COUNT; start += GROUP_SIZE) {
             int direction = score.notes().get(owners.get(start)).stemDirection();
             PairedTremoloInk.Stem previous = null, beforePrevious = null;
@@ -800,6 +885,14 @@ final class RepeatedTripleRailBass {
                                             rules, note.staffStep() == -5))))
                     return UNPROVED_LANE;
                 if (previous != null && !ownsThreeRails(gray, width, height, previous, stem, rules, gap, direction)) {
+                    if (direction == -1 && beforePrevious != null && previous.endY() < stem.endY() - .55f * gap) {
+                        var middle = refitInterruptedDownstem(gray, width, height, beforePrevious, previous, stem, gap, rules);
+                        if (middle != null) {
+                            beforePrevious = middle;
+                            previous = stem;
+                            continue;
+                        }
+                    }
                     if (direction == -1 && i < start + GROUP_SIZE - 1) {
                         var following = bassStem(gray, width, height, xs[i + 1], ys[i + 1], gap, direction);
                         var fitted = refitDriftingDownstem(gray, width, height, previous, stem, following, gap, rules);
@@ -824,9 +917,9 @@ final class RepeatedTripleRailBass {
                             cap == null ? stem : cap, rules, gap, direction, 88, 3)) {
                         if (cap != null) stem = cap;
                     } else {
-                        if (shaded >= 0 || !ownsThreeRails(gray, width, height, previous, stem, rules, gap, direction, 100))
+                        if (!ownsThreeRails(gray, width, height, previous, stem, rules, gap, direction, 100))
                             return UNPROVED_LANE;
-                        shaded = i;
+                        shaded |= 1 << i;
                     }
                 }
                 beforePrevious = previous;
@@ -852,9 +945,13 @@ final class RepeatedTripleRailBass {
                 || Math.abs(right.endY() - left.endY()) > .3f * gap) return null;
         int cap = Math.round(left.endY() + (right.endY() - left.endY()) * dx / (float) (dx + next));
         float omitted = cap - clipped.endY();
-        if (omitted < .55f * gap || omitted > 2.88f * gap
-                || cap - clipped.headY() < 4.5f * gap || cap - clipped.headY() > 7.5f * gap)
+        if (cap - clipped.headY() < 4.5f * gap || cap - clipped.headY() > 7.5f * gap)
             return null;
+        // The label can miss a beam even when the shaft trace reaches its cap.
+        if (Math.abs(omitted) <= .2f * gap)
+            return provesDarkRailBridge(ink, width, height, left, clipped, rules, gap, -1)
+                    && provesDarkRailBridge(ink, width, height, clipped, right, rules, gap, -1) ? clipped : null;
+        if (omitted < .55f * gap || omitted > 2.88f * gap) return null;
         int[] rails = new int[6];
         boolean attached = false;
         for (int x = clipped.x() - 1; x <= clipped.x() + 1; x++) {

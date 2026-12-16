@@ -25,6 +25,31 @@ public class UpperStemAccentTest {
         return page;
     }
 
+    private static int recovered(byte[] prepared, byte[] raw) {
+        var note = new ScoreNoteEvent(0, .4f, 1, 0, 2, 121f / H, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1, 1, 0, 0, 30, false, 0, false,
+                0, 0, 1, 1, ScoreNoteEvent.Kind.PITCHED, ScoreNoteEvent.VisualSize.FULL);
+        var notes = new java.util.ArrayList<>(java.util.List.of(note));
+        NoteArticulationDetector.recoverShaftMarks(notes, java.util.List.of(NOTE), prepared, raw, W, H);
+        return notes.get(0).articulations();
+    }
+
+    @Test public void shortArmsAndDetachedDotNeedBothRasters() {
+        var accent = mark(51, true);
+        assertEquals(NoteArticulation.ACCENT, recovered(accent, accent.clone()));
+        assertEquals(0, recovered(accent, mark(51, false)));
+        assertEquals(0, recovered(mark(70, true), mark(70, true)));
+        var blank = mark(0, true);
+        var dot = blank.clone();
+        for (int row = -5; row <= 5; row++)
+            for (int col = -5; col <= 5; col++)
+                if (row * row + col * col <= 25) dot[(43 + row) * W + 92 + col] = 0;
+        assertEquals(NoteArticulation.STACCATO, recovered(dot, dot.clone()));
+        assertEquals(0, recovered(dot, blank));
+        for (int y = 43; y < 59; y++) dot[y * W + 92] = 0;
+        assertEquals(0, recovered(dot, dot.clone()));
+    }
+
     @Test public void croppedSystemRequiresASeparateShaftAndTwoShortArms() {
         var prepared = mark(42, true);
         assertTrue(NoteArticulationDetector.upperStemAccent(NOTE, prepared, prepared.clone(), W, H));

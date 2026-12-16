@@ -99,6 +99,49 @@ final class PrintedEighthRestRecovery {
         return found;
     }
 
+    /** A small stemless head can be the bulb of a repeated opening eighth rest. */
+    static ScoreRestEvent openingBulb(byte[] gray, byte[] raw, int w, int h,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            Staff staff, ScoreNoteEvent head, float x) {
+        if (raw == null || gray == raw || gray.length != (long) w * h || raw.length != gray.length
+                || head.stemDirection() != 0 || head.staffStep() != 5 || head.augmentationDots() != 0
+                || head.tupletDivisor() != 1 || head.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || head.positionInMeasure() > .2f || head.articulations() != 0) return null;
+        int m = head.measureIndex();
+        float[] frame = PrintedRestFrameEvidence.restFrame(staff, x);
+        float gap = frame[1], y = frame[0] - 2 * gap;
+        if (!(gap >= 10 && gap <= 42 && x > 2 * gap && x < w - 2 * gap && y > 2 * gap
+                && y < h - 2 * gap && Math.abs(head.pageY() * h - y + .54f * gap) < .31f * gap))
+            return null;
+        int center = exchangeCenter(gray, raw, w, x + gap * .35f, y, gap);
+        if (center < 0) return null;
+        boolean repeated = false;
+        for (var rest : rests) {
+            if (rest.staffIndex() != head.staffIndex() || rest.staffCount() != head.staffCount()) continue;
+            if (rest.measureIndex() == m && rest.positionInMeasure() <= .2f) return null;
+            if (Math.abs(rest.measureIndex() - m) == 1 && rest.durationBeats() == .5
+                    && Math.abs(rest.positionInMeasure() - head.positionInMeasure()) < .06f
+                    && Math.abs(rest.pageY() * h - y) < gap) repeated = true;
+        }
+        if (!repeated) return null;
+        var bar = measures.get(m);
+        float at = (center / (float) w - bar.left()) / (bar.right() - bar.left());
+        float span = (bar.right() - bar.left()) * w;
+        if (!(at > 0 && at <= .22f)) return null;
+        boolean following = false;
+        for (var n : notes) {
+            if (n == head || n.measureIndex() != m || n.staffIndex() != head.staffIndex()) continue;
+            float distance = (n.positionInMeasure() - at) * span;
+            if (distance < gap * 1.2f) return null;
+            // Stem directions on following chords are resolved after rest ownership.
+            if (distance < gap * 5 && n.beamCount() == 1
+                    && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                    && (n.articulations() & NoteOrnament.GRACE) == 0) following = true;
+        }
+        return following ? new ScoreRestEvent(m, at, y / h, 1.7f * gap / h,
+                head.staffIndex(), head.staffCount(), .5) : null;
+    }
+
     private static int exchangeCenter(byte[] gray, byte[] raw, int w, float x, float y, float gap) {
         for (int shift = 0; shift <= Math.round(.40f * gap); shift++) {
             int cx = Math.round(x) + (shift % 2 == 0 ? shift / 2 : -(shift + 1) / 2);

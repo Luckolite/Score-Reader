@@ -36,7 +36,7 @@ public class DisplacedHalfNaturalOwnerTest {
         }
     }
 
-    private List<Integer> decode(byte[] ready, byte[] original, boolean separateGlyph)
+    private List<Integer> decode(byte[] ready, byte[] original, boolean separateGlyph, boolean upper)
             throws ReflectiveOperationException {
         String name = OmrScoreInterpreter.class.getName();
         var comp = Class.forName(name + "$Component");
@@ -52,7 +52,9 @@ public class DisplacedHalfNaturalOwnerTest {
                 List.class, IdentityHashMap.class, IdentityHashMap.class, byte[].class,
                 byte[].class, byte[].class, int.class, int.class);
         for (var access : List.of(box, makeNote, makeChoice, event, reconcile)) access.setAccessible(true);
-        var natural = box.newInstance(175, 80, 91, 76, 120, 85f, 98f);
+        var natural = upper
+                ? box.newInstance(175, 80, 91, 76, 120, 85f, 98f)
+                : box.newInstance(175, 75, 86, 90, 134, 80f, 112f);
         var low = box.newInstance(150, 92, 114, 100, 118, 103f, 109f);
         var high = box.newInstance(150, 108, 130, 87, 105, 119f, 96f);
         var notes = new ArrayList<>(List.of(makeNote.newInstance(half(7, 103, 109), low, GAP),
@@ -63,7 +65,7 @@ public class DisplacedHalfNaturalOwnerTest {
         picks.put(low, makeChoice.newInstance(0, lowGlyph, low, 1, 1, false));
         picks.put(high, makeChoice.newInstance(0, natural, high, 1, 1, false));
         reconcile.invoke(null, notes, picks, proven, labels, ready, original, W, H);
-        if (picks.size() == 1) assertTrue(proven.get(high) == natural);
+        if (picks.size() == 1) assertTrue(proven.get(picks.containsKey(high) ? high : low) == natural);
         return List.of(((ScoreNoteEvent) event.invoke(notes.get(0))).writtenAccidental(),
                 ((ScoreNoteEvent) event.invoke(notes.get(1))).writtenAccidental());
     }
@@ -71,6 +73,19 @@ public class DisplacedHalfNaturalOwnerTest {
     private static ScoreNoteEvent half(int step, int x, int y) {
         return new ScoreNoteEvent(0, x / (float) W, step, 1, 2, y / (float) H,
                 false, 0, 0, ScoreNoteEvent.ACCIDENTAL_NATURAL, ScoreNoteEvent.DURATION_HALF);
+    }
+
+    @Test
+    public void naturalAtLowerHalfLeavesUpperAlterationInForce() throws Exception {
+        Arrays.fill(gray, (byte) 255);
+        box(75, 76, 90, 121);
+        box(85, 86, 103, 134);
+        box(75, 86, 104, 106);
+        box(75, 86, 117, 120);
+        hollow(103, 109);
+        hollow(119, 96);
+        assertEquals(List.of(0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY), decode(gray, gray.clone(), false, false));
+        assertEquals(List.of(0, 0), decode(gray, gray.clone(), true, false));
     }
 
     @Test
@@ -83,13 +98,13 @@ public class DisplacedHalfNaturalOwnerTest {
         hollow(103, 109);
         hollow(119, 96);
         assertEquals(List.of(ScoreNoteEvent.ACCIDENTAL_FROM_KEY, ScoreNoteEvent.ACCIDENTAL_NATURAL),
-                decode(gray, gray.clone(), false));
-        assertEquals(List.of(0, 0), decode(gray, gray.clone(), true));
+                decode(gray, gray.clone(), false, true));
+        assertEquals(List.of(0, 0), decode(gray, gray.clone(), true, true));
 
         var broken = gray.clone();
         for (int y = 99; y <= 110; y++)
             Arrays.fill(broken, y * W + 82, y * W + 89, (byte)255);
-        assertEquals(List.of(0, 0), decode(gray, broken, false));
-        assertEquals(List.of(0, 0), decode(broken, gray, false));
+        assertEquals(List.of(0, 0), decode(gray, broken, false, true));
+        assertEquals(List.of(0, 0), decode(broken, gray, false, true));
     }
 }

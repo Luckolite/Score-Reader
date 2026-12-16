@@ -21,7 +21,8 @@ from ._musicxml_elements import (
 )
 from ._musicxml_voice_evidence import (
     displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
-    rest_led_columns, rest_led_continuations, terminal_opposed_quarter_voices, tied_eighth_voices,
+    repeated_opposed_quarters, rest_led_columns, rest_led_continuations, terminal_opposed_quarter_voices,
+    tied_eighth_voices,
 )
 from .beam_source import checked as checked_beams
 from .fall_off_notation import MARK as FALL_OFF_MARK
@@ -433,7 +434,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             page, source_notes, compound_open, fourth_partners)
         compound_open.update(independent_open)
         compound_open.update(opening_open)
-        printed_voice_sides = terminal_opposed_quarter_voices(page, source_notes, written_clocks)
+        printed_voice_sides = repeated_opposed_quarters(page, source_notes, written_clocks)
+        printed_voice_sides.update(terminal_opposed_quarter_voices(page, source_notes, written_clocks))
         printed_voice_sides.update(printed_parallel_sixteenth_voices(page, source_notes, written_clocks, groups))
         parallel_lower_rest = parallel_lower_rest_owners(page, source_notes, written_clocks)
         for note_index, (n, clock) in enumerate(zip(page['events'], written_clocks, strict=True)):
