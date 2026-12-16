@@ -1361,6 +1361,14 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     for part in root.findall('part'):
         for i, measure in enumerate(part.findall('measure')):
             bar = bars[i]
+            # Spelling needs the active key in each measure. Once staff joining
+            # and spelling are complete, MusicXML carries both signatures forward.
+            if i:
+                attributes = measure.find('attributes')
+                if bar['key'] == bars[i-1]['key']:
+                    attributes.remove(attributes.find('key'))
+                if tuple(bar['meter']) == tuple(bars[i-1]['meter']):
+                    attributes.remove(attributes.find('time'))
             left = measure.find("barline[@location='left']")
             if left is not None:
                 measure.remove(left)

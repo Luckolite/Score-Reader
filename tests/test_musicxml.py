@@ -94,6 +94,23 @@ class MusicXmlTests(unittest.TestCase):
         self.assertEqual('3',second.findtext('attributes/time/beats'))
         self.assertEqual(str(round(1.5*DIVISIONS)),second.findtext('direction/offset'))
 
+    def test_each_part_inherits_only_unchanged_signatures(self):
+        root = self.export([note(66, 0, 1), note(66, 4, 1), note(65, 5, 1),
+                            note(43, 0, 1, staff=1), note(43, 11, 1, staff=1)],
+                           beats=(4, 4, 3, 4),
+                           keyChanges=[dict(measureIndex=0, fifths=1), dict(measureIndex=1, fifths=1),
+                                       dict(measureIndex=3, fifths=0)],
+                           meterChanges=[dict(measureIndex=2, numerator=3, denominator=4),
+                                         dict(measureIndex=3, numerator=4, denominator=4)])
+        self.assertEqual(2, len(root.findall('part')))
+        for part in root.findall('part'):
+            bars = part.findall('measure')
+            self.assertEqual(['1', None, None, '0'], [b.findtext('attributes/key/fifths') for b in bars])
+            self.assertEqual(['4', None, '3', '4'], [b.findtext('attributes/time/beats') for b in bars])
+        notes = root.findall('part')[0].findall('measure')[1].findall('note[pitch]')
+        self.assertIsNone(notes[0].find('accidental'))
+        self.assertEqual('natural', notes[1].findtext('accidental'))
+
     def test_invalid_event_does_not_get_silently_truncated(self):
         for n in (note(60,7,2),note(130,0,1),note(60,float('nan'),1)):
             with self.assertRaises(ValueError): self.export([n])

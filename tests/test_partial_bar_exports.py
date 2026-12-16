@@ -53,8 +53,8 @@ class PartialBarExportTests(unittest.TestCase):
                 bars = part.findall('measure')
                 self.assertEqual([DIVISIONS, 4*DIVISIONS, DIVISIONS], [extent(b) for b in bars])
                 self.assertEqual(['yes', None, 'yes'], [b.get('implicit') for b in bars])
-                self.assertEqual(['4']*3, [b.findtext('attributes/time/beats') for b in bars])
-                self.assertEqual(['4']*3, [b.findtext('attributes/time/beat-type') for b in bars])
+                self.assertEqual(['4', None, None], [b.findtext('attributes/time/beats') for b in bars])
+                self.assertEqual(['4', None, None], [b.findtext('attributes/time/beat-type') for b in bars])
             self.assertEqual(6, len(root.findall('.//pitch')))
         self.assertEqual(before, source)
 
