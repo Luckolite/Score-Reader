@@ -5167,12 +5167,12 @@
     "GuideCacheIdentityTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/GuideCacheIdentityTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/GuideCacheIdentityTest.java",
-      "source_sha256": "dc56feabb5c3fbd3a7143d3e64012890e38e7fa01e5dd5f831e4bc1c4138f5d4",
-      "source_normalized_sha256": "dc56feabb5c3fbd3a7143d3e64012890e38e7fa01e5dd5f831e4bc1c4138f5d4",
-      "standalone_sha256": "8ed1e53cfa7d8afe00a02f3be6ce9dccfd0a49d31416541b3ee19638d99914ca",
+      "source_sha256": "57355227bdc7d325f81f59a5953776276b78bb468b458dbc7ad099f6d5285a69",
+      "source_normalized_sha256": "57355227bdc7d325f81f59a5953776276b78bb468b458dbc7ad099f6d5285a69",
+      "standalone_sha256": "b23cfe0f7b8fa32875cd12d097eb3c6d16bf82720edfb10a243ba93df1e6fcbb",
       "license": "Apache-2.0",
       "recognition88_review_note": "Reviewed exact contextual global changes and namespace twins with original synthetic regressions. New helpers are selected explicitly by desktop decoder manifest; no models, private fixtures, schema, wire or audio changes.",
-      "reviewed_app_commit": "b4dbc23d3124e0273ffb10df78a99f08796f976a",
+      "reviewed_app_commit": "3e6d895705f4676c0b6d242b650dc6628c327f2a",
       "reviewed_app_state": "Independent cache identity tests match Android recognition 159 and standalone recognition 157.",
       "recognition89_review_note": "Reviewed global contextual changes and namespace twins, procedural original regressions, resource and preservation checks. No private fixtures, model, dependency, wire or audio changes.",
       "recognition90_review_note": "Complete interstaff bar cores and finite physically owned hairpin endpoints; original procedural regressions only. Models, dependencies, helpers, Guide291 and audio97 unchanged.",
@@ -5190,7 +5190,7 @@
       "recognition101_review_note": "Complete independently owned rehearsal frames retain bounded cap fringes and full capital-F topology without changing unboxed dynamic recognition. Missing printed system-number crops retain complete clipped components and require full numeric OCR text, one element and overlapping source boxes at two scales before supplementing existing tokens. Conflicting original tokens remain unchanged. General procedural regressions; no song-specific rule, private score image, model or record-layout change.",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
-      "standalone_normalized_sha256": "92d5b38dee142bd83dc7573417e54aa46352fe77ea848e24f5a2889add1d6300",
+      "standalone_normalized_sha256": "b23cfe0f7b8fa32875cd12d097eb3c6d16bf82720edfb10a243ba93df1e6fcbb",
       "current_source_review": "Recognition129 invalidates prior derived interpretations; Java identity/test package-only port. Guide299/audio101 formats and models unchanged; no Android APK version or update.",
       "recognition116_reviewed_app_commit": "3b927b3504faa5b3d2f3c6a033124c2fca16190f",
       "recognition116_review_note": "Recognition116 invalidates derived recognition115 caches without changing Guide299 framing. Java adaptation remains namespace-only; original epoch regressions reject all earlier revisions.",
@@ -5246,7 +5246,8 @@
         },
         "standalone_base": "221a37c7972eb21ea61992b4557f481f2ada44d6",
         "scope": "Exact package and cache-epoch-only comparison; each runtime retains its own cache epoch and existing compatibility contract."
-      }
+      },
+      "piano_octave_review": "Keep explicit cache revision assertions for both readers."
     },
     "HairpinApertureBarExtentOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/HairpinApertureBarExtentOriginalTest.java",
@@ -15989,19 +15990,20 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GuideRecognitionEpoch.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GuideRecognitionEpoch.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "ba538b01ca30eceb4be8af6589bd5f4440e1058a",
+      "reviewed_app_commit": "3e6d895705f4676c0b6d242b650dc6628c327f2a",
       "reviewed_source_state": "committed-app-source",
       "shared_rest_and_cache_review": "Build-specific recognition cache revision. Existing compiled constants and record formats are preserved.",
-      "source_sha256": "d90916f9e90885fc919de6b5ae46fa340772cffa67b3728e2a6473f9e876d159",
-      "source_normalized_sha256": "06344b7336d7c471ee0611a59e7f2b7ac2ae207d1fc67a3ba99a5aa6e998506a",
-      "standalone_sha256": "85dd175983d24d2ea1ce9098cbb4b6eb804a3b6ed5d0f564fc386d8700378084",
-      "standalone_normalized_sha256": "10012cd5b5de74368c05cb7248bc37802b1da57f84c23c8e5295e3a39eb39837",
+      "source_sha256": "162008425d0b5a44718f7a826399840153bb0616fdba9e602e6dc05ff04e88d3",
+      "source_normalized_sha256": "f452051f3ba3d6d303af18b2a6cd2912aa948ade01ddf3cd174566ba69288fc4",
+      "standalone_sha256": "ceefe171a0d4b651d6f0b66caa5478dfe4d9a226704e1333460fe3ded32dabab",
+      "standalone_normalized_sha256": "409ceefe31decfab0a5a155563f44c93d9c5af2af0a0c8d4eb838ada8c355226",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
       "current_source_review": "Standalone recognition 224 invalidates cached short grace slurs. Music Sheets and its paired Windows worker use recognition 181.",
       "niente_and_arrival_review": "Paired app and worker recognition 184 and independent standalone 227 preserve their existing record layouts.",
       "review_note": "Dense chord timing repair refreshes recognition 189 on Android and Windows and 232 in standalone. Existing distribution guide layouts are unchanged.",
       "distant_sheet_review": "Separate distribution cache epochs for the new page geometry, with no binary layout change.",
-      "photo_recognition_review": "Recognition revisions 191 and 234 invalidate old interpretations. Wire layouts unchanged."
+      "photo_recognition_review": "Recognition revisions 191 and 234 invalidate old interpretations. Wire layouts unchanged.",
+      "piano_octave_review": "Each reader invalidates cached scores for the octave accidental correction."
     },
     "GrandStaffBarlineInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffBarlineInk.java",
@@ -17480,19 +17482,20 @@
       "source_path": "tools/native-worker/guide_writer_policy.py",
       "standalone_path": "src/sheet_music_recognition/guide_writer_policy.py",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "ba538b01ca30eceb4be8af6589bd5f4440e1058a",
+      "reviewed_app_commit": "3e6d895705f4676c0b6d242b650dc6628c327f2a",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Retains Windows worker Guide 315 revision 176 and existing standalone Guide 302 revision 197 defaults.",
-      "source_sha256": "8d39be2a9bed29021ae23d040216473147cc57bc4d95ade68db641151f0e56e8",
-      "source_normalized_sha256": "f025cac85337e4f83a4679f6cda184d47253909efaad95493bf06955df048e50",
-      "standalone_sha256": "553b25964523cc754959f07d515a73d75f3849d0ffe49031a970dab23a232548",
-      "standalone_normalized_sha256": "553b25964523cc754959f07d515a73d75f3849d0ffe49031a970dab23a232548",
+      "source_sha256": "7840ca14f8fe00cfd673125b21999b4330bc5d8f5d7d0290671e10ba1c2ff228",
+      "source_normalized_sha256": "ecd6ded55bb8fb8b1ec02f8450c34c9d64736a6389a65a9802466651d9bc6424",
+      "standalone_sha256": "cdf7f0fa3cb703bdaf176aa00f25474463dd32aff7861912cb8d7967b3ac5933",
+      "standalone_normalized_sha256": "cdf7f0fa3cb703bdaf176aa00f25474463dd32aff7861912cb8d7967b3ac5933",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
       "current_source_review": "Standalone increments its independent recognition cache epoch to 224 and retains existing wire versions.",
       "niente_and_arrival_review": "Paired app and worker recognition 184 and independent standalone 227 preserve their existing record layouts.",
       "review_note": "Dense chord timing repair refreshes recognition 189 on Android and Windows and 232 in standalone. Existing distribution guide layouts are unchanged.",
       "distant_sheet_review": "Advance the matching worker cache epochs, retaining independent guide layout support.",
-      "photo_recognition_review": "Worker cache epochs follow their respective Java readers."
+      "photo_recognition_review": "Worker cache epochs follow their respective Java readers.",
+      "piano_octave_review": "Recognition cache follows the matching reader."
     },
     "ParenthesizedSecondPass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParenthesizedSecondPass.java",
@@ -18976,13 +18979,15 @@
     },
     "PianoSharpCarry.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PianoSharpCarry.java",
-      "source_sha256": "a21d391c6116812e517fefe97abd8d5c78fc175d8fa59694f5a35586ad991cf2",
-      "source_normalized_sha256": "a21d391c6116812e517fefe97abd8d5c78fc175d8fa59694f5a35586ad991cf2",
+      "source_sha256": "fec81b8bb1346a18817bc32b8a130cd896ea80a9fabc1c91de012f99fe6a8d5a",
+      "source_normalized_sha256": "fec81b8bb1346a18817bc32b8a130cd896ea80a9fabc1c91de012f99fe6a8d5a",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PianoSharpCarry.java",
-      "standalone_sha256": "9ffa83ca211393b79e67a3d250ce5f2e3698fba46175de2667c24104f1e74e1c",
-      "standalone_normalized_sha256": "9ffa83ca211393b79e67a3d250ce5f2e3698fba46175de2667c24104f1e74e1c",
-      "reviewed_app_commit": "e3d2faef67ae49c5c0d91ca28be62635cd8bb826",
-      "review_note": "Require a separate outer sharp spine near chord stems."
+      "standalone_sha256": "fd8c59d1295c4b7f75d47feb0ccc026b1c43d3a82a134ee938b1c1c79fb4752f",
+      "standalone_normalized_sha256": "fd8c59d1295c4b7f75d47feb0ccc026b1c43d3a82a134ee938b1c1c79fb4752f",
+      "reviewed_app_commit": "3e6d895705f4676c0b6d242b650dc6628c327f2a",
+      "review_note": "Require a separate outer sharp spine near chord stems.",
+      "reviewed_source_state": "committed-app-source",
+      "piano_octave_review": "Require separate printed sharps on both planes for a staggered octave."
     },
     "PianoVoiceHandoffs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PianoVoiceHandoffs.java",
@@ -19326,13 +19331,15 @@
     },
     "PianoSharpCarryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PianoSharpCarryTest.java",
-      "source_sha256": "e658f7991c07ce12e78621ba8469ea13f13b231a766f73cdfa367117d90f5028",
-      "source_normalized_sha256": "e658f7991c07ce12e78621ba8469ea13f13b231a766f73cdfa367117d90f5028",
+      "source_sha256": "b52eabf074871b8be78a9fdf92c314b57a5ee37628a5f348b471c13787ca01f9",
+      "source_normalized_sha256": "b52eabf074871b8be78a9fdf92c314b57a5ee37628a5f348b471c13787ca01f9",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PianoSharpCarryTest.java",
-      "standalone_sha256": "acabe88122d8ee3b11af640bece7db589563d40d5080ca48a27dbc245366a43d",
-      "standalone_normalized_sha256": "acabe88122d8ee3b11af640bece7db589563d40d5080ca48a27dbc245366a43d",
-      "reviewed_app_commit": "e3d2faef67ae49c5c0d91ca28be62635cd8bb826",
-      "review_note": "Regression for an unsupported near-head sharp."
+      "standalone_sha256": "e1f500602776517d6331e6752cb7d2ee36f32307032f421e08314f3f6e45387f",
+      "standalone_normalized_sha256": "e1f500602776517d6331e6752cb7d2ee36f32307032f421e08314f3f6e45387f",
+      "reviewed_app_commit": "3e6d895705f4676c0b6d242b650dc6628c327f2a",
+      "review_note": "Regression for an unsupported near-head sharp.",
+      "reviewed_source_state": "committed-app-source",
+      "piano_octave_review": "Include missing-sign, one-plane and beamed controls."
     },
     "PianoVoiceHandoffsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PianoVoiceHandoffsTest.java",

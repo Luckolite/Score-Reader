@@ -81,4 +81,25 @@ public final class PianoSharpCarryTest {
         var result = PianoSharpCarry.apply(original, new byte[ink.length], ink, ink.clone(), W, H, mark -> {});
         assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, result.notes().get(0).writtenAccidental());
     }
+
+    @Test public void staggeredOctaveRequiresBothPrintedSigns() {
+        var low = head(0, 200, 6).withBeamCount(0).withWrittenAccidental(-1);
+        var high = head(0, 200, 13).withBeamCount(0).withWrittenAccidental(1);
+        var original = score(List.of(low, high));
+        sharp(158, 60);
+        var labels = new byte[ink.length];
+        Arrays.fill(labels, (byte) OmrMeasurePostProcessor.CLEF_OR_KEY);
+        var one = PianoSharpCarry.apply(original, labels, ink, ink.clone(), W, H, m -> {});
+        assertEquals(-1, one.notes().get(0).writtenAccidental());
+        byte[] upper = ink.clone();
+        sharp(181, 130);
+        System.arraycopy(upper, 0, ink, 0, 95 * W);
+        var both = PianoSharpCarry.apply(original, labels, ink, ink.clone(), W, H, m -> {});
+        assertEquals(1, both.notes().get(0).writtenAccidental());
+        assertEquals(-1, PianoSharpCarry.apply(original, labels, upper, ink, W, H, m -> {})
+                .notes().get(0).writtenAccidental());
+        var beamed = score(List.of(low.withBeamCount(2), high.withBeamCount(2)));
+        assertEquals(-1, PianoSharpCarry.apply(beamed, labels, ink, ink.clone(), W, H, m -> {})
+                .notes().get(0).writtenAccidental());
+    }
 }

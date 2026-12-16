@@ -20,10 +20,21 @@ final class PianoSharpCarry {
         ArrayList<ScoreNoteEvent> edits = null;
         for (int i = 0; i < original.size(); i++) {
             var n = original.get(i);
-            if (!eligible(n) || n.measureIndex() < 0 || n.measureIndex() >= score.measures().size()
-                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
-                            && n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP) continue;
+            if (!eligible(n) || n.measureIndex() < 0 || n.measureIndex() >= score.measures().size()) continue;
             var bar = score.measures().get(n.measureIndex());
+            int mark = n.writtenAccidental();
+            if (mark != ScoreNoteEvent.ACCIDENTAL_SHARP) {
+                float gap = staggeredSharpGap(original, i, bar, labels, raw, gray, width, height);
+                if (gap > 0) {
+                    if (edits == null) edits = new ArrayList<>(original);
+                    var fixed = n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP);
+                    edits.set(i, fixed);
+                    printed.accept(new SourceLocalAccidental.ProvedMark(fixed, fixed.writtenAccidental(), false));
+                    carry(original, edits, i, fixed.writtenAccidental(), bar, labels, raw, gray, width, height, gap);
+                    continue;
+                }
+                if (mark != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
+            }
             float g = (bar.bottom() - bar.top()) * height / 20;
             float x = x(n, bar, width), y = n.pageY() * height;
             if (!Float.isFinite(g + x + y) || g < 13 || g > 24 || x < 3 * g || x + g >= width
@@ -60,6 +71,41 @@ final class PianoSharpCarry {
         return edits == null || edits.equals(original) ? score : score.withNotes(edits,
                 java.util.stream.IntStream.range(0, original.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
+    }
+
+    // In a packed chord the upper sharp sits one column farther left. Require both
+    // printed signs independently, even when the nearer sign was classified as flat.
+    private static float staggeredSharpGap(List<ScoreNoteEvent> notes, int i, MeasureRegion bar,
+            byte[] labels, byte[] raw, byte[] gray, int width, int height) {
+        var n = notes.get(i);
+        if (n.beamCount() != 0 || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT) return 0;
+        float x = x(n, bar, width);
+        for (int j = Math.max(0, i - 5); j < Math.min(notes.size(), i + 6); j++) {
+            var a = notes.get(j);
+            if (a.measureIndex() != n.measureIndex() || a.staffIndex() != n.staffIndex()
+                    || a.clefBottomDiatonic() != n.clefBottomDiatonic() || !eligible(a)
+                    || a.beamCount() != 0 || a.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP
+                    || Math.abs(a.staffStep() - n.staffStep()) != 7) continue;
+            float gap = (n.pageY() - a.pageY()) * height * 2 / (a.staffStep() - n.staffStep());
+            float top = Math.min(a.pageY(), n.pageY()) * height;
+            if (!Float.isFinite(gap + top + x) || gap < 13 || gap > 24
+                    || Math.abs(x(a, bar, width) - x) > .2f * gap
+                    || x < gap * 3.5f || x >= width || top < 2 * gap || top + 5 * gap >= height) continue;
+            if (markedSharp(labels, gray, raw, width, x - gap * 2.1f, top, gap)
+                    && markedSharp(labels, gray, raw, width, x - gap * .95f, top + gap * 3.5f, gap))
+                return gap;
+        }
+        return 0;
+    }
+
+    private static boolean markedSharp(byte[] labels, byte[] gray, byte[] raw, int width,
+            float x, float y, float gap) {
+        int reach = Math.round(.32f * gap);
+        for (int col = Math.round(x) - reach; col <= Math.round(x) + reach; col++)
+            for (int row = Math.round(y) - 3; row <= Math.round(y) + 3; row++)
+                if (OmrScoreInterpreter.sharpBarInk(labels, gray, raw, width, col, row, gap)) return true;
+        return false;
     }
 
     private static boolean eligible(ScoreNoteEvent n) {
