@@ -18,24 +18,30 @@
 
 ## Local decoder replay, December 16
 
-At `e6c88f09`, the 30 pages above produced 5,587 exact matches from 6,349
-predicted notes and 6,309 reference notes (88.28% exact-note F1). This
-replay reused captured segmentation and page data and regenerated MusicXML.
-The release measurements and timings above are unchanged.
+At `168481ab`, the 30 pages above produced 5,587 exact matches from 6,349
+predicted notes and 6,309 reference notes (88.28% exact-note F1). Mean
+OMR-NED fell from 24.54% to 17.32% with 558 of 682 measures exact. The
+replay reused captured segmentation and page data. The release timings
+above still describe the published build.
 
-Two additional groups of OLiMPiC excerpts used the local
-`work-disjoint-20261214-v1` selection. These are separate from the published
-piano holdout. They measure regression performance on known inputs.
+The first two diagnostic groups use `work-disjoint-20261214-v1`. The last
+uses `reader-reserved-20261216` with 12 first systems and 12 interior systems
+from different OLiMPiC works. All three groups now contain known inputs.
+Use these figures for regression checks and keep them separate from the
+published piano holdout.
 
 | Group | Exports | Exact matches | Predicted | Reference | Exact-note F1 |
 |---|---:|---:|---:|---:|---:|
-| Rhythm and header diagnostics | 12/12 | 543 | 740 | 742 | 73.28% |
-| Additional controls | 12/12 | 490 | 560 | 556 | 87.81% |
+| Rhythm and header diagnostics | 12/12 | 548 | 740 | 742 | 73.95% |
+| Additional controls | 12/12 | 496 | 558 | 556 | 89.05% |
+| First and interior systems | 24/24 | 943 | 1,456 | 1,419 | 65.60% |
 
-Compared with `ce0bba90`, the paired header and rhythm changes recovered
-47 exact matches across two diagnostic excerpts. Mean notation error on
-those 12 excerpts fell from 38.33% to 33.94%. The 30-page set and the
-12 additional controls produced byte-identical MusicXML.
+Compared with `e6c88f09`, the three groups gained 5, 6 and 78 exact
+matches respectively. On the 24 systems, mean OMR-NED fell from 44.66%
+to 37.98% and perfect measures rose from 22 to 25 of 103. The exporter
+now carries unchanged key and time signatures forward after spelling
+accidentals. It also retains additional beams confirmed in both image
+planes. These notation changes preserved note events.
 
 ## Changes since December 14
 
