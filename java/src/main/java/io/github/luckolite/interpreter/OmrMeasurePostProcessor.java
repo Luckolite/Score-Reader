@@ -3797,6 +3797,12 @@ final class OmrMeasurePostProcessor {
                             labels, gray, width, height, system, rawLeft, rawRight,
                             Math.round(headTop), Math.round(headBottom))) continue;
             if (playableRight - playableLeft >= Math.max(6, Math.round(system.gap * 2.2f))) {
+                if (index == 0 && output.isEmpty() && lastSystem && system.members.size() == 2
+                        && gray != null && playableLeft - rawLeft >= system.gap * 5) {
+                    playableLeft = PairedStaffHeader.protectOpening(labels, gray, width, height,
+                            playableLeft, playableRight, top, bottom, system.gap);
+                }
+
                 var region =
                         new MeasureRegion(
                                 playableLeft / (float) width,

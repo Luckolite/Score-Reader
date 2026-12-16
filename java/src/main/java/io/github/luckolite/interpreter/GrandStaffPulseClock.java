@@ -75,7 +75,10 @@ final class GrandStaffPulseClock {
             return score;
         int count = score.measures().size();
         if (count < 2 || score.notes().size() < 12 || score.openingPickup()
-                || score.firstMeasureNumber() != 0 || !score.meterChanges().isEmpty()) return score;
+                || score.firstMeasureNumber() != 0 || score.meterChanges().size() > 1) return score;
+        var printed = score.meterChanges().isEmpty() ? null : score.meterChanges().get(0);
+        if (printed != null && (printed.measureIndex() != 0 || printed.denominator() != 4
+                || printed.numerator() < 2)) return score;
         // Full pages already resolve the clock across systems. Do not turn
         // an excerpt's rhythm into a printed change for later systems.
         var first = score.measures().get(0);
@@ -119,10 +122,85 @@ final class GrandStaffPulseClock {
                         ScoreNoteTiming.writtenDurationBeats(n), i, -1);
             }
         }
+        if (printed != null) return meteredThirds(score, lanes, printed.numerator());
         int beats = consensus(lanes);
         if (beats != 4) return score.withMeterChanges(List.of(new ScoreMeterChange(0, beats, 4)));
         return recurrentTriplets(score, lanes, beats);
     }
+
+    // A complete, regular three-way division on one staff, corroborated
+    // independently at each beat by the other hand. Reject alternate beam
+    // levels when the actual printed topology supports them.
+    private static boolean alignedThirds(Lane moving, Lane pulse, int beats) {
+        if (!moving.valid || !pulse.valid || moving.attacks.size() != 3 * beats
+                || pulse.attacks.size() != beats || moving.span <= beats || pulse.span > beats) return false;
+        float step = (moving.attacks.get(3 * beats - 1).x - moving.attacks.get(0).x) / (3 * beats - 1);
+        if (step < .8f / (3 * beats) || moving.attacks.get(0).x > 1.6f * step) return false;
+        int eighths = 0;
+        for (int i = 0; i < moving.attacks.size(); i++) {
+            var a = moving.attacks.get(i);
+            if ((a.length != .5 && a.length != .25) || a.rest >= 0) return false;
+            if (a.length == .5) eighths++;
+            if (i % 3 == 0) {
+                var p = pulse.attacks.get(i / 3);
+                if (p.rest >= 0 || Math.abs(p.x - a.x) > .35f * step
+                        || p.length != 1 && p.length != .5 && p.length != .25) return false;
+            }
+            if (i > 0 && Math.abs((a.x - moving.attacks.get(i - 1).x) / step - 1) > .45f) return false;
+        }
+        return eighths >= 2 * beats;
+    }
+
+    private static ScorePageInterpretation meteredThirds(ScorePageInterpretation score, Lane[] lanes, int beats) {
+        var matches = new ArrayList<Integer>();
+        for (int i = 0; i < lanes.length; i++)
+            if (alignedThirds(lanes[i], lanes[i ^ 1], beats)) matches.add(i);
+        if (matches.size() < 2) return score;
+        var notes = new ArrayList<>(score.notes());
+        // A marked subdivision or a surviving cross-beat beam has priority over spacing.
+        var protectedNotes = new java.util.BitSet();
+        var beamed = new java.util.BitSet();
+        for (var group : score.beamSource().resolve().groups()) {
+            boolean secondary = !group.source().hooks().isEmpty()
+                    || group.source().bridges().stream().anyMatch(mask -> mask != 1);
+            for (var column : group.columns())
+                for (int owner : column.owners()) {
+                    beamed.set(owner);
+                    if (secondary || !column.usable()) protectedNotes.set(owner);
+                }
+        }
+        matches.removeIf(i -> {
+            for (var a : lanes[i].attacks) for (int n : a.owners)
+                if (protectedNotes.get(n) || silentGap(notes.get(n))) return true;
+            for (var a : lanes[i ^ 1].attacks) for (int n : a.owners)
+                if (beamed.get(n) || silentGap(notes.get(n))) return true;
+            return false;
+        });
+        // Require recurrence in the same hand. Allow an intervening damaged bar.
+        var agreed = new java.util.BitSet();
+        for (int i : matches) agreed.set(i);
+        matches.removeIf(i -> !(i >= 2 && agreed.get(i - 2)) && !agreed.get(i + 2)
+                && !(i >= 4 && agreed.get(i - 4)) && !agreed.get(i + 4));
+        if (matches.isEmpty()) return score;
+        for (int i : matches) {
+            for (var a : lanes[i].attacks) for (int owner : a.owners) {
+                var n = notes.get(owner);
+                notes.set(owner, n.withBeamCount(1).withTupletRatio(3, 2));
+            }
+            for (var a : lanes[i ^ 1].attacks) for (int owner : a.owners) {
+                var n = notes.get(owner);
+                if (n.beamCount() != 0) notes.set(owner, n.withBeamAndStem(0, n.stemDirection(), 1));
+            }
+        }
+        var owners = new ArrayList<Integer>(notes.size());
+        for (int i = 0; i < notes.size(); i++) owners.add(i);
+        return score.withNotes(notes, owners).withClockContextSource(score.clockContextSource());
+    }
+
+    private static boolean silentGap(ScoreNoteEvent note) {
+        return note.leadingRestBeats() > 0 || note.followingRestBeats() > 0;
+    }
+
 
     private static int consensus(Lane[] lanes) {
         int usable = 0;

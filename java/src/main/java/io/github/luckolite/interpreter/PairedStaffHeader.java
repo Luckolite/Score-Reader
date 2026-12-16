@@ -1,0 +1,339 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Compare both copies of an engraved header, without assuming isolated components. */
+final class PairedStaffHeader {
+    private PairedStaffHeader() {}
+
+    // Bravura (SIL OFL 1.1, Steinberg Media Technologies GmbH). Ink at ten pixels per staff space, bit zero at the left.
+    // U+E050, E062, E260, E262 and E081-E089 at 40 px, coverage > 100/255.
+    // The stored baseline offsets are relative to the musical anchor of each glyph.
+    private record Shape(int top, int width, int[] rows) {}
+    private static final Shape G = new Shape(-44, 27, new int[] {
+            0x60000, 0xf0000, 0x1f8000, 0x1fc000, 0x3fc000, 0x3fe000, 0x37e000, 0x61e000,
+            0x60f000, 0x607000, 0x607000, 0x603000, 0x703000, 0x703000, 0x783000, 0x383000,
+            0x3c3000, 0x3e3000, 0x1f3000, 0x1fb000, 0xff000, 0xff000, 0x7f800, 0x3fc00,
+            0x1fe00, 0xff00, 0x7f80, 0x7fc0, 0x7fe0, 0x4ff0, 0xc7f8, 0xc1f8,
+            0xc0fc, 0xc07c, 0x1fc07e, 0x7ff03e, 0xfff81f, 0x1fffc1f, 0x1fffe0f, 0x3fffe0f,
+            0x3f19f0f, 0x7c30f07, 0x7c30707, 0x7830707, 0x7830706, 0x783060e, 0x382060e, 0x3860c0c,
+            0x386381c, 0x1c62038, 0xe60070, 0x7e01e0, 0x1fff80, 0xffc00, 0xc0000, 0xc0000,
+            0xc0000, 0xc0000, 0x80000, 0x180700, 0x180fc0, 0x181fc0, 0x181fe0, 0x181fe0,
+            0x181fe0, 0xc1fe0, 0xc0fc0, 0x603c0, 0x38380, 0x1ff00, 0x1000,
+    });
+    private static final Shape F = new Shape(-11, 29, new int[] {
+            0xc00, 0xffc0, 0x3f0f0, 0x7c038, 0xe0fc018, 0xf1f800c, 0xf1f800e, 0xf3f00fe,
+            0x3f01fe, 0x3f03fe, 0x3f03fe, 0x3f03fe, 0x3f03fc, 0x3f03fc, 0xf3f01f8, 0xf3f0000,
+            0xf3f0000, 0xe1f0000, 0x1f8000, 0x1f8000, 0xf8000, 0xf8000, 0x7c000, 0x7c000,
+            0x3e000, 0x1e000, 0xf000, 0x7800, 0x3c00, 0x1e00, 0xf00, 0x380,
+            0x1e0, 0x70, 0x1c, 0xe, 0x0,
+    });
+    private static final Shape FLAT = new Shape(-18, 10, new int[] {
+            0x0, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x3,
+            0x3, 0x3, 0x3, 0x3, 0x7b, 0xff, 0x1e7, 0x1c3,
+            0x1c3, 0x1c3, 0xc3, 0xe3, 0x73, 0x3b, 0xf, 0x7,
+            0x3,
+    });
+    private static final Shape SHARP = new Shape(-14, 10, new int[] {
+            0x80, 0x80, 0x84, 0x84, 0x84, 0x284, 0x3c4, 0x3fc,
+            0x3fe, 0x1ff, 0xff, 0x8f, 0x87, 0x84, 0x84, 0x384,
+            0x3c4, 0x3fc, 0x3fe, 0xff, 0xdf, 0x87, 0x84, 0x84,
+            0x84, 0x84, 0x4, 0x4,
+    });
+    private static final Shape N1 = new Shape(-10, 13, new int[] {
+            0x0, 0x7e0, 0x7f0, 0x7f0, 0x7f8, 0x7f8, 0x7fc, 0x7fc,
+            0x7ee, 0x7e6, 0x7e2, 0x7e0, 0x7e0, 0x7e0, 0x7e0, 0x7e0,
+            0x7e0, 0x7e0, 0x7f0, 0x1ff8, 0x0,
+    });
+    private static final Shape N2 = new Shape(-10, 18, new int[] {
+            0x1fe0, 0x7e38, 0xf81c, 0xf83e, 0x1f87e, 0x1f87e, 0x1f87e, 0x1f87e,
+            0xfc3c, 0xfe00, 0x3f00, 0xf80, 0x1c0, 0x10060, 0x18ff8, 0x1fff8,
+            0xfffc, 0xfffe, 0x7f8e, 0x3f06, 0x0,
+    });
+    private static final Shape N3 = new Shape(-10, 17, new int[] {
+            0x7e0, 0x1ff8, 0x3c1c, 0x7c7e, 0x7c7e, 0x7c7e, 0x7c7c, 0x3e10,
+            0x1f80, 0xfe0, 0x3f00, 0x7e00, 0xfc3c, 0xfc7e, 0xfc7e, 0xfc7e,
+            0xfc3e, 0x7e3e, 0x3ffc, 0x7f0,
+    });
+    private static final Shape N4 = new Shape(-10, 19, new int[] {
+            0x1fc0, 0x1fc0, 0xfc0, 0xfc0, 0x67c0, 0x73e0, 0x79e0, 0x7df0,
+            0x7ef0, 0x7e78, 0x7e38, 0x7e1c, 0x7e0e, 0x3fffe, 0x3fffe, 0x7e00,
+            0x7e00, 0x7e00, 0xff80, 0x1ff80,
+    });
+    private static final Shape N5 = new Shape(-10, 16, new int[] {
+            0x1c3c, 0x3ffc, 0x1ffc, 0x1ffc, 0x7fc, 0x4, 0x6, 0x7e6,
+            0x1ffe, 0x3f0e, 0x3e06, 0x7e00, 0x7c3c, 0x7c7e, 0x7c7e, 0x7c7e,
+            0x7e7e, 0x3e3e, 0x3f1c, 0xff8, 0x3e0,
+    });
+    private static final Shape N6 = new Shape(-10, 17, new int[] {
+            0x1f80, 0x38e0, 0x7c70, 0x7c78, 0x7c7c, 0x7c7c, 0x183e, 0x3e,
+            0x1f3e, 0x3ffe, 0x7cfe, 0xf87e, 0xf87e, 0x1f87e, 0x1f87c, 0xf87c,
+            0xf878, 0x7c78, 0x3cf0, 0x1fc0,
+    });
+    private static final Shape N7 = new Shape(-10, 18, new int[] {
+            0x101e0, 0x187f2, 0x1cffe, 0x1fffe, 0xfffe, 0xffc6, 0xff02, 0x6402,
+            0x7000, 0x3800, 0x3c00, 0x3e00, 0x1f00, 0x1f80, 0x1fc0, 0xfc0,
+            0xfe0, 0xfe0, 0xfe0, 0xfe0,
+    });
+    private static final Shape N8 = new Shape(-11, 17, new int[] {
+            0x0, 0xfe0, 0x3878, 0x701c, 0xe01e, 0xe01e, 0xe03e, 0xe07e,
+            0x73fe, 0x3ffc, 0x3ffc, 0x7ff0, 0xfff8, 0x1ff9c, 0x1fc0e, 0x1f806,
+            0x1f006, 0xf006, 0xf00e, 0x781c, 0x3ef8, 0xfe0,
+    });
+    private static final Shape N9 = new Shape(-10, 17, new int[] {
+            0xfe0, 0x1ef8, 0x3c7c, 0x7c7c, 0x783e, 0xf83e, 0xf83e, 0xf83e,
+            0xfc7e, 0x1fc7e, 0x1fefc, 0x1fff8, 0xf9e0, 0xf800, 0xf878, 0x78fc,
+            0x78fc, 0x3cfc, 0x3c7c, 0xe78, 0x7f0,
+    });
+    private static final Shape[] DIGITS = {null, N1, N2, N3, N4, N5, N6, N7, N8, N9};
+    // Positions in half-spaces from the top line. Bass starts one space lower.
+    private static final int[] FLATS = {4, 1, 5, 2, 6, 3, 7};
+    private static final int[] SHARPS = {0, 3, -1, 2, 5, 1, 4};
+    private static final int COLS = 160, ROWS = 96, TOP = 24;
+    private record Hit(float score, int left, int right) {}
+
+    private record Digit(int value, float score, float margin) {
+        int agreed(Digit other) {
+            if (other.value != value || Math.min(score, other.score) < .60f) return 0;
+            return margin + other.margin >= .05f && Math.min(margin, other.margin) >= .01f ? value : 0;
+        }
+    }
+
+    private static final class Strip {
+        final int[][] symbols = new int[COLS][ROWS];
+        final int[][] ink = new int[COLS][ROWS];
+        final int[] density = new int[COLS];
+        final int clef;
+        final int end;
+
+        Strip(byte[] labels, byte[] gray, int w, int h, int x, float top, float gap) {
+            for (int y = 0; y < ROWS; y++) {
+                int py = Math.round(top + (y - TOP) * gap / 10);
+                if (py < 0 || py >= h) continue;
+                boolean rail = (y - TOP + 31) % 10 < 3;
+                int glyph = 0, dark = 0;
+                for (int i = COLS - 1; i >= 0; i--) {
+                    int px = Math.round(x + i * gap / 10);
+                    if (px >= w) continue;
+                    int p = py * w + px;
+                    boolean on = !rail && (gray[p] & 255) < 145;
+                    symbols[i][y] = glyph = glyph << 1 | (labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY ? 1 : 0);
+                    ink[i][y] = dark = dark << 1 | (on ? 1 : 0);
+                    // Ignore staff-line bleed and key ink when finding digit bounds.
+                    // Notehead predictions can belong to the bowls of a numeral.
+                    if (on && y >= TOP && y <= TOP + 40
+                            && (labels[p] == OmrMeasurePostProcessor.SYMBOL
+                                    || labels[p] == OmrMeasurePostProcessor.NOTEHEAD)) density[i]++;
+                }
+            }
+            Hit bass = match(symbols, F, 7, TOP + 10, 5, 3, 23, 32, 3);
+            Hit treble = match(symbols, G, 7, TOP + 30, 5, 3, 21, 30, 3);
+            Hit best = bass.score > treble.score ? bass : treble;
+            clef = best.score < .60f || Math.abs(bass.score - treble.score) < .2f
+                    ? ScoreNoteEvent.CLEF_UNKNOWN
+                    : best == bass ? ScoreNoteEvent.CLEF_BASS : ScoreNoteEvent.CLEF_TREBLE;
+            end = best.right;
+        }
+
+        Digit digit(int x, int y, boolean lower) {
+            int value = 0;
+            float best = 0, second = 0;
+            for (int d = 1; d <= 9; d++) {
+                if (lower && d != 2 && d != 4 && d != 8) continue;
+                float score = match(ink, DIGITS[d], x, y, 3, 2, 14, 20, 2).score;
+                if (score > best) {
+                    second = best;
+                    best = score;
+                    value = d;
+                } else second = Math.max(second, score);
+            }
+            return new Digit(value, best, best - second);
+        }
+
+        Hit accidental(boolean flat, int index, int previous) {
+            int line = (flat ? FLATS : SHARPS)[index] + (clef == ScoreNoteEvent.CLEF_BASS ? 2 : 0);
+            return match(symbols, flat ? FLAT : SHARP, previous + (index == 0 ? 5 : 0),
+                    TOP + line * 5, index == 0 ? 8 : 3, 3, 8, 12, 2);
+        }
+    }
+
+    // Dice overlap, retaining the same vertical scale as the measured staff.
+    private static Hit match(int[][] image, Shape shape, int x, int y, int dx, int dy,
+            int lo, int hi, int step) {
+        Hit best = new Hit(0, 0, 0);
+        int[] rows = new int[shape.rows.length];
+        for (int width = lo; width <= hi; width += step) {
+            int mask = width == 32 ? -1 : (1 << width) - 1;
+            int area = 0;
+            for (int j = 0; j < rows.length; j++) {
+                int bits = 0;
+                for (int i = 0; i < width; i++) {
+                    int from = (2 * i + 1) * shape.width / (2 * width);
+                    bits |= ((shape.rows[j] >>> from) & 1) << i;
+                }
+                rows[j] = bits;
+                area += Integer.bitCount(bits);
+            }
+            for (int i = Math.max(0, x - dx); i <= Math.min(COLS - width, x + dx); i++) {
+                int[] source = image[i];
+                for (int top = y + shape.top - dy; top <= y + shape.top + dy; top++) {
+                    if (top < 0 || top + rows.length > ROWS) continue;
+                    int intersection = 0, total = area;
+                    for (int j = 0; j < rows.length; j++) {
+                        int observed = source[top + j] & mask;
+                        intersection += Integer.bitCount(observed & rows[j]);
+                        total += Integer.bitCount(observed);
+                    }
+                    float score = 2f * intersection / total;
+                    if (score > best.score) best = new Hit(score, i, i + width);
+                }
+            }
+        }
+        return best;
+    }
+
+    private static int signature(Strip a, Strip b, int limit, boolean flat) {
+        int left = a.end, right = b.end, previous = -1, count = 0;
+        float sum = 0;
+        for (int i = 0; i < 7; i++) {
+            Hit x = a.accidental(flat, i, left), y = b.accidental(flat, i, right);
+            if (x.score < .44f || y.score < .44f || x.score + y.score < 1.13f
+                    || Math.abs(x.left - y.left) > 4 || Math.max(x.right, y.right) > limit + 2
+                    || (i > 0 && Math.min(x.left, y.left) < previous + 7)) break;
+            sum += x.score + y.score;
+            previous = Math.min(x.left, y.left);
+            left = x.right;
+            right = y.right;
+            count++;
+        }
+        if (count == 0 || sum < 1.32f * count || Math.abs(limit - Math.max(left, right)) > 16) return 0;
+        return count;
+    }
+
+    record Evidence(int upper, int lower, int fifths, ScoreMeterChange meter, float left, float right) {}
+
+    static Evidence read(byte[] labels, byte[] gray, int w, int h, MeasureRegion bar) {
+        int x = Math.round(bar.left() * w);
+        int start = Math.max(0, Math.round(bar.top() * h)), stop = Math.min(h, Math.round(bar.bottom() * h));
+        float unit = (stop - start) / 18f;
+        if (unit < 6 || x < 3 * unit || x > w) return null;
+        // Locate ten rails over the start of the music. A barline through the pair
+        // supplies a common x origin even when the clipped region begins mid-header.
+        int lo = Math.max(0, x - Math.round(6 * unit)), hi = Math.min(w, x + Math.round(13 * unit));
+        float[] lines = new float[10];
+        int n = 0, first = -1, last = -1;
+        for (int y = start; y < stop; y++) {
+            int pixels = 0;
+            for (int i = lo; i < hi; i++) if (labels[y*w+i] == OmrMeasurePostProcessor.STAFF) pixels++;
+            if (pixels <= (hi - lo) * .15f) continue;
+            if (first >= 0 && y - last > Math.round(unit * .25f)) {
+                if (n == lines.length) return null;
+                lines[n++] = .5f * (first + last);
+                first = -1;
+            }
+            if (first < 0) first = y;
+            last = y;
+        }
+        if (n != 9) return null;
+        lines[9] = .5f * (first + last);
+        float gap = (lines[4] - lines[0] + lines[9] - lines[5]) / 8;
+        if (gap < 6 || lines[5] - lines[4] < gap * 2) return null;
+        for (int i = 1; i < 10; i++) if (i != 5 && Math.abs(lines[i] - lines[i - 1] - gap) > .28f * gap)
+            return null;
+        int origin = -1, longest = 0;
+        for (int i = Math.max(0, x - Math.round(12 * gap)); i < x - gap * 3; i++) {
+            int ink = 0;
+            for (int y = Math.round(lines[0]); y < Math.round(lines[9]); y++)
+                if (labels[y*w+i] == OmrMeasurePostProcessor.STEM_OR_REST) ink++;
+            if (ink > longest) {
+                longest = ink;
+                origin = i;
+            }
+        }
+        if (origin < 0 || longest < .55f * (lines[9] - lines[0])) return null;
+        Strip a = new Strip(labels, gray, w, h, origin, lines[0], gap);
+        Strip b = new Strip(labels, gray, w, h, origin, lines[5], gap);
+        if (a.clef < 0 || b.clef < 0) return null;
+        int limit = Math.min(COLS - 1, Math.round((x - origin) * 10 / gap) + 24);
+        int from = Math.max(a.end, b.end), right = -1;
+        for (int i = from; i <= limit + 4; i++) {
+            if (i <= limit && Math.min(a.density[i], b.density[i]) >= 3) {
+                if (right < 0) from = i;
+                right = i;
+            } else if (right >= 0 && i - right > 3) {
+                int size = right - from;
+                right = -1;
+                if (size < 9 || size > 23) continue;
+                int num = a.digit(from, TOP + 10, false).agreed(b.digit(from, TOP + 10, false));
+                if (num == 0) continue;
+                int den = a.digit(from, TOP + 30, true).agreed(b.digit(from, TOP + 30, true));
+                if (den == 0) continue;
+                int flats = signature(a, b, from, true), sharps = signature(a, b, from, false);
+                int key = flats != 0 && sharps != 0 ? 0 : sharps - flats;
+                return new Evidence(a.clef, b.clef, key, new ScoreMeterChange(0, num, den),
+                        origin + from * gap / 10, origin + (from + size + 1) * gap / 10);
+            }
+        }
+        return null;
+    }
+
+    // Header classification sometimes absorbs the first musical symbol.
+    // Never advance a measure boundary or reintroduce the time signature.
+    static int protectOpening(byte[] labels, byte[] gray, int w, int h, int left, int right,
+            float top, float bottom, float gap) {
+        var bar = new MeasureRegion(left / (float) w, right / (float) w, top, bottom);
+        var reading = read(labels, gray, w, h, bar);
+        if (reading == null) return left;
+        int cut = Math.round(reading.right + gap * .5f);
+        if (left - cut <= gap) return left;
+        int support = 0;
+        for (int y = Math.max(0, Math.round(top * h)); y < Math.min(h, Math.round(bottom * h)); y++) {
+            for (int x = cut; x < left; x++) {
+                int label = labels[y * w + x];
+                if (label == OmrMeasurePostProcessor.STEM_OR_REST || label == OmrMeasurePostProcessor.NOTEHEAD)
+                    support++;
+            }
+        }
+        return support >= gap * gap * .15f ? cut : left;
+    }
+
+    static Evidence opening(OmrScoreInterpreter.Analysis score, List<MeasureRegion> measures,
+            byte[] labels, byte[] gray, int w, int h) {
+        if (measures.isEmpty() || score.notes().isEmpty()
+                || score.keyChanges().stream().anyMatch(k -> k.measureIndex() == 0)) return null;
+        var first = measures.get(0);
+        float y = (first.top() + first.bottom()) / 2;
+        for (var m : measures) if (m.top() >= y || m.bottom() <= y) return null;
+        for (var n : score.notes()) if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return null;
+        return read(labels, gray, w, h, first);
+    }
+
+    static OmrScoreInterpreter.Analysis recover(OmrScoreInterpreter.Analysis score, Evidence evidence) {
+        if (evidence == null) return score;
+        var keys = new ArrayList<>(score.keyChanges());
+        if (evidence.fifths != 0) keys.add(0, new ScoreKeyChange(0, evidence.fifths));
+        var notes = new ArrayList<ScoreNoteEvent>(score.notes().size());
+        boolean[] seen = new boolean[2];
+        for (var n : score.notes()) {
+            int staff = n.staffIndex();
+            if (n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN) seen[staff] = true;
+            notes.add(seen[staff] ? n : n.withClef(staff == 0 ? evidence.upper : evidence.lower));
+        }
+        return new OmrScoreInterpreter.Analysis(notes, keys, score.rests(), score.tremoloSource(),
+                score.clockProducerSource(), score.clockContextSource());
+    }
+
+    static MeterChangeDetector.OpeningMeterOwnership own(
+            MeterChangeDetector.OpeningMeterOwnership original, Evidence evidence, MeasureRegion bar, int w) {
+        if (evidence == null || original.meter() != null) return original;
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (var n : original.notes()) {
+            float x = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w;
+            if (n.measureIndex() != 0 || x < evidence.left || x > evidence.right) notes.add(n);
+        }
+        return new MeterChangeDetector.OpeningMeterOwnership(notes, evidence.meter);
+    }
+}
