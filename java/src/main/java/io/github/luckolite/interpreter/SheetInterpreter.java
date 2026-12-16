@@ -588,6 +588,7 @@ public final class SheetInterpreter {
         }
         if (meters.stream().noneMatch(m -> m.measureIndex() == 0)) {
             var paired = selectedOrigins.openingMeterFor(measures);
+            if (paired == null && pairedHeader != null) paired = pairedHeader.meter();
             if (paired != null) {
                 meters.add(paired);
             }

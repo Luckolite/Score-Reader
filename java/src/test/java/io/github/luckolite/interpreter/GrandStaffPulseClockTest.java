@@ -208,4 +208,40 @@ public class GrandStaffPulseClockTest {
         row.set(10, n(.075f, 1, 1, 2, 0));
         assertTrue(GrandStaffPulseClock.resolve(score(row, 6, 8, rest(2))).isEmpty());
     }
+
+    private static ScorePageInterpretation ostinato(int heldStaff, int divisions, int stem, boolean aligned) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var bars = new ArrayList<MeasureRegion>();
+        for (int m = 0; m < 4; m++) {
+            bars.add(new MeasureRegion(.05f + m * .22f, .25f + m * .22f, .1f, .9f));
+            for (int i = 0; i < divisions; i++) {
+                float x = (i + .5f) / divisions;
+                var n = attack(m, x, heldStaff, 1);
+                notes.add(i == 0 ? n.withBeamDotsAndStem(0, divisions == 3 ? 1 : 0, stem, divisions == 3 ? 1 : 2)
+                        : n.withBeamAndStem(1, -1));
+                notes.add(attack(m, x + (aligned ? 0 : .10f), 1 - heldStaff, 1));
+            }
+        }
+        return new ScorePageInterpretation(bars, notes, 0, List.of(), List.of(), List.of(), List.of());
+    }
+
+    @Test public void overlappingVoicesUseTheHeldSpanInEitherHand() {
+        for (int hand : new int[] {0, 1}) for (int divisions : new int[] {3, 4}) {
+            var score = ostinato(hand, divisions, 1, true);
+            var fixed = GrandStaffPulseClock.reconcile(score, 0, null);
+            assertEquals(List.of(divisions == 3 ? new ScoreMeterChange(0, 3, 8)
+                    : new ScoreMeterChange(0, 2, 4)), fixed.meterChanges());
+            var clock = GrandStaffPulseClock.resolve(fixed);
+            for (int i = 0; i < divisions; i++) {
+                var placement = clock.get(fixed.notes().get(2 * i));
+                assertEquals(i * .5, placement.onset(), 0);
+                assertEquals(i == 0 ? divisions * .5 : .5, placement.duration(), 0);
+            }
+        }
+    }
+
+    @Test public void aLongNoteAloneDoesNotEstablishPolyphonyOrMeter() {
+        for (var score : List.of(ostinato(1, 3, -1, true), ostinato(0, 4, 1, false)))
+            assertTrue(score == GrandStaffPulseClock.reconcile(score, 0, null));
+    }
 }

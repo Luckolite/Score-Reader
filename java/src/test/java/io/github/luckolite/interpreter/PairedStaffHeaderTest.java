@@ -166,4 +166,44 @@ public class PairedStaffHeaderTest {
         var beamed = page.withBeamSource(ScoreBeamSource.capture(0, page.notes().size(), List.of(group), List.of()));
         assertSame(beamed, GrandStaffPulseClock.reconcile(beamed, 0, null));
     }
+
+    @Test public void missingRailNeedsContinuousInkAndConsistentSpacing() {
+        header(true, false);
+        Arrays.fill(labels, W * 80, W * 81, (byte) 0);
+        assertEquals(-3, PairedStaffHeader.read(labels, gray, W, H, bar(124)).fifths());
+        Arrays.fill(gray, W * 80, W * 81, (byte) 255);
+        assertNull(PairedStaffHeader.read(labels, gray, W, H, bar(124)));
+    }
+
+    @Test public void repeatedKeyCanExtendAPrefixWithoutInventingAMeter() {
+        header(true, false);
+        for (int i = 0; i < labels.length; i++) if (labels[i] == 5) {
+            labels[i] = 0;
+            gray[i] = (byte) 255;
+        }
+        var m = bar(124);
+        var notes = List.of(event(0, 0, .2f, 0).withClef(ScoreNoteEvent.CLEF_TREBLE),
+                event(0, 1, .2f, 0), event(1, 0, .2f, 0).withClef(ScoreNoteEvent.CLEF_BASS),
+                event(2, 0, .2f, 0).withClef(ScoreNoteEvent.CLEF_TREBLE));
+        var score = new OmrScoreInterpreter.Analysis(notes, List.of(new ScoreKeyChange(0, -1),
+                new ScoreKeyChange(2, 1)), List.of());
+        var evidence = PairedStaffHeader.opening(score, List.of(m), labels, gray, W, H);
+        assertNotNull(evidence);
+        assertNull(evidence.meter());
+        var fixed = PairedStaffHeader.recover(score, evidence);
+        assertEquals(List.of(new ScoreKeyChange(0, -3), new ScoreKeyChange(2, 1)), fixed.keyChanges());
+        assertEquals(ScoreNoteEvent.CLEF_BASS, fixed.notes().get(0).clefBottomDiatonic());
+        assertSame(notes.get(3), fixed.notes().get(3));
+        var original = new MeterChangeDetector.OpeningMeterOwnership(notes, null);
+        assertSame(original, PairedStaffHeader.own(original, evidence, m, W));
+        assertNull(PairedStaffHeader.opening(fixed, List.of(m), labels, gray, W, H));
+    }
+
+    @Test public void cleanDigitsLeaveEarlierOwnersAvailable() {
+        header(true, false);
+        var m = bar(124);
+        var evidence = PairedStaffHeader.read(labels, gray, W, H, m);
+        var original = new MeterChangeDetector.OpeningMeterOwnership(List.of(event(0, 1, .5f, 0)), null);
+        assertSame(original, PairedStaffHeader.own(original, evidence, m, W));
+    }
 }

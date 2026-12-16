@@ -98,7 +98,9 @@ final class PairedStaffHeader {
     private record Digit(int value, float score, float margin) {
         int agreed(Digit other) {
             if (other.value != value || Math.min(score, other.score) < .60f) return 0;
-            return margin + other.margin >= .05f && Math.min(margin, other.margin) >= .01f ? value : 0;
+            boolean distinct = margin + other.margin >= .05f && Math.min(margin, other.margin) >= .01f;
+            boolean strong = Math.min(score, other.score) >= .72f && Math.min(margin, other.margin) >= .005f;
+            return distinct || strong ? value : 0;
         }
     }
 
@@ -156,7 +158,7 @@ final class PairedStaffHeader {
         Hit accidental(boolean flat, int index, int previous) {
             int line = (flat ? FLATS : SHARPS)[index] + (clef == ScoreNoteEvent.CLEF_BASS ? 2 : 0);
             return match(symbols, flat ? FLAT : SHARP, previous + (index == 0 ? 5 : 0),
-                    TOP + line * 5, index == 0 ? 8 : 3, 3, 8, 12, 2);
+                    TOP + line * 5, index == 0 ? 8 : flat ? 5 : 3, 3, 8, 12, 2);
         }
     }
 
@@ -202,7 +204,7 @@ final class PairedStaffHeader {
             Hit x = a.accidental(flat, i, left), y = b.accidental(flat, i, right);
             if (x.score < .44f || y.score < .44f || x.score + y.score < 1.13f
                     || Math.abs(x.left - y.left) > 4 || Math.max(x.right, y.right) > limit + 2
-                    || (i > 0 && Math.min(x.left, y.left) < previous + 7)) break;
+                    || (i > 0 && Math.min(x.left, y.left) < previous + (flat ? 5 : 7))) break;
             sum += x.score + y.score;
             previous = Math.min(x.left, y.left);
             left = x.right;
@@ -214,6 +216,34 @@ final class PairedStaffHeader {
     }
 
     record Evidence(int upper, int lower, int fifths, ScoreMeterChange meter, float left, float right) {}
+
+    // Segmentation can lose one line under a beam. Require a unique row
+    // of continuous ink completing the two equally spaced five-line grids.
+    private static boolean completeStaff(float[] lines, byte[] gray, int w, int lo, int hi, int start, int stop) {
+        int slot = -1, bestRow = -1;
+        for (int i = 0; i < 10; i++) {
+            float gap = i < 5 ? (lines[8] - lines[4]) / 4 : (lines[4] - lines[0]) / 4;
+            if (gap < 6) continue;
+            float expected = i % 5 == 0 ? lines[i] - gap : lines[i - 1] + gap;
+            if ((i > 0 && expected - lines[i - 1] < .75f * gap)
+                    || (i < 9 && lines[i] - expected < .75f * gap)) continue;
+            int best = (hi - lo) * 2 / 3;
+            for (int y = Math.max(start, Math.round(expected - .2f * gap));
+                    y <= Math.min(stop - 1, Math.round(expected + .2f * gap)); y++) {
+                int count = 0;
+                for (int x = lo; x < hi; x++) if ((gray[y * w + x] & 255) < 170) count++;
+                if (count <= best) continue;
+                if (slot >= 0 && slot != i) return false;
+                best = count;
+                slot = i;
+                bestRow = y;
+            }
+        }
+        if (slot < 0) return false;
+        System.arraycopy(lines, slot, lines, slot + 1, 9 - slot);
+        lines[slot] = bestRow;
+        return true;
+    }
 
     static Evidence read(byte[] labels, byte[] gray, int w, int h, MeasureRegion bar) {
         int x = Math.round(bar.left() * w);
@@ -237,8 +267,9 @@ final class PairedStaffHeader {
             if (first < 0) first = y;
             last = y;
         }
-        if (n != 9) return null;
-        lines[9] = .5f * (first + last);
+        if (n < 8 || n > 9) return null;
+        lines[n] = .5f * (first + last);
+        if (n == 8 && !completeStaff(lines, gray, w, lo, hi, start, stop)) return null;
         float gap = (lines[4] - lines[0] + lines[9] - lines[5]) / 8;
         if (gap < 6 || lines[5] - lines[4] < gap * 2) return null;
         for (int i = 1; i < 10; i++) if (i != 5 && Math.abs(lines[i] - lines[i - 1] - gap) > .28f * gap)
@@ -256,7 +287,8 @@ final class PairedStaffHeader {
         if (origin < 0 || longest < .55f * (lines[9] - lines[0])) return null;
         Strip a = new Strip(labels, gray, w, h, origin, lines[0], gap);
         Strip b = new Strip(labels, gray, w, h, origin, lines[5], gap);
-        if (a.clef < 0 || b.clef < 0) return null;
+        if (a.clef < 0 && b.clef < 0) return null;
+        boolean complete = a.clef >= 0 && b.clef >= 0;
         int limit = Math.min(COLS - 1, Math.round((x - origin) * 10 / gap) + 24);
         int from = Math.max(a.end, b.end), right = -1;
         for (int i = from; i <= limit + 4; i++) {
@@ -271,13 +303,19 @@ final class PairedStaffHeader {
                 if (num == 0) continue;
                 int den = a.digit(from, TOP + 30, true).agreed(b.digit(from, TOP + 30, true));
                 if (den == 0) continue;
-                int flats = signature(a, b, from, true), sharps = signature(a, b, from, false);
+                int flats = complete ? signature(a, b, from, true) : 0;
+                int sharps = complete ? signature(a, b, from, false) : 0;
                 int key = flats != 0 && sharps != 0 ? 0 : sharps - flats;
                 return new Evidence(a.clef, b.clef, key, new ScoreMeterChange(0, num, den),
                         origin + from * gap / 10, origin + (from + size + 1) * gap / 10);
             }
         }
-        return null;
+        // Interior systems normally repeat the key without repeating the meter.
+        if (!complete) return null;
+        int boundary = Math.round((x - origin) * 10 / gap);
+        int flats = signature(a, b, boundary, true), sharps = signature(a, b, boundary, false);
+        if ((flats > 0 && sharps > 0) || Math.max(flats, sharps) < 2) return null;
+        return new Evidence(a.clef, b.clef, sharps - flats, null, x, x);
     }
 
     // Header classification sometimes absorbs the first musical symbol.
@@ -286,7 +324,7 @@ final class PairedStaffHeader {
             float top, float bottom, float gap) {
         var bar = new MeasureRegion(left / (float) w, right / (float) w, top, bottom);
         var reading = read(labels, gray, w, h, bar);
-        if (reading == null) return left;
+        if (reading == null || reading.meter == null) return left;
         int cut = Math.round(reading.right + gap * .5f);
         if (left - cut <= gap) return left;
         int support = 0;
@@ -302,25 +340,48 @@ final class PairedStaffHeader {
 
     static Evidence opening(OmrScoreInterpreter.Analysis score, List<MeasureRegion> measures,
             byte[] labels, byte[] gray, int w, int h) {
-        if (measures.isEmpty() || score.notes().isEmpty()
-                || score.keyChanges().stream().anyMatch(k -> k.measureIndex() == 0)) return null;
+        if (measures.isEmpty() || score.notes().isEmpty()) return null;
         var first = measures.get(0);
         float y = (first.top() + first.bottom()) / 2;
         for (var m : measures) if (m.top() >= y || m.bottom() <= y) return null;
         for (var n : score.notes()) if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return null;
-        return read(labels, gray, w, h, first);
+        var evidence = read(labels, gray, w, h, first);
+        if (evidence == null) return null;
+        for (var key : score.keyChanges()) {
+            if (key.measureIndex() != 0) continue;
+            if (evidence.fifths == 0) continue;
+            if (key.fifths() * evidence.fifths <= 0 || Math.abs(key.fifths()) > Math.abs(evidence.fifths))
+                return null;
+            // With a complete matching header, preserve the existing rest and
+            // meter owners. They can use numeral aliases to locate leading rests.
+            if (key.fifths() == evidence.fifths) return null;
+        }
+        return evidence;
     }
 
     static OmrScoreInterpreter.Analysis recover(OmrScoreInterpreter.Analysis score, Evidence evidence) {
         if (evidence == null) return score;
         var keys = new ArrayList<>(score.keyChanges());
-        if (evidence.fifths != 0) keys.add(0, new ScoreKeyChange(0, evidence.fifths));
+        boolean truncated = false;
+        if (evidence.fifths != 0) {
+            var change = new ScoreKeyChange(0, evidence.fifths);
+            truncated = keys.removeIf(key -> key.measureIndex() == 0);
+            keys.add(0, change);
+        }
         var notes = new ArrayList<ScoreNoteEvent>(score.notes().size());
         boolean[] seen = new boolean[2];
+        int[] initial = {-1, -1};
         for (var n : score.notes()) {
             int staff = n.staffIndex();
-            if (n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN) seen[staff] = true;
-            notes.add(seen[staff] ? n : n.withClef(staff == 0 ? evidence.upper : evidence.lower));
+            int clef = n.clefBottomDiatonic();
+            if (clef != ScoreNoteEvent.CLEF_UNKNOWN) {
+                if (truncated && evidence.meter == null && initial[staff] < 0 && n.measureIndex() == 0
+                        && (clef == ScoreNoteEvent.CLEF_TREBLE || clef == ScoreNoteEvent.CLEF_BASS))
+                    initial[staff] = clef;
+                if (clef != initial[staff]) seen[staff] = true;
+            }
+            int printed = staff == 0 ? evidence.upper : evidence.lower;
+            notes.add(seen[staff] || printed == clef || printed < 0 ? n : n.withClef(printed));
         }
         return new OmrScoreInterpreter.Analysis(notes, keys, score.rests(), score.tremoloSource(),
                 score.clockProducerSource(), score.clockContextSource());
@@ -328,12 +389,14 @@ final class PairedStaffHeader {
 
     static MeterChangeDetector.OpeningMeterOwnership own(
             MeterChangeDetector.OpeningMeterOwnership original, Evidence evidence, MeasureRegion bar, int w) {
-        if (evidence == null || original.meter() != null) return original;
+        if (evidence == null || evidence.meter == null || original.meter() != null) return original;
         var notes = new ArrayList<ScoreNoteEvent>();
         for (var n : original.notes()) {
             float x = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w;
             if (n.measureIndex() != 0 || x < evidence.left || x > evidence.right) notes.add(n);
         }
+        // A clean header is only a fallback. Give independent printed readings priority.
+        if (notes.size() == original.notes().size()) return original;
         return new MeterChangeDetector.OpeningMeterOwnership(notes, evidence.meter);
     }
 }

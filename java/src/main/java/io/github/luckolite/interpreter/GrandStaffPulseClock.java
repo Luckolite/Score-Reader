@@ -123,6 +123,8 @@ final class GrandStaffPulseClock {
             }
         }
         if (printed != null) return meteredThirds(score, lanes, printed.numerator());
+        var held = sustainedClock(score, lanes);
+        if (held != score) return held;
         int beats = consensus(lanes);
         if (beats != 4) return score.withMeterChanges(List.of(new ScoreMeterChange(0, beats, 4)));
         return recurrentTriplets(score, lanes, beats);
@@ -192,6 +194,10 @@ final class GrandStaffPulseClock {
                 if (n.beamCount() != 0) notes.set(owner, n.withBeamAndStem(0, n.stemDirection(), 1));
             }
         }
+        return replaceNotes(score, notes);
+    }
+
+    private static ScorePageInterpretation replaceNotes(ScorePageInterpretation score, List<ScoreNoteEvent> notes) {
         var owners = new ArrayList<Integer>(notes.size());
         for (int i = 0; i < notes.size(); i++) owners.add(i);
         return score.withNotes(notes, owners).withClockContextSource(score.clockContextSource());
@@ -199,6 +205,151 @@ final class GrandStaffPulseClock {
 
     private static boolean silentGap(ScoreNoteEvent note) {
         return note.leadingRestBeats() > 0 || note.followingRestBeats() > 0;
+    }
+
+
+    // One voice can sustain the whole bar while the other enters on a later
+    // subdivision. Learn the span from intact repetitions in either hand.
+    private record Sustain(int staff, int stem, int divisions, double step) {
+        double span() { return step * divisions; }
+    }
+
+    private static Sustain heldPattern(Lane lane, List<ScoreNoteEvent> notes) {
+        int count = lane.attacks.size();
+        if (!lane.valid || count < 3 || count > 8) return null;
+        var first = lane.attacks.get(0);
+        var last = lane.attacks.get(count - 1);
+        float spacing = (last.x - first.x) / (count - 1);
+        if (first.x > 1.7 * spacing || last.x < .70f || spacing < .65 / count
+                || first.rest >= 0 || last.length != .5 && last.length != 1) return null;
+        var anchor = notes.get(first.owners.get(0));
+        int stem = anchor.stemDirection();
+        if (stem == 0) return null;
+        for (int i = 0; i < count; i++) {
+            var a = lane.attacks.get(i);
+            if (a.rest >= 0 || Math.abs(a.x - first.x - spacing * i) > .4 * spacing) return null;
+            for (int owner : a.owners) {
+                var n = notes.get(owner);
+                if (silentGap(n) || n.stemDirection() != (i == 0 ? stem : -stem)) return null;
+            }
+        }
+        return new Sustain(anchor.staffIndex(), stem, count, last.length);
+    }
+
+    private static ScorePageInterpretation sustainedClock(ScorePageInterpretation score, Lane[] lanes) {
+        if (lanes.length < 6) return score;
+        int possible = 0;
+        for (var lane : lanes)
+            if (lane.valid && lane.attacks.size() >= 3 && lane.attacks.get(0).length >= 1.5) possible++;
+        if (possible < 3) return score;
+        var notes = score.notes();
+        var support = new HashMap<Sustain, List<Integer>>();
+        for (int i = 0; i < lanes.length; i++) {
+            var shape = heldPattern(lanes[i], notes);
+            if (shape == null) continue;
+            var attacks = lanes[i].attacks;
+            if (attacks.get(0).length != shape.span()) continue;
+            boolean intact = true;
+            for (int j = 1; j < attacks.size(); j++) if (attacks.get(j).length != shape.step) intact = false;
+            if (intact) support.computeIfAbsent(shape, k -> new ArrayList<>()).add(i);
+        }
+        Sustain pattern = null;
+        for (var entry : support.entrySet()) {
+            var shape = entry.getKey();
+            double span = shape.span();
+            if (span != 1.5 && span != 2 && span != 3 || entry.getValue().size() < 3
+                    || entry.getValue().size() * 4 < lanes.length) continue;
+            int witnesses = 0;
+            for (int i : entry.getValue()) {
+                var other = lanes[i ^ 1];
+                if (other.valid && other.span == span && other.attacks.size() >= 2
+                        && Math.abs(other.attacks.get(0).x - lanes[i].attacks.get(0).x) < .07f) witnesses++;
+            }
+            if (witnesses < 2 || pattern != null) return score;
+            pattern = shape;
+        }
+        if (pattern == null) return score;
+        // Never override a full bar independently filled by both hands.
+        for (int i = 0; i < lanes.length; i += 2)
+            if (lanes[i].fills(4) && lanes[i + 1].fills(4)) return score;
+        var linked = new java.util.HashMap<Integer, ScoreBeamSource.ResolvedGroup>();
+        var beamed = new java.util.BitSet();
+        for (var group : score.beamSource().resolve().groups()) {
+            for (var column : group.columns()) for (int owner : column.owners()) beamed.set(owner);
+            if (!group.source().hooks().isEmpty() || group.source().bridges().stream().anyMatch(m -> m != 1)
+                    || group.columns().size() != pattern.divisions - 1
+                    || group.columns().stream().anyMatch(c -> !c.usable())) continue;
+            for (var column : group.columns()) for (int owner : column.owners()) linked.put(owner, group);
+        }
+        var fixed = new ArrayList<>(notes);
+        for (var lane : lanes) {
+            if (!pattern.equals(heldPattern(lane, notes))) continue;
+            var first = lane.attacks.get(0);
+            var tail = lane.attacks.subList(1, pattern.divisions);
+            var group = linked.get(tail.get(0).owners.get(0));
+            if (pattern.step != .5 || group == null) continue;
+            boolean matched = true;
+            for (int i = 0; i < tail.size(); i++)
+                if (!tail.get(i).owners.containsAll(group.columns().get(i).owners())
+                        || !group.columns().get(i).owners().containsAll(tail.get(i).owners)) matched = false;
+            if (!matched) continue;
+            // A single rail between the moving stems rules out an additional
+            // flag on the held note. Preserve its printed dots and notehead.
+            for (int owner : first.owners) {
+                var n = notes.get(owner);
+                if (pattern.span() != 1.5 || n.beamCount() == 0 || beamed.get(owner)) continue;
+                var held = n.withBeamAndStem(0, n.stemDirection(), 1);
+                if (ScoreNoteTiming.writtenDurationBeats(held) == pattern.span()) fixed.set(owner, held);
+            }
+            for (var a : tail) for (int owner : a.owners) {
+                var n = notes.get(owner);
+                if (n.beamCount() > 1 && n.augmentationDots() == 0) fixed.set(owner, n.withBeamCount(1));
+            }
+        }
+        int eighths = (int) (2 * pattern.span());
+        var meter = eighths % 2 == 0 ? new ScoreMeterChange(0, eighths / 2, 4)
+                : new ScoreMeterChange(0, eighths, 8);
+        if (!notes.equals(fixed)) score = replaceNotes(score, fixed);
+        return score.withMeterChanges(List.of(meter));
+    }
+
+    private static void placeHeldVoice(List<ScoreNoteEvent> row, ScoreMeterChange meter,
+            Map<ScoreNoteEvent, Placement> result) {
+        float span = 4f * meter.numerator() / meter.denominator();
+        if (span != 1.5f && span != 2 && span != 3) return;
+        if (row.size() < 3 || row.get(0).staffCount() != 2) return;
+        // Skip the common case of one stem direction per hand before sorting
+        // or allocating any attack lists.
+        int up = 0, down = 0;
+        for (var n : row) {
+            if (n.staffIndex() < 0 || n.staffIndex() > 1) return;
+            if (n.stemDirection() > 0) up |= 1 << n.staffIndex();
+            if (n.stemDirection() < 0) down |= 1 << n.staffIndex();
+        }
+        if ((up & down) == 0) return;
+        row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        for (int staff = 0; staff < 2; staff++) {
+            if ((up & down & (1 << staff)) == 0) continue;
+            var lane = new Lane();
+            for (int i = 0; i < row.size(); i++) {
+                var n = row.get(i);
+                if (n.staffIndex() != staff) continue;
+                if (n.staffCount() != 2 || n.tupletDivisor() != 1 || n.crossStaffBeam()
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(n)
+                        || NoteOrnament.tremoloBeams(n.articulations()) != 0) {
+                    lane.valid = false;
+                    break;
+                }
+                lane.add(n.positionInMeasure(), ScoreNoteTiming.writtenDurationBeats(n), i, -1);
+            }
+            var shape = heldPattern(lane, row);
+            if (shape == null || shape.span() != span || lane.attacks.get(0).length != span
+                    || lane.attacks.subList(1, shape.divisions).stream().anyMatch(a -> a.length != shape.step)) continue;
+            for (int i = 0; i < shape.divisions; i++) {
+                var a = lane.attacks.get(i);
+                for (int owner : a.owners) result.put(row.get(owner), new Placement(i * shape.step, a.length, span));
+            }
+        }
     }
 
 
@@ -303,6 +454,9 @@ final class GrandStaffPulseClock {
             for (var change : score.meterChanges())
                 if (change.measureIndex() <= bar && (meter == null || change.measureIndex() > meter.measureIndex()))
                     meter = change;
+            if (meter != null && !rests.containsKey(bar)) {
+                placeHeldVoice(entry.getValue(), meter, result);
+            }
             if (meter == null || !compound(meter)) {
                 if (!rests.containsKey(bar) && (meter == null || meter.numerator() == meter.denominator() && meter.numerator() <= 4)) {
                     if (score.beamSource().groups().isEmpty()) quarterChords(entry.getValue(), result);
