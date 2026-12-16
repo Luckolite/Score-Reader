@@ -2,29 +2,51 @@
 
 ## Latest regression results
 
-December 14, 2026, decoder source `60072c4e77c111c0a0687ce33b82a5a77f277c1d`.
-**30/30 MusicXML exports.** This run covers 24 historical piano and paired phone-photo pages and six original fixtures. The historical piano set includes development cases. The synthetic sets are small, focused regression checks.
+[Score Reader v0.2.3](https://github.com/Luckolite/Score-Reader/releases/tag/v0.2.3), measured December 16, 2026. Source `1553e21013d18c722d17edc413d3d9957bba535a`.
+**30/30 MusicXML exports.** The 30 pages include 12 historical piano scans, 12 phone photos, and six original fixtures. Some scans were used in development, so the results measure regression performance on these pages.
 
 | Input | MusicXML exports | Exact notes | Exact-note F1 | Pitch F1 | Rhythm F1 | Recognition median / p90 | Through-export median / p90 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Historical piano, all full pages | 12/12 | 3,348/4,235 | 78% | 79% | 81% | 3m 1s / 3m 58s | 3m 1s / 3m 59s |
-| Historical piano, light | 4/4 | 550/977 | 54% | 56% | 57% | 2m 41s / 3m 17s | 2m 41s / 3m 17s |
-| Historical piano, medium | 4/4 | 1,100/1,388 | 79% | 80% | 81% | 3m 15s / 3m 51s | 3m 15s / 3m 52s |
-| Historical piano, dense | 4/4 | 1,698/1,870 | 91% | 91% | 94% | 3m 19s / 5m 41s | 3m 20s / 5m 41s |
-| Flat phone photos | 6/6 | 813/835 | 97% | 97% | 97% | 3m 12s / 3m 35s | 3m 12s / 3m 35s |
-| Challenging phone photos | 6/6 | 830/835 | 99% | 99% | 100% | 2m 34s / 3m 13s | 2m 34s / 3m 13s |
-| Tilted photos (subset) | 2/2 | 309/309 | 100% | 100% | 100% | 2m 15s / 2m 27s | 2m 16s / 2m 27s |
+| All measured pages | 30/30 | 5,527/6,309 | 87.27% | 87.87% | 88.82% | 1m 25s / 2m 02s | 1m 25s / 2m 02s |
+| Historical piano, all full pages | 12/12 | 3,480/4,235 | 81.74% | 82.61% | 83.88% | 1m 34s / 2m 24s | 1m 34s / 2m 24s |
+| Historical piano, light | 4/4 | 647/977 | 64.73% | 66.33% | 65.53% | 1m 33s / 2m 13s | 1m 33s / 2m 13s |
+| Historical piano, medium | 4/4 | 1,134/1,388 | 81.52% | 82.82% | 83.54% | 1m 33s / 1m 54s | 1m 33s / 1m 54s |
+| Historical piano, dense | 4/4 | 1,699/1,870 | 91% | 91.16% | 93.95% | 1m 41s / 4m 25s | 1m 42s / 4m 25s |
+| Flat phone photos | 6/6 | 813/835 | 97.13% | 97.25% | 97.49% | 1m 42s / 2m 01s | 1m 42s / 2m 01s |
+| Challenging phone photos | 6/6 | 830/835 | 99.46% | 99.46% | 99.94% | 1m 17s / 1m 27s | 1m 18s / 1m 27s |
+| Tilted photos (subset) | 2/2 | 309/309 | 100% | 100% | 100% | 1m 16s / 1m 16s | 1m 16s / 1m 16s |
+
+## Changes since December 14
+
+Both runs used the same 30 pages, 6,309 reference notes, recognition model, and scorers. Higher exact-note F1 and lower notation error (OMR-NED) are better.
+
+| Run | Exact-note F1 | Exact matches | Missed | Extra | Mean OMR-NED | Symbol edits |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [December 14](https://github.com/Luckolite/Score-Reader/blob/cd316f7d5b9523c33a45dd4f1a4be6833a3e2bfc/benchmarks/corpus/BASELINE.md) | 84.96% | 5,395 | 914 | 996 | 26.29% | 19,135 |
+| v0.2.3 | 87.27% | 5,527 | 782 | 830 | 24.88% | 18,242 |
+
+Exact-note F1 improved on six piano scans and held steady on the other 24 pages. The largest gain came from `polish-062`, where the reader matched all 219 notes, up from 123. Only `polish-105` needed more notation edits, with one extra edit and no change in exact-note F1.
+
+| Page | Previous F1 | v0.2.3 F1 | Change in exact matches | Change in symbol edits |
+| --- | ---: | ---: | ---: | ---: |
+| polish-012 | 82.35% | 82.42% | +1 | -1 |
+| polish-041 | 84.87% | 87.83% | +9 | -44 |
+| polish-062 | 52.90% | 100.00% | +96 | -698 |
+| polish-077 | 48.15% | 55.99% | +24 | -138 |
+| polish-094 | 77.35% | 77.54% | +1 | -8 |
+| polish-105 | 72.32% | 72.32% | 0 | +1 |
+| polish-110 | 87.12% | 87.38% | +1 | -5 |
 
 ## Note counts and precision
 
 | Input | Reference | Predicted | Exact | Missed | Extra | Exact precision | Exact recall | Page-average exact F1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Historical piano full pages | 4,235 | 4,314 | 3,348 | 887 | 966 | 78% | 79% | 75% |
-| Flat phone photos | 835 | 839 | 813 | 22 | 26 | 97% | 97% | 97% |
-| Challenging phone photos | 835 | 834 | 830 | 5 | 4 | 100% | 99% | 100% |
+| Historical piano full pages | 4,235 | 4,280 | 3,480 | 755 | 800 | 81.31% | 82.17% | 80.35% |
+| Flat phone photos | 835 | 839 | 813 | 22 | 26 | 96.90% | 97.37% | 97.40% |
+| Challenging phone photos | 835 | 834 | 830 | 5 | 4 | 99.52% | 99.40% | 99.51% |
 | Original multi-system piano | 355 | 355 | 355 | 0 | 0 | 100% | 100% | 100% |
 | Four-page smoke fixture | 49 | 49 | 49 | 0 | 0 | 100% | 100% | 100% |
-| All measured pages | 6,309 | 6,391 | 5,395 | 914 | 996 | 84% | 86% | 90% |
+| All measured pages | 6,309 | 6,357 | 5,527 | 782 | 830 | 86.94% | 87.61% | 91.52% |
 
 ## Historical piano by page
 
@@ -32,18 +54,18 @@ The 12 scans are full pages with four samples in each reference note-count band.
 
 | Page | Density | Reference | Predicted | Exact | Missed | Extra | Exact F1 | Pitch F1 | Rhythm F1 | Recognition | Through export |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| polish-008 | light | 277 | 324 | 55 | 222 | 269 | 18% | 24% | 20% | 2m 28s | 2m 29s |
-| polish-012 | light | 257 | 253 | 210 | 47 | 43 | 82% | 82% | 84% | 3m 27s | 3m 27s |
-| polish-016 | dense | 535 | 535 | 505 | 30 | 30 | 94% | 94% | 96% | 6m 33s | 6m 33s |
-| polish-024 | medium | 373 | 380 | 351 | 22 | 29 | 93% | 94% | 94% | 3m 30s | 3m 30s |
-| polish-025 | dense | 403 | 403 | 392 | 11 | 11 | 97% | 97% | 97% | 3m 0s | 3m 0s |
-| polish-041 | medium | 305 | 303 | 258 | 47 | 45 | 85% | 86% | 89% | 4m 0s | 4m 1s |
-| polish-062 | light | 219 | 246 | 123 | 96 | 123 | 53% | 55% | 59% | 2m 16s | 2m 16s |
-| polish-077 | medium | 334 | 343 | 163 | 171 | 180 | 48% | 52% | 49% | 2m 39s | 2m 40s |
-| polish-090 | dense | 410 | 406 | 398 | 12 | 8 | 98% | 98% | 100% | 2m 41s | 2m 42s |
-| polish-094 | dense | 522 | 520 | 403 | 119 | 117 | 77% | 78% | 85% | 3m 39s | 3m 39s |
-| polish-105 | light | 224 | 224 | 162 | 62 | 62 | 72% | 72% | 72% | 2m 53s | 2m 53s |
-| polish-110 | medium | 376 | 377 | 328 | 48 | 49 | 87% | 87% | 91% | 3m 1s | 3m 1s |
+| polish-008 | light | 277 | 324 | 55 | 222 | 269 | 18.30% | 23.63% | 19.63% | 1m 40s | 1m 41s |
+| polish-012 | light | 257 | 255 | 211 | 46 | 44 | 82.42% | 82.42% | 83.98% | 2m 26s | 2m 26s |
+| polish-016 | dense | 535 | 535 | 505 | 30 | 30 | 94.39% | 94.39% | 96.07% | 5m 29s | 5m 29s |
+| polish-024 | medium | 373 | 380 | 351 | 22 | 29 | 93.23% | 94.29% | 93.76% | 1m 25s | 1m 25s |
+| polish-025 | dense | 403 | 403 | 392 | 11 | 11 | 97.27% | 97.27% | 97.27% | 1m 54s | 1m 55s |
+| polish-041 | medium | 305 | 303 | 267 | 38 | 36 | 87.83% | 88.82% | 91.12% | 2m 01s | 2m 01s |
+| polish-062 | light | 219 | 219 | 219 | 0 | 0 | 100% | 100% | 100% | 1m 26s | 1m 26s |
+| polish-077 | medium | 334 | 334 | 187 | 147 | 147 | 55.99% | 58.98% | 56.29% | 1m 39s | 1m 39s |
+| polish-090 | dense | 410 | 406 | 398 | 12 | 8 | 97.55% | 97.55% | 99.51% | 1m 29s | 1m 29s |
+| polish-094 | dense | 522 | 520 | 404 | 118 | 116 | 77.54% | 78.12% | 84.84% | 1m 22s | 1m 22s |
+| polish-105 | light | 224 | 224 | 162 | 62 | 62 | 72.32% | 72.32% | 72.32% | 58s | 58s |
+| polish-110 | medium | 376 | 377 | 329 | 47 | 48 | 87.38% | 87.65% | 91.37% | 1m 26s | 1m 26s |
 
 ## Paired phone photos by page
 
@@ -51,18 +73,18 @@ The panel pairs one flat and one challenging capture of each of six printed page
 
 | Page | Capture | Reference | Predicted | Exact | Missed | Extra | Exact F1 | Pitch F1 | Rhythm F1 | Recognition | Through export |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| photo-i2-flat-01 | flat | 161 | 161 | 161 | 0 | 0 | 100% | 100% | 100% | 2m 59s | 2m 59s |
-| photo-i2-angle-01 | angle | 161 | 161 | 161 | 0 | 0 | 100% | 100% | 100% | 2m 30s | 2m 30s |
-| photo-k2-flat-01 | flat | 115 | 114 | 113 | 2 | 1 | 99% | 99% | 99% | 3m 44s | 3m 44s |
-| photo-k2-curve-shadow-01 | curve-shadow | 115 | 114 | 114 | 1 | 0 | 100% | 100% | 100% | 3m 7s | 3m 7s |
-| photo-l2-flat-01 | flat | 98 | 98 | 98 | 0 | 0 | 100% | 100% | 100% | 3m 26s | 3m 26s |
-| photo-l2-shadow-01 | shadow | 98 | 98 | 98 | 0 | 0 | 100% | 100% | 100% | 3m 19s | 3m 19s |
-| photo-n2-flat-01 | flat | 153 | 153 | 149 | 4 | 4 | 97% | 98% | 97% | 3m 8s | 3m 8s |
-| photo-n2-stand-01 | stand | 153 | 153 | 153 | 0 | 0 | 100% | 100% | 100% | 1m 59s | 1m 59s |
-| photo-o2-flat-01 | flat | 160 | 164 | 148 | 12 | 16 | 91% | 91% | 91% | 3m 15s | 3m 15s |
-| photo-o2-curve-01 | curve | 160 | 160 | 156 | 4 | 4 | 98% | 98% | 100% | 2m 37s | 2m 37s |
-| photo-r2-flat-01 | flat | 148 | 149 | 144 | 4 | 5 | 97% | 97% | 99% | 3m 10s | 3m 10s |
-| photo-r2-angle-01 | angle | 148 | 148 | 148 | 0 | 0 | 100% | 100% | 100% | 2m 1s | 2m 1s |
+| photo-i2-flat-01 | flat | 161 | 161 | 161 | 0 | 0 | 100% | 100% | 100% | 2m 08s | 2m 08s |
+| photo-i2-angle-01 | angle | 161 | 161 | 161 | 0 | 0 | 100% | 100% | 100% | 1m 16s | 1m 16s |
+| photo-k2-flat-01 | flat | 115 | 114 | 113 | 2 | 1 | 98.69% | 98.69% | 98.69% | 1m 45s | 1m 45s |
+| photo-k2-curve-shadow-01 | curve-shadow | 115 | 114 | 114 | 1 | 0 | 99.56% | 99.56% | 99.56% | 1m 24s | 1m 24s |
+| photo-l2-flat-01 | flat | 98 | 98 | 98 | 0 | 0 | 100% | 100% | 100% | 1m 54s | 1m 54s |
+| photo-l2-shadow-01 | shadow | 98 | 98 | 98 | 0 | 0 | 100% | 100% | 100% | 1m 30s | 1m 30s |
+| photo-n2-flat-01 | flat | 153 | 153 | 149 | 4 | 4 | 97.39% | 98.04% | 97.39% | 1m 39s | 1m 39s |
+| photo-n2-stand-01 | stand | 153 | 153 | 153 | 0 | 0 | 100% | 100% | 100% | 1m 19s | 1m 19s |
+| photo-o2-flat-01 | flat | 160 | 164 | 148 | 12 | 16 | 91.36% | 91.36% | 91.36% | 1m 25s | 1m 25s |
+| photo-o2-curve-01 | curve | 160 | 160 | 156 | 4 | 4 | 97.50% | 97.50% | 100% | 1m 01s | 1m 01s |
+| photo-r2-flat-01 | flat | 148 | 149 | 144 | 4 | 5 | 96.97% | 96.97% | 98.99% | 1m 18s | 1m 18s |
+| photo-r2-angle-01 | angle | 148 | 148 | 148 | 0 | 0 | 100% | 100% | 100% | 1m 15s | 1m 16s |
 
 ## Original piano and smoke fixtures
 
@@ -70,20 +92,20 @@ The dense chord study and three-voice counterpoint each span three systems. The 
 
 | Suite | Exports | Exact notes | Exact-note F1 | Pitch F1 | Rhythm F1 | Recognition median / p90 | Through-export median / p90 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Original multi-system piano](../complex/README.md) | 2/2 | 355/355 | 100% | 100% | 100% | 1m 11s / 1m 12s | 1m 11s / 1m 12s |
-| [Four-page smoke fixture](../heldout/README.md) | 4/4 | 49/49 | 100% | 100% | 100% | 17s / 22s | 17s / 22s |
+| [Original multi-system piano](../complex/README.md) | 2/2 | 355/355 | 100% | 100% | 100% | 46s / 47s | 46s / 47s |
+| [Four-page smoke fixture](../heldout/README.md) | 4/4 | 49/49 | 100% | 100% | 100% | 6s / 9s | 6s / 9s |
 
 ## Written notation accuracy
 
-MusicDiff OMR-NED measures the edits needed to match the printed notation. Lower is better. The reported rate is the mean of the individual page rates and is rounded for display. All pages were scored with MusicDiff 5.2, Music21 9.9.2, and converter21 4.0.1.
+MusicDiff OMR-NED measures the edits needed to match the printed notation. Lower is better. The reported rate is the mean of the individual page rates and is rounded for display. All pages were scored with MusicDiff 5.2, Music21 9.9.2, and converter21 4.0.1. All 30 pages were read again and rescored for written notes. The notation scores come from a prior run with byte-identical reference and exported MusicXML files and the same scorer versions.
 
 | Suite | Pages | Mean OMR-NED | Symbol edits | Reference symbols |
 | --- | ---: | ---: | ---: | ---: |
-| Historical piano | 12 | 44% | 16345 | 15958 |
-| Phone photos | 12 | 17% | 2601 | 7136 |
-| Original multi-system piano | 2 | 8% | 158 | 865 |
-| Synthetic smoke | 4 | 9% | 31 | 143 |
-| All measured pages | 30 | 26% | 19135 | 24102 |
+| Historical piano | 12 | 40.85% | 15,452 | 15,958 |
+| Phone photos | 12 | 17.04% | 2,601 | 7,136 |
+| Original multi-system piano | 2 | 8.44% | 158 | 865 |
+| Synthetic smoke | 4 | 8.69% | 31 | 143 |
+| All measured pages | 30 | 24.88% | 18,242 | 24,102 |
 
 The [notation scorer instructions](README.md) explain how to reproduce the comparison from saved MusicXML exports.
 
@@ -103,14 +125,14 @@ marks and playback have separate evaluation methods. See the
 
 ## Timing and runtime
 
-The measured host was a shared Windows i9-10900K CPU with 20 logical CPUs. The run used Python 3.10.5, OpenJDK 21.0.10, LiteRT 2.3.0, RapidOCR 3.9.2, and ONNX Runtime 1.23.2. Up to 5 jobs ran concurrently, with 2 inference threads and one unscored warmup per job. Each page was read once. Other builds and tests ran on the same machine, so these times describe this run only. Recognition includes image preparation, inference, OCR, and notation decoding. Through-export also includes MusicXML writing. Median and p90 summarize successful page reads and describe this shared-host schedule.
+The measured host was a shared Windows i9-10900K CPU with 20 logical CPUs. The run used Python 3.10.5, OpenJDK 21.0.10, LiteRT 2.3.0, RapidOCR 3.9.2, and ONNX Runtime 1.23.2. Up to 5 jobs ran concurrently, with 2 inference threads and one unscored warmup per job. Each page was read once. Recognition includes image preparation, inference, OCR, and notation decoding. Through-export also includes MusicXML writing. Median and p90 summarize successful page reads. Host load varies between runs, so these timings do not establish a speed change.
 
 Percentages and durations are rounded for display. Note counts are exact.
 
 | Artifact | SHA-256 |
 | --- | --- |
-| Java decoder source | `6808a7be2887619ec3d4d94f456ee6614f336f0e6b2d84551001d1e07398b468` |
-| Interpreter JAR | `0b427f586d30dabb35e501e7129e9e0a544e5191f59592fb36177ad961d288e6` |
+| Java decoder source | `6ea3b5a9e55bc62ffb15754625250c237db3d91fe1c9b63e46341f0ca2a8dd9e` |
+| Interpreter JAR | `0bed8ae6410263b593200cb59d75757bac165fca248e3b5bc23f7fd721e8faed` |
 | Recognition model | `92ab7c34c27cb704d95f0cde247b3611d1563fdf1c114b9f9817abb18a7b6a93` |
 | Note scorer | `2c458097f0f4073e8387c82c55df2654f73672e3007e25f963031c10594dbdb4` |
 

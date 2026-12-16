@@ -103,22 +103,22 @@ Processing runs locally. Run `score-reader --help` for all options.
 
 ## Benchmarks
 
-December 14, 2026. **30/30 MusicXML exports** on a shared Windows CPU. Times are medians per page.
+[Score Reader v0.2.3](https://github.com/Luckolite/Score-Reader/releases/tag/v0.2.3) exported **30/30 pages** to MusicXML on December 16, 2026. Times are medians per page on a shared Windows CPU.
 
 | Suite | Pages | Exact-note F1 | Recognition | Through export |
 | --- | ---: | ---: | ---: | ---: |
-| All measured pages | 30 | 85% | 2m 56s | 2m 56s |
-| [Historical piano, all full pages](benchmarks/corpus/BASELINE.md#latest-regression-results) | 12 | 78% | 3m 1s | 3m 1s |
-| [Historical piano, light](benchmarks/corpus/BASELINE.md#latest-regression-results) | 4 | 54% | 2m 41s | 2m 41s |
-| [Historical piano, medium](benchmarks/corpus/BASELINE.md#latest-regression-results) | 4 | 79% | 3m 15s | 3m 15s |
-| [Historical piano, dense](benchmarks/corpus/BASELINE.md#latest-regression-results) | 4 | 91% | 3m 19s | 3m 20s |
-| [Flat phone photos](benchmarks/corpus/BASELINE.md#latest-regression-results) | 6 | 97% | 3m 12s | 3m 12s |
-| [Challenging phone photos](benchmarks/corpus/BASELINE.md#latest-regression-results) | 6 | 99% | 2m 34s | 2m 34s |
-| [Tilted photos (subset)](benchmarks/corpus/BASELINE.md#latest-regression-results) | 2 | 100% | 2m 15s | 2m 16s |
-| [Original multi-system piano](benchmarks/complex/README.md) | 2 | 100% | 1m 11s | 1m 11s |
-| [Four-page smoke fixture](benchmarks/heldout/README.md) | 4 | 100% | 17s | 17s |
+| All measured pages | 30 | 87.27% | 1m 25s | 1m 25s |
+| [Historical piano, all full pages](benchmarks/corpus/BASELINE.md#latest-regression-results) | 12 | 81.74% | 1m 34s | 1m 34s |
+| [Historical piano, light](benchmarks/corpus/BASELINE.md#latest-regression-results) | 4 | 64.73% | 1m 33s | 1m 33s |
+| [Historical piano, medium](benchmarks/corpus/BASELINE.md#latest-regression-results) | 4 | 81.52% | 1m 33s | 1m 33s |
+| [Historical piano, dense](benchmarks/corpus/BASELINE.md#latest-regression-results) | 4 | 91% | 1m 41s | 1m 42s |
+| [Flat phone photos](benchmarks/corpus/BASELINE.md#latest-regression-results) | 6 | 97.13% | 1m 42s | 1m 42s |
+| [Challenging phone photos](benchmarks/corpus/BASELINE.md#latest-regression-results) | 6 | 99.46% | 1m 17s | 1m 18s |
+| [Tilted photos (subset)](benchmarks/corpus/BASELINE.md#latest-regression-results) | 2 | 100% | 1m 16s | 1m 16s |
+| [Original multi-system piano](benchmarks/complex/README.md) | 2 | 100% | 46s | 46s |
+| [Four-page smoke fixture](benchmarks/heldout/README.md) | 4 | 100% | 6s | 6s |
 
-Mean written-notation error was 26% across all 30 pages. The [full benchmark report](benchmarks/corpus/BASELINE.md) includes scores and timings for each measured page, note counts, the pinned runtime, and reproduction instructions.
+Compared with [the December 14 benchmark](benchmarks/corpus/BASELINE.md#changes-since-december-14), exact-note F1 rose from 84.96% to 87.27% and mean written-notation error fell from 26.29% to 24.88%. The [full report](benchmarks/corpus/BASELINE.md) includes per-page results, runtime details, and reproduction instructions.
 
 ## Integration and model
 
