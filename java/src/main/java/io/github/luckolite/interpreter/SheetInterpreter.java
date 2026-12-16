@@ -371,6 +371,7 @@ public final class SheetInterpreter {
         var sharpTails = BeamedFlatBarline.joinDottedSharpTails(measures, labels, gray, annotationGray, width, height);
         measures = sharpTails.measures();
         measures = ClosingDyadBarlines.join(measures, labels, gray, annotationGray, width, height);
+        measures = ArpeggioBarline.join(measures, gray, annotationGray, width, height);
         measures = FingeringGuideBarlines.recover(measures, gray, annotationGray, width, height);
         var beforeHarmonicJoin = measures;
         var harmonicJoinedMeasures =

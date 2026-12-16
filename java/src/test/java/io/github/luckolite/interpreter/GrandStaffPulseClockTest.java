@@ -244,4 +244,19 @@ public class GrandStaffPulseClockTest {
         for (var score : List.of(ostinato(1, 3, -1, true), ostinato(0, 4, 1, false)))
             assertTrue(score == GrandStaffPulseClock.reconcile(score, 0, null));
     }
+
+    @Test public void displacedHeldChordAllowsRestsOnlyOnTheOtherStaff() {
+        var chord = attack(0, .10f, 0, 0).withBeamDotsAndStem(0, 1, 1, 2);
+        var second = attack(0, .13f, 0, 0).withBeamDotsAndStem(0, 1, 1, 2);
+        var notes = List.of(chord, second, attack(0, .43f, 0, 0).withStemDirection(-1),
+                attack(0, .76f, 0, 0).withStemDirection(-1), attack(0, .1f, 1, 0));
+        var other = new ScoreRestEvent(0, .45f, .7f, .1f, 1, 2, 1);
+        var same = new ScoreRestEvent(0, .45f, .3f, .1f, 0, 2, 1);
+        var clock = GrandStaffPulseClock.resolve(score(notes, 3, 4, other));
+        assertEquals(4, clock.size());
+        assertEquals(0, clock.get(second).onset(), 0);
+        assertEquals(2, clock.get(notes.get(3)).onset(), 0);
+        assertTrue(GrandStaffPulseClock.resolve(score(notes, 3, 4, same)).isEmpty());
+    }
+
 }

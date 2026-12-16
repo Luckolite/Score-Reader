@@ -214,6 +214,24 @@ final class GrandStaffPulseClock {
         double span() { return step * divisions; }
     }
 
+    // A displaced head in a held chord can fall outside the normal column
+    // tolerance on a short bar. Compare its offset to the next full pulse.
+    private static Lane heldColumns(Lane lane) {
+        if (!lane.valid || lane.attacks.size() < 4) return lane;
+        var a = lane.attacks.get(0);
+        var b = lane.attacks.get(1);
+        if (a.rest >= 0 || b.rest >= 0 || a.length < 1.5 || a.length != b.length
+                || b.x - a.x > .18f * (lane.attacks.get(2).x - b.x)) return lane;
+        var merged = new Lane();
+        var chord = new Attack((a.x + b.x) * .5f, a.length);
+        chord.owners.addAll(a.owners);
+        chord.owners.addAll(b.owners);
+        merged.attacks.add(chord);
+        merged.attacks.addAll(lane.attacks.subList(2, lane.attacks.size()));
+        merged.span = lane.span - b.length;
+        return merged;
+    }
+
     private static Sustain heldPattern(Lane lane, List<ScoreNoteEvent> notes) {
         int count = lane.attacks.size();
         if (!lane.valid || count < 3 || count > 8) return null;
@@ -245,9 +263,10 @@ final class GrandStaffPulseClock {
         var notes = score.notes();
         var support = new HashMap<Sustain, List<Integer>>();
         for (int i = 0; i < lanes.length; i++) {
-            var shape = heldPattern(lanes[i], notes);
+            var lane = heldColumns(lanes[i]);
+            var shape = heldPattern(lane, notes);
             if (shape == null) continue;
-            var attacks = lanes[i].attacks;
+            var attacks = lane.attacks;
             if (attacks.get(0).length != shape.span()) continue;
             boolean intact = true;
             for (int j = 1; j < attacks.size(); j++) if (attacks.get(j).length != shape.step) intact = false;
@@ -282,7 +301,8 @@ final class GrandStaffPulseClock {
             for (var column : group.columns()) for (int owner : column.owners()) linked.put(owner, group);
         }
         var fixed = new ArrayList<>(notes);
-        for (var lane : lanes) {
+        for (var original : lanes) {
+            var lane = heldColumns(original);
             if (!pattern.equals(heldPattern(lane, notes))) continue;
             var first = lane.attacks.get(0);
             var tail = lane.attacks.subList(1, pattern.divisions);
@@ -313,7 +333,7 @@ final class GrandStaffPulseClock {
         return score.withMeterChanges(List.of(meter));
     }
 
-    private static void placeHeldVoice(List<ScoreNoteEvent> row, ScoreMeterChange meter,
+    private static void placeHeldVoice(List<ScoreNoteEvent> row, ScoreMeterChange meter, List<ScoreRestEvent> rests,
             Map<ScoreNoteEvent, Placement> result) {
         float span = 4f * meter.numerator() / meter.denominator();
         if (span != 1.5f && span != 2 && span != 3) return;
@@ -325,6 +345,11 @@ final class GrandStaffPulseClock {
             if (n.staffIndex() < 0 || n.staffIndex() > 1) return;
             if (n.stemDirection() > 0) up |= 1 << n.staffIndex();
             if (n.stemDirection() < 0) down |= 1 << n.staffIndex();
+        }
+        // Rests in the opposite hand do not interrupt this voice.
+        for (var rest : rests) {
+            if (rest.staffCount() != 2 || rest.staffIndex() < 0 || rest.staffIndex() > 1) return;
+            up &= ~(1 << rest.staffIndex());
         }
         if ((up & down) == 0) return;
         row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
@@ -342,6 +367,7 @@ final class GrandStaffPulseClock {
                 }
                 lane.add(n.positionInMeasure(), ScoreNoteTiming.writtenDurationBeats(n), i, -1);
             }
+            lane = heldColumns(lane);
             var shape = heldPattern(lane, row);
             if (shape == null || shape.span() != span || lane.attacks.get(0).length != span
                     || lane.attacks.subList(1, shape.divisions).stream().anyMatch(a -> a.length != shape.step)) continue;
@@ -454,8 +480,8 @@ final class GrandStaffPulseClock {
             for (var change : score.meterChanges())
                 if (change.measureIndex() <= bar && (meter == null || change.measureIndex() > meter.measureIndex()))
                     meter = change;
-            if (meter != null && !rests.containsKey(bar)) {
-                placeHeldVoice(entry.getValue(), meter, result);
+            if (meter != null) {
+                placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
             }
             if (meter == null || !compound(meter)) {
                 if (!rests.containsKey(bar) && (meter == null || meter.numerator() == meter.denominator() && meter.numerator() <= 4)) {

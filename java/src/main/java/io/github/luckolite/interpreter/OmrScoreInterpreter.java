@@ -5188,6 +5188,24 @@ final class OmrScoreInterpreter {
         if (rests.stream().anyMatch(r -> r.staffIndex() == 0 && r.staffCount() == 2 && r.durationBeats() == 1))
             rests = rests.stream().filter(rest -> !bassNaturalOwnsQuarter(rest, joined, measures,
                     gray, annotationGray, width, height)).toList();
+        var silhouettes = StaffRestSilhouette.find(
+                result, rests, measures, restStaffs, gray, annotationGray, width, height);
+        if (!silhouettes.isEmpty()) {
+            rests = new ArrayList<>(rests);
+            for (var claim : silhouettes) {
+                var aliases = joined.stream().filter(d -> claim.owns(d.event)).toList();
+                if (aliases.size() != claim.aliases().size()
+                        || aliases.stream().anyMatch(d -> !restOwnership.mayRemove(d.head)
+                                || attachedRawStem(gray, width, height, d.head, d.staffGap) != null
+                                || attachedRawStem(annotationGray, width, height, d.head, d.staffGap) != null)) continue;
+                for (var alias : aliases) {
+                    joined.remove(alias);
+                    heads.remove(alias.head);
+                    result.removeIf(event -> event == alias.event);
+                }
+                rests.add(claim.rest());
+            }
+        }
         var exchanges = PrintedEighthRestRecovery.exchanges(
                 result, rests, measures, restStaffs, gray, annotationGray, width, height);
         if (!exchanges.isEmpty()) {
