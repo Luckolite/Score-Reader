@@ -6,8 +6,6 @@ and independent voices across three systems per page. The real-score corpus
 below measures recognition on independently published scores and real
 captures. The sample was frozen before running any engine.
 
-[Compare the development piano reader with homr and other readers](PIANO_COMPARISON.md).
-
 [See the current 30-page report](BASELINE.md#latest-regression-results) for per-page note counts, precision and recall, exact-note, pitch and rhythm F1, and median and p90 timings. The [reproduction guide](BASELINE.md#reproduce-the-measured-suites) identifies the exact four suites measured in this run.
 
 | Input | Count | Coverage |
@@ -43,65 +41,10 @@ every input and reference against it. It records a run receipt, keeps the
 exported MusicXML and writes one metrics file per input plus a combined result
 with the totals.
 
-The same scorer accepts an independent engine's unedited MusicXML or compressed
-MXL. Export each result as `CASE_ID.musicxml` or `CASE_ID.mxl` directly inside
-the predictions directory. Leave missing exports absent.
-
-```sh
-python benchmarks/corpus/run.py build/corpus/manifest.json build/comparison --predictions build/other-engine --label "Engine and version"
-```
-
-## Matched piano comparison
-
-A second frozen manifest selects 12 distinct works from [Sheetly's published
-OLiMPiC comparison](https://github.com/officalsheetly/omr-benchmark/tree/7890bd8028f5e82cad0566d4ba5dca8b5c670aeb/olimpic60).
-These are all first systems, so they may show clef, key and time signatures
-that interior systems omit. Images and ground truth come from the official
-OLiMPiC release with the same sample IDs. Sheetly supplied both the Sheetly
-and Audiveris 5.11.0 exports. The comparison preparation command downloads
-those original exports and records their hashes or missing status. Published
-exports permit an accuracy comparison. Local timing applies to Score Reader only.
-
-```sh
-python benchmarks/corpus/prepare_comparison.py build/matched olimpic-1.0-scanned.2024-02-12.tar.gz
-python benchmarks/corpus/run.py build/matched/corpus/manifest.json build/matched-score-reader --threads 2 --source-revision REV --warmup benchmarks/heldout/clean-melody.png
-python benchmarks/corpus/run.py build/matched/corpus/manifest.json build/matched-sheetly --predictions build/matched/sheetly --label Sheetly
-python benchmarks/corpus/run.py build/matched/corpus/manifest.json build/matched-audiveris --predictions build/matched/audiveris --label "Audiveris 5.11.0"
-```
-
-### Compare saved exports, measures and notation
-
-Use the same manifest and case selection for every reader. Save each reader's
-note receipt with `run.py` as above, then score notation and compare the runs.
-For homr, run `homr --no-title` on a directory containing only copies of the
-selected images named by case ID. Pass that directory as `--predictions` to
-`run.py`. Keep reference files separate from all predictions.
-
-```sh
-python benchmarks/corpus/notation.py build/matched/corpus/manifest.json build/matched-score-reader/results.json build/matched-score-reader build/reader-notation.json
-python benchmarks/corpus/notation.py build/matched/corpus/manifest.json build/matched-sheetly/results.json build/matched/sheetly build/sheetly-notation.json
-python benchmarks/corpus/compare_engines.py build/matched/corpus/manifest.json build/comparison.json --engine Reader build/matched-score-reader/results.json build/matched-score-reader build/reader-notation.json --engine Sheetly build/matched-sheetly/results.json build/matched/sheetly build/sheetly-notation.json
-```
-
-Repeat `--engine` for each additional reader. The report verifies input and
-export hashes, rescoring notes and checking the notation receipts and versions.
-`allInputs` counts failed exports as misses. `commonExports` includes only
-inputs with successful note exports from every reader. Check `notationScored`
-for MusicDiff coverage. Each unscorable input contributes 1 to mean OMR-NED.
-
-A perfect measure has the same written pitched notes, including duplicate
-notes, at the same onsets, durations and physical staves. Compare measures by
-ordinal across parts. Count up to the longer score's measure count so missing
-and extra measures fail, including trailing rests. Two present measures with
-no pitched notes match under this definition. MusicDiff separately assesses
-rest spelling and notation. The diagnostic F1 scores ignore either staff
-assignment or both onset and duration while retaining measure position.
-Use these to investigate differences in voice timing and part layout.
-
 ## Independent piano holdout
 
 The holdout selects 12 first systems and 12 interior systems from 24 distinct
-OLiMPiC test works outside both existing benchmarks. Selection uses sample IDs
+OLiMPiC test works excluding the original corpus and previously evaluated works. Selection uses sample IDs
 and a fixed seed. Use these systems to check whether fixes generalize after
 development and keep the two cohorts separate when reporting results.
 

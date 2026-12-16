@@ -19,10 +19,17 @@ def rank(value, seed):
     return digest(f"{seed}:{value}".encode())
 
 
+# Previously evaluated works remain excluded to preserve the frozen holdout.
+PRIOR_WORKS = {
+    "4978492", "5000459", "5098713", "5659823", "6302395", "6351349",
+    "6379527", "6379750", "6447286", "6447342", "6447372", "6548435",
+}
+
+
 def existing_works(prior_manifests):
-    return {
+    return PRIOR_WORKS | {
         row["work"]
-        for path in (ROOT / "manifest.json", ROOT / "comparison-manifest.json", *prior_manifests)
+        for path in (ROOT / "manifest.json", *prior_manifests)
         for row in json.loads(path.read_text(encoding="utf-8"))["cases"]
         if row["source"] == "olimpic"
     }
