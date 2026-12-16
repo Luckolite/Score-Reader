@@ -112,4 +112,68 @@ public final class PrintedBeamCompletionTest {
         for (int y = top; y <= bottom; y++)
             Arrays.fill(raster, y * WIDTH + left, y * WIDTH + right + 1, (byte) value);
     }
+
+    private static final List<PlayingTechniqueDetector.Staff> PAIR = List.of(
+            new PlayingTechniqueDetector.Staff(49, 113, 16, 0, 2),
+            new PlayingTechniqueDetector.Staff(209, 273, 16, 1, 2));
+
+    private static ScorePageInterpretation interleaved(boolean chord, boolean reserved) {
+        var bar = new MeasureRegion(15f / WIDTH, 232f / WIDTH, .02f, .97f);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var origins = new ArrayList<Optional<ScoreBeamSource.Anchor>>();
+        for (int i = 0; i < 4; i++) {
+            float x = (headX(i) - 15f) / 217;
+            int y = headY(i);
+            var upper = new ScoreNoteEvent(0, x, (113 - y) / 8, 0, 2, y / (2f * HEIGHT),
+                    false, 0, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(1);
+            notes.add(upper);
+            if (chord && i == 1) notes.add(upper.withStaffStep(upper.staffStep() + 2));
+            notes.add(new ScoreNoteEvent(0, x, 0, 1, 2, 273f / (2 * HEIGHT),
+                    false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withStemDirection(-1));
+        }
+        for (int i = 0; i < notes.size(); i++) origins.add(Optional.of(new ScoreBeamSource.Anchor(0, i)));
+        var detached = new ScoreBeamSource.Column(List.of(origins.get(2).get()));
+        var source = new ScoreBeamSource(List.of(), reserved ? List.of(detached) : List.of(), origins);
+        return new ScorePageInterpretation(List.of(bar), notes, 0, List.of(), List.of(), List.of(), List.of())
+                .withBeamSource(source);
+    }
+
+    private static byte[] pairedRaster() {
+        var ink = Arrays.copyOf(raster(), WIDTH * HEIGHT * 2);
+        Arrays.fill(ink, WIDTH * HEIGHT, ink.length, (byte) 255);
+        return ink;
+    }
+
+    @Test public void followsThePrintedStaffAcrossInterleavedHands() {
+        var score = interleaved(false, false);
+        var ink = pairedRaster();
+        var fixed = PrintedBeamCompletion.apply(score, ink, ink.clone(), WIDTH, 2 * HEIGHT, PAIR);
+        assertEquals(1, fixed.beamSource().groups().size());
+        var group = fixed.beamSource().groups().get(0);
+        assertEquals(List.of(3, 3, 3), group.bridges());
+        for (int i = 0; i < 4; i++)
+            assertEquals(List.of(new ScoreBeamSource.Anchor(0, 2 * i)), group.columns().get(i).members());
+        assertEquals(score, fixed.withBeamSource(score.beamSource()));
+        assertEquals(fixed, PrintedBeamCompletion.apply(fixed, ink, ink.clone(), WIDTH, 2 * HEIGHT, PAIR));
+    }
+
+    @Test public void chordOrDetachedOwnershipBreaksTheRun() {
+        var ink = pairedRaster();
+        for (var score : List.of(interleaved(true, false), interleaved(false, true))) {
+            var fixed = PrintedBeamCompletion.apply(score, ink, ink.clone(), WIDTH, 2 * HEIGHT, PAIR);
+            assertEquals(1, fixed.beamSource().groups().size());
+            assertEquals(2, fixed.beamSource().groups().get(0).columns().size());
+            assertEquals(score.beamSource().detachedColumns(), fixed.beamSource().detachedColumns());
+        }
+    }
+
+    @Test public void rejectsMissingOrUnconfirmedRailsInEitherPlane() {
+        var score = interleaved(false, false);
+        var ink = pairedRaster();
+        var blank = ink.clone();
+        fill(blank, 0, WIDTH - 1, 0, 47, 255);
+        assertEquals(score, PrintedBeamCompletion.apply(score, ink, blank, WIDTH, HEIGHT * 2, PAIR));
+        assertEquals(score, PrintedBeamCompletion.apply(score, blank, ink, WIDTH, HEIGHT * 2, PAIR));
+    }
+
 }

@@ -91,6 +91,7 @@ final class PrintedBeamCompletion {
                     || !edge(score, planes, staffs, i + 1, i + 2, 1)) continue;
             add(groups, occupied, List.of(a, b, c), List.of(1, 1));
         }
+        pairedRails(score, planes, staffs, occupied, groups);
         var completed = groups.equals(source.groups()) ? score
                 : score.withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), source.noteOrigins()));
         return ParallelSixteenthBeams.capture(completed, prepared, raw, width, height);
@@ -354,4 +355,95 @@ final class PrintedBeamCompletion {
         }
         return selected == null || error > selected.gap() * .8f ? null : new Head(note, x, y, selected);
     }
+
+    // Interleaved hands break adjacency in the page list. Follow physical
+    // columns within a staff, leaving existing beam and detached owners alone.
+    private record Stem(Head head, ScoreBeamSource.Column column,
+            PrintedBeamShafts.Shaft prepared, PrintedBeamShafts.Shaft raw) {}
+
+    private static void pairedRails(ScorePageInterpretation score, Planes planes,
+            List<PlayingTechniqueDetector.Staff> staffs, Set<ScoreBeamSource.Anchor> occupied,
+            List<ScoreBeamSource.Group> groups) {
+        if (staffs == null || staffs.size() != 2 || staffs.get(0).index() == staffs.get(1).index()
+                || score.beamSource().noteOrigins().size() != score.notes().size()) return;
+        for (var staff : staffs)
+            if (staff.count() != 2 || staff.gap() < 8 || staff.gap() > 30) return;
+        for (var staff : staffs) {
+            var order = new ArrayList<Integer>();
+            for (int i = 0; i < score.notes().size(); i++) {
+                var n = score.notes().get(i);
+                if (n.staffCount() != 2 || n.measureIndex() < 0 || n.measureIndex() >= score.measures().size())
+                    return;
+                if (n.staffIndex() == staff.index()) order.add(i);
+            }
+            order.sort(java.util.Comparator.<Integer>comparingInt(i -> score.notes().get(i).measureIndex())
+                    .thenComparingDouble(i -> score.notes().get(i).positionInMeasure()));
+            var run = new ArrayList<ScoreBeamSource.Column>();
+            Stem previous = null;
+            for (int j = 0; j <= order.size(); j++) {
+                Stem current = j == order.size() ? null : pairedStem(score, planes, staff, occupied, order, j);
+                if (previous != null && current != null && connected(score, planes, previous, current)) {
+                    if (run.isEmpty()) run.add(previous.column);
+                    run.add(current.column);
+                } else if (!run.isEmpty()) {
+                    int mask = (1 << previous.head.note.beamCount()) - 1;
+                    add(groups, occupied, List.copyOf(run), java.util.Collections.nCopies(run.size() - 1, mask));
+                    run.clear();
+                }
+                previous = current;
+            }
+        }
+    }
+
+    private static Stem pairedStem(ScorePageInterpretation score, Planes planes,
+            PlayingTechniqueDetector.Staff staff, Set<ScoreBeamSource.Anchor> occupied,
+            List<Integer> order, int j) {
+        int i = order.get(j);
+        var n = score.notes().get(i);
+        int levels = n.beamCount();
+        if (levels < 1 || levels > 2 || n.stemDirection() == 0 || n.crossStaffBeam()
+                || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0) return null;
+        var owner = column(score.beamSource(), occupied, i);
+        if (owner == null) return null;
+        var bar = score.measures().get(n.measureIndex());
+        float width = (bar.right() - bar.left()) * planes.width;
+        // A multi-head stem requires joint ownership. Do not capture a subset.
+        boolean candidate = false;
+        for (int k = j - 1; k <= j + 1; k += 2) {
+            if (k < 0 || k >= order.size()) continue;
+            var other = score.notes().get(order.get(k));
+            if (other.measureIndex() != n.measureIndex()) continue;
+            if (Math.abs(n.positionInMeasure() - other.positionInMeasure()) * width < staff.gap()) return null;
+            if (other.stemDirection() == n.stemDirection() && other.beamCount() == levels) candidate = true;
+        }
+        if (!candidate) return null;
+        float x = bar.left() * planes.width + width * n.positionInMeasure();
+        float y = n.pageY() * planes.height;
+        if (Math.abs(staff.bottom() - n.staffStep() * staff.gap() * .5f - y) > .8f * staff.gap()) return null;
+        var head = new Head(n, x, y, staff);
+        var prepared = shaft(planes.prepared, planes, head, null);
+        if (prepared == null) return null;
+        var raw = shaft(planes.raw, planes, head, null);
+        return raw == null ? null : new Stem(head, owner, prepared, raw);
+    }
+
+    private static boolean connected(ScorePageInterpretation score, Planes planes, Stem left, Stem right) {
+        var a = left.head.note;
+        var b = right.head.note;
+        var staff = left.head.staff;
+        float span = (right.head.x - left.head.x) / staff.gap();
+        if (span < 1.25f || span > 5 || a.measureIndex() != b.measureIndex()
+                || a.stemDirection() != b.stemDirection() || a.beamCount() != b.beamCount()
+                || a.tupletDivisor() != b.tupletDivisor() || a.tupletNormalNotes() != b.tupletNormalNotes()
+                || a.followingRestBeats() > 0 || b.leadingRestBeats() > 0
+                || !samePage(left.column, right.column)) return false;
+        for (var r : score.rests())
+            if (r.measureIndex() == a.measureIndex() && r.staffIndex() == a.staffIndex()
+                    && r.positionInMeasure() > a.positionInMeasure() && r.positionInMeasure() < b.positionInMeasure())
+                return false;
+        return rails(planes.prepared, planes, staff, left.prepared, right.prepared, a.beamCount())
+                && rails(planes.raw, planes, staff, left.raw, right.raw, a.beamCount());
+    }
+
 }
