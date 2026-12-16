@@ -13,6 +13,202 @@ import java.util.Map;
 final class GrandStaffPulseClock {
     private GrandStaffPulseClock() {}
 
+    // Count simultaneous chord members once. Retain the owner indices so a
+    // decision can be applied without rebuilding beam, tie or slur ownership.
+    private static final class Attack {
+        final float x;
+        final List<Integer> owners = new ArrayList<>();
+        int rest = -1;
+        double length;
+
+        Attack(float x, double length) {
+            this.x = x;
+            this.length = length;
+        }
+    }
+
+    private static final class Lane {
+        final List<Attack> attacks = new ArrayList<>();
+        boolean valid = true;
+        double span;
+
+        void add(float x, double length, int note, int rest) {
+            if (!valid) return;
+            if (!attacks.isEmpty()) {
+                var last = attacks.get(attacks.size() - 1);
+                if (x - last.x < .018f) {
+                    if (rest >= 0 || last.rest >= 0 || length != last.length) valid = false;
+                    else last.owners.add(note);
+                    return;
+                }
+            }
+            var a = new Attack(x, length);
+            if (note >= 0) a.owners.add(note);
+            a.rest = rest;
+            attacks.add(a);
+            span += length;
+        }
+
+        boolean fills(int beats) {
+            return valid && span == beats && attacks.size() >= 2;
+        }
+
+        boolean eighthGrid(int beats) {
+            if (!valid || attacks.size() != beats * 3) return false;
+            float first = attacks.get(0).x;
+            float step = (attacks.get(attacks.size() - 1).x - first) / (attacks.size() - 1);
+            if (step < .75f / attacks.size() || first > 2 * step) return false;
+            for (int i = 0; i < attacks.size(); i++) {
+                var a = attacks.get(i);
+                if (a.length != .5 || Math.abs(a.x - first - step * i) > .85f * step) return false;
+                if (i > 0 && a.x - attacks.get(i - 1).x < .46f * step) return false;
+            }
+            return true;
+        }
+    }
+
+    /** Resolve missing bar length and recurring triplet subdivisions across a system. */
+    static ScorePageInterpretation reconcile(ScorePageInterpretation score,
+            int page, ScoreMeterChange initial) {
+        // Only the first page has a default clock rather than inherited context.
+        if (page != 0 || (initial != null && (initial.numerator() != 4 || initial.denominator() != 4)))
+            return score;
+        int count = score.measures().size();
+        if (count < 2 || score.notes().size() < 12 || score.openingPickup()
+                || score.firstMeasureNumber() != 0 || !score.meterChanges().isEmpty()) return score;
+        // Full pages already resolve the clock across systems. Do not turn
+        // an excerpt's rhythm into a printed change for later systems.
+        var first = score.measures().get(0);
+        float mid = (first.top() + first.bottom()) * .5f;
+        float previous = -1;
+        for (var bar : score.measures()) {
+            if (bar.left() <= previous || bar.top() >= mid || bar.bottom() <= mid
+                    || bar.cadenceQuarterBeats() != 0) return score;
+            previous = bar.left();
+        }
+        var notes = score.notes();
+        var rests = score.rests();
+        var lanes = new Lane[count * 2];
+        for (int i = 0; i < lanes.length; i++) lanes[i] = new Lane();
+        var order = new ArrayList<Integer>(notes.size() + rests.size());
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() < 0 || n.staffIndex() < 0 || n.staffIndex() > 1
+                    || n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.measureIndex() >= count) return score;
+            int lane = 2 * n.measureIndex() + n.staffIndex();
+            if (n.crossStaffBeam() || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) lanes[lane].valid = false;
+            order.add(i);
+        }
+        for (int i = 0; i < rests.size(); i++) {
+            var r = rests.get(i);
+            if (r.measureIndex() < 0 || r.staffIndex() < 0 || r.staffIndex() > 1
+                    || r.staffCount() != 2 || r.measureIndex() >= count) return score;
+            order.add(~i);
+        }
+        order.sort(Comparator.comparingDouble(i -> i < 0 ? rests.get(~i).positionInMeasure()
+                : notes.get(i).positionInMeasure()));
+        for (int i : order) {
+            if (i < 0) {
+                var r = rests.get(~i);
+                lanes[2 * r.measureIndex() + r.staffIndex()].add(r.positionInMeasure(), r.durationBeats(), -1, ~i);
+            } else {
+                var n = notes.get(i);
+                lanes[2 * n.measureIndex() + n.staffIndex()].add(n.positionInMeasure(),
+                        ScoreNoteTiming.writtenDurationBeats(n), i, -1);
+            }
+        }
+        int beats = consensus(lanes);
+        if (beats != 4) return score.withMeterChanges(List.of(new ScoreMeterChange(0, beats, 4)));
+        return recurrentTriplets(score, lanes, beats);
+    }
+
+    private static int consensus(Lane[] lanes) {
+        int usable = 0;
+        int[] votes = new int[5], pairs = new int[5], dense = new int[5];
+        for (int i = 0; i < lanes.length; i++) {
+            var lane = lanes[i];
+            if (lane.valid) usable++;
+            for (int beat = 2; beat <= 4; beat++) {
+                if (!lane.fills(beat)) continue;
+                votes[beat]++;
+                if (lane.attacks.size() >= 4) dense[beat]++;
+                if (i % 2 == 1 && lanes[i - 1].fills(beat)) pairs[beat]++;
+            }
+        }
+        // One short voice can mean silence, a pickup or missing ink. Require
+        // repeated agreement in both hands and independent subdivisions.
+        if (pairs[4] != 0) return 4;
+        for (int b : new int[] {2, 3}) {
+            if (pairs[b] >= 2 && dense[b] >= 2 && votes[b] * 2 >= usable
+                    && votes[b] * 3 >= lanes.length
+                    && votes[b] > 2 * votes[5 - b] && votes[b] > 2 * votes[4]) return b;
+        }
+        return 4;
+    }
+
+    private static ScorePageInterpretation recurrentTriplets(ScorePageInterpretation score, Lane[] lanes, int beats) {
+        var grids = new ArrayList<Lane>();
+        boolean anchored = false;
+        for (int i = 0; i < lanes.length; i++) {
+            if (!lanes[i].eighthGrid(beats)) continue;
+            grids.add(lanes[i]);
+            if (lanes[i ^ 1].fills(beats)) anchored = true;
+        }
+        if (grids.size() < 2 || !anchored || score.beamSource().groups().isEmpty()) return score;
+        var starts = new HashMap<Integer, ScoreBeamSource.ResolvedGroup>();
+        for (var group : score.beamSource().resolve().groups()) {
+            if (group.columns().size() != 3 || group.columns().stream().anyMatch(c -> !c.usable())
+                    || group.source().bridges().stream().anyMatch(mask -> mask != 1)) continue;
+            for (int owner : group.columns().get(0).owners()) starts.put(owner, group);
+        }
+        int triples = 0;
+        var supported = new ArrayList<Lane>();
+        for (var lane : grids) {
+            int groups = 0;
+            for (int i = 0; i < lane.attacks.size(); i += 3) {
+                for (int owner : lane.attacks.get(i).owners) {
+                    var group = starts.get(owner);
+                    if (group != null
+                            && lane.attacks.get(i + 1).owners.containsAll(group.columns().get(1).owners())
+                            && lane.attacks.get(i + 2).owners.containsAll(group.columns().get(2).owners())) {
+                        groups++;
+                        break;
+                    }
+                }
+            }
+            if (groups > 0) {
+                supported.add(lane);
+                triples += groups;
+            }
+        }
+        if (supported.size() < 2 || triples < beats) return score;
+        var notes = new ArrayList<>(score.notes());
+        var rests = new ArrayList<>(score.rests());
+        for (var lane : supported) {
+            for (var a : lane.attacks) {
+                for (int owner : a.owners) {
+                    var n = notes.get(owner).withTupletRatio(3, 2);
+                    if (n.leadingRestBeats() == .5f) n = n.withLeadingRest(1f / 3);
+                    if (n.followingRestBeats() == .5f) n = n.withFollowingRest(1f / 3);
+                    notes.set(owner, n);
+                }
+                if (a.rest >= 0) {
+                    var r = rests.get(a.rest);
+                    rests.set(a.rest, new ScoreRestEvent(r.measureIndex(), r.positionInMeasure(), r.pageY(),
+                            r.pageHeight(), r.staffIndex(), r.staffCount(), 1.0 / 3));
+                }
+            }
+        }
+        var owners = new ArrayList<Integer>(notes.size());
+        for (int i = 0; i < notes.size(); i++) owners.add(i);
+        return score.withNotes(notes, owners)
+                .withRests(rests);
+    }
+
+
+
     record Placement(double onset, double duration, float span) {}
 
     static Map<ScoreNoteEvent, Placement> resolve(ScorePageInterpretation score) {

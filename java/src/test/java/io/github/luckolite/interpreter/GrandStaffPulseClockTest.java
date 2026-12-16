@@ -11,6 +11,86 @@ import java.util.List;
 import org.junit.Test;
 
 public class GrandStaffPulseClockTest {
+    private static ScoreNoteEvent attack(int bar, float x, int staff, int beams) {
+        int stem = staff == 0 ? 1 : -1;
+        return new ScoreNoteEvent(bar, x, stem + 3, staff, 2, staff == 0 ? .3f : .7f, false, 0,
+                beams, 0, beams == 0 ? 1 : 0, 1, 0, 0, staff == 0 ? 30 : 18, false,
+                0, false, 0, 0, 1, stem, ScoreNoteEvent.Kind.PITCHED, ScoreNoteEvent.VisualSize.FULL);
+    }
+
+    private static ScorePageInterpretation bars(boolean triples, int... beats) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var bars = new ArrayList<MeasureRegion>();
+        var groups = new ArrayList<ScoreBeamSource.Group>();
+        var rests = new ArrayList<ScoreRestEvent>();
+        for (int m = 0; m < beats.length; m++) {
+            bars.add(new MeasureRegion(.05f + .3f * m, .33f + .3f * m, .1f, .9f));
+            for (int b = 0; b < beats[m]; b++) {
+                var columns = new ArrayList<ScoreBeamSource.Column>();
+                int divisions = triples ? 3 : 2;
+                for (int i = 0; i < divisions; i++) {
+                    float x = (b + (i + .5f) / divisions) / beats[m];
+                    if (triples && b == 0 && i == 0) {
+                        rests.add(new ScoreRestEvent(m, x, .3f, .1f, 0, 2, .5));
+                        continue;
+                    }
+                    columns.add(new ScoreBeamSource.Column(List.of(new ScoreBeamSource.Anchor(0, notes.size()))));
+                    notes.add(attack(m, x, 0, 1));
+                    if (!triples) notes.add(attack(m, x, 0, 1));
+                }
+                if (columns.size() == 3)
+                    groups.add(new ScoreBeamSource.Group("g" + m + "-" + b, columns, List.of(1, 1), List.of()));
+                notes.add(attack(m, (b + .2f) / beats[m], 1, 0));
+            }
+        }
+        return new ScorePageInterpretation(bars, notes, 0, List.of(), List.of(), List.of(), rests)
+                .withBeamSource(ScoreBeamSource.capture(0, notes.size(), groups, List.of()));
+    }
+
+    @Test public void repeatedAgreementCountsChordMembersOnce() {
+        for (int beats : new int[] {2, 3}) {
+            var score = bars(false, beats, beats);
+            var fixed = GrandStaffPulseClock.reconcile(score, 0, new ScoreMeterChange(0, 4, 4));
+            assertEquals(List.of(new ScoreMeterChange(0, beats, 4)), fixed.meterChanges());
+            assertEquals(score.notes(), fixed.notes());
+            assertEquals(fixed, GrandStaffPulseClock.reconcile(score, 0, null));
+        }
+    }
+
+    @Test public void repeatedPulseDoesNotOverrideFullPageClock() {
+        var score = bars(false, 2, 2);
+        var page = new ScorePageInterpretation(List.of(
+                new MeasureRegion(.1f, .8f, .1f, .4f),
+                new MeasureRegion(.1f, .8f, .5f, .9f)),
+                score.notes(), 0, List.of(), List.of(), List.of(), score.rests());
+        assertTrue(page == GrandStaffPulseClock.reconcile(page, 0, null));
+    }
+
+    @Test public void contextAndConflictingFullBarsWin() {
+        var score = bars(false, 2, 2);
+        var explicit = new ScoreMeterChange(0, 6, 8);
+        assertTrue(score == GrandStaffPulseClock.reconcile(score, 1, null));
+        assertTrue(score == GrandStaffPulseClock.reconcile(score, 0, explicit));
+        var printed = score.withMeterChanges(List.of(new ScoreMeterChange(0, 4, 4)));
+        assertTrue(printed == GrandStaffPulseClock.reconcile(printed, 0, null));
+        var mixed = bars(false, 2, 2, 4);
+        assertTrue(mixed == GrandStaffPulseClock.reconcile(mixed, 0, null));
+    }
+
+    @Test public void repeatedThreeWaySubdivisionKeepsRestsAndBeamOwners() {
+        var score = bars(true, 4, 4);
+        var fixed = GrandStaffPulseClock.reconcile(score, 0, null);
+        assertEquals(score.beamSource(), fixed.beamSource());
+        for (var n : fixed.notes()) assertEquals(n.staffIndex() == 0 ? 3 : 1, n.tupletDivisor());
+        for (var r : fixed.rests()) assertEquals(1.0 / 3, r.durationBeats(), 1e-6);
+        assertTrue(fixed == GrandStaffPulseClock.reconcile(fixed, 0, null));
+        var plain = score.withBeamSource(ScoreBeamSource.empty(score.notes().size()));
+        assertTrue(plain == GrandStaffPulseClock.reconcile(plain, 0, null));
+        var unanchored = bars(true, 4, 4).withMeterChanges(List.of(new ScoreMeterChange(0, 12, 8)));
+        assertTrue(unanchored == GrandStaffPulseClock.reconcile(unanchored, 0, null));
+    }
+
+
     private static ScoreNoteEvent n(float x, int staff, int stem, int beams, int dots) {
         return new ScoreNoteEvent(0, x, stem + 3, staff, 2, staff == 0 ? .3f : .7f, false, dots,
                 beams, 0, beams == 0 ? 1 : 0, 1, 0, 0, staff == 0 ? 30 : 18, false,

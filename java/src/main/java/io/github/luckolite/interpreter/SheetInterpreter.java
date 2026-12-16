@@ -1205,6 +1205,7 @@ public final class SheetInterpreter {
                 finalInterpretation, gray, annotationGray, width, height, staffs, physicalPage);
         finalInterpretation = ClosedMonophonicSixteenths.restoreOwnedSecondaryRails(
                 finalInterpretation, gray, annotationGray, width, height);
+        finalInterpretation = GrandStaffPulseClock.reconcile(finalInterpretation, physicalPage, inheritedMeter);
         finalInterpretation = PrintedMeasureRepeatGlyphs.apply(
                 finalInterpretation, annotationGray, width, height, physicalPage);
         finalInterpretation = ArtificialHarmonics.applyStemlessWholeFourths(
