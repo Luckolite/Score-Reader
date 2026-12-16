@@ -18,7 +18,7 @@
 
 ## Local decoder replay, December 16
 
-At `168481ab`, the 30 pages above produced 5,587 exact matches from 6,349
+At `fe821a82`, the 30 pages above produced 5,587 exact matches from 6,349
 predicted notes and 6,309 reference notes (88.28% exact-note F1). Mean
 OMR-NED fell from 24.54% to 17.32% with 558 of 682 measures exact. The
 replay reused captured segmentation and page data. The release timings
@@ -32,16 +32,21 @@ published piano holdout.
 
 | Group | Exports | Exact matches | Predicted | Reference | Exact-note F1 |
 |---|---:|---:|---:|---:|---:|
-| Rhythm and header diagnostics | 12/12 | 548 | 740 | 742 | 73.95% |
-| Additional controls | 12/12 | 496 | 558 | 556 | 89.05% |
-| First and interior systems | 24/24 | 943 | 1,456 | 1,419 | 65.60% |
+| Rhythm and header diagnostics | 12/12 | 562 | 740 | 742 | 75.84% |
+| Additional controls | 12/12 | 496 | 557 | 556 | 89.13% |
+| First and interior systems | 24/24 | 1,002 | 1,420 | 1,419 | 70.59% |
 
-Compared with `e6c88f09`, the three groups gained 5, 6 and 78 exact
-matches respectively. On the 24 systems, mean OMR-NED fell from 44.66%
-to 37.98% and perfect measures rose from 22 to 25 of 103. The exporter
-now carries unchanged key and time signatures forward after spelling
-accidentals. It also retains additional beams confirmed in both image
-planes. These notation changes preserved note events.
+Compared with `168481ab`, the rhythm and header group gained 14 exact
+matches. The additional controls lost one extra prediction. The 24 first
+and interior systems gained 59 exact matches, and mean OMR-NED fell from
+37.98% to 34.20%. Exact measures rose from 25/103 to 29/102. Correcting
+a false barline removed one extra measure from the comparison.
+
+The decoder now checks complete rest shapes against note stems, separates
+arpeggio marks from barlines, and times held chords independently of rests
+in the other hand. Five diagnostic exports changed. The 30-page results
+reuse 15 single-staff outputs after checking the new boundary detector
+against their saved page images. The other 15 pages were replayed.
 
 ## Changes since December 14
 
