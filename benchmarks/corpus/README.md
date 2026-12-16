@@ -6,6 +6,8 @@ and independent voices across three systems per page. The real-score corpus
 below measures recognition on independently published scores and real
 captures. The sample was frozen before running any engine.
 
+[Compare the development piano reader with homr and other readers](PIANO_COMPARISON.md).
+
 [See the current 30-page report](BASELINE.md#latest-regression-results) for per-page note counts, precision and recall, exact-note, pitch and rhythm F1, and median and p90 timings. The [reproduction guide](BASELINE.md#reproduce-the-measured-suites) identifies the exact four suites measured in this run.
 
 | Input | Count | Coverage |
