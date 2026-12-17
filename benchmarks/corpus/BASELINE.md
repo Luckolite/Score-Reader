@@ -18,8 +18,8 @@
 
 ## Local decoder replay, December 16
 
-At `e675a0bc`, the 30 pages above produced 5,587 exact matches from 6,349
-predicted notes and 6,309 reference notes (88.28% exact-note F1). Mean
+At `7eef0969`, the 30 pages above produced 5,592 exact matches from 6,349
+predicted notes and 6,309 reference notes (88.36% exact-note F1). Mean
 OMR-NED fell from 24.54% to 17.32% with 558 of 682 measures exact. The
 replay reused captured segmentation and page data. The release timings
 above still describe the published build.
@@ -52,9 +52,9 @@ separate printed rests in gaps between chords. Compared with `1084a820`,
 two excerpts gained 28 exact matches and five exact measures, with 211
 fewer notation edits. The other 88 exports stayed byte-identical.
 
-On the 30 pages, matching without staff assignment adds 228 matches
-(5,815 total, 91.88% F1). This diagnostic isolates differences in where
-the parts place a voice. The primary score remains 88.28%. Only one
+On the 30 pages, matching without staff assignment adds 231 matches
+(5,823 total, 92.01% F1). This diagnostic isolates differences in where
+the parts place a voice. The primary score remains 88.36%. Only one
 additional match appears across the three diagnostic groups combined.
 
 ## Changes since December 14
