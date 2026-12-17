@@ -1401,6 +1401,13 @@ final class OmrScoreInterpreter {
         rejectedBeamHeads.addAll(partialBeamContourHeads(gray, width, height, heads, staffs));
         rejectedBeamHeads.addAll(mergedPartialBeamMaskHeads(gray, width, height, heads, staffs));
         rejectedBeamHeads.addAll(mergedBeamInteriorHeads(gray, width, height, heads, staffs));
+        for (var head : heads) {
+            var local = nearestHeadStaff(staffs, head.centerY);
+            if (local != null && BeamStripEvidence.strip(gray, annotationGray, width, height,
+                    head.centerX, head.centerY, local.pitchGap)) {
+                rejectedBeamHeads.add(head);
+            }
+        }
         rejectedBeamHeads.addAll(thickBassRailAliases(labels, gray, annotationGray, width, height, heads, staffs));
         var wideMergedRailOwners = new java.util.HashSet<Component>();
         rejectedBeamHeads.addAll(

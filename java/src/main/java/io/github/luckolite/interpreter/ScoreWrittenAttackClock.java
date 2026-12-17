@@ -120,6 +120,27 @@ final class ScoreWrittenAttackClock {
         double[] timeToLastAttack = new double[groups.size()];
         for (int index = groups.size() - 2; index >= 0; index--)
             timeToLastAttack[index] = durations[index] + timeToLastAttack[index + 1];
+        // Keep the existing spacing when it fits. Otherwise subdivide the
+        // written grid so a dense run does not create arbitrary fractional rests.
+        double slot = Math.min(grid, safeBeats / groups.size());
+        if (overfillsMeasure && slot > 0 && slot < grid) {
+            for (int i = 0; i < groups.size(); i++) {
+                double position = ScoreSystemGeometry.correctedSystemPosition(
+                        groups.get(i).position, systemHeaderShift);
+                if (startsAtBarline) position = Math.max(0, position - firstPosition);
+                double at = ScoreRhythmGeometry.quantize(position * safeBeats, grid);
+                if (at + (groups.size() - i - 1) * slot < safeBeats - 1e-8) continue;
+                slot = grid;
+                while (slot * groups.size() > safeBeats) slot *= .5;
+                break;
+            }
+        }
+        // A known opening rest has priority over empty space inferred from
+        // engraving. Keep a finer reserve when the printed grid cannot fit.
+        double reserveFloor = Math.min(slot, .0625);
+        if (overfillsMeasure && slot == grid
+                && ScoreRhythmGeometry.leadingRest(groups) + groups.size() * slot <= safeBeats)
+            reserveFloor = slot;
         double previousOnset = 0, previousDuration = Double.NaN;
         double previousPosition = Double.NaN;
         for (int index = 0; index < groups.size(); index++) {
@@ -174,8 +195,7 @@ final class ScoreWrittenAttackClock {
                     // notes across the bar as one giant chord. In an overfull optical measure,
                     // symbol durations are self-contradictory, so geometry is the safer clock;
                     // retain strict reading order even when quantization lands twice on a slot.
-                    double separation = Math.min(grid, safeBeats / groups.size());
-                    onset = Math.max(spatial, previousOnset + separation);
+                    onset = Math.max(spatial, previousOnset + slot);
                 } else if (writtenRest > 0) onset = predicted;
                 else if (underDetectedMeasure) onset = Math.max(predicted, spatial);
                 else if (clearWrittenRest) onset = predicted + restBeats;
@@ -199,6 +219,17 @@ final class ScoreWrittenAttackClock {
                     onset = previousOnset + separation;
                 }
             }
+            // A sustained sound may cross a barline. A new attack belongs to
+            // its printed bar. Use the coarsest available subdivision for a
+            // late attack without moving it onto the preceding one.
+            int remaining = groups.size() - index;
+            double reserve = reserveFloor;
+            if (reserveFloor < grid && onset >= safeBeats - 1e-8) {
+                reserve = grid;
+                while (reserve > reserveFloor && safeBeats - remaining * reserve <= previousOnset)
+                    reserve *= .5;
+            }
+            onset = Math.min(onset, safeBeats - remaining * reserve);
             if (group.contains(target)) return onset;
             previousOnset = onset;
             previousDuration = durations[index];

@@ -571,6 +571,134 @@ final class GrandStaffPulseClock {
 
     record Placement(double onset, double duration, float span) {}
 
+    // A hand can move to the other staff without leaving its own beam.
+    // Prove two simultaneous voices by their opposing stems and a complete
+    // sequence of paired attacks. The timing session checks the implied span.
+    private static void pairedBeamVoices(List<ScoreNoteEvent> row, float meterSpan,
+            Map<ScoreNoteEvent, Placement> result) {
+        if (row.size() < 8 || row.size() % 2 != 0) return;
+        int beams = row.get(0).beamCount();
+        if (beams < 1 || beams > 3) return;
+        boolean crossed = false;
+        for (var note : row) {
+            if (note.staffCount() != 2 || note.beamCount() != beams || note.stemDirection() == 0
+                    || note.tupletDivisor() != 1 || note.augmentationDots() != 0
+                    || note.leadingRestBeats() > 0 || note.followingRestBeats() > 0
+                    || ScoreNoteTiming.grace(note) || result.containsKey(note)) return;
+            crossed |= note.crossStaffBeam();
+        }
+        if (!crossed) return;
+        var sorted = new ArrayList<>(row);
+        sorted.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        int count = sorted.size() / 2;
+        float step = (sorted.get(sorted.size() - 2).positionInMeasure()
+                - sorted.get(0).positionInMeasure()) / (count - 1);
+        if (step * count < .72f) return;
+        for (int i = 0; i < sorted.size(); i += 2) {
+            var a = sorted.get(i);
+            var b = sorted.get(i + 1);
+            if (a.stemDirection() == b.stemDirection()
+                    || b.positionInMeasure() - a.positionInMeasure() > .35f * step) return;
+            for (int j = i; j < i + 2; j++) {
+                var n = sorted.get(j);
+                int hand = n.stemDirection() > 0 ? 0 : 1;
+                if (n.crossStaffBeam() != (hand != n.staffIndex())) return;
+            }
+            if (i > 0 && Math.abs(a.positionInMeasure() - sorted.get(i - 2).positionInMeasure() - step)
+                    > .35f * step) return;
+        }
+        float duration = 1f / (1 << beams);
+        if (meterSpan > 0 && count * duration != meterSpan) return;
+        for (int i = 0; i < sorted.size(); i++) {
+            result.put(sorted.get(i), new Placement((i / 2) * duration, duration, count * duration));
+        }
+    }
+
+
+    // A regularly repeated chord can still carry isolated false flags. Require
+    // agreement across the whole staff, including both ends of the pulse train.
+    private static void repeatedChordLane(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            int hand, float meterSpan, Map<ScoreNoteEvent, Placement> result) {
+        int size = 0, quarters = 0, eighths = 0;
+        for (var n : row) {
+            if (n.staffIndex() != hand) continue;
+            if (n.staffCount() != 2 || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || n.augmentationDots() != 0 || n.followingRestBeats() > 0 || n.tiedFromPrevious()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || ScoreNoteTiming.grace(n) || result.containsKey(n)) return;
+            if (n.beamCount() == 0) {
+                if (n.unbeamedDurationBeats() != 1) return;
+                quarters++;
+            }
+            if (n.beamCount() == 1) eighths++;
+            size++;
+        }
+        if (size < 8 || Math.max(quarters, eighths) * 2 < size
+                || Math.max(quarters, eighths) == size) return;
+        var notes = new ArrayList<ScoreNoteEvent>(size);
+        for (var n : row) if (n.staffIndex() == hand) notes.add(n);
+        notes.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        var starts = new ArrayList<Integer>();
+        float x = -1;
+        for (int i = 0; i < size; i++) {
+            var n = notes.get(i);
+            if (n.positionInMeasure() - x > .035f) {
+                x = n.positionInMeasure();
+                starts.add(i);
+            }
+        }
+        int count = starts.size();
+        if (count < 4 || size < count * 2) return;
+        float first = notes.get(0).positionInMeasure();
+        float spacing = (x - first) / (count - 1);
+        if (spacing * count < .7f || first > 1.6f * spacing || 1 - x > spacing * 2) return;
+        if (1 - x > spacing * 1.2f) {
+            // The other hand can divide the final pulse. Require the printed
+            // meter and both the shared attack and a trailing shorter note.
+            if (quarters <= eighths || meterSpan != count) return;
+            boolean simultaneous = false, divided = false;
+            for (var n : row) {
+                if (n.staffIndex() == hand) continue;
+                float offset = (n.positionInMeasure() - x) / spacing;
+                if (Math.abs(offset) < .16f) simultaneous = true;
+                if (offset > .3f && offset <= 1.2f && n.beamCount() > 0) divided = true;
+            }
+            if (!simultaneous || !divided) return;
+        }
+        if (quarters == eighths) return;
+        // Disregard an opening header fragment only when it precedes the
+        // first chord and the printed attacks alone account for the bar.
+        boolean header = false;
+        for (var rest : rests) {
+            if (rest.staffIndex() != hand) continue;
+            if (rest.measureIndex() != 0 || rest.positionInMeasure() >= first - .8f * spacing) return;
+            header = true;
+        }
+        if (!rests.isEmpty() && !header) return;
+        float duration = quarters > eighths ? 1f : .5f;
+        if (meterSpan > 0 && count * duration != meterSpan) return;
+        int supported = 0;
+        starts.add(size);
+        for (int i = 0; i < count; i++) {
+            int from = starts.get(i), to = starts.get(i + 1);
+            float at = notes.get(from).positionInMeasure();
+            if (to - from < 2 || Math.abs(at - first - spacing * i) > spacing * .26f
+                    || notes.get(to - 1).positionInMeasure() - at > spacing * .16f) return;
+            boolean anchor = false;
+            for (int j = from; j < to; j++) {
+                var n = notes.get(j);
+                if (n.leadingRestBeats() > 0 && (i != 0 || !header)) return;
+                if (n.beamCount() == (duration == 1 ? 0 : 1)) anchor = true;
+            }
+            if (anchor) supported++;
+        }
+        if (supported < count - 1) return;
+        for (int i = 0; i < count; i++)
+            for (int j = starts.get(i); j < starts.get(i + 1); j++)
+                result.put(notes.get(j), new Placement(i * duration, duration, count * duration));
+    }
+
+
     static Map<ScoreNoteEvent, Placement> resolve(ScorePageInterpretation score) {
         if (score.notes().size() < 5) return Map.of();
         var rows = new HashMap<Integer, List<ScoreNoteEvent>>();
@@ -590,6 +718,11 @@ final class GrandStaffPulseClock {
             }
             float span = meter == null ? 4f : 4f * meter.numerator() / meter.denominator();
             independentVoices(score, entry.getValue(), span, result);
+            for (int hand = 0; hand < 2; hand++)
+                repeatedChordLane(entry.getValue(), rests.getOrDefault(bar, List.of()),
+                        hand, meter == null ? 0 : span, result);
+            if (!rests.containsKey(bar))
+                pairedBeamVoices(entry.getValue(), meter == null ? 0 : span, result);
             if (meter == null || !compound(meter)) {
                 if (!rests.containsKey(bar) && (meter == null || meter.numerator() == meter.denominator() && meter.numerator() <= 4)) {
                     if (score.beamSource().groups().isEmpty()) quarterChords(entry.getValue(), result);
