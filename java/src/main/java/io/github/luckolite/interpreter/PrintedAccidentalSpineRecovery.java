@@ -16,7 +16,7 @@ final class PrintedAccidentalSpineRecovery {
             byte[] raw, byte[] gray, int width, int height) {
         var notes = score.notes();
         var b = notes.get(end);
-        if (raw == gray || !upperQuarter(b) || b.measureIndex() <= 0
+        if (raw == gray || !upperQuarter(b, false) || b.measureIndex() <= 0
                 || b.measureIndex() >= score.measures().size() || b.positionInMeasure() > .2f) return -1;
         boolean intervening = false;
         for (int j = end - 1; j >= 0; j--) {
@@ -32,7 +32,7 @@ final class PrintedAccidentalSpineRecovery {
                 intervening |= a.positionInMeasure() > .8f;
                 continue;
             }
-            if (!intervening || !upperQuarter(a) || a.positionInMeasure() < .4f
+            if (!intervening || !upperQuarter(a, true) || a.positionInMeasure() < .4f
                     || a.positionInMeasure() > .92f || a.diatonicPitchIdentity() != b.diatonicPitchIdentity()
                     || a.staffStep() != b.staffStep()) break;
             var left = score.measures().get(a.measureIndex());
@@ -54,14 +54,15 @@ final class PrintedAccidentalSpineRecovery {
         return -1;
     }
 
-    private static boolean upperQuarter(ScoreNoteEvent n) {
+    private static boolean upperQuarter(ScoreNoteEvent n, boolean source) {
         return n.staffCount() == 2 && n.staffIndex() == 0 && n.stemDirection() == 1
                 && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
                 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1 && !n.tiedFromPrevious()
                 && n.augmentationDots() == 0 && n.tupletDivisor() == 1 && !n.crossStaffBeam()
                 && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0 && n.octaveShift() == 0
                 && n.harmonicSemitones() == 0 && !ScoreNoteTiming.grace(n)
-                && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+                && (n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || source && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL);
     }
 
     // Both crossbars and the opposed extensions are required. A sharp has two uprights at each end.

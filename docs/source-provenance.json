@@ -1774,6 +1774,32 @@
     }
   },
   "files": {
+    "PrintedNaturalStrokesTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedNaturalStrokesTest.java",
+      "source_sha256": "8146c71a130be868abdde2db7179ccd7bdc863ef279b31d329e90d3970b46123",
+      "source_normalized_sha256": "8146c71a130be868abdde2db7179ccd7bdc863ef279b31d329e90d3970b46123",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedNaturalStrokesTest.java",
+      "standalone_sha256": "c11239084b48c8f95027ced47d81d370af91617da7f3e1ebb169e5ca6a3f4164",
+      "standalone_normalized_sha256": "c11239084b48c8f95027ced47d81d370af91617da7f3e1ebb169e5ca6a3f4164",
+      "license": "Apache-2.0",
+      "reviewed_app_commit": "f1c8bf51ab3508d9f73305a1191d8cf095b70652",
+      "reviewed_source_state": "committed-app-source",
+      "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
+      "review_note": "Matched synthetic regression and negative controls in the two readers."
+    },
+    "PrintedNaturalStrokes.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedNaturalStrokes.java",
+      "source_sha256": "f6b07c6c08b0c5e3549c6ac6154f89393be9337e4f5a8f9e92fd3e208c4c7a6c",
+      "source_normalized_sha256": "f6b07c6c08b0c5e3549c6ac6154f89393be9337e4f5a8f9e92fd3e208c4c7a6c",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedNaturalStrokes.java",
+      "standalone_sha256": "05ed8a44b8daf85022185532a37eee7ded3cc00fd1219ea98f92d2cd8c3a6cf2",
+      "standalone_normalized_sha256": "05ed8a44b8daf85022185532a37eee7ded3cc00fd1219ea98f92d2cd8c3a6cf2",
+      "license": "Apache-2.0",
+      "reviewed_app_commit": "f1c8bf51ab3508d9f73305a1191d8cf095b70652",
+      "reviewed_source_state": "committed-app-source",
+      "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
+      "review_note": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder."
+    },
     "IndependentPulseDurationTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/IndependentPulseDurationTest.java",
       "source_sha256": "83b1f0eb09e24b51523fe6b3a1787dcb29bb2337860807ed35ad2322fed2ebca",
@@ -5526,12 +5552,12 @@
     "GuideCacheIdentityTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/GuideCacheIdentityTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/GuideCacheIdentityTest.java",
-      "source_sha256": "1cbfdb43423d459cc4a5c99dd41ee770bd0eeee6338134ba10df2af1ed2a13ee",
-      "source_normalized_sha256": "1cbfdb43423d459cc4a5c99dd41ee770bd0eeee6338134ba10df2af1ed2a13ee",
-      "standalone_sha256": "bd66e81e8a69b035a1987a950790bbaebc42890b21f98cee59e4c431ae8f03cc",
+      "source_sha256": "b835fde7601a58371f122cb355ff3b7766c5511d0076f0e368da768c500b2013",
+      "source_normalized_sha256": "b835fde7601a58371f122cb355ff3b7766c5511d0076f0e368da768c500b2013",
+      "standalone_sha256": "f38d4c39a46295d0bbec279343931c396b4d5c978fcd2e2fc4f794477c385253",
       "license": "Apache-2.0",
       "recognition88_review_note": "Reviewed exact contextual global changes and namespace twins with original synthetic regressions. New helpers are selected explicitly by desktop decoder manifest; no models, private fixtures, schema, wire or audio changes.",
-      "reviewed_app_commit": "6fa2557b85e2be7d8b3be1af419ea911a5e85068",
+      "reviewed_app_commit": "f1c8bf51ab3508d9f73305a1191d8cf095b70652",
       "reviewed_app_state": "Independent cache identity tests match Android recognition 159 and standalone recognition 157.",
       "recognition89_review_note": "Reviewed global contextual changes and namespace twins, procedural original regressions, resource and preservation checks. No private fixtures, model, dependency, wire or audio changes.",
       "recognition90_review_note": "Complete interstaff bar cores and finite physically owned hairpin endpoints; original procedural regressions only. Models, dependencies, helpers, Guide291 and audio97 unchanged.",
@@ -5549,7 +5575,7 @@
       "recognition101_review_note": "Complete independently owned rehearsal frames retain bounded cap fringes and full capital-F topology without changing unboxed dynamic recognition. Missing printed system-number crops retain complete clipped components and require full numeric OCR text, one element and overlapping source boxes at two scales before supplementing existing tokens. Conflicting original tokens remain unchanged. General procedural regressions; no song-specific rule, private score image, model or record-layout change.",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
-      "standalone_normalized_sha256": "bd66e81e8a69b035a1987a950790bbaebc42890b21f98cee59e4c431ae8f03cc",
+      "standalone_normalized_sha256": "f38d4c39a46295d0bbec279343931c396b4d5c978fcd2e2fc4f794477c385253",
       "current_source_review": "Recognition129 invalidates prior derived interpretations; Java identity/test package-only port. Guide299/audio101 formats and models unchanged; no Android APK version or update.",
       "recognition116_reviewed_app_commit": "3b927b3504faa5b3d2f3c6a033124c2fca16190f",
       "recognition116_review_note": "Recognition116 invalidates derived recognition115 caches without changing Guide299 framing. Java adaptation remains namespace-only; original epoch regressions reject all earlier revisions.",
@@ -7383,13 +7409,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "022888d81e46c1c0d05444b5044399267d371cf4fbdaef83e5128af574419369",
+      "source_sha256": "d5464baf0f5091f9b43f943ff40f544129772ba0c868f386ca5b6a012e5bf9a1",
       "review_note": "Same paired rest recoveries before final voice assembly. Preserve other differences in the two decoder front ends.",
-      "source_normalized_sha256": "022888d81e46c1c0d05444b5044399267d371cf4fbdaef83e5128af574419369",
+      "source_normalized_sha256": "d5464baf0f5091f9b43f943ff40f544129772ba0c868f386ca5b6a012e5bf9a1",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "55ce8ed96262fae404b175f5b0f6b25126ff824ddce912728f3c8a0ab65b16ed",
+      "standalone_sha256": "dcdd63563e5f27e785ffa646021a4324aa8d9d947c635349778116595fff87a7",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "a343c0b3f3747b13a7386cf34dc032bdd130a20b",
+      "reviewed_app_commit": "f1c8bf51ab3508d9f73305a1191d8cf095b70652",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -7400,7 +7426,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "55ce8ed96262fae404b175f5b0f6b25126ff824ddce912728f3c8a0ab65b16ed",
+      "standalone_normalized_sha256": "dcdd63563e5f27e785ffa646021a4324aa8d9d947c635349778116595fff87a7",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -7572,7 +7598,7 @@
       "deduplication_review": "Use the existing note-event copy when rejecting an incoming tie. Later app source fingerprints are retained.",
       "tilted_staff_projection_review": "Use existing packed row counts and slope projection in findStaffs. Preserve both unfiltered and continuous printed row strengths. The same change applies around existing platform differences.",
       "photo_recognition_review": "Matching changes to tremolo owner evidence, common-time terminals, printed header components, key signatures and dashed marks. Existing host adapters retained.",
-      "piano_voice_review": "Both readers use the same positive sign for upward stems after splitting a shared head."
+      "piano_voice_review": "Both readers confirm natural stems and bars against two rasters and a local glyph. Their choice records use singleton counts or lists."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -12057,11 +12083,11 @@
     "PrintedAccidentalSpineRecovery.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedAccidentalSpineRecovery.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedAccidentalSpineRecovery.java",
-      "source_sha256": "20655c833c6961ef0fd9c2640244c2dcca3d00e532b255e52a8587143d04bacd",
-      "source_normalized_sha256": "20655c833c6961ef0fd9c2640244c2dcca3d00e532b255e52a8587143d04bacd",
-      "standalone_normalized_sha256": "e6d46fad011a572c287ed044ebc5306b40b91f44bc70c8da378877fcda436765",
+      "source_sha256": "9a924aba6ad61e5424816afe2cadf2e46fc1595ddf0f796ecb4027036f19b33b",
+      "source_normalized_sha256": "9a924aba6ad61e5424816afe2cadf2e46fc1595ddf0f796ecb4027036f19b33b",
+      "standalone_normalized_sha256": "d73ec83d975155af9e84f922832ed0e147e70e919daa726dde22a869fb1a4772",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
+      "reviewed_app_commit": "f1c8bf51ab3508d9f73305a1191d8cf095b70652",
       "reviewed_app_state": "Verified pitched eligibility before diatonic queries. The namespace-equivalent port has original mixed pitched and unpitched controls.",
       "beamed_flat_over_sharp_review": {
         "app_commit": "1c6e764fb6fd59e788d91a86e723dac01b604d9c",
@@ -12075,7 +12101,7 @@
           "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java": "0db3ec0bae17c4f07dcb84c785c48c643ecc33d43c2ab34fdffc3d4f3c81b3a6"
         }
       },
-      "standalone_sha256": "e6d46fad011a572c287ed044ebc5306b40b91f44bc70c8da378877fcda436765",
+      "standalone_sha256": "d73ec83d975155af9e84f922832ed0e147e70e919daa726dde22a869fb1a4772",
       "upstem_double_beam_flat_review": {
         "app_commit": "1416d41dfcfc96eddecdab3e7644c43b7035ff53",
         "scope": "Extends the existing owned flat versus sharp evidence to consecutive upstem owners under a retained double-beam bridge. Both source planes must prove the flat and neither may prove a competing sharp. Existing accidental continuation, geometry and printed ownership checks apply.",
@@ -12088,7 +12114,8 @@
       },
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Namespace-identical source checked against the previous interpreter paths.",
-      "review_note": "Verified identical after package and line-ending normalization."
+      "review_note": "Verified identical after package and line-ending normalization.",
+      "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder."
     },
     "SheetInterpreter.java": {
       "inline_three_eight_review": {
@@ -16364,13 +16391,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GuideRecognitionEpoch.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GuideRecognitionEpoch.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "6fa2557b85e2be7d8b3be1af419ea911a5e85068",
+      "reviewed_app_commit": "f1c8bf51ab3508d9f73305a1191d8cf095b70652",
       "reviewed_source_state": "committed-app-source",
       "shared_rest_and_cache_review": "Build-specific recognition cache revision. Existing compiled constants and record formats are preserved.",
-      "source_sha256": "940b6c3ddb6774fd85a9d483e141e08e7047cac6163e081dc2561c43ad8fd82d",
-      "source_normalized_sha256": "130c45864116a6f1424a2ccdaf4030b137675f230c73ff682ef4cdb47c417577",
-      "standalone_sha256": "45f26a86f8eae70037d3c8da9dab238bdf2385defe253e7ded430907b135b3ac",
-      "standalone_normalized_sha256": "b815353f4eafc9aa0f78d79ce85a538cfd119240a90fd532beed989bdad27f30",
+      "source_sha256": "5d63fd90c74ba5809d4cbc08afaa7ed51f005cce1fd505976bf3a6e9e9aab2dc",
+      "source_normalized_sha256": "89f4cb439e945e5bad73aabffe416cf03dcfa21a0d510af334e266edb585e4a0",
+      "standalone_sha256": "677c1204bde3052848dfab7b943a06fec71794b23e47168c8b6a090b77bf7ff6",
+      "standalone_normalized_sha256": "0102dfb04b9f67cabe25bac4dc547f2eca6892113ecd6fffd5aad64ba21f7eca",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
       "current_source_review": "Standalone recognition 224 invalidates cached short grace slurs. Music Sheets and its paired Windows worker use recognition 181.",
       "niente_and_arrival_review": "Paired app and worker recognition 184 and independent standalone 227 preserve their existing record layouts.",
@@ -16378,7 +16405,7 @@
       "distant_sheet_review": "Separate distribution cache epochs for the new page geometry, with no binary layout change.",
       "photo_recognition_review": "Recognition revisions 191 and 234 invalidate old interpretations. Wire layouts unchanged.",
       "piano_octave_review": "Each reader invalidates cached scores for the octave accidental correction.",
-      "piano_voice_review": "Independent cache revisions advance together, standalone 251 and app 208."
+      "piano_voice_review": "Independent cache revisions advance together, standalone 252 and app 209."
     },
     "GrandStaffBarlineInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffBarlineInk.java",
@@ -17860,13 +17887,13 @@
       "source_path": "tools/native-worker/guide_writer_policy.py",
       "standalone_path": "src/sheet_music_recognition/guide_writer_policy.py",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "6fa2557b85e2be7d8b3be1af419ea911a5e85068",
+      "reviewed_app_commit": "f1c8bf51ab3508d9f73305a1191d8cf095b70652",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Retains Windows worker Guide 315 revision 176 and existing standalone Guide 302 revision 197 defaults.",
-      "source_sha256": "74b5da142502c651c785cc326e95d4aa2c4c3d6ab5e13741e0e387709a0e6481",
-      "source_normalized_sha256": "80491670ce979cbd6dad9caed49c2d01ee8c43cadaa455e6404bfbb9be74bb12",
-      "standalone_sha256": "d48a0376bfc317d67e7c9c52f9be48fe6e15ce8d356901fa0a846b99c3a1227f",
-      "standalone_normalized_sha256": "d48a0376bfc317d67e7c9c52f9be48fe6e15ce8d356901fa0a846b99c3a1227f",
+      "source_sha256": "7f936a8cc04ca088fe92e5e07c8e2268a5bc085ad759cbf39bd056a988cc94bb",
+      "source_normalized_sha256": "493a3db1366ae7bba4b0eaf435870f119badb78a8c0b1b2a63658b265c55c6da",
+      "standalone_sha256": "419b0f6443595a69d0f72ca9d5153db081b44564d40b632992dd8c393adbdad2",
+      "standalone_normalized_sha256": "419b0f6443595a69d0f72ca9d5153db081b44564d40b632992dd8c393adbdad2",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
       "current_source_review": "Standalone increments its independent recognition cache epoch to 224 and retains existing wire versions.",
       "niente_and_arrival_review": "Paired app and worker recognition 184 and independent standalone 227 preserve their existing record layouts.",

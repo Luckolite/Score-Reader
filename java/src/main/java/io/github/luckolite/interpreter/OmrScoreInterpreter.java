@@ -4747,6 +4747,33 @@ final class OmrScoreInterpreter {
         resolveNaturalOnDisplacedHalves(detected, writtenAccidentalChoices, sourceProvedNaturals,
                 labels, gray, annotationGray, width, height);
         resolveBrokenNaturals(detected, writtenAccidentalChoices, labels, gray, annotationGray, width, height);
+        for (int i = 0; i < detected.size(); i++) {
+            var note = detected.get(i);
+            int accidental = note.event.writtenAccidental();
+            if (note.event.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.event.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || (note.event.articulations() & NoteOrnament.GRACE) != 0
+                    || (accidental != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        && accidental != ScoreNoteEvent.ACCIDENTAL_FLAT
+                        && accidental != ScoreNoteEvent.ACCIDENTAL_SHARP)) continue;
+            Component head = note.head;
+            float gap = note.staffGap;
+            int center = PrintedNaturalStrokes.find(gray, annotationGray, width, height,
+                    head.centerX, head.centerY, gap);
+            if (center < 0) continue;
+            for (var mark : localAccidentals) {
+                Component glyph = mark.component;
+                if (Math.abs(glyph.centerX - center) > .38f * gap
+                        || Math.abs(glyph.centerY - head.centerY) > gap
+                        || glyph.maxY - glyph.minY < gap
+                        || glyph.maxX - glyph.minX > gap) continue;
+                int natural = ScoreNoteEvent.ACCIDENTAL_NATURAL;
+                detected.set(i, new DetectedNote(note.event.withWrittenAccidental(natural), head, gap));
+                writtenAccidentalChoices.put(head, new WrittenAccidentalChoice(
+                        natural, glyph, head, 1, 1, false));
+                break;
+            }
+        }
         List<Component> printedAccidentalHeads = new ArrayList<>();
         for (DetectedNote note : detected)
             if (note.event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
