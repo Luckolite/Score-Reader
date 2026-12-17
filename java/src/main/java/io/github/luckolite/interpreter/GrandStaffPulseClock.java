@@ -535,7 +535,19 @@ final class GrandStaffPulseClock {
                 predicted.put(n, new Placement(beat, 1, span));
             }
         }
-        if (!quarter || !flagged) return;
+        if (!flagged) return;
+        if (!quarter) {
+            // A slur crossing several shafts can suggest flags on every beat.
+            // Require repeated chords against a complete faster line. A rest
+            // or a real beam can instead account for the short durations.
+            var first = row.get(pulse.attacks.get(0).owners.get(0));
+            if (moving.attacks.size() < 3 * span
+                    || pulse.attacks.stream().filter(a -> a.owners.size() > 1).count() < 2
+                    || score.rests().stream().anyMatch(r -> r.measureIndex() == first.measureIndex()
+                            && r.staffIndex() == first.staffIndex())) return;
+            for (var n : predicted.keySet())
+                if (n.tiedFromPrevious() || n.articulations() != 0) return;
+        }
         for (var group : score.beamSource().resolve().groups())
             for (var column : group.columns()) for (int index : column.owners())
                 if (index >= 0 && index < score.notes().size() && predicted.containsKey(score.notes().get(index))) return;

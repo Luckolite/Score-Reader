@@ -1204,7 +1204,8 @@ public final class ScoreNoteTiming {
         double[] durations = ScoreRhythmGeometry.implicitDottedTripletDurations(groups, safeBeats);
         if (durations == null) durations = ScoreWrittenDurationRepair.stabilizedDurations(groups, safeBeats);
         for (int index = 0; index < groups.size(); index++)
-            if (groups.get(index).contains(target)) return durations[index];
+            if (groups.get(index).contains(target))
+                return memberDuration(target, notes, groups, index, durations[index], beatsPerMeasure);
         return advanceDurationBeats(target);
     }
 
@@ -1275,6 +1276,45 @@ public final class ScoreNoteTiming {
             confirmed.add(note);
         }
         return confirmed;
+    }
+
+    // The moving voice controls spacing. Its next attack need not end a
+    // simultaneous note on a distinct stem.
+    private static double memberDuration(ScoreNoteEvent note, List<ScoreNoteEvent> notes,
+            List<RhythmGroup> groups, int index, double repaired, float beats) {
+        if (note.beamCount() < 1 || note.stemDirection() == 0 || !Float.isFinite(beats)
+                || !ordinaryOpposedValue(note, note.beamCount())) return repaired;
+        double written = writtenDurationBeats(note);
+        if (written == repaired) return repaired;
+        var group = groups.get(index);
+        if (index + 1 == groups.size()) {
+            // A regular spacing vote cannot lengthen a closing hook beyond
+            // the bar when the printed chord already ends on the boundary.
+            if (written < repaired && note.followingRestBeats() == 0
+                    && group.writtenDuration() == written && group.notes.size() > 1
+                    && group.notes.stream().allMatch(n -> ordinaryOpposedValue(n, note.beamCount())
+                            && n.stemDirection() == note.stemDirection())
+                    && Math.abs(beatInMeasure(note, notes, beats) + written - beats) < 1e-6)
+                return written;
+            return repaired;
+        }
+        if (written != 2 * repaired || group.notes.size() < 2 || note.followingRestBeats() != 0)
+            return repaired;
+        int moving = -note.stemDirection();
+        int beams = note.beamCount() + 1;
+        boolean paired = false;
+        for (var other : group.notes) {
+            if (other.stemDirection() == moving && ordinaryOpposedValue(other, beams)
+                    && other.followingRestBeats() == 0 && other.staffStep() != note.staffStep())
+                paired = true;
+            else if (other.stemDirection() != note.stemDirection()
+                    || !ordinaryOpposedValue(other, note.beamCount())) return repaired;
+        }
+        if (!paired) return repaired;
+        for (var next : groups.get(index + 1).notes)
+            if (next.stemDirection() != moving || !ordinaryOpposedValue(next, beams)
+                    || next.leadingRestBeats() != 0) return repaired;
+        return written;
     }
 
     private static boolean ordinaryOpposedValue(ScoreNoteEvent note, int beams) {

@@ -16,7 +16,7 @@ class RecognitionEpochContractTest(unittest.TestCase):
                   "GuideRecognitionEpoch.java").read_text(encoding="utf-8")
         revision = int(re.search(r"RECOGNITION_REVISION\s*=\s*(\d+)", source)[1])
         # Historical encodes leave the current recognition identity intact.
-        self.assertEqual(250, revision)
+        self.assertEqual(251, revision)
         self.assertEqual(revision, wire.RECOGNITION_REVISION)
         self.assertEqual(302, wire.GUIDE_VERSION)
 
