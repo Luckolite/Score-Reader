@@ -1737,6 +1737,50 @@ final class RepeatedBeamedTriplets {
         return closed;
     }
 
+    // A complete sixteenth tuplet at the barline owns one quarter beat.
+    // Space accidentals or simultaneous notes on another stem independently.
+    static java.util.Map<ScoreNoteEvent, Double> terminalTuplets(ScorePageInterpretation score) {
+        var beats = new java.util.IdentityHashMap<ScoreNoteEvent, Double>();
+        var notes = score.notes();
+        for (var end : notes) {
+            int count = end.tupletDivisor();
+            if ((count != 5 && count != 7) || end.tupletNormalNotes() != 4
+                    || end.positionInMeasure() < .93f || end.stemDirection() == 0) continue;
+            int m = end.measureIndex();
+            if (m == 0 && score.openingPickup() || score.measures().get(m).cadenceQuarterBeats() != 0) continue;
+            ScoreMeterChange meter = null;
+            for (var c : score.meterChanges()) if (c.measureIndex() <= m) meter = c;
+            if (meter != null && (meter.numerator() != 4 || meter.denominator() != 4)) continue;
+            var row = new ArrayList<ScoreNoteEvent>();
+            for (var n : notes) if (n.measureIndex() == m && n.staffIndex() == end.staffIndex()
+                    && n.stemDirection() == end.stemDirection()) row.add(n);
+            row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            int start = row.size() - count;
+            if (start < 1 || row.get(row.size() - 1) != end) continue;
+            var first = row.get(start);
+            var prior = row.get(start - 1);
+            if (first.positionInMeasure() < .63f || first.positionInMeasure() > .83f
+                    || first.positionInMeasure() - prior.positionInMeasure() < .09f
+                    || prior.tupletDivisor() != 1 || prior.beamCount() != 0
+                    || prior.augmentationDots() != 0 || prior.unbeamedDurationBeats() != 1
+                    || prior.followingRestBeats() != 0) continue;
+            if (score.rests().stream().anyMatch(r -> r.measureIndex() == m
+                    && r.staffIndex() == end.staffIndex() && r.positionInMeasure() > prior.positionInMeasure())) continue;
+            int i = start;
+            for (; i < row.size(); i++) {
+                var n = row.get(i);
+                if (n.beamCount() != 2 || n.augmentationDots() != 0 || n.tupletDivisor() != count
+                        || n.tupletNormalNotes() != 4 || n.crossStaffBeam() || n.leadingRestBeats() != 0
+                        || n.followingRestBeats() != 0 || beats.containsKey(n)
+                        || n.positionInMeasure() - row.get(i - 1).positionInMeasure() < .012f) break;
+            }
+            if (i != row.size()) continue;
+            beats.putIfAbsent(prior, 2.0);
+            for (i = 0; i < count; i++) beats.put(row.get(start + i), 3.0 + (double) i / count);
+        }
+        return beats;
+    }
+
     static java.util.Map<ScoreNoteEvent, Double> counterStaffOnsets(ScorePageInterpretation score) {
         var bars = counterStaffBars(score, true);
         var notes = score.notes();

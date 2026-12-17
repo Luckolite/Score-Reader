@@ -16,13 +16,16 @@
 | Challenging phone photos | 6/6 | 830/835 | 99.46% | 99.46% | 99.94% | 1m 17s / 1m 27s | 1m 18s / 1m 27s |
 | Tilted photos (subset) | 2/2 | 309/309 | 100% | 100% | 100% | 1m 16s / 1m 16s | 1m 16s / 1m 16s |
 
-## Local decoder replay, December 16
+## v0.2.4 decoder replay, December 17
 
-At `8ead2d78`, the 30 pages above produced 5,602 exact matches from 6,341
-predicted notes and 6,309 reference notes (88.57% exact-note F1). Mean
-OMR-NED fell from 24.54% to 17.25% with 559 of 682 measures exact. The
-replay reused captured segmentation and page data. The release timings
-above still describe the published build.
+All 30 pages exported to MusicXML. The reader matched **5,647** of 6,309
+reference notes across 6,337 predictions (**89.31% exact-note F1**).
+That is 120 more matches than v0.2.3. Of 682 measures, 562 matched exactly.
+Four photos gained extra staccato marks in the final integration replay.
+
+This run reused captured segmentation and page data. The end-to-end
+timings above cover v0.2.3. The following diagnostic panels include
+retained runs from earlier decoder revisions.
 
 The first two diagnostic groups use `work-disjoint-20261214-v1`. The last
 uses `reader-reserved-20261216` with 12 first systems and 12 interior systems

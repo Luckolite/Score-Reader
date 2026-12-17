@@ -141,7 +141,7 @@ final class PrintedFingeringDigits {
         includeDetachedOpenStringZeros(marks, heads, gray, normalized, width, height);
         includeDetachedBeamDigits(marks, heads, gray, normalized, width, height);
         DottedThirdFingeringEvidence.include(marks, heads, score, gray, normalized, width, height);
-        UpperDyadFingeringEvidence.include(marks, heads, score, gray, normalized, width, height);
+        UpperDyadFingeringEvidence.include(marks, heads, boxes, score, gray, normalized, width, height);
         DownstemFingeringStack.include(marks, heads, score.notes().size(), gray, normalized, width, height);
         marks.sort(Comparator.comparingInt(Mark::noteIndex).thenComparing(Mark::placement));
         return List.copyOf(marks);

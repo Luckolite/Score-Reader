@@ -370,6 +370,9 @@ public class LiteralTupletOwnerTest {
 
     @Test
     public void oldSuccessAndFailureHavePriorityEvenWhenNewPoolRefuses() throws Exception {
+        var staffs = Class.forName(TripletRhythmDetector.class.getName() + "$PrintedStaffs");
+        var constructor = staffs.getDeclaredConstructor();
+        constructor.setAccessible(true);
         var method =
                 TripletRhythmDetector.class.getDeclaredMethod(
                         "apply",
@@ -380,7 +383,8 @@ public class LiteralTupletOwnerTest {
                         int.class,
                         int.class,
                         PrintedTupletBeamOwner.LiteralWork.class,
-                        List.class);
+                        List.class,
+                        staffs);
         method.setAccessible(true);
         var notes = InStaffPrimaryBeamContextTest.notes();
         for (byte[] g :
@@ -397,7 +401,8 @@ public class LiteralTupletOwnerTest {
                             H,
                             notes.size(),
                             null,
-                            List.of());
+                            List.of(),
+                            constructor.newInstance());
             Object refused =
                     method.invoke(
                             null,
@@ -408,7 +413,8 @@ public class LiteralTupletOwnerTest {
                             H,
                             notes.size(),
                             new PrintedTupletBeamOwner.LiteralWork(0),
-                            List.of());
+                            List.of(),
+                            constructor.newInstance());
             assertEquals(old, refused);
         }
     }

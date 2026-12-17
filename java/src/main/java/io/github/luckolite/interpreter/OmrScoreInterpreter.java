@@ -66564,11 +66564,31 @@ final class OmrScoreInterpreter {
         if (gray == null || raw == null || gray.length != raw.length) return List.of();
         var known = new java.util.HashSet<>(rejected);
         var aliases = new ArrayList<Component>();
+        var columns = new java.util.TreeMap<Integer, List<Component>>();
+        for (Component item : heads) if (!known.contains(item))
+            columns.computeIfAbsent(Math.round(item.centerX), k -> new ArrayList<>()).add(item);
         for (Component head : heads) {
             if (known.contains(head)) continue;
             Staff staff = nearestHeadStaff(staffs, head.centerY);
             if (staff == null) continue;
             float gap = staff.gap;
+            if (gap >= 10 && head.maxX - head.minX >= .65f * gap
+                    && head.maxX - head.minX <= 1.25f * gap && head.area >= .3f * gap * gap) {
+                for (var bucket : columns.subMap(Math.round(head.centerX - .15f * gap), true,
+                        Math.round(head.centerX + .15f * gap), true).values()) for (var lower : bucket) {
+                    if (Math.abs(lower.centerX - head.centerX) > .15f * gap
+                            || Math.abs(lower.centerY - head.centerY - gap) > .26f * gap
+                            || lower.area < .28f * gap * gap) continue;
+                    for (var owners : columns.subMap(Math.round(head.centerX + .74f * gap), true,
+                            Math.round(head.centerX + 1.26f * gap), true).values()) for (var owner : owners) {
+                        if (ContinuousBeamInk.hooks(gray, width, height, head.centerX, head.centerY,
+                                gap, lower.centerX, lower.centerY, owner.centerX, owner.centerY)) {
+                            aliases.add(head);
+                            aliases.add(lower);                            break;
+                        }
+                    }
+                }
+            }
             if (gap < 10 || head.area > gap * gap * .76f
                     || head.maxX - head.minX + 1 > gap * 1.25f
                     || head.maxY - head.minY + 1 > gap * .80f) continue;

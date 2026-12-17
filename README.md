@@ -103,6 +103,8 @@ Processing runs locally. Run `score-reader --help` for all options.
 
 ## Benchmarks
 
+**v0.2.4 decoder replay** · 30/30 MusicXML exports · **89.31% exact-note F1** · 120 more exact matches. [Benchmark details](benchmarks/corpus/BASELINE.md)
+
 [Score Reader v0.2.3](https://github.com/Luckolite/Score-Reader/releases/tag/v0.2.3) exported **30/30 pages** to MusicXML on December 16, 2026. Times are medians per page on a shared Windows CPU.
 
 | Suite | Pages | Exact-note F1 | Recognition | Through export |

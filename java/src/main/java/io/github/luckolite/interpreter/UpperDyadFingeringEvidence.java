@@ -19,7 +19,8 @@ final class UpperDyadFingeringEvidence {
     private record Sample(int digit, Glyph original, Glyph prepared) {}
     private record Offer(Head owner, Glyph original, Glyph prepared, int direct) {}
 
-    static void include(List<Mark> marks, List<Head> heads, ScorePageInterpretation score,
+    static void include(List<Mark> marks, List<Head> heads, List<PrintedFingeringDigits.WordBox> boxes,
+            ScorePageInterpretation score,
             byte[] raw, byte[] gray, int width, int height) {
         if (raw == null || gray == null || raw.length != (long) width * height || gray.length != raw.length) return;
         var byIndex = new Head[score.notes().size()];
@@ -64,6 +65,14 @@ final class UpperDyadFingeringEvidence {
             var a = glyph(raw,width,height,upper,gap,lowest,maxReach);
             var b = glyph(gray,width,height,upper,gap,lowest,maxReach);
             if (!agree(a,b,.76f)) continue;
+            // The paired-third pass already adjudicated boxed digits against
+            // the slur and both rails. Only recover unboxed ink in that lane.
+            if (note.staffStep() - partner.note().staffStep() == 2) {
+                var glyph = a.bounds();
+                if (boxes.stream().anyMatch(box -> box.digit() >= 0 && box.digit() <= 4
+                        && box.left() <= glyph.right && box.right() >= glyph.left
+                        && box.top() <= glyph.bottom && box.bottom() >= glyph.top)) continue;
+            }
             int digit = read(raw,gray,width,height,a,b,List.of());
             if (digit>=0) examples.add(new Sample(digit,a,b));
             offers.add(new Offer(upper,a,b,digit));

@@ -234,6 +234,7 @@ public final class ScoreNoteTiming {
         private ScoreNoteEvent anchoredOpeningQuarter;
         private java.util.Map<ScoreNoteEvent, Double> terminalQuintupletOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> counterStaffOnsets = java.util.Map.of();
+        private java.util.Map<ScoreNoteEvent, Double> terminalTuplets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, ShortSixteenthMeasure.OpposedPulse> opposedPulses = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> shortSixteenthOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> openingDyadQuartetOnsets = java.util.Map.of();
@@ -268,6 +269,7 @@ public final class ScoreNoteTiming {
                 anchoredOpeningQuarter = previous.anchoredOpeningQuarter;
                 terminalQuintupletOnsets = previous.terminalQuintupletOnsets;
                 counterStaffOnsets = previous.counterStaffOnsets;
+                terminalTuplets = previous.terminalTuplets;
                 opposedPulses = previous.opposedPulses;
                 shortSixteenthOnsets = previous.shortSixteenthOnsets;
                 openingDyadQuartetOnsets = previous.openingDyadQuartetOnsets;
@@ -315,6 +317,7 @@ public final class ScoreNoteTiming {
             anchoredOpeningQuarter = openingTiedQuarter(score);
             boundedBeamPulses = openingBeamPulse(score, anchoredOpeningQuarter, terminalQuintupletOnsets);
             counterStaffOnsets = RepeatedBeamedTriplets.counterStaffOnsets(score);
+            terminalTuplets = RepeatedBeamedTriplets.terminalTuplets(score);
             opposedPulses = ShortSixteenthMeasure.opposedPulses(score);
             shortSixteenthOnsets = ShortSixteenthMeasure.onsets(score);
             openingDyadQuartetOnsets = OpeningDyadQuartets.onsets(score);
@@ -896,7 +899,8 @@ public final class ScoreNoteTiming {
             if (anchored != null) return anchored;
         }
         if (timing != null && beatsPerMeasure >= 3) {
-            Double anchored = timing.counterStaffOnsets.get(target);
+            Double anchored = beatsPerMeasure == 4 ? timing.terminalTuplets.get(target) : null;
+            if (anchored == null) anchored = timing.counterStaffOnsets.get(target);
             if (anchored != null && !timing.tremoloAdvances.containsKey(target)) return anchored;
         }
         if (timing != null && beatsPerMeasure >= 2) {
@@ -1133,7 +1137,8 @@ public final class ScoreNoteTiming {
             if (duration != null) return duration;
         }
         if (pairedSession != null && beatsPerMeasure >= 3
-                && pairedSession.counterStaffOnsets.containsKey(target)
+                && (pairedSession.counterStaffOnsets.containsKey(target)
+                    || beatsPerMeasure == 4 && pairedSession.terminalTuplets.containsKey(target))
                 && !pairedSession.tremoloAdvances.containsKey(target)) return writtenDurationBeats(target);
         if (pairedSession != null && beatsPerMeasure == 2 && pairedSession.openingDyadQuartetOnsets.containsKey(target)
                 && !pairedSession.tremoloAdvances.containsKey(target)) return writtenDurationBeats(target);
