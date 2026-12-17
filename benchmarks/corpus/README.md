@@ -95,6 +95,14 @@ micro F1 (pool notes across inputs), macro F1 (average the input scores),
 precision, recall and export coverage. The camera comparison pairs each flat
 image with a harder capture of the same printed sheet.
 
+The additional `staffIndependent` diagnostic keeps measure, onset, pitch
+and duration exact while allowing a different staff slot. Its `staffOnly`
+count is the number of additional one-to-one matches. This helps isolate
+differences between the printed staff and the part that owns a voice in
+the reference. A disagreement can originate in either file. The primary
+exact-note score and regression checks still require the same staff.
+Reports that include older cases without this diagnostic omit its aggregate.
+
 The note scores cover written pitched notes with durations in MusicXML.
 For notation beyond the note scores, use the authors' [MusicDiff
 OMR-NED](https://github.com/gregchapman-dev/musicdiff) implementation. The

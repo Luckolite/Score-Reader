@@ -10,6 +10,7 @@ STEPS = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
 METRICS = {
     "pitch": ("part", "staff", "measure", "onset", "pitch"),
     "rhythm": ("part", "staff", "measure", "onset", "duration"),
+    "staffIndependent": ("part", "measure", "onset", "pitch", "duration"),
     "exact": ("part", "staff", "measure", "onset", "pitch", "duration"),
 }
 
@@ -65,6 +66,7 @@ def compare(reference, prediction):
         result[metric] = {"matched": sum((expected & observed).values())}
     exact = result["exact"]["matched"]
     result["exact"].update(missed=len(reference) - exact, extra=len(prediction) - exact)
+    result["staffIndependent"]["staffOnly"] = result["staffIndependent"]["matched"] - exact
     return result
 
 
@@ -73,6 +75,10 @@ def summarize(rows):
     prediction = sum(row["predictedNotes"] for row in rows)
     aggregate = {"referenceNotes": reference, "predictedNotes": prediction}
     for metric in METRICS:
+        # Stored runs predate the staff diagnostic. Omit it for the entire
+        # group if any row is missing it, keeping the denominator consistent.
+        if metric == "staffIndependent" and any(metric not in row for row in rows):
+            continue
         matches = sum(row[metric]["matched"] for row in rows)
         aggregate[metric] = {
             "matched": matches,
@@ -82,4 +88,7 @@ def summarize(rows):
         }
     matches = aggregate["exact"]["matched"]
     aggregate["exact"].update(missed=reference - matches, extra=prediction - matches)
+    if "staffIndependent" in aggregate:
+        diagnostic = aggregate["staffIndependent"]
+        diagnostic["staffOnly"] = diagnostic["matched"] - matches
     return aggregate

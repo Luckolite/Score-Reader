@@ -18,7 +18,7 @@
 
 ## Local decoder replay, December 16
 
-At `1084a820`, the 30 pages above produced 5,587 exact matches from 6,349
+At `e675a0bc`, the 30 pages above produced 5,587 exact matches from 6,349
 predicted notes and 6,309 reference notes (88.28% exact-note F1). Mean
 OMR-NED fell from 24.54% to 17.32% with 558 of 682 measures exact. The
 replay reused captured segmentation and page data. The release timings
@@ -32,23 +32,30 @@ published piano holdout.
 
 | Group | Exports | Exact matches | Predicted | Reference | Exact-note F1 |
 |---|---:|---:|---:|---:|---:|
-| Rhythm and header diagnostics | 12/12 | 603 | 739 | 742 | 81.43% |
+| Rhythm and header diagnostics | 12/12 | 621 | 739 | 742 | 83.86% |
 | Additional controls | 12/12 | 497 | 557 | 556 | 89.31% |
-| First and interior systems | 24/24 | 1,123 | 1,403 | 1,419 | 79.59% |
+| First and interior systems | 24/24 | 1,133 | 1,403 | 1,419 | 80.30% |
 
-Compared with `fe821a82`, the rhythm and header group gained 41 exact
-matches and mean OMR-NED fell from 29.43% to 27.13%. The 24 first and
-interior systems gained 121 exact matches, with mean OMR-NED falling
-from 34.20% to 27.54% and exact measures rising from 29 to 34 of 102.
+Compared with `fe821a82`, the rhythm and header group gained 59 exact
+matches and mean OMR-NED fell from 29.43% to 24.82%. The 24 first and
+interior systems gained 131 exact matches, with mean OMR-NED falling
+from 34.20% to 26.62% and exact measures rising from 29 to 36 of 102.
 
 The decoder shares beat subdivisions across the two hands, preserves
 held voices, and checks short openings against the following music.
 It also reads paired common and cut time symbols and checks the timing
 of independent voices against written durations. For excerpts without a
 time signature, it checks repeated subdivisions against the slower pulse.
-Compared with `b824b39e`, two excerpts gained 52 exact notes in total and
-required 422 fewer notation edits. The remaining results reuse unchanged
-outputs, including 15 single-staff pages outside the scope of these changes.
+
+The latest pass checks competing staff lines across the system and counts
+separate printed rests in gaps between chords. Compared with `1084a820`,
+two excerpts gained 28 exact matches and five exact measures, with 211
+fewer notation edits. The other 88 exports stayed byte-identical.
+
+On the 30 pages, matching without staff assignment adds 228 matches
+(5,815 total, 91.88% F1). This diagnostic isolates differences in where
+the parts place a voice. The primary score remains 88.28%. Only one
+additional match appears across the three diagnostic groups combined.
 
 ## Changes since December 14
 
