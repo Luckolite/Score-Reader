@@ -117,9 +117,18 @@ fewer notation edits. All three pairs kept their written half notes.
 The other 20 exports were byte-identical. All 90 exports, including
 69 retained results, passed MusicXML schema validation.
 
+At `03ed3c44`, the reader checks repeated groups of three against the
+other staff's beat positions and both ends of each printed beam. It also
+checks naturals against the local paper brightness when the original
+scan is shaded. Four measures on one page gained 27 exact notes and
+required 163 fewer notation edits. The 13 other replays were byte-identical.
+All 90 exports, including 76 retained results, passed schema validation.
+
+The 30 pages now have 5,639 exact matches from 6,340 predictions and
+6,309 reference notes (89.16% F1), with 562 of 682 measures exact.
 On the 30 pages, matching without staff assignment adds 235 matches
-(5,847 total, 92.44% F1). This diagnostic isolates differences in where
-the parts place a voice. The primary score is 88.73%. Only one
+(5,874 total, 92.88% F1). This diagnostic isolates differences in where
+the parts place a voice. The primary score is 89.16%. Only one
 additional match appears across the three diagnostic groups combined.
 
 ## Changes since December 14
