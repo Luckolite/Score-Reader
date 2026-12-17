@@ -80,14 +80,24 @@ At `aa0b7e42`, the decoder checks both stems and both short bars of a
 natural against the original and processed images. A previously recognized
 natural can start a tie. Seven targeted replays gained eight exact matches
 across six scores and reduced notation edits by seven. The tied-note
-control was byte-identical. The current totals use those seven replays
+control was byte-identical. That pass used those seven replays
 and 83 retained results. All 90 exports passed MusicXML schema validation.
 The 30 pages reached 5,604 exact matches (88.60% F1) and 560 exact measures
 out of 682. No new end-to-end timing was measured.
 
-On the 30 pages, matching without staff assignment adds 234 matches
-(5,838 total, 92.30% F1). This diagnostic isolates differences in where
-the parts place a voice. The primary score is 88.60%. Only one
+At `0c2244e9`, the reader checks the key, spacing and order of signs
+before the first measure of a system. This prevents a chord from taking
+an accidental from the key signature. Three pages gained eight exact
+matches and required 15 fewer notation edits. Thirty controls produced
+identical MusicXML. After the Android method refactor, all three changes
+and one control were replayed and matched the earlier candidate exactly.
+The remaining 57 cases retain prior results. All 90 exports passed schema
+validation. The 30 pages reached 5,612 exact matches (88.73% F1) and
+562 of 682 measures exact.
+
+On the 30 pages, matching without staff assignment adds 235 matches
+(5,847 total, 92.44% F1). This diagnostic isolates differences in where
+the parts place a voice. The primary score is 88.73%. Only one
 additional match appears across the three diagnostic groups combined.
 
 ## Changes since December 14
