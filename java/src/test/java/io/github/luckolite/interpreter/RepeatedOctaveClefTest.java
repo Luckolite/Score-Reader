@@ -16,6 +16,10 @@ public final class RepeatedOctaveClefTest {
     }
 
     @Test public void shiftedClefNeedsBothBeamsAndBothIndependentStems() {
+        for (float rest : new float[] {.5f, .75f, .875f}) verifyRest(rest);
+    }
+
+    private static void verifyRest(float restBeats) {
         byte[] ink = new byte[W * H];
         Arrays.fill(ink, (byte) 240);
         var notes = new ArrayList<ScoreNoteEvent>();
@@ -23,7 +27,7 @@ public final class RepeatedOctaveClefTest {
             int x = 165 + 340 * k, y = 197 - 50 * k;
             int clef = k == 0 ? 30 : 18;
             for (int step : new int[]{5, 8, 12})
-                notes.add(head(x - 120, y, 0, step - 7 * k, 1, -1, 30).withFollowingRest(k == 0 ? .5f : .875f));
+                notes.add(head(x - 120, y, 0, step - 7 * k, 1, -1, 30).withFollowingRest(k == 0 ? .5f : restBeats));
             notes.add(head(x, y, 0, k == 0 ? 0 : 4, k + 1, k - 1, clef));
             for (int j = 0; j < 3; j++) {
                 for (int octave : new int[]{0, 7}) {
@@ -41,7 +45,7 @@ public final class RepeatedOctaveClefTest {
             for (int col = 0; col <= 90; col++)
                 for (int row = 0; row < 9; row++) ink[(y - 70 - Math.round(20f * col / 90) + row) * W + x + 20 + col] = 30;
         }
-        var rest = new ScoreRestEvent(0, .60f, .4f, .05f, 0, 2, .875, ScoreRestEvent.Kind.LITERAL);
+        var rest = new ScoreRestEvent(0, .60f, .4f, .05f, 0, 2, restBeats, ScoreRestEvent.Kind.LITERAL);
         for (int control = 0; control < 6; control++) {
             byte[] raw = ink.clone();
             if (control == 1 || control == 2) {

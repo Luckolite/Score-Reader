@@ -64,6 +64,10 @@ public class PianoVoiceHandoffsTest {
     }
 
     @Test public void quarterRestAndBeamCornerMustBePrintedOnBothPlanes() {
+        for (float rest : new float[] {.5f, .75f, .875f}) verifyRest(rest);
+    }
+
+    private static void verifyRest(float restBeats) {
         byte[] ink = new byte[W * H];
         Arrays.fill(ink, (byte) 250);
         var notes = new ArrayList<ScoreNoteEvent>();
@@ -79,7 +83,7 @@ public class PianoVoiceHandoffsTest {
         box(ink, 87, 250, 70, 10);
         box(ink, 87, 265, 70, 10);
         notes.add(note(153, 255, 1, 8, 1, 0));
-        notes.add(note(185, 300, 1, 2, 1, 1).withFollowingRest(.75f));
+        notes.add(note(185, 300, 1, 2, 1, 1).withFollowingRest(restBeats));
         for (int step : new int[]{0, 2, 4}) notes.add(note(320, 300 - 10 * step, 1, step, 0, -1));
         notes.add(note(490, 300, 1, 2, 0, 1));
         for (int y = 240; y < 318; y++)
@@ -97,7 +101,7 @@ public class PianoVoiceHandoffsTest {
         box(ink, 488, 301, 5, 4);
         box(ink, 501, 301, 5, 4);
         var input = page(notes, new ScoreRestEvent(0, .06f, .7f, .1f, 1, 2),
-                new ScoreRestEvent(0, .42f, .7f, .1f, 1, 2, .75));
+                new ScoreRestEvent(0, .42f, .7f, .1f, 1, 2, restBeats));
         var fixed = PianoVoiceHandoffs.apply(input, ink, ink.clone(), W, H);
         assertEquals(notes.size() - 2, fixed.notes().size());
         assertEquals(4, fixed.rests().size());

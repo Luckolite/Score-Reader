@@ -1482,20 +1482,26 @@ final class ClosedOctaveTripletBars {
     }
 
     /** When the second half repeats one octave lower across a clef change,
-     * the new clef dots can inflate the rest and break the second triplet. */
+     * the clef can disturb the triplet with or without a misread rest dot.
+     * Match each chord to its own rest before checking both sets of stems. */
     static ScorePageInterpretation restoreRepeatedOctaves(ScorePageInterpretation score,
             byte[] gray, byte[] raw, int width, int height) {
-        if (raw == gray) return score;
+        if (raw == gray || score.rests().isEmpty() || score.notes().size() < 30) return score;
         ArrayList<ScoreNoteEvent> changed = null;
         ArrayList<ScoreRestEvent> rests = null;
         var revised = new HashSet<Integer>();
         var notes = score.notes();
+        // Exclude bars that cannot contain both octave patterns before
+        // charging a scan. Plain eighth rests are common on long pages.
+        int[] sizes = new int[score.measures().size()];
+        for (var n : notes)
+            if (n.measureIndex() >= 0 && n.measureIndex() < sizes.length) sizes[n.measureIndex()]++;
         int budget = 32;
         for (int r = 0; r < score.rests().size(); r++) {
             var rest = score.rests().get(r);
             int m = rest.measureIndex();
             if (m < 0 || m >= score.measures().size() || rest.staffCount() != 2 || rest.staffIndex() != 0
-                    || rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .875
+                    || sizes[m] != 30 || !PrintedRestDotEvidence.eighthValue(rest)
                     || rest.positionInMeasure() < .53f || rest.positionInMeasure() > .78f
                     || score.clockContextSource().ownsRest(r, m)) continue;
             if (--budget < 0) break;
@@ -1515,7 +1521,7 @@ final class ClosedOctaveTripletBars {
             bass.sort(byX);
             var upper = top.stream().map(notes::get).toList();
             var lower = bass.stream().map(notes::get).toList();
-            if (!mirroredOctaves(upper, lower, span, gap)
+            if (!mirroredOctaves(upper, lower, span, gap, rest.durationBeats())
                     || rest.positionInMeasure() <= upper.get(12).positionInMeasure()
                     || rest.positionInMeasure() >= upper.get(13).positionInMeasure()) continue;
             boolean proved = true;
@@ -1552,7 +1558,7 @@ final class ClosedOctaveTripletBars {
     }
 
     private static boolean mirroredOctaves(List<ScoreNoteEvent> upper, List<ScoreNoteEvent> bass,
-            float span, float gap) {
+            float span, float gap, double secondRest) {
         for (int i = 0; i < 3; i++) {
             int expected = upper.get(i).diatonicPitchIdentity() - 7;
             if (upper.subList(10, 13).stream().noneMatch(n -> n.diatonicPitchIdentity() == expected)) return false;
@@ -1579,7 +1585,7 @@ final class ClosedOctaveTripletBars {
             for (int j = k; j < k + 3; j++) {
                 var chord = upper.get(j);
                 if (!repeatedTone(chord) || chord.beamCount() != 1 || chord.augmentationDots() != 0
-                        || chord.followingRestBeats() != (k == 0 ? .5 : .875)
+                        || chord.followingRestBeats() != (k == 0 ? .5 : secondRest)
                         || Math.abs(chord.positionInMeasure() - upper.get(k).positionInMeasure()) * span > .28f * gap)
                     return false;
             }

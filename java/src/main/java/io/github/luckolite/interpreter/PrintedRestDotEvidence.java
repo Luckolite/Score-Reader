@@ -11,6 +11,14 @@ import java.util.List;
 final class PrintedRestDotEvidence {
     private PrintedRestDotEvidence() {}
 
+    // A nearby clef or arpeggio can be mistaken for one or two dots.
+    // A repair with independent ink proof also applies to a clean eighth rest.
+    static boolean eighthValue(ScoreRestEvent rest) {
+        double beats = rest.durationBeats();
+        return rest.kind() == ScoreRestEvent.Kind.LITERAL
+                && (beats == .5 || beats == .75 || beats == .875);
+    }
+
     /** A separate staccato above a lower note must not lengthen the rest above it. */
     static int withoutFollowingNoteDot(
             int width,
@@ -252,6 +260,12 @@ final class PrintedRestDotEvidence {
                         || area < dw * dh * .5f) continue;
                 float x = left + (minX + maxX) * .5f, y = top + (minY + maxY) * .5f;
                 if (Math.abs(y - (staff.top() + gap * 1.5f)) > gap * .25f) continue;
+                // Removing a long rule can cut the vertical strokes of a sharp
+                // or stem into apparently isolated dots. Check the unmasked ink.
+                if (crossesRule(gray, width, height, left + minX, left + maxX, top + minY,
+                                staff.top() + gap, -1, gap, quarterBudget)
+                        || crossesRule(gray, width, height, left + minX, left + maxX, top + maxY,
+                                staff.top() + 2 * gap, 1, gap, quarterBudget)) continue;
                 boolean ownedByNote = false;
                 {
                     if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 64);
@@ -314,5 +328,24 @@ final class PrintedRestDotEvidence {
                                 1L + 4L * (accepted).size(), 128L + 32L * (accepted).size())
                 ? List.copyOf(accepted)
                 : null);
+    }
+
+    private static boolean crossesRule(byte[] gray, int width, int height, int left, int right,
+            int edge, float rule, int direction, float gap, FaintQuarterRestInk.Budget budget) {
+        if (Math.abs(edge - rule) > gap * .25f) return false;
+        int beyond = Math.round(rule + direction * gap * .40f);
+        if (beyond < 0 || beyond >= height) return false;
+        int columns = right - left + 1;
+        if (budget != null)
+            FaintQuarterRestInk.charge(budget, (long) columns * (Math.abs(beyond - edge) + 2), 0);
+        int run = 0;
+        for (int x = left; x <= right; x++) {
+            int y = edge;
+            while (y != beyond && (gray[y * width + x] & 255) < 170) y += direction;
+            if (y == beyond && (gray[y * width + x] & 255) < 170) {
+                if (++run >= Math.max(2, Math.round(columns * .35f))) return true;
+            } else run = 0;
+        }
+        return false;
     }
 }

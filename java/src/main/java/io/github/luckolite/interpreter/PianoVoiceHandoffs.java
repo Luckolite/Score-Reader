@@ -54,7 +54,7 @@ final class PianoVoiceHandoffs {
                     || first.durationBeats() != .25) continue;
             if (first.staffIndex() == 0 && second.staffIndex() == 1 && second.durationBeats() == .25) {
                 openingOctave(score, bar, first, second, bass, upper, raw, gray, w, h, gap, span, edits, added);
-            } else if (first.staffIndex() == 1 && second.staffIndex() == 1 && second.durationBeats() == .75
+            } else if (first.staffIndex() == 1 && second.staffIndex() == 1 && PrintedRestDotEvidence.eighthValue(second)
                     && !context.ownsRest(pair.get(1), m)) {
                 arpeggio(score, bar, pair.get(1), bass, upper, raw, gray, w, h, gap, span, edits, removed, rests);
             }
@@ -153,7 +153,7 @@ final class PianoVoiceHandoffs {
         var chord = notes.get(bass.get(5));
         var rest = rests.get(restIndex);
         if (corner.beamCount() != 1 || corner.stemDirection() != 0 || eighth.beamCount() != 1
-                || eighth.followingRestBeats() != .75 || hook.stemDirection() != 1 || hook.beamCount() != 0
+                || eighth.followingRestBeats() != rest.durationBeats() || hook.stemDirection() != 1 || hook.beamCount() != 0
                 || hook.unbeamedDurationBeats() != 1 || hook.positionInMeasure() < .65f
                 || rest.positionInMeasure() <= eighth.positionInMeasure()
                 || rest.positionInMeasure() >= chord.positionInMeasure()

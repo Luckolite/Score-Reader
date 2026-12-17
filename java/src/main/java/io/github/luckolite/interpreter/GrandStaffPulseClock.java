@@ -130,6 +130,8 @@ final class GrandStaffPulseClock {
         var held = sustainedClock(score, lanes);
         if (held != score) return held;
         int beats = consensus(lanes);
+        if (beats == 3 && compoundPair(score, lanes))
+            return score.withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
         if (beats != 4) return score.withMeterChanges(List.of(new ScoreMeterChange(0, beats, 4)));
         var inferred = recurringGrid(score, order, lanes);
         if (inferred != score) return inferred;
@@ -382,6 +384,81 @@ final class GrandStaffPulseClock {
                 for (int owner : a.owners) result.put(row.get(owner), new Placement(i * shape.step, a.length, span));
             }
         }
+    }
+
+
+    // Both 3/4 and 6/8 fill three quarter beats. Distinguish them only
+    // when the printed beams and both hands repeatedly divide the bar in two.
+    private static boolean compoundPair(ScorePageInterpretation score, Lane[] lanes) {
+        if (score.beamSource().groups().isEmpty()) return false;
+        var groups = new HashMap<Integer, ScoreBeamSource.ResolvedGroup>();
+        for (var group : score.beamSource().resolve().groups())
+            for (var column : group.columns())
+                if (column.usable())
+                    for (int owner : column.owners())
+                        if (groups.put(owner, group) != null) return false;
+
+        int supported = 0, beamed = 0;
+        for (int i = 0; i < lanes.length; i += 2) {
+            var a = lanes[i];
+            var b = lanes[i + 1];
+            if (!a.fills(3) || !b.fills(3)) continue;
+            int x = halfBar(a), y = halfBar(b);
+            if (x < 0 || y < 0 || crossesHalf(a, x, groups) || crossesHalf(b, y, groups)) return false;
+            if (Math.abs(a.attacks.get(0).x - b.attacks.get(0).x) > .06f
+                    || Math.abs(a.attacks.get(x).x - b.attacks.get(y).x) > .06f) continue;
+            boolean printed = pairedBeams(a, x, groups) || pairedBeams(b, y, groups);
+            if (printed) beamed++;
+            if (printed || repeatedRestPulse(a, x) || repeatedRestPulse(b, y)) supported++;
+        }
+        return supported >= 2 && beamed > 0;
+    }
+
+    private static boolean crossesHalf(Lane lane, int split,
+            Map<Integer, ScoreBeamSource.ResolvedGroup> groups) {
+        for (int left : lane.attacks.get(split - 1).owners) {
+            var group = groups.get(left);
+            if (group == null) continue;
+            for (int right : lane.attacks.get(split).owners)
+                if (groups.get(right) == group) return true;
+        }
+        return false;
+    }
+
+    private static boolean repeatedRestPulse(Lane lane, int split) {
+        if (split != 2 || lane.attacks.size() != 4) return false;
+        var a = lane.attacks;
+        return a.get(0).length == a.get(2).length && a.get(1).length == a.get(3).length
+                && a.get(0).rest < 0 && a.get(2).rest < 0 && a.get(1).rest >= 0 && a.get(3).rest >= 0;
+    }
+
+    private static int halfBar(Lane lane) {
+        double time = 0;
+        for (int i = 0; i < lane.attacks.size(); i++) {
+            if (time == 1.5) return i;
+            time += lane.attacks.get(i).length;
+        }
+        return -1;
+    }
+
+    private static boolean pairedBeams(Lane lane, int split,
+            Map<Integer, ScoreBeamSource.ResolvedGroup> groups) {
+        for (int side = 0; side < 2; side++) {
+            int from = side == 0 ? 0 : split;
+            int to = side == 0 ? split : lane.attacks.size();
+            if (lane.attacks.get(from).rest >= 0) from++;
+            if (to - from < 3) return false;
+            var first = lane.attacks.get(from);
+            if (first.owners.isEmpty()) return false;
+            var group = groups.get(first.owners.get(0));
+            if (group == null || group.columns().size() != to - from) return false;
+            for (int j = from; j < to; j++) {
+                var column = group.columns().get(j - from);
+                if (!column.usable() || !lane.attacks.get(j).owners.containsAll(column.owners())
+                        || j > from && (group.bridgeMask(j - from - 1) & 1) == 0) return false;
+            }
+        }
+        return true;
     }
 
 
