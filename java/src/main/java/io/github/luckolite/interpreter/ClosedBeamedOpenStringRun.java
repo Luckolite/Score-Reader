@@ -54,9 +54,14 @@ final class ClosedBeamedOpenStringRun {
         }
         for (int bar=0;bar<byBar.size();bar++) {
             if (bar>=beats.length || bar>=keys.length || beats[bar]!=4) continue;
-            if (bar < starts.length)
+            if (bar < starts.length) {
+                var before = score;
                 score = restoreOpeningGraceAliases(score, events, page, bar, starts[bar], keys[bar],
                         byBar.get(bar), labels, original, normalized, w, h);
+                if (score != before)
+                    restoreFollowingBeam(score, events, bar, starts[bar], keys[bar], byBar.get(bar),
+                            labels, original, normalized, w, h);
+            }
             retainDecodedNaturals(score,events,bar,keys[bar],byBar.get(bar),labels,original,normalized,w,h);
         }
         return score;
@@ -149,6 +154,138 @@ final class ClosedBeamedOpenStringRun {
         events.set(stop, fourth);
         events.add(newEvent);
         return revised;
+    }
+
+    /** Closes the empty sixteenth between the proved opening and the next four-stem beam. */
+    static void restoreFollowingBeam(ScorePageInterpretation score, List<Map<String, Object>> events,
+            int bar, double start, int key, List<Integer> row, byte[] labels, byte[] raw, byte[] prepared,
+            int w, int h) {
+        if (row.size() < 7) return;
+        var ordered = row.stream().sorted(Comparator.comparingDouble(i ->
+                score.notes().get(i).positionInMeasure())).toList();
+        var measure = score.measures().get(bar);
+        var owners = new ArrayList<Existing>();
+        for (int i = 2; i < 7; i++) {
+            int index = ordered.get(i);
+            var note = score.notes().get(index);
+            var event = events.get(index);
+            double onset = i == 2 ? .75 : (i + 2) * .25;
+            if (!plain(note) || note.octaveShift() != (i == 2 || i == 6 ? 2 : 0)
+                    || !owned(event, index) || !completeBeamedAttack(note, event)
+                    || !(event.get("writtenPlacement") instanceof ScoreNoteTiming.WrittenPlacement p)
+                    || p.onsetBeats() != onset
+                    || !(event.get("startBeat") instanceof Number beat) || beat.doubleValue() != start + onset)
+                return;
+            float x = (measure.left() + note.positionInMeasure() * (measure.right() - measure.left())) * w;
+            owners.add(new Existing(index, note, x, note.pageY() * h, i));
+        }
+        var a = followingBeam(labels, raw, w, h, measure, owners);
+        var b = followingBeam(labels, prepared, w, h, measure, owners);
+        if (a.size() != 5 || b.size() != 5) return;
+        for (int i = 0; i < a.size(); i++)
+            if (!sameHead(a.get(i), b.get(i))) return;
+
+        for (int i = 1; i < owners.size(); i++)
+            assignSixteenth(events.get(owners.get(i).owner), start, i + 3);
+
+        var torn = owners.get(3);
+        if (tornZeroOwns(labels, raw, w, h, measure, torn, a.get(3))
+                && tornZeroOwns(labels, prepared, w, h, measure, torn, b.get(3)))
+            recoverNaturalPitch(events.get(torn.owner), torn.note, key);
+    }
+
+    static List<Head> followingBeam(byte[] labels, byte[] ink, int w, int h,
+            MeasureRegion measure, List<Existing> owners) {
+        var staff = staff(ink, w, h, measure);
+        if (staff == null || owners.size() != 5) return List.of();
+        var first = owners.get(1);
+        var second = owners.get(2);
+        var third = owners.get(3);
+        var end = owners.get(4);
+        var previous = stopped(labels, ink, w, h, staff, owners.get(0));
+        var a = decodedTouch(labels, ink, w, h, staff, first.note, first.x, first.y);
+        var b = decodedTouch(labels, ink, w, h, staff, second.note, second.x, second.y);
+        var shafts = PrintedBeamShafts.at(ink, w, h, third.x, third.y, staff.gap,
+                new PrintedBeamShafts.Budget(160_000));
+        var d = stopped(labels, ink, w, h, staff, end);
+        if (previous == null || a == null || b == null || d == null || shafts.size() != 1
+                || shafts.get(0).direction() != -third.note.stemDirection()) return List.of();
+        var c = new Head(third.x, third.y, third.note.staffStep(), shafts.get(0), false);
+        var result = List.of(previous, a, b, c, d);
+        for (int i = 1; i < result.size(); i++) {
+            var left = result.get(i - 1);
+            var right = result.get(i);
+            float distance = right.x - left.x;
+            if (distance < staff.gap * 1.65f || distance > staff.gap * 3.65f
+                    || WrappedEighthTriplets.matchesBeamRails(ink, w, h, left.shaft, right.shaft,
+                            staff.gap, 2) != (i > 1)) return List.of();
+        }
+        return result;
+    }
+
+    static boolean tornZeroOwns(byte[] labels, byte[] ink, int w, int h, MeasureRegion measure,
+            Existing owner, Head head) {
+        var staff = staff(ink, w, h, measure);
+        if (staff == null) return false;
+        float gap = staff.gap;
+        int left = Math.round(owner.x - gap * .83f), right = Math.round(owner.x + gap * .83f);
+        int top = Math.round(staff.floor + gap * 1.85f), bottom = Math.round(staff.floor + gap * 5.5f);
+        if (left < 0 || right >= w || top < 0 || bottom >= h) return false;
+        var components = RawNumeralComponents.capture(ink, w, h, left, top, right, bottom,
+                165, () -> {}, () -> {});
+        var zeroes = new ArrayList<Zero>();
+        for (var c : components.components()) {
+            float x = (c.left + c.right) * .5f;
+            if (c.left == left || c.right == right || c.top == top || c.bottom == bottom
+                    || Math.abs(x - owner.x) > gap * .27f || !lowerTornRing(ink, w, c, gap)) continue;
+            zeroes.add(new Zero(x, (c.top + c.bottom) * .5f, true));
+        }
+        if (zeroes.size() != 1) return false;
+        var confirmed = readDiamond(labels, ink, w, h, staff, zeroes.get(0), owner.note.stemDirection(),
+                new PrintedBeamShafts.Budget(1_950_000));
+        return confirmed.stream().filter(candidate -> candidate.step == head.step && Math.abs(candidate.x - head.x) < gap * .4f
+                && Math.abs(candidate.y - head.y) < gap * .34f
+                && Math.abs(candidate.shaft.endY() - head.shaft.endY()) <= 2).count() == 1;
+    }
+
+    /** A broken lower joint leaves a rounded whole crown, long counter and a short, one-sided foot. */
+    private static boolean lowerTornRing(byte[] ink, int w, RawNumeralComponents.Component c, float gap) {
+        int width = c.right - c.left + 1, height = c.bottom - c.top + 1;
+        if (width < gap * .75f || width > gap * 1.2f || height < gap || height > gap * 1.48f
+                || c.size() < width * height * .48f || c.size() > width * height * .8f) return false;
+        int crown = 0, pairs = 0, foot = 0, side = 0;
+        for (int row = 0; row < height; row++) {
+            int runs = 0, first = -1, last = -1, leftEnd = -1, rightStart = -1;
+            boolean dark = false;
+            for (int col = 0; col < width; col++) {
+                boolean current = (ink[(c.top + row) * w + c.left + col] & 255) <= 165;
+                if (current && !dark) {
+                    runs++;
+                    if (runs == 2) {
+                        leftEnd = last;
+                        rightStart = col;
+                    }
+                }
+                if (current) {
+                    if (first < 0) first = col;
+                    last = col;
+                }
+                dark = current;
+            }
+            if (runs > 2) return false;
+            if (row < height * .24f && runs == 1 && last - first + 1 >= width * .42f) crown++;
+            if (row >= height * .24f && row < height * .76f && runs == 2
+                    && leftEnd - first + 1 >= width * .22f && last - rightStart + 1 >= width * .22f
+                    && rightStart - leftEnd - 1 >= width * .15f
+                    && rightStart - leftEnd - 1 <= width * .45f) pairs++;
+            if (row >= height * .76f && runs == 1 && last - first + 1 < width * .66f) {
+                int next = first + last < width - 1 ? -1 : 1;
+                if (side != 0 && next != side) return false;
+                side = next;
+                foot++;
+            }
+        }
+        return crown >= 3 && pairs >= height * .46f && foot >= 2;
     }
 
     private static boolean owned(Map<String, Object> event, int index) {
