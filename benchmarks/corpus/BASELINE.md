@@ -32,14 +32,14 @@ published piano holdout.
 
 | Group | Exports | Exact matches | Predicted | Reference | Exact-note F1 |
 |---|---:|---:|---:|---:|---:|
-| Rhythm and header diagnostics | 12/12 | 621 | 739 | 742 | 83.86% |
+| Rhythm and header diagnostics | 12/12 | 622 | 739 | 742 | 84.00% |
 | Additional controls | 12/12 | 497 | 557 | 556 | 89.31% |
-| First and interior systems | 24/24 | 1,162 | 1,407 | 1,419 | 82.24% |
+| First and interior systems | 24/24 | 1,167 | 1,407 | 1,419 | 82.59% |
 
-Compared with `fe821a82`, the rhythm and header group gained 59 exact
-matches and mean OMR-NED fell from 29.43% to 24.82%. The 24 first and
-interior systems gained 160 exact matches, with mean OMR-NED falling
-from 34.20% to 25.83% and exact measures rising from 29 to 36 of 102.
+Compared with `fe821a82`, the rhythm and header group gained 60 exact
+matches and mean OMR-NED fell from 29.43% to about 24.81%. The 24 first and
+interior systems gained 165 exact matches, with mean OMR-NED falling
+from 34.20% to 25.78% and exact measures rising from 29 to 37 of 102.
 
 The decoder shares beat subdivisions across the two hands, preserves
 held voices, and checks short openings against the following music.
@@ -72,13 +72,22 @@ voice and checks closing hooks against the barline. It also uses the
 moving voice to locate repeated held chords when the stems appear
 flagged but carry no connecting beam or intervening rest. Ten targeted
 replays gained 16 exact matches and reduced notation edits by 52 across
-three excerpts. Seven controls were byte-identical. The table combines
+three excerpts. Seven controls were byte-identical. That pass combined
 these ten replays with 80 retained results from the previous pass.
 All 90 exports passed MusicXML schema validation.
 
+At `aa0b7e42`, the decoder checks both stems and both short bars of a
+natural against the original and processed images. A previously recognized
+natural can start a tie. Seven targeted replays gained eight exact matches
+across six scores and reduced notation edits by seven. The tied-note
+control was byte-identical. The current totals use those seven replays
+and 83 retained results. All 90 exports passed MusicXML schema validation.
+The 30 pages reached 5,604 exact matches (88.60% F1) and 560 exact measures
+out of 682. No new end-to-end timing was measured.
+
 On the 30 pages, matching without staff assignment adds 234 matches
-(5,836 total, 92.27% F1). This diagnostic isolates differences in where
-the parts place a voice. The primary score remains 88.57%. Only one
+(5,838 total, 92.30% F1). This diagnostic isolates differences in where
+the parts place a voice. The primary score is 88.60%. Only one
 additional match appears across the three diagnostic groups combined.
 
 ## Changes since December 14
