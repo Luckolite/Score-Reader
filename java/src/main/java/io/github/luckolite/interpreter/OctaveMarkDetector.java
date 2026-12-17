@@ -190,6 +190,8 @@ final class OctaveMarkDetector {
         var crossed = CrossedDyadOctaveRibbon.read(gray, normalized, width, height, staffs, measures, notes, words);
         var soloReturns = CrossedDyadOctaveRibbon.readSoloReturns(
                 annotation, normalized, width, height, staffs, measures, notes);
+        var soloWraps = CrossedDyadOctaveRibbon.readSoloWraps(
+                annotation, normalized, width, height, staffs, measures, notes);
         gray = OctaveMarkInkEvidence.contrastedInk(gray, width, height);
         List<PlayingTechniqueDetector.Word> combined =
                 new ArrayList<>(words == null ? List.of() : words);
@@ -229,6 +231,7 @@ final class OctaveMarkDetector {
             if (shift == -1 && numeral != null && owner != null) {
                 // The same printed numeral cannot open a lower direction for the staff above.
                 if (hasConfirmedUpperOwner(soloReturns, numeral, owner)) continue;
+                if (CrossedDyadOctaveRibbon.ownsOutgoingNumeral(soloWraps, owner, word, width, height)) continue;
                 var next = OctaveNoteOwnership.owner(word, staffs, 1, height, true, gray, width);
                 if (next != null && next.top() > owner.bottom()) {
                     offsetRibbon = offsetUpperDottedRibbon(numeral, owner, next, staffs, measures, notes,
@@ -461,8 +464,7 @@ final class OctaveMarkDetector {
             replaceSoloSpan(spans, ribbon);
         }
         var repeats = new ArrayList<WrappedRepeat>();
-        for (var wrap : CrossedDyadOctaveRibbon.readSoloWraps(annotation, normalized,
-                width, height, staffs, measures, notes)) {
+        for (var wrap : soloWraps) {
             var left = soloOverlaps(spans, wrap.outgoing());
             var right = soloOverlaps(spans, wrap.incoming());
             if (!canReplaceSolo(left, wrap.outgoing(), true) || !canReplaceSolo(right, wrap.incoming(), false)) continue;

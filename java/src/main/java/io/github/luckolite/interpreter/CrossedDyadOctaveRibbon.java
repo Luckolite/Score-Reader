@@ -458,9 +458,23 @@ final class CrossedDyadOctaveRibbon {
             var entry = closedSoloEntry(raw, normalized, width, height, incoming, second, right, gap, 2.75f);
             if (entry == null) continue;
             float opened = (columnX(left.get(start - 1)) + columnX(left.get(start))) * .5f;
-            result.add(new SoloWrap(new Ribbon(outgoing, opened, edge, true), entry));
+            result.add(new SoloWrap(new Ribbon(outgoing, opened, edge, true,
+                    startInk.numeralX, startInk.row), entry));
         }
         return result;
+    }
+
+    static boolean ownsOutgoingNumeral(List<SoloWrap> wraps, PlayingTechniqueDetector.Staff above,
+            PlayingTechniqueDetector.Word word, int width, int height) {
+        float left = word.left() * width, right = word.right() * width;
+        float top = word.top() * height, bottom = word.bottom() * height;
+        if (top <= above.bottom()) return false;
+        for (var wrap : wraps) {
+            var ribbon = wrap.outgoing();
+            if (bottom < ribbon.staff().top() && ribbon.numeralX() >= left && ribbon.numeralX() < right
+                    && ribbon.ruleY() >= top && ribbon.ruleY() < bottom) return true;
+        }
+        return false;
     }
 
     private static Ribbon closedSoloEntry(byte[] raw, byte[] normalized, int width, int height,
