@@ -34,12 +34,12 @@ published piano holdout.
 |---|---:|---:|---:|---:|---:|
 | Rhythm and header diagnostics | 12/12 | 621 | 739 | 742 | 83.86% |
 | Additional controls | 12/12 | 497 | 557 | 556 | 89.31% |
-| First and interior systems | 24/24 | 1,146 | 1,410 | 1,419 | 81.02% |
+| First and interior systems | 24/24 | 1,162 | 1,407 | 1,419 | 82.24% |
 
 Compared with `fe821a82`, the rhythm and header group gained 59 exact
 matches and mean OMR-NED fell from 29.43% to 24.82%. The 24 first and
-interior systems gained 144 exact matches, with mean OMR-NED falling
-from 34.20% to 26.07% and exact measures rising from 29 to 36 of 102.
+interior systems gained 160 exact matches, with mean OMR-NED falling
+from 34.20% to 25.83% and exact measures rising from 29 to 36 of 102.
 
 The decoder shares beat subdivisions across the two hands, preserves
 held voices, and checks short openings against the following music.
@@ -63,11 +63,18 @@ The next pass replayed all 90 excerpts with the corrected shared stem
 directions. It exposed one extra beam fragment that disrupted two triplet
 groups. At `ad8889b7`, the decoder checks an isolated beam tip even if
 another check already removed the interior fragment. Both candidate
-excerpts were replayed after this correction. The table above includes
-those two results and 88 from the full replay. Compared with the previous
-table, the four changed MusicXML exports differed only in stem markings.
-Their playback events were unchanged. All 90 exports passed MusicXML
-schema validation.
+excerpts were replayed after this correction. The four changed MusicXML exports differed
+from the earlier results only in stem markings.
+Their playback events were unchanged.
+
+At `2ddba9f4`, the decoder preserves a longer note above a faster moving
+voice and checks closing hooks against the barline. It also uses the
+moving voice to locate repeated held chords when the stems appear
+flagged but carry no connecting beam or intervening rest. Ten targeted
+replays gained 16 exact matches and reduced notation edits by 52 across
+three excerpts. Seven controls were byte-identical. The table combines
+these ten replays with 80 retained results from the previous pass.
+All 90 exports passed MusicXML schema validation.
 
 On the 30 pages, matching without staff assignment adds 234 matches
 (5,836 total, 92.27% F1). This diagnostic isolates differences in where
