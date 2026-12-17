@@ -40,7 +40,9 @@ final class DistantSheet {
             CameraPerspective.Point br, CameraPerspective.Point bl, byte[] gray, int width, int height) {
         double span = (tr.x() - tl.x() + br.x() - bl.x()) * .5;
         double ratio = (bl.y() - tl.y() + br.y() - tr.y()) * .5 * height / (span * width);
-        if (!(span >= .25 && span <= .79 && ratio >= .68 && ratio <= 1.72)) return null;
+        // Beyond 4x magnification require enough source pixels to resolve the rules.
+        if (span < .25 && span * width < 270) return null;
+        if (!(span >= .14 && span <= .79 && ratio >= .68 && ratio <= 1.72)) return null;
         var candidate = CameraPerspective.distantSheet(tl, tr, br, bl, (int) Math.round(width * ratio));
         if (candidate == null) return null;
         return printedStaffs(candidate, gray, width, height, ratio, 0)

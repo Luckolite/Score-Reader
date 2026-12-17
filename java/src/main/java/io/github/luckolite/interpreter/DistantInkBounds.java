@@ -43,7 +43,7 @@ final class DistantInkBounds {
                 bottom = Math.max(bottom, v);
             }
         }
-        if (!(right - left > .21 * width && right - left < .66 * width)) return null;
+        if (!(right - left > .115 * width && right - left < .66 * width)) return null;
         double margin = Math.floor((right - left + 1) / 12) + .5;
         for (double pad : new double[] {margin, margin / 2, 2}) {
             double l = left - pad, r = right + pad, t = top - pad, b = bottom + pad;
@@ -72,7 +72,7 @@ final class DistantInkBounds {
             for (int i = -limit; i <= limit; i++) {
                 float test = coarse + i * (pass == 0 ? .006f : .0005f);
                 long score = StaffLabelProjection.staffProjectionScore(xs, ys, height, center, test, projection, ends);
-                if (score > best) {
+                if (score > best || (score == best && Math.abs(test) < Math.abs(slope))) {
                     best = score;
                     slope = test;
                 }

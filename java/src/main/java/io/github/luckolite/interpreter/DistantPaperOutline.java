@@ -8,6 +8,8 @@ final class DistantPaperOutline {
 
     private static final int SIDE = 192;
     private static final int AREA = SIDE * SIDE;
+    // A narrow sheet in a tall photograph can occupy less than 5% of the frame.
+    private static final int MIN_AREA = AREA / 64;
 
     static CameraPerspective detect(byte[] gray, int width, int height) {
         int[] histogram = new int[256], rim = new int[256];
@@ -28,7 +30,7 @@ final class DistantPaperOutline {
             }
         }
         int outside = percentile(rim, 2 * SIDE);
-        int paper = percentile(histogram, AREA * 95 / 100);
+        int paper = percentile(histogram, AREA - MIN_AREA / 2);
         if (paper >= 150 && paper - outside >= 8) {
             // A cast shadow may cover an entire edge. A second, lower threshold
             // is safe only if the same four physical transitions can be fitted.
@@ -37,8 +39,10 @@ final class DistantPaperOutline {
             if (result != null) return result;
             if (paper - outside >= 50)
                 return component(grid, gray, width, height, outside + (paper - outside) / 4);
+            // A visible but incomplete or ambiguous sheet must not be reinterpreted as blank margins.
+            return null;
         }
-        if (outside < 228 || inkRight - inkLeft < SIDE / 5 || inkRight - inkLeft > SIDE * .78)
+        if (outside < 228 || inkRight - inkLeft > SIDE * .78)
             return null;
         return DistantInkBounds.detect(gray, width, height, outside);
     }
@@ -76,7 +80,7 @@ final class DistantPaperOutline {
             }
             second = largest;
             largest = count;
-            if (count < AREA / 20) continue;
+            if (count < MIN_AREA) continue;
             // Extreme diagonal projections recover a mildly rolled quadrilateral.
             int low = 2 * SIDE, high = 0, min = SIDE, max = -SIDE;
             for (int k = 0; k < count; k++) {
@@ -87,15 +91,15 @@ final class DistantPaperOutline {
                 if (x - y < min) { min = x - y; corners[3] = at; }
             }
         }
-        if (largest < AREA / 20 || second > largest / 3) return null;
+        if (largest < MIN_AREA || second > largest / 3) return null;
         var points = new CameraPerspective.Point[4];
         for (int i = 0; i < 4; i++) {
             int x = corners[i] % SIDE, y = corners[i] / SIDE;
-            if (x == 0 || x == SIDE - 1 || y == 0 || y == SIDE - 1) return null;
+            // The first grid cell can still contain a real margin at source resolution.
             points[i] = new CameraPerspective.Point((x + .5) / SIDE, (y + .5) / SIDE);
         }
         double span = points[1].x() + points[2].x() - points[0].x() - points[3].x();
-        if (span < .46 || span > 1.62) return null;
+        if (span < .26 || span > 1.62) return null;
         var lines = new CameraPaperBoundary.PixelLine[4];
         for (int i = 0; i < 4; i++) {
             lines[i] = recoverSide(gray, width, height,
@@ -130,13 +134,19 @@ final class DistantPaperOutline {
             int base = (center + k * step) * (horizontal ? 1 : width);
             int near = (int) ((y0 + y1) / 2 + k * (y1 - y0) / 34);
             int best = 0, crossing = -1;
-            for (int j = Math.max(14, near - length / 14); j < Math.min(length - 14, near + length / 14); j++) {
+            for (int j = Math.max(1, near - length / 14); j < Math.min(length - 1, near + length / 14); j++) {
                 int at = base + j * stride, delta = direction * stride;
-                int outside = Math.max(gray[at - delta * 4] & 255, gray[at - delta * 12] & 255);
+                int room = direction > 0 ? j : length - 1 - j;
+                if (length - 1 - room < 12) continue;
+                int outside = Math.max(gray[at - delta * Math.min(room, 4)] & 255,
+                        gray[at - delta * Math.min(room, 12)] & 255);
                 int inside = Math.min(gray[at + delta * 4] & 255, gray[at + delta * 12] & 255);
                 if (inside < 135 || inside - outside < 7) continue;
                 int jump = (gray[at + delta] & 255) - (gray[at - delta] & 255);
+                // Black notation can produce a larger jump than light paper on a pale desk.
+                // Prefer a transition within two grid cells of the connected surface.
                 int strength = inside - outside + jump + 2 * inside;
+                if (Math.abs(j - near) * SIDE <= 2 * length) strength += 1024;
                 if (jump >= 4 && strength > best) {
                     best = strength;
                     boolean dark = (gray[at] & 255) < (inside + outside) / 2;

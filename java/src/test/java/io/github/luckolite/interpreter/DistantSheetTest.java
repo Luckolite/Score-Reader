@@ -24,6 +24,49 @@ public class DistantSheetTest {
         return gray;
     }
 
+    @Test public void recoversSmallSheetsEvenWhenGridRowsMissAllTheInk() {
+        int width = 1920, height = 1920;
+        for (int surround : new int[]{65, 240, 255}) {
+            byte[] photo = new byte[width * height];
+            Arrays.fill(photo, (byte) surround);
+            for (int y = 0; y < 480; y++) {
+                int at = (600 + y) * width + 180;
+                Arrays.fill(photo, at, at + 360, (byte) 255);
+                int rule = y % 90 - 20;
+                if (rule >= 0 && rule <= 16 && rule % 4 == 0)
+                    Arrays.fill(photo, at + 30, at + 330, (byte) 30);
+            }
+            var camera = CameraPaperBoundary.perspective(photo, width, height);
+            assertNotNull("surround " + surround, camera);
+            assertTrue(camera.distant);
+            assertEquals(360, camera.source(.5, .5).x() * width, 1);
+            assertTrue(camera.source(0, 0).y() * height < 620);
+            assertTrue(camera.source(1, 1).y() * height > 996);
+        }
+    }
+
+    @Test public void distinguishesNarrowMarginsFromMissingEdges() {
+        for (int surround : new int[]{60, 240}) {
+            for (int left : new int[]{1, 7, 589, 599}) {
+                var camera = CameraPaperBoundary.perspective(page(surround, left, true), W, H);
+                assertNotNull(camera);
+                assertEquals(left, camera.source(0, 0).x() * W, .01);
+                assertEquals(left + 600, camera.source(1, 1).x() * W, .01);
+            }
+            assertNull(CameraPaperBoundary.perspective(page(surround, 0, true), W, H));
+            assertNull(CameraPaperBoundary.perspective(page(surround, 600, true), W, H));
+        }
+    }
+
+    @Test public void keepsPalePaperAboveDarkHeaderStrokes() {
+        byte[] photo = page(240, 300, true);
+        for (int y : new int[]{128, 136, 139, 140})
+            Arrays.fill(photo, y * W + 345, y * W + 855, (byte) 25);
+        var camera = CameraPaperBoundary.perspective(photo, W, H);
+        assertNotNull(camera);
+        assertEquals(100, camera.source(.5, 0).y() * H, .01);
+    }
+
     @Test public void findsIndependentMarginsOnBothSidesAndPreservesCoordinates() {
         for (int left : new int[]{72, 300, 495}) {
             for (int tone : new int[]{55, 180, 240}) {
