@@ -18,7 +18,7 @@
 
 ## Local decoder replay, December 16
 
-At `6d24a8ad`, the 30 pages above produced 5,587 exact matches from 6,349
+At `b824b39e`, the 30 pages above produced 5,587 exact matches from 6,349
 predicted notes and 6,309 reference notes (88.28% exact-note F1). Mean
 OMR-NED fell from 24.54% to 17.32% with 558 of 682 measures exact. The
 replay reused captured segmentation and page data. The release timings
@@ -33,17 +33,20 @@ published piano holdout.
 | Group | Exports | Exact matches | Predicted | Reference | Exact-note F1 |
 |---|---:|---:|---:|---:|---:|
 | Rhythm and header diagnostics | 12/12 | 603 | 739 | 742 | 81.43% |
-| Additional controls | 12/12 | 496 | 557 | 556 | 89.13% |
-| First and interior systems | 24/24 | 1,053 | 1,417 | 1,419 | 74.26% |
+| Additional controls | 12/12 | 497 | 557 | 556 | 89.31% |
+| First and interior systems | 24/24 | 1,071 | 1,409 | 1,419 | 75.74% |
 
 Compared with `fe821a82`, the rhythm and header group gained 41 exact
 matches and mean OMR-NED fell from 29.43% to 27.13%. The 24 first and
-interior systems gained 51 exact matches, with mean OMR-NED falling
-from 34.20% to 32.12% and exact measures rising from 29 to 30 of 102.
+interior systems gained 69 exact matches, with mean OMR-NED falling
+from 34.20% to 31.25% and exact measures rising from 29 to 30 of 102.
 
 The decoder shares beat subdivisions across the two hands, preserves
 held voices, and checks short openings against the following music.
-Three diagnostic exports changed. The 30-page results reuse 15 single-staff
+It also reads paired common and cut time symbols and checks the timing
+of independent voices against written durations. Compared with `6d24a8ad`,
+the additional controls gained one exact match and the 24 systems gained
+18. The 30-page results reuse 15 single-staff
 outputs outside the scope of the paired-staff changes. The other 15 pages
 were replayed.
 
