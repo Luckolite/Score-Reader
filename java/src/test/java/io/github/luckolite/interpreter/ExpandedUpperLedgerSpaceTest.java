@@ -50,6 +50,27 @@ public class ExpandedUpperLedgerSpaceTest {
         assertFalse(disconnectedHollowWing(source));
     }
 
+    @Test
+    public void oneDisconnectedAccidentalFlankCannotAddALedgerToAFilledHead() throws Exception {
+        byte[] source = ink(174, new int[] {216, 200, 184});
+        for (int y = 169; y <= 175; y++) Arrays.fill(source, y * WIDTH + 80, y * WIDTH + 86, (byte) 0);
+        assertEquals(1, detachedFilledFlanks(source));
+        for (int y = 169; y <= 175; y++) Arrays.fill(source, y * WIDTH + 85, y * WIDTH + 102, (byte) 0);
+        assertEquals(0, detachedFilledFlanks(source));
+    }
+
+    private static int detachedFilledFlanks(byte[] ink) throws Exception {
+        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var constructor = headType.getDeclaredConstructor(int.class, int.class, int.class, int.class,
+                int.class, float.class, float.class);
+        constructor.setAccessible(true);
+        var head = constructor.newInstance(225, X - 11, X + 11, 166, 182, (float) X, 174f);
+        var reader = OmrScoreInterpreter.class.getDeclaredMethod("detachedFilledLedgerFlanks",
+                byte[].class, int.class, int.class, headType, float.class, List.class);
+        reader.setAccessible(true);
+        return (int) reader.invoke(null, ink, WIDTH, HEIGHT, head, (float) GAP, List.of(216f, 200f, 184f, 172f));
+    }
+
     private static byte[] hollowLedgerInk() {
         byte[] plane = new byte[WIDTH * HEIGHT];
         Arrays.fill(plane, (byte) 255);

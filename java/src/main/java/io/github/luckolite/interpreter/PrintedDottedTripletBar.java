@@ -148,6 +148,23 @@ final class PrintedDottedTripletBar {
                     continue;
                 }
             }
+            if (meter.numerator() == 4 && heads.size() == 14 && raw != null && raw != gray && raw.length == gray.length
+                    && score.rests().stream().noneMatch(r -> r.measureIndex() == index)) {
+                var mixedRun = cleanOpposedMixedRun(raster, new Raster(raw, width, height),
+                        score.measures(), index, heads);
+                if (!mixedRun.isEmpty()) {
+                    var prefix = mixedRun.subList(0, 6);
+                    var unnumbered = ScoreBeamSource.TupletMark.UNNUMBERED;
+                    var projected = completeDottedEngraving(beams, prefix, prefix, List.of(unnumbered, unnumbered));
+                    if (projected != beams) {
+                        beams = projected;
+                        for (var head : prefix) rewrite[head.owner] = withTriplet(
+                                head.note, head.note.augmentationDots());
+                        changed = true;
+                        continue;
+                    }
+                }
+            }
             if (meter.numerator() == 4
                     && heads.size() >= 13 && heads.size() <= 15
                     && raw != null
@@ -1407,6 +1424,50 @@ final class PrintedDottedTripletBar {
         return result;
     }
 
+    static ScorePageInterpretation projectPageEndDottedGroups(ScorePageInterpretation score,
+            byte[] gray, byte[] original, int width, int height, int index, List<Integer> owners) {
+        var bar = score.measures().get(index);
+        var lane = new ArrayList<Head>(owners.size());
+        for (int owner : owners) {
+            var note = score.notes().get(owner);
+            float x = (bar.left() + (bar.right() - bar.left()) * note.positionInMeasure()) * width;
+            lane.add(new Head(owner, note, x, note.pageY() * height));
+        }
+        for (byte[] ink : List.of(gray, original)) {
+            var plane = new Raster(ink, width, height);
+            float gap = (bar.bottom() - bar.top()) * height / 8.2f;
+            var track = StaffPitchTrack.forPrintedSlurs(ink, width, height,
+                    bar.top() * height + 2.1f * gap, bar.bottom() * height - 2.1f * gap, gap);
+            var rows = UnnumberedTripletInk.sourceRows(bar, score.measures(), height);
+            for (int i = 0; i < lane.size(); i += 3) {
+                var a = lane.get(i);
+                var b = lane.get(i + 1);
+                var c = lane.get(i + 2);
+                var shafts = new ArrayList<PrintedBeamShafts.Shaft>(3);
+                var quota = new PrintedBeamShafts.Budget(180_000);
+                for (var head : lane.subList(i, i + 3)) {
+                    var owned = PrintedBeamShafts.at(ink, width, height, head.x, head.y, gap, quota);
+                    if (owned.size() != 1 || quota.refused()) return score;
+                    shafts.add(owned.get(0));
+                }
+                if (!WrappedEighthTriplets.matchesBeamRails(ink, width, height, shafts.get(0), shafts.get(1), gap, 1)
+                        || !WrappedEighthTriplets.matchesBeamRails(ink, width, height, shafts.get(1), shafts.get(2), gap, 1)) return score;
+                if (!missedHook(plane, track, a, b, c, gap)
+                        && !(b.note.stemDirection() < 0 && staffAttachedSecondaryHook(
+                                plane, track, shafts.get(0), shafts.get(1), shafts.get(2), gap))) return score;
+                float[] x = {a.x,b.x,c.x}, y = {a.y,b.y,c.y};
+                if (!UnnumberedTripletInk.clearWithTrackedBows(ink,width,height,gap,x,y,shafts,rows,track)
+                        && !UnnumberedTripletInk.clearRuledFingeringBands(ink,width,height,gap,x,y,
+                                Math.min(a.y, Math.min(b.y, c.y)), Math.max(a.y, Math.max(b.y, c.y)),
+                                shafts.stream().mapToInt(PrintedBeamShafts.Shaft::endY).min().orElseThrow(),
+                                shafts.stream().mapToInt(PrintedBeamShafts.Shaft::endY).max().orElseThrow(),
+                                rows, track)) return score;
+            }
+        }
+        var mark = ScoreBeamSource.TupletMark.UNNUMBERED;
+        return score.withBeamSource(completeDottedEngraving(score.beamSource(), lane, lane, List.of(mark, mark)));
+    }
+
     private static List<ScoreBeamSource.TupletMark> dottedEngraving(Raster normalized, Raster raw,
             List<MeasureRegion> regions, int index, List<Head> lane, boolean numberedOpening) {
         var bar = regions.get(index);
@@ -1912,6 +1973,87 @@ final class PrintedDottedTripletBar {
                 && WrappedEighthTriplets.matchesBeamRails(
                         plane.ink, plane.width, plane.height, before.get(0), after.get(0), gap, 0);
     }
+
+    /** Two opposed dotted triplets followed by two double-rail quartets close common time. */
+    private static List<Head> cleanOpposedMixedRun(
+            Raster normalized, Raster raw, List<MeasureRegion> regions, int index, List<Head> source) {
+        var bar = regions.get(index);
+        if (bar.cadenceQuarterBeats() != 0) return List.of();
+        var heads = source.stream().sorted(Comparator.comparingDouble(Head::x)).toList();
+        int firstDirection = heads.get(0).note.stemDirection();
+        float left = bar.left() * raw.width, right = bar.right() * raw.width;
+        float gap = (bar.bottom() - bar.top()) * raw.height / 8.2f;
+        if (gap < 10 || gap > 27 || firstDirection == 0
+                || heads.get(0).x - left < .7f * gap || heads.get(0).x - left > 2.6f * gap
+                || right - heads.get(13).x < .65f * gap || right - heads.get(13).x > 2.5f * gap)
+            return List.of();
+        int clef = heads.get(0).note.clefBottomDiatonic();
+        for (int i = 0; i < heads.size(); i++) {
+            var head = heads.get(i);
+            var note = head.note;
+            int phase = i < 6 ? i % 3 : i % 2;
+            int beams = i < 6 ? phase == 1 ? 2 : 1 : phase == 0 ? 2 : 3;
+            int direction = i >= 3 && i < 6 ? -firstDirection : firstDirection;
+            if (!ordinaryRhythm(note) || note.unbeamedDurationBeats() != 0
+                    || note.clefBottomDiatonic() != clef || note.stemDirection() != direction
+                    || note.beamCount() != beams || note.augmentationDots() != (phase == 0 ? 1 : 0))
+                return List.of();
+            if (i > 0) {
+                float distance = head.x - heads.get(i - 1).x;
+                if (distance < 1.7f * gap || distance > 4.6f * gap) return List.of();
+            }
+        }
+        return provesCleanOpposedMixedRun(normalized, bar, regions, heads, gap)
+                && provesCleanOpposedMixedRun(raw, bar, regions, heads, gap) ? heads : List.of();
+    }
+
+    private static boolean provesCleanOpposedMixedRun(
+            Raster raster, MeasureRegion bar, List<MeasureRegion> regions, List<Head> heads, float gap) {
+        var track = staffTrack(raster, bar, gap);
+        float right = bar.right() * raster.width;
+        if (track == null || !barline(raster, right, track.at(right))) return false;
+        var shafts = new ArrayList<PrintedBeamShafts.Shaft>(heads.size());
+        var budget = new PrintedBeamShafts.Budget(700_000);
+        for (int i = 0; i < heads.size(); i++) {
+            var head = heads.get(i);
+            var found = PrintedBeamShafts.at(raster.ink, raster.width, raster.height,
+                    head.x, head.y, gap, budget);
+            if (found.size() != 1 || found.get(0).direction() != -head.note.stemDirection()
+                    || budget.refused()) return false;
+            shafts.add(found.get(0));
+            float rightLimit = i + 1 < heads.size() ? heads.get(i + 1).x : right;
+            var dot = WrappedTripletDotInk.uniqueCore(raster.ink, raster.width, raster.height,
+                    head.x, head.y, rightLimit, gap);
+            if (head.note.augmentationDots() != (dot == null ? 0 : 1)) return false;
+        }
+        for (int i = 1; i < heads.size(); i++) {
+            int rails = i == 3 || i == 6 || i == 10 ? 0 : i < 6 ? 1 : 2;
+            if (!WrappedEighthTriplets.matchesBeamRails(raster.ink, raster.width, raster.height,
+                    shafts.get(i - 1), shafts.get(i), gap, rails)) return false;
+        }
+        var rows = UnnumberedTripletInk.sourceRows(bar, regions, raster.height);
+        for (int i = 0; i < 6; i += 3) {
+            var a = heads.get(i);
+            var b = heads.get(i + 1);
+            var c = heads.get(i + 2);
+            if (!missedHook(raster, track, a, b, c, gap)
+                    && !(b.note.stemDirection() < 0 && staffAttachedSecondaryHook(
+                            raster, track, shafts.get(i), shafts.get(i + 1), shafts.get(i + 2), gap))) return false;
+            var trio = shafts.subList(i, i + 3);
+            float[] headsX = {a.x, b.x, c.x}, headsY = {a.y, b.y, c.y};
+            if (!UnnumberedTripletInk.clearWithTrackedBows(raster.ink, raster.width, raster.height,
+                            gap, headsX, headsY, trio, rows, track)
+                    && !UnnumberedTripletInk.clearRuledFingeringBands(raster.ink, raster.width, raster.height,
+                            gap, headsX, headsY, Math.min(a.y, Math.min(b.y, c.y)),
+                            Math.max(a.y, Math.max(b.y, c.y)),
+                            trio.stream().mapToInt(PrintedBeamShafts.Shaft::endY).min().orElseThrow(),
+                            trio.stream().mapToInt(PrintedBeamShafts.Shaft::endY).max().orElseThrow(), rows, track))
+                return false;
+        }
+        return true;
+    }
+
+
 
     /** Two separated dotted triplets followed by four dotted-sixteenth and hook pairs. */
     private static List<Head> qualifiedMixedRun(

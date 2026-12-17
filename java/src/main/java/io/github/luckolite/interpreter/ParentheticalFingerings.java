@@ -127,7 +127,7 @@ final class ParentheticalFingerings {
             var row = owners.stream().map(notes::get).toList();
             var bar = bars.get(i);
             if (agreedDetachedQuartetPair(row, bar, raw, gray, width, height) == null
-                    && !agreesOnDetachedDottedPair(row, bar, raw, gray, width, height)) continue;
+                    && !DetachedDottedFingerings.agreesOnDetachedDottedPair(row, bar, raw, gray, width, height)) continue;
             var side = PrintedFingeringDigits.Placement.BELOW;
             PrintedFingeringTwoEvidence.addMark(marks, first, 3, side);
             PrintedFingeringTwoEvidence.addMark(marks, last, 3, side);
@@ -168,71 +168,15 @@ final class ParentheticalFingerings {
         return new DetachedPair(a, b);
     }
 
-    private static boolean agreesOnDetachedDottedPair(List<ScoreNoteEvent> row, MeasureRegion bar,
-            byte[] raw, byte[] gray, int width, int height) {
-        if (row.stream().anyMatch(n -> n.kind() != ScoreNoteEvent.Kind.PITCHED || n.staffCount() != 1
-                    || n.staffStep() < 7 || n.stemDirection() != -1 || n.beamCount() < 2
-                    || n.tupletDivisor() != 1 || n.crossStaffBeam())
-                || row.stream().filter(n -> n.augmentationDots() == 1).count() < 6) return false;
-        var a = detachedDottedPair(row, bar, raw, width, height);
-        var b = raw == gray ? a : detachedDottedPair(row, bar, gray, width, height);
-        return a != null && b != null && ParentheticalFingeringOwnership.agreeAbove(a.opening(), b.opening())
-                && ParentheticalFingeringOwnership.agreeAbove(a.closing(), b.closing());
-    }
-
-    private static DetachedPair detachedDottedPair(List<ScoreNoteEvent> row, MeasureRegion bar,
-            byte[] ink, int width, int height) {
-        float gap = (bar.bottom() - bar.top()) * height / 8.2f;
-        if (gap < 10 || gap > 25) return null;
-        var first = row.get(5);
-        var last = row.get(11);
-        float x1 = headColumn(bar, first, width), x2 = headColumn(bar, last, width);
-        if (x2 - x1 < 10 * gap || x2 - x1 > 16 * gap) return null;
-        var a = detachedDottedGlyph(ink, width, height, bar, gap, row.get(4), first, null);
-        if (a == null) return null;
-        var b = detachedDottedGlyph(ink, width, height, bar, gap, row.get(10), last, a);
-        if (b == null || Math.abs(a.digit().top() - b.digit().top()) > .36f * gap
-                || Math.abs(a.digit().bottom() - b.digit().bottom()) > .36f * gap) return null;
-        return new DetachedPair(a, b);
-    }
-
-    private static Glyph detachedDottedGlyph(byte[] ink, int width, int height, MeasureRegion bar,
-            float gap, ScoreNoteEvent previous, ScoreNoteEvent owner, Glyph openingGlyph) {
-        float x = headColumn(bar, owner, width), y = owner.pageY() * height;
-        float estimatedFloor = y + owner.staffStep() * gap * .5f;
-        var rules = ClosedDottedSixteenths.localDottedPairStaff(ink, width, height, x, estimatedFloor, gap);
-        // The sloping beam can cover the staff next to the owner. Sample the same staff alongside it.
-        float beside = x - 4 * gap;
-        if (rules == null && beside > bar.left() * width)
-            rules = ClosedDottedSixteenths.localDottedPairStaff(ink, width, height, beside, estimatedFloor, gap);
-        if (rules == null || Math.abs(rules[0] - estimatedFloor) > .5f * gap) return null;
-        var glyph = readDetachedQuartetGlyph(ink, width, height, x, rules[0], gap,
-                openingGlyph == null, true, openingGlyph);
-        if (glyph == null) return null;
-        var budget = new PrintedBeamShafts.Budget(50_000);
-        var shafts = PrintedBeamShafts.at(ink, width, height, x, y, gap, budget);
-        var preceding = PrintedBeamShafts.at(ink, width, height,
-                headColumn(bar, previous, width), previous.pageY() * height, gap, budget);
-        return !budget.refused() && shafts.size() == 1 && preceding.size() == 1
-                && shafts.get(0).direction() == 1 && preceding.get(0).direction() == 1
-                && WrappedEighthTriplets.matchesBeamRails(ink, width, height, preceding.get(0), shafts.get(0), gap, 2)
-                ? glyph : null;
-    }
-
     private static float headColumn(MeasureRegion bar, ScoreNoteEvent note, int width) {
         return (bar.left() + (bar.right() - bar.left()) * note.positionInMeasure()) * width;
     }
 
     private static Glyph readDetachedQuartetGlyph(byte[] ink, int width, int height,
             float x, float floor, float gap, boolean opening) {
-        return readDetachedQuartetGlyph(ink, width, height, x, floor, gap, opening, false, null);
-    }
-
-    private static Glyph readDetachedQuartetGlyph(byte[] ink, int width, int height,
-            float x, float floor, float gap, boolean opening, boolean dotted, Glyph reference) {
-        float halfWidth = (dotted ? 1.62f : 1.45f) * gap;
+        float halfWidth = 1.45f * gap;
         int left = Math.round(x - halfWidth), right = Math.round(x + halfWidth);
-        int top = Math.round(floor + (dotted ? .12f : .22f) * gap), bottom = Math.round(floor + 2.35f * gap);
+        int top = Math.round(floor + .22f * gap), bottom = Math.round(floor + 2.35f * gap);
         if (left < 0 || right >= width || top < 0 || bottom >= height) return null;
         var parts = RawNumeralComponents.captureLongWindow(ink, width, height, left, top, right, bottom, 165)
                 .components().stream().filter(c -> c.size() >= .17f * gap * gap).toList();
@@ -246,30 +190,17 @@ final class ParentheticalFingerings {
         if (parenthesis.left <= left || parenthesis.right >= right || parenthesis.bottom >= bottom
                 || Math.abs(x - (digit.left + digit.right) * .5f) > .32f * gap
                 || gapBetween < .15f * gap || gapBetween > .48f * gap
-                || parenthesis.top > digit.top - (dotted ? .12f : .15f) * gap || parenthesis.bottom < digit.bottom + (dotted ? -.12f : .20f) * gap
+                || parenthesis.top > digit.top - .15f * gap || parenthesis.bottom < digit.bottom + .20f * gap
                 || ParentheticalFingeringGlyphs.curve(parenthesis, width, gap, new BitSet(), false) != (opening ? 1 : -1)
                 || box.width() < .63f * gap || box.width() > .98f * gap
-                || box.height() < .93f * gap || box.height() > (dotted ? 1.32f : 1.27f) * gap) return null;
+                || box.height() < .93f * gap || box.height() > 1.27f * gap) return null;
         var fit = JoinedDigitTemplates.inspect(ink, width, height, new BitSet(),
                 box.left(), box.top(), box.right(), box.bottom(), () -> {});
-        if (fit == null || fit.scores()[3] < (dotted ? .65f : .69f)
-                || fit.best() - fit.scores()[3] > (dotted ? .08f : opening ? .015f : .045f)) return null;
-        boolean lower = FingeringThreeInk.opening(ink, width, null, box.left(), box.top(),
-                box.width(), box.height(), .57f, .83f);
-        if (dotted && !FingeringThreeInk.opening(ink, width, null, box.left(), box.top(),
-                box.width(), box.height(), .17f, .46f)) return null;
-        if (!lower && (reference == null || !matchesPairedDetachedThree(ink, width, box, reference.digit()))) return null;
+        if (fit == null || fit.scores()[3] < .69f || fit.best() - fit.scores()[3] > (opening ? .015f : .045f)
+                || !FingeringThreeInk.opening(ink, width, null, box.left(), box.top(),
+                        box.width(), box.height(), .57f, .83f)) return null;
         return new Glyph(box, new Box(parenthesis.left, parenthesis.top, parenthesis.right, parenthesis.bottom),
                 opening, false);
-    }
-
-    private static boolean matchesPairedDetachedThree(byte[] ink, int width, Box box, Box reference) {
-        var shape = MatchedDetachedThreeShape.vector(ink, width, box.left(), box.top(), box.right(), box.bottom());
-        var other = MatchedDetachedThreeShape.vector(
-                ink, width, reference.left(), reference.top(), reference.right(), reference.bottom());
-        float similarity = 0;
-        for (int i = 0; i < shape.length; i++) similarity += shape[i] * other[i];
-        return similarity >= Math.max(.90f, JoinedDigitTemplates.maxEightSimilarity(shape) + .12f);
     }
 
     private static Result captureRuledQuartetPairs(Result existing, ScorePageInterpretation score,

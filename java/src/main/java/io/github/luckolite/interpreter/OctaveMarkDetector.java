@@ -190,11 +190,13 @@ final class OctaveMarkDetector {
         var crossed = CrossedDyadOctaveRibbon.read(gray, normalized, width, height, staffs, measures, notes, words);
         var soloReturns = CrossedDyadOctaveRibbon.readSoloReturns(
                 annotation, normalized, width, height, staffs, measures, notes);
+        var soloWraps = CrossedDyadOctaveRibbon.readSoloWraps(
+                annotation, normalized, width, height, staffs, measures, notes);
         gray = OctaveMarkInkEvidence.contrastedInk(gray, width, height);
         List<PlayingTechniqueDetector.Word> combined =
                 new ArrayList<>(words == null ? List.of() : words);
         var sloping = new ArrayList<SlopingOctave>();
-        var printed = printedWords(gray, width, height, staffs, true, sloping);
+        var printed = printedWords(gray, width, height, staffs, true, sloping, normalized);
         if (words != null && !words.isEmpty())
             printed.removeIf(mark -> OctaveMarkInkEvidence.proseOwned(mark, words, width, height));
         combined.addAll(printed);
@@ -229,6 +231,7 @@ final class OctaveMarkDetector {
             if (shift == -1 && numeral != null && owner != null) {
                 // The same printed numeral cannot open a lower direction for the staff above.
                 if (hasConfirmedUpperOwner(soloReturns, numeral, owner)) continue;
+                if (CrossedDyadOctaveRibbon.ownsOutgoingNumeral(soloWraps, owner, word, width, height)) continue;
                 var next = OctaveNoteOwnership.owner(word, staffs, 1, height, true, gray, width);
                 if (next != null && next.top() > owner.bottom()) {
                     offsetRibbon = offsetUpperDottedRibbon(numeral, owner, next, staffs, measures, notes,
@@ -250,7 +253,7 @@ final class OctaveMarkDetector {
                                     gray, width, height, numeral, initialUpperOwner.gap())
                             : -1;
             float downwardEnd = numeral != null && initialUpperOwner != null
-                    ? closedCurvedDottedOctave(gray, width, height, numeral, initialUpperOwner.gap()) : -1;
+                    ? closedCurvedDottedOctave(gray, normalized, width, height, numeral, initialUpperOwner.gap()) : -1;
             boolean closedCompact =
                     downwardEnd >= 0 || compactEnd >= 0
                             || provedNumeral
@@ -461,8 +464,7 @@ final class OctaveMarkDetector {
             replaceSoloSpan(spans, ribbon);
         }
         var repeats = new ArrayList<WrappedRepeat>();
-        for (var wrap : CrossedDyadOctaveRibbon.readSoloWraps(annotation, normalized,
-                width, height, staffs, measures, notes)) {
+        for (var wrap : soloWraps) {
             var left = soloOverlaps(spans, wrap.outgoing());
             var right = soloOverlaps(spans, wrap.incoming());
             if (!canReplaceSolo(left, wrap.outgoing(), true) || !canReplaceSolo(right, wrap.incoming(), false)) continue;
@@ -1272,7 +1274,7 @@ final class OctaveMarkDetector {
             int height,
             List<PlayingTechniqueDetector.Staff> staffs,
             boolean alreadyContrasted) {
-        return printedWords(gray, width, height, staffs, alreadyContrasted, null);
+        return printedWords(gray, width, height, staffs, alreadyContrasted, null, null);
     }
 
     private static List<PlayingTechniqueDetector.Word> printedWords(
@@ -1281,7 +1283,8 @@ final class OctaveMarkDetector {
             int height,
             List<PlayingTechniqueDetector.Staff> staffs,
             boolean alreadyContrasted,
-            List<SlopingOctave> sloping) {
+            List<SlopingOctave> sloping,
+            byte[] corroboratingGray) {
         List<PlayingTechniqueDetector.Word> words = new ArrayList<>();
         if (gray == null || gray.length != width * height) return words;
         if (!alreadyContrasted) gray = OctaveMarkInkEvidence.contrastedInk(gray, width, height);
@@ -1365,7 +1368,8 @@ final class OctaveMarkDetector {
                 int componentCount = boxes.size();
                 var attachedBoxes = new ArrayList<>(attachedEightBoxes(
                         gray, width, height, top, bottom, gap, below, holeScan, bandInk));
-                if (!below) recoverDottedEightBesideSlur(gray, width, height, gap, boxes, attachedBoxes);
+                if (!below) recoverDottedEightBesideSlur(
+                        gray, corroboratingGray, width, height, gap, boxes, attachedBoxes);
                 var componentBoxes = attachedBoxes.isEmpty()
                         ? java.util.Set.<InkBox>of()
                         : new java.util.HashSet<>(boxes);
@@ -1458,7 +1462,7 @@ final class OctaveMarkDetector {
                                             box.top,
                                             box.bottom,
                                             gap);
-                    float dottedEnd = closedCurvedDottedOctave(gray, width, height, box, gap);
+                    float dottedEnd = closedCurvedDottedOctave(gray, corroboratingGray, width, height, box, gap);
                     if (dottedEnd >= 0) {
                         dashRight = Math.max(dashRight, dottedEnd);
                         hookDirection = 1;
@@ -3134,8 +3138,8 @@ final class OctaveMarkDetector {
 
 
     private static void recoverDottedEightBesideSlur(
-            byte[] gray, int width, int height, float gap, List<InkBox> inkBoxes,
-            List<InkBox> candidates) {
+            byte[] gray, byte[] corroboratingGray, int width, int height, float gap,
+            List<InkBox> inkBoxes, List<InkBox> candidates) {
         if (gap < 10 || gap > 24) return;
         for (var slur : inkBoxes) {
             if (slur.right - slur.left < gap * 2.15f || slur.right - slur.left > 3.6f * gap
@@ -3153,7 +3157,7 @@ final class OctaveMarkDetector {
                         || component.bottom >= bottom || component.size() < gap * gap * .26f) continue;
                 var eight = new InkBox(component.left, component.top, component.right,
                         component.bottom, component.size());
-                float endpoint = closedCurvedDottedOctave(gray, width, height, eight, gap);
+                float endpoint = closedCurvedDottedOctave(gray, corroboratingGray, width, height, eight, gap);
                 if (endpoint >= 0) candidates.add(eight);
             }
         }
@@ -3162,14 +3166,35 @@ final class OctaveMarkDetector {
     /** Follow a dense dotted line through a local ink crossing to a proved downward turn. */
     private static float closedCurvedDottedOctave(
             byte[] gray, int width, int height, InkBox eight, float gap) {
-        if (gap < 10 || gap > 24 || !bareEightShape(gray, width, eight, gap)
-                && !(canRepairEight(gray, width, eight, gap) && brokenEightShape(gray, width, eight, gap))) return -1;
+        return closedCurvedDottedOctave(gray, null, width, height, eight, gap);
+    }
+
+    private record CurvedDottedEnd(float ordinary, float tight) {
+        private static final CurvedDottedEnd NONE = new CurvedDottedEnd(-1, -1);
+    }
+
+    private static float closedCurvedDottedOctave(
+            byte[] gray, byte[] corroboratingGray, int width, int height, InkBox eight, float gap) {
+        boolean paired = corroboratingGray != null && corroboratingGray.length == gray.length;
+        var end = traceClosedCurvedDottedOctave(gray, width, height, eight, gap, paired);
+        if (end.ordinary >= 0 || end.tight < 0) return end.ordinary;
+        var other = traceClosedCurvedDottedOctave(corroboratingGray, width, height, eight, gap, true);
+        return other.tight >= 0 && Math.abs(end.tight - other.tight) <= gap * .15f
+                ? Math.min(end.tight, other.tight) : -1;
+    }
+
+    private static CurvedDottedEnd traceClosedCurvedDottedOctave(
+            byte[] gray, int width, int height, InkBox eight, float gap, boolean allowTightTurn) {
+        if (gap < 10 || gap > 24) return CurvedDottedEnd.NONE;
+        boolean bare = bareEightShape(gray, width, eight, gap);
+        if (!bare && !(canRepairEight(gray, width, eight, gap)
+                && brokenEightShape(gray, width, eight, gap))) return CurvedDottedEnd.NONE;
         int left = eight.right;
         // A slur-crossed rail may extend across multiple measures before its printed return.
         int right = Math.min(width - 1, Math.round(left + gap * 42));
         int top = Math.max(0, Math.round(eight.top - gap * 1.55f));
         int bottom = Math.min(height - 1, Math.round(eight.top + gap * 1.25f));
-        if (right - left < gap * 6 || bottom <= top) return -1;
+        if (right - left < gap * 6 || bottom <= top) return CurvedDottedEnd.NONE;
         int step = Math.min(Math.round(gap * 10), 16_384 / (bottom - top + 1) - Math.round(gap) - 2);
         var dots = new ArrayList<RawNumeralComponents.Component>();
         // Only collect complete components, with a small shared boundary between windows.
@@ -3185,10 +3210,11 @@ final class OctaveMarkDetector {
             // Later windows discard dots left of their ownership boundary. Once
             // that boundary is past the last possible start, a rail cannot begin.
             if (x == left && edge < right && x + step + gap * .5f > left + gap * 1.45f
-                    && dots.stream().noneMatch(dot -> canStartDottedRail(dot, eight, gap))) return -1;
+                    && dots.stream().noneMatch(dot -> canStartDottedRail(dot, eight, gap)))
+                return CurvedDottedEnd.NONE;
         }
         dots.sort(Comparator.comparingDouble(OctaveDottedRibbonInk::dotX));
-        float end = -1;
+        float ordinary = -1, tight = -1;
         for (var first : dots) {
             float startX = OctaveDottedRibbonInk.dotX(first);
             if (startX > left + gap * 1.45f) break;
@@ -3210,13 +3236,31 @@ final class OctaveMarkDetector {
                 consecutive++;
             }
             if (count < 13 || consecutive < 6 && !(count >= 18 && consecutive == 1 && bridges == 1)) continue;
-            for (int x = last.left; x <= last.right; x++)
-                for (int y = last.top; y <= last.bottom; y++)
-                    if ((gray[y * width + x] & 255) < 165
-                            && OctaveDottedRibbonInk.dottedDownTurn(gray, width, height, x, y, gap))
-                        end = Math.max(end, last.right + gap * .42f);
+            if (dottedTurnAt(gray, width, height, last, gap)) {
+                ordinary = Math.max(ordinary, last.right + gap * .42f);
+            } else if (allowTightTurn && !bare && consecutive >= 20 && bridges == 0) {
+                // The corner can be closer than an ordinary horizontal step.
+                for (var corner : dots) {
+                    float dx = OctaveDottedRibbonInk.dotX(corner) - OctaveDottedRibbonInk.dotX(last);
+                    if (dx < gap * .23f || dx >= gap * .34f
+                            || Math.abs(OctaveDottedRibbonInk.dotY(corner)
+                                    - OctaveDottedRibbonInk.dotY(last)) > gap * .22f) continue;
+                    if (dottedTurnAt(gray, width, height, corner, gap))
+                        tight = Math.max(tight, corner.right + gap * .42f);
+                }
+            }
         }
-        return end;
+        return new CurvedDottedEnd(ordinary, tight);
+    }
+
+    private static boolean dottedTurnAt(byte[] gray, int width, int height,
+            RawNumeralComponents.Component dot, float gap) {
+        for (int x = dot.left; x <= dot.right; x++)
+            for (int y = dot.top; y <= dot.bottom; y++)
+                if ((gray[y * width + x] & 255) < 165
+                        && OctaveDottedRibbonInk.dottedDownTurn(gray, width, height, x, y, gap))
+                    return true;
+        return false;
     }
 
     private static boolean canStartDottedRail(RawNumeralComponents.Component dot, InkBox eight, float gap) {

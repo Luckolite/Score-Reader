@@ -245,7 +245,8 @@ final class PrintedCadenceDurations extends PrintedCadenceEvidence {
                             && i > 0
                             && next != null
                             && repeatedTripleMeter[i + 1]
-                            && notes.get(i - 1).size() == 24
+                            && notes.get(i - 1).size() >= 23
+                            && notes.get(i - 1).size() <= 24
                             && notes.get(i - 1).stream()
                                     .allMatch(
                                             n ->

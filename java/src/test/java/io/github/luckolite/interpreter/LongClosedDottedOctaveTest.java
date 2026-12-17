@@ -94,6 +94,40 @@ public final class LongClosedDottedOctaveTest {
         assertEquals(-1f, (float) closure.invoke(null, page, W, H, eight, 16f), 0f);
     }
 
+    @Test
+    public void aTightTerminalTurnNeedsBothRasterPlanes() throws Exception {
+        var page = new byte[W * H];
+        Arrays.fill(page, (byte) 255);
+        ink(page, 41, 70, 61, 92, 0);
+        ink(page, 47, 73, 55, 78, 255);
+        ink(page, 46, 83, 55, 88, 255);
+        ink(page, 51, 70, 51, 72, 255);
+        for (int x = 65; x <= 313; x += 8) ink(page, x, 74, x + 3, 77, 0);
+        ink(page, 318, 76, 321, 79, 0);
+        ink(page, 318, 84, 321, 87, 0);
+        ink(page, 318, 92, 321, 95, 0);
+
+        var eight = new OctaveMarkDetector.InkBox(41, 70, 61, 92, 0);
+        var closure = OctaveMarkDetector.class.getDeclaredMethod("closedCurvedDottedOctave",
+                byte[].class, byte[].class, int.class, int.class,
+                OctaveMarkDetector.InkBox.class, float.class);
+        closure.setAccessible(true);
+        float end = (float) closure.invoke(null, page, page, W, H, eight, 16f);
+        assertTrue("The proved return should end after its corner: " + end, end > 321 && end < 332);
+        assertEquals(-1f, (float) closure.invoke(null, page, null, W, H, eight, 16f), 0f);
+
+        var open = page.clone();
+        ink(open, 317, 83, 322, 97, 255);
+        assertEquals(-1f, (float) closure.invoke(null, page, open, W, H, eight, 16f), 0f);
+        assertEquals(-1f, (float) closure.invoke(null, open, page, W, H, eight, 16f), 0f);
+        var missingStart = page.clone();
+        ink(missingStart, 63, 73, 92, 81, 255);
+        assertEquals(-1f, (float) closure.invoke(null, page, missingStart, W, H, eight, 16f), 0f);
+        var missingEight = page.clone();
+        ink(missingEight, 40, 69, 62, 94, 255);
+        assertEquals(-1f, (float) closure.invoke(null, page, missingEight, W, H, eight, 16f), 0f);
+    }
+
     private static List<Integer> shifts(byte[] raw) {
         return OctaveMarkDetector.apply(
                         List.of(),

@@ -294,8 +294,12 @@ public final class Main {
                         decoderGray == null ? gray : decoderGray,
                         width,
                         height);
+        score = ClosingTripletRhythm.restoreDottedPageEnd(score, rhythmRaster, gray, width, height);
         score = ClosingTripletRhythm.apply(
                 score, initialMeter, labels, decoderGray == null ? gray : decoderGray, width, height);
+        score = ClosingTripletRhythm.retainDottedClosingSlurs(
+                score, physicalPage, rhythmRaster, gray, width, height);
+        score = ShortLowerPrintedSlurs.apply(score, gray, rhythmRaster, width, height);
         float[] beats = measureBeats(
                 score.measures().size(), initialMeter.quarterBeats(), score.meterChanges());
         if (beats.length > 0) {
@@ -689,7 +693,8 @@ public final class Main {
         result.put("height", height);
         var ledgerExpressions = LedgerThirdExpressions.capture(
                 score, gray, decoderGray == null ? gray : decoderGray, width, height, physicalPage);
-        score = ledgerExpressions.score();
+        score = PrintedSegueDirection.retain(ledgerExpressions.score(), opticalWords, gray, rhythmRaster,
+                width, height, physicalPage, initialMeter.quarterBeats());
         result.put("score", score);
         if (tabs.isEmpty()) {
             var pair = PrintedGrandStaff.find(decoded.physicalStaffs(), score, gray, width, height);
@@ -777,13 +782,14 @@ public final class Main {
             score = IncompleteDownstemQuartets.complete(score,
                     decoderGray == null ? gray : decoderGray, gray, width, height);
             score = ClosedDottedSixteenths.completeDottedQuartetBeams(score,
-                    new ScoreMeterMap(initialMeter.quarterBeats(), score.meterChanges()),
+                    initialMeter,
                     gray, decoderGray == null ? gray : decoderGray, width, height);
             var printedAccidentalOwners = new java.util.HashSet<Integer>();
             for (var mark : accidentals)
                 printedAccidentalOwners.add(mark.noteIndex());
             score = PrintedDottedPairSlurs.apply(score, gray, decoderGray == null ? gray : decoderGray,
                     width, height, printedAccidentalOwners::contains);
+            score = PortatoEndpointDots.retain(score, gray, rhythmRaster, width, height, physicalPage);
             result.put("score", score);
             var fingerings = PrintedFingeringDigits.capture(
                     gray, decoderGray == null ? gray : decoderGray, width, height,
@@ -834,7 +840,23 @@ public final class Main {
                     gray, decoderGray == null ? gray : decoderGray, width, height);
             PrintedFingeringDigits.includeBeamedFloorFingerings(retained, score, floorMeter,
                     gray, decoderGray == null ? gray : decoderGray, width, height);
-            if (!retained.isEmpty()) result.put("printedFingerings", retained);
+            PrintedFingeringDigits.includeDownstemDottedSixteenthFingerings(
+                    retained, score, events, opticalWords, gray,
+                    decoderGray == null ? gray : decoderGray, width, height);
+            var figureFingerings = new ArrayList<>(OpeningPortatoFingerings.capture(
+                    score, gray, rhythmRaster, width, height));
+            figureFingerings.addAll(ClosingFigureFingerings.capture(score, gray, rhythmRaster, width, height));
+            figureFingerings.addAll(MixedDottedCadenceFingerings.capture(score, gray, rhythmRaster, width, height));
+            figureFingerings.addAll(UpperFingeringRecovery.capture(score, gray, rhythmRaster, width, height));
+            for (var mark : figureFingerings) {
+                if (retained.stream().noneMatch(old -> old.noteIndex() == mark.noteIndex()
+                        && old.placement() == mark.placement())) retained.add(mark);
+            }
+            var ruledFingerings = RuledBeamTerminalFingerings.retain(
+                    retained, score, gray, rhythmRaster, width, height);
+            var finalFingerings = LowerDottedBeamFingers.retain(
+                    ruledFingerings, score, gray, rhythmRaster, width, height);
+            if (!finalFingerings.isEmpty()) result.put("printedFingerings", finalFingerings);
             var primaryFingerings = fingerings;
             if (!parenthetical.groups().isEmpty()) {
                 result.put("printedFingeringGroups", parenthetical.groups().stream().map(group -> {
@@ -858,8 +880,11 @@ public final class Main {
                         score, events, () -> OmrScoreInterpreter.techniqueStaffs(
                                 romanLabels, geometry, width, height, romanScore.measures())));
             }
-            var openingMarks = OpeningRomanStrings.capture(gray, geometry, width, height,
-                    annotations.words(), score, events);
+            var openingMarks = new ArrayList<>(OpeningRomanStrings.capture(gray, geometry, width, height,
+                    annotations.words(), score, events));
+            for (var proved : OpeningRomanStrings.captureFromInk(score, gray, geometry, width, height))
+                if (openingMarks.stream().noneMatch(mark -> mark.noteIndex() == proved.noteIndex()
+                        && mark.placement().equals(proved.placement()))) openingMarks.add(proved);
             for (var mark : openingMarks) {
                 if (marks.stream().noneMatch(previous -> previous.noteIndex() == mark.noteIndex()
                         && previous.placement().equals(mark.placement()))) marks.add(mark);

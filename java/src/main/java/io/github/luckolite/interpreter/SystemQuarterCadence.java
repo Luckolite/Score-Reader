@@ -25,6 +25,8 @@ final class SystemQuarterCadence {
             if (lastInRow && split.isEmpty()) split=proveQuarterAfterThirds(region,labels,gray,width,height);
             if (lastInRow && split.isEmpty())
                 split = proveQuarterAfterHarmonicTriplets(region, labels, gray, width, height);
+            if (lastInRow && split.isEmpty())
+                split = recoverQuarterAfterDyads(region, labels, gray, width, height);
             if (split.isEmpty()) result.add(region);
             else {
                 result.addAll(split);
@@ -32,6 +34,85 @@ final class SystemQuarterCadence {
             }
         }
         return changed ? List.copyOf(result) : regions;
+    }
+
+    /** A separately ruled un-beamed quarter dyad can close a written 3/4 sixteenth run. */
+    static List<MeasureRegion> recoverQuarterAfterDyads(
+            MeasureRegion region, byte[] labels, byte[] gray, int width, int height) {
+        if (region.cadenceQuarterBeats() != 0) return List.of();
+        float left = region.left() * width, right = region.right() * width;
+        float bottom = region.bottom() * height, estimate = (region.bottom() - region.top()) * height / 8.2f;
+        if (estimate < 10 || estimate > 25 || right - left < estimate * 30 || right - left > estimate * 46)
+            return List.of();
+        var rails = PrintedDirectionStaff.printedRules(gray, width, height, right - estimate * 5,
+                bottom - estimate * 2.1f, estimate);
+        if (rails == null) return List.of();
+        float gap = rails[1];
+        int top = Math.round(rails[0] - gap * 4), lower = Math.round(rails[0]);
+        var staff = new PlayingTechniqueDetector.Staff(rails[0] - gap * 4, rails[0], gap, 0, 1);
+        int end = PrintedCadenceDurations.boundaryColumn(gray, width, staff, right, false, true);
+        if (end < 0) return List.of();
+        var decoded = OmrScoreInterpreter.analyze(labels, gray, width, height, List.of(region));
+        if (!decoded.rests().isEmpty() || decoded.notes().size() < 24 || decoded.notes().size() > 26)
+            return List.of();
+        var cols = new ArrayList<List<ScoreNoteEvent>>();
+        var xs = new ArrayList<Float>();
+        for (var note : decoded.notes().stream()
+                .sorted(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure)).toList()) {
+            if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.staffCount() != 1 || note.staffIndex() != 0
+                    || note.visualSize() != ScoreNoteEvent.VisualSize.FULL || note.stemDirection() == 0
+                    || note.augmentationDots() != 0 || note.tupletDivisor() != 1 || note.crossStaffBeam()
+                    || note.leadingRestBeats() != 0
+                    || note.followingRestBeats() != 0 || (note.articulations() & NoteOrnament.GRACE) != 0)
+                return List.of();
+            float x = left + note.positionInMeasure() * (right - left);
+            if (xs.isEmpty() || x - xs.get(xs.size() - 1) > gap * .33f) {
+                xs.add(x);
+                cols.add(new ArrayList<>(2));
+            }
+            cols.get(cols.size() - 1).add(note);
+        }
+        if (cols.size() != 13 || cols.get(12).size() != 2) return List.of();
+        int cutStart = -1, cutEnd = -1;
+        for (int x = Math.round(xs.get(11) + gap * .8f); x <= Math.round(xs.get(12) - gap * .8f); x++) {
+            if (!DottedDyadMeasureSeparator.fullInk(gray, width, x, top, gap)
+                    || !OmrMeasurePostProcessor.verticalRuleAt(gray, width, x, top, lower, gap)) continue;
+            if (cutEnd >= 0 && x != cutEnd + 1) return List.of();
+            if (cutStart < 0) cutStart = x;
+            cutEnd = x;
+        }
+        if (cutStart < 0 || cutEnd - cutStart < 1 || cutEnd - cutStart > gap * .45f) return List.of();
+        int cut = (cutStart + cutEnd) / 2;
+        if (ClosedHeadBarlineGuard.attached(gray, width, height, cut, top, lower, gap)
+                || DottedDyadMeasureSeparator.continuesBeyondStaff(gray, width, height, cut, top, lower, gap))
+            return List.of();
+        if (cols.get(12).stream().anyMatch(n -> n.tiedFromPrevious() || n.boundaryTies() != 0)
+                || cut - xs.get(11) < gap * 1.05f || cut - xs.get(11) > gap * 3.2f
+                || xs.get(12) - cut < gap * 2.35f || xs.get(12) - cut > gap * 4.5f
+                || end - xs.get(12) < gap * 2.2f || end - xs.get(12) > gap * 5.0f)
+            return List.of();
+        for (int i = 0; i < cols.size(); i++) {
+            var col = cols.get(i);
+            var one = col.get(0);
+            boolean cadence = i == 12;
+            if (col.size() > 2 || col.stream().anyMatch(n -> n.stemDirection() != one.stemDirection()
+                    || n.beamCount() != (cadence ? 0 : 2) || n.unbeamedDurationBeats() != (cadence ? 1 : 0)))
+                return List.of();
+            if (col.size() == 2 && Math.abs(col.get(1).staffStep() - one.staffStep()) < 3)
+                return List.of();
+            if (i > 0 && !cadence) {
+                float distance = xs.get(i) - xs.get(i - 1);
+                if (distance < gap * 1.15f || distance > gap * 3.65f) return List.of();
+            }
+        }
+        if (!PrintedCadenceDurations.emptyOutsideChord(gray, width, staff, cut, end,
+                xs.get(12) - gap * 1.55f, xs.get(12), true))
+            return List.of();
+        int margin = Math.round(gap * .45f);
+        return List.of(new MeasureRegion(region.left(), (cut - margin) / (float) width,
+                        region.top(), region.bottom()),
+                new MeasureRegion((cut + margin) / (float) width, region.right(),
+                        region.top(), region.bottom(), 1));
     }
 
     static List<MeasureRegion> prove(

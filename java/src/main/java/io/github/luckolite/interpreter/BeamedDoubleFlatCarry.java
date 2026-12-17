@@ -4,6 +4,7 @@ package io.github.luckolite.interpreter;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
@@ -55,8 +56,114 @@ final class BeamedDoubleFlatCarry {
                 printed.accept(new SourceLocalAccidental.ProvedMark(stated, false));
             }
         }
+        if (repaired != null)
+            score = score.withNotes(repaired, IntStream.range(0, notes.size()).boxed().toList());
+        return reconcilePairedAttacks(score, rows, normalized, raw, w, h, printed);
+    }
+
+    /** A pair of separately printed octave signs anchors later unmarked notes in each octave. */
+    private static ScorePageInterpretation reconcilePairedAttacks(ScorePageInterpretation score,
+            List<List<Integer>> rows, byte[] normalized, byte[] raw, int w, int h,
+            Consumer<SourceLocalAccidental.ProvedMark> printed) {
+        var notes = score.notes();
+        List<ScoreNoteEvent> repaired = null;
+        for (int measure = 0; measure < rows.size(); measure++) {
+            var owners = rows.get(measure);
+            if (owners.size() < 4) continue;
+            var bar = score.measures().get(measure);
+            float gap = (bar.bottom() - bar.top()) * h / 8.2f;
+            if (gap < 12 || gap > 23) continue;
+            owners.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var carry = new HashMap<Integer, Boolean>();
+            float previous = bar.left() * w;
+            for (int start = 0; start < owners.size();) {
+                var first = notes.get(owners.get(start));
+                float x = headX(bar, first, w);
+                int end = start + 1;
+                while (end < owners.size() && headX(bar, notes.get(owners.get(end)), w) - x <= .25f * gap)
+                    end++;
+                if (end - start == 2) {
+                    var second = notes.get(owners.get(start + 1));
+                    if (pairedCandidate(first, second, h, gap)) {
+                        boolean cancellation = first.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL
+                                || second.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL;
+                        boolean compatible = cancellation
+                                ? first.writtenAccidental() != second.writtenAccidental()
+                                : first.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FLAT
+                                        && second.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FLAT;
+                        if (compatible && provesPairMember(first, bar, normalized, raw, w, h, previous, gap, cancellation)
+                                && provesPairMember(second, bar, normalized, raw, w, h, previous, gap, cancellation)) {
+                            carry.put(first.diatonicPitchIdentity(), cancellation);
+                            carry.put(second.diatonicPitchIdentity(), cancellation);
+                        }
+                    }
+                }
+                for (int index = start; index < end; index++) {
+                    int owner = owners.get(index);
+                    var note = notes.get(owner);
+                    int pitch = note.diatonicPitchIdentity();
+                    Boolean cancellation = carry.get(pitch);
+                    if (cancellation == null || !pairedMember(note)) continue;
+                    int old = cancellation ? ScoreNoteEvent.ACCIDENTAL_NATURAL : ScoreNoteEvent.ACCIDENTAL_FLAT;
+                    int sign = cancellation ? ScoreNoteEvent.ACCIDENTAL_FLAT : ScoreNoteEvent.ACCIDENTAL_DOUBLE_FLAT;
+                    // A flat already sounding correctly can be a seed but needs no pitch or metadata edit.
+                    if (cancellation && note.writtenAccidental() == sign) continue;
+                    if (note.writtenAccidental() != old) {
+                        carry.remove(pitch);
+                        continue;
+                    }
+                    float ownerX = headX(bar, note, w), y = note.pageY() * h;
+                    boolean proved = provesPairMember(note, bar, normalized, raw, w, h, previous, gap, cancellation);
+                    if (!proved && !(clearPairedCarrySpace(normalized, w, h, previous, ownerX, y, gap)
+                            && clearPairedCarrySpace(raw, w, h, previous, ownerX, y, gap))) {
+                        carry.remove(pitch);
+                        continue;
+                    }
+                    if (repaired == null) repaired = new ArrayList<>(notes);
+                    var corrected = note.withWrittenAccidental(sign);
+                    repaired.set(owner, corrected);
+                    if (proved) printed.accept(new SourceLocalAccidental.ProvedMark(corrected, cancellation));
+                }
+                previous = x;
+                start = end;
+            }
+        }
         return repaired == null ? score : score.withNotes(repaired,
                 IntStream.range(0, notes.size()).boxed().toList());
+    }
+
+    private static boolean pairedCandidate(ScoreNoteEvent a, ScoreNoteEvent b, int h, float gap) {
+        return pairedMember(a) && pairedMember(b) && a.beamCount() == b.beamCount()
+                && a.clefBottomDiatonic() == b.clefBottomDiatonic()
+                && Math.abs(a.diatonicPitchIdentity() - b.diatonicPitchIdentity()) == 7
+                && Math.abs(Math.abs(a.pageY() - b.pageY()) * h - 3.5f * gap) <= .35f * gap;
+    }
+
+    private static boolean pairedMember(ScoreNoteEvent note) {
+        // Higher ledger notes are outside these staff-relative accidental ownership windows.
+        return note.kind() == ScoreNoteEvent.Kind.PITCHED && note.staffCount() == 1 && note.staffIndex() == 0
+                && note.staffStep() >= -3 && note.staffStep() <= 12 && note.octaveShift() == 0
+                && note.stemDirection() == -1 && note.beamCount() >= 1 && note.beamCount() <= 2
+                && note.visualSize() == ScoreNoteEvent.VisualSize.FULL && note.tupletDivisor() == 1
+                && note.augmentationDots() == 0 && !note.tiedFromPrevious() && note.boundaryTies() == 0
+                && !note.crossStaffBeam() && note.harmonicSemitones() == 0 && note.openStringTouch() == null;
+    }
+
+    private static boolean provesPairMember(ScoreNoteEvent note, MeasureRegion bar, byte[] normalized,
+            byte[] raw, int w, int h, float previous, float gap, boolean cancellation) {
+        float x = headX(bar, note, w), y = note.pageY() * h;
+        var prepared = signs(normalized, w, h, previous, x, y, gap, cancellation, true);
+        if (prepared.isEmpty()) return false;
+        var original = signs(raw, w, h, previous, x, y, gap, cancellation, true);
+        if (prepared.size() != original.size()) return false;
+        for (int i = 0; i < original.size(); i++) {
+            var a = original.get(i);
+            var b = prepared.get(i);
+            if (a.left() != b.left() || a.right() != b.right()
+                    || Math.abs(a.top() - b.top()) > .25f * gap
+                    || Math.abs(a.bottom() - b.bottom()) > .25f * gap) return false;
+        }
+        return true;
     }
 
     private static boolean matchesClock(List<ScoreNoteEvent> row) {
@@ -133,12 +240,38 @@ final class BeamedDoubleFlatCarry {
 
     static boolean clearAccidentalSpace(byte[] ink, int w, int h, float prev, float x, float y, float gap,
             float previousClearance, float ownerClearance) {
+        return clearAccidentalSpace(ink, w, h, prev, x, y, gap, previousClearance, ownerClearance, false);
+    }
+
+    private static boolean clearPairedCarrySpace(byte[] ink, int w, int h, float prev, float x, float y, float gap) {
+        return clearAccidentalSpace(ink, w, h, prev, x, y, gap, .72f, .78f, true);
+    }
+
+    private static boolean clearAccidentalSpace(byte[] ink, int w, int h, float prev, float x, float y, float gap,
+            float previousClearance, float ownerClearance, boolean allowInterveningStem) {
         int left = Math.round(prev + previousClearance * gap), right = Math.round(x - ownerClearance * gap);
         int top = Math.round(y - 2.63f * gap), bottom = Math.round(y + 1.73f * gap);
         if (left < 0 || right >= w || top < 0 || bottom >= h || right - left < .31f * gap) return false;
-        for (int col = left; col <= right; col++)
-            if (longestSpine(ink, w, col, top, bottom, y, gap) != null) return false;
-        return true;
+        int stemLeft = -1, stemRight = -1;
+        int extension = Math.round(.4f * gap);
+        for (int col = left; col <= right; col++) {
+            var spine = longestSpine(ink, w, col, top, bottom, y, gap);
+            if (spine == null) continue;
+            // A missing head can leave a thin shaft crossing the entire window. Accidental spines
+            // terminate inside it and any second component still blocks carry.
+            if (!allowInterveningStem || x - col < 2.70f * gap
+                    || spine.top() != top || spine.bottom() != bottom
+                    || top < extension || bottom + extension >= h
+                    || stemRight >= 0 && col != stemRight + 1) return false;
+            for (int row = 1; row <= extension; row++) {
+                if ((ink[(top - row) * w + col] & 255) >= 145
+                        || (ink[(bottom + row) * w + col] & 255) >= 145) return false;
+            }
+            if (stemLeft < 0) stemLeft = col;
+            stemRight = col;
+        }
+        int stemWidth = stemRight - stemLeft + 1;
+        return stemLeft < 0 || stemWidth >= 2 && stemWidth <= .28f * gap;
     }
 
     private static List<Spine> signs(byte[] ink, int w, int h, MeasureRegion bar,
@@ -154,6 +287,11 @@ final class BeamedDoubleFlatCarry {
 
     private static List<Spine> signs(byte[] ink, int w, int h, float previous, float x, float y,
             float gap, boolean cancellation) {
+        return signs(ink, w, h, previous, x, y, gap, cancellation, false);
+    }
+
+    private static List<Spine> signs(byte[] ink, int w, int h, float previous, float x, float y,
+            float gap, boolean cancellation, boolean paired) {
         int left = Math.round(Math.max(previous + .66f * gap, x - 3.30f * gap));
         int right = Math.round(x - .77f * gap);
         int top = Math.round(y - 2.62f * gap), bottom = Math.round(y + 1.78f * gap);
@@ -179,11 +317,11 @@ final class BeamedDoubleFlatCarry {
         float separation = last.center() - a.center();
         if (separation < .80f * gap || separation > 1.36f * gap
                 || x - last.center() < 1.35f * gap || x - last.center() > 2.03f * gap
-                || !flatBowl(ink, w, left, right, last, y, gap)) return List.of();
+                || !flatBowl(ink, w, left, right, last, y, gap, cancellation && paired)) return List.of();
         if (!cancellation) {
             if (Math.abs(a.top() - last.top()) > .21f * gap
                     || Math.abs(a.bottom() - last.bottom()) > .21f * gap
-                    || !flatBowl(ink, w, left, spines.get(1).left() - 1, a, y, gap)) return List.of();
+                    || !flatBowl(ink, w, left, spines.get(1).left() - 1, a, y, gap, false)) return List.of();
         } else {
             var middle = spines.get(1);
             float span = middle.center() - a.center();
@@ -207,23 +345,30 @@ final class BeamedDoubleFlatCarry {
         return best;
     }
 
-    private static boolean flatBowl(byte[] ink, int w, int left, int right, Spine spine, float y, float gap) {
+    private static boolean flatBowl(byte[] ink, int w, int left, int right, Spine spine, float y, float gap,
+            boolean allowDetachedInk) {
         if (spine.top() > y - 1.43f * gap || spine.bottom() < y + .30f * gap
                 || spine.bottom() > y + .78f * gap) return false;
         int from = Math.round(spine.center() + .47f * gap);
         int to = Math.min(right, Math.round(spine.center() + .81f * gap));
         if (to - from < .13f * gap) return false;
-        int occupied = 0, upper = 0;
+        int occupied = 0, upper = 0, separated = 0, lastUpper = 0;
         for (int row = Math.round(y - 1.48f * gap); row <= Math.round(y + .48f * gap); row++) {
             if (staffRow(ink, w, left, right, row)) continue;
             int dark = 0;
             for (int x = from; x <= to; x++)
                 if ((ink[row * w + x] & 255) < 155) dark++;
             if (dark < 2) continue;
-            if (row < y - .83f * gap) upper++;
-            else occupied++;
+            if (row < y - .83f * gap) {
+                upper++;
+                lastUpper = row;
+            } else {
+                if (occupied == 0) separated = row - lastUpper - 1;
+                occupied++;
+            }
         }
-        return upper <= 2 && occupied >= .42f * gap;
+        return occupied >= .42f * gap && (upper <= 2
+                || allowDetachedInk && upper <= .26f * gap && separated >= .22f * gap);
     }
 
     private static boolean naturalBars(byte[] ink, int w, int left, int right,
