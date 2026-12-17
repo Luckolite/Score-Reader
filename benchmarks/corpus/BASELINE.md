@@ -34,12 +34,12 @@ published piano holdout.
 |---|---:|---:|---:|---:|---:|
 | Rhythm and header diagnostics | 12/12 | 622 | 739 | 742 | 84.00% |
 | Additional controls | 12/12 | 497 | 557 | 556 | 89.31% |
-| First and interior systems | 24/24 | 1,167 | 1,407 | 1,419 | 82.59% |
+| First and interior systems | 24/24 | 1,181 | 1,407 | 1,419 | 83.58% |
 
 Compared with `fe821a82`, the rhythm and header group gained 60 exact
 matches and mean OMR-NED fell from 29.43% to about 24.81%. The 24 first and
-interior systems gained 165 exact matches, with mean OMR-NED falling
-from 34.20% to 25.78% and exact measures rising from 29 to 37 of 102.
+interior systems gained 179 exact matches, with mean OMR-NED falling
+from 34.20% to 25.26% and exact measures rising from 29 to 37 of 102.
 
 The decoder shares beat subdivisions across the two hands, preserves
 held voices, and checks short openings against the following music.
@@ -101,6 +101,13 @@ changed eight files. Seven isolated signs retained their positions, 30
 pairs kept both endpoints, and one duplicate word was removed. Notation
 edits fell by three. Notes and timing were unchanged. All 90 exports,
 including 73 retained files, passed MusicXML schema validation.
+
+At `0d34768e`, adjacent noteheads sharing a pitch can start together
+when the written durations fill the measure and the spacing supports
+that reading. A scan of 90 exports identified 11 candidate pairs across
+five excerpts. Replaying those excerpts and one additional control
+recovered 14 exact notes and reduced notation edits by 88 in one excerpt.
+Five exports were byte-identical. All 90 exports passed schema validation.
 
 On the 30 pages, matching without staff assignment adds 235 matches
 (5,847 total, 92.44% F1). This diagnostic isolates differences in where
