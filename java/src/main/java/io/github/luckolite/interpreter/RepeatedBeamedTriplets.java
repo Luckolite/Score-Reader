@@ -135,6 +135,7 @@ final class RepeatedBeamedTriplets {
         var closed = changed == null ? score : score.withBeamSource(beams)
                 .withNotes(changed, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
+        closed = AnchoredTripletRuns.restore(closed, inherited, labels, gray, raw, width, height);
         closed = restoreOpposedQuarterRests(closed, inherited, gray, raw, width, height);
         closed = restoreMixedBassTriplets(closed, inherited, labels, gray, raw, width, height);
         closed = restoreExchangedEighthTriplets(closed, inherited, gray, raw, width, height);
@@ -1738,9 +1739,8 @@ final class RepeatedBeamedTriplets {
 
     static java.util.Map<ScoreNoteEvent, Double> counterStaffOnsets(ScorePageInterpretation score) {
         var bars = counterStaffBars(score, true);
-        if (bars.isEmpty()) return java.util.Map.of();
         var notes = score.notes();
-        var beats = new java.util.IdentityHashMap<ScoreNoteEvent, Double>();
+        var beats = AnchoredTripletRuns.onsets(score);
         for (var bar : bars) {
             int thirds = 0;
             for (var column : bar.upper()) {

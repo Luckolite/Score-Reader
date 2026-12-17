@@ -28,6 +28,17 @@ public class PrintedNaturalStrokesTest {
         return PrintedNaturalStrokes.find(a, b, 8 * gap, 8 * gap, 5.5f * gap, 4 * gap, gap);
     }
 
+    @Test public void shadedOriginalStillRequiresTwoOffsetStemsAndBothBars() {
+        var prepared = sign(16, true, false);
+        for (int paper : new int[] {150, 180, 215}) {
+            for (int mode = 0; mode < 3; mode++) {
+                var raw = sign(16, mode != 1, mode == 2);
+                for (int i = 0; i < raw.length; i++) raw[i] = (byte) (raw[i] == 0 ? 45 : paper);
+                assertEquals(mode == 0 ? 64 : -1, find(prepared, raw, 16));
+            }
+        }
+    }
+
     @Test public void rulesThroughBarsAtDifferentScales() {
         for (int gap : new int[]{8, 16, 24, 32}) {
             byte[] a = sign(gap, true, false);
