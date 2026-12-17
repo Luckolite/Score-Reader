@@ -310,4 +310,66 @@ public class GrandStaffPulseClockTest {
         var printed = score.withBeamSource(ScoreBeamSource.capture(0, notes.size(), List.of(group), List.of()));
         assertFalse(GrandStaffPulseClock.resolve(printed).containsKey(middle));
     }
+
+    private static ScorePageInterpretation repeatedPulses(boolean uneven, boolean split) {
+        var bars = new ArrayList<MeasureRegion>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var groups = new ArrayList<ScoreBeamSource.Group>();
+        for (int m = 0; m < 3; m++) {
+            bars.add(new MeasureRegion(.05f + .3f * m, .33f + .3f * m, .1f, .9f));
+            for (int b = 0; b < 3; b++) {
+                float x = .12f + .30f * b;
+                var bass = attack(m, x, 1, 0);
+                notes.add(b == 2 ? bass : bass.withBeamDotsAndStem(0, 1, -1, 1));
+                var columns = new ArrayList<ScoreBeamSource.Column>();
+                for (int i = 0; i < 3; i++) {
+                    columns.add(new ScoreBeamSource.Column(List.of(new ScoreBeamSource.Anchor(0, notes.size()))));
+                    notes.add(attack(m, x + .10f * i + (uneven && i == 1 ? .06f : 0), 0, 1));
+                }
+                groups.add(new ScoreBeamSource.Group("p" + m + b, columns,
+                        List.of(1, split ? 3 : 1), List.of()));
+            }
+        }
+        return new ScorePageInterpretation(bars, notes, 0, List.of(), List.of(), List.of(), List.of())
+                .withBeamSource(ScoreBeamSource.capture(0, notes.size(), groups, List.of()));
+    }
+
+    @Test public void repeatedDottedBeatsSetTheMissingMeterAndCloseTheLastPulse() {
+        var page = repeatedPulses(false, false);
+        var fixed = GrandStaffPulseClock.reconcile(page, 0, null);
+        assertEquals(List.of(new ScoreMeterChange(0, 9, 8)), fixed.meterChanges());
+        var clock = GrandStaffPulseClock.resolve(fixed);
+        assertEquals(36, clock.size());
+        assertEquals(1.5, clock.get(fixed.notes().get(8)).duration(), 0);
+        assertEquals(4, clock.get(fixed.notes().get(11)).onset(), 0);
+        assertTrue(page == GrandStaffPulseClock.reconcile(page, 1, null));
+        var printed = page.withMeterChanges(List.of(new ScoreMeterChange(0, 4, 4)));
+        assertEquals(printed.meterChanges(), GrandStaffPulseClock.reconcile(printed, 0, null).meterChanges());
+    }
+
+    @Test public void unevenSpacingAndSecondaryBeamsDoNotSupplyMissingDurations() {
+        var page = repeatedPulses(true, false);
+        assertTrue(GrandStaffPulseClock.reconcile(page, 0, null).meterChanges().isEmpty());
+        var split = repeatedPulses(false, true);
+        assertTrue(GrandStaffPulseClock.reconcile(split, 0, null).meterChanges().isEmpty());
+        var divided = split.withMeterChanges(List.of(new ScoreMeterChange(0, 9, 8)));
+        assertFalse(GrandStaffPulseClock.resolve(divided).containsKey(divided.notes().get(8)));
+    }
+
+
+    @Test public void mixedValuesOnOneStaffShareTheSameQuarterPulse() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var bars = new ArrayList<MeasureRegion>();
+        for (int m = 0; m < 3; m++) {
+            bars.add(new MeasureRegion(.05f + .3f * m, .33f + .3f * m, .1f, .9f));
+            for (int i = 0; i < 6; i++) {
+                float x = .08f + .16f * i;
+                notes.add(attack(m, x, m % 2, 1));
+                if (i % 2 == 0) notes.add(attack(m, x, m % 2, 0));
+            }
+        }
+        var page = new ScorePageInterpretation(bars, notes, 0, List.of(), List.of(), List.of(), List.of());
+        assertEquals(List.of(new ScoreMeterChange(0, 3, 4)),
+                GrandStaffPulseClock.reconcile(page, 0, null).meterChanges());
+    }
 }

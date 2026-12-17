@@ -131,6 +131,8 @@ final class GrandStaffPulseClock {
         if (held != score) return held;
         int beats = consensus(lanes);
         if (beats != 4) return score.withMeterChanges(List.of(new ScoreMeterChange(0, beats, 4)));
+        var inferred = recurringGrid(score, order, lanes);
+        if (inferred != score) return inferred;
         return recurrentTriplets(score, lanes, beats);
     }
 
@@ -596,6 +598,8 @@ final class GrandStaffPulseClock {
                 continue;
             }
             var placements = measure(entry.getValue(), rests.getOrDefault(bar, List.of()), meter.numerator() / 3);
+            if (placements == null) placements = compoundAccompaniment(
+                    score, entry.getValue(), rests.getOrDefault(bar, List.of()), meter.numerator() / 3);
             if (placements != null) result.putAll(placements);
         }
         SharedSubdivisionGrid.place(score, result);
@@ -774,5 +778,168 @@ final class GrandStaffPulseClock {
 
     private static float x(List<ScoreNoteEvent> column) {
         return column.get(0).positionInMeasure();
+    }
+
+    // A slow dotted pulse supports either three moving eighths or a leading
+    // rest and a beamed pair. Each hand independently confirms the beat.
+    private static Map<ScoreNoteEvent, Placement> compoundAccompaniment(ScorePageInterpretation score,
+            List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, int pulses) {
+        if (notes.size() < pulses * 3 || rests.size() > pulses) return null;
+        notes.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        int moving = -1;
+        var anchors = new ArrayList<Float>();
+        int dotted = 0;
+        for (var n : notes) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tupletDivisor() != 1
+                    || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return null;
+            if (n.beamCount() == 1 && n.augmentationDots() == 0) {
+                if (moving >= 0 && n.staffIndex() != moving) return null;
+                moving = n.staffIndex();
+            }
+        }
+        if (moving < 0) return null;
+        for (var n : notes) {
+            if (n.staffIndex() == moving) {
+                if (n.beamCount() != 1 || n.augmentationDots() != 0) return null;
+                continue;
+            }
+            double d = ScoreNoteTiming.writtenDurationBeats(n);
+            if (d != 1 && d != 1.5 && d != 3 && !(d == .75 && n.beamCount() == 1)) return null;
+            float x = n.positionInMeasure();
+            if (anchors.isEmpty() || (x - anchors.get(anchors.size() - 1)) * pulses > .22f) {
+                if (anchors.size() >= pulses) return null;
+                anchors.add(x);
+            }
+            if (n.augmentationDots() == 1 && d <= 1.5) dotted |= 1 << (anchors.size() - 1);
+        }
+        if (anchors.size() != pulses || Integer.bitCount(dotted) < Math.max(2, pulses - 1)
+                || anchors.get(0) * pulses > .5f) return null;
+        float span = 1.5f * pulses;
+        var result = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        int silent = 0;
+        for (int i = 0; i < pulses; i++) {
+            float start = anchors.get(i);
+            // A barline can follow the final note closely. Estimate its beat
+            // from the preceding pulses rather than the trailing margin.
+            float step = i + 1 == pulses ? (start - anchors.get(0)) / i : anchors.get(i + 1) - start;
+            if (step * pulses < .65f || step * pulses > 1.35f) return null;
+            int occupied = 0;
+            for (var n : notes) {
+                float phase = (n.positionInMeasure() - start) / step;
+                if (phase < -.10f || phase >= .90f) continue;
+                if (n.staffIndex() == moving) {
+                    int slot = Math.round(phase * 3);
+                    if (slot > 2 || Math.abs(phase * 3 - slot) > .36f) return null;
+                    occupied |= 1 << slot;
+                    result.put(n, new Placement(1.5 * i + .5 * slot, .5, span));
+                } else {
+                    if (phase > .22f) return null;
+                    double duration = ScoreNoteTiming.writtenDurationBeats(n) == 3 ? 3 : 1.5;
+                    if (duration == 3 && i + 1 == pulses) return null;
+                    result.put(n, new Placement(1.5 * i, duration, span));
+                }
+            }
+            if (occupied == 6) silent |= 1 << i;
+            else if (occupied != 7) return null;
+        }
+        if (result.size() != notes.size()) return null;
+        int confirmed = 0;
+        for (var r : rests) {
+            if (r.staffIndex() != moving || (r.durationBeats() != .5 && r.durationBeats() != .75)) return null;
+            for (int i = 0; i < pulses; i++)
+                if (Math.abs(r.positionInMeasure() - anchors.get(i)) * pulses < .12f) confirmed |= 1 << i;
+        }
+        if (Integer.bitCount(confirmed) != rests.size() || (confirmed & silent) != confirmed
+                || silent != 0 && (confirmed == 0 || Integer.bitCount(silent ^ confirmed) > 1)) return null;
+        int linked = 0;
+        for (var group : score.beamSource().resolve().groups()) {
+            int pulse = -1;
+            for (var column : group.columns()) for (int owner : column.owners()) {
+                var n = score.notes().get(owner);
+                var p = result.get(n);
+                if (p == null) continue;
+                int beat = (int) (p.onset() / 1.5);
+                if (n.staffIndex() != moving || !column.usable() || pulse >= 0 && beat != pulse
+                        || !group.source().hooks().isEmpty()
+                        || group.source().bridges().stream().anyMatch(mask -> mask != 1)) return null;
+                pulse = beat;
+            }
+            if (pulse >= 0) linked |= 1 << pulse;
+        }
+        return Integer.bitCount(linked) == pulses ? result : null;
+    }
+
+
+    // Where a system starts without a signature, test the combined attack grid.
+    // Mixed voices can invalidate either staff's duration sum even when their
+    // shared subdivision and the slower hand's pulse repeat across bars.
+    private static ScorePageInterpretation recurringGrid(ScorePageInterpretation score, List<Integer> order, Lane[] lanes) {
+        int count = score.measures().size();
+        if (count < 3) return score;
+        for (int i = 0; i < lanes.length; i += 2)
+            if (lanes[i].fills(4) && lanes[i + 1].fills(4)) return score;
+        var bars = new ArrayList<List<ScoreNoteEvent>>(count);
+        for (int i = 0; i < count; i++) bars.add(new ArrayList<>());
+        for (int index : order) {
+            if (index < 0) continue;
+            var n = score.notes().get(index);
+            if (n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tupletDivisor() != 1
+                    || ScoreNoteTiming.grace(n) || n.crossStaffBeam()
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return score;
+            bars.get(n.measureIndex()).add(n);
+        }
+        int divisions = 0, matches = 0, pulse = 0;
+        for (var bar : bars) {
+            float start = -1, last = -1;
+            int size = 0, eighths = 0, dotted = 0, longNotes = 0;
+            for (var n : bar) {
+                float x = n.positionInMeasure();
+                if (size == 0 || x - last > .03f) {
+                    if (size++ == 0) start = x;
+                    if (size > 12) break;
+                    last = x;
+                }
+                double length = ScoreNoteTiming.writtenDurationBeats(n);
+                if (length == .5) eighths |= 1 << (size - 1);
+                if (length == 1.5) dotted |= 1 << (size - 1);
+                if (length == 1) longNotes |= 1 << (size - 1);
+            }
+            if (size < 6 || size > 12 || Integer.bitCount(eighths) < size - 1) continue;
+            float step = (last - start) / (size - 1);
+            if (step * size < .8f || start > 1.6f * step || 1 - last > 1.4f * step) continue;
+            int column = -1;
+            last = -1;
+            boolean regular = true;
+            for (var n : bar) {
+                float x = n.positionInMeasure();
+                if (x - last > .03f) {
+                    last = x;
+                    column++;
+                }
+                if (Math.abs(x - start - step * column) > step * .34f) regular = false;
+            }
+            if (!regular) continue;
+            if (divisions != 0 && size != divisions) return score;
+            divisions = size;
+            matches++;
+            int stride = dotted != 0 ? 3 : 2;
+            int corroboration = dotted != 0 ? dotted : longNotes;
+            int aligned = 0;
+            for (int i = 0; i < size; i += stride)
+                if ((corroboration & (1 << i)) != 0) aligned++;
+            if (aligned < 2 || aligned != Integer.bitCount(corroboration)) return score;
+            pulse += stride == 3 ? 1 : -1;
+        }
+        if (matches < 2 || 2 * matches < count || Math.abs(pulse) != matches) return score;
+        // Secondary rails contradict an evenly divided eighth-note grid.
+        for (var group : score.beamSource().groups())
+            if (!group.hooks().isEmpty() || group.bridges().stream().anyMatch(mask -> mask != 1)) return score;
+        if (pulse > 0 && divisions % 3 == 0)
+            return score.withMeterChanges(List.of(new ScoreMeterChange(0, divisions, 8)));
+        if (pulse < 0 && divisions == 6)
+            return score.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)));
+        return score;
     }
 }
