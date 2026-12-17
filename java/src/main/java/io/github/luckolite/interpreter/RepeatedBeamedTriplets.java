@@ -993,16 +993,19 @@ final class RepeatedBeamedTriplets {
 
             var tail = new ArrayList<>(row.subList(3, row.size()));
             int alias = -1, tip = -1;
-            if (tail.size() == 8) {
+            // A prior beam check can remove the interior mask and leave just the
+            // tip. Keep both optical proofs independent of the order of rejection.
+            int tipIndex = closingTipIndex(notes, tail);
+            if (tipIndex >= 0) {
                 // A second mask at the last downstem may borrow its shaft as a quarter.
-                int candidate = tail.get(6);
+                int candidate = tail.get(tipIndex);
                 var n = notes.get(candidate);
                 if (!bassQuarter(n) || n.stemDirection() != 1 || n.tiedFromPrevious()
                         || n.articulations() != 0 || n.boundaryTies() != 0
                         || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                         || score.clockContextSource().voiceGroups().stream()
                                 .anyMatch(group -> group.noteIndices().contains(candidate))) continue;
-                tip = tail.remove(6);
+                tip = tail.remove(tipIndex);
             }
             if (tail.size() == 7) {
                 var unknown = tail.stream().filter(i -> notes.get(i).stemDirection() == 0).toList();
@@ -1056,6 +1059,13 @@ final class RepeatedBeamedTriplets {
         }
         return score.withBeamSource(beams).withNotes(retained, owners).withClockContextSource(score.clockContextSource()
                         .withoutNoteObservations(rhythmicOwners).withoutUnownedNotes(removed));
+    }
+
+    static int closingTipIndex(List<ScoreNoteEvent> notes, List<Integer> tail) {
+        if (tail.size() == 8) return 6;
+        if (tail.size() != 7) return -1;
+        for (int index : tail) if (notes.get(index).stemDirection() == 0) return -1;
+        return 5;
     }
 
     private static boolean opensWithBassQuarters(List<ScoreNoteEvent> notes, List<Integer> row,

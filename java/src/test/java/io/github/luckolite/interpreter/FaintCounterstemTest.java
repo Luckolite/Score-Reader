@@ -50,6 +50,11 @@ public class FaintCounterstemTest {
     @Test public void fadingStemRetainsBothDurations() {
         var notes = voices(60, 60);
         assertEquals(notes.toString(), 5, notes.size());
+        var held = notes.stream().filter(n -> n.beamCount() == 0).findFirst().orElseThrow();
+        var moving = notes.stream().filter(n -> n.beamCount() == 2
+                && n.positionInMeasure() == held.positionInMeasure()).findFirst().orElseThrow();
+        assertEquals(1, held.stemDirection());
+        assertEquals(-1, moving.stemDirection());
         assertEquals(4, notes.stream().filter(n -> n.beamCount() == 2).count());
         assertEquals(1, notes.stream().filter(n -> n.beamCount() == 0).count());
     }

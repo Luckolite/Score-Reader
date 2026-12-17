@@ -5998,7 +5998,9 @@ final class OmrScoreInterpreter {
             boolean firstUp = upBeams == n.beamCount()
                     && (downBeams != n.beamCount() || n.stemDirection() <= 0);
             int otherBeams = firstUp ? downBeams : upBeams;
-            voicedNotes.set(i, n.withStemDirection(firstUp ? -1 : 1));
+            // Shaft coordinates grow downward. ScoreNoteEvent represents up as +1.
+            int printedStem = firstUp ? 1 : -1;
+            voicedNotes.set(i, n.withStemDirection(printedStem));
             voicedNotes.add(
                     new ScoreNoteEvent(
                                     n.measureIndex(),
@@ -6022,7 +6024,7 @@ final class OmrScoreInterpreter {
                                     n.octaveShift(),
                                     0,
                                     1,
-                                    firstUp ? 1 : -1,
+                                    -printedStem,
                                     n.kind())
                             .withVisualSize(n.visualSize())
                             .withHarmonicSemitones(n.harmonicSemitones())
