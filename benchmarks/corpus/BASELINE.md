@@ -95,6 +95,13 @@ The remaining 57 cases retain prior results. All 90 exports passed schema
 validation. The 30 pages reached 5,612 exact matches (88.73% F1) and
 562 of 682 measures exact.
 
+At `114833a7`, the MusicXML writer keeps isolated pedal signs separate
+from continuous lines. Re-exporting the 17 cases with pedal evidence
+changed eight files. Seven isolated signs retained their positions, 30
+pairs kept both endpoints, and one duplicate word was removed. Notation
+edits fell by three. Notes and timing were unchanged. All 90 exports,
+including 73 retained files, passed MusicXML schema validation.
+
 On the 30 pages, matching without staff assignment adds 235 matches
 (5,847 total, 92.44% F1). This diagnostic isolates differences in where
 the parts place a voice. The primary score is 88.73%. Only one
