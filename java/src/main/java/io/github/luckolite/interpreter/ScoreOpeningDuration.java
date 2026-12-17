@@ -12,6 +12,8 @@ public final class ScoreOpeningDuration {
     /** All source consumers share the same independently proved opening clock. */
     public static double provedQuarterBeats(ScorePageInterpretation source, float nominal) {
         if (source == null) return Double.NaN;
+        double paired = SharedSubdivisionGrid.pickup(source, nominal);
+        if (Double.isFinite(paired)) return paired;
         try (var session = ScoreNoteTiming.beginTimingSession(source)) {
             if (nominal == 2 && Double.isFinite(session.provedOpeningDuplePickup()))
                 return session.provedOpeningDuplePickup();

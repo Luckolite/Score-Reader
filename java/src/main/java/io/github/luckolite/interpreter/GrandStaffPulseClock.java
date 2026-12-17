@@ -73,6 +73,10 @@ final class GrandStaffPulseClock {
         // Only the first page has a default clock rather than inherited context.
         if (page != 0 || (initial != null && (initial.numerator() != 4 || initial.denominator() != 4)))
             return score;
+        return SharedSubdivisionGrid.apply(resolveMeter(score));
+    }
+
+    private static ScorePageInterpretation resolveMeter(ScorePageInterpretation score) {
         int count = score.measures().size();
         if (count < 2 || score.notes().size() < 12 || score.openingPickup()
                 || score.firstMeasureNumber() != 0 || score.meterChanges().size() > 1) return score;
@@ -493,6 +497,7 @@ final class GrandStaffPulseClock {
             var placements = measure(entry.getValue(), rests.getOrDefault(bar, List.of()), meter.numerator() / 3);
             if (placements != null) result.putAll(placements);
         }
+        SharedSubdivisionGrid.place(score, result);
         return result;
     }
 
