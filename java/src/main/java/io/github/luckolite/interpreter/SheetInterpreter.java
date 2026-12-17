@@ -1358,6 +1358,12 @@ public final class SheetInterpreter {
         complete = OverlappingTripletChordClock.restore(
                 complete, inheritedMeter, gray, annotationGray, width, height);
         complete = PrintedBeamCompletion.apply(complete, gray, annotationGray, width, height, staffs);
+        complete = ClosedDottedSixteenths.restoreProvedDottedQuartets(complete, inheritedMeter,
+                gray, annotationGray, width, height, physicalPage);
+        complete = ClosingDottedPairSlurs.capture(complete, annotationGray, gray, labels, width, height);
+        complete = PrintedLiteralOctaveSlurs.captureDescendingDottedPairs(
+                complete, annotationGray, gray, width, height, physicalPage);
+        complete = ShortUpperPortatoSlurs.apply(complete, physicalPage, annotationGray, gray, width, height);
         complete = NoteArticulationDetector.restoreClosingBeamMarcato(
                 complete, gray, annotationGray, width, height, staffs);
         complete = NoteArticulationDetector.restorePairedStaffAccents(

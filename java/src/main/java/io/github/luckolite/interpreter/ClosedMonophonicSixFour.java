@@ -177,7 +177,7 @@ final class ClosedMonophonicSixFour {
         return true;
     }
 
-    private static boolean ownsTwoRails(Ink ink, List<PrintedBeamShafts.Shaft> group, float gap) {
+    static boolean ownsTwoRails(Ink ink, List<PrintedBeamShafts.Shaft> group, float gap) {
         var first = group.get(0);
         var last = group.get(group.size() - 1);
         int direction = first.direction(), x0 = shaftX(first), x1 = shaftX(last);

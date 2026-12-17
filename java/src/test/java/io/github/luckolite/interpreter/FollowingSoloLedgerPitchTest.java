@@ -34,27 +34,49 @@ public final class FollowingSoloLedgerPitchTest {
         assertEquals(0, prove(gray, original));
     }
 
+    @Test
+    public void followsFourLedgersWithOneShortWing() throws Exception {
+        int step = 17;
+        int y = LOWER - step * GAP / 2;
+        byte[] gray = page(step, true);
+        assertEquals(step, prove(gray, gray.clone(), y));
+
+        byte[] original = gray.clone();
+        int outer = (LOWER - 8 * GAP) * W + X;
+        Arrays.fill(original, outer + 11, outer + 14, (byte) 242);
+        assertEquals(0, prove(gray, original, y));
+    }
+
     private static byte[] page() {
+        return page(15, false);
+    }
+
+    private static byte[] page(int step, boolean shortWing) {
+        int yHead = LOWER - step * GAP / 2;
         byte[] gray = new byte[W * H];
         Arrays.fill(gray, (byte) 242);
         for (int bottom : new int[] {UPPER, LOWER})
             for (int i = 0; i < 5; i++)
                 Arrays.fill(gray, (bottom - i * GAP) * W + 8, (bottom - i * GAP + 1) * W - 8, (byte) 24);
-        for (int i = 5; i <= 7; i++) {
+        for (int i = 5; i <= step / 2; i++) {
             int row = (LOWER - i * GAP) * W;
-            Arrays.fill(gray, row + X - 17, row + X + 18, (byte) 24);
+            Arrays.fill(gray, row + X - (shortWing ? 10 : 17), row + X + (shortWing ? 14 : 18), (byte) 24);
         }
-        for (int y = Y - 8; y <= Y + 8; y++)
+        for (int y = yHead - 8; y <= yHead + 8; y++)
             for (int x = X - 10; x <= X + 10; x++) {
-                int dx = x - X, dy = y - Y;
+                int dx = x - X, dy = y - yHead;
                 if (dx * dx * 64 + dy * dy * 100 <= 6400) gray[y * W + x] = 24;
             }
-        for (int y = Y; y <= 277; y++)
+        for (int y = yHead; y <= 277; y++)
             Arrays.fill(gray, y * W + X - 10, y * W + X - 8, (byte) 24);
         return gray;
     }
 
     private static int prove(byte[] gray, byte[] original) throws Exception {
+        return prove(gray, original, Y);
+    }
+
+    private static int prove(byte[] gray, byte[] original, int y) throws Exception {
         Class<?> host = OmrScoreInterpreter.class;
         Class<?> head = Class.forName(host.getName() + "$Component");
         Class<?> staff = Class.forName(host.getName() + "$Staff");
@@ -68,7 +90,7 @@ public final class FollowingSoloLedgerPitchTest {
         var read = host.getDeclaredMethod("followingSoloLedgerStep", byte[].class, byte[].class,
                 byte[].class, int.class, int.class, head, staff, staff);
         read.setAccessible(true);
-        var note = component.newInstance(250, X - 10, X + 10, Y - 8, Y + 8, (float) X, (float) Y);
+        var note = component.newInstance(250, X - 10, X + 10, y - 8, y + 8, (float) X, (float) y);
         return (int) read.invoke(null, new byte[W * H], gray, original, W, H, note, upper, lower);
     }
 }

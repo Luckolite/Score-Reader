@@ -107,6 +107,82 @@ final class OpeningRomanStrings {
         return upper.size() >= 3 && numbers.contains(4) ? List.copyOf(marks) : List.of();
     }
 
+    /** Recognizes a sequence of opening Roman string labels from the printed glyphs. */
+    static List<PrintedRomanStrings.Mark> captureFromInk(ScorePageInterpretation score,
+            byte[] raw, byte[] normalized, int width, int height) {
+        if (raw == null || normalized == null || raw == normalized || raw.length != (long) width * height
+                || normalized.length != raw.length || score.measures().size() > 256
+                || score.notes().size() > 4096) return List.of();
+        var measures = score.measures();
+        var notes = score.notes();
+        var marks = new ArrayList<PrintedRomanStrings.Mark>();
+        var numbers = new HashSet<Integer>();
+        for (int i = 0; i < notes.size();) {
+            var first = notes.get(i);
+            int bar = first.measureIndex(), stop = i + 1;
+            while (stop < notes.size() && notes.get(stop).measureIndex() == bar) stop++;
+            int owner = i;
+            i = stop;
+            var region = measures.get(bar);
+            float gap = (region.bottom() - region.top()) * height / 8.2f;
+            if (gap < 10 || gap > 24 || first.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || first.staffCount() != 1 || first.clefBottomDiatonic() != ScoreNoteEvent.CLEF_TREBLE
+                    || first.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || first.tiedFromPrevious() || first.boundaryTies() != 0
+                    || (first.articulations() & NoteOrnament.GRACE) != 0
+                    || measures.stream().anyMatch(m -> Math.abs(m.top() - region.top()) < .013f
+                                && m.left() < region.left() - .015f)) continue;
+            float x = FingeringStaffRuleEvidence.fingeringHeadX(region, first, width);
+            float y = first.pageY() * height;
+            if (owner + 1 < stop
+                    && FingeringStaffRuleEvidence.fingeringHeadX(region, notes.get(owner + 1), width) - x < .6f * gap)
+                continue;
+            var box = new Box(Math.round(x - 1.3f * gap), Math.round(y - 6.7f * gap),
+                    Math.round(x + 1.5f * gap), Math.round(y - 1.35f * gap));
+            if (box.left() < 0 || box.top() < 0 || box.right() > width || box.bottom() > height) continue;
+            int number = upperNumber(raw, width, box, gap);
+            if (number < 1 || number != upperNumber(normalized, width, box, gap)) continue;
+            numbers.add(number);
+            marks.add(new PrintedRomanStrings.Mark(owner, LITERALS.get(number - 1), number, "ABOVE"));
+            int right = Math.round(x + 2.22f * gap);
+            if (owner + 1 < stop)
+                right = Math.min(right, Math.round(FingeringStaffRuleEvidence.fingeringHeadX(
+                        region, notes.get(owner + 1), width) - .18f * gap));
+            var below = new Box(box.left(), Math.round(y + 2.64f * gap),
+                    right, Math.round(y + 4.9f * gap));
+            if (below.right() > below.left() && below.right() <= width && below.bottom() <= height
+                    && proof(raw, width, below, "III", gap)
+                    && proof(normalized, width, below, "III", gap))
+                marks.add(new PrintedRomanStrings.Mark(owner, "III", 3, "BELOW"));
+        }
+        return numbers.size() >= 3 && numbers.contains(4) ? List.copyOf(marks) : List.of();
+    }
+
+    private static int upperNumber(byte[] ink, int width, Box box, float gap) {
+        int selected = -1;
+        for (int number : new int[] {4, 2, 1}) {
+            var literal = LITERALS.get(number - 1);
+            float glyphGap = number == 2 ? gap * .93f : gap;
+            if (!proof(ink, width, box, literal, glyphGap)) continue;
+            if (selected > 0) return -1;
+            selected = number;
+        }
+        return selected;
+    }
+
+    /** The up-bow-like V of IV has a separately printed serif I on the same baseline. */
+    static boolean ownsRomanV(NoteArticulationDetector.Glyph glyph, byte[] gray, byte[] original,
+            int width, int height, float gap) {
+        int h = glyph.bottom() - glyph.top() + 1;
+        if (original == null || original.length != gray.length || h < 1.15f * gap || h > 1.65f * gap)
+            return false;
+        int pad = Math.round(.3f * gap);
+        var box = new Box(glyph.left() - Math.round(1.3f * gap), glyph.top() - pad,
+                glyph.right() + Math.max(2, pad / 2) + 1, glyph.bottom() + pad);
+        return box.left() >= 0 && box.top() >= 0 && box.right() <= width && box.bottom() <= height
+                && proof(gray, width, box, "IV", gap) && proof(original, width, box, "IV", gap);
+    }
+
     static boolean proof(byte[] image, int width, Box bounds, String literal, double gap) {
         int first = locate(image, width, bounds, literal, gap, 100);
         int second = locate(image, width, bounds, literal, gap, 138);

@@ -12,6 +12,16 @@ final class BeamedCancellationAccidental {
 
     static ScorePageInterpretation recover(ScorePageInterpretation score, byte[] raw, byte[] gray,
             int width, int height, Consumer<SourceLocalAccidental.ProvedMark> printed) {
+        return resolve(score, raw, gray, width, height, printed, true);
+    }
+
+    static void retainPrintedPrefixes(ScorePageInterpretation score, byte[] raw, byte[] gray,
+            int width, int height, Consumer<SourceLocalAccidental.ProvedMark> printed) {
+        resolve(score, raw, gray, width, height, printed, false);
+    }
+
+    private static ScorePageInterpretation resolve(ScorePageInterpretation score, byte[] raw, byte[] gray,
+            int width, int height, Consumer<SourceLocalAccidental.ProvedMark> printed, boolean repairPitch) {
         if (raw == null || gray == null || raw.length != (long) width * height
                 || gray.length != raw.length) return score;
         var notes = score.notes();
@@ -23,7 +33,7 @@ final class BeamedCancellationAccidental {
             int barIndex = first.measureIndex();
             var lower = first.pageY() > second.pageY() ? first : second;
             var upper = lower == first ? second : first;
-            if (staggeredNatural(score, raw, gray, width, height, previous, lower, upper)) {
+            if (repairPitch && staggeredNatural(score, raw, gray, width, height, previous, lower, upper)) {
                 printed.accept(new SourceLocalAccidental.ProvedMark(lower, false));
                 continue;
             }
@@ -42,14 +52,25 @@ final class BeamedCancellationAccidental {
                     || Math.max(x1, x2) - prior > 4.65f * gap) continue;
             if (i + 2 < notes.size() && notes.get(i + 2).measureIndex() == barIndex
                     && Math.abs(headX(bar, notes.get(i + 2), width) - x2) < .33f * gap) continue;
-            int firstSign = ownedSign(raw, gray, width, height, prior, x1, first.pageY() * height, gap);
-            int secondSign = ownedSign(raw, gray, width, height, prior, x2, second.pageY() * height, gap);
+            boolean closeThird = separation <= 1.28f * gap && Math.abs(first.staffStep() - second.staffStep()) == 2;
+            boolean firstCancellation = closeThird && hasOpposedEarlierSign(notes, i, first, second);
+            boolean secondCancellation = closeThird && hasOpposedEarlierSign(notes, i, second, first);
+            int firstSign = ownedSign(raw, gray, width, height, prior, x1,
+                    first.pageY() * height, gap, firstCancellation);
+            int secondSign = ownedSign(raw, gray, width, height, prior, x2,
+                    second.pageY() * height, gap, secondCancellation);
             int absent = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
             if ((firstSign == absent) == (secondSign == absent)) continue;
             int owner = firstSign != absent ? i : i + 1;
             int sign = firstSign != absent ? firstSign : secondSign;
             var note = notes.get(owner);
-            if (note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_NATURAL
+            if (note.writtenAccidental() == sign) {
+                // In close chords the earlier opposing sign distinguishes the cancellation from a neighboring natural.
+                if (separation > 1.50f * gap || (owner == i ? firstCancellation : secondCancellation))
+                    printed.accept(new SourceLocalAccidental.ProvedMark(note, true));
+                continue;
+            }
+            if (!repairPitch || note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_NATURAL
                     && note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
             var corrected = note.withWrittenAccidental(sign);
             if (edited == null) edited = new ArrayList<>(notes);
@@ -58,6 +79,23 @@ final class BeamedCancellationAccidental {
         }
         return edited == null ? score : score.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
+    }
+
+    private static boolean hasOpposedEarlierSign(java.util.List<ScoreNoteEvent> notes, int start,
+            ScoreNoteEvent note, ScoreNoteEvent peer) {
+        int sign = note.writtenAccidental();
+        if ((sign != ScoreNoteEvent.ACCIDENTAL_FLAT && sign != ScoreNoteEvent.ACCIDENTAL_SHARP)
+                || peer.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) return false;
+        for (int i = start - 1; i >= 0; i--) {
+            var previous = notes.get(i);
+            if (previous.measureIndex() != note.measureIndex()) break;
+            if (previous.kind() == ScoreNoteEvent.Kind.PITCHED && previous.staffIndex() == note.staffIndex()
+                    && previous.staffCount() == note.staffCount()
+                    && previous.diatonicPitchIdentity() == note.diatonicPitchIdentity()
+                    && previous.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY)
+                return previous.writtenAccidental() == -sign;
+        }
+        return false;
     }
 
     /** A lower natural and the upper note's sharp are staggered before a shared downstem. */
@@ -116,7 +154,8 @@ final class BeamedCancellationAccidental {
     }
 
     private static int ownedSign(
-            byte[] raw, byte[] gray, int width, int height, float previous, float x, float y, float gap) {
+            byte[] raw, byte[] gray, int width, int height, float previous, float x, float y, float gap,
+            boolean compactCancellation) {
         int absent = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
         float prefixRight = x - .95f * gap;
         var natural = AccidentalSlurSpines.proveThinNaturalPrefix(raw, width, previous, prefixRight, y, gap);
@@ -137,9 +176,10 @@ final class BeamedCancellationAccidental {
             return separation >= .20f * gap && separation <= .58f * gap && Math.abs(sharpY - y) <= .22f * gap
                     ? sharpSign : absent;
         }
-        int left = prefixEdge + 2, right = Math.round(x - .71f * gap);
+        int left = prefixEdge + 2;
+        int right = Math.round(x - (compactCancellation ? .96f : .71f) * gap);
         int top = Math.round(y - 1.72f * gap), bottom = Math.round(y + .74f * gap);
-        return right - left >= .65f * gap && right - left <= 1.15f * gap
+        return right - left >= .65f * gap && right - left <= 1.20f * gap
                 && PrintedFlatGlyph.matches(raw, width, height, left, top, right, bottom, gap)
                 && PrintedFlatGlyph.matches(gray, width, height, left, top, right, bottom, gap)
                 ? ScoreNoteEvent.ACCIDENTAL_FLAT : absent;

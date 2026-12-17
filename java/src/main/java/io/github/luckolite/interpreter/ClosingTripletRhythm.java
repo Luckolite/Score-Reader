@@ -217,6 +217,150 @@ final class ClosingTripletRhythm {
                 });
     }
 
+    /** Restore a dotted ending only when both retained rasters prove the printed cadence. */
+    static ScorePageInterpretation restoreDottedPageEnd(
+            ScorePageInterpretation score, byte[] gray, byte[] original, int width, int height) {
+        if (gray == null || original == null || gray == original
+                || gray.length != (long) width * height || original.length != gray.length) return score;
+        int last = score.measures().size() - 1;
+        if (last < 1 || score.rests().stream().anyMatch(rest -> rest.measureIndex() == last)) return score;
+        var meter = score.meterChanges().stream().filter(change -> change.measureIndex() <= last)
+                .reduce((earlier, later) -> later).orElse(null);
+        if (meter == null || meter.numerator() != 4 || meter.denominator() != 4) return score;
+        var owners = IntStream.range(0, score.notes().size()).boxed()
+                .filter(i -> score.notes().get(i).measureIndex() == last)
+                .sorted(Comparator.comparingDouble(i -> score.notes().get(i).positionInMeasure())).toList();
+        if (owners.size() != 7) return score;
+        var bar = score.measures().get(last);
+        var fixed = dottedClosingHalf(score, meter, gray, width, height, bar, owners);
+        if (fixed == score) return score;
+        var rawFixed = dottedClosingHalf(score, meter, original, width, height, bar, owners);
+        if (rawFixed == score || !fixed.notes().equals(rawFixed.notes())) return score;
+        return PrintedDottedTripletBar.projectPageEndDottedGroups(
+                fixed, gray, original, width, height, last, owners.subList(0, 6));
+    }
+
+    /** Resolve the two portato bows only after their opposite-stem cadence owns the clock. */
+    static ScorePageInterpretation retainDottedClosingSlurs(ScorePageInterpretation score, int page,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (page < 0 || raw == null || gray == null || raw == gray
+                || raw.length != (long) width * height || gray.length != raw.length) return score;
+        int last = score.measures().size() - 1;
+        if (last < 1 || score.rests().stream().anyMatch(rest -> rest.measureIndex() == last)) return score;
+        var notes = score.notes();
+        var owners = IntStream.range(0, notes.size()).boxed().filter(i -> notes.get(i).measureIndex() == last)
+                .sorted(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure())).toList();
+        if (owners.size() != 7) return score;
+        var bar = score.measures().get(last);
+        float gap = (bar.bottom() - bar.top()) * height / 8.2f;
+        if (gap < 10 || gap > 26 || bar.cadenceQuarterBeats() != 0) return score;
+        int firstStem = notes.get(owners.get(0)).stemDirection();
+        if (firstStem == 0) return score;
+        float[] x = new float[7], y = new float[7];
+        int clef = notes.get(owners.get(0)).clefBottomDiatonic();
+        for (int i = 0; i < owners.size(); i++) {
+            var n = notes.get(owners.get(i));
+            int beams = i == 6 ? 0 : i % 3 == 1 ? 2 : 1;
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.staffIndex() != 0 || n.staffCount() != 1
+                    || n.crossStaffBeam() || n.tiedFromPrevious() || n.boundaryTies() != 0
+                    || n.clefBottomDiatonic() != clef || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || (n.articulations() & NoteOrnament.GRACE) != 0 || n.beamCount() != beams
+                    || n.tupletDivisor() != (i == 6 ? 1 : 3) || n.tupletNormalNotes() != (i == 6 ? 1 : 2)
+                    || n.augmentationDots() != (i < 6 && i % 3 == 0 ? 1 : 0)
+                    || n.unbeamedDurationBeats() != (i == 6 ? 2 : 0)
+                    || i < 6 && n.stemDirection() != (i < 3 ? firstStem : -firstStem)) return score;
+            x[i] = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * width;
+            y[i] = n.pageY() * height;
+        }
+        float floor = bar.bottom() * height - 2.1f * gap;
+        var staff = new PlayingTechniqueDetector.Staff(floor - 4 * gap, floor, gap, 0, 1);
+        var rawTrack = track(raw, width, height, bar, staff);
+        var grayTrack = track(gray, width, height, bar, staff);
+        if (rawTrack == null || grayTrack == null
+                || !doubleRule(raw, width, height, staff, bar.right() * width)
+                || !doubleRule(gray, width, height, staff, bar.right() * width)) return score;
+        for (var plane : List.of(raw, gray)) {
+            int a = tripletDirection(plane, width, height, x, y, gap, 0);
+            int b = tripletDirection(plane, width, height, x, y, gap, 3);
+            if (a == 0 || b == 0 || a == b) return score;
+        }
+        var source = score.slurSource();
+        var spans = new ArrayList<>(source.spans());
+        var candidates = new ArrayList<>(source.candidates());
+        var origins = new ArrayList<>(source.noteOrigins());
+        for (int slot : new int[]{0, 3}) {
+            int first = owners.get(slot), second = owners.get(slot + 1);
+            if ((notes.get(first).articulations() & NoteArticulation.STACCATO) == 0
+                    || (notes.get(second).articulations() & NoteArticulation.STACCATO) == 0) continue;
+            boolean above = notes.get(first).stemDirection() < 0;
+            var rawBow = closingBow(raw, width, height, rawTrack, x, slot, gap, above);
+            if (rawBow == null || !OuterRuleSlurInk.sameStroke(rawBow,
+                    closingBow(gray, width, height, grayTrack, x, slot, gap, above))) continue;
+            var start = origins.get(first).orElse(null);
+            var end = origins.get(second).orElse(null);
+            if (!source.hasOriginalOwners()) {
+                start = new ScoreSlurPages.Anchor(page, first);
+                end = new ScoreSlurPages.Anchor(page, second);
+            }
+            if (start == null || end == null || start.pageIndex() != page || end.pageIndex() != page) continue;
+            var placement = above ? ScoreSlurSpan.Placement.ABOVE : ScoreSlurSpan.Placement.BELOW;
+            var startOwner = start;
+            var endOwner = end;
+            if (spans.stream().anyMatch(span -> span.start().equals(startOwner) && span.end().equals(endOwner)
+                    && span.placement() == placement)) continue;
+            var evidence = new ScoreSlurSpan.ArcEvidence(page,
+                    rawBow.start().x() / (float) width, rawBow.start().y() / height,
+                    rawBow.end().x() / (float) width, rawBow.end().y() / height);
+            spans.removeIf(span -> sameClosingSlur(span, evidence, placement, width, height, gap));
+            candidates.removeIf(span -> sameClosingSlur(span, evidence, placement, width, height, gap));
+            spans.add(new ScoreSlurPages.Span("printed-page-" + page + "-closing-portato-" + start.noteIndex(),
+                    start, end, placement, ScoreSlurSpan.LineType.SOLID, List.of(evidence)));
+            origins.set(first, java.util.Optional.of(start));
+            origins.set(second, java.util.Optional.of(end));
+        }
+        return spans.equals(source.spans()) ? score
+                : score.withSlurSource(new ScoreSlurSource(spans, origins, candidates))
+                        .withClockContextSource(score.clockContextSource());
+    }
+
+    private static PrintedSlurContours.Bow closingBow(byte[] raster, int width, int height, StaffPitchTrack track,
+            float[] heads, int slot, float gap, boolean above) {
+        float a = heads[slot], b = heads[slot + 1];
+        if (b - a < gap * 1.65f || b - a > gap * 2.55f || !track.verifiedAt(a) || !track.verifiedAt(b))
+            return null;
+        var aa = track.at(a);
+        var bb = track.at(b);
+        float edgeA = aa[0] - (above ? 4 * aa[1] : 0);
+        float edgeB = bb[0] - (above ? 4 * bb[1] : 0);
+        int left = Math.round(a - (above ? .7f : 1.12f) * gap), right = Math.round(b + .95f * gap);
+        int top = Math.round(Math.min(edgeA, edgeB) - (above ? 2.15f : .15f) * gap);
+        int bottom = Math.round(Math.max(edgeA, edgeB) + (above ? .22f : 2.18f) * gap);
+        if (left < 0 || right >= width || top < 0 || bottom >= height) return null;
+        var result = PrintedSlurContours.find(raster, null, width, height, left, top, right, bottom, track);
+        if (result.limitReached()) return null;
+        PrintedSlurContours.Bow matched = null;
+        for (var bow : result.bows()) {
+            if (bow.above() != above || Math.abs(bow.start().x() - a) > gap * .76f
+                    || Math.abs(bow.end().x() - b) > gap * .76f || (slot > 0
+                            && Math.abs(bow.start().x() - heads[slot - 1]) <= Math.abs(bow.start().x() - a))
+                    || Math.abs(bow.end().x() - heads[slot + 2]) <= Math.abs(bow.end().x() - b)) continue;
+            if (matched != null) return null;
+            matched = bow;
+        }
+        return matched;
+    }
+
+    private static boolean sameClosingSlur(ScoreSlurPages.Span span, ScoreSlurSpan.ArcEvidence evidence,
+            ScoreSlurSpan.Placement placement, int width, int height, float gap) {
+        if (span.placement() != placement || span.evidence().size() != 1) return false;
+        var prior = span.evidence().get(0);
+        return prior.pageIndex() == evidence.pageIndex()
+                && Math.abs(prior.startX() - evidence.startX()) * width <= gap * .26f
+                && Math.abs(prior.endX() - evidence.endX()) * width <= gap * .26f
+                && Math.abs(prior.startY() - evidence.startY()) * height <= gap * .30f
+                && Math.abs(prior.endY() - evidence.endY()) * height <= gap * .30f;
+    }
+
     private static ScorePageInterpretation dottedClosingHalf(
             ScorePageInterpretation score, ScoreMeterChange meter, byte[] gray, int width, int height,
             MeasureRegion bar, List<Integer> indices) {

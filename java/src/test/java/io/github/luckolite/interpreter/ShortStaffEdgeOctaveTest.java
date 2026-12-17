@@ -3,6 +3,8 @@
 package io.github.luckolite.interpreter;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
@@ -35,6 +37,25 @@ public class ShortStaffEdgeOctaveTest {
         var missingDots = engraving();
         paint(missingDots, GLYPH_RIGHT + 15, LAST_DOT - 27, RIBBON_Y - 2, RIBBON_Y + 6, 255);
         assertEquals(List.of(0, 0, 0, 0), shifts(missingDots));
+    }
+
+    @Test
+    public void wrappedNumeralOnlyDisplacesAnAliasOnTheSameInk() {
+        var previous = new PlayingTechniqueDetector.Staff(0, 64, GAP, 0, 1);
+        var following = STAVES.get(0);
+        var outgoing = new CrossedDyadOctaveRibbon.Ribbon(
+                following, GLYPH_LEFT, LAST_DOT, true, 1008, RIBBON_Y);
+        var incoming = new CrossedDyadOctaveRibbon.Ribbon(
+                new PlayingTechniqueDetector.Staff(390, 454, GAP, 0, 1), 50, 255, true, 60, 312);
+        var wraps = List.of(new CrossedDyadOctaveRibbon.SoloWrap(outgoing, incoming));
+        var sameInk = new PlayingTechniqueDetector.Word("8vb", GLYPH_LEFT / (float) WIDTH,
+                74f / HEIGHT, GLYPH_RIGHT / (float) WIDTH, 103f / HEIGHT);
+        var separateMark = new PlayingTechniqueDetector.Word(
+                "8vb", 950f / WIDTH, 74f / HEIGHT, 986f / WIDTH, 103f / HEIGHT);
+        assertTrue(CrossedDyadOctaveRibbon.ownsOutgoingNumeral(wraps, previous, sameInk, WIDTH, HEIGHT));
+        assertFalse(CrossedDyadOctaveRibbon.ownsOutgoingNumeral(wraps, previous, separateMark, WIDTH, HEIGHT));
+        assertFalse(CrossedDyadOctaveRibbon.ownsOutgoingNumeral(wraps, following, sameInk, WIDTH, HEIGHT));
+        assertFalse(CrossedDyadOctaveRibbon.ownsOutgoingNumeral(List.of(), previous, sameInk, WIDTH, HEIGHT));
     }
 
     private static List<Integer> shifts(byte[] paper) {

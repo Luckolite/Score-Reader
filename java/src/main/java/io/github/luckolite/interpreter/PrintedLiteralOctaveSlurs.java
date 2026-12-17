@@ -839,4 +839,114 @@ final class PrintedLiteralOctaveSlurs {
         }
         return false;
     }
+
+    /** Bow tips can join the articulation or octave-ribbon ink above a descending dotted pair. */
+    static ScorePageInterpretation captureDescendingDottedPairs(ScorePageInterpretation score,
+            byte[] raw, byte[] prepared, int width, int height, int page) {
+        if (page < 0 || raw == null || prepared == null || raw == prepared
+                || raw.length != (long) width * height || raw.length != prepared.length) return score;
+        var source = score.slurSource();
+        var spans = new ArrayList<>(source.spans());
+        var candidates = new ArrayList<>(source.candidates());
+        var notes = score.notes();
+        for (int i = 1; i < notes.size(); i++) {
+            var first = notes.get(i - 1);
+            var last = notes.get(i);
+            if (first.measureIndex() != last.measureIndex() || first.staffStep() - last.staffStep() != 2
+                    || first.clefBottomDiatonic() != last.clefBottomDiatonic() || first.staffStep() < 10
+                    || first.stemDirection() != -1 || last.stemDirection() != -1
+                    || first.octaveShift() != 1 || last.octaveShift() != 1
+                    || !ClosedMonophonicSixteenths.regularBeamHead(first, 2)
+                    || (last.beamCount() != 2 && last.beamCount() != 3)
+                    || !ClosedMonophonicSixteenths.regularBeamHead(last, last.beamCount())
+                    || first.augmentationDots() != 1 || last.augmentationDots() != 0
+                    || first.tupletDivisor() != 1 || last.tupletDivisor() != 1
+                    || first.tiedFromPrevious() || last.tiedFromPrevious()) continue;
+            var start = source.noteOrigins().get(i - 1).orElse(null);
+            var end = source.noteOrigins().get(i).orElse(null);
+            if (start == null || end == null || start.pageIndex() != page || end.pageIndex() != page
+                    || start.noteIndex() >= end.noteIndex() || alreadyOwned(spans, start, end)
+                    || spans.stream().anyMatch(s -> s.placement() == ScoreSlurSpan.Placement.ABOVE
+                            && s.start().pageIndex() == page && s.end().pageIndex() == page
+                            && s.start().noteIndex() < end.noteIndex() && s.end().noteIndex() > start.noteIndex()))
+                continue;
+            var pending = candidates.stream().filter(s -> s.start().equals(start) && s.end().equals(end)).toList();
+            if (pending.size() > 1 || !pending.isEmpty()
+                    && (pending.get(0).placement() != ScoreSlurSpan.Placement.ABOVE
+                            || pending.get(0).lineType() != ScoreSlurSpan.LineType.SOLID))
+                continue;
+            var bar = score.measures().get(first.measureIndex());
+            float gap = (bar.bottom() - bar.top()) * height / 8.2f;
+            float x1 = (bar.left() + first.positionInMeasure() * (bar.right() - bar.left())) * width;
+            float x2 = (bar.left() + last.positionInMeasure() * (bar.right() - bar.left())) * width;
+            float y1 = first.pageY() * height, y2 = last.pageY() * height;
+            if (gap < 12 || gap > 24 || x2 - x1 < 2.02f * gap || x2 - x1 > 3.55f * gap
+                    || y2 - y1 < .77f * gap || y2 - y1 > 1.26f * gap) continue;
+            var a = descendingDottedBow(raw, width, height, bar, x1, y1, x2, y2, gap);
+            var b = descendingDottedBow(prepared, width, height, bar, x1, y1, x2, y2, gap);
+            if (!agrees(a, b)) continue;
+            var arc = new ScoreSlurSpan.ArcEvidence(page, a.start().x() / (float) width,
+                    a.start().y() / height, a.end().x() / (float) width, a.end().y() / height);
+            String id = pending.isEmpty() ? "printed-descending-dotted-slur:" + page + ":" + start.noteIndex()
+                    : pending.get(0).id();
+            spans.add(new ScoreSlurPages.Span(id, start, end, ScoreSlurSpan.Placement.ABOVE,
+                    ScoreSlurSpan.LineType.SOLID, List.of(arc)));
+            candidates.removeAll(pending);
+        }
+        return spans.size() == source.spans().size() ? score
+                : score.withSlurSource(new ScoreSlurSource(spans, source.noteOrigins(), candidates))
+                        .withClockContextSource(score.clockContextSource());
+    }
+
+    private static PrintedSlurContours.Bow descendingDottedBow(byte[] ink, int width, int height,
+            MeasureRegion bar, float x1, float y1, float x2, float y2, float gap) {
+        float floor = bar.bottom() * height - 2.1f * gap;
+        float[] rules = null;
+        for (float fraction : new float[] {.27f, .50f, .75f}) {
+            int x = Math.round((bar.left() + fraction * (bar.right() - bar.left())) * width);
+            rules = DottedDyadMeasureSeparator.localRails(ink, width, height, x, floor, gap);
+            if (rules != null) break;
+        }
+        if (rules == null) return null;
+        var track = StaffPitchTrack.fromVerifiedSamples(List.of(
+                new float[] {x1, rules[0], rules[1]}, new float[] {x2, rules[0], rules[1]}));
+        int left = Math.round(x1 - .79f * gap), right = Math.round(x2 + .90f * gap);
+        int top = Math.round(y1 - 2.65f * gap), bottom = Math.round(y2 - .62f * gap);
+        if (left < 0 || right >= width || top < 0 || bottom >= height) return null;
+        var graph = RawNumeralComponents.capture(ink, width, height, left, top, right, bottom, 150,
+                () -> {}, () -> {});
+        PrintedSlurContours.Bow result = null;
+        for (var part : graph.components()) {
+            int widthInPixels = part.right - part.left + 1;
+            if (part.left <= left || part.right >= right || part.top <= top || part.bottom >= bottom
+                    || widthInPixels < 2.1f * gap || widthInPixels > 4.3f * gap
+                    || Math.abs(part.left - x1) > .58f * gap || Math.abs(part.right - x2) > .90f * gap
+                    || part.bottom - part.top < .75f * gap || part.bottom - part.top > 1.85f * gap) continue;
+            var upper = new int[widthInPixels];
+            Arrays.fill(upper, Integer.MAX_VALUE);
+            for (int i = 0; i < part.size(); i++) {
+                int pixel = part.pixel(i), x = pixel % width - part.left;
+                upper[x] = Math.min(upper[x], pixel / width);
+            }
+            int trim = Math.round(.20f * gap), thick = 0;
+            var columns = new ArrayList<PrintedSlurContours.ForeignRun>();
+            for (int i = trim; i < upper.length - trim; i++) {
+                int y = upper[i], x = part.left + i;
+                if (y == Integer.MAX_VALUE) break;
+                int end = y;
+                while (end < part.bottom && (ink[(end + 1) * width + x] & 255) < 150) end++;
+                if (end - y + 1 > .78f * gap) break;
+                if (end - y + 1 > .46f * gap) thick++;
+                columns.add(new PrintedSlurContours.ForeignRun(x, List.of(new PrintedSlurContours.RawBand(y, end))));
+            }
+            if (columns.size() != widthInPixels - 2 * trim || thick > columns.size() * .23f) continue;
+            var bow = PrintedSlurContours.fitPixelCells(columns, track);
+            if (bow == null || !bow.above() || bow.bendInGaps() < .32f || bow.bendInGaps() > 1.28f
+                    || bow.rmsInGaps() > .105f || bow.end().y() - bow.start().y() < .22f * gap
+                    || bow.end().y() - bow.start().y() > 1.05f * gap) continue;
+            if (result != null) return null;
+            result = bow;
+        }
+        return result;
+    }
 }

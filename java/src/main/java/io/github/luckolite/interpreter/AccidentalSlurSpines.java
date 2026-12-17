@@ -63,6 +63,17 @@ final class AccidentalSlurSpines {
         return sameSharp(prepared, original, left, top, gap);
     }
 
+    /** Require both displaced spines and the unchanged crossbar anatomy on each source plane. */
+    static boolean confirmsTiltedPrintedSharp(byte[] gray, byte[] source, int width, int height,
+            float previousX, float x, float y, float gap) {
+        if (source == null || gray == null || gray == source
+                || source.length != (long) width * height || gray.length != source.length) return false;
+        var prepared = prove(gray, width, previousX, x, y, gap, 1, true, 2, -.055f);
+        if (prepared.size() != 2) return false;
+        var original = prove(source, width, previousX, x, y, gap, 1, true, 2, -.055f);
+        return sameSharp(prepared, original, 0, 0, gap);
+    }
+
     private static boolean sameSharp(List<Spine> prepared, List<Spine> original, int x, int y, float gap) {
         if (original.size() != 2) return false;
         for (int i = 0; i < original.size(); i++) {
@@ -83,6 +94,11 @@ final class AccidentalSlurSpines {
 
     private static List<Spine> prove(byte[] gray, int width, float firstX, float ownerX, float ownerY,
             float gap, int accidental, boolean interrupted, int minimumSpineWidth) {
+        return prove(gray, width, firstX, ownerX, ownerY, gap, accidental, interrupted, minimumSpineWidth, 0);
+    }
+
+    private static List<Spine> prove(byte[] gray, int width, float firstX, float ownerX, float ownerY,
+            float gap, int accidental, boolean interrupted, int minimumSpineWidth, float slope) {
         if (gray == null || width <= 0 || gray.length % width != 0
                 || !Float.isFinite(firstX + ownerX + ownerY + gap)
                 || gap < 10 || gap > 24 || accidental != 0 && accidental != 1)
@@ -96,7 +112,7 @@ final class AccidentalSlurSpines {
             return List.of();
         var spines = new ArrayList<Spine>();
         for (int x = left; x <= right;) {
-            Run column = interrupted ? interruptedSpine(gray, width, x, top, bottom, ownerY, gap)
+            Run column = interrupted ? interruptedSpine(gray, width, x, top, bottom, ownerY, gap, slope)
                     : longestSpine(gray, width, x, top, bottom, ownerY, gap);
             if (column == null) {
                 x++;
@@ -105,7 +121,7 @@ final class AccidentalSlurSpines {
             int first = x;
             Run best = column;
             while (++x <= right) {
-                column = interrupted ? interruptedSpine(gray, width, x, top, bottom, ownerY, gap)
+                column = interrupted ? interruptedSpine(gray, width, x, top, bottom, ownerY, gap, slope)
                     : longestSpine(gray, width, x, top, bottom, ownerY, gap);
                 if (column == null) break;
                 if (column.length() > best.length()) best = column;
@@ -148,12 +164,12 @@ final class AccidentalSlurSpines {
     }
 
     private static Run interruptedSpine(
-            byte[] gray, int width, int x, int top, int bottom, float ownerY, float gap) {
+            byte[] gray, int width, int x, int top, int bottom, float ownerY, float gap, float slope) {
         Run best = null;
         int previousStart = -1, previousEnd = -1;
         for (int y = top; y <= bottom;) {
             int start = y;
-            while (y <= bottom && (gray[y * width + x] & 255) < 190) y++;
+            while (y <= bottom && (gray[y * width + x + Math.round(slope * (y - ownerY))] & 255) < 190) y++;
             int end = y - 1;
             if (end - start >= gap * 2.35f && end - start <= gap * 3.55f
                     && start <= ownerY - .65f * gap && end >= ownerY + .65f * gap) {
@@ -172,7 +188,7 @@ final class AccidentalSlurSpines {
             }
             y++;
         }
-        return best != null ? best : longestSpine(gray, width, x, top, bottom, ownerY, gap);
+        return best != null || slope != 0 ? best : longestSpine(gray, width, x, top, bottom, ownerY, gap);
     }
 
     private static boolean endpointPattern(Spine a, Spine b, float gap, int accidental) {

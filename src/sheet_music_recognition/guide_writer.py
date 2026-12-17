@@ -390,29 +390,42 @@ def encode(score, guide_version=GUIDE_VERSION):
                 if natural_prefix and accidental == 1 and guide_version < 308:
                     raise ValueError("Natural-sharp requires guide308")
                 # Legacy guides preserve the flat alteration without its cancellation prefix.
-                _pack(output, "ib", owner, 4 if natural_prefix and accidental == 1 else accidental)
+                sign = accidental
+                if natural_prefix and accidental == 1:
+                    sign = 4
+                elif natural_prefix and guide_version >= policy.NATURAL_FLAT_WIRE_VERSION:
+                    sign = 5
+                _pack(output, "ib", owner, sign)
                 prior = owner
         roman = score.get("pendingRomanStrings", [])
-        if not isinstance(roman, list) or len(roman) > len(notes):
+        if not isinstance(roman, list) or len(roman) > 2 * len(notes):
             raise ValueError("Invalid pending Roman count")
         if guide_version < 306 and roman:
             raise ValueError("Pending Roman strings require guide306")
         if guide_version >= 306:
-            _pack(output, "i", len(roman))
-            prior = -1
+            paired_placements = guide_version >= policy.PAIRED_ROMAN_PLACEMENTS_WIRE_VERSION
+            projected = []
+            prior = (-1, -1)
             for row in roman:
                 if not isinstance(row, dict):
                     raise ValueError("Invalid pending Roman row")
                 owner, number, placement = row.get("noteIndex"), row.get("number"), row.get("placement")
-                if (type(owner) is not int or not prior < owner < len(notes)
+                side = int(placement == "BELOW")
+                key = (owner, side)
+                if (type(owner) is not int or not 0 <= owner < len(notes) or key <= prior
                         or type(number) is not int or not 1 <= number <= 4
                         or placement not in ("ABOVE", "BELOW")
                         or normalized_notes[owner]["kind"] != 0
                         or normalized_notes[owner]["visualSize"] != 0
                         or notes[owner].get("staffCount") != 1):
                     raise ValueError("Invalid pending Roman ownership")
-                _pack(output, "iBB", owner, number, int(placement == "BELOW"))
-                prior = owner
+                # Older readers accept one row per attack. Prefer the above-staff mark.
+                if paired_placements or owner != prior[0]:
+                    projected.append((owner, number, side))
+                prior = key
+            _pack(output, "i", len(projected))
+            for row in projected:
+                _pack(output, "iBB", *row)
     if policy.printed_expression_wire is not None:
         expression_wire = policy.printed_expression_wire
         output.write(expression_wire.encode(

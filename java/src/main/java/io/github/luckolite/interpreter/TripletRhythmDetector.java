@@ -974,7 +974,8 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                 if (end < 3) continue;
                 // Earlier measures provide context for the selected measure.
                 var lane = fullLane.subList(0, end);
-                var marked = apply(lane, measures, gray, width, height, Integer.MAX_VALUE, null, List.of());
+                var marked = apply(lane, measures, gray, width, height, Integer.MAX_VALUE, null,
+                        List.of(), new PrintedStaffs(), bar);
                 var owned = new ArrayList<Integer>();
                 int start = firstMeasureAfter(lane, measure - 1);
                 for (int i = start; i < lane.size(); i++)
@@ -1049,21 +1050,17 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
             int height,
             int virtualStart,
             PrintedTupletBeamOwner.LiteralWork literalWork,
-            List<ScoreRestEvent> literalRests) {
+            List<ScoreRestEvent> literalRests,
+            PrintedStaffs printedStaffs) {
         return apply(notes, measures, gray, width, height, virtualStart, literalWork, literalRests,
-                new PrintedStaffs());
+                printedStaffs, List.of());
     }
 
     private static List<ScoreNoteEvent> apply(
-            List<ScoreNoteEvent> notes,
-            List<MeasureRegion> measures,
-            byte[] gray,
-            int width,
-            int height,
-            int virtualStart,
-            PrintedTupletBeamOwner.LiteralWork literalWork,
-            List<ScoreRestEvent> literalRests,
-            PrintedStaffs printedStaffs) {
+            List<ScoreNoteEvent> notes, List<MeasureRegion> measures, byte[] gray, int width, int height,
+            int virtualStart, PrintedTupletBeamOwner.LiteralWork literalWork,
+            List<ScoreRestEvent> literalRests, PrintedStaffs printedStaffs,
+            List<ScoreNoteEvent> enclosingBar) {
         if (notes == null
                 || notes.size() < 2
                 || measures == null
@@ -1667,6 +1664,10 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                         && Math.abs((numeral.left() + numeral.right()) * .5f - x2) < .34f * gap
                         && fingersBesideClosedDoubleBeam(gray, width, height, region, gap,
                                 numeral, groups, result, i, virtualStart)) continue;
+                if (!bracket && !recoveredJoined && a.indices().size() == 2
+                        && b.indices().size() == 2 && c.indices().size() == 2
+                        && fingersAboveStraightSixthCadence(gray, width, height, region, gap,
+                                numeral, groups, result, i, virtualStart, enclosingBar)) continue;
                 // Vertically stacked small numbers assign fingers to chord tones.
                 // They do not turn the surrounding three chord attacks into a tuplet.
                 if (a.indices().size() > 1
@@ -4506,6 +4507,98 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
             previous = shaft;
         }
         return !budget.refused();
+    }
+
+    /** An apparent triplet three can be one of two repeated fingerings over a closed sixths cadence. */
+    private static boolean fingersAboveStraightSixthCadence(byte[] gray, int width, int height,
+            MeasureRegion region, float gap, Glyph digit, List<Onset> groups,
+            List<ScoreNoteEvent> notes, int start, int virtualStart, List<ScoreNoteEvent> enclosingBar) {
+        // A downstem lane hides the opposite-stem half note closing this cadence.
+        if (enclosingBar.size() == 18 && enclosingBar.get(0).measureIndex()
+                == notes.get(groups.get(start).indices().get(0)).measureIndex()) {
+            var complete = onsets(enclosingBar);
+            if (complete.size() != 9 || complete.get(4).position() != groups.get(start).position())
+                return false;
+            groups = complete;
+            notes = enclosingBar;
+            start = 4;
+            virtualStart = Integer.MAX_VALUE;
+        }
+        int begin = start - 4, end = start + 4;
+        if (begin < 0 || end >= groups.size() || gap < 12 || gap > 24) return false;
+        int measure = notes.get(groups.get(start).indices().get(0)).measureIndex();
+        if (begin > 0 && notes.get(groups.get(begin - 1).indices().get(0)).measureIndex() == measure
+                || end + 1 < groups.size()
+                        && notes.get(groups.get(end + 1).indices().get(0)).measureIndex() == measure) return false;
+        var preceding = new ClosedFourDyadBeam.Head[4];
+        var target = new ClosedFourDyadBeam.Head[4];
+        int clef = notes.get(groups.get(start).indices().get(0)).clefBottomDiatonic();
+        for (int i = begin; i <= end; i++) {
+            var onset = groups.get(i);
+            if (onset.indices().size() != 2) return false;
+            int firstIndex = onset.indices().get(0), secondIndex = onset.indices().get(1);
+            if (firstIndex >= virtualStart || secondIndex >= virtualStart) return false;
+            var a = notes.get(firstIndex);
+            var b = notes.get(secondIndex);
+            if (Math.abs(a.staffStep() - b.staffStep()) != 5
+                    || (region.right() - region.left()) * width
+                            * Math.abs(a.positionInMeasure() - b.positionInMeasure()) > gap * .24f) return false;
+            boolean cadence = i == end;
+            for (var n : List.of(a, b)) {
+                if (n.measureIndex() != measure || n.clefBottomDiatonic() != clef
+                        || n.staffCount() != 1 || n.staffIndex() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.crossStaffBeam() || n.tiedFromPrevious() || n.boundaryTies() != 0
+                        || n.tupletDivisor() != 1 || n.tupletNormalNotes() != 1 || n.augmentationDots() != 0
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || (n.articulations() & NoteOrnament.GRACE) != 0 || n.octaveShift() != 0
+                        || n.openStringTouch() != null || n.harmonicSemitones() != 0
+                        || (cadence
+                                ? n.beamCount() != 0 || n.unbeamedDurationBeats() != 2 || n.stemDirection() != 1
+                                : n.beamCount() != 2 || n.unbeamedDurationBeats() != 0 || n.stemDirection() != -1))
+                    return false;
+            }
+            if (!cadence) {
+                float x = (region.left() + onset.position() * (region.right() - region.left())) * width;
+                var column = new ClosedFourDyadBeam.Head(x, onset.top() * height, onset.bottom() * height);
+                if (i < start) preceding[i - begin] = column;
+                else target[i - start] = column;
+            }
+        }
+
+        var center = target[1];
+        var peer = target[3];
+        float digitX = (digit.left() + digit.right()) * .5f;
+        if (Math.abs(digitX - center.x()) > gap * .28f
+                || digit.bottom() > center.top() - .85f * gap || digit.top() < center.top() - 3.3f * gap)
+            return false;
+        int left = Math.round(peer.x() - .84f * gap), right = Math.round(peer.x() + .84f * gap);
+        int top = Math.round(peer.top() - 3.3f * gap), bottom = Math.round(peer.top() - .85f * gap);
+        if (left < 0 || right >= width || top < 0 || bottom >= height) return false;
+        var components = RawNumeralComponents.capture(gray, width, height, left, top, right, bottom,
+                139, () -> {}, () -> {});
+        var digitMatches = components.components().stream()
+                .filter(c -> c.left > left && c.right < right && c.top > top && c.bottom < bottom
+                        && Math.abs((c.left + c.right) * .5f - peer.x()) <= gap * .28f
+                        && repeatFingeringDigit(gray, width, gap, digit, c))
+                .count();
+        return digitMatches == 1
+                && ClosedFourDyadBeam.provesWithAccidentalSpacing(gray, width, height, target, gap, 1)
+                && provesPrecedingSixthRails(gray, width, height, preceding, gap);
+    }
+
+    /** The outer rails remain measurable on the lower heads if a staff rule hides an upper shaft. */
+    private static boolean provesPrecedingSixthRails(byte[] gray, int width, int height,
+            ClosedFourDyadBeam.Head[] columns, float gap) {
+        var budget = new PrintedBeamShafts.Budget(100_000);
+        var shafts = new ArrayList<PrintedBeamShafts.Shaft>(columns.length);
+        for (var column : columns) {
+            var ends = PrintedBeamShafts.at(gray, width, height, column.x(), column.bottom(), gap, budget);
+            if (ends.size() != 1 || ends.get(0).direction() != 1) return false;
+            shafts.add(ends.get(0));
+        }
+        return !budget.refused() && ClosedMonophonicSixFour.ownsTwoRails(
+                new ClosedSixteenthDyads.Ink(gray, width, height), shafts, gap);
     }
 
     /** A lower opening parenthesis can touch the staff rule above the numeral. */
