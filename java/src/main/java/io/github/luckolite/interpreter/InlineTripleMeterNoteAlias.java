@@ -30,8 +30,8 @@ final class InlineTripleMeterNoteAlias {
                     || note.staffCount() != 1
                     || note.staffIndex() != 0
                     || note.stemDirection() != 0
-                    || note.beamCount() != 0
-                    || note.unbeamedDurationBeats() != 1
+                    || !((note.beamCount() == 0 && note.unbeamedDurationBeats() == 1)
+                            || (note.beamCount() == 1 && note.unbeamedDurationBeats() == 0))
                     || note.augmentationDots() != 0
                     || note.tupletDivisor() != 1
                     || (note.articulations() & ~NoteOrnament.GRACE_SLASH) != NoteOrnament.GRACE
@@ -48,6 +48,11 @@ final class InlineTripleMeterNoteAlias {
                             .filter(n -> n.measureIndex() == bar && n != note)
                             .sorted(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure))
                             .toList();
+            if (heads.size() < 23 || heads.size() > 24) continue;
+            if (detachedDoubleRuleHeader(note, heads, measures, labels, gray, original, width, height)) {
+                removed.add(note);
+                continue;
+            }
             if (heads.size() != 24) continue;
             if (crops == null) crops = MeterChangeDetector.candidates(labels, gray, width, height);
             float left = current.left() * width, span = (current.right() - current.left()) * width;
@@ -83,6 +88,65 @@ final class InlineTripleMeterNoteAlias {
         var kept = new ArrayList<>(notes);
         kept.removeAll(removed);
         return List.copyOf(kept);
+    }
+
+    /** The detached double rule supplies the left edge even when the upper numeral looks like a head. */
+    private static boolean detachedDoubleRuleHeader(
+            ScoreNoteEvent alias, List<ScoreNoteEvent> heads, List<MeasureRegion> measures,
+            byte[] labels, byte[] gray, byte[] original, int width, int height) {
+        if (original == null || gray == null || labels == null
+                || original.length != (long) width * height || gray.length != original.length
+                || labels.length != gray.length) return false;
+        int bar = alias.measureIndex();
+        var region = measures.get(bar);
+        var previous = measures.get(bar - 1);
+        float left = region.left() * width;
+        float span = (region.right() - region.left()) * width;
+        float gap = (region.bottom() - region.top()) * height / 8.2f;
+        float seam = (previous.right() * width + left) * .5f;
+        float x = left + span * alias.positionInMeasure(), y = alias.pageY() * height;
+        float attack = left + span * heads.get(0).positionInMeasure();
+        if (gap < 8 || gap > 28 || attack - x < gap * 2
+                || Math.abs(region.top() - previous.top()) * height > gap * .35f
+                || !octaveColumnsWithOneMissingHead(heads, span, gap)) return false;
+        for (byte[] raster : List.of(gray, original)) {
+            var rails = PrintedDirectionStaff.printedRules(
+                    raster, width, height, x, region.bottom() * height - 2.1f * gap, gap);
+            if (rails == null) return false;
+            float lineGap = rails[1];
+            int top = Math.round(rails[0] - 4 * lineGap);
+            var seed = new MeterChangeDetector.Crop(
+                    Math.max(0, Math.round(seam - .35f * lineGap)),
+                    Math.max(0, Math.round(top - .4f * lineGap)),
+                    Math.min(width, Math.round(Math.min(left + 2.45f * lineGap, attack - lineGap))),
+                    Math.min(height, Math.round(rails[0] + .4f * lineGap)), top, lineGap);
+            var crop = MeterDoubleRuleCrop.trimPair(seed, raster, width, height, left);
+            if (crop == seed || x < crop.left() || x >= crop.right()
+                    || Math.abs(y - (top + 1.5f * lineGap)) > lineGap * .5f
+                    || MeterChangeDetector.followingMeasure(crop, width, height, measures) != bar
+                    || !MeterChangeDetector.precedesNotes(crop, labels, raster, width, height, bar, measures, heads)
+                    || !MeterSignatureGeometry.noteheadInk(labels, raster, width, crop, x, y)
+                    || !provesPrintedTriple(crop, raster, width, height,
+                            new PlayingTechniqueDetector.Staff(top, rails[0], lineGap, 0, 1), seam))
+                return false;
+        }
+        return true;
+    }
+
+    private static boolean octaveColumnsWithOneMissingHead(List<ScoreNoteEvent> heads, float span, float gap) {
+        int columns = 0;
+        for (int i = 0; i < heads.size(); ) {
+            var first = heads.get(i++);
+            if (!sixteenth(first)) return false;
+            if (i < heads.size()
+                    && (heads.get(i).positionInMeasure() - first.positionInMeasure()) * span <= gap * .18f) {
+                var second = heads.get(i++);
+                if (!sixteenth(second) || first.stemDirection() != second.stemDirection()
+                        || Math.abs(first.staffStep() - second.staffStep()) != 7) return false;
+            }
+            columns++;
+        }
+        return columns == 12;
     }
 
     private static boolean octaves(List<ScoreNoteEvent> heads, float span, float gap) {
