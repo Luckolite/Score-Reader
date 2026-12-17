@@ -2045,6 +2045,11 @@ final class OmrScoreInterpreter {
                         attachedGraceFlag(labels, gray, width, height, candidate, heads, staffs));
         localAccidentals.removeAll(
                 noteParentheses(gray, width, height, localAccidentals, heads, staffs));
+        var separated = new IdentityHashMap<Component, WrittenAccidentalChoice>();
+        for (var candidate : localAccidentals) {
+            var ownerStaff = nearestHeadStaff(staffs, candidate.component.centerY);
+            if (ownerStaff != null) separateStackedChordSigns(labels, width, height, candidate, heads, staffs, ownerStaff, separated);
+        }
         localAccidentals =
                 splitTouchingChordAccidentals(
                         labels, width, height, localAccidentals, heads, staffs);
@@ -3757,6 +3762,8 @@ final class OmrScoreInterpreter {
                     sourceProvedNaturals.put(head, sign);
                     writtenChoice = writtenChoice.withAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL);
                 }
+                if (writtenChoice.accidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && separated.get(head) != null)
+                    writtenChoice = separated.get(head);
                 writtenAccidentalChoices.put(head, writtenChoice);
                 writtenAccidental = writtenChoice.accidental();
                 boolean clippedLowerSharp = beamCount == 2 && step == -3;
@@ -42269,6 +42276,95 @@ final class OmrScoreInterpreter {
             }
         }
         return result;
+    }
+
+    // A staff line through a chord may connect signs in two dimensions.
+    // A vertical opening removes thin horizontal bridges. Keep the source
+    // labels intact and require a distinct chord member for every sign.
+    private static void separateStackedChordSigns(
+            byte[] labels, int width, int height, AccidentalCandidate parent,
+            List<Component> heads, List<Staff> staffs, Staff staff,
+            Map<Component, WrittenAccidentalChoice> separated) {
+        var box = parent.component;
+        int w = box.maxX - box.minX + 1, h = box.maxY - box.minY + 1;
+        float gap = staff.gap;
+        if (box.minX < 0 || box.minY < 0 || box.maxX >= width || box.maxY >= height
+                || gap < 10 || gap > 60 || w < .8f * gap || w > 3.5f * gap
+                || h < 3.75f * gap || h > 6.5f * gap) return;
+        int minimum = Math.round(gap * .29f);
+        byte[] crop = new byte[w * h];
+        for (int x = 0; x < w; x++) {
+            int start = 0;
+            for (int y = 0; y <= h; y++) {
+                if (y < h && parent.matches(labels[(box.minY + y) * width + box.minX + x])) continue;
+                if (y - start >= minimum)
+                    for (int j = start; j < y; j++) crop[j * w + x] = 3;
+                start = y + 1;
+            }
+        }
+        var pieces = findComponents(crop, w, h, (byte) 3);
+        var found = new ArrayList<WrittenAccidentalChoice>();
+        var owners = new ArrayList<Component>();
+        int retained = 0;
+        for (var p : pieces) {
+            int wide = p.maxX - p.minX + 1, tall = p.maxY - p.minY + 1;
+            if (tall < gap * 1.55f || tall > gap * 3.6f) continue;
+            int right = p.maxX, area = p.area;
+            boolean split = wide < gap * .45f;
+            if (split) {
+                for (var bowl : pieces) {
+                    if (bowl.minX <= p.maxX || bowl.minX - p.maxX > gap * .35f
+                            || bowl.maxX - p.minX > 1.12f * gap || bowl.maxY - bowl.minY < .6f * gap
+                            || bowl.maxY - bowl.minY > 1.4f * gap || bowl.minY < p.minY + gap * .65f || Math.abs(bowl.maxY - p.maxY) > .42f * gap)
+                        continue;
+                    right = bowl.maxX;
+                    area += bowl.area;
+                    break;
+                }
+            }
+            if (right - p.minX < gap * .48f || right - p.minX > 1.38f * gap) continue;
+            var glyph = new Component(area, p.minX + box.minX, right + box.minX,
+                    p.minY + box.minY, p.maxY + box.minY, box.minX + (p.minX + right) * .5f,
+                    box.minY + (p.minY + p.maxY) * .5f);
+            var part = new AccidentalCandidate(glyph, parent.label);
+            int sign;
+            float center = glyph.centerY;
+            if (split) {
+                // Keep only the isolated spine above the bowl. The neighbouring
+                // sign can reach into the rectangular bounds of the flat.
+                var mask = crop.clone();
+                for (int y = p.minY; y < p.minY + tall * .4f; y++)
+                    for (int x = p.maxX + 1; x <= right; x++) mask[y * w + x] = 0;
+                var local = new AccidentalCandidate(new Component(area, p.minX, right, p.minY, p.maxY,
+                        glyph.centerX - box.minX, center - box.minY), (byte) 3);
+                if (!isFlatGlyphCore(mask, w, h, local, gap)) return;
+                center = box.minY + flatPitchCenter(mask, w, local, gap);
+                sign = ScoreNoteEvent.ACCIDENTAL_FLAT;
+            } else if (isNaturalGlyph(labels, width, height, part, gap)) {
+                sign = ScoreNoteEvent.ACCIDENTAL_NATURAL;
+            } else if (isSharpGlyph(labels, width, height, part, gap)) {
+                sign = ScoreNoteEvent.ACCIDENTAL_SHARP;
+            } else return;
+            Component owner = null;
+            for (var head : heads) {
+                if (head.centerX - glyph.maxX < gap * .55f || head.centerX - glyph.maxX > 3.5f * gap
+                        || Math.abs(head.centerY - center) > .35f * gap || nearestHeadStaff(staffs, head.centerY) != staff)
+                    continue;
+                if (owner != null) return;
+                owner = head;
+            }
+            if (owner == null || owners.contains(owner) || !owners.isEmpty()
+                    && Math.abs(owner.centerX - owners.get(0).centerX) > .5f * gap) return;
+            found.add(new WrittenAccidentalChoice(sign, glyph, owner, 1, 1, false));
+            owners.add(owner);
+            retained += area;
+        }
+        if (found.size() < 2 || retained < .65f * box.area) return;
+        for (int i = 0; i < found.size(); i++) {
+            var owner = owners.get(i);
+            // Two parent components claiming the same note are ambiguous.
+            separated.put(owner, separated.containsKey(owner) ? null : found.get(i));
+        }
     }
 
     private static Component chordAccidentalHead(
