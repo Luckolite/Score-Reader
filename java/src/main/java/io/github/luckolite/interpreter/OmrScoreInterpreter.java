@@ -10863,7 +10863,8 @@ final class OmrScoreInterpreter {
                 || Math.abs(glyph.minY - top) > gap * .45f) return false;
         var candidate = new AccidentalCandidate(glyph, OmrMeasurePostProcessor.CLEF_OR_KEY);
         if (isSharpGlyph(labels, width, height, candidate, gap)
-                || isFlatGlyph(labels, width, height, candidate, gap)) return false;
+                || isFlatGlyph(labels, width, height, candidate, gap)
+                || isNaturalGlyph(labels, width, height, candidate, gap)) return false;
 
         for (int inset = 0; inset <= Math.round(gap * .6f);
                 inset += Math.max(1, Math.round(gap * .15f))) {
@@ -10875,7 +10876,15 @@ final class OmrScoreInterpreter {
             if (!rawBassClef(body, gray, width, height, frame, true)) continue;
             float upper = bassTailCenter(gray, width, height, left, right, top, gap, 1.78f, 2.24f);
             float lower = bassTailCenter(gray, width, height, left, right, top, gap, 2.35f, 2.90f);
-            if (lower < upper - gap * .31f) return true;
+            if (!(lower < upper - gap * .31f)) continue;
+            // Expansion can borrow the dots and curve from neighbors of a tightly spaced natural.
+            if (glyphWidth < gap * 1.10f) {
+                int tolerance = Math.max(1, Math.round(gap * .14f));
+                for (int offset = -tolerance; offset <= tolerance; offset++)
+                    if (provesNaturalMeterInk(gray, width, height, glyph.minX, glyph.maxX,
+                            glyph.centerY, gap, Math.round(top) + offset)) return false;
+            }
+            return true;
         }
         return false;
     }
