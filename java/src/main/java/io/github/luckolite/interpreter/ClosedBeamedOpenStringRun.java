@@ -58,9 +58,12 @@ final class ClosedBeamedOpenStringRun {
                 var before = score;
                 score = restoreOpeningGraceAliases(score, events, page, bar, starts[bar], keys[bar],
                         byBar.get(bar), labels, original, normalized, w, h);
-                if (score != before)
+                if (score != before) {
                     restoreFollowingBeam(score, events, bar, starts[bar], keys[bar], byBar.get(bar),
                             labels, original, normalized, w, h);
+                    score = restoreInteriorDiamond(score, events, page, bar, starts[bar], keys[bar], byBar.get(bar),
+                            labels, original, normalized, w, h);
+                }
             }
             retainDecodedNaturals(score,events,bar,keys[bar],byBar.get(bar),labels,original,normalized,w,h);
         }
@@ -192,6 +195,133 @@ final class ClosedBeamedOpenStringRun {
         if (tornZeroOwns(labels, raw, w, h, measure, torn, a.get(3))
                 && tornZeroOwns(labels, prepared, w, h, measure, torn, b.get(3)))
             recoverNaturalPitch(events.get(torn.owner), torn.note, key);
+    }
+
+    private static ScorePageInterpretation restoreInteriorDiamond(ScorePageInterpretation score,
+            List<Map<String, Object>> events, int page, int bar, double start, int key, List<Integer> row,
+            byte[] labels, byte[] raw, byte[] prepared, int w, int h) {
+        if (row.size() < 4) return score;
+        var ordered = row.stream().sorted(Comparator.comparingDouble(i ->
+                score.notes().get(i).positionInMeasure())).toList();
+        for (int i = 0; i + 4 <= ordered.size(); i++) {
+            var recovered = recoverClosedBeamPrefix(score, events, page, bar, start, key,
+                    ordered.subList(i, i + 4), labels, raw, prepared, w, h);
+            if (recovered != score) return recovered;
+        }
+        return score;
+    }
+
+    private static ScorePageInterpretation recoverClosedBeamPrefix(ScorePageInterpretation score,
+            List<Map<String, Object>> events, int page, int bar, double start, int key, List<Integer> row,
+            byte[] labels, byte[] raw, byte[] prepared, int w, int h) {
+        var prior = events.get(row.get(0)).get("writtenPlacement");
+        if (!(prior instanceof ScoreNoteTiming.WrittenPlacement placement)) return score;
+        double firstBeat = placement.onsetBeats();
+        int missingSlot = (int) Math.round(firstBeat * 4) + 1;
+        if ((missingSlot - 1) * .25 != firstBeat || missingSlot < 1 || missingSlot + 3 >= 16)
+            return score;
+        var measure = score.measures().get(bar);
+        var retained = new ArrayList<Existing>();
+        for (int i = 0; i < row.size(); i++) {
+            int index = row.get(i);
+            var note = score.notes().get(index);
+            var event = events.get(index);
+            double onset = firstBeat + (i == 0 ? 0 : (i + 1) * .25);
+            if (!plain(note) || note.octaveShift() != (i == 0 || i == 3 ? 2 : 0)
+                    || !owned(event, index) || !completeBeamedAttack(note, event)
+                    || !(event.get("writtenPlacement") instanceof ScoreNoteTiming.WrittenPlacement p)
+                    || p.onsetBeats() != onset)
+                return score;
+            float x = (measure.left() + note.positionInMeasure() * (measure.right() - measure.left())) * w;
+            retained.add(new Existing(index, note, x, note.pageY() * h, i));
+        }
+        var a = interiorDiamond(labels, raw, w, h, measure, retained);
+        var b = interiorDiamond(labels, prepared, w, h, measure, retained);
+        if (a == null || b == null || !sameHead(a, b)) return score;
+        int index = score.notes().size();
+        float x = (a.x + b.x) * .5f, y = (a.y + b.y) * .5f;
+        var missing = new ScoreNoteEvent(bar, (x / w - measure.left()) / (measure.right() - measure.left()),
+                a.step, 0, 1, y / h, false, 0, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY,
+                0, 1, 0, 0, ScoreNoteEvent.CLEF_TREBLE, false, 0, false, 0, 0, 1, -a.shaft.direction());
+        var event = new LinkedHashMap<String, Object>();
+        event.put("measureIndex", bar);
+        event.put("staffIndex", 0);
+        event.put("staffCount", 1);
+        event.put("clefInferred", false);
+        event.put("durationFallback", false);
+        event.put("tiedFromPrevious", false);
+        event.put("x", x);
+        event.put("y", y);
+        event.put("sourceNoteIndex", index);
+        if (!recoverNaturalPitch(event, missing, key)) return score;
+        assignSixteenth(event, start, missingSlot);
+        var source = score.beamSource();
+        var origins = new ArrayList<>(source.noteOrigins());
+        if (origins.size() != index) return score;
+        var peers = retained.subList(1, 4);
+        if (peers.stream().anyMatch(owner -> origins.get(owner.owner).isPresent())) return score;
+        int last = java.util.stream.Stream.concat(origins.stream().flatMap(java.util.Optional::stream),
+                java.util.stream.Stream.concat(source.groups().stream().flatMap(group -> group.columns().stream()),
+                        source.detachedColumns().stream()).flatMap(column -> column.members().stream()))
+                .filter(anchor -> anchor.pageIndex() == page)
+                .mapToInt(ScoreBeamSource.Anchor::noteIndex).max().orElse(-1);
+        if (last > Integer.MAX_VALUE - 4) return score;
+        var begin = new ScoreBeamSource.Anchor(page, last + 1);
+        origins.add(java.util.Optional.of(begin));
+        var columns = new ArrayList<ScoreBeamSource.Column>();
+        columns.add(new ScoreBeamSource.Column(List.of(begin)));
+        for (int i = 0; i < peers.size(); i++) {
+            var next = new ScoreBeamSource.Anchor(page, last + 2 + i);
+            origins.set(peers.get(i).owner, java.util.Optional.of(next));
+            columns.add(new ScoreBeamSource.Column(List.of(next)));
+        }
+        var groups = new ArrayList<>(source.groups());
+        groups.add(new ScoreBeamSource.Group("recovered-harmonic-beam:" + page + ":" + begin.noteIndex(),
+                columns, List.of(3, 3, 3), List.of()));
+        var originsMap = new ArrayList<>(IntStream.range(0, index).boxed().toList());
+        originsMap.add(-1);
+        var notes = new ArrayList<>(score.notes());
+        notes.add(missing);
+        events.add(event);
+        return score.withNotes(notes, originsMap).withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), origins))
+                .withClockContextSource(score.clockContextSource().withNoteCount(notes.size()));
+    }
+
+    private static Head interiorDiamond(byte[] labels, byte[] ink, int w, int h, MeasureRegion measure,
+            List<Existing> row) {
+        var staff = staff(ink, w, h, measure);
+        if (staff == null) return null;
+        var prior = row.get(0);
+        var first = row.get(1);
+        var last = row.get(3);
+        float gap = staff.gap;
+        if (first.note.stemDirection() != -1 || last.note.stemDirection() != -1
+                || first.x - prior.x < 3.6f * gap || first.x - prior.x > 6.5f * gap) return null;
+        var missing = zeroes(ink, w, h, measure, staff).stream()
+                .filter(z -> !z.openFoot && z.x - prior.x > 1.65f * gap && z.x - prior.x < 3.65f * gap
+                        && first.x - z.x > 1.65f * gap && first.x - z.x < 3.65f * gap)
+                .toList();
+        if (missing.size() != 1) return null;
+        var choices = readDiamond(labels, ink, w, h, staff, missing.get(0), -1,
+                new PrintedBeamShafts.Budget(1_950_000)).stream().filter(Head::ruledDiamond).toList();
+        if (choices.size() != 1) return null;
+        var head = choices.get(0);
+        var previous = stopped(labels, ink, w, h, staff, prior);
+        if (previous == null || WrappedEighthTriplets.matchesBeamRails(ink, w, h, previous.shaft, head.shaft, gap, 2))
+            return null;
+        var shaft = head.shaft;
+        for (var owner : row.subList(1, 4)) {
+            if (owner.note.stemDirection() != -1) return null;
+            var budget = new PrintedBeamShafts.Budget(150_000);
+            var found = PrintedBeamShafts.at(ink, w, h, owner.x, owner.y, gap, budget);
+            if (found.isEmpty())
+                found = PrintedBeamShafts.at(ink, w, h, owner.x + .30f * gap, owner.y, gap, budget);
+            if (found.size() != 1 || found.get(0).direction() != 1
+                    || !WrappedEighthTriplets.matchesBeamRails(ink, w, h, shaft, found.get(0), gap, 2))
+                return null;
+            shaft = found.get(0);
+        }
+        return head;
     }
 
     static List<Head> followingBeam(byte[] labels, byte[] ink, int w, int h,
