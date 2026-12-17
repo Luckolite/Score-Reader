@@ -38,8 +38,16 @@ final class PianoHookAndBeamAliases {
                 bass.computeIfAbsent(n.measureIndex(), ignored -> new ArrayList<>(10)).add(i);
         }
         for (var rest : score.rests()) if (rest.staffIndex() == 1) bass.remove(rest.measureIndex());
-        for (var ids : bass.values())
+        for (var ids : bass.values()) {
             if (ids.size() == 10) sharedClosingQuarter(score, ids, raw, gray, width, height, changed, added);
+            if (ids.size() != 8 || ids.stream().anyMatch(context::ownsNote)) continue;
+            int m = notes.get(ids.get(0)).measureIndex();
+            if (m < 0 || m >= score.measures().size()) continue;
+            var bar = score.measures().get(m);
+            float gap = height * (bar.bottom() - bar.top()) / 18;
+            if (gap >= 13 && gap <= 26 && width * (bar.right() - bar.left()) >= 9 * gap)
+                opposingRuns(notes, ids, null, bar, raw, gray, width, height, gap, changed, added);
+        }
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
             if (n.staffCount() != 2 || n.staffIndex() != 1 || n.staffStep() != 3 || n.stemDirection() != 1
@@ -212,12 +220,24 @@ final class PianoHookAndBeamAliases {
         for (int i = 0; i < notes.size(); i++) {
             var note = notes.get(i);
             if (i == alias || note.measureIndex() != n.measureIndex() || note.staffIndex() != 1) continue;
-            if (indices.size() == 8 || !plain(note) || note.staffCount() != 2
-                    || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0
-                    || note.clefBottomDiatonic() != n.clefBottomDiatonic()) return false;
+            if (indices.size() == 8) return false;
             indices.add(i);
         }
+        return opposingRuns(notes, indices, n, bar, raw, gray, width, height, gap, changed, added);
+    }
+
+    // The shared quarters are printed on opposed stems. Detect them even
+    // when the end of the second beam was already excluded as a note.
+    private static boolean opposingRuns(List<ScoreNoteEvent> notes, List<Integer> indices,
+            ScoreNoteEvent corner, MeasureRegion bar, byte[] raw, byte[] gray, int width, int height,
+            float gap, HashMap<Integer, ScoreNoteEvent> changed, HashMap<Integer, ScoreNoteEvent> added) {
         if (indices.size() != 8) return false;
+        int clef = (corner == null ? notes.get(indices.get(0)) : corner).clefBottomDiatonic();
+        for (int i : indices) {
+            var note = notes.get(i);
+            if (!plain(note) || note.staffCount() != 2 || note.leadingRestBeats() != 0
+                    || note.followingRestBeats() != 0 || note.clefBottomDiatonic() != clef) return false;
+        }
         indices.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
         var lane = indices.stream().map(notes::get).toList();
         var first = lane.get(0);
@@ -227,19 +247,20 @@ final class PianoHookAndBeamAliases {
                 || first.positionInMeasure() > .16f || next.positionInMeasure() < .4f
                 || next.positionInMeasure() > .62f || last.positionInMeasure() < .7f
                 || next.staffStep() - first.staffStep() != 7
-                || n.positionInMeasure() <= lane.get(6).positionInMeasure()
-                || n.positionInMeasure() >= last.positionInMeasure()) return false;
+                || corner != null && (corner.positionInMeasure() <= lane.get(6).positionInMeasure()
+                        || corner.positionInMeasure() >= last.positionInMeasure())) return false;
         for (int k = 0; k < 4; k++) {
             if (lane.get(k).beamCount() != 2 || lane.get(k).stemDirection() < 0) return false;
             if (k > 0 && (lane.get(k + 4).beamCount() < 1 || lane.get(k + 4).beamCount() > 2
                     || lane.get(k + 4).stemDirection() != -1)) return false;
         }
-        float x = width * (bar.left() + n.positionInMeasure() * (bar.right() - bar.left()));
-        float y = n.pageY() * height;
         for (var ink : List.of(raw, gray)) {
             if (ShortSixteenthMeasure.sourceUpThenDownQuartets(lane, bar, ink, width, height) <= 0
                     || OpposedSixteenthVoice.sourceStem(first, bar, ink, width, height, gap, -1) == null
                     || OpposedSixteenthVoice.sourceStem(next, bar, ink, width, height, gap, 1) == null) return false;
+            if (corner == null) continue;
+            float x = width * (bar.left() + corner.positionInMeasure() * (bar.right() - bar.left()));
+            float y = corner.pageY() * height;
             var shaft = OpposedSixteenthVoice.sourceStem(last, bar, ink, width, height, gap, -1);
             if (shaft == null || shaft.x() - x < .1f * gap || shaft.x() - x > .52f * gap
                     || shaft.endY() - y < .70f * gap || shaft.endY() - y > 1.25f * gap) return false;

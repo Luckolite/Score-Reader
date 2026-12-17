@@ -65,4 +65,61 @@ public final class BeamStripEvidenceTest {
             assertFalse(BeamStripEvidence.strip(strip, shaft, 160, 160, 80, 80, 20));
         }
     }
+
+    @Test
+    public void lowContrastValleysMustSeparateParallelRailsInBothImages() {
+        for (int gap : new int[] {10, 16, 22}) {
+            byte[] page = ink(gap, .2f);
+            byte[] solid = page.clone();
+            for (int x = 20; x <= 140; x++) {
+                int y = 80 + Math.round((x - 80) * .2f);
+                for (int dy = gap / 4 + 1; dy <= gap + gap / 4; dy++) {
+                    int offset = (y + dy) * 160 + x;
+                    page[offset] = (byte) (dy < .7f * gap ? 115 : 0);
+                    solid[offset] = 0;
+                }
+            }
+            assertTrue(BeamStripEvidence.strip(page, page.clone(), 160, 160, 80, 80, gap));
+            assertFalse(BeamStripEvidence.strip(page, solid, 160, 160, 80, 80, gap));
+            assertFalse(BeamStripEvidence.strip(solid, page, 160, 160, 80, 80, gap));
+        }
+    }
+
+    @Test
+    public void faintTerminalStemMustConnectAtTheSameColumn() {
+        for (int sign : new int[] {-1, 1}) {
+            byte[] band = new byte[160 * 160];
+            Arrays.fill(band, (byte) 250);
+            for (int x = -48; x <= 9; x++)
+                for (int y = -5; y <= 5; y++) band[(80 + y) * 160 + 80 + sign * x] = 0;
+            var stem = band.clone();
+            var shifted = band.clone();
+            var detached = band.clone();
+            var shortStem = band.clone();
+            for (int y = 6; y <= 50; y++) {
+                int pos = (80 + sign * y) * 160 + 80;
+                stem[pos + sign * 8] = (byte) 183;
+                shifted[pos + sign * 4] = (byte) 183;
+                detached[pos + sign * 14] = (byte) 183;
+                if (y < 24) shortStem[pos + sign * 8] = (byte) 183;
+            }
+            assertTrue(BeamStripEvidence.strip(stem, stem.clone(), 160, 160, 80, 80, 20));
+            for (var invalid : new byte[][] {band, shifted, detached, shortStem}) {
+                assertFalse(BeamStripEvidence.strip(stem, invalid, 160, 160, 80, 80, 20));
+                assertFalse(BeamStripEvidence.strip(invalid, stem, 160, 160, 80, 80, 20));
+            }
+            assertFalse(BeamStripEvidence.strip(detached, detached.clone(), 160, 160, 80, 80, 20));
+        }
+    }
+
+    @Test
+    public void signedOuterSupportMatchesHalfPixelSampling() {
+        var page = new byte[160 * 160];
+        Arrays.fill(page, (byte) 255);
+        for (int y = 75; y <= 85; y++)
+            Arrays.fill(page, y * 160 + 59, y * 160 + 118, (byte) 0);
+        assertTrue(BeamStripEvidence.strip(page, page.clone(), 160, 160, 80, 80, 21.5f));
+        for (int y = 75; y <= 85; y++) page[y * 160 + 59] = (byte) 255;
+        assertFalse(BeamStripEvidence.strip(page, page.clone(), 160, 160, 80, 80, 21.5f));
+    }
 }

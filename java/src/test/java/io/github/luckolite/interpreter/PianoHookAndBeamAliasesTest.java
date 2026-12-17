@@ -66,8 +66,15 @@ public class PianoHookAndBeamAliasesTest {
         box(ink, 227, 105, 3, 50);
         for (int y : new int[]{140,152}) box(ink, 47, y, 99, 7);
         for (int y : new int[]{183,195}) box(ink, 211, y, 99, 7);
+        var clean = new ArrayList<>(notes);
+        clean.remove(7);
+        var withoutAlias = score(clean);
+        var restored = PianoHookAndBeamAliases.apply(withoutAlias, ink, ink.clone(), W, height);
         var input = score(notes);
         var fixed = PianoHookAndBeamAliases.apply(input, ink, ink.clone(), W, height);
+        assertEquals(fixed.notes(), restored.notes());
+        assertEquals(10, restored.clockContextSource().noteCount());
+        assertSame(restored, PianoHookAndBeamAliases.apply(restored, ink, ink.clone(), W, height));
         assertEquals(10, fixed.notes().size());
         assertEquals(8, fixed.notes().stream().filter(n -> n.beamCount() == 2).count());
         assertEquals(2, fixed.notes().stream().filter(n -> n.beamCount() == 0).count());
@@ -75,6 +82,8 @@ public class PianoHookAndBeamAliasesTest {
         for (int y : new int[]{118,140,152,183,195,222}) {
             var raw = ink.clone();
             Arrays.fill(raw, y * W, (y + 16) * W, (byte) 230);
+            assertSame(withoutAlias, PianoHookAndBeamAliases.apply(withoutAlias, raw, ink, W, height));
+            assertSame(withoutAlias, PianoHookAndBeamAliases.apply(withoutAlias, ink, raw, W, height));
             assertTrue("erasure row " + y, input == PianoHookAndBeamAliases.apply(input, raw, ink, W, height));
         }
     }

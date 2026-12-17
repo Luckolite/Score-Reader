@@ -7,14 +7,17 @@ final class BeamStripEvidence {
     private BeamStripEvidence() {}
 
     static boolean strip(byte[] gray, byte[] raw, int width, int height, float cx, float cy, float gap) {
-        if (gap < 8 || raw == null || gray == null || raw == gray || raw.length != gray.length
+        if (!(gap >= 8) || raw == null || gray == null || raw == gray || raw.length != gray.length
                 || gray.length != (long) width * height) return false;
         int x = Math.round(cx), y = Math.round(cy);
         if (x < 1.6f * gap || y < 1.8f * gap || x + 1.6f * gap >= width || y + 1.8f * gap >= height
                 || (gray[y * width + x] & 255) > 150) return false;
-        for (int step = 0; step <= 6; step++) {
-            float slope = ((step + 1) / 2) * (step % 2 == 0 ? -.10f : .10f);
-            if (straight(gray, width, x, y, gap, slope) && straight(raw, width, x, y, gap, slope)) return true;
+        // A central strip must reach past an isolated head on both sides.
+        if (outerInk(gray, width, x, y, gap, -1) && outerInk(gray, width, x, y, gap, 1)) {
+            for (int step = 0; step <= 6; step++) {
+                float slope = ((step + 1) / 2) * (step % 2 == 0 ? -.10f : .10f);
+                if (straight(gray, width, x, y, gap, slope) && straight(raw, width, x, y, gap, slope)) return true;
+            }
         }
         // A terminal mask may cover the last stem. Follow the strip inward
         // only when a shaft extends beyond the strip on the same side in both images.
@@ -29,6 +32,68 @@ final class BeamStripEvidence {
                         && straight(raw, width, x + dx, centerY, gap, slope)) return true;
             }
         }
+        if (y < gap * 3 || y + gap * 3 >= height) return false;
+        for (int side = -1; side <= 1; side += 2) {
+            int dx = Math.round(-side * gap * .68f);
+            for (int step = -3; step <= 3; step++) {
+                float slope = step * .1f;
+                int centerY = y + Math.round(dx * slope);
+                int far = (y + Math.round(2 * dx * slope)) * width + x + 2 * dx;
+                if ((gray[far] & 255) >= 150 || (raw[far] & 255) >= 150) continue;
+                if (straight(gray, width, x + dx, centerY, gap, slope)
+                        && straight(raw, width, x + dx, centerY, gap, slope)
+                        && connectedStem(gray, raw, width, x, y, side, slope, gap)) return true;
+            }
+        }
+        return false;
+    }
+
+    // A faint shaft can sit slightly inside the terminal mask. Require the
+    // same narrow column continuing out of the band on both source images.
+    private static boolean connectedStem(byte[] gray, byte[] raw, int width,
+            int x, int y, int side, float slope, float gap) {
+        int flank = Math.max(2, Math.round(.2f * gap));
+        int first = Math.round(.5f * gap), last = Math.round(2.45f * gap);
+        for (int i = 0; i <= gap * 1.1f; i++) {
+            int start = (y + Math.round(side * i * slope)) * width + x + side * i;
+            if ((gray[start] & 255) >= 150 || (raw[start] & 255) >= 150) break;
+            for (int d = -1; d <= 1; d += 2) {
+                int hits = 0, run = 0, longest = 0;
+                for (int j = first; j <= last; j++) {
+                    int index = start + d * width * j;
+                    if (ridge(gray, index, flank) && ridge(raw, index, flank)) {
+                        hits++;
+                        longest = Math.max(longest, ++run);
+                    } else run = 0;
+                }
+                if (hits >= (last - first + 1) * .60f && longest >= gap * .60f) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean ridge(byte[] image, int p, int flank) {
+        int v = image[p] & 255;
+        return v <= 218 && (image[p - flank] & 255) >= v + 14 && (image[p + flank] & 255) >= v + 14;
+    }
+
+    private static boolean outerInk(byte[] gray, int width, int x, int y, float gap, int side) {
+        int min = Math.round(.38f * gap);
+        for (int i = 4; i <= 6; i++) {
+            // Round the signed position exactly as in straightAt, including half pixels.
+            int dx = Math.round(side * i * gap * .25f);
+            int reach = Math.round(Math.abs(dx) * .30f) + min;
+            // Every run of min pixels intersects a sample min pixels apart.
+            // A white sample eliminates all overlapping windows.
+            int sample = (y - reach + min - 1) * width + x + dx;
+            for (int j = min - 1; j <= reach * 2; j += min, sample += min * width) {
+                if ((gray[sample] & 255) >= 150) continue;
+                int run = 1;
+                while (run < min && (gray[sample - run * width] & 255) < 150) run++;
+                for (int k = 1; run < min && (gray[sample + k * width] & 255) < 150; k++) run++;
+                if (run == min) return true;
+            }
+        }
         return false;
     }
 
@@ -37,7 +102,9 @@ final class BeamStripEvidence {
         for (int i = Math.round(.2f * gap); i <= .65f * gap; i++) {
             for (int direction = -1; direction <= 1; direction += 2) {
                 int start = y * width + x + side * i;
-                if ((gray[start - direction * width * Math.round(gap * .8f)] & 255) < 150) continue;
+                int end = start + direction * width * (span - 1);
+                if ((gray[end] & 255) >= 150 || (raw[end] & 255) >= 150
+                        || (gray[start - direction * width * Math.round(gap * .8f)] & 255) < 150) continue;
                 int j = 0;
                 while (j < span && (gray[start] & 255) < 150 && (raw[start] & 255) < 150) {
                     start += direction * width;
@@ -50,6 +117,21 @@ final class BeamStripEvidence {
     }
 
     private static boolean straight(byte[] image, int width, int x, int y, float gap, float slope) {
+        int center = y * width + x;
+        if (straightAt(image, width, x, y, gap, slope, 150)) return true;
+        int core = image[center] & 255;
+        // Printed beams may be separated only by a light gray valley.
+        // Recover their edges relative to the local core, never lighten ink.
+        if (core >= 100) return false;
+        int reach = Math.round(.75f * gap);
+        int shift = Math.round(reach * slope) * width + reach;
+        int threshold = Math.round(core + (230 - core) * .375f);
+        if ((image[center - shift] & 255) >= threshold
+                || (image[center + shift] & 255) >= threshold) return false;
+        return threshold < 150 && straightAt(image, width, x, y, gap, slope, threshold);
+    }
+
+    private static boolean straightAt(byte[] image, int width, int x, int y, float gap, float slope, int cut) {
         int min = Math.round(.38f * gap), max = Math.round(1.15f * gap);
         int left = 0, right = 0, minA = max, minB = max, maxA = 0, maxB = 0;
         int thin = max, thick = 0;
@@ -60,9 +142,10 @@ final class BeamStripEvidence {
             int dx = Math.round(i * gap * .25f);
             int index = (y + Math.round(dx * slope)) * width + x + dx;
             int a = 0, b = 0;
-            while (a <= max && (image[index - a * width] & 255) < 150) a++;
-            while (b <= max && (image[index + b * width] & 255) < 150) b++;
+            while (a <= max && (image[index - a * width] & 255) < cut) a++;
+            while (b <= max && (image[index + b * width] & 255) < cut) b++;
             if (a == 0 || a + b - 1 < min || a + b - 1 > max) {
+                if (i == -4 && left == 0) return false;
                 if (++missed > 4) return false;
                 continue;
             }
