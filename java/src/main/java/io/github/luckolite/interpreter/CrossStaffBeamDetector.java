@@ -674,6 +674,8 @@ final class CrossStaffBeamDetector {
                 rows.computeIfAbsent(note.measureIndex(), key -> new java.util.ArrayList<>()).add(i);
         }
         for (var row : rows.values()) {
+            restoreSharedBeamHeads(notes, heads, row, gray, raw, width, height);
+
             if (row.size() != 24) continue;
             var upper = new java.util.ArrayList<Integer>(3);
             var low = new java.util.ArrayList<Integer>(3);
@@ -717,6 +719,66 @@ final class CrossStaffBeamDetector {
                 notes.set(low.get(i), notes.get(low.get(i)).withCrossedUpperDyad(notes.get(upper.get(i))));
         }
     }
+
+    // A beamed hand may carry a lower chord member through an independent
+    // accompaniment. Require at least two shared stems in both rasters.
+    private static void restoreSharedBeamHeads(java.util.List<ScoreNoteEvent> notes,
+            java.util.List<Head> heads, java.util.List<Integer> row,
+            byte[] gray, byte[] raw, int width, int height) {
+        int upperCount = 0, lowerCount = 0, moving = 0;
+        for (int i : row) {
+            var n = notes.get(i);
+            if (n.staffIndex() == 1 && n.stemDirection() < 0 && n.beamCount() >= 2) moving++;
+            if (n.stemDirection() != 1) continue;
+            if (n.staffIndex() == 1) lowerCount++;
+            if (n.staffIndex() == 0 && n.beamCount() > 0) upperCount++;
+        }
+        if (moving < 4 || upperCount < 2 || lowerCount < 2) return;
+        var byX = java.util.Comparator.comparingDouble((Integer i) -> heads.get(i).x);
+        var lower = row.stream().filter(i -> {
+            var n = notes.get(i);
+            return n.staffIndex() == 1 && n.stemDirection() == 1 && plainDyadPitch(n)
+                    && n.clefBottomDiatonic() == ScoreNoteEvent.CLEF_BASS
+                    && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0;
+        }).sorted(byX).toList();
+        if (lower.size() < 2) return;
+        var matches = new java.util.HashMap<Integer, Integer>();
+        float first = width, last = 0;
+        for (int i : row) {
+            var a = notes.get(i);
+            if (a.staffIndex() != 0 || a.stemDirection() != 1 || a.beamCount() == 0
+                    || a.clefBottomDiatonic() != ScoreNoteEvent.CLEF_TREBLE || !plainDyadPitch(a)) continue;
+            var head = heads.get(i);
+            int at = java.util.Collections.binarySearch(lower, i, byX);
+            if (at < 0) at = -at - 1;
+            int owner = -1;
+            float radius = .16f * head.gap;
+            while (at > 0 && heads.get(lower.get(at - 1)).x >= head.x - radius) at--;
+            for (; at < lower.size(); at++) {
+                int j = lower.get(at);
+                if (heads.get(j).x > head.x + radius) break;
+                if (notes.get(j).augmentationDots() != a.augmentationDots()
+                        || !pairedUpperDyadShaft(gray, raw, width, height, head, heads.get(j))) continue;
+                if (owner >= 0 || matches.put(j, i) != null) return;
+                owner = j;
+                first = Math.min(first, head.x);
+                last = Math.max(last, head.x);
+            }
+        }
+        if (matches.size() < 2) return;
+        int between = 0;
+        for (int i : row) {
+            var n = notes.get(i);
+            if (n.staffIndex() == 1 && n.stemDirection() < 0 && n.beamCount() >= 2
+                    && heads.get(i).x > first && heads.get(i).x < last) between++;
+        }
+        if (between < 2) return;
+        matches.forEach((index, owner) -> {
+            var upper = notes.get(owner);
+            notes.set(index, notes.get(index).withCrossedUpperDyad(upper).withBeamAndStem(upper.beamCount(), 1, 0));
+        });
+    }
+
 
     private static boolean plainDyadPitch(ScoreNoteEvent note) {
         return note.kind() == ScoreNoteEvent.Kind.PITCHED && note.visualSize() == ScoreNoteEvent.VisualSize.FULL

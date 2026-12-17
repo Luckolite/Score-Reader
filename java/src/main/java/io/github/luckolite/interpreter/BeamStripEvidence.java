@@ -165,4 +165,132 @@ final class BeamStripEvidence {
         }
         return left >= 1 && right >= 1 && left + right >= 4;
     }
+
+    static int rails(byte[] gray, byte[] raw, int width, int height, float cx, float cy, float gap) {
+        if (!(gap >= 12) || raw == null || gray == null || raw == gray || raw.length != gray.length
+                || gray.length != (long) width * height) return 0;
+        int x = Math.round(cx), y = Math.round(cy);
+        return x >= 3 * gap && x + 3 * gap < width && y >= 3.5f * gap && y + 3.5f * gap < height
+                ? broadStrip(gray, raw, width, x, y, gap) : 0;
+    }
+
+    // Adjacent rails sometimes merge into one thick band. Look for
+    // uninterrupted thickness beyond even a wide notehead and its ledger.
+    private static int broadStrip(byte[] gray, byte[] raw, int w, int x, int y, float gap) {
+        int reach = Math.round(1.96f * gap), radius = Math.round(.23f * gap);
+        if (!band(gray, raw, y * w + x, radius * w)) return 0;
+        for (int side = -1; side <= 1; side += 2) {
+            for (int step = -3; step <= 3; step++) {
+                float slope = step * .1f;
+                int index = (y + Math.round(reach * slope)) * w + x + side * reach;
+                if (!band(gray, raw, index, radius * w)) continue;
+                boolean full = true;
+                for (int i = reach - 1; i > 0; i--) {
+                    int at = (y + Math.round(i * slope)) * w + x + side * i;
+                    if (!band(gray, raw, at, radius * w)) {
+                        full = false;
+                        break;
+                    }
+                }
+                if (full && bounded(gray, raw, w, x, y, gap, side, slope)
+                        && (attachedStem(gray, raw, w, x, y, gap, side, slope)
+                            || attachedStem(gray, raw, w, x, y, gap, -side, -slope)
+                            || pairedRails(gray, raw, w, x, y, gap, side, slope))) {
+                    return stacked(gray, raw, w, x, y, gap, side, slope) ? 2 : 1;
+                }
+            }
+        }
+        return 0;
+    }
+
+    // A second rail may be fused to the first. Distinguish a double
+    // beam from an isolated strip by sustained ink beyond one rail.
+    private static boolean stacked(byte[] gray, byte[] raw, int w, int x, int y,
+            float gap, int side, float slope) {
+        for (int sign = -1; sign <= 1; sign += 2) {
+            for (int offset = 6; offset <= 11; offset++) {
+                int count = 0;
+                for (int j = 0; j <= 8; j++) {
+                    int dx = Math.round(j * .24f * gap);
+                    int at = (y + Math.round(dx * slope + sign * offset * .1f * gap)) * w + x + side * dx;
+                    if (band(gray, raw, at, Math.round(.12f * gap) * w)) count++;
+                }
+                if (count >= 5) return true;
+            }
+        }
+        return false;
+    }
+    // On faded copies the stems may disappear before the parallel beams.
+    // Look for a continuous lighter channel between two thick rails.
+    private static boolean pairedRails(byte[] gray, byte[] raw, int w, int x, int y,
+            float gap, int side, float slope) {
+        int r = Math.round(.15f * gap) * w;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            for (int offset = 5; offset <= 11; offset++) {
+                int dy = 2 * Math.round(offset * .05f * gap) * w * sign;
+                int count = 0;
+                for (int j = 0; j <= 8; j++) {
+                    int dx = Math.round(j * .24f * gap);
+                    int at = (y + Math.round(dx * slope)) * w + x + side * dx;
+                    if (band(gray, raw, at + dy, r)
+                            && valley(gray, at, dy) && valley(raw, at, dy)) count++;
+                    if (j - count > 1) break;
+                }
+                if (count >= 7) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean valley(byte[] image, int at, int dy) {
+        return (image[at + dy / 2] & 255) >= 50 + Math.max(image[at] & 255, image[at + dy] & 255);
+    }
+
+    // A dark band alone may be a page marking. Require a shared stem
+    // away from the proposed head, allowing for staff lines across it.
+    private static boolean attachedStem(byte[] gray, byte[] raw, int w, int x, int y,
+            float gap, int side, float slope) {
+        int flank = Math.round(.2f * gap);
+        for (int dx = 1; dx <= 2.65f * gap; dx++) {
+            int start = (y + Math.round(dx * slope)) * w + x + side * dx;
+            if ((gray[start] & 255) > 155 || (raw[start] & 255) > 155) break;
+            if (dx < .1f * gap) continue;
+            for (int dir = -1; dir <= 1; dir += 2) {
+                int support = 0;
+                for (int k = 1; k <= 2.6f * gap; k++) {
+                    int at = start + k * dir * w;
+                    if ((gray[at] & 255) > 218 || (raw[at] & 255) > 218) break;
+                    if (ridge(gray, at, flank) && ridge(raw, at, flank)
+                            && ++support >= (dx < .52f * gap ? 1f : .7f) * gap) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // A shadow or the background past a page edge has no pair of
+    // nearby paper boundaries. Test both sides away from the candidate.
+    private static boolean bounded(byte[] gray, byte[] raw, int w, int x, int y,
+            float gap, int side, float slope) {
+        int enclosed = 0;
+        for (int j = 0; j <= 8; j++) {
+            int dx = Math.round(j * .28f * gap);
+            int at = (y + Math.round(dx * slope)) * w + x + side * dx;
+            boolean above = false, below = false;
+            for (int k = 1; k <= 2.65f * gap && !(above && below); k++) {
+                int offset = w * k;
+                above |= (gray[at - offset] & 255) > 170 && (raw[at - offset] & 255) > 170;
+                below |= (gray[at + offset] & 255) > 170 && (raw[at + offset] & 255) > 170;
+            }
+            if (above && below && ++enclosed >= 5) return true;
+        }
+        return false;
+    }
+
+    private static boolean band(byte[] gray, byte[] raw, int at, int r) {
+        return (gray[at] & 255) < 155 && (raw[at] & 255) < 155
+                && (gray[at - r] & 255) < 155 && (raw[at - r] & 255) < 155
+                && (gray[at + r] & 255) < 155 && (raw[at + r] & 255) < 155;
+    }
+
 }

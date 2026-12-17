@@ -122,4 +122,54 @@ public final class BeamStripEvidenceTest {
         for (int y = 75; y <= 85; y++) page[y * 160 + 59] = (byte) 255;
         assertFalse(BeamStripEvidence.strip(page, page.clone(), 160, 160, 80, 80, 21.5f));
     }
+
+    @Test public void mergedRailsRequireDarkThicknessAndPaperOnBothSides() {
+        var strip = new byte[160 * 160];
+        Arrays.fill(strip, (byte) 245);
+        for (int y = 61; y <= 99; y++)
+            Arrays.fill(strip, y * 160 + 71, y * 160 + 133, (byte) 70);
+        var plain = strip.clone();
+        for (int y = 100; y < 133; y++) strip[y * 160 + 110] = 0;
+        assertEquals(0, BeamStripEvidence.rails(strip, plain, 160, 160, 80, 80, 20));
+        assertEquals(0, BeamStripEvidence.rails(plain, strip, 160, 160, 80, 80, 20));
+        assertEquals(2, BeamStripEvidence.rails(strip, strip.clone(), 160, 160, 80, 80, 20));
+        var edge = strip.clone();
+        Arrays.fill(edge, 99 * 160, edge.length, (byte) 70);
+        assertEquals(0, BeamStripEvidence.rails(edge, edge.clone(), 160, 160, 80, 80, 20));
+        var split = strip.clone();
+        for (int y = 61; y <= 99; y++) split[y * 160 + 101] = (byte) 255;
+        assertEquals(0, BeamStripEvidence.rails(strip, split, 160, 160, 80, 80, 20));
+        assertEquals(0, BeamStripEvidence.rails(split, strip, 160, 160, 80, 80, 20));
+    }
+
+    @Test public void fadedStemsNeedASecondRailAcrossBothImages() {
+        var page = new byte[160 * 160];
+        Arrays.fill(page, (byte) 245);
+        for (int y = 74; y <= 106; y++)
+            Arrays.fill(page, y * 160 + 74, y * 160 + 133, (byte) 55);
+        var plain = page.clone();
+        for (int y = 87; y <= 93; y++)
+            Arrays.fill(page, y * 160 + 74, y * 160 + 133, (byte) 129);
+        assertEquals(2, BeamStripEvidence.rails(page, page.clone(), 160, 160, 80, 80, 20));
+        assertEquals(0, BeamStripEvidence.rails(page, plain, 160, 160, 80, 80, 20));
+        assertEquals(0, BeamStripEvidence.rails(plain, page, 160, 160, 80, 80, 20));
+    }
+
+    @Test public void onlySingleRailsCanBeClearedBeforeCountingBeams() {
+        for (int gap : new int[] {14, 18, 22}) {
+            for (float slope : new float[] {-.2f, 0, .2f}) {
+                var plain = ink(gap, slope);
+                var stem = plain.clone();
+                for (int y = 80 + Math.round(gap * slope); y < 134; y++) stem[y * 160 + 80 + gap] = 0;
+                assertEquals(1, BeamStripEvidence.rails(stem, stem.clone(), 160, 160, 80, 80, gap));
+                assertEquals(0, BeamStripEvidence.rails(plain, stem, 160, 160, 80, 80, gap));
+                assertEquals(0, BeamStripEvidence.rails(stem, plain, 160, 160, 80, 80, gap));
+                assertEquals(0, BeamStripEvidence.rails(stem, stem, 160, 160, 80, 80, gap));
+                var displaced = plain.clone();
+                for (int y = 80; y < 134; y++) displaced[y * 160 + 80] = 0;
+                assertEquals(0, BeamStripEvidence.rails(stem, displaced, 160, 160, 80, 80, gap));
+                assertEquals(0, BeamStripEvidence.rails(displaced, displaced.clone(), 160, 160, 80, 80, gap));
+            }
+        }
+    }
 }

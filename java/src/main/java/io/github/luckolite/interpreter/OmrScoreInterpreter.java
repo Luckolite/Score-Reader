@@ -1521,6 +1521,16 @@ final class OmrScoreInterpreter {
         var closedQuartetOwners = closedDoubleBeamQuartets(
                 labels, gray, annotationGray, width, height, heads, staffs, measures, rejectedBeamHeads,
                 closedEighthOwners);
+        // A fused pair must not become a note, but clearing its ink can
+        // turn a sixteenth into an eighth on the neighbouring stem.
+        heads.removeIf(head -> {
+            var local = nearestHeadStaff(staffs, head.centerY);
+            if (local == null) return false;
+            int rails = BeamStripEvidence.rails(gray, annotationGray, width, height,
+                    head.centerX, head.centerY, local.pitchGap);
+            if (rails == 1) rejectedBeamHeads.add(head);
+            return rails > 1;
+        });
         heads.removeAll(rejectedBeamHeads);
         if (gray != null) {
             var last = measures.get(measures.size() - 1);
@@ -5955,13 +5965,20 @@ final class OmrScoreInterpreter {
                     && n.beamCount() == 2;
             if (gray == null
                     || n.kind() != ScoreNoteEvent.Kind.PITCHED
-                    || n.beamCount() < 1
                     || n.augmentationDots() != 0
                     || n.tupletDivisor() > 1
                     || n.tiedFromPrevious()
                     || n.boundaryTies() != 0
                     || n.articulations() != 0 && !markedSharedHead
                     || n.crossStaffBeam()) continue;
+            if (n.beamCount() < 1) {
+                if (sharedChordQuarter(voicedNotes, joined, i, gray, voiceSource, width, height)) {
+                    voicedNotes.set(i, n.withStemDirection(1));
+                    voicedNotes.add(n.withStemDirection(-1));
+                    clockFinalHeads.add(printed.head);
+                }
+                continue;
+            }
             if (sharedOpeningFlagAndDoubleBeam(n, printed, joined, gray, voiceSource, width, height)) {
                 voicedNotes.set(i, n.withBeamDotsAndStem(2, 0, -1, 0));
                 voicedNotes.add(n.withBeamDotsAndStem(0, 0, 1, .5f));
@@ -7185,6 +7202,49 @@ final class OmrScoreInterpreter {
                 raw, width, height, head.centerX, head.centerY, reach, gap);
         return prepared != null && original != null && Math.abs(prepared.x() - original.x()) <= gap * .14f
                 && Math.abs(prepared.y() - original.y()) <= gap * .14f;
+    }
+
+    // Two voices may meet on a single quarter head at the edge of a chord.
+    // Check the free tips from the outer heads, not through the whole chord.
+    private static boolean sharedChordQuarter(List<ScoreNoteEvent> notes, List<DetectedNote> printed, int i,
+            byte[] gray, byte[] raw, int width, int height) {
+        var n = notes.get(i);
+        if (gray == raw || n.stemDirection() != 0 || n.staffCount() != 2 || n.unbeamedDurationBeats() != 1
+                || n.leadingRestBeats() > 0 || n.followingRestBeats() > 0) return false;
+        var h = printed.get(i).head;
+        float gap = printed.get(i).staffGap;
+        int[] up = directionalVoiceShaft(gray, width, height, h, gap, -1);
+        int[] down = directionalVoiceShaft(gray, width, height, h, gap, 1);
+        if (up == null || down == null || up[0] - down[0] < .7f * gap) return false;
+        int[] a = directionalVoiceShaft(raw, width, height, h, gap, -1);
+        int[] b = directionalVoiceShaft(raw, width, height, h, gap, 1);
+        if (!corroboratesVoiceShaft(up, a, gap) || !corroboratesVoiceShaft(down, b, gap)) return false;
+        var top = h;
+        var bottom = h;
+        int higher = 0, lower = 0;
+        for (int j = 0; j < printed.size(); j++) {
+            if (i == j) continue;
+            var peer = notes.get(j);
+            if (peer.measureIndex() != n.measureIndex() || peer.staffIndex() != n.staffIndex()) continue;
+            var other = printed.get(j).head;
+            if (Math.abs(other.centerX - h.centerX) > gap * .75f) {
+                if (peer.stemDirection() > 0) higher++;
+                if (peer.stemDirection() < 0) lower++;
+                continue;
+            }
+            boolean above = other.centerY < h.centerY;
+            if (Math.abs(other.centerX - h.centerX) > .18f * gap || peer.beamCount() != 0
+                    || peer.stemDirection() != (above ? 1 : -1) || peer.unbeamedDurationBeats() != 1
+                    || Math.abs((above ? other.maxX - up[0] : other.minX - down[0])) > .3f * gap) return false;
+            if (other.centerY < top.centerY) top = other;
+            if (other.centerY > bottom.centerY) bottom = other;
+        }
+        return higher >= 2 && lower >= 2 && (top != h || bottom != h)
+                && top.centerY - up[1] > 2 * gap && down[1] - bottom.centerY > 2 * gap
+                && bareVoiceTip(gray, width, height, top, gap, up)
+                && bareVoiceTip(raw, width, height, top, gap, a)
+                && bareVoiceTip(gray, width, height, bottom, gap, down)
+                && bareVoiceTip(raw, width, height, bottom, gap, b);
     }
 
     private static boolean corroboratesVoiceShaft(int[] prepared, int[] original, float gap) {
@@ -68080,17 +68140,87 @@ final class OmrScoreInterpreter {
             float gap = n.staffGap, y = n.head.centerY, x = g.centerX;
             if (!(gap >= 14 && gap <= 34 && x >= gap && x + gap < width
                     && y >= 2 * gap && y + 2 * gap < height
-                    && n.head.minX - g.maxX >= .28f * gap && n.head.centerX - x < 2.6f * gap
+                    && n.head.centerX - x < 2.6f * gap)) continue;
+            boolean full = n.head.minX - g.maxX >= .28f * gap
                     && Math.abs(g.centerY - y) < .26f * gap && g.maxY - y > .82f * gap
                     && g.maxY - y < 1.45f * gap && y - g.minY > 1.12f * gap
                     && y - g.minY < 1.92f * gap && g.maxX - g.minX >= gap * .67f
-                    && g.maxX - g.minX < gap * 1.32f)) continue;
-            if (!brokenNaturalInk(labels, gray, width, x, y, gap)
-                    || !brokenNaturalInk(labels, raw, width, x, y, gap)) continue;
-            notes.set(i, new DetectedNote(n.event.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL),
-                    n.head, gap));
-            choices.put(n.head, pick.withAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL));
+                    && g.maxX - g.minX < gap * 1.32f
+                    && brokenNaturalInk(labels, gray, width, x, y, gap)
+                    && brokenNaturalInk(labels, raw, width, x, y, gap);
+            if (!full && !(g.maxX < n.head.minX && g.maxX - g.minX >= gap * .40f
+                    && g.maxX - g.minX <= gap && y - g.minY >= .8f * gap && y - g.minY < 2 * gap
+                    && Math.abs(g.centerY - y) < .9f * gap && splitNatural(gray, raw, width, x, y, gap))) continue;
+            int sign = !full && secondPostEnds(gray, raw, width, x, y, gap)
+                    ? ScoreNoteEvent.ACCIDENTAL_SHARP : ScoreNoteEvent.ACCIDENTAL_NATURAL;
+            notes.set(i, new DetectedNote(n.event.withWrittenAccidental(sign), n.head, gap));
+            choices.put(n.head, pick.withAccidental(sign));
         }
+    }
+
+    // A scan can lose the middle of the right post and leave just the
+    // crossbars and a faint tail. A flat bowl ends above that tail.
+    static boolean splitNatural(byte[] gray, byte[] raw, int width, float x, float y, float gap) {
+        int flank = Math.round(.23f * gap);
+        int from = Math.round(y + .78f * gap), to = Math.round(y + 1.46f * gap);
+        // The tail must descend directly under the sampled bars. A stem
+        // outside their right edge can belong to the next note or sign.
+        int last = Math.round(x + .30f * gap);
+        for (int col = Math.round(x + .10f * gap); col <= last + Math.round(.06f * gap); col++) {
+            int tail = 0;
+            for (int row = from; row < to; row++) {
+                int at = row * width + col;
+                if (naturalTail(gray, at, flank) && naturalTail(raw, at, flank)) tail++;
+            }
+            if (tail >= .22f * gap) {
+                int pairs = 0, first = Math.round(x - .10f * gap);
+                for (int c = first; c <= last; c++) {
+                    float center = y - .26f * (c - x);
+                    if (crossbars(gray, width, c, center, gap) && crossbars(raw, width, c, center, gap)) pairs++;
+                }
+                return pairs >= .66f * (last - first + 1);
+            }
+        }
+        return false;
+    }
+
+    // A sharp can also lose its centre. Unlike a natural, both uprights
+    // project beyond both crossbars. Check the opposite two ends as a pair.
+    static boolean secondPostEnds(byte[] gray, byte[] raw, int width, float x, float y, float gap) {
+        int flank = Math.round(.23f * gap);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            boolean found = false;
+            for (int dx = Math.round(.10f * gap); dx <= .48f * gap && !found; dx++) {
+                int col = Math.round(x) + sign * dx;
+                int support = 0;
+                for (int dy = Math.round(.84f * gap); dy <= 1.45f * gap; dy++) {
+                    int p = (Math.round(y) - sign * dy) * width + col;
+                    if (naturalTail(gray, p, flank) && naturalTail(raw, p, flank)) support++;
+                }
+                found = support >= .26f * gap;
+            }
+            if (!found) return false;
+        }
+        return true;
+    }
+
+    private static boolean naturalTail(byte[] image, int at, int flank) {
+        int v = image[at] & 255;
+        return v < 215 && (image[at - flank] & 255) >= v + 20 && (image[at + flank] & 255) >= v + 20;
+    }
+
+    private static boolean crossbars(byte[] image, int width, int col, float y, float gap) {
+        int top = Math.round(y - .46f * gap), bottom = Math.round(y + .41f * gap);
+        int radius = Math.round(.16f * gap);
+        int upper = 510, lower = 510, paper = 0;
+        for (int i = -radius; i <= radius; i++) {
+            int a = (top + i) * width + col, b = (bottom + i) * width + col;
+            upper = Math.min(upper, (image[a] & 255) + (image[a + width] & 255));
+            lower = Math.min(lower, (image[b] & 255) + (image[b + width] & 255));
+            paper = Math.max(paper, image[(Math.round(y) + i) * width + col] & 255);
+        }
+        int faint = Math.max(upper, lower);
+        return faint < 310 && 2 * paper >= faint + 80;
     }
 
     static boolean brokenNaturalInk(byte[] labels, byte[] ink, int width, float x, float y, float gap) {
