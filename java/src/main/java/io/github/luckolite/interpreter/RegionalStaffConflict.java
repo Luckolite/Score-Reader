@@ -10,7 +10,7 @@ final class RegionalStaffConflict {
         float y(int line, int x);
     }
 
-    /** True only for a proved shared raw path AND insufficient common-five support. */
+    /** Reject a shared path with insufficient joint support or a clearly weaker outer rule. */
     static boolean unsupportedAlias(
             byte[] gray,
             int width,
@@ -44,6 +44,8 @@ final class RegionalStaffConflict {
         int minimum = Math.max(24, Math.round(width * .08f));
         int minimumRun = Math.max(8, Math.round(gap * 3));
         if (width < minimum) return false;
+        if (weakerOuterRule(gray, width, height, candidate, rows, priorGap, prior,
+                radius, priorRadius, probe, priorProbe)) return true;
         int jointCount = 0;
         int[] lineCount = new int[5], lineRun = new int[5], lineLongest = new int[5];
         int[][] previous = new int[25][band], current = new int[25][band];
@@ -149,6 +151,47 @@ final class RegionalStaffConflict {
         for (int pair = 0; pair < 25; pair++)
             if (counts[pair] >= minimum && longest[pair] >= minimumRun) return true;
         return false;
+    }
+
+    // Two five-line grids can share four rails when a hairpin or ledger
+    // crosses the fifth slot. Compare the competing outer rules over the
+    // whole system before accepting a short region of joint support.
+    private static boolean weakerOuterRule(byte[] gray, int width, int height,
+            RegionalStaffSeeds.Evidence candidate, int[] rows, float priorGap, Rules prior,
+            int radius, int priorRadius, int probe, int priorProbe) {
+        if (width < 96) return false;
+        var seed = candidate.seed();
+        float gap = seed.gap();
+        int mid = width / 2;
+        float displacement = (rows[2] + candidate.offset() - prior.y(2, mid)) / priorGap;
+        if (!(Math.abs(Math.abs(displacement) - 1) < .24f && Math.abs(gap - priorGap) < priorGap * .09f))
+            return false;
+        int oldOuter = displacement > 0 ? 0 : 4;
+        int newOuter = 4 - oldOuter;
+        int strong = 0, weak = 0, shared = 0;
+        for (int i = 0; i < 96; i++) {
+            int x = (int) ((i + .5) * width / 96);
+            float shift = candidate.offset() + seed.slope() * (x - width * .5f);
+            int aligned = 0;
+            for (int k = 0; k < 4; k++) {
+                int oldLine = k + (oldOuter == 0 ? 1 : 0);
+                int newLine = k + (newOuter == 0 ? 1 : 0);
+                if (Math.abs(prior.y(oldLine, x) - rows[newLine] - shift) < priorGap * .20f) aligned++;
+            }
+            if (aligned != 4) continue;
+            shared++;
+            float outer = prior.y(oldOuter, x);
+            if (!(outer >= 0 && outer < height)) return false;
+            int y = Math.round(outer);
+            for (int j = y - priorRadius; j <= y + priorRadius; j++)
+                if (contrasted(gray, width, height, x, j, priorProbe)) { strong++; break; }
+            outer = rows[newOuter] + shift;
+            if (!(outer >= 0 && outer < height)) return false;
+            y = Math.round(outer);
+            for (int j = y - radius; j <= y + radius; j++)
+                if (contrasted(gray, width, height, x, j, probe)) { weak++; break; }
+        }
+        return shared >= 80 && strong >= 64 && weak * 2 < strong;
     }
 
     private static boolean contrasted(byte[] gray, int width, int height, int x, int y, int probe) {

@@ -181,4 +181,205 @@ final class StaffRestSilhouette {
                 && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
                 && !n.tiedFromPrevious() && n.boundaryTies() == 0 && !ScoreNoteTiming.grace(n);
     }
+
+    // A rest can lie entirely outside the notehead mask. Re-read gaps in a
+    // short voice only when both rasters and the complete duration agree.
+    // Probe both adjacent spaces before doing a full silhouette match.
+    // Sample a narrow vertical band so the five rules alone cannot qualify.
+    private static boolean inkInSpaces(byte[] image, int w, float x, float mid, float gap) {
+        int rows = 0;
+        for (int y = -3; y <= 3; y++) {
+            if (y == 0) continue;
+            int start = Math.round(mid + y * gap * .216f) * w;
+            for (int k = -3; k <= 3; k++) {
+                if ((image[start + Math.round(x + k * gap * .18f)] & 255) >= 155) continue;
+                rows++;
+                break;
+            }
+        }
+        return rows >= 3;
+    }
+
+    private record GapRest(float position, float beats) {}
+
+    private static final class RestLane {
+        final List<List<Integer>> columns = new ArrayList<>();
+        final List<ScoreRestEvent> known = new ArrayList<>();
+        final List<GapRest> found = new ArrayList<>();
+        double sounding;
+
+        boolean collect(List<Integer> row, List<ScoreNoteEvent> notes, float width, float gap) {
+            row.sort(java.util.Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            float last = -1;
+            double length = 0;
+            for (int index : row) {
+                var n = notes.get(index);
+                double d = ScoreNoteTiming.writtenDurationBeats(n);
+                if (ScoreNoteTiming.grace(n) || n.crossStaffBeam() || n.tupletDivisor() != 1
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || NoteOrnament.tremoloBeams(n.articulations()) != 0
+                        || d < .5 || d > 1.5 || d * 2 != Math.rint(d * 2)) return false;
+                if (last < 0 || (n.positionInMeasure() - last) * width > gap * .8f) {
+                    columns.add(new ArrayList<>());
+                    last = n.positionInMeasure();
+                    length = d;
+                    sounding += d;
+                } else if (length != d) return false;
+                columns.get(columns.size() - 1).add(index);
+            }
+            return columns.size() >= 2;
+        }
+
+        // Two identical dotted beats, each an eighth attack and two distinct
+        // rests. A single incomplete measure cannot establish compound time.
+        boolean dottedPair(List<ScoreNoteEvent> notes) {
+            if (columns.size() != 2 || found.size() != 4) return false;
+            for (int i = 0; i < 2; i++) {
+                float x = notes.get(columns.get(i).get(0)).positionInMeasure();
+                if (Math.abs(x - i * .5f - .08f) > .08f) return false;
+                for (int j = 0; j < 2; j++) {
+                    var rest = found.get(i * 2 + j);
+                    if (rest.beats != .5f || Math.abs(rest.position - x - (j + 1) / 6f) > .075f) return false;
+                }
+            }
+            return true;
+        }
+
+        boolean apply(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, int m, int staff,
+                float width, float middle, float gap, int h) {
+            var claimed = new boolean[found.size()];
+            for (var r : known) {
+                int match = -1;
+                for (int i = 0; i < found.size(); i++) {
+                    var f = found.get(i);
+                    if (Math.abs(f.position - r.positionInMeasure()) * width < gap && f.beats == r.durationBeats()) {
+                        if (claimed[i] || match >= 0) return false;
+                        match = i;
+                    }
+                }
+                if (match < 0) return false;
+                claimed[match] = true;
+            }
+            float[] silence = new float[columns.size() + 1];
+            int before = 0;
+            for (var f : found) {
+                while (before < columns.size()
+                        && notes.get(columns.get(before).get(0)).positionInMeasure() < f.position) before++;
+                silence[before] += f.beats;
+            }
+            for (int i = 0; i < columns.size(); i++) for (int k : columns.get(i)) {
+                var n = notes.get(k);
+                if (n.leadingRestBeats() > (i == 0 ? silence[0] : 0)
+                        || n.followingRestBeats() > silence[i + 1]) return false;
+            }
+            for (int i = 0; i < found.size(); i++) if (!claimed[i]) {
+                var f = found.get(i);
+                rests.add(new ScoreRestEvent(m, f.position, middle / h,
+                        gap * (f.beats == 1 ? 2.5f : 1.7f) / h, staff, 2, f.beats));
+            }
+            for (int i = 0; i < columns.size(); i++) for (int k : columns.get(i))
+                notes.set(k, notes.get(k).withLeadingRest(i == 0 ? silence[0] : 0).withFollowingRest(silence[i + 1]));
+            return true;
+        }
+    }
+
+    static ScorePageInterpretation recover(ScorePageInterpretation score, byte[] prepared, byte[] raw,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs == null || staffs.size() != 2 || score.measures().size() < 2
+                || score.measures().size() > 16 || score.openingPickup()
+                || score.meterChanges().stream().anyMatch(m -> m.measureIndex() != 0)) return score;
+        if (score.meterChanges().isEmpty() && (score.firstMeasureNumber() != 0
+                || score.beamSource().noteOrigins().stream().anyMatch(o -> o.isPresent() && o.get().pageIndex() > 0)))
+            return score;
+        var notes = new ArrayList<>(score.notes());
+        var rests = new ArrayList<>(score.rests());
+        var lanes = new HashMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return score;
+            lanes.computeIfAbsent(n.measureIndex() * 2 + n.staffIndex(), k -> new ArrayList<>()).add(i);
+        }
+        int budget = 400;
+        int upper = 0, lower = 0;
+        var accepted = new HashMap<Integer, RestLane>();
+        var grid = new HashMap<Integer, RestLane>();
+        boolean complete = false;
+        double beats = score.meterChanges().isEmpty() ? 4 :
+                4.0 * score.meterChanges().get(0).numerator() / score.meterChanges().get(0).denominator();
+        for (var entry : lanes.entrySet()) {
+            int m = entry.getKey() / 2, hand = entry.getKey() % 2;
+            if (m < 0 || m >= score.measures().size()) continue;
+            var st = staffs.get(hand);
+            var region = score.measures().get(m);
+            float gap = st.gap(), middle = (st.top() + st.bottom()) / 2;
+            float width = (region.right() - region.left()) * w;
+            if (st.count() != 2 || st.index() != hand || region.cadenceQuarterBeats() != 0
+                    || !(gap >= 8 && gap <= 32 && width >= 10 * gap && width <= w
+                            && middle >= gap * 3 && middle <= h - gap * 3)) continue;
+            var lane = new RestLane();
+            if (!lane.collect(entry.getValue(), notes, width, gap)) continue;
+            double used = lane.sounding;
+            for (var r : score.rests()) if (r.measureIndex() == m && r.staffIndex() == hand) {
+                lane.known.add(r);
+                used += r.durationBeats();
+            }
+            if (used >= beats) {
+                if (used == beats) complete = true;
+                continue;
+            }
+            if (lane.known.isEmpty() && beats - used < 1) continue;
+            if (lane.known.stream().anyMatch(r -> r.durationBeats() != .5 && r.durationBeats() != 1)) continue;
+            double length = lane.sounding;
+            for (float dx = gap; dx < width - gap; dx += gap * .30f) {
+                float x = region.left() * w + dx;
+                if (!(x >= gap * 3.1f && x <= w - gap * 3.1f)) continue;
+                boolean clear = true;
+                for (var col : lane.columns)
+                    if (Math.abs(notes.get(col.get(0)).positionInMeasure() * width - dx) < gap * 1.45f) clear = false;
+                if (!clear || !inkInSpaces(prepared, w, x, middle, gap)) continue;
+                if (--budget < 0) return score;
+                int type = classify(prepared, w, x, middle, gap);
+                if (type == 0 || classify(raw, w, x, middle, gap) != type) continue;
+                lane.found.add(new GapRest(dx / width, 1f / type));
+                length += 1.0 / type;
+                if (length > beats) break;
+                dx += 1.05f * gap;
+            }
+            if (lane.found.size() <= lane.known.size() || lane.found.size() < 2) continue;
+            if (score.meterChanges().isEmpty() && lane.dottedPair(notes)) {
+                if (lane.sounding == 1) {
+                    if (hand == 0) upper |= 1 << m;
+                    else lower |= 1 << m;
+                }
+                grid.put(entry.getKey(), lane);
+            } else if (length == beats) accepted.put(entry.getKey(), lane);
+        }
+        boolean compound = !complete && (upper & lower) != 0 && Integer.bitCount(upper | lower) >= 2;
+        if (compound) accepted = grid;
+        for (var entry : accepted.entrySet()) {
+            int m = entry.getKey() / 2, hand = entry.getKey() % 2;
+            var st = staffs.get(hand);
+            var bar = score.measures().get(m);
+            var lane = entry.getValue();
+            if (compound && lane.sounding > 1) {
+                if (((hand == 0 ? lower : upper) & (1 << m)) == 0 || lane.sounding != 2
+                        || lane.columns.stream().flatMap(List::stream).map(notes::get)
+                                .anyMatch(n -> n.augmentationDots() != 0 || n.beamCount() != 0
+                                        || n.unbeamedDurationBeats() != 1)) continue;
+            }
+            if (!lane.apply(notes, rests, m, hand, (bar.right() - bar.left()) * w,
+                    (st.top() + st.bottom()) / 2, st.gap(), h)) {
+                if (compound) return score;
+                continue;
+            }
+            if (compound && lane.sounding == 2)
+                for (var col : lane.columns) for (int i : col) notes.set(i, notes.get(i).withBeamCount(1));
+        }
+        if (rests.size() == score.rests().size()) return score;
+        var owners = new ArrayList<Integer>(notes.size());
+        for (int i = 0; i < notes.size(); i++) owners.add(i);
+        var fixed = score.withNotes(notes, owners).withRests(rests);
+        if (compound) fixed = fixed.withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
+        return fixed.withClockContextSource(score.clockContextSource().withRestCount(rests.size()));
+    }
 }
