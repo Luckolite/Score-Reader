@@ -530,7 +530,18 @@ final class ArtificialHarmonics {
                             && ordinaryIsolatedHarmonicHead(n) && ordinaryIsolatedHarmonicHead(pairedTouch)
                             && !strictDiamond && !symbolTouch && !joinedEighthTouch && !ruleCrossedTouch
                             && !ledgerJoinedTouch && !shaftPairedTouch && !rawTouch && !ledgerFourth
-                            && provesRuledBeamedTouch(original, gray, w, h, x, y, n, staff);
+                            && provesRuledBeamedTouch(labels, original, gray, w, h, x, y, n, staff);
+            // Admit a previously omitted touch only when it crosses the staff rule and
+            // its contour remains joined to a verified filled, downstem stopped note.
+            ledgerFourth |= pairedTouch == null && !strictDiamond && !symbolTouch
+                    && !ruleCrossedTouch && !rawTouch && !ledgerFourth
+                    && n.staffCount() == 1 && n.staffIndex() == 0
+                    && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                    && n.beamCount() == 2 && n.unbeamedDurationBeats() == 0
+                    && n.octaveShift() == 0 && n.harmonicSemitones() == 0 && n.openStringTouch() == null
+                    && ordinaryIsolatedHarmonicHead(n)
+                    && n.staffStep() > 0 && n.staffStep() < 7
+                    && provesRuledLedgerFourth(labels, original, gray, w, h, x, y, n, staff.gap());
             if (!strictDiamond
                     && !symbolTouch
                     && !ruledBeamedTouch
@@ -602,14 +613,32 @@ final class ArtificialHarmonics {
     }
 
     private static boolean provesRuledBeamedTouch(
-            byte[] original, byte[] gray, int width, int height, float x, float y,
+            byte[] labels, byte[] original, byte[] gray, int width, int height, float x, float y,
             ScoreNoteEvent stop, PlayingTechniqueDetector.Staff staff) {
         float gap = staff.gap();
         float bottomHint = y + stop.staffStep() * gap * .5f;
         var rules = PrintedDirectionStaff.printedRules(gray, width, height, x, bottomHint, gap);
         if (rules != null) gap = rules[1];
         return beamedShaftCrossedFourth(original, gray, width, height, x, y, y - 1.5f * gap,
-                gap, stop.stemDirection());
+                gap, stop.stemDirection())
+                || provesRuledLedgerFourth(labels, original, gray, width, height, x, y, stop, gap);
+    }
+
+    private static boolean provesRuledLedgerFourth(
+            byte[] labels, byte[] original, byte[] gray, int width, int height,
+            float x, float y, ScoreNoteEvent stop, float estimate) {
+        if (stop.stemDirection() != -1 || (stop.staffStep() & 1) == 0
+                || original == null || original.length != gray.length) return false;
+        var rails = PrintedDirectionStaff.printedRules(
+                gray, width, height, x, y + stop.staffStep() * estimate * .5f, estimate);
+        if (rails == null) return false;
+        float gap = rails[1];
+        float touch = y - gap * 1.5f;
+        float phase = (rails[0] - touch) / gap;
+        return Math.abs(phase - Math.round(phase)) < .24f
+                && filledQuarterCore(gray, width, height, x, y, gap)
+                && filledQuarterCore(original, width, height, x, y, gap)
+                && beamedLedgerFourth(labels, gray, original, width, height, x, y, gap);
     }
 
     /** Shared-stem hollow chord heads can give a false fourth-diamond contour. */
