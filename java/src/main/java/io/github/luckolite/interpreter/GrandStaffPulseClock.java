@@ -508,6 +508,73 @@ final class GrandStaffPulseClock {
             placeClosed(row, lower, span, result);
             alignedPulses(score, row, upper, lower, span, result);
             alignedPulses(score, row, lower, upper, span, result);
+            displacedUnison(score, row, ids, span, result);
+        }
+    }
+
+    // Opposing voices can share a pitch while one is printed a head-width to
+    // the right. Merge only when that removes exactly the surplus in the bar.
+    private static void displacedUnison(ScorePageInterpretation score, List<ScoreNoteEvent> row,
+            List<Integer> ids, float span, Map<ScoreNoteEvent, Placement> out) {
+        var first = row.get(ids.get(0));
+        if (first.positionInMeasure() > .18f || score.rests().stream().anyMatch(r ->
+                r.measureIndex() == first.measureIndex() && r.staffIndex() == first.staffIndex())) return;
+        var columns = new ArrayList<Attack>();
+        for (int id : ids) {
+            var n = row.get(id);
+            if (out.containsKey(n) || n.stemDirection() == 0 || n.articulations() != 0
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0) return;
+            double duration = ScoreNoteTiming.writtenDurationBeats(n);
+            if (columns.isEmpty() || n.positionInMeasure() - columns.get(columns.size() - 1).x >= .018f)
+                columns.add(new Attack(n.positionInMeasure(), duration));
+            var attack = columns.get(columns.size() - 1);
+            attack.owners.add(id);
+            attack.length = Math.min(attack.length, duration);
+        }
+        double total = 0;
+        for (var column : columns) total += column.length;
+        if (total <= span || columns.size() < 4) return;
+        int split = -1;
+        for (int k = 1; k < columns.size(); k++) {
+            var a = columns.get(k - 1);
+            var b = columns.get(k);
+            if (b.x - a.x > .12f || b.owners.size() < 2 || a.length >= b.length
+                    || total - b.length != span) continue;
+            for (int i : a.owners) for (int j : b.owners) {
+                var x = row.get(i);
+                var y = row.get(j);
+                if (x.diatonicPitchIdentity() != y.diatonicPitchIdentity()
+                        || x.writtenAccidental() != y.writtenAccidental()
+                        || x.octaveShift() != y.octaveShift()
+                        || ScoreNoteTiming.writtenDurationBeats(x) != a.length
+                        || ScoreNoteTiming.writtenDurationBeats(y) != b.length) continue;
+                if (split != -1) return;
+                split = k;
+            }
+        }
+        if (split < 0) return;
+        columns.get(split - 1).owners.addAll(columns.remove(split).owners);
+        var last = columns.get(columns.size() - 1);
+        if (last.x < .65f) return;
+        double scale = (last.x - columns.get(0).x) / (span - last.length);
+        double beat = 0;
+        for (int k = 0; k < columns.size(); k++) {
+            var a = columns.get(k);
+            if (k + 1 < columns.size()) {
+                double ratio = (columns.get(k + 1).x - a.x) / (a.length * scale);
+                if (!(ratio >= .49 && ratio <= 1.56)) return;
+            }
+            for (int id : a.owners)
+                if (beat + ScoreNoteTiming.writtenDurationBeats(row.get(id)) > span) return;
+            beat += a.length;
+        }
+        beat = 0;
+        for (var a : columns) {
+            for (int id : a.owners) {
+                var n = row.get(id);
+                out.put(n, new Placement(beat, ScoreNoteTiming.writtenDurationBeats(n), span));
+            }
+            beat += a.length;
         }
     }
 
