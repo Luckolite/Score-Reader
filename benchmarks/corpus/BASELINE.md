@@ -58,8 +58,16 @@ processed image before assigning two voices to one notehead. Compared
 with `8ead2d78`, two excerpts gained ten exact matches and required 25
 fewer notation edits. The 12 first systems in the development set reached
 552 matches from 580 predictions and 596 reference notes (93.88% F1).
-This update combines seven targeted replays with 83 retained exports.
-All 90 exports passed MusicXML schema validation.
+
+The next pass replayed all 90 excerpts with the corrected shared stem
+directions. It exposed one extra beam fragment that disrupted two triplet
+groups. At `ad8889b7`, the decoder checks an isolated beam tip even if
+another check already removed the interior fragment. Both candidate
+excerpts were replayed after this correction. The table above includes
+those two results and 88 from the full replay. Compared with the previous
+table, the four changed MusicXML exports differed only in stem markings.
+Their playback events were unchanged. All 90 exports passed MusicXML
+schema validation.
 
 On the 30 pages, matching without staff assignment adds 234 matches
 (5,836 total, 92.27% F1). This diagnostic isolates differences in where
