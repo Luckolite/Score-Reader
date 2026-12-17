@@ -515,8 +515,25 @@ final class ArtificialHarmonics {
                 continue;
             }
 
+            // A touch on a staff or ledger rule can survive as a second full beamed note.
+            // Admit it only when both rasters tie the hollow outline to the stopped head's shaft.
+            boolean ruledBeamedTouch =
+                    pairedTouch != null
+                            && original != null && original.length == gray.length
+                            && n.beamCount() >= 1 && n.beamCount() <= 2
+                            && n.unbeamedDurationBeats() == 0 && n.stemDirection() != 0
+                            && n.staffCount() == 1 && pairedTouch.staffCount() == 1
+                            && pairedTouch.beamCount() == n.beamCount()
+                            && pairedTouch.unbeamedDurationBeats() == 0
+                            && (pairedTouch.stemDirection() == n.stemDirection() || pairedTouch.stemDirection() == 0)
+                            && pairedTouch.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                            && ordinaryIsolatedHarmonicHead(n) && ordinaryIsolatedHarmonicHead(pairedTouch)
+                            && !strictDiamond && !symbolTouch && !joinedEighthTouch && !ruleCrossedTouch
+                            && !ledgerJoinedTouch && !shaftPairedTouch && !rawTouch && !ledgerFourth
+                            && provesRuledBeamedTouch(original, gray, w, h, x, y, n, staff);
             if (!strictDiamond
                     && !symbolTouch
+                    && !ruledBeamedTouch
                     && !joinedQuarterTouch
                     && !joinedHalfTouch
                     && !joinedEighthTouch
@@ -542,6 +559,7 @@ final class ArtificialHarmonics {
                     && !shaftPairedTouch
                     && !rawTouch
                     && !ledgerFourth
+                    && !ruledBeamedTouch
                     && !stem(
                             gray,
                             w,
@@ -581,6 +599,17 @@ final class ArtificialHarmonics {
         OctaveAccidentalCarry.restoreStoppedPitches(notes, accidentalCarries, removedAccidentalOwners, replacements);
         for (var n : notes) if (!remove.contains(n)) result.add(replacements.getOrDefault(n, n));
         return List.copyOf(result);
+    }
+
+    private static boolean provesRuledBeamedTouch(
+            byte[] original, byte[] gray, int width, int height, float x, float y,
+            ScoreNoteEvent stop, PlayingTechniqueDetector.Staff staff) {
+        float gap = staff.gap();
+        float bottomHint = y + stop.staffStep() * gap * .5f;
+        var rules = PrintedDirectionStaff.printedRules(gray, width, height, x, bottomHint, gap);
+        if (rules != null) gap = rules[1];
+        return beamedShaftCrossedFourth(original, gray, width, height, x, y, y - 1.5f * gap,
+                gap, stop.stemDirection());
     }
 
     /** Shared-stem hollow chord heads can give a false fourth-diamond contour. */
