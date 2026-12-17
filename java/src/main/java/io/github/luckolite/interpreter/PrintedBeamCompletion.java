@@ -93,6 +93,7 @@ final class PrintedBeamCompletion {
             add(groups, occupied, List.of(a, b, c), List.of(1, 1));
         }
         pairedRails(score, planes, staffs, occupied, groups);
+        chordRails(score, planes, staffs, occupied, groups);
         var completed = groups.equals(source.groups()) ? score
                 : score.withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), source.noteOrigins()));
         return ParallelSixteenthBeams.capture(completed, prepared, raw, width, height);
@@ -117,8 +118,7 @@ final class PrintedBeamCompletion {
         var changed = new HashSet<Integer>();
         for (var entry : byMeasure.entrySet()) {
             var owners = entry.getValue();
-            if (owners.size() != 12 || owners.stream().noneMatch(i -> notes.get(i).beamCount() == 1)
-                    || owners.stream().anyMatch(i -> !ordinaryDownstemHead(notes.get(i)))) continue;
+            if (!requiresWholeLaneProof(notes, owners)) continue;
             owners.sort(java.util.Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
             var bar = score.measures().get(entry.getKey());
             float gap = upperQuartetGap(notes.get(owners.get(0)), bar, planes, staffs);
@@ -148,6 +148,11 @@ final class PrintedBeamCompletion {
                 : score.withNotes(edited, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
                         .withBeamSource(source)
                         .withClockContextSource(score.clockContextSource().withoutNoteObservations(changed));
+    }
+
+    private static boolean requiresWholeLaneProof(List<ScoreNoteEvent> notes, List<Integer> owners) {
+        return owners.size() == 12 && owners.stream().anyMatch(i -> notes.get(i).beamCount() == 1)
+                && owners.stream().allMatch(i -> ordinaryDownstemHead(notes.get(i)));
     }
 
     private static boolean ordinaryDownstemHead(ScoreNoteEvent note) {
@@ -445,6 +450,184 @@ final class PrintedBeamCompletion {
                 return false;
         return rails(planes.prepared, planes, staff, left.prepared, right.prepared, a.beamCount())
                 && rails(planes.raw, planes, staff, left.raw, right.raw, a.beamCount());
+    }
+
+    // A shared stem belongs to every head in the column. Test the whole shaft
+    // and the ink joining its tip, including beams between opposing stems.
+    private record Tip(int x, int y) {}
+    private record BeamStem(ScoreNoteEvent note, ScoreBeamSource.Column column, float gap,
+                         Tip prepared, Tip raw) {}
+
+    private static void chordRails(ScorePageInterpretation score, Planes planes,
+            List<PlayingTechniqueDetector.Staff> staffs, Set<ScoreBeamSource.Anchor> occupied,
+            List<ScoreBeamSource.Group> groups) {
+        if (staffs == null || staffs.isEmpty() || score.notes().size() > 4096
+                || score.rests().size() > 4096 || staffs.size() > 256) return;
+        var notes = score.notes();
+        var order = new ArrayList<Integer>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() <= 2 && n.measureIndex() >= 0 && n.measureIndex() < score.measures().size())
+                order.add(i);
+        }
+        order.sort(java.util.Comparator.<Integer>comparingInt(i -> notes.get(i).measureIndex())
+                .thenComparingInt(i -> notes.get(i).staffIndex())
+                .thenComparingDouble(i -> notes.get(i).positionInMeasure()));
+        for (int begin = 0, end; begin < order.size(); begin = end) {
+            var first = notes.get(order.get(begin));
+            end = begin + 1;
+            while (end < order.size()) {
+                var n = notes.get(order.get(end));
+                if (n.measureIndex() != first.measureIndex() || n.staffIndex() != first.staffIndex()) break;
+                end++;
+            }
+            if (end - begin < 2) continue;
+            // A failed whole-lane rhythm repair must not leave partial beam claims.
+            if (first.staffCount() == 2 && first.staffIndex() == 0 && end - begin == 12
+                    && requiresWholeLaneProof(notes, order.subList(begin, end))) continue;
+            var bar = score.measures().get(first.measureIndex());
+            float width = (bar.right() - bar.left()) * planes.width();
+            float gap = 0, nearest = Float.POSITIVE_INFINITY;
+            for (var staff : staffs) {
+                float y = first.pageY() * planes.height();
+                if (staff.count() == first.staffCount() && staff.gap() >= 8 && staff.gap() <= 30
+                        && Math.abs((staff.top() + staff.bottom()) * .5f - y) < nearest) {
+                    nearest = Math.abs((staff.top() + staff.bottom()) * .5f - y);
+                    gap = staff.gap();
+                }
+            }
+            if (gap == 0 || nearest > 10 * gap || width < 2 * gap) continue;
+            var run = new ArrayList<ScoreBeamSource.Column>();
+            BeamStem previous = null;
+            for (int j = begin; j <= end;) {
+                int next = j + 1;
+                while (next < end && (notes.get(order.get(next)).positionInMeasure()
+                        - notes.get(order.get(j)).positionInMeasure()) * width < gap * .65f) next++;
+                BeamStem current = j == end ? null : beamStem(score, planes, occupied, order, j, next, gap, bar);
+                if (current != null && previous != null && linked(score, planes, previous, current)) {
+                    if (run.isEmpty()) run.add(previous.column);
+                    run.add(current.column);
+                } else if (!run.isEmpty()) {
+                    // Never assign the surviving tail of a mixed or broken tuplet.
+                    int actual = previous.note.tupletDivisor();
+                    if (actual == 1 || run.size() == actual) {
+                        int mask = (1 << previous.note.beamCount()) - 1;
+                        add(groups, occupied, List.copyOf(run), java.util.Collections.nCopies(run.size() - 1, mask));
+                    }
+                    run.clear();
+                }
+                previous = current;
+                j = next;
+            }
+        }
+    }
+
+    private static BeamStem beamStem(ScorePageInterpretation score, Planes planes,
+            Set<ScoreBeamSource.Anchor> occupied, List<Integer> order, int start, int end,
+            float gap, MeasureRegion bar) {
+        if (end - start > 6) return null;
+        var first = score.notes().get(order.get(start));
+        int dir = 0;
+        for (int k = start; k < end; k++) {
+            var n = score.notes().get(order.get(k));
+            if (n.stemDirection() == 0) continue;
+            if (dir != 0 && n.stemDirection() != dir) return null;
+            dir = n.stemDirection();
+        }
+        if (dir == 0) return null;
+        float x = 0, low = planes.height(), high = 0;
+        var members = new ArrayList<ScoreBeamSource.Anchor>();
+        for (int k = start; k < end; k++) {
+            int i = order.get(k);
+            var n = score.notes().get(i);
+            if (n.staffCount() != first.staffCount() || n.beamCount() < 1 || n.beamCount() > 2 || n.beamCount() != first.beamCount()
+                    || n.crossStaffBeam()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletNormalNotes() != first.tupletNormalNotes()
+                    || n.tupletDivisor() != first.tupletDivisor() || n.augmentationDots() != 0 || grace(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return null;
+            var owner = column(score.beamSource(), occupied, i);
+            if (owner == null) return null;
+            var anchor = owner.members().get(0);
+            if (!members.isEmpty() && members.get(0).pageIndex() != anchor.pageIndex()) return null;
+            members.add(anchor);
+            float cx = (bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()) * planes.width();
+            if (k == start) x = cx;
+            if (Math.abs(cx - x) > gap * .32f) return null;
+            float y = n.pageY() * planes.height();
+            low = Math.min(low, y);
+            high = Math.max(high, y);
+        }
+        if (members.size() > 1 && (high - low < gap * .85f || high - low > 5 * gap)) return null;
+        var a = tip(planes.prepared, planes, x, low, high, dir, gap);
+        if (a == null) return null;
+        var b = tip(planes.raw, planes, x, low, high, dir, gap);
+        if (b == null || Math.abs(a.x - b.x) > gap * .25f || Math.abs(a.y - b.y) > gap * .35f) return null;
+        return new BeamStem(first, new ScoreBeamSource.Column(members), gap, a, b);
+    }
+
+    private static Tip tip(byte[] ink, Planes p, float x, float low, float high, int dir, float gap) {
+        int near = Math.round(dir > 0 ? low : high), far = Math.round(dir > 0 ? high : low);
+        if (low < 1 || high >= p.height - 1) return null;
+        int longest = 0, stem = 0;
+        for (int offset = Math.round(gap * .3f); offset <= Math.round(gap * .85f); offset++) {
+            int sx = Math.round(x) + dir * offset;
+            if (sx <= 0 || sx >= p.width - 1) continue;
+            int start = Math.round(gap * .25f) - Math.abs(far - near);
+            int distance = start, hits = 0, solid = 0;
+            // A worn stem can fade between staff lines. Require a solid tip
+            // as well as continuous support over most of its length.
+            for (; distance < gap * 5; distance++) {
+                int y = near - dir * distance;
+                if (y < 0 || y >= p.height) break;
+                int i = y * p.width + sx;
+                int value = Math.min(ink[i] & 255, Math.min(ink[i - 1] & 255, ink[i + 1] & 255));
+                if (value < 211) hits++;
+                solid = value < 125 ? solid + 1 : 0;
+                if (distance >= longest && solid >= gap * .36f && hits >= (distance - start + 1) * .71f) {
+                    longest = distance + 1;
+                    stem = sx;
+                }
+            }
+        }
+        return longest < gap * 1.75f || longest >= gap * 5 ? null
+                : new Tip(stem, near - dir * (longest - Math.round(gap * .28f)));
+    }
+
+    private static boolean linked(ScorePageInterpretation score, Planes p, BeamStem a, BeamStem b) {
+        for (var r : score.rests())
+            if (r.measureIndex() == a.note.measureIndex() && r.staffIndex() == a.note.staffIndex()
+                    && r.positionInMeasure() > a.note.positionInMeasure()
+                    && r.positionInMeasure() < b.note.positionInMeasure()) return false;
+        if (a.note.staffCount() != b.note.staffCount() || a.note.tupletNormalNotes() != b.note.tupletNormalNotes()
+                || a.note.beamCount() != b.note.beamCount() || a.note.tupletDivisor() != b.note.tupletDivisor()
+                || !samePage(a.column, b.column) || a.note.followingRestBeats() > 0 || b.note.leadingRestBeats() > 0)
+            return false;
+        if (a.note.beamCount() == 2) {
+            int direction = a.note.stemDirection();
+            if (direction == 0 || b.note.stemDirection() != direction) return false;
+            int dy = Math.round(a.gap * .79f) * direction;
+            if (!stripe(p.prepared, p, new Tip(a.prepared.x, a.prepared.y + dy),
+                        new Tip(b.prepared.x, b.prepared.y + dy), a.gap)
+                    || !stripe(p.raw, p, new Tip(a.raw.x, a.raw.y + dy),
+                        new Tip(b.raw.x, b.raw.y + dy), a.gap)) return false;
+        }
+        return stripe(p.prepared, p, a.prepared, b.prepared, a.gap)
+                && stripe(p.raw, p, a.raw, b.raw, a.gap);
+    }
+
+    private static boolean stripe(byte[] ink, Planes p, Tip a, Tip b, float gap) {
+        int dx = b.x - a.x;
+        if (dx < 1.25f * gap || dx > 6 * gap || Math.abs(b.y - a.y) > .45f * dx) return false;
+        int pad = Math.round(gap * .2f), thick = Math.round(gap * .13f), hits = 0;
+        for (int i = pad; i < dx - pad; i++) {
+            int y = Math.round(a.y + i * (b.y - a.y) / (float) dx);
+            if (y < thick || y >= p.height - thick) return false;
+            int j = y * p.width + a.x + i;
+            if ((ink[j] & 255) < 170 && (ink[j - thick * p.width] & 255) < 170
+                    && (ink[j + thick * p.width] & 255) < 170) hits++;
+        }
+        return hits >= .90f * (dx - 2 * pad);
     }
 
 }

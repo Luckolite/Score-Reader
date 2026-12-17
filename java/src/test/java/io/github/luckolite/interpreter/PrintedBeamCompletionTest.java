@@ -176,4 +176,80 @@ public final class PrintedBeamCompletionTest {
         assertEquals(score, PrintedBeamCompletion.apply(score, blank, ink, WIDTH, HEIGHT * 2, PAIR));
     }
 
+    @Test public void tiledProjectionsMatchDirectInkAcrossStaffAndTileEdges() {
+        int width = 205;
+        byte[] ink = new byte[width * 64];
+        new java.util.Random(413).nextBytes(ink);
+        var budget = new FaintQuarterRestInk.Budget(20_000_000, 1_000_000);
+        var rows = new PrintedBeamLocalFrame.Rows(ink, width, 16, budget);
+        rows.prepare(5, 59, 5);
+        for (int y = 5; y < 59; y++)
+            for (int left : new int[]{0, 12, 63, 64, 135, 200}) {
+                int count = 0;
+                for (int x = left; x < width; x++)
+                    if (PrintedBeamLocalFrame.thin(ink, width, x, y, 5, 16, budget)) count++;
+                assertEquals(count, rows.count(left, width, y));
+                assertEquals(count, rows.count(left, width, y));
+            }
+    }
+
+    private static ScorePageInterpretation chordScore(boolean opposite) {
+        var bar = new MeasureRegion(15f / WIDTH, 232f / WIDTH, .02f, .97f);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var origins = new ArrayList<Optional<ScoreBeamSource.Anchor>>();
+        for (int x : new int[]{55, 112, 165}) {
+            for (int y : new int[]{65, 97}) {
+                notes.add(new ScoreNoteEvent(0, (x - 15f) / 217, (113 - y) / 8, 0, 2,
+                        y / (2f * HEIGHT), false, 0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0)
+                        .withStemDirection(opposite && y == 65 ? 1 : -1));
+                origins.add(Optional.of(new ScoreBeamSource.Anchor(0, origins.size())));
+            }
+        }
+        return new ScorePageInterpretation(List.of(bar), notes, 0, List.of(), List.of(), List.of(), List.of())
+                .withBeamSource(new ScoreBeamSource(List.of(), List.of(), origins));
+    }
+
+    private static byte[] chordRaster() {
+        var ink = new byte[WIDTH * HEIGHT * 2];
+        Arrays.fill(ink, (byte) 255);
+        for (int x : new int[]{55, 112, 165}) {
+            for (int y : new int[]{65, 97}) fill(ink, x - 8, x + 8, y - 4, y + 4, 0);
+            fill(ink, x - 9, x - 7, 65, 153, 0);
+        }
+        fill(ink, 46, 158, 145, 153, 0);
+        return ink;
+    }
+
+    @Test public void requiresBothImagesToConnectCompleteChords() {
+        var ink = chordRaster();
+        var score = chordScore(false);
+        var fixed = PrintedBeamCompletion.apply(score, ink, ink.clone(), WIDTH, HEIGHT * 2, PAIR);
+        assertEquals(1, fixed.beamSource().groups().size());
+        var group = fixed.beamSource().groups().get(0);
+        assertEquals(List.of(1, 1), group.bridges());
+        for (int i = 0; i < 3; i++)
+            assertEquals(List.of(new ScoreBeamSource.Anchor(0, 2 * i),
+                    new ScoreBeamSource.Anchor(0, 2 * i + 1)), group.columns().get(i).members());
+        assertEquals(score, fixed.withBeamSource(score.beamSource()));
+        assertEquals(fixed, PrintedBeamCompletion.apply(fixed, ink, ink.clone(), WIDTH, HEIGHT * 2, PAIR));
+        var thin = ink.clone();
+        fill(thin, 46, 158, 145, 151, 255);
+        assertEquals(score, PrintedBeamCompletion.apply(score, ink, thin, WIDTH, HEIGHT * 2, PAIR));
+        assertEquals(score, PrintedBeamCompletion.apply(score, thin, ink, WIDTH, HEIGHT * 2, PAIR));
+        var split = chordScore(true);
+        assertEquals(split, PrintedBeamCompletion.apply(split, ink, ink.clone(), WIDTH, HEIGHT * 2, PAIR));
+    }
+
+
+    @Test public void completeTripletRetainsEveryChordHeadAndRatio() {
+        var ink = chordRaster();
+        var base = chordScore(false);
+        var triplets = base.notes().stream().map(n -> n.withTupletRatio(3, 2)).toList();
+        var score = new ScorePageInterpretation(base.measures(), triplets).withBeamSource(base.beamSource());
+        var result = PrintedBeamCompletion.apply(score, ink, ink.clone(), WIDTH, HEIGHT * 2, PAIR);
+        assertEquals(List.of(1, 1), result.beamSource().groups().get(0).bridges());
+        assertEquals(score, result.withBeamSource(score.beamSource()));
+        fill(ink, 126, 142, 145, 153, 255);
+        assertEquals(score, PrintedBeamCompletion.apply(score, ink, ink.clone(), WIDTH, HEIGHT * 2, PAIR));
+    }
 }

@@ -79,6 +79,67 @@ final class PrintedBeamLocalFrame {
         }
     }
 
+    /** One immutable staff image per capture. Tile prefixes share exact thin-pixel
+     * counts between the full flanks, the dyadic samples and neighboring heads. */
+    static final class Rows {
+        private static final int TILE = 64;
+        private final byte[] raw;
+        private final int width;
+        private final float gap;
+        private final FaintQuarterRestInk.Budget budget;
+        private byte[][] tiles;
+        private int top, bottom, radius;
+
+        Rows(byte[] raw, int width, float gap, FaintQuarterRestInk.Budget budget) {
+            this.raw = raw;
+            this.width = width;
+            this.gap = gap;
+            this.budget = budget;
+        }
+
+        void prepare(int first, int last, int flank) {
+            if (tiles == null) {
+                int count = (width - 1) / TILE + 1;
+                FaintQuarterRestInk.charge(budget, count + 16L, 32L + 8L * count);
+                tiles = new byte[count][];
+                top = first;
+                bottom = last;
+                radius = flank;
+            } else if (first != top || last != bottom || flank != radius) {
+                throw new IllegalArgumentException("Inconsistent beam staff projection");
+            }
+        }
+
+        int count(int left, int right, int y) {
+            int result = 0;
+            while (left < right) {
+                FaintQuarterRestInk.charge(budget, 12, 0);
+                int tile = left / TILE, start = tile * TILE;
+                int span = Math.min(TILE, width - start);
+                byte[] prefix = tiles[tile];
+                if (prefix == null) {
+                    int size = (span + 1) * (bottom - top);
+                    FaintQuarterRestInk.charge(budget, 3L * size + 16, 32L + size);
+                    prefix = new byte[size];
+                    for (int row = top; row < bottom; row++) {
+                        int base = (row - top) * (span + 1);
+                        int hits = 0;
+                        for (int i = 0; i < span; i++) {
+                            if (thin(raw, width, start + i, row, radius, gap, budget)) hits++;
+                            prefix[base + i + 1] = (byte) hits;
+                        }
+                    }
+                    tiles[tile] = prefix;
+                }
+                int end = Math.min(right, start + span);
+                int base = (y - top) * (span + 1);
+                result += prefix[base + end - start] - prefix[base + left - start];
+                left = end;
+            }
+            return result;
+        }
+    }
+
     static Witness at(
             PrintedBeamShaftPixels.Frame frame,
             ScorePageInterpretation score,
@@ -90,6 +151,20 @@ final class PrintedBeamLocalFrame {
             ScoreNoteEvent note,
             PlayingTechniqueDetector.Staff staff,
             FaintQuarterRestInk.Budget budget) {
+        return at(frame, score, raw, width, height, page, head, note, staff, budget, null);
+    }
+
+    static Witness at(
+            PrintedBeamShaftPixels.Frame frame,
+            ScorePageInterpretation score,
+            byte[] raw,
+            int width,
+            int height,
+            int page,
+            PrintedSlurOwners.GeometryHead head,
+            ScoreNoteEvent note,
+            PlayingTechniqueDetector.Staff staff,
+            FaintQuarterRestInk.Budget budget, Rows rows) {
         if (budget == null) throw new IllegalArgumentException("Missing local binding meter");
         FaintQuarterRestInk.charge(budget, 128, 0);
         if (frame == null || score == null || head == null || note == null || staff == null)
@@ -115,11 +190,11 @@ final class PrintedBeamLocalFrame {
                 || note.staffCount() != staff.count()) return null;
         int left = (int) Math.floor(head.x() - gap * .8f),
                 right = (int) Math.ceil(head.x() + gap * .8f);
-        float[] result = frame(raw, width, height, left, right, staff, budget);
+        float[] result = frame(raw, width, height, left, right, staff, budget, rows);
         if (result == null)
             result =
                     PrintedBeamLocalSamples.at(
-                            raw, width, height, head.x(), left, right, staff, budget);
+                            raw, width, height, head.x(), left, right, staff, budget, rows);
         // Match the observed five-rule search envelope; phase alone proves no ownership.
         if (result == null
                 || Math.abs(result[0] - staff.bottom()) > gap * .8f
@@ -139,7 +214,7 @@ final class PrintedBeamLocalFrame {
             int left,
             int right,
             PlayingTechniqueDetector.Staff staff,
-            FaintQuarterRestInk.Budget quarterBudget) {
+            FaintQuarterRestInk.Budget quarterBudget, Rows cache) {
         if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
 
         float gap = staff.gap();
@@ -152,8 +227,9 @@ final class PrintedBeamLocalFrame {
         int first = Math.max(flank, (int) Math.floor(staff.top() - gap * .8f));
         int last = Math.min(height - flank, (int) Math.ceil(staff.bottom() + gap * .8f));
         if (last <= first) return null;
-        var leftRules = rules(gray, width, a, b, first, last, flank, staff, quarterBudget);
-        var rightRules = rules(gray, width, c, d, first, last, flank, staff, quarterBudget);
+        if (cache != null) cache.prepare(first, last, flank);
+        var leftRules = rules(gray, width, a, b, first, last, flank, staff, quarterBudget, cache);
+        var rightRules = rules(gray, width, c, d, first, last, flank, staff, quarterBudget, cache);
         if (leftRules == null || rightRules == null) return null;
         float fraction = ((left + right) * .5f - (a + b) * .5f) / ((c + d - a - b) * .5f);
         float[] rows =
@@ -215,7 +291,7 @@ final class PrintedBeamLocalFrame {
             int last,
             int flank,
             PlayingTechniqueDetector.Staff staff,
-            FaintQuarterRestInk.Budget quarterBudget) {
+            FaintQuarterRestInk.Budget quarterBudget, Rows cache) {
         if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
 
         int[] strength =
@@ -225,20 +301,16 @@ final class PrintedBeamLocalFrame {
                                         32L * 1 + 8L * (Math.max(0L, (long) (last - first))))
                         ? new int[last - first]
                         : null);
-        {
-            if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-            for (int y = first; y < last; y++) {
-                if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-                {
-                    if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-                    for (int x = left; x < right; x++) {
-                        if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-
-                        int ink = gray[y * width + x] & 255;
-                        if (thin(gray, width, x, y, flank, staff.gap(), quarterBudget))
-                            strength[y - first]++;
-                    }
-                }
+        for (int y = first; y < last; y++) {
+            FaintQuarterRestInk.charge(quarterBudget, 2, 0);
+            if (cache != null) {
+                strength[y - first] = cache.count(left, right, y);
+                continue;
+            }
+            for (int x = left; x < right; x++) {
+                FaintQuarterRestInk.charge(quarterBudget, 1, 0);
+                if (thin(gray, width, x, y, flank, staff.gap(), quarterBudget))
+                    strength[y - first]++;
             }
         }
 

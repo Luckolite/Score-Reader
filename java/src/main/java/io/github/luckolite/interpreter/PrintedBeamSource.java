@@ -1178,6 +1178,8 @@ public final class PrintedBeamSource {
                                 new HashMap<>(),
                                 new HashMap<>()));
             }
+            // Cache only raw staff projections. Ownership and ambiguity stay per head.
+            var rows = new PrintedBeamLocalFrame.Rows[lanes.size()];
             Binding[] bindings = new Binding[count];
             boolean[] body = new boolean[count];
             boolean[] displaced = new boolean[count];
@@ -1198,7 +1200,7 @@ public final class PrintedBeamSource {
                                 contextBudget,
                                 score,
                                 pixelFrame,
-                                page);
+                                page, rows);
                 bindings[owner] = binding;
                 var row = new LinkedHashMap<String, Object>();
                 row.put("owner", owner);
@@ -2224,7 +2226,7 @@ public final class PrintedBeamSource {
             FaintQuarterRestInk.Budget contextBudget,
             ScorePageInterpretation score,
             PrintedBeamShaftPixels.Frame pixelFrame,
-            int page) {
+            int page, PrintedBeamLocalFrame.Rows[] rows) {
         // Covers the additive attempt result and constant wrapper work, before allocation.
         FaintQuarterRestInk.charge(contextBudget, 64, 64);
         var ambiguity = new BindingAttempt();
@@ -2246,6 +2248,8 @@ public final class PrintedBeamSource {
 
             PrintedBeamLocalFrame.Witness frame;
             try {
+                if (rows[lane.id()] == null)
+                    rows[lane.id()] = new PrintedBeamLocalFrame.Rows(raw, w, staff.gap(), contextBudget);
                 frame =
                         PrintedBeamLocalFrame.at(
                                 pixelFrame,
@@ -2257,7 +2261,7 @@ public final class PrintedBeamSource {
                                 head,
                                 note,
                                 staff,
-                                contextBudget);
+                                contextBudget, rows[lane.id()]);
             } catch (FaintQuarterRestInk.Refusal refused) {
                 throw new Limit();
             }

@@ -26,6 +26,18 @@ final class PrintedBeamLocalSamples {
             int right,
             PlayingTechniqueDetector.Staff staff,
             FaintQuarterRestInk.Budget budget) {
+        return at(raw, width, height, x, left, right, staff, budget, null);
+    }
+
+    static float[] at(
+            byte[] raw,
+            int width,
+            int height,
+            float x,
+            int left,
+            int right,
+            PlayingTechniqueDetector.Staff staff,
+            FaintQuarterRestInk.Budget budget, PrintedBeamLocalFrame.Rows cache) {
         if (budget == null) throw new IllegalArgumentException("Missing sample budget");
         FaintQuarterRestInk.charge(budget, 64, 0);
         if (raw == null
@@ -58,9 +70,10 @@ final class PrintedBeamLocalSamples {
         int first = Math.max(flank, (int) Math.floor(staff.top() - gap * .8f));
         int last = Math.min(height - flank, (int) Math.ceil(staff.bottom() + gap * .8f));
         if (last <= first) return null;
-        Side l = side(raw, width, a, b, first, last, flank, staff, budget);
+        if (cache != null) cache.prepare(first, last, flank);
+        Side l = side(raw, width, a, b, first, last, flank, staff, budget, cache);
         if (l.ambiguous || l.size == 0) return null;
-        Side r = side(raw, width, c, d, first, last, flank, staff, budget);
+        Side r = side(raw, width, c, d, first, last, flank, staff, budget, cache);
         if (r.ambiguous || r.size == 0) return null;
         FaintQuarterRestInk.charge(budget, 12, 2 * (32L + 8L * 5));
         float[] low = new float[5], high = new float[5];
@@ -96,7 +109,7 @@ final class PrintedBeamLocalSamples {
             int last,
             int flank,
             PlayingTechniqueDetector.Staff staff,
-            FaintQuarterRestInk.Budget budget) {
+            FaintQuarterRestInk.Budget budget, PrintedBeamLocalFrame.Rows cache) {
         int height = last - first, span = right - left;
         int divisions = 1;
         while (true) {
@@ -114,6 +127,10 @@ final class PrintedBeamLocalSamples {
             int a = left + p * span / divisions, b = left + (p + 1) * span / divisions;
             for (int y = first; y < last; y++) {
                 FaintQuarterRestInk.charge(budget, 2, 0);
+                if (cache != null) {
+                    quarter[p][y - first] = cache.count(a, b, y);
+                    continue;
+                }
                 for (int x = a; x < b; x++) {
                     FaintQuarterRestInk.charge(budget, 4, 0);
                     if (PrintedBeamLocalFrame.thin(raw, width, x, y, flank, staff.gap(), budget))
