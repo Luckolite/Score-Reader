@@ -34,12 +34,12 @@ published piano holdout.
 |---|---:|---:|---:|---:|---:|
 | Rhythm and header diagnostics | 12/12 | 621 | 739 | 742 | 83.86% |
 | Additional controls | 12/12 | 497 | 557 | 556 | 89.31% |
-| First and interior systems | 24/24 | 1,138 | 1,402 | 1,419 | 80.68% |
+| First and interior systems | 24/24 | 1,146 | 1,410 | 1,419 | 81.02% |
 
 Compared with `fe821a82`, the rhythm and header group gained 59 exact
 matches and mean OMR-NED fell from 29.43% to 24.82%. The 24 first and
-interior systems gained 136 exact matches, with mean OMR-NED falling
-from 34.20% to 26.23% and exact measures rising from 29 to 36 of 102.
+interior systems gained 144 exact matches, with mean OMR-NED falling
+from 34.20% to 26.07% and exact measures rising from 29 to 36 of 102.
 
 The decoder shares beat subdivisions across the two hands, preserves
 held voices, and checks short openings against the following music.
@@ -51,10 +51,15 @@ The decoder checks competing staff lines and counts separate rests in
 gaps between chords. It now checks beam ends against their stems, aligns
 paired voices across staves and keeps late attacks in their printed bar.
 Compared with `7eef0969`, the six changed scores gained 21 exact matches
-and required 151 fewer notation edits. The 12 first systems in the
-development set reached 550 matches from 578 predictions and 596
-reference notes (93.70% F1). This update combines targeted replays with
-retained exports. All 90 exports passed MusicXML schema validation.
+and required 151 fewer notation edits.
+
+At `6e988e0`, the decoder checks faint stems against both the source and
+processed image before assigning two voices to one notehead. Compared
+with `8ead2d78`, two excerpts gained ten exact matches and required 25
+fewer notation edits. The 12 first systems in the development set reached
+552 matches from 580 predictions and 596 reference notes (93.88% F1).
+This update combines seven targeted replays with 83 retained exports.
+All 90 exports passed MusicXML schema validation.
 
 On the 30 pages, matching without staff assignment adds 234 matches
 (5,836 total, 92.27% F1). This diagnostic isolates differences in where
