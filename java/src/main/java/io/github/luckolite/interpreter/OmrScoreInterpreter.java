@@ -58,6 +58,16 @@ final class OmrScoreInterpreter {
         return analyze(labels, gray, width, height, measures).notes();
     }
 
+    static Analysis analyzeSingleStaffJoin(
+            byte[] labels, byte[] gray, int width, int height, MeasureRegion bar, byte[] annotationGray) {
+        var measures = List.of(bar);
+        var staffs = findStaffs(labels, gray, width, height, measures);
+        if (BeamedFlatBarline.multipleStaves(techniqueGeometry(staffs), bar, height))
+            return new Analysis(List.of(), List.of());
+        return analyzeDetectedStaffs(labels, gray, width, height, measures, annotationGray,
+                new RawCourtesyBudget(64_000_000L, 16L * 1024 * 1024), List.of(), staffs, null);
+    }
+
     static Analysis analyze(
             byte[] labels, byte[] gray, int width, int height, List<MeasureRegion> measures) {
         return analyze(labels, gray, width, height, measures,

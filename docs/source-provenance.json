@@ -1774,6 +1774,32 @@
     }
   },
   "files": {
+    "SingleStaffJoinTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SingleStaffJoinTest.java",
+      "source_sha256": "3e33962a167a56d750b20c357eb3fe9f5def3246ef6aeef2844d2a12c7861a76",
+      "source_normalized_sha256": "3e33962a167a56d750b20c357eb3fe9f5def3246ef6aeef2844d2a12c7861a76",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SingleStaffJoinTest.java",
+      "standalone_sha256": "69e1d48fcb32bf6035f4e511ba6a2a4250869aebb96abf05b51342a1f3ccab96",
+      "standalone_normalized_sha256": "69e1d48fcb32bf6035f4e511ba6a2a4250869aebb96abf05b51342a1f3ccab96",
+      "license": "Apache-2.0",
+      "reviewed_app_commit": "74c2a9e255c95615fda549579b20db0e779f0aa9",
+      "reviewed_source_state": "committed-app-source",
+      "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
+      "review_note": "Matched synthetic regression and negative controls in the two readers."
+    },
+    "BeamedFlatBarline.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamedFlatBarline.java",
+      "source_sha256": "a4ece6edd381b73164fb0887c37eed31d172abaf46e4c457735d73925b43f424",
+      "source_normalized_sha256": "a4ece6edd381b73164fb0887c37eed31d172abaf46e4c457735d73925b43f424",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BeamedFlatBarline.java",
+      "standalone_sha256": "f8c6c5952a3fed0b0b4511dbd16ee3e8c0f542b8dcf1715d3be27b7895c68d6f",
+      "standalone_normalized_sha256": "f8c6c5952a3fed0b0b4511dbd16ee3e8c0f542b8dcf1715d3be27b7895c68d6f",
+      "license": "Apache-2.0",
+      "reviewed_app_commit": "74c2a9e255c95615fda549579b20db0e779f0aa9",
+      "reviewed_source_state": "committed-app-source",
+      "piano_voice_review": "Both readers reject impossible single-staff joins using the same detected staff geometry before full analysis. Existing adapter arguments remain unchanged.",
+      "review_note": "Both readers reject impossible single-staff joins using the same detected staff geometry before full analysis. Existing adapter arguments remain unchanged."
+    },
     "PrintedAttackBoundaryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedAttackBoundaryTest.java",
       "source_sha256": "308649806163b80dd443a3a6baca516c3fbc4e007e876abfe69769e78f2af93e",
@@ -7318,13 +7344,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "836af1370414893d8442dd6d09961cee8800cb92935b4502ceac51e053d519f3",
+      "source_sha256": "12598260263b4be049d297f03c26ffe92709092bceb5f1ae7fb9382f4be552b3",
       "review_note": "Same paired rest recoveries before final voice assembly. Preserve other differences in the two decoder front ends.",
-      "source_normalized_sha256": "836af1370414893d8442dd6d09961cee8800cb92935b4502ceac51e053d519f3",
+      "source_normalized_sha256": "12598260263b4be049d297f03c26ffe92709092bceb5f1ae7fb9382f4be552b3",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "4c1636bd6193b9a3e809f7fde318b875d1d731990a9bfdc39794777e8e18df43",
+      "standalone_sha256": "64ab0e9544c5c915057675260b1af1a318dfefd7c4dd6fb46b1785906e8d698d",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "08a39be0402e63f5342b4038a9097f431494f6e6",
+      "reviewed_app_commit": "74c2a9e255c95615fda549579b20db0e779f0aa9",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -7335,7 +7361,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "4c1636bd6193b9a3e809f7fde318b875d1d731990a9bfdc39794777e8e18df43",
+      "standalone_normalized_sha256": "64ab0e9544c5c915057675260b1af1a318dfefd7c4dd6fb46b1785906e8d698d",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -7507,7 +7533,7 @@
       "deduplication_review": "Use the existing note-event copy when rejecting an incoming tie. Later app source fingerprints are retained.",
       "tilted_staff_projection_review": "Use existing packed row counts and slope projection in findStaffs. Preserve both unfiltered and continuous printed row strengths. The same change applies around existing platform differences.",
       "photo_recognition_review": "Matching changes to tremolo owner evidence, common-time terminals, printed header components, key signatures and dashed marks. Existing host adapters retained.",
-      "piano_voice_review": "Both readers apply identical strip evidence at the same head rejection stage. Existing adapter differences remain in the decoder sync review."
+      "piano_voice_review": "Both readers reject impossible single-staff joins using the same detected staff geometry before full analysis. Existing adapter arguments remain unchanged."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",

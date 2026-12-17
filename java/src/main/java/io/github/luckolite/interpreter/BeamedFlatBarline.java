@@ -151,11 +151,28 @@ final class BeamedFlatBarline {
         return result;
     }
 
+    // The speculative joins below all require a single-staff voice. A tall
+    // grand staff can satisfy the raw octave geometry on either side of a
+    // real barline. Check the decoder's own staff grouping before rescanning
+    // the page for notes, accidentals and rests.
+    static boolean multipleStaves(List<PlayingTechniqueDetector.Staff> staffs,
+            MeasureRegion bar, int height) {
+        int inside = 0;
+        for (var staff : staffs) {
+            float center = (staff.top() + staff.bottom()) * .5f / height;
+            if (center < bar.top() || center > bar.bottom()) continue;
+            if (staff.count() == 1) return false;
+            inside++;
+        }
+        return inside > 1;
+    }
+
+
     private static boolean provesContinuousOctaveSeam(
             byte[] labels, byte[] gray, byte[] raw, int width, int height,
             MeasureRegion left, MeasureRegion right, MeasureRegion bar,
             RawStaffLineDetector.StaffLines staff) {
-        var analyzed = OmrScoreInterpreter.analyze(labels, gray, width, height, List.of(bar), raw);
+        var analyzed = OmrScoreInterpreter.analyzeSingleStaffJoin(labels, gray, width, height, bar, raw);
         if (!analyzed.rests().isEmpty() || analyzed.notes().size() != 24) return false;
         var notes = analyzed.notes().stream()
                 .sorted(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure))
@@ -249,7 +266,7 @@ final class BeamedFlatBarline {
         float gap = staff.gap();
         int from = (int) Math.ceil(opening.right() * width);
         int to = (int) Math.floor(run.left() * width);
-        var analysis = OmrScoreInterpreter.analyze(labels, gray, width, height, List.of(bar), raw);
+        var analysis = OmrScoreInterpreter.analyzeSingleStaffJoin(labels, gray, width, height, bar, raw);
         if (!analysis.rests().isEmpty() || analysis.notes().size() != 24) return false;
 
         var notes =
@@ -335,7 +352,7 @@ final class BeamedFlatBarline {
             }
         }
         if (!closed) return false;
-        var analysis = OmrScoreInterpreter.analyze(labels, gray, width, height, List.of(bar), raw);
+        var analysis = OmrScoreInterpreter.analyzeSingleStaffJoin(labels, gray, width, height, bar, raw);
         if (!analysis.rests().isEmpty() || analysis.notes().size() != 24) return false;
         var notes =
                 analysis.notes().stream()
@@ -696,7 +713,7 @@ final class BeamedFlatBarline {
     private static Dyad ownedDottedSharpTail(
             byte[] labels, byte[] gray, byte[] raw, int w, int h,
             MeasureRegion left, MeasureRegion tail, MeasureRegion joined, int cut, float gap) {
-        var analyzed = OmrScoreInterpreter.analyze(labels, gray, w, h, List.of(joined), raw);
+        var analyzed = OmrScoreInterpreter.analyzeSingleStaffJoin(labels, gray, w, h, joined, raw);
         if (!analyzed.rests().isEmpty() || analyzed.notes().size() != 24) return null;
         var notes = analyzed.notes().stream()
                 .sorted(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure))
@@ -833,7 +850,7 @@ final class BeamedFlatBarline {
             int seamLeft,
             int seamRight,
             float gap) {
-        var analysis = OmrScoreInterpreter.analyze(labels, gray, w, h, List.of(bar), raw);
+        var analysis = OmrScoreInterpreter.analyzeSingleStaffJoin(labels, gray, w, h, bar, raw);
         if (!analysis.rests().isEmpty() || analysis.notes().size() != 24) return null;
         var notes =
                 analysis.notes().stream()
