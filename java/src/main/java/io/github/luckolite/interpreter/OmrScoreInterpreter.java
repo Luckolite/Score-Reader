@@ -3400,6 +3400,8 @@ final class OmrScoreInterpreter {
                                 heads,
                                 gray,
                                 accidentalFragments);
+                writtenChoice = excludeOpeningSignature(writtenChoice, head, staff, accidentalGap,
+                        measureIndex, measures, width, height, initialKeys, accidentalCandidates);
                 List<AccidentalCandidate> crossCandidates = localAccidentals;
                 if (writtenChoice.accidental() == ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP
                         && writtenChoice.glyph() instanceof Component glyph
@@ -14175,6 +14177,53 @@ final class OmrScoreInterpreter {
                 width,
                 height,
                 new Staff(firstLine, firstLine + 4 * gap, gap));
+    }
+
+    private static WrittenAccidentalChoice excludeOpeningSignature(
+            WrittenAccidentalChoice choice, Component head, Staff staff, float gap, int index,
+            List<MeasureRegion> bars, int width, int height, List<ScoreKeyChange> keys,
+            List<AccidentalCandidate> candidates) {
+        if (choice.glyph() instanceof Component mark
+                && (choice.accidental() == ScoreNoteEvent.ACCIDENTAL_SHARP
+                    || choice.accidental() == ScoreNoteEvent.ACCIDENTAL_FLAT)
+                && head.minX - mark.maxX >= 2 * gap
+                && mark.maxX < bars.get(index).left() * width - .5f * gap
+                && openingSignatureMember(mark, staff, gap, index, bars, width, height,
+                        keys, choice.accidental(), candidates))
+            return new WrittenAccidentalChoice(
+                    ScoreNoteEvent.ACCIDENTAL_FROM_KEY, null, head, 0, 0, false);
+        return choice;
+    }
+
+    /** A displaced chord accidental needs a partner. Adjacent signature signs can
+     * satisfy that test too, even when the local mask has merged with a rule. */
+    private static boolean openingSignatureMember(Component mark, Staff staff, float gap,
+            int index, List<MeasureRegion> bars, int width, int height, List<ScoreKeyChange> keys,
+            int accidental, List<AccidentalCandidate> candidates) {
+        int fifths = 0;
+        for (var key : keys) if (key.measureIndex() <= index) fifths = key.fifths();
+        if (fifths * accidental < 2) return false;
+        var bar = bars.get(index);
+        float center = (staff.top + staff.bottom) * .5f / height;
+        for (var other : bars)
+            if (other.left() < bar.left() && center >= other.top() && center <= other.bottom())
+                return false;
+        float edge = bar.left() * width;
+        for (var candidate : candidates) {
+            Component c = candidate.component;
+            if (candidate.label != OmrMeasurePostProcessor.CLEF_OR_KEY
+                    || c.maxX >= edge || c.maxY - c.minY < 1.65f * gap
+                    || c.maxY - c.minY > 3.6f * gap || c.maxX - c.minX > 1.35f * gap) continue;
+            if (signatureInterval((c.centerX - mark.centerX) / gap,
+                    (c.centerY - mark.centerY) / gap, accidental)) return true;
+        }
+        return false;
+    }
+
+    static boolean signatureInterval(float dx, float dy, int accidental) {
+        if (!(Math.abs(dx) >= .55f && Math.abs(dx) <= 1.42f)) return false;
+        float interval = dy * Math.signum(dx) * accidental;
+        return Math.abs(interval - 1.5f) <= .35f || Math.abs(interval + 2) <= .35f;
     }
 
     /** A dense flat key printed on both opening staves owns its glyphs as well as the key value. */
