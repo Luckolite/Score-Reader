@@ -190,7 +190,11 @@ final class OpposedOpeningChordVoices {
     private static Map<Integer, ClosingFigure> closingFigures(ScorePageInterpretation score, boolean unread) {
         var bass = RepeatedTripleRailBass.onsets(score);
         if (bass.isEmpty()) return Map.of();
-        int firstMeter = score.meterChanges().stream().mapToInt(ScoreMeterChange::measureIndex)
+        // A matching meter confirms the written bar. Only an incompatible
+        // meter should suppress the two-voice placement.
+        int firstConflict = score.meterChanges().stream()
+                .filter(meter -> meter.quarterBeats() != RepeatedTripleRailBass.WRITTEN_SPAN)
+                .mapToInt(ScoreMeterChange::measureIndex)
                 .min().orElse(score.measures().size());
         var notes = score.notes();
         var membersByMeasure = new HashMap<Integer, List<Integer>>();
@@ -203,7 +207,7 @@ final class OpposedOpeningChordVoices {
         for (var entry : membersByMeasure.entrySet()) {
             int m = entry.getKey();
             var members = entry.getValue();
-            if (m <= 0 || m >= firstMeter || members.size() != 27
+            if (m <= 0 || m >= firstConflict || members.size() != 27
                     || members.stream().filter(i -> bass.containsKey(notes.get(i))).count() != 18) continue;
             var upper = members.stream().filter(i -> notes.get(i).staffIndex() == 0
                     && notes.get(i).staffCount() == 2).toList();

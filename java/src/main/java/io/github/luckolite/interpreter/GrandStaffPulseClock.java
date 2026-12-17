@@ -55,12 +55,16 @@ final class GrandStaffPulseClock {
 
         boolean eighthGrid(int beats) {
             if (!valid || attacks.size() != beats * 3) return false;
+            return regular(.5);
+        }
+
+        boolean regular(double duration) {
             float first = attacks.get(0).x;
             float step = (attacks.get(attacks.size() - 1).x - first) / (attacks.size() - 1);
             if (step < .75f / attacks.size() || first > 2 * step) return false;
             for (int i = 0; i < attacks.size(); i++) {
                 var a = attacks.get(i);
-                if (a.length != .5 || Math.abs(a.x - first - step * i) > .85f * step) return false;
+                if (a.length != duration || Math.abs(a.x - first - step * i) > .85f * step) return false;
                 if (i > 0 && a.x - attacks.get(i - 1).x < .46f * step) return false;
             }
             return true;
@@ -83,14 +87,17 @@ final class GrandStaffPulseClock {
         var printed = score.meterChanges().isEmpty() ? null : score.meterChanges().get(0);
         if (printed != null && (printed.measureIndex() != 0 || printed.denominator() != 4
                 || printed.numerator() < 2)) return score;
-        // Full pages already resolve the clock across systems. Do not turn
-        // an excerpt's rhythm into a printed change for later systems.
+        boolean singleSystem = true;
         var first = score.measures().get(0);
         float mid = (first.top() + first.bottom()) * .5f;
         float previous = -1;
         for (var bar : score.measures()) {
             if (bar.left() <= previous || bar.top() >= mid || bar.bottom() <= mid
-                    || bar.cadenceQuarterBeats() != 0) return score;
+                    || bar.cadenceQuarterBeats() != 0) {
+                if (printed != null || count < 4 || score.notes().size() < count * 6L) return score;
+                singleSystem = false;
+                break;
+            }
             previous = bar.left();
         }
         var notes = score.notes();
@@ -126,6 +133,7 @@ final class GrandStaffPulseClock {
                         ScoreNoteTiming.writtenDurationBeats(n), i, -1);
             }
         }
+        if (!singleSystem) return recurringShortMeter(score, lanes);
         if (printed != null) return meteredThirds(score, lanes, printed.numerator());
         var held = sustainedClock(score, lanes);
         if (held != score) return held;
@@ -136,6 +144,65 @@ final class GrandStaffPulseClock {
         var inferred = recurringGrid(score, order, lanes);
         if (inferred != score) return inferred;
         return recurrentTriplets(score, lanes, beats);
+    }
+
+    // An unmarked page may start mid-piece. A single system cannot establish
+    // the clock for later systems. Require a full, recurring subdivision grid
+    // across several systems, confirmed independently by the other hand.
+    private static ScorePageInterpretation recurringShortMeter(ScorePageInterpretation score, Lane[] lanes) {
+        var bars = score.measures();
+        int full = bars.size();
+        if (bars.get(full - 1).cadenceQuarterBeats() != 0) full--;
+        int support = 0, confirmed = 0;
+        double span = 0;
+        MeasureRegion first = null, last = null;
+        for (int m = 0; m < full; m++) {
+            if (bars.get(m).cadenceQuarterBeats() != 0) return score;
+            boolean voted = false, paired = false;
+            for (int hand = 0; hand < 2; hand++) {
+                int i = 2 * m + hand;
+                var grid = lanes[i];
+                if (!grid.valid || grid.attacks.size() < 6) continue;
+                double unit = grid.attacks.get(0).length;
+                if (unit != .125 && unit != .25 && unit != .5 || !grid.regular(unit)
+                        || grid.attacks.stream().anyMatch(a -> a.rest >= 0)) continue;
+                if (span != 0 && span != grid.span) return score;
+                span = grid.span;
+                // Leave integral quarter spans to the existing grouping rules.
+                if (span < 1.25 || span > 6 || span == Math.rint(span)) return score;
+                voted = true;
+                var other = lanes[i ^ 1];
+                if (corroborates(grid, other, unit, score.rests())) paired = true;
+            }
+            if (!voted) continue;
+            if (first == null) first = bars.get(m);
+            last = bars.get(m);
+            support++;
+            if (paired) confirmed++;
+        }
+        if (support < 4 || support * 3 < full * 2 || confirmed < 2 || first.bottom() >= last.top())
+            return score;
+        int denominator = span * 2 == Math.rint(span * 2) ? 8 : 16;
+        return score.withMeterChanges(List.of(new ScoreMeterChange(0, (int) (span * denominator / 4), denominator)));
+    }
+
+    private static boolean corroborates(Lane grid, Lane other, double unit, List<ScoreRestEvent> rests) {
+        if (!other.valid || other.span != grid.span) return false;
+        double time = 0;
+        int anchors = 0;
+        for (var attack : other.attacks) {
+            if (attack.rest >= 0) {
+                if (rests.get(attack.rest).kind() != ScoreRestEvent.Kind.LITERAL) return false;
+            } else {
+                int slot = (int) (time / unit);
+                if (time != slot * unit || slot >= grid.attacks.size()
+                        || Math.abs(attack.x - grid.attacks.get(slot).x) * grid.attacks.size() > .55f)
+                    return false;
+                anchors++;
+            }
+            time += attack.length;
+        }
+        return anchors >= 2;
     }
 
     // A complete, regular three-way division on one staff, corroborated
