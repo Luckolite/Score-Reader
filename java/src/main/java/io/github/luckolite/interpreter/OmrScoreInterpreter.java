@@ -68612,6 +68612,11 @@ final class OmrScoreInterpreter {
                             after = printedGeometry.get(currentIndex);
                     tied =
                             systemBreakTieCandidate(before, after, width)
+                                    // A system break ignores the local frame. Retry only when
+                                    // printed geometry changed either endpoint of the failed proof.
+                                    && (candidate != previousIndex
+                                            || !before.equals(result.get(previousIndex))
+                                            || !after.equals(current))
                                     && hasTieArc(labels, gray, width, height, before, after);
                     if (tied) previousIndex = candidate;
                 }
@@ -70390,10 +70395,12 @@ final class OmrScoreInterpreter {
         int widerOverlap = Math.round(gap * .85f);
         int arcLeft = Math.max(previousCenter, left - widerOverlap);
         int arcRight = Math.min(currentCenter, right + widerOverlap);
-        if (arcLeft == Math.max(previousCenter, left - normalOverlap)
-                && arcRight == Math.min(currentCenter, right + normalOverlap)) return false;
+        int normalLeft = Math.max(previousCenter, left - normalOverlap);
+        int normalRight = Math.min(currentCenter, right + normalOverlap);
+        if (arcLeft == normalLeft && arcRight == normalRight) return false;
         float centerY = (previous.head.centerY + current.head.centerY) * .5f;
-        return hasPrintedTieArc(labels, gray, width, height, arcLeft, arcRight, centerY, gap, false, frame)
+        return hasPrintedTieArc(labels, gray, width, height, arcLeft, arcRight, centerY, gap,
+                        false, frame, normalLeft, normalRight)
                 || ScoreNoteTiming.hasIndependentSustain(previous.event)
                         && ScoreNoteTiming.hasIndependentSustain(current.event)
                         && hasFlattenedTieArc(labels, gray, width, height, arcLeft, arcRight, centerY, gap);
@@ -70614,6 +70621,14 @@ final class OmrScoreInterpreter {
             float gap,
             boolean faintShoulders,
             TieFrame frame) {
+        return hasPrintedTieArc(labels, gray, width, height, left, right, centerY, gap,
+                faintShoulders, frame, left, right);
+    }
+
+    private static boolean hasPrintedTieArc(
+            byte[] labels, byte[] gray, int width, int height, int left, int right,
+            float centerY, float gap, boolean faintShoulders, TieFrame frame,
+            int normalLeft, int normalRight) {
         if (faintShoulders
                 && ShadedCompactTieRidge.proved(
                         labels, gray, width, height, left, right, centerY, gap)) return true;
@@ -70639,11 +70654,16 @@ final class OmrScoreInterpreter {
         // to the tail of an unrelated slur. The faint path still requires a dark core.
         // Under-head shoulders can be asymmetric. Keep the raw, dark curve
         // proof while allowing either end to return before the head center.
+        // The wider retry only expands the endpoints. When both shifts are whole
+        // steps, its interior is a subset of the failed grid on the same frame.
+        boolean wider = normalLeft > left || normalRight < right;
+        boolean aligned = wider && (normalLeft - left) % step == 0 && (right - normalRight) % step == 0;
         for (int first = 0; first <= shoulderCount; first++)
             for (int last = 0; last <= shoulderCount; last++) {
                 if (first == 0 && last == 0) continue;
                 int a = left + first * step, b = right - last * step;
                 if (b - a < gap) continue;
+                if (aligned && a >= normalLeft && b <= normalRight) continue;
                 if (window != null && window.excludes(a, b)) continue;
                 if (hasContinuousTieArc(
                                 labels, gray, width, height, a, b, centerY, gap, null, 165, 0,
@@ -70676,10 +70696,13 @@ final class OmrScoreInterpreter {
                     }
         }
         // Keep short-arc limits and require a dark core within the complete curve.
+        boolean longAligned = wider && normalRight - normalLeft >= gap * 5
+                && (normalLeft - left) % longStep == 0 && (right - normalRight) % longStep == 0;
         if (right - left >= gap * 5)
             for (int first = 0; first <= 5; first++)
                 for (int last = 0; last <= 5; last++) {
                     int a = left + first * longStep, b = right - last * longStep;
+                    if (longAligned && a >= normalLeft && b <= normalRight) continue;
                     if (window != null && window.excludes(a, b)) continue;
                     if (hasContinuousTieArc(
                             labels, gray, width, height, a, b, centerY, gap, null, 205, 0, false,

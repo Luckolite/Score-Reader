@@ -41,4 +41,29 @@ public class TupletRuleBudgetParityTest {
         org.junit.Assert.assertEquals("61e5ad15849e28f99e9eebe895351fa15e087efc682936a71468cd5053b495a6",
                 HexFormat.of().formatHex(hash.digest()));
     }
+
+    @org.junit.Test
+    public void centerBandRetainsSteepRulesAtTheMissingColumnLimit() throws Exception {
+        cleanup = TupletNumeralInk.class.getDeclaredMethod(
+                "removeSlopedRules", byte[].class, int.class, int.class, float.class);
+        cleanup.setAccessible(true);
+        for (int width : new int[] {32, 33, 111, 239, 240}) {
+            int missing = width - (int) Math.ceil(width * .90f);
+            for (int direction : new int[] {-1, 1}) {
+                byte[] input = new byte[width * 64];
+                Arrays.fill(input, (byte) 255);
+                for (int x = 0; x < width; x++) {
+                    if (x >= (width - missing) / 2 && x < (width - missing) / 2 + missing)
+                        continue;
+                    int row = Math.round(30 + direction * .1f * (x - width * .5f));
+                    input[row * width + x] = 0;
+                }
+                byte[] output = clean(new Fixture(input, width, 64, 10f));
+                for (int x = 1; x < width - 1; x++) {
+                    int row = Math.round(30 + direction * .1f * (x - width * .5f));
+                    org.junit.Assert.assertEquals(255, output[row * width + x] & 255);
+                }
+            }
+        }
+    }
 }

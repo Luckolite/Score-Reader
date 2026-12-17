@@ -385,6 +385,31 @@ final class TupletNumeralInk {
         int missingLimit = w - (int) Math.ceil(w * .90f);
         int lastValidRow = h - 1 - max;
         if (tooFewInkColumns(pixels, w, max, lastValidRow, missingLimit)) return;
+        // The central 32 columns project at most two rows away, at every slope.
+        // A column empty throughout this band must miss at all eight angles.
+        // Paper is 255 and ink is zero. AND the low bits of five rows so
+        // only columns with no ink contribute to the missing count.
+        int[] possible = null;
+        if (w >= 32 && missingLimit < 24 && end - first >= 10) {
+            possible = new int[h];
+            int x0 = (w - 32) / 2;
+            int r0 = 0, r1 = 0, r2 = 0, r3 = 0, count = 0;
+            for (int y = first - 2; y < end + 2; y++) {
+                int bits = 0;
+                int from = y * w + x0;
+                for (int at = from; at < from + 32; at++)
+                    bits = (bits << 1) | (pixels[at] & 1);
+                if (y >= first + 2 && Integer.bitCount(bits & r0 & r1 & r2 & r3) <= missingLimit)
+                    possible[count++] = y - 2;
+                r0 = r1;
+                r1 = r2;
+                r2 = r3;
+                r3 = bits;
+            }
+            if (count == 0) return;
+            first = 0;
+            end = count;
+        }
         byte[] original = pixels;
         float center = w * .5f;
         int nonThinLimit = w - (int) Math.ceil(w * .82f);
@@ -393,7 +418,7 @@ final class TupletNumeralInk {
         int[] abovePixels = new int[w - 2], belowPixels = new int[w - 2];
         // An addition cannot move a shift across a half-pixel boundary by more
         // than this rounding bound over the entire candidate row range.
-        float roundingMargin = Math.ulp(end + w * .1f);
+        float roundingMargin = Math.ulp(h - max - 2 + w * .1f);
         int maxStrokePixels = max * w, afterMaxStroke = maxStrokePixels + w;
         final boolean linearOffsets = PackedRasterBytes.PREFER_PACKED_TUPLET_WINDOW;
         for (int angle = -4; angle <= 4; angle++) {
@@ -411,7 +436,8 @@ final class TupletNumeralInk {
             // Monotone projections beyond either interior sample cannot complete the rule.
             int lowSample = linearOffsets ? (angle < 0 ? w - 1 - missingLimit : missingLimit) : 0;
             int highSample = linearOffsets ? w - 1 - lowSample : 0;
-            candidate: for (int cy = first; cy < end; cy++) {
+            candidate: for (int index = first; index < end; index++) {
+                int cy = possible == null ? index : possible[index];
                 int row = linearOffsets ? cy * w : 0;
                 if (linearOffsets && (projectedPixel(cy, row, w, lowSample, shifts, shiftsByColumn) < firstValid
                         || projectedPixel(cy, row, w, highSample, shifts, shiftsByColumn) >= endValid))
