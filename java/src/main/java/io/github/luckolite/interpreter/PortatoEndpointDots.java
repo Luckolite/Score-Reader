@@ -134,6 +134,41 @@ final class PortatoEndpointDots {
                 if (score >= .64f && (best == null || score >= best.score())) best = new Dot(cx, cy, score);
             }
         }
+        // A printed dot can touch the slur or a staff rule above its own
+        // head. Beyond the central band, require a separate ink island
+        // rather than accepting the bend of a passing stroke.
+        if (best != null && Math.abs(best.x() - x) > .4f * gap
+                && !detached(ink, width, height, best.x(), best.y(), gap)) return null;
         return best;
+    }
+
+    // A slur tip or a stem crossing a staff rule can fill the central disk
+    // and leave most of its halo clear. Follow the actual connected ink
+    // beyond the halo before assigning an extra articulation.
+    static boolean detached(byte[] ink, int width, int height, int x, int y, float gap) {
+        int radius = Math.round(.46f * gap);
+        if (radius < 2 || radius > 12 || x < radius || y < radius
+                || x >= width - radius || y >= height - radius || (ink[y * width + x] & 255) >= 145)
+            return false;
+        int side = radius * 2 + 1;
+        int[] queue = new int[side * side];
+        boolean[] seen = new boolean[queue.length];
+        queue[0] = radius * side + radius;
+        seen[queue[0]] = true;
+        int count = 1;
+        for (int i = 0; i < count; i++) {
+            int dx = queue[i] % side - radius, dy = queue[i] / side - radius;
+            if (Math.abs(dx) == radius || Math.abs(dy) == radius) return false;
+            for (int row = -1; row <= 1; row++) {
+                int at = (y + dy + row) * width + x + dx;
+                for (int col = -1; col <= 1; col++) {
+                    int next = queue[i] + row * side + col;
+                    if (seen[next] || (ink[at + col] & 255) >= 145) continue;
+                    seen[next] = true;
+                    queue[count++] = next;
+                }
+            }
+        }
+        return true;
     }
 }
