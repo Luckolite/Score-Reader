@@ -50,7 +50,8 @@ class SystemContinuationMusicXmlTests(unittest.TestCase):
                          [2 * DIVISIONS, 2 * DIVISIONS])
         self.assertEqual(second.findtext("note/pitch/step"), "E")
         self.assertEqual([int(direction.findtext("offset")) for direction in first.findall("direction")],
-                         [0, DIVISIONS, 2 * DIVISIONS, 7 * DIVISIONS // 2])
+                         [DIVISIONS, 2 * DIVISIONS, 7 * DIVISIONS // 2])
+        self.assertEqual("120", first.find("sound").get("tempo"))
         self.assertIsNone(first.get("implicit"))
 
     def test_unflagged_physical_measures_keep_existing_output(self):

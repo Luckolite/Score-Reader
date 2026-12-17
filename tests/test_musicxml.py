@@ -59,7 +59,9 @@ class MusicXmlTests(unittest.TestCase):
         self.assertEqual(['1', '2', '2'], [n.findtext('staff') for n in bar.findall('note')])
         self.assertEqual(['1', '2', '2'], [n.findtext('voice') for n in bar.findall('note')])
         self.assertEqual(str(4*DIVISIONS), bar.findtext('backup/duration'))
-        self.assertEqual(1, len(bar.findall('direction/direction-type/metronome')))
+        self.assertIsNone(bar.find('.//metronome'))
+        self.assertEqual(['120'], [s.get('tempo') for s in bar.findall('sound')])
+        self.assertEqual('', root.findtext('part-list/score-part/part-name'))
         invalid_pair = dict(pair, upperStaffIndex=False)
         self.assertEqual(2, len(self.export(events, beats=(4,), pair=invalid_pair, notes=notes).findall('part')))
 

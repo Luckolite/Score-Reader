@@ -20,6 +20,23 @@ class MusicXmlExpressionTests(unittest.TestCase):
         self.assertEqual(original,doc)
         return root
 
+    def test_grand_staff_keeps_printed_caption_and_custom_playback_rate(self):
+        caption = expression('UNRESOLVED_DIRECTION', scope='PART', source='printed-staff-label')
+        caption.update(staffCount=2, qualifierText='printed-staff-label')
+        caption['evidence'][0].update(printedText='Harp', staffCount=2)
+        doc = document([caption])
+        doc['initialBpm'] = 87.5
+        page = doc['pages'][0]
+        page['printedGrandStaff'] = dict(upperStaffIndex=0, lowerStaffIndex=1, staffCount=2)
+        for rows in (page['events'], page['score']['notes']):
+            for row in rows:
+                row.update(staffCount=2)
+            rows.extend([dict(row, staffIndex=1) for row in rows])
+        root = self.export(doc)
+        self.assertEqual(['Harp'], [n.text for n in root.iter('part-name')])
+        self.assertIsNone(root.find('.//metronome'))
+        self.assertEqual(['87.5'], [s.get('tempo') for s in root.iter('sound')])
+
     def test_dance_heading_and_staff_expression_print_once_without_playback(self):
         heading = expression('UNRESOLVED_DIRECTION', source='printed-expression-word')
         heading.update(eventId='printed-dance-tempo:0', staffCount=2)
@@ -116,7 +133,8 @@ class MusicXmlExpressionTests(unittest.TestCase):
                          if d.findtext('direction-type/words') == 'Lento')
         self.assertEqual(str(2 * DIVISIONS), direction.findtext('offset'))
         self.assertIsNone(direction.find('sound'))
-        self.assertEqual('120', root.findtext('.//metronome/per-minute'))
+        self.assertIsNone(root.find('.//metronome'))
+        self.assertEqual('120', root.find('part/measure/sound').get('tempo'))
 
     def test_metric_dots_are_structured_without_absolute_bpm(self):
         mark=expression('METRIC_MODULATION',2);mark['qualifierText']='metric-pulse-v1:0.75:1.75'

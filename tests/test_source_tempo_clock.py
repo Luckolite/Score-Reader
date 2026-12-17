@@ -97,7 +97,9 @@ class SourceTempoClockTests(unittest.TestCase):
                     path = Path(folder) / 'arrangement.musicxml'
                     write_musicxml(self.doc, path)
                     bars = ET.parse(path).findall('part/measure')
-                self.assertEqual(number == 1, bars[1].find('direction/sound') is not None)
+                self.assertIsNone(bars[1].find('.//metronome'))
+                self.assertEqual(['120'] if number == 1 else [],
+                                 [s.get('tempo') for s in bars[1].findall('sound')])
                 self.assertEqual(before, self.doc)
 
     def test_linear_arrangement_resets_after_repeating_arrangement(self):

@@ -46,7 +46,7 @@ def has_complete_pair(pages):
     return bool(pages) and all(_has_pair(page) for page in pages)
 
 
-def join(root, pages, bars, divisions):
+def join(root, pages, bars, divisions, labels):
     """Join complete proven pairs while retaining each lane's independently rendered clock."""
     if not has_complete_pair(pages):
         return
@@ -66,8 +66,9 @@ def join(root, pages, bars, divisions):
                 or any(attrs.findtext('divisions') != str(divisions)
                        for attrs in (top_attributes, bottom_attributes))):
             raise ValueError('Printed grand staff has incompatible written measures')
-        repeated_tempos = {ET.tostring(node) for node in a.findall('direction')
-                           if node.find('direction-type/metronome') is not None}
+        repeated_tempos = {ET.tostring(node) for node in a
+                           if node.find('direction-type/metronome') is not None
+                           or (node.tag == 'sound' and 'tempo' in node.attrib)}
         for node in a:
             _staff_element(node, 1)
         _staff_element(bottom_attributes, 2)
@@ -84,7 +85,7 @@ def join(root, pages, bars, divisions):
             a.remove(barline)
         ET.SubElement(ET.SubElement(a, 'backup'), 'duration').text = str(bar['length'])
         for node in list(b)[1:]:
-            if node.tag == 'barline' or (node.tag == 'direction' and ET.tostring(node) in repeated_tempos):
+            if node.tag == 'barline' or (node.tag in ('direction', 'sound') and ET.tostring(node) in repeated_tempos):
                 continue
             _staff_element(node, 2)
             voice = node.find('voice')
@@ -95,5 +96,7 @@ def join(root, pages, bars, divisions):
             a.append(barline)
     part_list = root.find('part-list')
     part_list.remove(part_list.find('score-part[@id="P2"]'))
-    part_list.find('score-part[@id="P1"]/part-name').text = 'Grand staff'
+    # The brace conveys the layout. Only print an unambiguous source caption.
+    names = {labels[key] for key in ((0, 2), (1, 2)) if key in labels}
+    part_list.find('score-part[@id="P1"]/part-name').text = names.pop() if len(names) == 1 else ''
     root.remove(lower)

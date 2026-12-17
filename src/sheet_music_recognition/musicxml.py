@@ -1153,7 +1153,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                         e['sourceId'] == 'printed-expression-word' and e.get('printedText', '').strip()
                         for e in mark.get('evidence', ()))), None)
                 if opening_tempo_word is None:
-                    tempos.insert(0, dict(bpm=bpm, positionInMeasure=0))
+                    # A playback default or page reset is not a printed tempo mark.
+                    element(measure, 'sound', tempo=str(bpm))
             for tempo in tempos:
                 unit, dots, marked_bpm = tempo_mark(tempo)
                 direction = element(measure, 'direction', placement='above')
@@ -1389,7 +1390,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     if sum(map(len, octave_staff_spans.values())) != len(printed_octaves):
         raise ValueError('A printed octave span has no unique exported staff')
     octave_shift_export.apply(root, octave_owned, octave_measure_pages, octave_staff_spans)
-    grand_staff_export.join(root, document['pages'], bars, DIVISIONS)
+    grand_staff_export.join(root, document['pages'], bars, DIVISIONS, labels)
     first_score = document['pages'][0].get('score', {})
     known_meter = 'initialMeter' in document or any(
         c.get('measureIndex') == 0 for c in first_score.get('meterChanges', []))

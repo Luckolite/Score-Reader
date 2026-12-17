@@ -23,14 +23,16 @@ class MusicXmlTempoMarkTests(unittest.TestCase):
         self.assertEqual(before,value)
         return root
 
-    def test_default_tempo_is_above_staff(self):
+    def test_default_tempo_is_playback_only(self):
         root=self.export([])
-        self.assertEqual('above',root.find('.//direction').get('placement'))
-        self.assertEqual('120',root.findtext('.//per-minute'))
+        self.assertIsNone(root.find('.//metronome'))
+        self.assertEqual('120',root.find('part/measure/sound').get('tempo'))
 
     def test_printed_opening_mark_replaces_fallback_heading(self):
         root=self.export([dict(measureIndex=0,positionInMeasure=0,bpm=81.5,beatUnit=.5)])
         self.assertEqual(1,len(root.findall('.//metronome')))
+        self.assertEqual('above',root.find('.//direction').get('placement'))
+        self.assertEqual(1,len(root.findall('.//sound')))
         self.assertEqual('eighth',root.findtext('.//beat-unit'))
         self.assertEqual('163',root.findtext('.//per-minute'))
         self.assertEqual(81.5,float(root.find('.//sound').get('tempo')))
@@ -48,8 +50,8 @@ class MusicXmlTempoMarkTests(unittest.TestCase):
 
     def test_later_change_does_not_remove_initial_tempo(self):
         root=self.export([dict(measureIndex=0,positionInMeasure=.5,bpm=90,beatUnit=1.5)])
-        self.assertEqual(['120','60'],[n.text for n in root.findall('.//per-minute')])
-        self.assertEqual(['0','20160'],[n.text for n in root.findall('.//direction/offset')])
+        self.assertEqual(['60'],[n.text for n in root.findall('.//per-minute')])
+        self.assertEqual(['20160'],[n.text for n in root.findall('.//direction/offset')])
         self.assertEqual([120,90],[float(n.get('tempo')) for n in root.findall('.//sound')])
 
     def test_unknown_supported_numeric_pulse_keeps_equivalent_quarter_mark(self):
