@@ -36,9 +36,48 @@ final class CurledTupletThree {
         return match;
     }
 
+    /** A slur can supply the missing top edge of a curly three. Require ink
+     * continuing to both sides, two open bowls and clear paper below. */
+    static boolean belowCurve(byte[] pixels, int width, int height, float x, float headY, float gap) {
+        if (gap < 8 || gap > 32 || !Float.isFinite(x + headY + gap)) return false;
+        int left = Math.round(x - gap * 1.8f), right = Math.round(x + gap * 1.8f);
+        int floor = Math.round(headY - gap * .22f);
+        if (left < 0 || right >= width || floor >= height || floor < 1) return false;
+        for (int cut = Math.max(1, Math.round(headY - gap * 3.2f)); cut < floor - .85f * gap; cut++) {
+            // The curved stroke can slope across the cut, but cannot stop at the digit.
+            int support = 0, leftEdge = -1, rightEdge = -1;
+            for (int u = left; u <= right; u++) {
+                for (int y = Math.max(0, cut - Math.round(.55f * gap)); y <= cut; y++) {
+                    if ((pixels[y * width + u] & 255) < 165) {
+                        support++;
+                        if (u == left) leftEdge = y;
+                        if (u == right) rightEdge = y;
+                        break;
+                    }
+                }
+            }
+            // A straight staff rule touching a fingering is insufficient.
+            if (leftEdge < 0 || rightEdge < 0 || Math.abs(leftEdge - rightEdge) < .12f * gap
+                    || support < (right - left + 1) * .95f) continue;
+            var parts = RawNumeralComponents.captureLongWindow(
+                    pixels, width, height, left, cut, right, floor, 165).components();
+            for (var c : parts) {
+                if (c.top != cut || c.left <= left || c.right >= right || c.bottom >= floor
+                        || Math.abs((c.left + c.right) * .5f - x) > gap * .55f
+                        || c.bottom - cut + 1 < .90f * gap || c.bottom - cut + 1 > 1.55f * gap) continue;
+                if (matches(c, width, true)) return true;
+            }
+        }
+        return false;
+    }
+
     static boolean matches(RawNumeralComponents.Component component, int stride) {
+        return matches(component, stride, false);
+    }
+
+    private static boolean matches(RawNumeralComponents.Component component, int stride, boolean clipped) {
         int width = component.right - component.left + 1, height = component.bottom - component.top + 1;
-        if (width < 9 || height < 12 || width < height * .65 || width > height * 1.12) return false;
+        if (width < 9 || height < 12 || width < height * .65 || width > height * (clipped ? 1.21 : 1.12)) return false;
         var ink = new boolean[height][width];
         var first = new int[height];
         var last = new int[height];
@@ -52,15 +91,15 @@ final class CurledTupletThree {
             last[y] = Math.max(x, last[y]);
         }
         int indentation = Math.max(1, Math.round(width * .07f));
-        int waist = extreme(last, .43f, .53f, false);
+        int waist = extreme(last, clipped ? .33f : .43f, .53f, false);
         int upperWing = extreme(last, 0, .37f, true);
         int lowerWing = extreme(last, .58f, .79f, true);
-        if (upperWing - waist < indentation || lowerWing - waist < indentation
+        if (upperWing - waist < indentation || lowerWing - waist < (clipped ? 1 : indentation)
                 || lowerWing - extreme(last, .91f, 1, true) < indentation
                 || extreme(first, 0, .30f, false) - extreme(first, .60f, 1, false) < indentation)
             return false;
-        var upper = pockets(ink, first, last, .08f, .38f, .13f);
-        var lower = pockets(ink, first, last, .58f, .86f, .18f);
+        var upper = pockets(ink, first, last, clipped ? 0 : .08f, .38f, .13f);
+        var lower = pockets(ink, first, last, clipped ? .50f : .58f, .86f, .18f);
         return upper.length >= 3 && lower.length >= 3
                 && upper[upper.length / 2] >= lower[lower.length / 2] + indentation
                 && enclosedPaper(ink) <= 2;

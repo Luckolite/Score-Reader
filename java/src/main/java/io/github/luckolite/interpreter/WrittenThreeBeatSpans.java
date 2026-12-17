@@ -17,11 +17,91 @@ final class WrittenThreeBeatSpans {
 
     private WrittenThreeBeatSpans() {}
 
+    // Independent staff clocks can confirm a final triplet even when the
+    // printed numeral merges into a slur. Only accept a single beat's deficit.
+    static List<List<Integer>> finalChords(List<ScoreNoteEvent> notes, List<Integer> lane,
+            List<Integer> other, int ratio, int beats) {
+        if (lane.size() < 6 || other.isEmpty() || !fills(attacks(other, notes), notes, beats))
+            return List.of();
+        var chords = attacks(lane, notes);
+        int start = chords.size() - 3;
+        if (start < 0 || !fills(chords.subList(0, start), notes, beats - 1)) return List.of();
+        var run = chords.subList(start, chords.size());
+        for (var chord : run) {
+            if (chord.size() < 2) return List.of();
+            for (int i : chord) {
+                var n = notes.get(i);
+                if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.crossStaffBeam() || (n.articulations() & NoteOrnament.GRACE) != 0
+                        || n.tupletDivisor() != ratio || n.tupletNormalNotes() != (ratio == 1 ? 1 : 2)
+                        || n.beamCount() != 1 || n.augmentationDots() != 0 || n.stemDirection() != -1
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0)
+                    return List.of();
+            }
+        }
+        return run;
+    }
+
+    private static List<List<Integer>> attacks(List<Integer> row, List<ScoreNoteEvent> notes) {
+        row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+        var groups = new ArrayList<List<Integer>>();
+        for (int i : row) {
+            if (groups.isEmpty() || notes.get(i).positionInMeasure()
+                    - notes.get(groups.get(groups.size() - 1).get(0)).positionInMeasure() >= CHORD)
+                groups.add(new ArrayList<>());
+            groups.get(groups.size() - 1).add(i);
+        }
+        return groups;
+    }
+
+    private static boolean fills(List<List<Integer>> row, List<ScoreNoteEvent> notes, double beats) {
+        double sum = 0;
+        for (var chord : row) {
+            double advance = Double.POSITIVE_INFINITY;
+            for (int i : chord) {
+                var n = notes.get(i);
+                if (n.tupletDivisor() != 1 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()
+                        || (n.articulations() & NoteOrnament.GRACE) != 0 || n.augmentationDots() != 0 || n.beamCount() > 2
+                        || (n.beamCount() == 0 && n.unbeamedDurationBeats() <= 0)) return false;
+                double duration = n.beamCount() == 0 ? n.unbeamedDurationBeats() : 1.0 / (1 << n.beamCount());
+                advance = Math.min(advance, n.leadingRestBeats() + duration + n.followingRestBeats());
+            }
+            sum += advance;
+        }
+        return Math.abs(sum - beats) < .001;
+    }
+
+    static boolean unmeteredOpening(ScorePageInterpretation score) {
+        return !score.openingPickup() && !score.measures().isEmpty()
+                && score.measures().get(0).cadenceQuarterBeats() == 0
+                && !score.meterChanges().isEmpty() && score.meterChanges().get(0).measureIndex() == 1;
+    }
+
+    private static boolean closedOpening(ScorePageInterpretation score) {
+        if (!unmeteredOpening(score)) return false;
+        var upper = new ArrayList<Integer>();
+        var lower = new ArrayList<Integer>();
+        var notes = score.notes();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() != 0) continue;
+            if (n.staffCount() != 2) return false;
+            (n.staffIndex() == 0 ? upper : lower).add(i);
+        }
+        return !finalChords(notes, upper, lower, 3, 3).isEmpty()
+                || !finalChords(notes, lower, upper, 3, 3).isEmpty();
+    }
+
     static void apply(ScorePageInterpretation score, byte[] gray, byte[] source,
             int width, int height, float[] spans) {
-        if (!score.meterChanges().isEmpty() || gray == null || source == null
+        if (gray == null || source == null
                 || gray.length != (long) width * height
                 || source.length != gray.length || spans.length != score.measures().size()) return;
+        if (!score.meterChanges().isEmpty()) {
+            if (spans.length > 0 && spans[0] == 4 && closedOpening(score)) spans[0] = 3;
+            return;
+        }
         var recovered = new BitSet(spans.length);
         if (spans.length >= 2) applyCompleteRows(score, gray, source, width, height, spans, recovered);
         for (var relay : eighthRelays(score).entrySet()) {

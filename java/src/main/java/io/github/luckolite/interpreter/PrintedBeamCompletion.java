@@ -20,6 +20,7 @@ final class PrintedBeamCompletion {
                 || prepared.length != (long) width * height || raw.length != prepared.length) return score;
         score = StaffRestSilhouette.recover(score, prepared, raw, width, height, staffs);
         var planes = new Planes(prepared, raw, width, height);
+        score = slurredTriplets(score, planes, staffs);
         score = restoreThreeUpperQuartets(score, planes, staffs);
         var source = score.beamSource();
         var notes = score.notes();
@@ -630,4 +631,96 @@ final class PrintedBeamCompletion {
         return hits >= .90f * (dx - 2 * pad);
     }
 
+
+    private static ScorePageInterpretation slurredTriplets(ScorePageInterpretation score,
+            Planes p, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs == null || score.meterChanges().isEmpty() || score.notes().size() > 4096) return score;
+        var notes = score.notes();
+        var bars = new java.util.LinkedHashMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++)
+            bars.computeIfAbsent(notes.get(i).measureIndex(), ignored -> new ArrayList<>()).add(i);
+        for (var entry : bars.entrySet()) {
+            int m = entry.getKey();
+            if (m < 0 || m >= score.measures().size() || entry.getValue().size() < 7
+                    || score.measures().get(m).cadenceQuarterBeats() != 0 || m == 0 && score.openingPickup())
+                continue;
+            int beats = m == 0 && WrittenThreeBeatSpans.unmeteredOpening(score) ? 3 : 0;
+            for (var change : score.meterChanges()) {
+                if (change.measureIndex() > m) break;
+                beats = change.denominator() == 4 ? change.numerator() : 0;
+            }
+            if (beats < 2 || beats > 4 || entry.getValue().stream().anyMatch(i -> notes.get(i).staffCount() != 2))
+                continue;
+            var upper = new ArrayList<Integer>();
+            var lower = new ArrayList<Integer>();
+            for (int i : entry.getValue()) (notes.get(i).staffIndex() == 0 ? upper : lower).add(i);
+            var run = WrittenThreeBeatSpans.finalChords(notes, upper, lower, 1, beats);
+            if (run.isEmpty()) run = WrittenThreeBeatSpans.finalChords(notes, lower, upper, 1, beats);
+            if (!run.isEmpty()) score = slurredTriplet(score, p, staffs, run);
+        }
+        return score;
+    }
+
+    private static ScorePageInterpretation slurredTriplet(ScorePageInterpretation score,
+            Planes p, List<PlayingTechniqueDetector.Staff> staffs, List<List<Integer>> run) {
+        var notes = score.notes();
+        var first = notes.get(run.get(0).get(0));
+        var bar = score.measures().get(first.measureIndex());
+        float gap = 0;
+        for (var staff : staffs) {
+            if (staff.count() != first.staffCount() || staff.index() != first.staffIndex()) continue;
+            float residual = first.pageY() * p.height - staff.bottom() + first.staffStep() * staff.gap() * .5f;
+            if (Math.abs(residual) > staff.gap() * .75f) continue;
+            if (gap != 0) return score;
+            gap = staff.gap();
+        }
+        if (gap < 8 || gap > 30) return score;
+        var columns = new ArrayList<ScoreBeamSource.Column>();
+        BeamStem prior = null;
+        float[] x = new float[3];
+        float top = p.height;
+        for (int index = 0; index < run.size(); index++) {
+            var chord = run.get(index);
+            var stem = beamStem(score, p, Set.of(), chord, 0, chord.size(), gap, bar);
+            if (stem == null || prior != null && (!samePage(prior.column, stem.column)
+                    || !stripe(p.prepared, p, prior.prepared, stem.prepared, gap)
+                    || !stripe(p.raw, p, prior.raw, stem.raw, gap))) return score;
+            for (int i : chord) top = Math.min(top, notes.get(i).pageY() * p.height);
+            x[index] = (bar.left() + (bar.right() - bar.left())
+                    * notes.get(chord.get(0)).positionInMeasure()) * p.width;
+            columns.add(stem.column);
+            prior = stem;
+        }
+        if (Math.abs((x[0] + x[2]) * .5f - x[1]) > gap * .4f
+                || !CurledTupletThree.belowCurve(p.raw, p.width, p.height, x[1], top, gap)
+                || !CurledTupletThree.belowCurve(p.prepared, p.width, p.height, x[1], top, gap))
+            return score;
+        var source = score.beamSource();
+        var owners = new HashSet<ScoreBeamSource.Anchor>();
+        for (var column : columns)
+            for (var member : column.members()) if (!owners.add(member)) return score;
+        long mapped = source.noteOrigins().stream().filter(o -> o.isPresent() && owners.contains(o.get())).count();
+        if (mapped != owners.size()) return score;
+        for (var detached : source.detachedColumns())
+            if (detached.members().stream().anyMatch(owners::contains)) return score;
+        var groups = new ArrayList<>(source.groups());
+        int match = -1;
+        for (int i = 0; i < groups.size(); i++) {
+            var g = groups.get(i);
+            if (g.columns().stream().flatMap(c -> c.members().stream()).noneMatch(owners::contains)) continue;
+            if (match >= 0 || !g.hooks().isEmpty() || g.tupletMark() != null
+                    || g.bridges().stream().anyMatch(mask -> mask != 1)
+                    || java.util.Collections.indexOfSubList(columns, g.columns()) < 0) return score;
+            match = i;
+        }
+        if (match < 0) return score;
+        groups.set(match, new ScoreBeamSource.Group(groups.get(match).id(), columns,
+                List.of(1, 1), List.of(), ScoreBeamSource.TupletMark.NUMBERED));
+        var revised = new ArrayList<>(notes);
+        for (var chord : run)
+            for (int index : chord) revised.set(index, notes.get(index).withTupletRatio(3, 2));
+        return score.withNotes(revised, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), source.noteOrigins()))
+                .withClockContextSource(score.clockContextSource());
+    }
 }
