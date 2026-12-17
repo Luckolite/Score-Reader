@@ -34,12 +34,12 @@ published piano holdout.
 |---|---:|---:|---:|---:|---:|
 | Rhythm and header diagnostics | 12/12 | 622 | 739 | 742 | 84.00% |
 | Additional controls | 12/12 | 497 | 557 | 556 | 89.31% |
-| First and interior systems | 24/24 | 1,181 | 1,407 | 1,419 | 83.58% |
+| First and interior systems | 24/24 | 1,191 | 1,403 | 1,419 | 84.41% |
 
 Compared with `fe821a82`, the rhythm and header group gained 60 exact
 matches and mean OMR-NED fell from 29.43% to about 24.81%. The 24 first and
-interior systems gained 179 exact matches, with mean OMR-NED falling
-from 34.20% to 25.26% and exact measures rising from 29 to 37 of 102.
+interior systems gained 189 exact matches, with mean OMR-NED falling
+from 34.20% to 24.79% and exact measures rising from 29 to 38 of 102.
 
 The decoder shares beat subdivisions across the two hands, preserves
 held voices, and checks short openings against the following music.
@@ -108,6 +108,14 @@ that reading. A scan of 90 exports identified 11 candidate pairs across
 five excerpts. Replaying those excerpts and one additional control
 recovered 14 exact notes and reduced notation edits by 88 in one excerpt.
 Five exports were byte-identical. All 90 exports passed schema validation.
+
+At `d0b8f552`, the decoder identifies two strokes joining hollow notes
+and checks the timing of each stem direction against the measure.
+The writer reserves one voice through both ends of a tremolo. In 21
+targeted replays, one excerpt gained ten exact notes and required 80
+fewer notation edits. All three pairs kept their written half notes.
+The other 20 exports were byte-identical. All 90 exports, including
+69 retained results, passed MusicXML schema validation.
 
 On the 30 pages, matching without staff assignment adds 235 matches
 (5,847 total, 92.44% F1). This diagnostic isolates differences in where
