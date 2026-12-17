@@ -48,4 +48,21 @@ public final class BeamStripEvidenceTest {
         }
         assertFalse(BeamStripEvidence.strip(page, page.clone(), 160, 160, 80, 80, 20));
     }
+
+    @Test
+    public void terminalBeamRequiresTheSameShaftInBothImages() {
+        for (int sign : new int[] {-1, 1}) {
+            byte[] strip = new byte[160 * 160];
+            Arrays.fill(strip, (byte) 255);
+            for (int x = -52; x <= 8; x++) {
+                for (int y = -6; y <= 6; y++)
+                    strip[(80 + y) * 160 + 80 + sign * x] = 0;
+            }
+            byte[] shaft = strip.clone();
+            for (int y = 0; y < 45; y++) shaft[(80 + sign * y) * 160 + 80 + sign * 7] = 0;
+            assertTrue(BeamStripEvidence.strip(shaft, shaft.clone(), 160, 160, 80, 80, 20));
+            assertFalse(BeamStripEvidence.strip(shaft, strip, 160, 160, 80, 80, 20));
+            assertFalse(BeamStripEvidence.strip(strip, shaft, 160, 160, 80, 80, 20));
+        }
+    }
 }

@@ -16,6 +16,36 @@ final class BeamStripEvidence {
             float slope = ((step + 1) / 2) * (step % 2 == 0 ? -.10f : .10f);
             if (straight(gray, width, x, y, gap, slope) && straight(raw, width, x, y, gap, slope)) return true;
         }
+        // A terminal mask may cover the last stem. Follow the strip inward
+        // only when a shaft extends beyond the strip on the same side in both images.
+        if (x < 3 * gap || x + 3 * gap >= width || y < 2.6f * gap || y + 2.6f * gap >= height) return false;
+        for (int side = -1; side <= 1; side += 2) {
+            if (!shaft(gray, raw, width, x, y, side, gap)) continue;
+            int dx = Math.round(-side * gap);
+            for (int step = -3; step <= 3; step++) {
+                float slope = step * .1f;
+                int centerY = y + Math.round(dx * slope);
+                if (straight(gray, width, x + dx, centerY, gap, slope)
+                        && straight(raw, width, x + dx, centerY, gap, slope)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean shaft(byte[] gray, byte[] raw, int width, int x, int y, int side, float gap) {
+        int span = Math.round(gap * 2f);
+        for (int i = Math.round(.2f * gap); i <= .65f * gap; i++) {
+            for (int direction = -1; direction <= 1; direction += 2) {
+                int start = y * width + x + side * i;
+                if ((gray[start - direction * width * Math.round(gap * .8f)] & 255) < 150) continue;
+                int j = 0;
+                while (j < span && (gray[start] & 255) < 150 && (raw[start] & 255) < 150) {
+                    start += direction * width;
+                    j++;
+                }
+                if (j == span) return true;
+            }
+        }
         return false;
     }
 

@@ -330,7 +330,13 @@ final class ScoreRhythmGeometry {
                 || total < beats * .25) return Double.NaN;
         double start = beats - total;
         // Only correct modest engraving padding; never fill large missing-note/rest slots.
-        return Math.abs(start - groups.get(0).position * beats) <= .35 ? start : Double.NaN;
+        double padding = groups.get(0).position * beats - start;
+        if (Math.abs(padding) <= .35) return start;
+        // A late suffix can include a header or clef inset. When that inset
+        // consumes part of the last attack, trust the complete regular run.
+        if (padding <= 0 || padding >= durations[0] || leadingRest(groups) > 0) return Double.NaN;
+        for (var group : groups) if (followingRest(group) > 0) return Double.NaN;
+        return start;
     }
 
     /**

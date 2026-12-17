@@ -35,4 +35,20 @@ public final class PrintedAttackBoundaryTest {
         assertTrue(at > previous && at < 4);
         assertEquals(at, ScoreNoteTiming.beatInMeasure(notes.get(3), notes, 4f), 0);
     }
+
+    @Test
+    public void evenlySpacedLateBeamKeepsItsFullLastValue() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 4; i++) {
+            notes.add(new ScoreNoteEvent(0, .65f + .098f * i, 2 * i, 0, 1, .4f, false, 0, 1));
+        }
+        for (int i = 0; i < 4; i++)
+            assertEquals(2.5 + .5 * i, ScoreNoteTiming.beatInMeasure(notes.get(i), notes, 4.5f), 0);
+        var groups = ScoreWrittenAttackClock.buildRhythmGroups(notes);
+        assertTrue(Double.isNaN(ScoreRhythmGeometry.contiguousTailRunStart(
+                groups, new double[] {.5, .5, .5, .5}, 4)));
+        notes.set(2, new ScoreNoteEvent(0, .79f, 4, 0, 1, .4f, false, 0, 1));
+        assertTrue(Double.isNaN(ScoreRhythmGeometry.contiguousTailRunStart(
+                ScoreWrittenAttackClock.buildRhythmGroups(notes), new double[] {.5, .5, .5, .5}, 4.5)));
+    }
 }
