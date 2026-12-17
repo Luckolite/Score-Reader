@@ -18,7 +18,7 @@
 
 ## Local decoder replay, December 16
 
-At `fe821a82`, the 30 pages above produced 5,587 exact matches from 6,349
+At `6d24a8ad`, the 30 pages above produced 5,587 exact matches from 6,349
 predicted notes and 6,309 reference notes (88.28% exact-note F1). Mean
 OMR-NED fell from 24.54% to 17.32% with 558 of 682 measures exact. The
 replay reused captured segmentation and page data. The release timings
@@ -32,21 +32,20 @@ published piano holdout.
 
 | Group | Exports | Exact matches | Predicted | Reference | Exact-note F1 |
 |---|---:|---:|---:|---:|---:|
-| Rhythm and header diagnostics | 12/12 | 562 | 740 | 742 | 75.84% |
+| Rhythm and header diagnostics | 12/12 | 603 | 739 | 742 | 81.43% |
 | Additional controls | 12/12 | 496 | 557 | 556 | 89.13% |
-| First and interior systems | 24/24 | 1,002 | 1,420 | 1,419 | 70.59% |
+| First and interior systems | 24/24 | 1,053 | 1,417 | 1,419 | 74.26% |
 
-Compared with `168481ab`, the rhythm and header group gained 14 exact
-matches. The additional controls lost one extra prediction. The 24 first
-and interior systems gained 59 exact matches, and mean OMR-NED fell from
-37.98% to 34.20%. Exact measures rose from 25/103 to 29/102. Correcting
-a false barline removed one extra measure from the comparison.
+Compared with `fe821a82`, the rhythm and header group gained 41 exact
+matches and mean OMR-NED fell from 29.43% to 27.13%. The 24 first and
+interior systems gained 51 exact matches, with mean OMR-NED falling
+from 34.20% to 32.12% and exact measures rising from 29 to 30 of 102.
 
-The decoder now checks complete rest shapes against note stems, separates
-arpeggio marks from barlines, and times held chords independently of rests
-in the other hand. Five diagnostic exports changed. The 30-page results
-reuse 15 single-staff outputs after checking the new boundary detector
-against their saved page images. The other 15 pages were replayed.
+The decoder shares beat subdivisions across the two hands, preserves
+held voices, and checks short openings against the following music.
+Three diagnostic exports changed. The 30-page results reuse 15 single-staff
+outputs outside the scope of the paired-staff changes. The other 15 pages
+were replayed.
 
 ## Changes since December 14
 
