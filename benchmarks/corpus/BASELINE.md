@@ -18,7 +18,7 @@
 
 ## Local decoder replay, December 16
 
-At `b824b39e`, the 30 pages above produced 5,587 exact matches from 6,349
+At `1084a820`, the 30 pages above produced 5,587 exact matches from 6,349
 predicted notes and 6,309 reference notes (88.28% exact-note F1). Mean
 OMR-NED fell from 24.54% to 17.32% with 558 of 682 measures exact. The
 replay reused captured segmentation and page data. The release timings
@@ -34,21 +34,21 @@ published piano holdout.
 |---|---:|---:|---:|---:|---:|
 | Rhythm and header diagnostics | 12/12 | 603 | 739 | 742 | 81.43% |
 | Additional controls | 12/12 | 497 | 557 | 556 | 89.31% |
-| First and interior systems | 24/24 | 1,071 | 1,409 | 1,419 | 75.74% |
+| First and interior systems | 24/24 | 1,123 | 1,403 | 1,419 | 79.59% |
 
 Compared with `fe821a82`, the rhythm and header group gained 41 exact
 matches and mean OMR-NED fell from 29.43% to 27.13%. The 24 first and
-interior systems gained 69 exact matches, with mean OMR-NED falling
-from 34.20% to 31.25% and exact measures rising from 29 to 30 of 102.
+interior systems gained 121 exact matches, with mean OMR-NED falling
+from 34.20% to 27.54% and exact measures rising from 29 to 34 of 102.
 
 The decoder shares beat subdivisions across the two hands, preserves
 held voices, and checks short openings against the following music.
 It also reads paired common and cut time symbols and checks the timing
-of independent voices against written durations. Compared with `6d24a8ad`,
-the additional controls gained one exact match and the 24 systems gained
-18. The 30-page results reuse 15 single-staff
-outputs outside the scope of the paired-staff changes. The other 15 pages
-were replayed.
+of independent voices against written durations. For excerpts without a
+time signature, it checks repeated subdivisions against the slower pulse.
+Compared with `b824b39e`, two excerpts gained 52 exact notes in total and
+required 422 fewer notation edits. The remaining results reuse unchanged
+outputs, including 15 single-staff pages outside the scope of these changes.
 
 ## Changes since December 14
 
