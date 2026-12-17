@@ -566,4 +566,35 @@ public class PortableOcrGrayTest {
                 }
             }
     }
+
+    @Test
+    public void alignedDetectorRowsMatchExplicitExpansionWithVerticalResampling() {
+        int width = 256, height = 21, stride = width + 7, offset = stride + 3;
+        byte[] gray = new byte[stride * (height + 2)];
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+                gray[offset + y * stride + x] = (byte) (x + 97 * y);
+        int rows = 19, padded = width + 5;
+        for (int scale : new int[] {2, 3}) {
+            int w = width * scale, h = height * scale;
+            byte[] expanded = new byte[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    expanded[y * w + x] = gray[offset + y / scale * stride + x / scale];
+            var source = new OcrRasterPacking.GrayView(expanded, w, 0, 1);
+            var view = new OcrRasterPacking.GrayView(gray, stride, offset, scale);
+            float[] expected = OcrRasterPacking.normalizeGrayView(
+                    source, 0, 0, w, h, width, rows, padded, true);
+            bits(expected, OcrRasterPacking.normalizeGrayView(
+                    view, 0, 0, w, h, width, rows, padded, true));
+            var direct = java.nio.ByteBuffer.allocateDirect(expected.length * Float.BYTES)
+                    .order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer();
+            OcrRasterPacking.normalizeGrayRows(view, 0, 0, w, h, width, rows, padded, true,
+                    new float[3 * padded], direct);
+            float[] actual = new float[expected.length];
+            direct.rewind();
+            direct.get(actual);
+            bits(expected, actual);
+        }
+    }
 }

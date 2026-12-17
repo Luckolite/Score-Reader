@@ -70852,7 +70852,7 @@ final class OmrScoreInterpreter {
                 target, inkLimit, requiredSide, strictContrast, flatProfile, frame, null);
     }
 
-    private static final int TIE_PROBE_SLOTS = 8;
+    private static final int TIE_PROBE_SLOTS = 16;
     private static final int[] BOTH_TIE_SIDES = {-1, 1};
     private static final ThreadLocal<TieArcScratch> TIE_ARC_SCRATCH =
             ThreadLocal.withInitial(TieArcScratch::new);
@@ -70921,7 +70921,7 @@ final class OmrScoreInterpreter {
         final int[] contrastOffsets = new int[3], oneSide = new int[1];
         final float[] supportedCenters = new float[50], strokeCenters = new float[50];
         final float[] residuals = new float[50];
-        final long[] probeKeys = new long[2 * 50 * TIE_PROBE_SLOTS];
+        final long[] probeKeys = new long[50 * TIE_PROBE_SLOTS];
         final int[] probeRows = new int[probeKeys.length];
         final float[] probeStrokeCenters = new float[probeKeys.length];
         final boolean[] probeStrong = new boolean[probeKeys.length];
@@ -71017,12 +71017,10 @@ final class OmrScoreInterpreter {
             if (!above) searchSide = 1;
             else if (!below) searchSide = -1;
         }
-        // Cache ordered probes by physical column and row, with separate banks for
-        // the two sides. Short spans may sample the same column multiple times.
+        // Only compact spans use the side when accepting a stroke. Share the
+        // full table across directions and tag compact rows with their side.
         long[] probeKeys = scratch.probeKeys;
-        // A nonzero key identifies a row whose payload was filled in this call.
-        int bankSize = distinctColumns * TIE_PROBE_SLOTS;
-        java.util.Arrays.fill(probeKeys, 0, requiredSide == 0 ? 2 * bankSize : bankSize, 0L);
+        java.util.Arrays.fill(probeKeys, 0, distinctColumns * TIE_PROBE_SLOTS, 0L);
         int[] probeRows = scratch.probeRows;
         float[] probeStrokeCenters = scratch.probeStrokeCenters;
         boolean[] probeStrong = scratch.probeStrong;
@@ -71041,7 +71039,7 @@ final class OmrScoreInterpreter {
                     candidate:
                     for (TieShape shape : shapes) {
                         float sideGap = side * gap;
-                        int bank = side > 0 && requiredSide == 0 ? bankSize : 0;
+                        long sideKey = compact ? side & 0xffffffffL : 1L;
                         // A compact span cannot own a deep bowl under the heads.
                         if (compact && !shape.compact) continue;
                         if (target != null
@@ -71055,8 +71053,8 @@ final class OmrScoreInterpreter {
                             int binHits = 0, binMissing = 0;
                             for (int end = sample + 10; sample < end; sample++) {
                                 int y = Math.round(centerY + sideGap * ordinates[sample]);
-                                int probeSlot = bank + sampleBases[sample] + (y & (TIE_PROBE_SLOTS - 1));
-                                long probeKey = ((long) y << 1) | 1L;
+                                int probeSlot = sampleBases[sample] + (y & (TIE_PROBE_SLOTS - 1));
+                                long probeKey = ((long) y << 32) | sideKey;
                                 int supportedRow;
                                 float stroke;
                                 boolean strongProbe;

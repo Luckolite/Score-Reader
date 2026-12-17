@@ -3,10 +3,14 @@
 package io.github.luckolite.interpreter;
 
 import ai.onnxruntime.OnnxTensor;
+import ai.onnxruntime.OnnxJavaType;
+import ai.onnxruntime.TensorInfo;
 import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtException;
 import ai.onnxruntime.OrtSession;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.LongBuffer;
 import java.nio.file.Files;
@@ -75,25 +79,46 @@ final class NativeCroppedSegmentation {
         final OrtEnvironment environment = OrtEnvironment.getEnvironment();
         final OrtSession session;
         final String name;
-        final long[] shape;
+        final long[] shape, outputShape;
+        final String outputName;
+        final FloatBuffer channels;
+        final LongBuffer labels;
         final float[] input;
         final long[] output;
         final int tile, cells, inputCells;
         final boolean core;
 
         Model(byte[] graph, boolean core) throws OrtException {
-            try (var options = new OrtSession.SessionOptions()) {
-                options.setIntraOpNumThreads(Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors())));
-                session = environment.createSession(graph, options);
-            }
             tile = CroppedTilePlan.TILE;
             this.core = core;
             name = "serving_default_raw_rgb:0";
             shape = new long[]{1, 3, tile, tile};
             inputCells = tile * tile;
             cells = core ? CroppedTilePlan.CORE * CroppedTilePlan.CORE : inputCells;
-            input = new float[3 * inputCells];
+            input = new float[inputCells];
+            // This model processes tiles synchronously. Refill both direct buffers only
+            // after the preceding run and its tensor wrappers have closed.
+            channels = ByteBuffer.allocateDirect(3 * inputCells * Float.BYTES)
+                    .order(ByteOrder.nativeOrder()).asFloatBuffer();
+            labels = ByteBuffer.allocateDirect(cells * Long.BYTES)
+                    .order(ByteOrder.nativeOrder()).asLongBuffer();
             output = new long[cells];
+            try (var options = new OrtSession.SessionOptions()) {
+                options.setIntraOpNumThreads(Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors())));
+                session = environment.createSession(graph, options);
+            }
+            try {
+                var outputs = session.getOutputInfo();
+                if (outputs.size() != 1) throw new IllegalStateException("Unexpected label count");
+                outputName = outputs.keySet().iterator().next();
+                if (!(outputs.get(outputName).getInfo() instanceof TensorInfo info)
+                        || info.type != OnnxJavaType.INT64 || info.getNumElements() != cells)
+                    throw new IllegalStateException("Unexpected label shape");
+                outputShape = info.getShape();
+            } catch (OrtException | RuntimeException | Error failure) {
+                session.close();
+                throw failure;
+            }
         }
 
         void predict(byte[] gray, int stride, int top, int left, int cropRow, int cropColumn) throws OrtException {
@@ -101,21 +126,20 @@ final class NativeCroppedSegmentation {
                 int from = (top + row) * stride + left;
                 for (int col = 0; col < tile; col++) input[row * tile + col] = gray[from + col] & 255;
             }
-            System.arraycopy(input, 0, input, inputCells, inputCells);
-            System.arraycopy(input, 0, input, 2 * inputCells, inputCells);
             infer(cropRow, cropColumn);
         }
 
         void infer(int row, int column) throws OrtException {
-            try (var tensor = OnnxTensor.createTensor(environment, FloatBuffer.wrap(input), shape);
+            channels.clear().put(input).put(input).put(input).flip();
+            try (var tensor = OnnxTensor.createTensor(environment, channels, shape);
+                 var dest = OnnxTensor.createTensor(environment, labels, outputShape);
                  var rowBlock = core ? coordinate(row) : null;
                  var colBlock = core ? coordinate(column) : null;
                  var result = session.run(core
                          ? Map.of(name, tensor, "crop_row_block", rowBlock, "crop_col_block", colBlock)
-                         : Map.of(name, tensor))) {
-                var labels = ((OnnxTensor) result.get(0)).getLongBuffer();
-                if (labels.remaining() != cells) throw new IllegalStateException("Unexpected label shape");
-                labels.get(output);
+                         : Map.of(name, tensor), Map.of(outputName, dest))) {
+                if (result.get(0) != dest) throw new IllegalStateException("Unbound label output");
+                labels.get(0, output, 0, cells);
                 for (long value : output)
                     if (value < 0 || value > 5) throw new IllegalStateException("Unexpected label");
             }

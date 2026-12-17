@@ -78,6 +78,11 @@ final class PrintedSystemNumberOcr extends PrintedSystemNumberEvidence {
 
     private PrintedSystemNumberOcr() {}
 
+    // Both box and text consensus require two positive votes. A lone 7x read cannot win.
+    private static boolean noNumberVotes(String first, String second) {
+        return OCR_SCALES.length == 3 && positiveNumber(first) == 0 && positiveNumber(second) == 0;
+    }
+
     static List<Reading> read(
             byte[] labels,
             byte[] gray,
@@ -96,6 +101,8 @@ final class PrintedSystemNumberOcr extends PrintedSystemNumberEvidence {
         for (Crop crop : candidates(labels, gray, width, height, measures)) {
             List<String> readings = new ArrayList<>();
             for (int scale : OCR_SCALES) {
+                if (readings.size() == 2 && page != null && page.provider != null && page.provider.canReuseSystemNumberText()
+                        && noNumberVotes(readings.get(0), readings.get(1))) break;
                 String previous = page == null ? null : page.previous(crop, scale);
                 if (previous != null) {
                     readings.add(previous);
@@ -164,6 +171,8 @@ final class PrintedSystemNumberOcr extends PrintedSystemNumberEvidence {
                                             b.bottom))) continue;
             var reads = new ArrayList<OcrText>();
             for (int scale : OCR_SCALES) {
+                if (reads.size() == 2 && pending != null && reads.get(0) != null && reads.get(1) != null
+                        && noNumberVotes(reads.get(0).text(), reads.get(1).text())) break;
                 Raster raster = raster(gray, width, height, crop, scale);
                 OcrText text = reader.read(raster.pixels, raster.width, raster.height);
                 reads.add(text);

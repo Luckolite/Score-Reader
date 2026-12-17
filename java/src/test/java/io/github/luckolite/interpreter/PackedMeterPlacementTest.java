@@ -68,4 +68,24 @@ public class PackedMeterPlacementTest {
             }
         }
     }
+
+    @Test
+    public void laterEqualDigitStillRemovesTheWinningMargin() {
+        int[] pixels = new int[24 * 32];
+        java.util.Arrays.fill(pixels, 255);
+        for (int y = 0; y < 32; y++)
+            java.util.Arrays.fill(pixels, y * 24 + 6, y * 24 + 18, 0);
+        // A later 4 displaces weaker candidates. An identical 8 must prevent
+        // uncorroborated recognition even though it cannot beat the 4.
+        for (boolean tied : new boolean[] {false, true}) {
+            var matcher = new MeterGlyphMatcher((text, size) -> {
+                boolean[] ink = new boolean[12 * 16];
+                if (text.equals("\ue084") || (tied && text.equals("\ue088")))
+                    java.util.Arrays.fill(ink, true);
+                return new MeterGlyphMatcher.Glyph(12, 16, ink);
+            });
+            var result = matcher.read(pixels, 24, 32, 16, 0, 8);
+            assertEquals(tied ? "" : "4/4", result.text());
+        }
+    }
 }

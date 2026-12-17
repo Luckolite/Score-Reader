@@ -334,6 +334,19 @@ abstract class OcrRasterPacking {
             int row0 = CACHES_PACKING_GEOMETRY ? offset + (y0 / scale) * stride : gray.row(y0);
             int row1 = CACHES_PACKING_GEOMETRY ? offset + (y1 / scale) * stride : gray.row(y1);
             int destination = direct == null ? y * paddedWidth : 0;
+            // Integer-expanded bands often sample a single original pixel on both axes.
+            // Blending identical unsigned bytes cannot move the result half a level.
+            if (detector && aligned && (row0 == row1 || fy == 0f)) {
+                float[][] values = GrayDetectorNormalization.VALUES;
+                for (int x = 0; x < outWidth; x++) {
+                    int level = pixels[row0 + x] & 255;
+                    output[destination + x] = values[0][level];
+                    output[planeStride + destination + x] = values[1][level];
+                    output[2 * planeStride + destination + x] = values[2][level];
+                }
+                if (direct != null) putDirectRow(direct, output, paddedWidth, outHeight, y);
+                continue;
+            }
             for (int x = 0; x < outWidth; x++) {
                 int rounded;
                 if (aligned) {

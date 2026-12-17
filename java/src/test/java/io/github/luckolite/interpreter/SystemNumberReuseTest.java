@@ -82,4 +82,23 @@ public final class SystemNumberReuseTest {
         assertEquals(eager, page.firstMeasureNumber(measures));
         assertEquals(expected.size() * 2, calls[0]);
     }
+
+    @Test public void onlyTwoMissesCanEliminateTheLastVote() throws Exception {
+        int crops = PrintedSystemNumberOcr.candidates(labels, gray, width, height, measures).size();
+        assertTrue(crops > 0);
+        for (var words : List.of(List.of("0", "abc", "12"), List.of("", "12", "12"),
+                List.of("12", "13", "12"), List.of("12", "0", "12"))) {
+            int[] calls = {0};
+            int count = words.get(0).equals("0") ? 2 : 3;
+            var page = new PrintedSystemNumberOcr.PageReads(labels, gray, width, height,
+                    (pixels, x, y) -> new OcrText(words.get(calls[0]++ % count), List.of()), new Stable());
+            assertTrue(page.supplement(measures, List.of()).isEmpty());
+            assertEquals(crops * count, calls[0]);
+            int[] eager = {0};
+            int expected = PrintedSystemNumberOcr.firstMeasureNumber(labels, gray, width, height,
+                    measures, (pixels, x, y) -> words.get(eager[0]++ % 3));
+            assertEquals(expected, page.firstMeasureNumber(measures));
+            assertEquals(crops * count, calls[0]);
+        }
+    }
 }

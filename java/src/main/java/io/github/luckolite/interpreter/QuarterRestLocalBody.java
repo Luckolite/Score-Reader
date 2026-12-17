@@ -119,6 +119,8 @@ final class QuarterRestLocalBody {
         int last = Math.min(height - flank, (int) Math.ceil(staff.bottom() + gap * .8f));
         if (last <= first) return null;
         var leftRules = rules(gray, width, a, b, first, last, flank, staff, quarterBudget);
+        // Budgeted scans must still account for both flanks, including parent callbacks.
+        if (leftRules == null && quarterBudget == null) return null;
         var rightRules = rules(gray, width, c, d, first, last, flank, staff, quarterBudget);
         if (leftRules == null || rightRules == null) return null;
         float fraction = ((left + right) * .5f - (a + b) * .5f) / ((c + d - a - b) * .5f);

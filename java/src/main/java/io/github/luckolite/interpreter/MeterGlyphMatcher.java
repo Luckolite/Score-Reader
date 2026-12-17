@@ -418,7 +418,9 @@ public final class MeterGlyphMatcher {
         int minSize = Math.round(gap * 2.1f), maxSize = Math.round(gap * 5.15f);
         int sizeStep = Math.max(2, Math.round(gap * .18f));
         for (int value : values) {
-            float best = 0;
+            // Only the top two scores survive. A tie with the leader still
+            // raises the runner-up and must count against the confidence gap.
+            float best = runnerScore;
             String glyphs = GLYPH_TEXT[value];
             for (int size = minSize; size <= maxSize; size += sizeStep) {
                 Glyph glyph = rasterizer.render(glyphs, size);
@@ -427,7 +429,7 @@ public final class MeterGlyphMatcher {
                 int gw = glyph.width(), gh = glyph.height();
                 if (gw < 1 || gh < 1 || gw > width + 8 || gh > h + 8) continue;
                 if (words == 1 && gw <= Long.SIZE) {
-                    best = Math.max(best, bestPackedInk(glyph, width, sourceCount, sourceBits, validBits, glyphRows, shiftedRows));
+                    best = bestPackedInk(glyph, width, sourceCount, sourceBits, validBits, glyphRows, shiftedRows, best);
                     continue;
                 }
                 best = bestPackedWideInk(glyph, width, sourceCount, sourceBits, validBits,
@@ -482,7 +484,7 @@ public final class MeterGlyphMatcher {
 
     static float bestPacked(Glyph glyph, int width, int sourceCount, long[] source, long[] valid) {
         return bestPackedInk(glyph, width, sourceCount, maskedInk(source, valid), valid,
-                new long[glyph.height()], new long[glyph.height()]);
+                new long[glyph.height()], new long[glyph.height()], 0);
     }
 
     static float bestPackedWide(Glyph glyph, int width, int sourceCount, long[] source, long[] valid) {
@@ -493,26 +495,42 @@ public final class MeterGlyphMatcher {
 
     private static float bestPackedInk(
             Glyph glyph, int width, int sourceCount, long[] source, long[] valid,
-            long[] rows, long[] shifted) {
+            long[] rows, long[] shifted, float best) {
         int gw = glyph.width(), gh = glyph.height(), height = source.length;
+        int glyphInk = 0;
         for (int y = 0, i = 0; y < gh; y++) {
             long bits = 0;
             for (int x = 0; x < gw; x++, i++) {
                 if (glyph.ink()[i]) bits |= 1L << x;
             }
             rows[y] = bits;
+            glyphInk += Long.bitCount(bits);
         }
+        if (sourceCount <= 1 << 23 && glyphInk < sourceCount && cannotBeat(glyphInk, sourceCount + glyphInk, best)) return best;
         int[] targets = interiorTargets(width, gw, gh, height, rows, valid);
         int[] rectangleInk = targets == null ? null : new int[height + 1];
-        float best = 0;
+
         for (int dx = -4; dx <= Math.min(width - 1, width - gw + 4); dx++) {
+            // True positives cannot exceed the visible source ink in this span.
+            // The best possible Dice score occurs when every such pixel matches
+            // and the target contains no other ink. Keep the denominator exact.
+            long mask = -1L >>> (Long.SIZE - gw);
+            long span = dx < 0 ? mask >>> -dx : mask << dx;
+            boolean interior = targets != null && dx >= 0 && dx + gw <= width;
+            int possible = 0;
+            if (interior) {
+                for (int y = 0; y < height; y++) {
+                    possible += Long.bitCount(source[y] & span);
+                    rectangleInk[y + 1] = possible;
+                }
+            } else {
+                for (long row : source) possible += Long.bitCount(row & span);
+            }
+            if (sourceCount <= 1 << 23 && cannotBeat(possible, sourceCount + possible, best)) continue;
             for (int y = 0; y < gh; y++) {
                 shifted[y] = dx < 0 ? rows[y] >>> -dx : rows[y] << dx;
             }
-            if (targets != null && dx >= 0 && dx + gw <= width) {
-                long window = (-1L >>> (Long.SIZE - gw)) << dx;
-                for (int y = 0; y < height; y++)
-                    rectangleInk[y + 1] = rectangleInk[y] + Long.bitCount(source[y] & window);
+            if (interior) {
                 for (int dy = -4; dy <= height - gh + 4; dy++) {
                     int first = Math.max(0, -dy), end = Math.min(gh, height - dy);
                     if (first >= end) continue;
