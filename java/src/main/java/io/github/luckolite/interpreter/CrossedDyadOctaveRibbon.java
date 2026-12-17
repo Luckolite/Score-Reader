@@ -334,7 +334,7 @@ final class CrossedDyadOctaveRibbon {
             if (columns.stream().filter(col -> col.size() == 1).count() < 12) continue;
             if (i > 0 && (bar.top() - bars.get(i - 1).bottom()) * height >= 4.2f * gap
                     && (bars.get(i - 1).left() - bar.left()) * width >= 15 * gap) {
-                var entry = closedSoloEntry(raw, normalized, width, height, staff, bar, columns, gap);
+                var entry = closedSoloEntry(raw, normalized, width, height, staff, bar, columns, gap, 2.5f);
                 if (entry != null) {
                     result.add(entry);
                     continue;
@@ -424,7 +424,7 @@ final class CrossedDyadOctaveRibbon {
             int stop = firstAfterHook(columns, ink.hookX);
             if (start < 1 || start >= leftColumns.size() - 2 || stop <= leftColumns.size() + 1
                     || stop - start < 6 || stop - start > 16
-                    || !confirmedSoloClose(columns, start, stop, ink, height, gap)) continue;
+                    || !confirmedSoloClose(columns, start, stop, ink, height, gap, 2.5f)) continue;
             result.add(closedRibbon(staff, columns, start, stop));
         }
         return result;
@@ -455,7 +455,7 @@ final class CrossedDyadOctaveRibbon {
             if (start < 1 || left.size() - start < 3 || left.size() - start > 12
                     || edge - columnX(left.get(left.size() - 1)) > 3.4f * gap
                     || !closedSoloNoteRun(left.subList(start, left.size()), startInk.row, height, gap)) continue;
-            var entry = closedSoloEntry(raw, normalized, width, height, incoming, second, right, gap);
+            var entry = closedSoloEntry(raw, normalized, width, height, incoming, second, right, gap, 2.75f);
             if (entry == null) continue;
             float opened = (columnX(left.get(start - 1)) + columnX(left.get(start))) * .5f;
             result.add(new SoloWrap(new Ribbon(outgoing, opened, edge, true), entry));
@@ -465,7 +465,7 @@ final class CrossedDyadOctaveRibbon {
 
     private static Ribbon closedSoloEntry(byte[] raw, byte[] normalized, int width, int height,
             PlayingTechniqueDetector.Staff staff, MeasureRegion bar,
-            List<List<LocatedHead>> columns, float gap) {
+            List<List<LocatedHead>> columns, float gap, float nextHeadLimit) {
         if (columns.size() < 7 || columns.stream().anyMatch(column -> column.size() != 1)) return null;
         float first = columnX(columns.get(0));
         var ink = agreedEvidence(raw, normalized, width, height, staff,
@@ -474,7 +474,7 @@ final class CrossedDyadOctaveRibbon {
         if (ink == null || first - ink.numeralX < .75f * gap || first - ink.numeralX > 2.6f * gap)
             return null;
         int stop = firstAfterHook(columns, ink.hookX);
-        if (stop < 3 || stop > 12 || !confirmedSoloClose(columns, 0, stop, ink, height, gap)) return null;
+        if (stop < 3 || stop > 12 || !confirmedSoloClose(columns, 0, stop, ink, height, gap, nextHeadLimit)) return null;
         float end = (columnX(columns.get(stop - 1)) + columnX(columns.get(stop))) * .5f;
         return new Ribbon(staff, bar.left() * width, end, true, ink.numeralX, ink.row);
     }
@@ -508,12 +508,12 @@ final class CrossedDyadOctaveRibbon {
     }
 
     private static boolean confirmedSoloClose(List<List<LocatedHead>> columns, int start, int stop,
-            Evidence ink, int height, float gap) {
+            Evidence ink, int height, float gap, float nextHeadLimit) {
         if (stop <= start || stop >= columns.size()) return false;
         float afterLast = ink.hookX - columnX(columns.get(stop - 1));
         float beforeNext = columnX(columns.get(stop)) - ink.hookX;
         return afterLast >= .26f * gap && afterLast <= 1.55f * gap
-                && beforeNext >= .52f * gap && beforeNext <= 2.5f * gap
+                && beforeNext >= .52f * gap && beforeNext <= nextHeadLimit * gap
                 && closedSoloNoteRun(columns.subList(start, stop), ink.row, height, gap);
     }
 
@@ -747,6 +747,13 @@ final class CrossedDyadOctaveRibbon {
             if ((compact || solo || staffEdge || nextStaff) && numeral < 0) {
                 for (int d = -Math.round(.44f * gap); d < 0 && numeral < 0; d++)
                     numeral = acrossBarEight(image, width, height, first + d, row, gap, true);
+            }
+        }
+        // At a system edge the dotted arm can sit slightly below the center of the printed eight.
+        if (mode == RibbonScan.SOLO_OUTGOING && numeral < 0) {
+            int first = series.get(0).first;
+            for (int rise = 1; rise <= Math.round(.20f * gap) && numeral < 0; rise++) {
+                numeral = acrossBarEight(image, width, height, first, row - rise, gap, true);
             }
         }
         if ((compact || nextStaff) && numeral < 0) numeral = openEightWithText(image, width, height,

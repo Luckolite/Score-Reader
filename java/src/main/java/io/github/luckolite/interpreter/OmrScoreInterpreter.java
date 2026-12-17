@@ -20068,9 +20068,14 @@ final class OmrScoreInterpreter {
                 || Math.abs(stem[1] - rawStem[1]) > gap * .30f) return 0;
         float previous = top;
         for (int line = 5; line <= step / 2; line++) {
-            float found = printedLedgerLine(gray, width, height, head, bottom - line * gap, gap, true);
-            float raw = printedLedgerLine(source, width, height, head,
-                    original[0] - line * original[1], original[1], true);
+            // Four paired ledger lines and the reaching stem can establish a high space
+            // even when a ledger wing ends at the stem.
+            float preparedRow = bottom - line * gap;
+            float sourceRow = original[0] - line * original[1];
+            float found = step == 17 ? upperLedgerWing(gray, width, height, head, preparedRow, gap)
+                    : printedLedgerLine(gray, width, height, head, preparedRow, gap, true);
+            float raw = step == 17 ? upperLedgerWing(source, width, height, head, sourceRow, original[1])
+                    : printedLedgerLine(source, width, height, head, sourceRow, original[1], true);
             if (!Float.isFinite(found) || !Float.isFinite(raw)
                     || Math.abs(previous - found - gap) > gap * .18f
                     || Math.abs(found - raw) > gap * .16f) return 0;
