@@ -70,6 +70,43 @@ def _printed_note_owners(expression_marks, source_notes):
     return expression_owners, owner_counts
 
 
+def _written_pedal_marks(marks):
+    """Keep separate pedal signs distinct from continuous bracket evidence."""
+    pending, paired, printed = {}, set(), set()
+    def is_glyph(mark):
+        return (mark.get('targetEventId') or '').startswith('pedal-glyph-column-v1:')
+
+    for mark in marks:
+        kind = mark['kind']
+        if kind not in ('PEDAL_DOWN', 'PEDAL_UP'):
+            continue
+        staff = (mark.get('staffCount'), mark.get('staffIndex'))
+        if not is_glyph(mark):
+            if not (mark.get('targetEventId') or '').startswith('expression-column:'):
+                pending.pop(staff, None)
+            continue
+        if kind == 'PEDAL_DOWN':
+            pending[staff] = mark
+            printed.add((staff, mark['startTick']))
+        else:
+            start = pending.pop(staff, None)
+            if start is not None and start['startTick'] < mark['startTick']:
+                paired.update((id(start), id(mark)))
+
+    for mark in marks:
+        if mark['kind'] in ('PEDAL_DOWN', 'PEDAL_UP'):
+            if is_glyph(mark):
+                yield dict(mark, _pairedPedalGlyph=id(mark) in paired)
+                continue
+            if (mark['kind'] == 'PEDAL_DOWN'
+                    and (mark.get('targetEventId') or '').startswith('expression-column:')
+                    and ((mark.get('staffCount'), mark.get('staffIndex')), mark['startTick']) in printed):
+                label = next((e['printedText'] for e in mark.get('evidence', []) if e.get('printedText')), '')
+                if label.strip().lower() in ('ped', 'ped.'):
+                    continue
+        yield mark
+
+
 def _number_directions(marks):
     from .printed_tempo_spans import SOURCE, GRADUAL
     hairpins, dashes = {}, {}
@@ -867,6 +904,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
 
         marks = sorted((m for m in expressions if belongs(m)),
                        key=lambda m: (m['startTick'], 0 if m['kind'] == 'PEDAL_UP' else 1))
+        marks = list(_written_pedal_marks(marks))
         if not single_shared_direction:
             _number_directions(marks)
         rendered, rest_symbols = set(), []

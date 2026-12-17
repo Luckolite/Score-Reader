@@ -37,6 +37,40 @@ def result(doc):
     return perform_expressions(doc,120)['expressivePerformance'][0]
 
 class LiteralPedalWordTests(unittest.TestCase):
+
+    def glyph(self, down, bar):
+        return dict(word(down, identity=f'sign:{down}:{bar}'),
+                    targetEventId=f'pedal-glyph-column-v1:{bar}:0:0:0:0:1',
+                    evidence=[dict(sourceId='printed-pedal-glyph', pageIndex=0, visualX=.2,
+                                   staffIndex=0, staffCount=1, printedText='Ped.' if down else '*')])
+
+    def export_signs(self, marks):
+        with tempfile.TemporaryDirectory() as temp:
+            path = pathlib.Path(temp) / 'symbols.musicxml'
+            write_musicxml(document(marks), path)
+            return ET.parse(path)
+
+    def test_isolated_sign_does_not_invent_a_line(self):
+        for down, expected in ((True, 'keyboardPedalPed'), (False, 'keyboardPedalUp')):
+            root = self.export_signs([self.glyph(down, 0)])
+            self.assertEqual([], root.findall('.//pedal'))
+            self.assertEqual(expected, root.findtext('.//direction-type/symbol'))
+
+    def test_printed_pair_keeps_symbols_and_terminal_release(self):
+        marks = [self.glyph(False, 1), self.glyph(True, 0)]
+        root = self.export_signs(marks)
+        self.assertEqual([('start', 'yes', 'no'), ('stop', 'yes', 'no')],
+                         [(e.get('type'), e.get('sign'), e.get('line')) for e in root.findall('.//pedal')])
+
+    def test_only_duplicate_pedal_word_is_removed(self):
+        for label in ('Ped', 'Ped.', 'Con pedale'):
+            cue = word()
+            cue['evidence'][0]['printedText'] = label
+            root = self.export_signs([cue, self.glyph(True, 0)])
+            self.assertEqual('keyboardPedalPed', root.findtext('.//symbol'))
+            self.assertEqual([label] if label == 'Con pedale' else [],
+                             [e.text for e in root.findall('.//words')])
+
     def test_literal_down_exports_words_without_inventing_bracket(self):
         root=ET.Element('measure');expression_direction(root,word(),0)
         self.assertEqual(['Con pedale'],[e.text for e in root.findall('.//words')]);self.assertEqual([],root.findall('.//pedal'))

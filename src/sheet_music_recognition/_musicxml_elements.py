@@ -93,6 +93,12 @@ def expression_direction(measure, mark, offset, *, playback_bpm=None):
                 measure.remove(direction)
                 return
             element(type_node, 'words', printed)
+        elif (mark.get('targetEventId') or '').startswith('pedal-glyph-column-v1:'):
+            down = kind == 'PEDAL_DOWN'
+            if mark.get('_pairedPedalGlyph'):
+                element(type_node, 'pedal', type='start' if down else 'stop', line='no', sign='yes')
+            else:
+                element(type_node, 'symbol', 'keyboardPedalPed' if down else 'keyboardPedalUp')
         else:
             element(type_node, 'pedal', type='start' if kind == 'PEDAL_DOWN' else 'stop', line='yes', sign='no')
     elif kind == 'METRIC_MODULATION':
