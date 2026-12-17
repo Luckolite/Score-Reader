@@ -259,4 +259,55 @@ public class GrandStaffPulseClockTest {
         assertTrue(GrandStaffPulseClock.resolve(score(notes, 3, 4, same)).isEmpty());
     }
 
+
+    private static ScorePageInterpretation overlapping(boolean displaced, boolean conflict) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        float[] positions = {.24f, .36f, .60f, .66f, .72f, .78f, .84f};
+        int[] beams = {1, 0, 2, 2, 2, 2, 1};
+        for (int i = 0; i < positions.length; i++) {
+            var n = attack(0, displaced && i == 3 ? .62f : positions[i], 0, beams[i]);
+            if (i == 0) n = n.withLeadingRest(.5f);
+            if (i == 4 && conflict) n = n.withLeadingRest(.25f);
+            notes.add(n);
+        }
+        notes.add(attack(0, .48f, 0, 1).withStemDirection(-1));
+        return score(notes, 7, 8, new ScoreRestEvent(0, .1f, .3f, .1f, 0, 2, .5));
+    }
+
+    @Test public void sustainedVoiceDoesNotMoveWhenTheOtherVoiceEnters() {
+        var score = overlapping(false, false);
+        var clock = GrandStaffPulseClock.resolve(score);
+        assertEquals(7, clock.size());
+        assertEquals(.5, clock.get(score.notes().get(0)).onset(), 0);
+        assertEquals(1, clock.get(score.notes().get(1)).duration(), 0);
+        assertEquals(2, clock.get(score.notes().get(2)).onset(), 0);
+        assertEquals(3, clock.get(score.notes().get(6)).onset(), 0);
+        assertFalse(clock.containsKey(score.notes().get(7)));
+    }
+
+    @Test public void inconsistentSpacingAndInteriorRestsPreventVoiceReassignment() {
+        assertTrue(GrandStaffPulseClock.resolve(overlapping(true, false)).isEmpty());
+        assertTrue(GrandStaffPulseClock.resolve(overlapping(false, true)).isEmpty());
+    }
+
+    @Test public void completeEighthVoiceConfirmsTheOpposingQuarterPulse() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int k = 0; k < 6; k++) {
+            float x = .08f + k * .16f;
+            notes.add(attack(0, x, 1, 1));
+            if (k % 2 == 0) notes.add(attack(0, x, 1, k == 2 ? 1 : 0).withStemDirection(1));
+        }
+        var score = score(notes, 3, 4);
+        var clock = GrandStaffPulseClock.resolve(score);
+        var middle = notes.get(4);
+        assertEquals(1, clock.get(middle).duration(), 0);
+        assertEquals(1, clock.get(middle).onset(), 0);
+        assertEquals(.5, clock.get(notes.get(3)).duration(), 0);
+
+        var columns = List.of(1, 4).stream().map(i -> new ScoreBeamSource.Column(
+                List.of(new ScoreBeamSource.Anchor(0, i)))).toList();
+        var group = new ScoreBeamSource.Group("moving", columns, List.of(1), List.of());
+        var printed = score.withBeamSource(ScoreBeamSource.capture(0, notes.size(), List.of(group), List.of()));
+        assertFalse(GrandStaffPulseClock.resolve(printed).containsKey(middle));
+    }
 }

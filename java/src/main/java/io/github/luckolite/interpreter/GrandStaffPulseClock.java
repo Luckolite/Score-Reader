@@ -468,6 +468,105 @@ final class GrandStaffPulseClock {
 
 
 
+    // A voice that fills the bar can keep its own clock when another
+    // voice reattacks during a sustain. Reject unexplained horizontal gaps.
+    private static void independentVoices(ScorePageInterpretation score, List<ScoreNoteEvent> row, float span,
+            Map<ScoreNoteEvent, Placement> result) {
+        int up = 0, down = 0;
+        for (var n : row) {
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return;
+            if (n.stemDirection() > 0) up |= 1 << n.staffIndex();
+            if (n.stemDirection() < 0) down |= 1 << n.staffIndex();
+        }
+        if ((up & down) == 0) return;
+        for (int staff = 0; staff < 2; staff++) {
+            if ((up & down & (1 << staff)) == 0) continue;
+            var ids = new ArrayList<Integer>();
+            boolean safe = true;
+            for (int i = 0; i < row.size(); i++) {
+                var n = row.get(i);
+                if (n.staffIndex() != staff) continue;
+                if (n.tupletDivisor() != 1 || n.crossStaffBeam() || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || ScoreNoteTiming.grace(n)
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || result.containsKey(n)) safe = false;
+                ids.add(i);
+            }
+            if (!safe || ids.size() < 5) continue;
+            ids.sort(Comparator.comparingDouble(i -> row.get(i).positionInMeasure()));
+            var upper = new Lane();
+            var lower = new Lane();
+            for (int i : ids) {
+                var n = row.get(i);
+                if (n.stemDirection() == 0) continue;
+                var lane = n.stemDirection() > 0 ? upper : lower;
+                if (NoteOrnament.tremoloBeams(n.articulations()) != 0) lane.valid = false;
+                lane.add(n.positionInMeasure(), ScoreNoteTiming.writtenDurationBeats(n), i, -1);
+            }
+            placeClosed(row, upper, span, result);
+            placeClosed(row, lower, span, result);
+            alignedPulses(score, row, upper, lower, span, result);
+            alignedPulses(score, row, lower, upper, span, result);
+        }
+    }
+
+    // If one voice subdivides the bar, its confirmed onsets also locate
+    // the beats of an independent voice. A printed beam overrides spacing.
+    private static void alignedPulses(ScorePageInterpretation score, List<ScoreNoteEvent> row,
+            Lane pulse, Lane moving, float span, Map<ScoreNoteEvent, Placement> out) {
+        if (!pulse.valid || pulse.attacks.size() != span || span < 3 || moving.attacks.size() <= span) return;
+        var predicted = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        boolean quarter = false, flagged = false;
+        int j = 0;
+        for (int beat = 0; beat < pulse.attacks.size(); beat++) {
+            var a = pulse.attacks.get(beat);
+            while (j < moving.attacks.size() && moving.attacks.get(j).x < a.x - .025f) j++;
+            if (j == moving.attacks.size()) return;
+            var b = moving.attacks.get(j);
+            var reference = out.get(row.get(b.owners.get(0)));
+            if (reference == null || reference.onset() != beat || Math.abs(b.x - a.x) > .025f) return;
+            if (a.length == 1) quarter = true;
+            else if (a.length == .5) flagged = true;
+            else return;
+            for (int i : a.owners) {
+                var n = row.get(i);
+                if (n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || n.augmentationDots() != 0) return;
+                predicted.put(n, new Placement(beat, 1, span));
+            }
+        }
+        if (!quarter || !flagged) return;
+        for (var group : score.beamSource().resolve().groups())
+            for (var column : group.columns()) for (int index : column.owners())
+                if (index >= 0 && index < score.notes().size() && predicted.containsKey(score.notes().get(index))) return;
+        out.putAll(predicted);
+    }
+
+    private static void placeClosed(List<ScoreNoteEvent> row, Lane lane, float span,
+            Map<ScoreNoteEvent, Placement> out) {
+        var attacks = lane.attacks;
+        // Undivided quarter chords have separate cross-staff and rest checks.
+        if (!lane.valid || attacks.size() < 4 || attacks.size() <= span) return;
+        var first = attacks.get(0);
+        var last = attacks.get(attacks.size() - 1);
+        double time = row.get(first.owners.get(0)).leadingRestBeats();
+        double end = row.get(last.owners.get(0)).followingRestBeats();
+        if (Math.abs(lane.span + time + end - span) > .001 || last.x - first.x < .5) return;
+        for (var a : attacks) for (int id : a.owners) {
+            var n = row.get(id);
+            if (a != first && n.leadingRestBeats() != 0 || a != last && n.followingRestBeats() != 0) return;
+        }
+        double scale = (last.x - first.x) / (lane.span - last.length);
+        for (int k = 0; k + 1 < attacks.size(); k++) {
+            var a = attacks.get(k);
+            double ratio = (attacks.get(k + 1).x - a.x) / (scale * a.length);
+            if (!(ratio >= .49 && ratio <= 1.56)) return;
+        }
+        for (var a : attacks) {
+            for (int i : a.owners) out.put(row.get(i), new Placement(time, a.length, span));
+            time += a.length;
+        }
+    }
+
+
     record Placement(double onset, double duration, float span) {}
 
     static Map<ScoreNoteEvent, Placement> resolve(ScorePageInterpretation score) {
@@ -487,6 +586,8 @@ final class GrandStaffPulseClock {
             if (meter != null) {
                 placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
             }
+            float span = meter == null ? 4f : 4f * meter.numerator() / meter.denominator();
+            independentVoices(score, entry.getValue(), span, result);
             if (meter == null || !compound(meter)) {
                 if (!rests.containsKey(bar) && (meter == null || meter.numerator() == meter.denominator() && meter.numerator() <= 4)) {
                     if (score.beamSource().groups().isEmpty()) quarterChords(entry.getValue(), result);

@@ -206,4 +206,42 @@ public class PairedStaffHeaderTest {
         var original = new MeterChangeDetector.OpeningMeterOwnership(List.of(event(0, 1, .5f, 0)), null);
         assertSame(original, PairedStaffHeader.own(original, evidence, m, W));
     }
+
+    private void common(boolean upperBar, boolean lowerBar) {
+        header(false, false);
+        for (int top : new int[]{40, 140}) {
+            for (int y = top; y < top + 40; y++) {
+                if ((y - top) % 10 == 0) continue;
+                Arrays.fill(gray, y * W + 81, y * W + 120, (byte) 255);
+                Arrays.fill(labels, y * W + 81, y * W + 120, (byte) 0);
+            }
+            stamp(87, top + 10, new int[]{
+                    0xfc0, 0x30f0, 0x6078, 0xf83c, 0xfc3c, 0xfc3e, 0xfc1e, 0xfc1f,
+                    0x781f, 0x1f, 0x1f, 0x1f, 0x1001f, 0x1003e, 0x1803e, 0x803c,
+                    0xc07c, 0x6078, 0x39f0, 0xfc0}, 5);
+            if (top == 40 ? upperBar : lowerBar)
+                for (int y = top + 5; y <= top + 35; y++) gray[W * y + 95] = 0;
+        }
+    }
+
+    @Test public void commonAndCutTimeRequireMatchingGlyphsAndUnclaimedHeads() {
+        var m = bar(82);
+        var aliases = List.of(event(0, 0, .04f, 0).withStemDirection(0),
+                event(0, 1, .04f, 0).withStemDirection(0), event(0, 0, .3f, 1));
+        var score = new OmrScoreInterpreter.Analysis(aliases, List.of(), List.of());
+        for (boolean cut : new boolean[]{false, true}) {
+            common(cut, cut);
+            var evidence = PairedStaffHeader.opening(score, List.of(m), labels, gray, W, H);
+            var original = new MeterChangeDetector.OpeningMeterOwnership(aliases, null);
+            var fixed = PairedStaffHeader.own(original, evidence, m, W);
+            assertEquals(List.of(aliases.get(2)), fixed.notes());
+            assertEquals(new ScoreMeterChange(0, cut ? 2 : 4, cut ? 2 : 4), fixed.meter());
+        }
+        common(true, false);
+        assertNull(PairedStaffHeader.opening(score, List.of(m), labels, gray, W, H));
+        common(false, false);
+        var real = List.of(aliases.get(0).withStemDirection(1), aliases.get(1), aliases.get(2));
+        var chord = new OmrScoreInterpreter.Analysis(real, List.of(), List.of());
+        assertNull(PairedStaffHeader.opening(chord, List.of(m), labels, gray, W, H));
+    }
 }

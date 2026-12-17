@@ -10,9 +10,14 @@ final class PairedStaffHeader {
     private PairedStaffHeader() {}
 
     // Bravura (SIL OFL 1.1, Steinberg Media Technologies GmbH). Ink at ten pixels per staff space, bit zero at the left.
-    // U+E050, E062, E260, E262 and E081-E089 at 40 px, coverage > 100/255.
+    // U+E050, E062, E260, E262 and E081-E08A at 40 px, coverage > 100/255.
     // The stored baseline offsets are relative to the musical anchor of each glyph.
     private record Shape(int top, int width, int[] rows) {}
+    private static final Shape COMMON = new Shape(-10, 17, new int[] {
+            0xfc0, 0x30f0, 0x6078, 0xf83c, 0xfc3c, 0xfc3e, 0xfc1e,
+            0xfc1f, 0x781f, 0x1f, 0x1f, 0x1f, 0x1001f, 0x1003e,
+            0x1803e, 0x803c, 0xc07c, 0x6078, 0x39f0, 0xfc0,
+    });
     private static final Shape G = new Shape(-44, 27, new int[] {
             0x60000, 0xf0000, 0x1f8000, 0x1fc000, 0x3fc000, 0x3fe000, 0x37e000, 0x61e000,
             0x60f000, 0x607000, 0x607000, 0x603000, 0x703000, 0x703000, 0x783000, 0x383000,
@@ -197,6 +202,73 @@ final class PairedStaffHeader {
         return best;
     }
 
+    // Common and cut time occupy a single centered slot, unlike stacked
+    // digits. Require aligned copies and a removable prediction on each staff.
+    private static Evidence common(Strip a, Strip b, int origin, float gap, int w,
+            MeasureRegion bar, List<ScoreNoteEvent> notes) {
+        int hands = 0;
+        for (var n : notes) {
+            if (n.measureIndex() == 0 && n.stemDirection() == 0 && n.beamCount() == 0
+                    && Math.abs(n.staffStep() - 4) <= 2 && n.positionInMeasure() < .25f) hands |= 1 << n.staffIndex();
+        }
+        if (hands != 3) return null;
+        int pos = Math.round((bar.left() * w - origin) * 10 / gap);
+        var upper = match(a.ink, COMMON, pos + 8, TOP + 20, 15, 2, 14, 21, 1);
+        var lower = match(b.ink, COMMON, pos + 8, TOP + 20, 15, 2, 14, 21, 1);
+        if (Math.min(upper.score, lower.score) < .65f || Math.abs(upper.left - lower.left) > 2
+                || Math.abs(upper.right - lower.right) > 2 || upper.left < Math.max(a.end, b.end)) return null;
+        int from = Math.min(upper.left, lower.left), end = Math.max(upper.right, lower.right);
+        boolean cut = barred(a, from, end);
+        if (cut != barred(b, from, end)) return null;
+        int upperEnd = clefEnd(a, end, notes, 0);
+        int lowerEnd = clefEnd(b, end, notes, 1);
+        int limit = Math.max(upperEnd, lowerEnd);
+        hands = 0;
+        for (var n : notes) {
+            if (n.measureIndex() != 0) continue;
+            float x = ((bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w - origin) * 10 / gap;
+            if (x < from - 2 || x > limit + 1) continue;
+            if (n.stemDirection() != 0 || n.beamCount() != 0 || n.tiedFromPrevious() || n.boundaryTies() != 0
+                    || n.crossStaffBeam() || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)) return null;
+            if (x <= end + 1) hands |= 1 << n.staffIndex();
+            else if (x > (n.staffIndex() == 0 ? upperEnd : lowerEnd) + 1) return null;
+        }
+        int value = cut ? 2 : 4;
+        return hands == 3 ? new Evidence(-1, -1, 0, new ScoreMeterChange(0, value, value),
+                origin + (from - 2) * gap / 10, origin + (limit + 1) * gap / 10) : null;
+    }
+
+    // A clef change next to the meter can also produce a spurious head.
+    // Extend the slot only on the staff whose subsequent pitches confirm it.
+    private static int clefEnd(Strip strip, int end, List<ScoreNoteEvent> notes, int staff) {
+        if (strip.clef != ScoreNoteEvent.CLEF_TREBLE || !changesToBass(notes, staff)) return end;
+        var bass = match(strip.ink, F, end + 4, TOP + 10, 5, 3, 22, 32, 2);
+        return bass.score >= .53f ? bass.right : end;
+    }
+
+    private static boolean changesToBass(List<ScoreNoteEvent> notes, int staff) {
+        for (var n : notes) {
+            if (n.measureIndex() == 0 && n.staffIndex() == staff && n.stemDirection() != 0)
+                return n.clefBottomDiatonic() == ScoreNoteEvent.CLEF_BASS;
+        }
+        return false;
+    }
+
+    private static boolean barred(Strip strip, int from, int end) {
+        int center = (from + end) / 2;
+        for (int x = center - 2; x <= center + 2; x++) {
+            int hits = 0;
+            for (int y = 12; y <= 15; y++) {
+                hits += strip.ink[x][TOP + 20 - y] & 1;
+                hits += strip.ink[x][TOP + 20 + y] & 1;
+            }
+            if (hits >= 6) return true;
+        }
+        return false;
+    }
+
     private static int signature(Strip a, Strip b, int limit, boolean flat) {
         int left = a.end, right = b.end, previous = -1, count = 0;
         float sum = 0;
@@ -246,6 +318,11 @@ final class PairedStaffHeader {
     }
 
     static Evidence read(byte[] labels, byte[] gray, int w, int h, MeasureRegion bar) {
+        return read(labels, gray, w, h, bar, List.of());
+    }
+
+    private static Evidence read(byte[] labels, byte[] gray, int w, int h, MeasureRegion bar,
+            List<ScoreNoteEvent> notes) {
         int x = Math.round(bar.left() * w);
         int start = Math.max(0, Math.round(bar.top() * h)), stop = Math.min(h, Math.round(bar.bottom() * h));
         float unit = (stop - start) / 18f;
@@ -291,6 +368,10 @@ final class PairedStaffHeader {
         boolean complete = a.clef >= 0 && b.clef >= 0;
         int limit = Math.min(COLS - 1, Math.round((x - origin) * 10 / gap) + 24);
         int from = Math.max(a.end, b.end), right = -1;
+        if (!notes.isEmpty() && complete) {
+            var common = common(a, b, origin, gap, w, bar, notes);
+            if (common != null) return common;
+        }
         for (int i = from; i <= limit + 4; i++) {
             if (i <= limit && Math.min(a.density[i], b.density[i]) >= 3) {
                 if (right < 0) from = i;
@@ -345,7 +426,7 @@ final class PairedStaffHeader {
         float y = (first.top() + first.bottom()) / 2;
         for (var m : measures) if (m.top() >= y || m.bottom() <= y) return null;
         for (var n : score.notes()) if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return null;
-        var evidence = read(labels, gray, w, h, first);
+        var evidence = read(labels, gray, w, h, first, score.notes());
         if (evidence == null) return null;
         for (var key : score.keyChanges()) {
             if (key.measureIndex() != 0) continue;
