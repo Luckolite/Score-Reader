@@ -26,7 +26,25 @@ final class WrittenThreeBeatSpans {
         var chords = attacks(lane, notes);
         int start = chords.size() - 3;
         if (start < 0 || !fills(chords.subList(0, start), notes, beats - 1)) return List.of();
-        var run = chords.subList(start, chords.size());
+        return chordTriplet(notes, chords.subList(start, chords.size()), ratio);
+    }
+
+    static List<List<Integer>> pendingChordTriplet(List<ScoreNoteEvent> notes, List<Integer> lane) {
+        var last = notes.get(lane.get(lane.size() - 1));
+        if (last.beamCount() != 1 || last.stemDirection() != -1 || last.tupletDivisor() != 1) return List.of();
+        var chords = attacks(new ArrayList<>(lane), notes);
+        int start = chords.size() - 3;
+        if (start < 1) return List.of();
+        var run = chordTriplet(notes, chords.subList(start, chords.size()), 1);
+        if (run.isEmpty()) return run;
+        var prefix = chords.subList(0, start);
+        for (int beats = 1; beats <= 3; beats++)
+            if (fills(prefix, notes, beats)) return run;
+        return List.of();
+    }
+
+    private static List<List<Integer>> chordTriplet(List<ScoreNoteEvent> notes,
+            List<List<Integer>> run, int ratio) {
         for (var chord : run) {
             if (chord.size() < 2) return List.of();
             for (int i : chord) {

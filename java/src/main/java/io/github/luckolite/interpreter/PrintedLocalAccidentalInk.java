@@ -75,7 +75,8 @@ final class PrintedLocalAccidentalInk {
             if (note.staffCount() > 1) {
                 if (pairedOctaveSharp(score, owner, alreadyPrinted, raw, gray, width, height))
                     proved.add(new SourceLocalAccidental.ProvedMark(note, ScoreNoteEvent.ACCIDENTAL_SHARP, false));
-                else if (printedOctaveNatural(score, owner, raw, gray, width, height))
+                else if (printedOctaveNatural(score, owner, raw, gray, width, height)
+                        || pairedNatural(score, owner, raw, gray, width, height))
                     proved.add(new SourceLocalAccidental.ProvedMark(note, ScoreNoteEvent.ACCIDENTAL_NATURAL, false));
                 continue;
             }
@@ -130,6 +131,85 @@ final class PrintedLocalAccidentalInk {
             }) proved.add(new SourceLocalAccidental.ProvedMark(note, sign, false));
         }
         return proved;
+    }
+
+    private static boolean pairedNatural(ScorePageInterpretation score, int owner,
+            byte[] raw, byte[] gray, int width, int height) {
+        var notes = score.notes();
+        var n = notes.get(owner);
+        if (n.staffCount() != 2 || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_NATURAL
+                || n.tiedFromPrevious() || n.crossStaffBeam() || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || (n.articulations() & NoteOrnament.GRACE) != 0
+                || n.measureIndex() < 0 || n.measureIndex() >= score.measures().size() || raw == gray) return false;
+        var bar = score.measures().get(n.measureIndex());
+        float x = headX(bar, n, width), center = n.pageY() * height;
+        float base = (bar.bottom() - bar.top()) * height / 18;
+        if (!Float.isFinite(base) || !Float.isFinite(x) || !Float.isFinite(center)
+                || base < 7 || base > 32 || x < 0 || x >= width) return false;
+        float clearance = 0;
+        for (int i = 0; i < notes.size(); i++) {
+            var other = notes.get(i);
+            if (i == owner || other.measureIndex() != n.measureIndex() || other.staffIndex() != n.staffIndex()) continue;
+            float sx = headX(bar, other, width);
+            if (Math.abs(center - other.pageY() * height) < base * .4f && Math.abs(x - sx) < base) return false;
+            if (sx < x - base * .6f && Math.abs(center - other.pageY() * height) < base * 1.4f)
+                clearance = Math.max(clearance, sx + base * .5f);
+        }
+        // The two staves need not have uniform separation. Both images
+        // must agree at one scale and on the same pair of offset posts.
+        for (int scale = 70; scale <= 130; scale += 10) {
+            float g = base * scale / 100;
+            if (g < 8 || g > 28 || center < 1.7f * g || center >= height - 1.7f * g) continue;
+            int from = Math.max(Math.round(clearance), Math.round(x - 2.35f * g));
+            int to = Math.min(width - 1, Math.round(x - .75f * g));
+            if (to - from < .55f * g) continue;
+            for (int shift = -1; shift <= 1; shift++) {
+                float y = center + shift * .10f * g;
+                for (int left = from; left <= to - .4f * g; left++) {
+                    if (!post(gray, width, left, y, g, -1)) continue;
+                    for (int right = left + Math.round(.4f * g); right <= to && right <= left + .8f * g; right++) {
+                        if (post(gray, width, right, y, g, 1) && bars(gray, width, left, right, y, g)
+                                && post(raw, width, left, y, g, -1) && post(raw, width, right, y, g, 1)
+                                && bars(raw, width, left, right, y, g)) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    // A natural extends upward only on the left and downward only on the
+    // right. A sharp or a pair of stems keeps ink on both ends.
+    private static boolean post(byte[] ink, int width, int x, float y, float gap, int sign) {
+        int full = 0, open = 0, extension = 0;
+        for (int i = -3; i <= 11; i++) {
+            int tone = ink[Math.round(y + sign * gap * .1f * i) * width + x] & 255;
+            if (tone < 170) full++;
+            else if (i + 4 - full > 3) return false;
+            if (i < 8) continue;
+            int opposite = ink[Math.round(y - sign * gap * .1f * i) * width + x] & 255;
+            if (opposite > 174) open++;
+            if (tone + 35 < opposite) extension++;
+        }
+        return full >= 12 && open >= 2 && extension >= 2;
+    }
+
+    // Require both diagonal crossbars and the open counter between them.
+    private static boolean bars(byte[] ink, int width, int left, int right, float y, float gap) {
+        int pad = Math.max(1, Math.round(gap * .1f)), clear = 0;
+        for (int x = left + pad; x <= right - pad; x++) {
+            float middle = y - .42f * (x - .5f * (left + right));
+            int radius = Math.round(.18f * gap);
+            int above = 0, below = 0;
+            for (int d = -radius; d <= radius; d++) {
+                if ((ink[(Math.round(middle - gap * .43f) + d) * width + x] & 255) < 165) above++;
+                if ((ink[(Math.round(middle + gap * .43f) + d) * width + x] & 255) < 165) below++;
+            }
+            if (above < gap * .12f || below < gap * .12f) return false;
+            if ((ink[Math.round(middle) * width + x] & 255) >= 170
+                    || (ink[Math.round(middle + gap * .14f) * width + x] & 255) >= 170) clear++;
+        }
+        return clear >= (right - left - 2 * pad + 1) * .5f;
     }
 
     /** A lower natural can cancel a different alteration from the note an octave above. */

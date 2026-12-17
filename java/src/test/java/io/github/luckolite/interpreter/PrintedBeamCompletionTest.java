@@ -252,4 +252,78 @@ public final class PrintedBeamCompletionTest {
         fill(ink, 126, 142, 145, 153, 255);
         assertEquals(score, PrintedBeamCompletion.apply(score, ink, ink.clone(), WIDTH, HEIGHT * 2, PAIR));
     }
+
+    private static ScorePageInterpretation splitQuartet(boolean both) {
+        var score = interleaved(false, false);
+        var origins = score.beamSource().noteOrigins();
+        var columns = new ArrayList<ScoreBeamSource.Column>();
+        for (int i = 0; i < 4; i++) columns.add(new ScoreBeamSource.Column(List.of(origins.get(i * 2).get())));
+        var groups = new ArrayList<ScoreBeamSource.Group>();
+        groups.add(new ScoreBeamSource.Group("left", columns.subList(0, 2), List.of(3), List.of()));
+        if (both) groups.add(new ScoreBeamSource.Group("right", columns.subList(2, 4), List.of(3), List.of()));
+        return score.withBeamSource(new ScoreBeamSource(groups, List.of(), origins));
+    }
+
+    @Test public void reunitesFragmentsWithoutStealingAnUnclaimedPair() {
+        for (boolean both : List.of(true, false)) {
+            var score = splitQuartet(both);
+            var ink = pairedRaster();
+            var fixed = PrintedBeamCompletion.apply(score, ink, ink.clone(), WIDTH, 2 * HEIGHT, PAIR);
+            assertEquals(1, fixed.beamSource().groups().size());
+            var group = fixed.beamSource().groups().get(0);
+            assertEquals("left", group.id());
+            assertEquals(List.of(3, 3, 3), group.bridges());
+            assertEquals(score, fixed.withBeamSource(score.beamSource()));
+            assertEquals(fixed, PrintedBeamCompletion.apply(fixed, ink, ink.clone(), WIDTH, 2 * HEIGHT, PAIR));
+        }
+    }
+
+    @Test public void splitGroupsNeedBothRailsInBothImages() {
+        var score = splitQuartet(true);
+        var ink = pairedRaster();
+        for (int y : List.of(26, 40)) {
+            var broken = ink.clone();
+            fill(broken, headX(1) + 15, headX(2), y, y + 6, 255);
+            assertEquals(score, PrintedBeamCompletion.apply(score, ink, broken, WIDTH, 2 * HEIGHT, PAIR));
+            assertEquals(score, PrintedBeamCompletion.apply(score, broken, ink, WIDTH, 2 * HEIGHT, PAIR));
+        }
+    }
+
+    @Test public void mixedValuesShareOnlyTheirPrintedPrimaryRail() {
+        var score = splitQuartet(true);
+        var notes = new ArrayList<>(score.notes());
+        notes.set(0, notes.get(0).withBeamCount(1));
+        notes.set(2, notes.get(2).withBeamDotsAndStem(1, 1, 1));
+        var source = score.beamSource();
+        var left = new ScoreBeamSource.Group("left", source.groups().get(0).columns(), List.of(1), List.of());
+        score = new ScorePageInterpretation(score.measures(), notes, 0, List.of(), List.of(), List.of(), List.of())
+                .withBeamSource(new ScoreBeamSource(List.of(left, source.groups().get(1)), List.of(), source.noteOrigins()));
+        var ink = pairedRaster();
+        fill(ink, 0, headX(2) + 7, 40, 46, 255);
+        var fixed = PrintedBeamCompletion.apply(score, ink, ink.clone(), WIDTH, 2 * HEIGHT, PAIR);
+        assertEquals(1, fixed.beamSource().groups().size());
+        assertEquals(List.of(1, 1, 3), fixed.beamSource().groups().get(0).bridges());
+        assertEquals(score.notes(), fixed.notes());
+        var broken = ink.clone();
+        fill(broken, headX(1) + 14, headX(2), 26, 32, 255);
+        assertEquals(score, PrintedBeamCompletion.apply(score, ink, broken, WIDTH, 2 * HEIGHT, PAIR));
+    }
+
+    @Test public void keepsRestHookAndAmbiguousOwnersSeparate() {
+        var score = splitQuartet(true);
+        var ink = pairedRaster();
+        var rest = new ScoreRestEvent(0, .5f, .25f, .05f, 0, 2, .25, ScoreRestEvent.Kind.LITERAL);
+        var rested = score.withRests(List.of(rest));
+        assertEquals(rested, PrintedBeamCompletion.apply(rested, ink, ink.clone(), WIDTH, 2 * HEIGHT, PAIR));
+        var source = score.beamSource();
+        var hook = new ScoreBeamSource.Hook(1, 3, ScoreBeamSource.Direction.BACKWARD);
+        var left = new ScoreBeamSource.Group("left", source.groups().get(0).columns(), List.of(3), List.of(hook));
+        var hooked = score.withBeamSource(new ScoreBeamSource(
+                List.of(left, source.groups().get(1)), List.of(), source.noteOrigins()));
+        assertEquals(hooked, PrintedBeamCompletion.apply(hooked, ink, ink.clone(), WIDTH, 2 * HEIGHT, PAIR));
+        var origins = new ArrayList<>(source.noteOrigins());
+        origins.set(3, origins.get(2));
+        var ambiguous = score.withBeamSource(new ScoreBeamSource(source.groups(), List.of(), origins));
+        assertEquals(ambiguous, PrintedBeamCompletion.apply(ambiguous, ink, ink.clone(), WIDTH, 2 * HEIGHT, PAIR));
+    }
 }
