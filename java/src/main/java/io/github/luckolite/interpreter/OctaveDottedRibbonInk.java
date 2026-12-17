@@ -13,6 +13,16 @@ import io.github.luckolite.interpreter.OctaveMarkDetector.InkBox;
 final class OctaveDottedRibbonInk {
     private OctaveDottedRibbonInk() {}
 
+    // The segmentation excludes ink around the shared barline. The edge
+    // of the next music region can therefore lie a full stem width past it.
+    static int sharedBoundary(MeasureRegion prior, MeasureRegion current, int width, float gap) {
+        float distance = (current.left() - prior.right()) * width;
+        if (!(distance > 0 && distance <= 2 * gap)) return -1;
+        float overlap = Math.min(prior.bottom(), current.bottom()) - Math.max(prior.top(), current.top());
+        if (overlap < .7f * Math.max(prior.bottom() - prior.top(), current.bottom() - current.top())) return -1;
+        return Math.round((prior.right() + current.left()) * .5f * width);
+    }
+
     /** A slur can cross at the first dots of an otherwise complete short dotted octave line. */
     static float earlySlurRibbonEnd(byte[] gray, int width, int height,
             int numeralRight, int numeralTop, float gap) {

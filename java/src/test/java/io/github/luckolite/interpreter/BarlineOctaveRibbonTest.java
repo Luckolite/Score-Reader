@@ -35,6 +35,24 @@ public final class BarlineOctaveRibbonTest {
         assertEquals(List.of(0, 0, 0, 0), shifts(notes, noDigit, source));
     }
 
+    @Test
+    public void excludedBarlineInkRequiresAdjacentBarsAndBothImages() {
+        byte[] source = page();
+        var notes = List.of(note(1, 0, .38f), note(1, 1, .10f), note(2, 1, .54f), note(2, 1, .80f));
+        var current = new MeasureRegion(106f / WIDTH, 300f / WIDTH, 0, 1);
+        var prior = new MeasureRegion(0, 94f / WIDTH, 0, 1);
+        var bars = List.of(prior, current, BARS.get(1));
+        assertEquals(List.of(0, 1, 1, 0), shifts(notes, source, source.clone(), bars));
+        var unchanged = List.of(0, 0, 0, 0);
+        byte[] blank = new byte[source.length];
+        Arrays.fill(blank, (byte) 255);
+        assertEquals(unchanged, shifts(notes, source, blank, bars));
+        assertEquals(unchanged, shifts(notes, source, source,
+                List.of(new MeasureRegion(0, prior.right(), 0, .4f), current, BARS.get(1))));
+        assertEquals(-1, OctaveDottedRibbonInk.sharedBoundary(
+                new MeasureRegion(0, 80f / WIDTH, 0, 1), current, WIDTH, 10));
+    }
+
     private static byte[] page() {
         byte[] gray = new byte[WIDTH * HEIGHT];
         Arrays.fill(gray, (byte) 255);
@@ -69,7 +87,12 @@ public final class BarlineOctaveRibbonTest {
     }
 
     private static List<Integer> shifts(List<ScoreNoteEvent> notes, byte[] source, byte[] prepared) {
-        return OctaveMarkDetector.apply(List.of(), STAFFS, BARS, notes, source, WIDTH, HEIGHT,
+        return shifts(notes, source, prepared, BARS);
+    }
+
+    private static List<Integer> shifts(List<ScoreNoteEvent> notes, byte[] source, byte[] prepared,
+            List<MeasureRegion> bars) {
+        return OctaveMarkDetector.apply(List.of(), STAFFS, bars, notes, source, WIDTH, HEIGHT,
                 null, List.of(), prepared).stream().map(ScoreNoteEvent::octaveShift).toList();
     }
 }

@@ -3236,12 +3236,20 @@ final class OctaveMarkDetector {
         for (var staff : staffs) {
             float gap = staff.gap();
             if (staff.count() != 2 || staff.index() != 1 || gap < 10 || gap > 24) continue;
-            for (var measure : measures) {
+            for (int i = 0; i < measures.size(); i++) {
+                var measure = measures.get(i);
                 float center = (staff.top() + staff.bottom()) * .5f / height;
                 if (measure.top() > center || measure.bottom() < center)
                     continue;
                 int left = Math.round(measure.left() * width);
                 int start = barlineOctaveStart(raw, width, height, left, staff);
+                if (start < 0 && i > 0) {
+                    int boundary = OctaveDottedRibbonInk.sharedBoundary(measures.get(i - 1), measure, width, gap);
+                    if (boundary >= 0 && boundary != left) {
+                        left = boundary;
+                        start = barlineOctaveStart(raw, width, height, left, staff);
+                    }
+                }
                 if (start < 0) continue;
                 int preparedStart = barlineOctaveStart(prepared, width, height, left, staff);
                 if (preparedStart < 0 || Math.abs(start - preparedStart) > .30f * gap) continue;
