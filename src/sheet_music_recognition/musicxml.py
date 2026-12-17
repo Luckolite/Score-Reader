@@ -487,7 +487,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             spelling = spelling_export.retained(page, note_index, spelling_key,
                                                  printed_accidentals.get(note_index))
             events.append(dict(n, start=offset+start, end=offset+(start if is_grace else min(local_start,start+duration)), tie_stop=False, tie_start=False,
-                               sourceIdentity=len(events), retainedClef=clef_export.retained(page, note_index),
+                               sourceIdentity=len(events), tremoloPage=page_index, retainedClef=clef_export.retained(page, note_index),
                                retainedPrintedVoiceSide=printed_voice_sides.get(note_index, 0),
                                parallelLowerRest=note_index in parallel_lower_rest,
                                retainedArticulations=articulation_export.retained(page, note_index),
@@ -1004,10 +1004,23 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             if not n.get('grace', False):
                 octave = 0 if event_kind(n) == 'UNPITCHED' else n.get('octaveShift', 0)
                 side = tied_order.get(n['sourceIdentity'], n['retainedPrintedVoiceSide'])
-                groups[n['start'], n['end'], octave, side, n['parallelLowerRest']].append(n)
+                pair = n.get('retainedTremolo')
+                owner = (n['tremoloPage'], pair['pair']) if pair else ()
+                groups[n['start'], n['end'], octave, side, n['parallelLowerRest'], owner].append(n)
         triplet_links, triplet_owners = rest_led_continuations(notes, printed_rests, bar_ends)
         voice_ends = []
-        for (start, end, *_), chord in sorted(groups.items()):
+        # Reserve the same voice across both endpoints, even if another
+        # attack starts at the release of the first half of the pair.
+        releases = {key[-1]: key[1] for key, chord in groups.items()
+                    if key[-1] and chord[0]['retainedTremolo']['type'] == 'stop'}
+        pair_voices = {}
+        for (start, end, *_, pair), chord in sorted(groups.items()):
+            if pair:
+                if chord[0]['retainedTremolo']['type'] == 'stop':
+                    for n in chord:
+                        n['voice'] = pair_voices[pair]
+                    continue
+                end = releases[pair]
             voice = next((i for i, at in enumerate(voice_ends) if at <= start), len(voice_ends))
             prior = triplet_links.get(start)
             if (prior and end - start == DIVISIONS // 6
@@ -1018,6 +1031,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 voice_ends.append(end)
             else:
                 voice_ends[voice] = end
+            if pair:
+                pair_voices[pair] = voice + 1
             for n in chord:
                 n['voice'] = voice + 1
         beam_export.retain_voices(printed_beams, groups, bar_starts, bar_ends)

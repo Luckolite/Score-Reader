@@ -71,6 +71,9 @@ public final class ScoreTremoloTiming {
                         && note.staffIndex() == first.staffIndex()
                         && note.staffCount() == first.staffCount()
                         && note.positionInMeasure() > first.positionInMeasure() + .018f
+                        && !(JoinedTremoloStrokes.joined(pair.source(), first, second)
+                                && JoinedTremoloStrokes.regular(note)
+                                && note.stemDirection() == -first.stemDirection())
                         && note.positionInMeasure() < second.positionInMeasure() - .018f)
                     throw new IllegalArgumentException("Unowned attack inside tremolo pair");
             }

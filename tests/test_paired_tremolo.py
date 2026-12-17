@@ -18,6 +18,19 @@ def fixture(chord=False, actual=1, normal=1):
     return dict(measureBeats=[4],events=events,score=dict(notes=notes,measures=[{}],tremoloSource=dict(pairs=[pair],noteOrigins=origins)))
 
 class TremoloExportTests(unittest.TestCase):
+    def test_competing_short_note_cannot_steal_stop_voice(self):
+        page = fixture()
+        page['score']['notes'].append(dict(page['score']['notes'][1], beamCount=2, unbeamedDurationBeats=0))
+        page['score']['tremoloSource']['noteOrigins'].append(None)
+        page['events'].append(dict(page['events'][1], midi=72, durationBeats=.25, sourceNoteIndex=2))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'polyphonic.musicxml'
+            write_musicxml({'pages': [page]}, path)
+            notes = ET.parse(path).findall('.//note')
+        halves = [n for n in notes if n.find('.//tremolo') is not None]
+        self.assertEqual(['start', 'stop'], [n.find('.//tremolo').get('type') for n in halves])
+        self.assertEqual(halves[0].findtext('voice'), halves[1].findtext('voice'))
+
     def test_scalar_chord_and_tuplet_export(self):
         for chord,actual,normal in [(False,1,1),(True,1,1),(True,3,2)]:
             page=fixture(chord,actual,normal)

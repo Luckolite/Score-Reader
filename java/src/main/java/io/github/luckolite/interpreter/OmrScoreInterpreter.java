@@ -6444,6 +6444,94 @@ final class OmrScoreInterpreter {
             FloatingChord left, FloatingChord right, FloatingTremoloStrokes.Mark mark,
             List<Integer> rails, int dots, int otherStaff, Component missingHead) {}
 
+    private record JoinedPair(int first, int second, int step, int opposite,
+            ScoreTremoloSource.Evidence proof) {}
+
+    private static void retainJoinedTremolos(byte[] gray, byte[] corrected, int width, int height,
+            List<ScoreNoteEvent> notes, List<Component> heads, List<DetectedNote> joined,
+            List<ScoreTremoloSource.Pair> retained, java.util.Set<Integer> used) {
+        var linked = new ArrayList<JoinedPair>();
+        int[] stemClaims = new int[notes.size()];
+        var halves = new java.util.HashMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size() && i < joined.size(); i++) {
+            var n = notes.get(i);
+            if (!used.contains(i) && JoinedTremoloStrokes.endpoint(n))
+                halves.computeIfAbsent(n.measureIndex(), key -> new ArrayList<>()).add(i);
+        }
+        for (var candidates : halves.values()) {
+            if (candidates.size() < 2) continue;
+            for (int i : candidates) {
+                var first = notes.get(i);
+                var a = heads.get(i);
+                float gap = joined.get(i).staffGap;
+                for (int j : candidates) {
+                    var second = notes.get(j);
+                    if (first.stemDirection() != second.stemDirection()
+                            || second.positionInMeasure() <= first.positionInMeasure()
+                            || first.staffCount() != second.staffCount()) continue;
+                    var b = heads.get(j);
+                    var mark = JoinedTremoloStrokes.detect(corrected, gray, width, height, gap,
+                            a.centerX, a.centerY, b.centerX, b.centerY, first.stemDirection());
+                    if (mark == null || !floatingOpenHead(gray, width, a, gap)
+                            || !floatingOpenHead(gray, width, b, gap)
+                            || !floatingOpenHead(corrected, width, a, gap)
+                            || !floatingOpenHead(corrected, width, b, gap)) continue;
+                    int step = first.staffStep() - Math.round((b.centerY - a.centerY) * 2 / gap);
+                    if (first.staffIndex() != second.staffIndex()
+                            && !(first.staffCount() == 2 && Math.abs(second.staffStep() - 4) > 10
+                                && Math.abs(step - 4) < Math.abs(second.staffStep() - 4)
+                                && second.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY)) continue;
+                    int merged = -1;
+                    boolean safe = true;
+                    for (int k = 0; k < notes.size(); k++) {
+                        if (k == i || k == j) continue;
+                        var n = notes.get(k);
+                        if (n.measureIndex() != first.measureIndex() || n.staffIndex() != first.staffIndex()
+                                || n.staffCount() != first.staffCount()) continue;
+                        if (n.positionInMeasure() <= first.positionInMeasure() + .018f
+                                || n.positionInMeasure() >= second.positionInMeasure() - .018f) continue;
+                        if (JoinedTremoloStrokes.regular(n) && n.stemDirection() == -first.stemDirection()) continue;
+                        var other = heads.get(k);
+                        if (merged < 0 && !used.contains(k) && n.stemDirection() == 0
+                                && JoinedTremoloStrokes.regular(n.withStemDirection(-first.stemDirection())) && n.unbeamedDurationBeats() == 2
+                                && other.minX <= a.centerX && other.maxX >= a.centerX
+                                && other.maxX - other.minX > 2 * gap) {
+                            int dir = -first.stemDirection();
+                            float x = dir == 1 ? other.maxX - gap * .64f : other.minX + gap * .64f;
+                            float y = dir == 1 ? other.minY + gap * .55f : other.maxY - gap * .55f;
+                            if (PairedTremoloInk.stem(gray, width, height, x, y, gap, dir) != null
+                                    && PairedTremoloInk.stem(corrected, width, height, x, y, gap, dir) != null) {
+                                merged = k;
+                                continue;
+                            }
+                        }
+                        safe = false;
+                    }
+                    if (!safe) continue;
+                    linked.add(new JoinedPair(i, j, step, merged, mark));
+                    stemClaims[i]++;
+                    stemClaims[j]++;
+                }
+            }
+        }
+        for (var row : linked) {
+            int i = row.first(), j = row.second();
+            if (stemClaims[i] != 1 || stemClaims[j] != 1) continue;
+            var first = notes.get(i);
+            var second = notes.get(j);
+            if (first.staffIndex() != second.staffIndex())
+                notes.set(j, JoinedTremoloStrokes.onStaff(second, first, row.step()));
+            if (row.opposite() >= 0)
+                notes.set(row.opposite(), notes.get(row.opposite()).withStemDirection(-first.stemDirection()));
+            retained.add(new ScoreTremoloSource.Pair("stem-tremolo:" + i + ":" + j,
+                    List.of(new ScoreTremoloSource.Anchor(0, i)),
+                    List.of(new ScoreTremoloSource.Anchor(0, j)), 2, List.of(row.proof()),
+                    ScoreTremoloSource.ClockPolicy.SHARED_DURATION));
+            used.add(i);
+            used.add(j);
+        }
+    }
+
     private static void retainFloatingTremolos(
             byte[] labels, byte[] gray, byte[] corrected, int width, int height,
             List<ScoreNoteEvent> notes, List<Component> heads, List<DetectedNote> joined,
@@ -6454,6 +6542,7 @@ final class OmrScoreInterpreter {
             for (var anchor : pair.first()) used.add(anchor.noteIndex());
             for (var anchor : pair.second()) used.add(anchor.noteIndex());
         }
+        retainJoinedTremolos(gray, corrected, width, height, notes, heads, joined, retained, used);
         var lanes = new java.util.LinkedHashMap<FloatingLane, List<Integer>>();
         for (int i = 0; i < notes.size(); i++) {
             ScoreNoteEvent n = notes.get(i);

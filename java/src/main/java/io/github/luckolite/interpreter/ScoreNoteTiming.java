@@ -216,6 +216,7 @@ public final class ScoreNoteTiming {
         private boolean closed;
 
         private final java.util.IdentityHashMap<ScoreNoteEvent, Double> tremoloAdvances;
+        private final java.util.Map<ScoreNoteEvent, JoinedTremoloStrokes.Pulse> joinedPulses;
         private final java.util.Map<ScoreNoteEvent, ScoreNoteEvent> tremoloPredecessors;
         private OpeningDupleClock openingDuple;
         private java.util.Map<ScoreNoteEvent, Double> opposedThirtySecondOnsets = java.util.Map.of();
@@ -277,6 +278,7 @@ public final class ScoreNoteTiming {
             tremoloAdvances =
                     previous == null ? new java.util.IdentityHashMap<>() : previous.tremoloAdvances;
             tremoloPredecessors = previous == null ? java.util.Map.of() : previous.tremoloPredecessors;
+            joinedPulses = previous == null ? java.util.Map.of() : previous.joinedPulses;
             SESSION.set(this);
         }
 
@@ -290,6 +292,7 @@ public final class ScoreNoteTiming {
                 }
             }
             tremoloPredecessors = predecessors;
+            joinedPulses = JoinedTremoloStrokes.pulses(notes, source, tremoloAdvances);
             SESSION.set(this);
         }
 
@@ -840,6 +843,8 @@ public final class ScoreNoteTiming {
         if (target == null || notes == null || notes.isEmpty())
             return beatInMeasure(target, beatsPerMeasure);
         TimingSession timing = SESSION.get();
+        var joinedPulse = timing == null ? null : timing.joinedPulses.get(target);
+        if (joinedPulse != null && joinedPulse.span() == beatsPerMeasure) return joinedPulse.onset();
         var grandStaffPulse = grandStaffPulsePlacement(target, beatsPerMeasure);
         if (grandStaffPulse != null) return grandStaffPulse.onset();
         var restLed = restPulse(target, beatsPerMeasure);
