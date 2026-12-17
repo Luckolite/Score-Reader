@@ -18,9 +18,9 @@
 
 ## Local decoder replay, December 16
 
-At `7eef0969`, the 30 pages above produced 5,592 exact matches from 6,349
-predicted notes and 6,309 reference notes (88.36% exact-note F1). Mean
-OMR-NED fell from 24.54% to 17.32% with 558 of 682 measures exact. The
+At `8ead2d78`, the 30 pages above produced 5,602 exact matches from 6,341
+predicted notes and 6,309 reference notes (88.57% exact-note F1). Mean
+OMR-NED fell from 24.54% to 17.25% with 559 of 682 measures exact. The
 replay reused captured segmentation and page data. The release timings
 above still describe the published build.
 
@@ -34,12 +34,12 @@ published piano holdout.
 |---|---:|---:|---:|---:|---:|
 | Rhythm and header diagnostics | 12/12 | 621 | 739 | 742 | 83.86% |
 | Additional controls | 12/12 | 497 | 557 | 556 | 89.31% |
-| First and interior systems | 24/24 | 1,133 | 1,403 | 1,419 | 80.30% |
+| First and interior systems | 24/24 | 1,138 | 1,402 | 1,419 | 80.68% |
 
 Compared with `fe821a82`, the rhythm and header group gained 59 exact
 matches and mean OMR-NED fell from 29.43% to 24.82%. The 24 first and
-interior systems gained 131 exact matches, with mean OMR-NED falling
-from 34.20% to 26.62% and exact measures rising from 29 to 36 of 102.
+interior systems gained 136 exact matches, with mean OMR-NED falling
+from 34.20% to 26.23% and exact measures rising from 29 to 36 of 102.
 
 The decoder shares beat subdivisions across the two hands, preserves
 held voices, and checks short openings against the following music.
@@ -47,14 +47,18 @@ It also reads paired common and cut time symbols and checks the timing
 of independent voices against written durations. For excerpts without a
 time signature, it checks repeated subdivisions against the slower pulse.
 
-The latest pass checks competing staff lines across the system and counts
-separate printed rests in gaps between chords. Compared with `1084a820`,
-two excerpts gained 28 exact matches and five exact measures, with 211
-fewer notation edits. The other 88 exports stayed byte-identical.
+The decoder checks competing staff lines and counts separate rests in
+gaps between chords. It now checks beam ends against their stems, aligns
+paired voices across staves and keeps late attacks in their printed bar.
+Compared with `7eef0969`, the six changed scores gained 21 exact matches
+and required 151 fewer notation edits. The 12 first systems in the
+development set reached 550 matches from 578 predictions and 596
+reference notes (93.70% F1). This update combines targeted replays with
+retained exports. All 90 exports passed MusicXML schema validation.
 
-On the 30 pages, matching without staff assignment adds 231 matches
-(5,823 total, 92.01% F1). This diagnostic isolates differences in where
-the parts place a voice. The primary score remains 88.36%. Only one
+On the 30 pages, matching without staff assignment adds 234 matches
+(5,836 total, 92.27% F1). This diagnostic isolates differences in where
+the parts place a voice. The primary score remains 88.57%. Only one
 additional match appears across the three diagnostic groups combined.
 
 ## Changes since December 14
