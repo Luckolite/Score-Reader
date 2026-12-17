@@ -77,7 +77,8 @@ final class GrandStaffPulseClock {
         // Only the first page has a default clock rather than inherited context.
         if (page != 0 || (initial != null && (initial.numerator() != 4 || initial.denominator() != 4)))
             return score;
-        return openingBalance(completeRestTriplets(SharedSubdivisionGrid.apply(resolveMeter(score))));
+        var metered = SharedSubdivisionGrid.apply(resolveMeter(score));
+        return AlignedStaffDurations.apply(openingBalance(completeRestTriplets(metered)));
     }
 
     private static ScorePageInterpretation resolveMeter(ScorePageInterpretation score) {
