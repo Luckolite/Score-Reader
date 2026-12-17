@@ -328,15 +328,45 @@ final class WholeStaffSlurRules {
         return sampledRulesAreUnique(page, track, gap) ? track : null;
     }
 
+    /** A dense run of sounding notes gives a search path, never proof on its own.
+     * Check all five printed lines in each section, including between noteheads. */
+    private static LocalPhase followRules(Page page, List<float[]> hints, float gap, int left, int right) {
+        page.take(32L * hints.size() + 1024, 2048);
+        for (int i = 1; i < hints.size(); i++) {
+            float[] a = hints.get(i - 1), b = hints.get(i);
+            float dx = b[0] - a[0];
+            // As with the regular windows, keep a witness within seven spaces.
+            if (!Float.isFinite(dx) || dx <= 0 || dx > 14 * gap
+                    || !Float.isFinite(b[1] - a[1])
+                    || Math.abs(b[1] - a[1]) > dx * .07f + gap * .15f)
+                return null;
+        }
+        var samples = new ArrayList<float[]>();
+        int index = 1;
+        // Two intervals between each of the seven regular proof positions.
+        for (int i = 0; i <= 12; i++) {
+            float x = left + (right - 1 - left) * i / 12f;
+            while (index + 1 < hints.size() && hints.get(index)[0] < x) index++;
+            float[] a = hints.get(index - 1), b = hints.get(index);
+            float t = Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0])));
+            samples.add(new float[] {x, a[1] + t * (b[1] - a[1]), gap});
+        }
+        var track = StaffPitchTrack.fromVerifiedSamples(samples);
+        return sampledRulesAreUnique(page, track, gap, left, right, 7)
+                ? new LocalPhase(track, new SoundingRegion(left, right)) : null;
+    }
+
     /** A bowed or shadowed row can lose its page-wide frame while retaining five local rules. */
     private static LocalPhase soundingTrack(Page page, PlayingTechniqueDetector.Staff staff,
             List<float[]> hints) {
         float gap = staff.gap();
-        if (staff.count() != 1 || gap < 10 || gap > 24) return null;
+        if (staff.count() != 1 || !Float.isFinite(gap) || gap < 10 || gap > 24) return null;
         float first = hints.get(0)[0], last = hints.get(hints.size() - 1)[0];
         int left = Math.max(0, Math.round(first - gap * .8f));
         int right = Math.min(page.width, Math.round(last + gap * .8f) + 1);
         if (right - left < gap * 24) return null;
+        var traced = followRules(page, hints, gap, left, right);
+        if (traced != null) return traced;
         var samples = new ArrayList<float[]>();
         int witness = 0;
         for (int i = 0; i <= 6; i++) {
@@ -380,13 +410,29 @@ final class WholeStaffSlurRules {
 
     private static boolean sampledRulesAreUnique(Page page, StaffPitchTrack track, float gap,
             int left, int right) {
+        return sampledRulesAreUnique(page, track, gap, left, right, 1);
+    }
+
+    private static boolean sampledRulesAreUnique(Page page, StaffPitchTrack track, float gap,
+            int left, int right, int sections) {
         int columns = right - left;
         int radius = Math.max(1, Math.round(gap * .20f));
         int flank = Math.max(2, Math.round(gap * .32f));
         page.take(7L * columns * (2L * radius + 1) * 4 + columns * 24L,
                 32L * columns + 128);
         int[] hits = new int[7];
+        // Local ledger lines may imitate an extra line in a single section.
+        // Count the outer two over the whole span, the inner five per section.
+        int end = left + columns / sections, section = 1, start = left;
         for (int x = left; x < right; x++) {
+            if (x == end) {
+                for (int i = 1; i <= 5; i++) {
+                    if (hits[i] < (x - start) * .60f) return false;
+                    hits[i] = 0;
+                }
+                start = x;
+                end = left + columns * ++section / sections;
+            }
             if (!track.verifiedAt(x)) continue;
             float[] frame = track.at(x);
             for (int i = 0; i < hits.length; i++) {
@@ -404,7 +450,7 @@ final class WholeStaffSlurRules {
             }
         }
         if (hits[0] >= columns * .60f || hits[6] >= columns * .60f) return false;
-        for (int i = 1; i <= 5; i++) if (hits[i] < columns * .60f) return false;
+        for (int i = 1; i <= 5; i++) if (hits[i] < (right - start) * .60f) return false;
         return true;
     }
 
