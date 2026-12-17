@@ -888,6 +888,22 @@ final class CrossedDyadOctaveRibbon {
             if (numeral < 0) continue;
             if (numeral >= 0) return new Evidence(row, numeral, hook, series.size(), false);
         }
+        // A short dotted return may start on a lower scan row than the horizontal dots.
+        // Keep the optical numeral and regular dot train as independent anchors.
+        if (series.size() >= 18 && regular >= (series.size() - 1) * .86f) {
+            int first = series.get(0).first;
+            int numeral = numeral(image, width, height, first, row, gap);
+            if (numeral < 0 && series.get(1).first - first < .66f * gap)
+                numeral = numeral(image, width, height, series.get(1).first, row, gap);
+            if (numeral >= 0) {
+                for (int hook = last.first; hook <= last.last + .53f * gap && hook + 1 < width; hook++) {
+                    for (int offset = 0; offset <= Math.round(.27f * gap); offset++) {
+                        if (dottedReturn(image, width, height, hook, row + offset, gap, true, false))
+                            return new Evidence(row, numeral, hook, series.size(), false);
+                    }
+                }
+            }
+        }
         if (series.size() >= 19) {
             int numeral = recognizedSeriesStart(image, width, height, row, gap, series, words);
             if (numeral >= 0) {
