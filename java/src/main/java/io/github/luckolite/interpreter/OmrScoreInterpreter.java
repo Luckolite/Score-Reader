@@ -5904,6 +5904,23 @@ final class OmrScoreInterpreter {
             float gap = printed.staffGap;
             int[] up = directionalVoiceShaft(gray, width, height, h, gap, -1);
             int[] down = directionalVoiceShaft(gray, width, height, h, gap, 1);
+            int[] rawUp = voiceSource == gray ? up
+                    : directionalVoiceShaft(voiceSource, width, height, h, gap, -1);
+            int[] rawDown = voiceSource == gray ? down
+                    : directionalVoiceShaft(voiceSource, width, height, h, gap, 1);
+            // Thin counterstems can fade through a staff rule or ledger. Retry only
+            // missing shaft pairs, with the same endpoints required in both rasters.
+            if (voiceSource != gray && n.beamCount() >= 2
+                    && (up == null || down == null || rawUp == null || rawDown == null)) {
+                var upper = faintVoiceShaft(gray, voiceSource, width, height, h, gap, -1);
+                var lower = faintVoiceShaft(gray, voiceSource, width, height, h, gap, 1);
+                if (upper != null && lower != null) {
+                    up = upper[0];
+                    rawUp = upper[1];
+                    down = lower[0];
+                    rawDown = lower[1];
+                }
+            }
             if (up == null || down == null || up[0] - down[0] < gap * .7f) continue;
             Staff frame = staffForHead(labels, gray, width, height, staffs, h);
             if (frame == null) continue;
@@ -5916,10 +5933,6 @@ final class OmrScoreInterpreter {
             // A single rail on each side can come from overlapping adjacent beamed notes.
             // Require independent pairs of rails when neither shaft has a free tip.
             if (Math.min(upBeams, downBeams) == 1) continue;
-            int[] rawUp = voiceSource == gray ? up
-                    : directionalVoiceShaft(voiceSource, width, height, h, gap, -1);
-            int[] rawDown = voiceSource == gray ? down
-                    : directionalVoiceShaft(voiceSource, width, height, h, gap, 1);
             boolean rescuedInclinedUpstem = missingInclinedShaft && rawUp != null && rawDown != null
                     && sharedBeamTouchesHead(voiceSource, width, height, h, frame, gap, rawUp)
                     && sharedUpstemReachesBeam(gray, width, height, h, frame, gap, up, rawUp)
@@ -64549,6 +64562,20 @@ final class OmrScoreInterpreter {
 
     private static int[] directionalVoiceShaft(
             byte[] gray, int width, int height, Component head, float gap, int direction) {
+        return directionalVoiceShaft(gray, width, height, head, gap, direction, 170, 2.3f);
+    }
+
+    private static int[][] faintVoiceShaft(byte[] gray, byte[] raw, int width, int height,
+            Component head, float gap, int direction) {
+        int[] a = directionalVoiceShaft(gray, width, height, head, gap, direction, 220, 2f);
+        if (a == null) return null;
+        int[] b = directionalVoiceShaft(raw, width, height, head, gap, direction, 220, 2f);
+        if (!corroboratesVoiceShaft(a, b, gap)) return null;
+        return new int[][] {a, b};
+    }
+
+    private static int[] directionalVoiceShaft(byte[] gray, int width, int height,
+            Component head, float gap, int direction, int threshold, float minimum) {
         int edge = direction < 0 ? head.maxX : head.minX, best = 0;
         int[] result = null;
         for (int x = Math.max(1, edge - Math.round(gap * .2f));
@@ -64558,15 +64585,15 @@ final class OmrScoreInterpreter {
             for (int d = 0; d < Math.round(gap * 9); d++) {
                 int y = Math.round(head.centerY) + direction * d;
                 if (y < 0 || y >= height) break;
-                if ((gray[y * width + x] & 255) < 170) {
+                if ((gray[y * width + x] & 255) < threshold) {
                     end = y;
                     blank = 0;
                 } else if (++blank > Math.max(1, Math.round(gap * .16f))) break;
             }
             int length = Math.abs(end - Math.round(head.centerY));
             if (length > best
-                    && length >= gap * 2.3f
-                    && thinShaftRun(gray, width, height, head, x, end, direction, gap, 170)) {
+                    && length >= gap * minimum
+                    && thinShaftRun(gray, width, height, head, x, end, direction, gap, threshold)) {
                 best = length;
                 result = new int[] {x, end, direction};
             }
