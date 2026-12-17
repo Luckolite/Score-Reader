@@ -472,17 +472,25 @@ final class GrandStaffPulseClock {
 
     // A voice that fills the bar can keep its own clock when another
     // voice reattacks during a sustain. Reject unexplained horizontal gaps.
-    private static void independentVoices(ScorePageInterpretation score, List<ScoreNoteEvent> row, float span,
+    private static void independentVoices(ScorePageInterpretation score, List<ScoreNoteEvent> row,
+            List<ScoreRestEvent> rests, float span,
             Map<ScoreNoteEvent, Placement> result) {
-        int up = 0, down = 0;
+        int up = 0, down = 0, sustained = 0;
         for (var n : row) {
             if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return;
             if (n.stemDirection() > 0) up |= 1 << n.staffIndex();
             if (n.stemDirection() < 0) down |= 1 << n.staffIndex();
+            if (n.stemDirection() == 0 && n.unbeamedDurationBeats() >= 4
+                    && ScoreNoteTiming.writtenDurationBeats(n) == span)
+                sustained |= 1 << n.staffIndex();
         }
-        if ((up & down) == 0) return;
+        // A full-bar stemless note supplies the second voice only when all
+        // stems in the moving line agree. Preserve the two-stem path.
+        int moving = (up ^ down) & sustained;
+        int voices = (up & down) | moving;
+        if (voices == 0) return;
         for (int staff = 0; staff < 2; staff++) {
-            if ((up & down & (1 << staff)) == 0) continue;
+            if ((voices & (1 << staff)) == 0) continue;
             var ids = new ArrayList<Integer>();
             boolean safe = true;
             for (int i = 0; i < row.size(); i++) {
@@ -493,7 +501,8 @@ final class GrandStaffPulseClock {
                         || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || result.containsKey(n)) safe = false;
                 ids.add(i);
             }
-            if (!safe || ids.size() < 5) continue;
+            boolean held = (moving & (1 << staff)) != 0;
+            if (!safe || ids.size() < (held ? 3 : 5)) continue;
             ids.sort(Comparator.comparingDouble(i -> row.get(i).positionInMeasure()));
             var upper = new Lane();
             var lower = new Lane();
@@ -504,8 +513,13 @@ final class GrandStaffPulseClock {
                 if (NoteOrnament.tremoloBeams(n.articulations()) != 0) lane.valid = false;
                 lane.add(n.positionInMeasure(), ScoreNoteTiming.writtenDurationBeats(n), i, -1);
             }
-            placeClosed(row, upper, span, result);
-            placeClosed(row, lower, span, result);
+            if (held) {
+                var lane = upper.attacks.isEmpty() ? lower : upper;
+                placeAgainstSustain(row, ids, rests, lane, span, result);
+                continue;
+            }
+            placeClosed(row, upper, span, result, false);
+            placeClosed(row, lower, span, result, false);
             alignedPulses(score, row, upper, lower, span, result);
             alignedPulses(score, row, lower, upper, span, result);
             displacedUnison(score, row, ids, span, result);
@@ -621,30 +635,60 @@ final class GrandStaffPulseClock {
         out.putAll(predicted);
     }
 
-    private static void placeClosed(List<ScoreNoteEvent> row, Lane lane, float span,
-            Map<ScoreNoteEvent, Placement> out) {
+    // A stemless whole note can sit beside the opening attack instead of
+    // directly above it. Require the moving voice to fill the same bar on
+    // its own. A later entrance or a printed rest must keep its own clock.
+    private static void placeAgainstSustain(List<ScoreNoteEvent> row, List<Integer> ids,
+            List<ScoreRestEvent> rests, Lane lane, float span, Map<ScoreNoteEvent, Placement> out) {
+        if (!lane.valid || lane.span != span || lane.attacks.size() < 2) return;
+        int staff = row.get(ids.get(0)).staffIndex();
+        for (var rest : rests) if (rest.staffIndex() == staff) return;
+        var first = lane.attacks.get(0);
+        float limit = Math.min(.08f, .35f * (lane.attacks.get(1).x - first.x));
+        if (first.x > .30f) return;
+        boolean displaced = false;
+        for (int id : ids) {
+            var n = row.get(id);
+            if (silentGap(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0) return;
+            if (n.stemDirection() != 0) continue;
+            float offset = Math.abs(n.positionInMeasure() - first.x);
+            if (n.unbeamedDurationBeats() < 4
+                    || ScoreNoteTiming.writtenDurationBeats(n) != span
+                    || offset > limit) return;
+            if (offset >= .018f) displaced = true;
+        }
+        if (!displaced || !placeClosed(row, lane, span, out, true)) return;
+        for (int id : ids) {
+            var n = row.get(id);
+            if (n.stemDirection() == 0) out.put(n, new Placement(0, span, span));
+        }
+    }
+
+    private static boolean placeClosed(List<ScoreNoteEvent> row, Lane lane, float span,
+            Map<ScoreNoteEvent, Placement> out, boolean held) {
         var attacks = lane.attacks;
         // Undivided quarter chords have separate cross-staff and rest checks.
-        if (!lane.valid || attacks.size() < 4 || attacks.size() <= span) return;
+        if (!lane.valid || !held && (attacks.size() < 4 || attacks.size() <= span)) return false;
         var first = attacks.get(0);
         var last = attacks.get(attacks.size() - 1);
         double time = row.get(first.owners.get(0)).leadingRestBeats();
         double end = row.get(last.owners.get(0)).followingRestBeats();
-        if (Math.abs(lane.span + time + end - span) > .001 || last.x - first.x < .5) return;
+        if (Math.abs(lane.span + time + end - span) > .001 || last.x - first.x < .5) return false;
         for (var a : attacks) for (int id : a.owners) {
             var n = row.get(id);
-            if (a != first && n.leadingRestBeats() != 0 || a != last && n.followingRestBeats() != 0) return;
+            if (a != first && n.leadingRestBeats() != 0 || a != last && n.followingRestBeats() != 0) return false;
         }
         double scale = (last.x - first.x) / (lane.span - last.length);
         for (int k = 0; k + 1 < attacks.size(); k++) {
             var a = attacks.get(k);
             double ratio = (attacks.get(k + 1).x - a.x) / (scale * a.length);
-            if (!(ratio >= .49 && ratio <= 1.56)) return;
+            if (!(ratio >= .49 && ratio <= 1.56)) return false;
         }
         for (var a : attacks) {
             for (int i : a.owners) out.put(row.get(i), new Placement(time, a.length, span));
             time += a.length;
         }
+        return true;
     }
 
 
@@ -796,7 +840,7 @@ final class GrandStaffPulseClock {
                 placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
             }
             float span = meter == null ? 4f : 4f * meter.numerator() / meter.denominator();
-            independentVoices(score, entry.getValue(), span, result);
+            independentVoices(score, entry.getValue(), rests.getOrDefault(bar, List.of()), span, result);
             for (int hand = 0; hand < 2; hand++)
                 repeatedChordLane(entry.getValue(), rests.getOrDefault(bar, List.of()),
                         hand, meter == null ? 0 : span, result);
