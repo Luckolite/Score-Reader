@@ -1774,6 +1774,42 @@
     }
   },
   "files": {
+    "WideTerminalQuarterCadenceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/WideTerminalQuarterCadenceTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/WideTerminalQuarterCadenceTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "standalone_sha256": "7b63a9d4e24edcfa71881357154c6e0f44afa8c55b96390aa28a6452d60f754b",
+      "standalone_normalized_sha256": "7b63a9d4e24edcfa71881357154c6e0f44afa8c55b96390aa28a6452d60f754b",
+      "source_sha256": "1b21c91767c6cd6e683bcad02e4395852d1d4335119b9f970a0adb251156184c",
+      "source_normalized_sha256": "1b21c91767c6cd6e683bcad02e4395852d1d4335119b9f970a0adb251156184c",
+      "reviewed_app_commit": "dcda51be5a3784c7135d447e4d65fad95471919f",
+      "layout_review": "Package rename only. Both readers share these layout or timing checks."
+    },
+    "PrintedTripletMiddleShaftTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedTripletMiddleShaftTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedTripletMiddleShaftTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "standalone_sha256": "c0033b0fd2bd7c9e2925b0065c524640190649ef2b780d0567cebf2ad01e3ba3",
+      "standalone_normalized_sha256": "c0033b0fd2bd7c9e2925b0065c524640190649ef2b780d0567cebf2ad01e3ba3",
+      "source_sha256": "bbf651ff3293a78b731bbf2fdfac96737d84edbda9c837a1d6607d6cef94302a",
+      "source_normalized_sha256": "bbf651ff3293a78b731bbf2fdfac96737d84edbda9c837a1d6607d6cef94302a",
+      "reviewed_app_commit": "dcda51be5a3784c7135d447e4d65fad95471919f",
+      "layout_review": "Package rename only. Both readers share these layout or timing checks."
+    },
+    "FaintJoinedTripletBeamTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FaintJoinedTripletBeamTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FaintJoinedTripletBeamTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "standalone_sha256": "ac0cdce5cac2f8f5c4ad2c3d325f2e5ed2c989fad06d167faa8c23aa1cbac039",
+      "standalone_normalized_sha256": "ac0cdce5cac2f8f5c4ad2c3d325f2e5ed2c989fad06d167faa8c23aa1cbac039",
+      "source_sha256": "66ab6d8d1a30df96393f266ee1b7337ddf2d54018dfae7284c1fe76a157d5acf",
+      "source_normalized_sha256": "66ab6d8d1a30df96393f266ee1b7337ddf2d54018dfae7284c1fe76a157d5acf",
+      "reviewed_app_commit": "dcda51be5a3784c7135d447e4d65fad95471919f",
+      "layout_review": "Package rename only. Both readers share these layout or timing checks."
+    },
     "ScoreLayoutOrientationTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScoreLayoutOrientationTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreLayoutOrientationTest.java",
@@ -1897,24 +1933,24 @@
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreImageLayoutTest.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "d0fc244b1b4bec70ac663e243079a7c776299b9f95b3db1e1534d6ec35ce2894",
-      "standalone_normalized_sha256": "d0fc244b1b4bec70ac663e243079a7c776299b9f95b3db1e1534d6ec35ce2894",
-      "source_sha256": "9895a79480249b680749fa178c8cbfb2c4b6d3b716fe0f564a3649967789a86e",
-      "source_normalized_sha256": "9895a79480249b680749fa178c8cbfb2c4b6d3b716fe0f564a3649967789a86e",
-      "reviewed_app_commit": "565e3286e183ff6c50b6eb10f729a60ed9848e0c",
-      "layout_review": "Package rename only. Both readers share layout and timing checks."
+      "standalone_sha256": "087171e5078a5f006bed1ec05039b8f0ef292aa22e7b3ac65e8045d729cece32",
+      "standalone_normalized_sha256": "087171e5078a5f006bed1ec05039b8f0ef292aa22e7b3ac65e8045d729cece32",
+      "source_sha256": "5a5954a9486f129047d68f18fce1628bf4039911460a0a703b1ecaee20c02676",
+      "source_normalized_sha256": "5a5954a9486f129047d68f18fce1628bf4039911460a0a703b1ecaee20c02676",
+      "reviewed_app_commit": "dcda51be5a3784c7135d447e4d65fad95471919f",
+      "layout_review": "Package rename only. Both readers share these layout or timing checks."
     },
     "ScoreImageLayout.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreImageLayout.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreImageLayout.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "4d525e98d637acb5ed0f5ed5c2850e306ba83da86e5eb6ca1bb99641d33b229b",
-      "standalone_normalized_sha256": "4d525e98d637acb5ed0f5ed5c2850e306ba83da86e5eb6ca1bb99641d33b229b",
-      "source_sha256": "4808be4614f255991ba822992d263b148fdb5d7f853ff929263f6f4db4a462f6",
-      "source_normalized_sha256": "4808be4614f255991ba822992d263b148fdb5d7f853ff929263f6f4db4a462f6",
-      "reviewed_app_commit": "565e3286e183ff6c50b6eb10f729a60ed9848e0c",
-      "layout_review": "Package rename only. Both readers share layout and timing checks."
+      "standalone_sha256": "47610df9e369b6b758159e39f0f09157c3d3efc3d3cbd1ee2c3af59beb57af0c",
+      "standalone_normalized_sha256": "47610df9e369b6b758159e39f0f09157c3d3efc3d3cbd1ee2c3af59beb57af0c",
+      "source_sha256": "61b2b24f51590ddaddba32019a35ad43adbadc29a523a6dd1cc3658441af9838",
+      "source_normalized_sha256": "61b2b24f51590ddaddba32019a35ad43adbadc29a523a6dd1cc3658441af9838",
+      "reviewed_app_commit": "dcda51be5a3784c7135d447e4d65fad95471919f",
+      "layout_review": "Package rename only. Both readers share these layout or timing checks."
     },
     "RecognitionReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RecognitionReviewTest.java",

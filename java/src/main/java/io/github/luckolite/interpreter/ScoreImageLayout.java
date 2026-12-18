@@ -28,6 +28,7 @@ final class ScoreImageLayout {
             int gutter = page.gutter();
             if (gutter > 0) {
                 int split = (int) Math.round((double) gutter * width / page.width);
+                split = refineBinding(gray, width, split);
                 var left = bounds(gray, width, height, 0, split);
                 var right = bounds(gray, width, height, split, width);
                 return List.of(left, right);
@@ -35,6 +36,28 @@ final class ScoreImageLayout {
         }
         int turn = page.rotation();
         return turn == 0 ? BookSpread.detect(gray, width, height) : List.of(new Region(0, 0, 1, 1, turn));
+    }
+
+    // A two-pixel binding can move to the edge of the paper in the preview.
+    // Snap only to a narrow column matching a dark frame across the full height.
+    static int refineBinding(byte[] gray, int width, int split) {
+        int tone = gray[0] & 255;
+        if (width <= 1280 || tone > 185 || gray[0] != gray[width - 1]
+                || gray[0] != gray[gray.length - width] || gray[0] != gray[gray.length - 1]) return split;
+        int radius = (width + 1279) / 1280;
+        int best = split, error = 13;
+        for (int offset = 0; offset <= 2 * radius; offset++) {
+            int x = split + (offset % 2 == 0 ? offset / 2 : -(offset + 1) / 2);
+            int delta = 0;
+            for (int i = x; i < gray.length && delta < error; i += width) {
+                delta = Math.max(delta, Math.abs((gray[i] & 255) - tone));
+            }
+            if (delta < error) {
+                error = delta;
+                best = x;
+            }
+        }
+        return best;
     }
 
     private static Raster preview(byte[] gray, int width, int height) {

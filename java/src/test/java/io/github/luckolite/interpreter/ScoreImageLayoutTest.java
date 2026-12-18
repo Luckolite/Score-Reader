@@ -35,6 +35,20 @@ public class ScoreImageLayoutTest {
         return page;
     }
 
+    @Test public void narrowResampledBindingKeepsBothPaperEdges() {
+        int w = 2048;
+        byte[] page = new byte[w * H];
+        Arrays.fill(page, (byte) 166);
+        rect(page, w, 30, 30, 925, 790, 255);
+        rect(page, w, 955, 30, 1, 790, 191);
+        rect(page, w, 956, 30, 1, 790, 172);
+        rect(page, w, 957, 30, 1, 790, 192);
+        rect(page, w, 958, 30, 1060, 790, 230);
+        assertEquals(956, ScoreImageLayout.refineBinding(page, w, 954));
+        assertEquals(960, ScoreImageLayout.refineBinding(page, w, 960));
+        assertEquals(530, ScoreImageLayout.refineBinding(page, w, 530));
+    }
+
     @Test public void twoSheetsKeepAllFourEdgesAndReadingOrder() {
         var regions = ScoreImageLayout.detect(spread(100, 5, true), W, H);
         assertEquals(2, regions.size());
