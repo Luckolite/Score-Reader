@@ -4,6 +4,7 @@
 from bisect import bisect_right
 from collections import defaultdict
 from decimal import Decimal
+from fractions import Fraction
 from itertools import accumulate
 import math
 from pathlib import Path
@@ -215,6 +216,113 @@ def _join_printed_measures(bars, continuations, full_rests, rest_groups):
     return projected, physical_to_output
 
 
+def _bound_duration(event, pulse, duration, grids):
+    numerator = (DIVISIONS >> pulse['beamCount']) * pulse['normal']
+    if numerator % pulse['actual'] == 0:
+        return duration * pulse['actual'] == numerator
+    placement = event.get('writtenPlacement')
+    length = numerator / pulse['actual'] / DIVISIONS
+    if (not isinstance(placement, dict) or placement.get('principalIndex') != -1
+            or event.get('durationFallback') or duration != round(length * DIVISIONS)
+            or abs(placement['durationBeats'] - length) >= 1e-9
+            or abs(event['durationBeats'] - length) >= 1e-9):
+        return False
+    at = placement['onsetBeats']
+    for beat, count, split in grids:
+        column = (at - beat) * count
+        if 0 <= column < count and abs(column - round(column)) < 1e-8:
+            units = 1 if round(column) < split else 2
+            if abs(length * count - units) < 1e-8 and round(column) % units == 0:
+                return True
+    return False
+
+
+def _irregular_pulses(page):
+    """Retain exact written subdivisions when rounding to ticks loses precision."""
+    columns = defaultdict(set)
+    for event in page['events']:
+        p = event.get('writtenPlacement')
+        if not isinstance(p, dict) or p.get('principalIndex') != -1 or event.get('durationFallback'):
+            continue
+        length, onset = p.get('durationBeats'), p.get('onsetBeats')
+        if (type(length) not in (int, float) or not 1 / 64 <= length < 1
+                or type(onset) not in (int, float) or not 0 <= onset < 128):
+            continue
+        count = round(1 / length)
+        if DIVISIONS % count == 0 or abs(length * count - 1) > 1e-8:
+            continue
+        column = round(onset * count)
+        if abs(onset * count - column) > 1e-8:
+            continue
+        beat, index = divmod(column, count)
+        columns[event['measureIndex'], event['staffIndex'], beat, count].add(index)
+    # Chords do not count as multiple observations. Allow a single silent pulse.
+    for (bar, staff, beat, count), indices in columns.items():
+        if len(indices) >= count - 1:
+            yield bar, staff, beat, count, count
+            continue
+        # A continuous fast prefix may close with repeated double-length
+        # attacks. Demand complete coverage including every slower endpoint.
+        split = len(indices)
+        if (split >= 32 and not (split % 2 or count % 2) and 4 <= count - split <= 8
+                and indices == set(range(split))
+                and columns.get((bar, staff, beat, count // 2)) == set(range(split // 2, count // 2))):
+            yield bar, staff, beat, count, split
+
+
+def _exact_pulse_measure(measure, pulses):
+    """Rebase every voice on the same rational endpoints, including rests/backups."""
+    divisions = measure.find('attributes/divisions')
+    if (divisions is None or divisions.text != str(DIVISIONS)
+            or any((node.tag == 'offset' and node.text != '0') or 'make-time' in node.attrib
+                   or 'divisions' in node.attrib or 'attack' in node.attrib
+                   or 'release' in node.attrib for node in measure.iter())):
+        return
+    grid = {}
+    for beat, count, split in pulses:
+        for i in range(1, count):
+            if i > split and i % 2:
+                continue
+            point = Fraction(beat * count + i, count)
+            tick = round(point * DIVISIONS)
+            for nearby in (tick - 1, tick, tick + 1):
+                if grid.setdefault(nearby, point) != point:
+                    return
+    spans = []
+    cursor = previous = 0
+    for node in measure:
+        duration = node.find('duration')
+        if duration is None:
+            continue
+        chord = node.find('chord') is not None
+        start = previous if chord else cursor
+        end = start + int(duration.text) * (-1 if node.tag == 'backup' else 1)
+        spans.append((node, start, end))
+        if not chord:
+            previous, cursor = start, end
+    points = {tick: grid.get(tick, Fraction(tick, DIVISIONS))
+              for _, start, end in spans for tick in (start, end)}
+    # A short rounded duration can leave one tick of padding before the next
+    # attack. Only anonymous rest padding may disappear at a shared endpoint.
+    padding = [node for node, start, end in spans if points[start] == points[end]]
+    if any(node.tag != 'note' or node.findtext('duration') != '1'
+           or node.find('rest') is None or node.find('rest').attrib
+           or any(child.tag not in ('rest', 'duration', 'voice', 'staff') for child in node)
+           for node in padding):
+        return
+    if not set(grid.values()).issubset(points.values()):
+        return
+    scale = math.lcm(*(point.denominator for point in points.values()))
+    if scale > 16383:
+        return
+    divisions.text = str(scale)
+    for node, start, end in spans:
+        if points[start] == points[end]:
+            measure.remove(node)
+        else:
+            node.find('duration').text = str(abs(points[end] - points[start]) * scale)
+
+
 def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     """Write uncompressed .musicxml; each decoded staff becomes a concert-pitch part.
 
@@ -247,6 +355,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     retained_slur_ties = set()
     requested_slur_owners = {owner for _, a, b in retained_slurs for owner in (a, b)}
     slur_attacks = {}
+    exact_pulses = defaultdict(set)
     printed_string_attacks = {}
     printed_string_count = 0
     meter = tuple(document.get('initialMeter', meter))
@@ -420,6 +529,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                              tuplet_mark))
         first_event = len(events)
         written = grace_export.plan(page, ticks)
+        for bar, staff, beat, count, split in _irregular_pulses(page):
+            exact_pulses[first_bar + bar, f'P{staff+1}'].add((beat, count, split))
         nominal_end = local_start
         last_measure = len(page['measureBeats']) - 1
         last_measure_start = bars[-1]['start'] - offset if last_measure >= 0 else 0
@@ -534,8 +645,15 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                         or not 1 <= pulse['normal'] < pulse['actual'] <= DIVISIONS
                         or not tuplet_source or tuplet_source.get('beamCount') != pulse['beamCount']
                         or tuplet_source.get('augmentationDots') != 0 or tuplet_source.get('tupletDivisor') != 1
-                        or duration * pulse['actual'] != (DIVISIONS >> pulse['beamCount']) * pulse['normal']):
+                        or not _bound_duration(n, pulse, duration, exact_pulses.get(
+                            (first_bar + measure_index, f"P{n['staffIndex']+1}"), ()))):
                     raise ValueError('Unbound normalized beam-note duration')
+                # Round endpoints together so a fractional tick cannot create
+                # an overlap or padding rest between adjacent beam notes.
+                if (DIVISIONS >> pulse['beamCount']) * pulse['normal'] % pulse['actual']:
+                    at = n['writtenPlacement']['onsetBeats']
+                    length = n['writtenPlacement']['durationBeats']
+                    events[-1]['end'] = events[-1]['start'] + ticks(at + length) - ticks(at)
             events[-1]['retainedTupletRatio'] = (
                 actual in (2, 3, 4, 5, 6, 7, 9) and actual != normal
                 and (tuplet_source.get('tupletDivisor', actual), tuplet_source.get('tupletNormalNotes', normal))
@@ -1447,5 +1565,21 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     navigation_export.measure_repeats(root, bars)
     if len(tab_tunings) == 1 and None not in tab_tunings:
         printed_tab_export.project(root, next(iter(tab_tunings)))
+    if exact_pulses and not (len(tab_tunings) == 1 and None not in tab_tunings):
+        # Continuations change subsequent measure indices. Leave the stitched
+        # measures on their original grid, as their local beat origins differ.
+        projected = defaultdict(set)
+        for (physical, part_id), pulses in exact_pulses.items():
+            written = physical_to_output[physical]
+            if ((physical and physical_to_output[physical - 1] == written)
+                    or (physical + 1 < len(physical_to_output) and physical_to_output[physical + 1] == written)):
+                continue
+            projected[written, 'P1' if single_shared_direction else part_id].update(pulses)
+        for part in root.findall('part'):
+            staff = part.get('id', '')
+            for i, measure in enumerate(part.findall('measure')):
+                pulses = projected.get((i, staff))
+                if pulses and len({count for _, count, _ in pulses}) == 1:
+                    _exact_pulse_measure(measure, pulses)
     ET.indent(root)
     ET.ElementTree(root).write(Path(path), encoding='utf-8', xml_declaration=True)

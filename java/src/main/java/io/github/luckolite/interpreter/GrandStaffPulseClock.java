@@ -1194,6 +1194,7 @@ final class GrandStaffPulseClock {
             if (placements != null) result.putAll(placements);
         }
         SharedSubdivisionGrid.place(score, result);
+        RecurringPianoPulse.place(rows, rests, result, score.openingPickup());
         return result;
     }
 

@@ -89,6 +89,37 @@ public class FirstRunEvidenceTest {
         assertSame(result, recover(result));
     }
 
+    private List<ScoreNoteTiming.BoundedBeamPulse> longRun(int spacing, int lastPitch) {
+        notes.clear();
+        add(120, 120, 0, 8, 0, 0);
+        for (int i = 0; i < 40; i++) add(150 + i * 10, 120, 0, (39 - i) % 5, 4, 0);
+        add(540 + spacing, 120, 0, 0, 2, 0);
+        add(540 + 2 * spacing, 120, 0, lastPitch, 2, 0);
+        add(540 + 3 * spacing, 120, 0, 0, 1, 0);
+        var result = ScoreNoteTiming.openingBeamPulse(
+                new ScorePageInterpretation(List.of(bar), notes), notes.get(0),
+                java.util.Map.of(notes.get(notes.size() - 1), 2.0));
+        return notes.stream().map(result::get).filter(java.util.Objects::nonNull).toList();
+    }
+
+    @Test public void repeatedLandingSlowsOneSubdivisionAndKeepsTheRails() {
+        var pulses = longRun(15, 0);
+        assertEquals(42, pulses.size());
+        assertEquals(1.0 / 44, pulses.get(0).duration(), 1e-10);
+        assertEquals(2.0 / 44, pulses.get(41).duration(), 1e-10);
+        assertEquals(2, pulses.get(41).beamCount());
+        assertEquals(2, pulses.get(41).onset() + pulses.get(41).duration(), 1e-10);
+        for (var pulse : pulses)
+            assertEquals(pulse.duration(), (double) pulse.normal() / (pulse.actual() << pulse.beamCount()), 1e-10);
+    }
+
+    @Test public void literalBeamRatioSurvivesWhenPitchOrSpacingDisagrees() {
+        for (var pulses : List.of(longRun(15, 1), longRun(10, 0), longRun(26, 0))) {
+            assertEquals(42, pulses.size());
+            assertEquals(4, pulses.get(41).duration() / pulses.get(0).duration(), 1e-10);
+        }
+    }
+
     @Test public void noInsertionFromAHeadLabelAlone() {
         var score = score();
         for (int y = 110; y < 130; y++) Arrays.fill(raw, y * W + 205, y * W + 228, (byte) 255);

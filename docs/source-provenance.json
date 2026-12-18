@@ -1,4 +1,44 @@
 {
+  "piano_timing_integration": {
+    "scope": "Standalone piano timing and MusicXML precision. The timing changes were tested against a separate app development snapshot. The active app mappings retain their previous source versions.",
+    "sources": {
+      "GrandStaffPulseClock.java": {
+        "app_commit": "9d5332a24691feee7d53dc54034aa9c496c12894",
+        "app_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
+        "app_lf_sha256": "27f67601202ada65a5c839738c8b41c3f4b2554e8d821c9378b0fdfe2d0f220a",
+        "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
+        "standalone_lf_sha256": "a2f01c5e0c96083a2e31d9ffc92aac08552af8ecf61c3d9e37ffffc3b219f72e"
+      },
+      "FirstRunEvidenceTest.java": {
+        "app_commit": "0dbc0f2fff6320e72ec44377bfe7c249cdb90884",
+        "app_path": "app/src/test/java/com/musicsheets/app/pdf/FirstRunEvidenceTest.java",
+        "app_lf_sha256": "71245d63c681c838fad94aadf8d827a4dac6c82f5433f875e049da77c233bea7",
+        "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FirstRunEvidenceTest.java",
+        "standalone_lf_sha256": "6ad7a7cf0c0316dccf1a51a885e077dee69d940886e64df96bf5065aeb20f16e"
+      },
+      "RecurringPianoPulse.java": {
+        "app_commit": "25fa22e48a2ae8bfe9180a0f3b98e4ba37c7cd78",
+        "app_path": "app/src/main/java/com/musicsheets/app/pdf/RecurringPianoPulse.java",
+        "app_lf_sha256": "3d009b5ef895c01b085b142f802d94f6f88b7e38b01580eaaa1f79d59259daf6",
+        "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecurringPianoPulse.java",
+        "standalone_lf_sha256": "52e1809a9a697d952d93b9b4b9f4a75d57bd184194f3705a882b935b889b380e"
+      },
+      "RecurringPianoPulseTest.java": {
+        "app_commit": "25fa22e48a2ae8bfe9180a0f3b98e4ba37c7cd78",
+        "app_path": "app/src/test/java/com/musicsheets/app/pdf/RecurringPianoPulseTest.java",
+        "app_lf_sha256": "09997c0879d324fb68d34b79868069e7ee0fc350754da68a47bc54fa7fd4b3a2",
+        "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RecurringPianoPulseTest.java",
+        "standalone_lf_sha256": "072f965e0c5c3b51d4f801d6f8548486ecf15dc140ce876f07628395c84284b3"
+      },
+      "ScoreNoteTiming.java": {
+        "app_commit": "0dbc0f2fff6320e72ec44377bfe7c249cdb90884",
+        "app_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
+        "app_lf_sha256": "ea95c8ba4d0ffe6a535ca09644429370747b94eea505ea52867765ecf0b63a54",
+        "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
+        "standalone_lf_sha256": "c1d946f36160f9c7221fedabbb5f76a23a84aa1fdb059894ebe84f566bcaf0e1"
+      }
+    }
+  },
   "shared_barline_octave_review": {
     "reviewed_app_commit": "c0c5f9b6de1a0e641c46539533500f8aa5466a53",
     "scope": "Same barlineOctaves retry at the shared separator after a failed edge probe. The two image checks and original detector differences remain in place.",
@@ -2740,8 +2780,8 @@
       "source_sha256": "390f22b1a14c8e8c0e685c648d677fcc072a5e7fe8ed774a7fa87a96dc5ecb7b",
       "source_normalized_sha256": "390f22b1a14c8e8c0e685c648d677fcc072a5e7fe8ed774a7fa87a96dc5ecb7b",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "d1baab88ec60ce47fc7d5ae8685b956be92c9b190ab17a11b5c10196fcffe662",
-      "standalone_normalized_sha256": "d1baab88ec60ce47fc7d5ae8685b956be92c9b190ab17a11b5c10196fcffe662",
+      "standalone_sha256": "a2f01c5e0c96083a2e31d9ffc92aac08552af8ecf61c3d9e37ffffc3b219f72e",
+      "standalone_normalized_sha256": "a2f01c5e0c96083a2e31d9ffc92aac08552af8ecf61c3d9e37ffffc3b219f72e",
       "license": "Apache-2.0",
       "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
       "reviewed_source_state": "committed-app-source",
@@ -2749,7 +2789,8 @@
       "review_note": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "regression_review": "Same recognition changes in both readers, verified on Windows and Android.",
       "dense_piano_review": "Identical after translating the package name.",
-      "integrated_source_review": "The merged clock keeps disjoint stem runs together, reuses the proved three-against-two groups, and retains the new piano pulse handling. Both implementations match after namespace translation."
+      "integrated_source_review": "The merged clock keeps disjoint stem runs together, reuses the proved three-against-two groups, and retains the new piano pulse handling. Both implementations match after namespace translation.",
+      "standalone_timing_review": "Includes additional standalone changes described in piano_timing_integration."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -2923,6 +2964,20 @@
       "distant_sheet_review": "Shared padded staff shear and adaptive source sampling. Standalone projects measure and event pixels using both analysis dimensions. Android and the Windows worker use normalized camera guides.",
       "photo_recognition_review": "Shared nonallocating paper sampling. App and Windows additionally share BoundsMapper for page captions.",
       "layout_review": "Standalone adapter uses layoutTransform to place annotation boxes. Android and Windows handle the same affine mapping in ScoreLayoutReader."
+    },
+    "RecurringPianoPulse.java": {
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecurringPianoPulse.java",
+      "standalone_sha256": "52e1809a9a697d952d93b9b4b9f4a75d57bd184194f3705a882b935b889b380e",
+      "standalone_normalized_sha256": "52e1809a9a697d952d93b9b4b9f4a75d57bd184194f3705a882b935b889b380e",
+      "license": "Apache-2.0",
+      "development_source": "piano_timing_integration"
+    },
+    "RecurringPianoPulseTest.java": {
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RecurringPianoPulseTest.java",
+      "standalone_sha256": "072f965e0c5c3b51d4f801d6f8548486ecf15dc140ce876f07628395c84284b3",
+      "standalone_normalized_sha256": "072f965e0c5c3b51d4f801d6f8548486ecf15dc140ce876f07628395c84284b3",
+      "license": "Apache-2.0",
+      "development_source": "piano_timing_integration"
     },
     "DistantSheet.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DistantSheet.java",
@@ -11881,12 +11936,12 @@
       "source_normalized_sha256": "eb50a82971d89d492b086025c670e14fce272b07bd96287f55c69c5f36fb1c23",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "3308aab958602c9f677b008e23854f852fdec3d9edbeb213ff06a401db536db5",
+      "standalone_sha256": "c1d946f36160f9c7221fedabbb5f76a23a84aa1fdb059894ebe84f566bcaf0e1",
       "reviewed_app_commit": "1212ee476eb53909553124e33e33a6e112b5ce7d",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "3308aab958602c9f677b008e23854f852fdec3d9edbeb213ff06a401db536db5",
+      "standalone_normalized_sha256": "c1d946f36160f9c7221fedabbb5f76a23a84aa1fdb059894ebe84f566bcaf0e1",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -11903,7 +11958,8 @@
       },
       "deduplication_review": "Use the existing shared opening clocks while retaining the upstream parallel-sixteenth timing proofs.",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "dense_piano_review": "The two adapters share DottedPianoClock onset and duration slots and the opening pulse evidence guard."
+      "dense_piano_review": "The two adapters share DottedPianoClock onset and duration slots and the opening pulse evidence guard.",
+      "standalone_timing_review": "Includes additional standalone changes described in piano_timing_integration."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -22351,11 +22407,12 @@
       "license": "Apache-2.0",
       "source_sha256": "06633991150e98378c2d9650f3afce71f6c33c09f7ae9903a94c47eefb71be92",
       "source_normalized_sha256": "06633991150e98378c2d9650f3afce71f6c33c09f7ae9903a94c47eefb71be92",
-      "standalone_sha256": "e9fb4887322be274bd5e2d22c3101d807cab96098cfbfa6f0dac1e3b99754a39",
-      "standalone_normalized_sha256": "e9fb4887322be274bd5e2d22c3101d807cab96098cfbfa6f0dac1e3b99754a39",
+      "standalone_sha256": "6ad7a7cf0c0316dccf1a51a885e077dee69d940886e64df96bf5065aeb20f16e",
+      "standalone_normalized_sha256": "6ad7a7cf0c0316dccf1a51a885e077dee69d940886e64df96bf5065aeb20f16e",
       "reviewed_app_commit": "1212ee476eb53909553124e33e33a6e112b5ce7d",
       "reviewed_source_state": "committed-app-source",
-      "dense_piano_review": "Identical after translating the package name."
+      "dense_piano_review": "Identical after translating the package name.",
+      "standalone_timing_review": "Includes additional standalone changes described in piano_timing_integration."
     },
     "RepeatedQuarterRestTurns.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedQuarterRestTurns.java",
