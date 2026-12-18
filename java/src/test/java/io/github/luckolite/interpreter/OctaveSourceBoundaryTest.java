@@ -29,8 +29,8 @@ public class OctaveSourceBoundaryTest {
         if (first == 2) assertEquals("direction", a.getLastChild().getNodeName());
     }
 
-    @Test public void shiftedVoiceResumesSeparatelyAfterASkippedSourcePage() throws Exception {
-        verify(2, false, 1, 2, 2);
+    @Test public void sameShiftRetainsTheSelectedPageSequence() throws Exception {
+        verify(2, false, 1, 1, 1);
         verify(1, false, 1, 1, 1);
     }
 
@@ -38,7 +38,8 @@ public class OctaveSourceBoundaryTest {
         verify(0, true, 0, 2, 0);
         verify(0, true, 1, 1, 1);
         verify(0, false, 0, 1, 1);
-        verify(1, false, -1, 2, 2);
+        verify(1, false, -1, 1, 3);
+        verify(2, false, -1, 2, 2);
     }
 }
 

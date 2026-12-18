@@ -133,21 +133,19 @@ public final class MusicXmlOctaveShifts {
                 Object retained = note.getUserData("music-sheets-octave-shift");
                 int shift = retained instanceof Integer ? (Integer) retained : 0;
                 var old = active.get(voice);
-                if (old != null) {
+                if (old != null && (old.shift != shift || !Objects.equals(old.staff, staff))) {
                     var previous = old.lastNote;
                     Integer previousPage = sourcePages.get(previous.getParentNode());
                     Integer currentPage = sourcePages.get(note.getParentNode());
-                    boolean pageTurn = previousPage != null && currentPage != null && currentPage > previousPage;
-                    boolean skippedPage = pageTurn && currentPage - previousPage > 1;
-                    if (skippedPage || old.shift != shift || !Objects.equals(old.staff, staff)) {
-                        boolean systemBreak = previous.getParentNode() != note.getParentNode()
-                                && sourceSystemStarts.contains(note.getParentNode());
-                        if (pageTurn || systemBreak)
-                            direction(previous, previous.getNextSibling(), voice, old, true);
-                        else direction(note, note, voice, old, true);
-                        used.remove(old.number);
-                        active.remove(voice);
-                    }
+                    boolean disconnected = previousPage != null && currentPage != null
+                            && currentPage - previousPage > 1;
+                    boolean systemBreak = previous.getParentNode() != note.getParentNode()
+                            && sourceSystemStarts.contains(note.getParentNode());
+                    if (disconnected || systemBreak)
+                        direction(previous, previous.getNextSibling(), voice, old, true);
+                    else direction(note, note, voice, old, true);
+                    used.remove(old.number);
+                    active.remove(voice);
                 }
                 if (shift != 0) {
                     int number = numbers.get(voice);
