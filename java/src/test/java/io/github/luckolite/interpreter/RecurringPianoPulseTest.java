@@ -83,4 +83,87 @@ public class RecurringPianoPulseTest {
         assertSame(existing, slots.get(rows.get(0).get(0)));
         assertEquals(new GrandStaffPulseClock.Placement(1.75, .25, 2), slots.get(rows.get(1).get(7)));
     }
+
+    private void dyad(int bar, int x, int beams, int step) {
+        for (int offset : new int[]{0, 4}) attack(bar, x, 100, 0, beams, step + offset);
+    }
+
+    private void octave(int bar, int x) {
+        attack(bar, x, 100, 1, 0, 0);
+        attack(bar, x, 100, 1, 0, 7);
+    }
+
+    private void dotted(int bar) {
+        dyad(bar, 12, 0, 2);
+        dyad(bar, 42, 1, 2);
+        for (int i = 2; i <= 3; i++) {
+            var row = rows.get(bar);
+            row.set(i, row.get(i).withBeamDotsAndStem(1, 1, -1));
+        }
+        dyad(bar, 65, 2, 2);
+        dyad(bar, 80, 0, 0);
+        octave(bar, 12);
+        attack(bar, 35, 100, 1, 0, 10);
+        var half = attack(bar, 42, 100, 1, 0, 8);
+        rows.get(bar).set(11, half.withBeamAndStem(0, -1, 2));
+        attack(bar, 80, 100, 1, 0, 13);
+    }
+
+    @Test public void pairedDottedAndRestLedDyadsKeepIndependentSustains() {
+        dotted(0);
+        for (int i = 0; i < 5; i++) dyad(1, 22 + i * 16, i == 4 ? 2 : 1, i % 2);
+        octave(1, 6);
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertTrue(slots.isEmpty());
+        var rest = new ScoreRestEvent(1, .065f, .3f, .1f, 0, 2, .5);
+        RecurringPianoPulse.place(rows, Map.of(1, List.of(rest)), slots, false);
+        assertEquals(new GrandStaffPulseClock.Placement(1.75, .25, 3), slots.get(rows.get(0).get(4)));
+        assertEquals(new GrandStaffPulseClock.Placement(1, 2, 3), slots.get(rows.get(0).get(11)));
+        assertEquals(new GrandStaffPulseClock.Placement(2.5, .5, 3), slots.get(rows.get(1).get(9)));
+    }
+
+    @Test public void isolatedOrInterruptedDottedFigureStaysUntouched() {
+        dotted(0);
+        dotted(2);
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertTrue(slots.isEmpty());
+        dotted(1);
+        rows.get(1).remove(3);
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertTrue(slots.isEmpty());
+    }
+
+    private void answer(int bar) {
+        dyad(bar, 8, 2, 2);
+        attack(bar, 18, 100, 0, 2, 1);
+        dyad(bar, 30, 0, 1);
+        attack(bar, 80, 100, 0, 1, 1);
+        for (int i = 0; i < 7; i++) attack(bar, 30 + i * 10, 100, 1, 2, i - bar);
+    }
+
+    @Test public void recurringTripletUsesBothQuarterChordAnchors() {
+        answer(0);
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertTrue(slots.isEmpty());
+        answer(4);
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertEquals(14, slots.size());
+        assertEquals(new GrandStaffPulseClock.Placement(.5, 1.0 / 6, 2), slots.get(rows.get(0).get(6)));
+        assertEquals(new GrandStaffPulseClock.Placement(1.75, .25, 2), slots.get(rows.get(4).get(12)));
+    }
+
+    @Test public void crowdedEndingOnlyUsesSevenCorroboratedAttacks() {
+        for (int i = 0; i < 8; i++) attack(0, 12 + i * 12, 100, 1, 2, 7 - i);
+        for (int i = 0; i < 7; i++) attack(0, 12 + i * 12, 100, 0, i >= 5 ? 1 : 2, i);
+        attack(0, 90, 100, 0, 1, 2);
+        attack(0, 96, 100, 0, 2, 7);
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertEquals(7, slots.size());
+        assertEquals(new GrandStaffPulseClock.Placement(1.5, .25, 2), slots.get(rows.get(0).get(14)));
+        assertFalse(slots.containsKey(rows.get(0).get(15)));
+        slots.clear();
+        rows.get(0).remove(3);
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertTrue(slots.isEmpty());
+    }
 }

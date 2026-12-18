@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Recover a damaged beam clock only where adjacent bars independently repeat the figure.
+/** Recover a damaged beam clock from repeated figures and independent attacks in both hands.
  * Placements are conditional on the final bar length, including inherited meter. */
 final class RecurringPianoPulse {
     private RecurringPianoPulse() {}
@@ -29,13 +29,18 @@ final class RecurringPianoPulse {
     }
 
     private static List<Column> columns(List<ScoreNoteEvent> notes, int hand) {
+        return columns(notes, hand, false);
+    }
+
+    private static List<Column> columns(List<ScoreNoteEvent> notes, int hand, boolean paired) {
         List<Column> cols = new ArrayList<>();
         for (var n : notes) {
             if (hand >= 0 && n.staffIndex() != hand) continue;
             if (n.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(n)
                     || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tupletDivisor() != 1
-                    || NoteOrnament.tremoloBeams(n.articulations()) != 0 || n.unbeamedDurationBeats() > 1
-                    || n.augmentationDots() > 0 && n.beamCount() < 2
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0 || n.unbeamedDurationBeats() > (paired ? 2 : 1)
+                    || paired && (n.crossStaffBeam() || n.augmentationDots() > 1)
+                    || !paired && n.augmentationDots() > 0 && n.beamCount() < 2
                     && !(hand < 0 && n == notes.get(notes.size() - 1) && n.augmentationDots() == 1)) return List.of();
             if (cols.isEmpty() || n.positionInMeasure() - cols.get(cols.size() - 1).x() > .024f)
                 cols.add(new Column());
@@ -58,11 +63,7 @@ final class RecurringPianoPulse {
     private enum Figure { WALTZ, BROKEN, OSTINATO, MIXED, SPLIT }
     private record Plan(Figure figure, List<Column> cols, List<Column> chords) {}
 
-    private static Plan identify(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {
-        if (notes.size() < 6 || notes.size() > 24) return null;
-        for (var n : notes) if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return null;
-        var row = new ArrayList<>(notes);
-        row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+    private static Plan identify(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests) {
         var bass = columns(row, 1);
         var upper = columns(row, 0);
         if (rests.stream().noneMatch(r -> r.staffIndex() == 1)) {
@@ -124,6 +125,159 @@ final class RecurringPianoPulse {
         return null;
     }
 
+    // A run of parallel dyads in triple meter alternates with a dotted
+    // rearticulation. The other hand independently locates the downbeat.
+    private enum Pattern { DOTTED, EIGHTHS, TRIPLET }
+    private record Pair(Pattern pattern, List<Column> upper, List<Column> bass) {}
+
+    private static Pair paired(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests) {
+        if (row.size() < 11 || row.size() > 16 || rests.size() > 1) return null;
+        var top = columns(row, 0, true);
+        var low = columns(row, 1, true);
+        if (top.size() == 4 && rests.isEmpty() && tripletAnswer(top, low))
+            return new Pair(Pattern.TRIPLET, top, low);
+        if (low.isEmpty() || top.size() < 4 || top.size() > 5) return null;
+        for (var c : top) for (var n : c)
+            if (n.followingRestBeats() > 0 || n.leadingRestBeats() > 0 && c != top.get(0)) return null;
+        for (var c : top)
+            if (c.size() != 2 || Math.abs(c.get(0).staffStep() - c.get(1).staffStep()) < 2
+                    || c.stream().anyMatch(n -> n.unbeamedDurationBeats() > 1)) return null;
+        var opening = low.get(0);
+        if (top.size() == 4 && rests.isEmpty()) {
+            if (Math.abs(opening.x() - top.get(0).x()) > .04f || !top.get(0).quarter()
+                    || !top.get(0).sameChord(top.get(1)) || !top.get(1).sameChord(top.get(2))
+                    || top.get(1).stream().anyMatch(n -> n.augmentationDots() != 1)
+                    || top.get(1).stream().noneMatch(n -> n.beamCount() == 1)
+                    || top.get(2).stream().anyMatch(n -> n.beamCount() < 2 || n.augmentationDots() > 0)
+                    || !top.get(3).quarter() || top.get(3).x() < .7f
+                    || top.get(2).x() - top.get(1).x() <= top.get(3).x() - top.get(2).x()) return null;
+            return new Pair(Pattern.DOTTED, top, low);
+        }
+        if (top.size() != 5 || rests.size() != 1 || !regular(top, 5)) return null;
+        var rest = rests.get(0);
+        if (rest.staffIndex() != 0 || rest.durationBeats() != .5 || rest.isFullMeasure()
+                || Math.abs(rest.positionInMeasure() - opening.x()) > .035f
+                || rest.positionInMeasure() + .08f > top.get(0).x()
+                || !top.get(0).sameChord(top.get(2))) return null;
+        int clean = 0;
+        for (var c : top) {
+            if (c.stream().allMatch(n -> n.augmentationDots() > 0)) return null;
+            if (c.singles()) clean++;
+            else if (c.stream().noneMatch(n -> n.beamCount() == 1)
+                    && c.stream().anyMatch(n -> n.beamCount() != 2)) return null;
+        }
+        return clean >= 2 ? new Pair(Pattern.EIGHTHS, top, low) : null;
+    }
+
+    // A quarter chord begins with the ascending triplet and ends on the
+    // third of the four following sixteenths. Verify both anchors.
+    private static boolean tripletAnswer(List<Column> top, List<Column> low) {
+        if ((low.size() != 7 && low.size() != 8) || top.get(0).size() != 2 || top.get(1).size() != 1
+                || top.get(2).size() != 2 || !top.get(2).quarter() || top.get(3).size() != 1
+                || !top.get(3).singles()) return false;
+        int start = low.size() - 7;
+        if (Math.abs(low.get(start).x() - top.get(2).x()) > .05f
+                || Math.abs(low.get(start + 5).x() - top.get(3).x()) > .04f
+                || low.get(start).x() < .24f || low.get(start + 6).x() < .85f) return false;
+        for (int i = start; i < low.size(); i++) {
+            var n = low.get(i).get(0);
+            if (low.get(i).size() != 1 || n.beamCount() < 1 || n.beamCount() > 2
+                    || i >= start + 3 && n.beamCount() != 2) return false;
+            if (i == start) continue;
+            float gap = low.get(i).x() - low.get(i - 1).x();
+            if (gap < .055f || gap > .15f || i < start + 5
+                    && n.staffStep() - low.get(i - 1).get(0).staffStep() != 1) return false;
+        }
+        return true;
+    }
+
+    private static void assign(Column chord, double beat, double duration, int span,
+                               Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        for (var n : chord) out.putIfAbsent(n, new GrandStaffPulseClock.Placement(beat, duration, span));
+    }
+
+    private static void placePair(Pair pair, Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        var top = pair.upper;
+        var low = pair.bass;
+        if (pair.pattern == Pattern.TRIPLET) {
+            int start = low.size() - 7;
+            for (int i = 0; i < 3; i++) assign(low.get(start + i), .5 + i / 6.0, 1.0 / 6, 2, out);
+            for (int i = 0; i < 4; i++) assign(low.get(start + 3 + i), 1 + i * .25, .25, 2, out);
+            return;
+        }
+        boolean dotted = pair.pattern == Pattern.DOTTED;
+        if (dotted) {
+            assign(top.get(0), 0, 1, 3, out);
+            assign(top.get(1), 1, .75, 3, out);
+            assign(top.get(2), 1.75, .25, 3, out);
+            assign(top.get(3), 2, 1, 3, out);
+        } else {
+            for (int i = 0; i < 5; i++) assign(top.get(i), .5 + .5 * i, .5, 3, out);
+        }
+        // An octave bass followed by a held inner voice and a moving
+        // quarter voice. Keep the two durations on coincident heads.
+        var first = low.get(0);
+        if (first.size() != 2 || Math.abs(first.get(0).staffStep() - first.get(1).staffStep()) != 7
+                || low.size() < 3 || low.size() > 5) return;
+        float second = top.get(1).x(), third = top.get(3).x();
+        var last = low.get(low.size() - 1);
+        if (Math.abs(last.x() - third) > .05f || last.size() != 1) return;
+        int middle = 0;
+        for (int i = 1; i < low.size() - 1; i++) {
+            var c = low.get(i);
+            if (Math.abs(c.x() - second) > .11f) return;
+            middle += c.size();
+        }
+        if (middle < 2 || middle > 3) return;
+        for (var c : low) for (var n : c)
+            if (n.augmentationDots() > 0 || n.beamCount() > 1 || n.leadingRestBeats() != 0
+                    || n.followingRestBeats() != 0) return;
+        assign(first, 0, 1, 3, out);
+        assign(last, 2, 1, 3, out);
+        for (int i = 1; i < low.size() - 1; i++) {
+            var chord = low.get(i);
+            boolean held = chord.size() == 2 && chord.stream().anyMatch(n -> n.unbeamedDurationBeats() == 2);
+            for (var n : chord) {
+                boolean sustain = n.unbeamedDurationBeats() == 2 || held && n.stemDirection() == 0;
+                out.putIfAbsent(n, new GrandStaffPulseClock.Placement(1, sustain ? 2 : 1, 3));
+            }
+        }
+    }
+
+    // A complete sixteenth-note hand can anchor the other hand up to
+    // a crowded ending. Do not redistribute or discard the ambiguous heads.
+    private static void alignedSixteenths(List<ScoreNoteEvent> row,
+                                          Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        var a = new ArrayList<ScoreNoteEvent>();
+        var b = new ArrayList<ScoreNoteEvent>();
+        for (var n : row) {
+            if (n.crossStaffBeam() || n.augmentationDots() > 0 || n.tupletDivisor() != 1
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(n)
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.beamCount() < 1 || n.beamCount() > 2
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0) return;
+            (n.staffIndex() == 0 ? a : b).add(n);
+        }
+        var guide = a.size() == 8 ? a : b;
+        var target = guide == a ? b : a;
+        if (guide.size() != 8 || target.size() < 9 || target.size() > 11) return;
+        int doubles = 0;
+        for (int i = 0; i < 8; i++) {
+            var anchor = guide.get(i);
+            if (anchor.beamCount() != 2) return;
+            if (i > 0) {
+                float gap = anchor.positionInMeasure() - guide.get(i - 1).positionInMeasure();
+                if (gap < .075f || gap > .16f) return;
+            }
+            if (i == 7) break;
+            if (Math.abs(target.get(i).positionInMeasure() - anchor.positionInMeasure()) > .035f) return;
+            if (target.get(i).beamCount() == 2) doubles++;
+        }
+        float ending = target.get(7).positionInMeasure();
+        if (doubles < 5 || ending < .87f || ending - guide.get(6).positionInMeasure() < .05f) return;
+        for (int i = 0; i < 7; i++)
+            out.putIfAbsent(target.get(i), new GrandStaffPulseClock.Placement(i * .25, .25, 2));
+    }
+
     private static boolean supports(Plan plan, Plan neighbor) {
         if (neighbor == null || neighbor.figure != plan.figure) return false;
         if (plan.figure != Figure.BROKEN) return true;
@@ -135,10 +289,40 @@ final class RecurringPianoPulse {
     static void place(Map<Integer, List<ScoreNoteEvent>> rows, Map<Integer, List<ScoreRestEvent>> rests,
                       Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out, boolean pickup) {
         var plans = new HashMap<Integer, Plan>();
+        var pairs = new HashMap<Integer, Pair>();
+        int triplets = 0;
         for (var e : rows.entrySet()) {
             if (pickup && e.getKey() == 0) continue;
-            var plan = identify(e.getValue(), rests.getOrDefault(e.getKey(), List.of()));
+            if (e.getValue().size() < 6 || e.getValue().size() > 24) continue;
+            var row = new ArrayList<>(e.getValue());
+            if (row.stream().anyMatch(n -> n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1))
+                continue;
+            row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            var silence = rests.getOrDefault(e.getKey(), List.of());
+            var plan = identify(row, silence);
             if (plan != null) plans.put(e.getKey(), plan);
+            else {
+                if (row.size() >= 17 && silence.isEmpty()) {
+                    alignedSixteenths(row, out);
+                    continue;
+                }
+                var pair = paired(row, silence);
+                if (pair == null) continue;
+                pairs.put(e.getKey(), pair);
+                if (pair.pattern == Pattern.TRIPLET) triplets++;
+            }
+        }
+        for (var e : pairs.entrySet()) {
+            int bar = e.getKey();
+            var pair = e.getValue();
+            if (pair.pattern == Pattern.TRIPLET) {
+                if (triplets >= 2) placePair(pair, out);
+                continue;
+            }
+            var prev = pairs.get(bar - 1);
+            var next = pairs.get(bar + 1);
+            if ((prev != null && prev.pattern != Pattern.TRIPLET) || (next != null && next.pattern != Pattern.TRIPLET))
+                placePair(pair, out);
         }
         plans.forEach((bar, plan) -> {
             var prev = plans.get(bar - 1);
