@@ -9,7 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Restores omitted beam links when the printed shafts and rails agree across the two rasters. */
+/** Restore printed beam links, then check ties once the bar-edge chords are settled. */
 final class PrintedBeamCompletion {
     private PrintedBeamCompletion() {}
 
@@ -101,7 +101,8 @@ final class PrintedBeamCompletion {
         chordRails(score, planes, staffs, occupied, groups, ambiguous);
         var completed = groups.equals(source.groups()) ? score
                 : score.withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), source.noteOrigins()));
-        return ParallelSixteenthBeams.capture(completed, prepared, raw, width, height);
+        var beamed = ParallelSixteenthBeams.capture(completed, prepared, raw, width, height);
+        return PrintedBarlineTies.apply(beamed, prepared, raw, width, height, staffs);
     }
 
     /** Some terminal shafts lose the second rail until the complete upper lane is known. */
