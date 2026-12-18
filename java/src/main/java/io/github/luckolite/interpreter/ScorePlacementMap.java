@@ -114,14 +114,26 @@ public final class ScorePlacementMap {
 
     public static Map<Integer, ScoreNoteTiming.WrittenPlacement> resolveWritten(
             List<ScoreNoteEvent> notes, ScoreMeterMap meter) {
+        try (var session = ScoreNoteTiming.beginTimingSession()) {
+            return resolveWrittenInSession(notes, meter);
+        }
+    }
+
+    public static Map<Integer, ScoreNoteTiming.WrittenPlacement> resolveWritten(
+            ScorePageInterpretation score, ScoreMeterMap meter) {
+        try (var session = ScoreNoteTiming.beginTimingSession(score)) {
+            return resolveWrittenInSession(score.notes(), meter);
+        }
+    }
+
+    private static Map<Integer, ScoreNoteTiming.WrittenPlacement> resolveWrittenInSession(
+            List<ScoreNoteEvent> notes, ScoreMeterMap meter) {
         var result = new LinkedHashMap<Integer, ScoreNoteTiming.WrittenPlacement>();
         var indices = new HashMap<Integer, List<Integer>>();
         for (int i = 0; i < notes.size(); i++)
             indices.computeIfAbsent(notes.get(i).measureIndex(), ignored -> new ArrayList<>())
                     .add(i);
-        try (var session = ScoreNoteTiming.beginTimingSession()) {
-            WrittenPlacementResolution.resolveGroups(notes, meter, result, indices);
-        }
+        WrittenPlacementResolution.resolveGroups(notes, meter, result, indices);
         return validatedWritten(result, notes);
     }
 

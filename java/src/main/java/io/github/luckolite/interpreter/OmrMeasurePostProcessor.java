@@ -3054,10 +3054,12 @@ final class OmrMeasurePostProcessor {
                 boolean wideEngraving =
                         gray != null
                                 && verticalGap > gap * MAX_ALIGNED_CONNECTED_STAFF_SEPARATION_GAPS
-                                && verticalGap <= gap * MAX_MULTIPLE_RULE_STAFF_SEPARATION_GAPS
                                 && previous.members.size() == 1
                                 && Math.abs(previous.lastStaff.gap - staff.gap) <= gap * .12f
-                                && sharedInteriorBarlines(previous.lastStaff, staff, gap)
+                                && (verticalGap <= gap * MAX_MULTIPLE_RULE_STAFF_SEPARATION_GAPS
+                                        ? sharedInteriorBarlines(previous.lastStaff, staff, gap)
+                                        : pageHeightEngraving(previous.lastStaff, staff,
+                                                width, height, verticalGap, gap))
                                 && connectedByVerticalRule(
                                         gray, width, height, previous, staff, gap, true);
                 boolean paleLeftConnector = gray != null && !visiblyConnected && !wideEngraving
@@ -3264,6 +3266,16 @@ final class OmrMeasurePostProcessor {
         if (x <= Math.min(upper.left, lower.left) + gap * 1.7f) return true;
         return upper.boundaries.stream().anyMatch(bar -> Math.abs(bar - x) <= gap * .85f)
                 && lower.boundaries.stream().anyMatch(bar -> Math.abs(bar - x) <= gap * .85f);
+    }
+
+    /** Full-page engraved systems can lose a barline on one stave despite shared full-height rules. */
+    private static boolean pageHeightEngraving(
+            StaffRun upper, StaffRun lower, int width, int height, float verticalGap, float gap) {
+        return verticalGap >= height * .45f
+                && Math.min(upper.right - upper.left, lower.right - lower.left) >= width * .6f
+                && Math.abs(upper.left - lower.left) <= gap * 2.5f
+                && Math.abs(upper.right - lower.right) <= gap * 2.5f
+                && Math.min(upper.boundaries.size(), lower.boundaries.size()) >= 4;
     }
 
     private static boolean sharedInteriorBarlines(StaffRun upper, StaffRun lower, float gap) {

@@ -83,6 +83,60 @@ final class PrintedSystemNumberOcr extends PrintedSystemNumberEvidence {
         return OCR_SCALES.length == 3 && positiveNumber(first) == 0 && positiveNumber(second) == 0;
     }
 
+    /** In a page-height engraving, the first number and a later numbered bar can prove the page start. */
+    static int pageHeightFirstMeasureNumber(List<PlayingTechniqueDetector.Word> words, byte[] gray,
+            int width, int height, List<MeasureRegion> measures) {
+        if (measures == null || measures.size() < 3 || words == null || words.isEmpty()
+                || gray == null || gray.length != (long) width * height)
+            return 0;
+        var first = measures.get(0);
+        if (first.bottom() - first.top() < .45f || measures.stream().anyMatch(
+                bar -> Math.abs(bar.top() - first.top()) > .01f || Math.abs(bar.bottom() - first.bottom()) > .01f))
+            return 0;
+        var staves = RawStaffLineDetector.detect(gray, width, height).stream()
+                .filter(staff -> staff.top() >= first.top() * height && staff.bottom() <= first.bottom() * height)
+                .toList();
+        if (staves.size() != 2) return 0;
+        var upper = staves.get(0);
+        float gap = upper.gap(), left = first.left() * width;
+        int value = 0;
+        for (var word : words) {
+            int number = engravedNumber(word);
+            if (number <= 1) continue;
+            float x = (word.left() + word.right()) * width * .5f;
+            float y = (word.top() + word.bottom()) * height * .5f;
+            if (x < left - gap * 7.5f || x > left - gap * 2 || y < upper.top() - gap * 4.5f
+                    || y > upper.top() - gap * 1.1f || !OpeningPartTempo.printedWord(word, gray, width, height))
+                continue;
+            if (!laterEngravedNumber(words, gray, width, height, measures, number, y, gap)) continue;
+            if (value != 0 && value != number) return 0;
+            value = number;
+        }
+        return value;
+    }
+
+    private static boolean laterEngravedNumber(List<PlayingTechniqueDetector.Word> words, byte[] gray,
+            int width, int height, List<MeasureRegion> measures, int first, float y, float gap) {
+        for (int index = 1; index < measures.size(); index++) {
+            float left = measures.get(index).left() * width;
+            for (var word : words) {
+                float center = (word.left() + word.right()) * width * .5f;
+                if (center < left - gap * 1.8f || center > left + gap * .5f
+                        || Math.abs((word.top() + word.bottom()) * height * .5f - y) > gap
+                        || engravedNumber(word) != first + index) continue;
+                if (OpeningPartTempo.printedWord(word, gray, width, height)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static int engravedNumber(PlayingTechniqueDetector.Word word) {
+        if (!OpeningPartTempo.valid(word)) return 0;
+        String text = word.text().strip();
+        if (!text.matches("[1-9][0-9]{0,2}\\.?")) return 0;
+        return Integer.parseInt(text.endsWith(".") ? text.substring(0, text.length() - 1) : text);
+    }
+
     static List<Reading> read(
             byte[] labels,
             byte[] gray,
@@ -181,12 +235,59 @@ final class PrintedSystemNumberOcr extends PrintedSystemNumberEvidence {
             var reading = PrintedSystemNumberEvidence.resolveNumberConsensus(
                     crop.left, crop.top, crop.right, crop.bottom, crop.systemMeasure,
                     width, height, reads, OCR_SCALES);
-            if (reading == null) continue;
+            if (reading == null
+                    || (reading.value() == 1 && rehearsalRomanOne(gray, width, height,
+                            reading.left(), reading.top(), reading.right(), reading.bottom()))) continue;
             result.add(reading);
             occupied.add(
                     new Bounds(reading.left(), reading.top(), reading.right(), reading.bottom()));
         }
         return List.copyOf(result);
+    }
+
+    /** Recognize a Roman I with two bilateral caps in the surrounding source ink. */
+    private static boolean rehearsalRomanOne(
+            byte[] gray, int width, int height, float left, float top, float right, float bottom) {
+        int x0 = Math.round(left * width), x1 = Math.round(right * width);
+        int y0 = Math.round(top * height), y1 = Math.round(bottom * height);
+        int tokenWidth = x1 - x0, tokenHeight = y1 - y0;
+        if (tokenWidth < 5 || tokenHeight < 8) return false;
+        int padX = Math.max(3, tokenWidth / 2), padY = tokenHeight + 3;
+        int searchLeft = Math.max(0, x0 - padX), searchRight = Math.min(width - 1, x1 + padX);
+        int searchTop = Math.max(0, y0 - padY), searchBottom = Math.min(height - 1, y1 + padY);
+        if (searchRight <= searchLeft || searchBottom <= searchTop
+                || (long) (searchRight - searchLeft + 1) * (searchBottom - searchTop + 1) > 16000)
+            return false;
+        var components = RawNumeralComponents.captureLongWindow(
+                gray, width, height, searchLeft, searchTop, searchRight, searchBottom, 165);
+        int middleX = (x0 + x1) / 2;
+        for (var glyph : components.components()) {
+            int glyphWidth = glyph.right - glyph.left + 1, glyphHeight = glyph.bottom - glyph.top + 1;
+            if (glyph.left >= middleX || glyph.right <= middleX
+                    || glyph.top > y0 + 2 || glyph.bottom < y1 - 3
+                    || glyph.left == searchLeft || glyph.right == searchRight
+                    || glyph.top == searchTop || glyph.bottom == searchBottom
+                    || glyphWidth < 9 || glyphHeight < glyphWidth * 1.35f
+                    || glyphHeight > tokenHeight * 2.8f || glyphWidth > tokenWidth * 1.5f) continue;
+            int[] mid = {glyph.right, glyph.left};
+            int[] upper = mid.clone(), lower = mid.clone();
+            int cap = Math.max(2, Math.round(glyphHeight * .19f));
+            for (int i = 0; i < glyph.size(); i++) {
+                int at = glyph.pixel(i), x = at % width, y = at / width;
+                int[] span = y < glyph.top + cap ? upper : y > glyph.bottom - cap ? lower
+                        : y >= glyph.top + cap * 2 && y <= glyph.bottom - cap * 2 ? mid : null;
+                if (span != null) {
+                    span[0] = Math.min(span[0], x);
+                    span[1] = Math.max(span[1], x);
+                }
+            }
+            int stem = mid[1] - mid[0] + 1;
+            if (stem < 2 || stem > glyphWidth * .6f) continue;
+            int minimum = Math.max(2, Math.round(stem * .42f));
+            if (mid[0] - upper[0] >= minimum && upper[1] - mid[1] >= minimum
+                    && mid[0] - lower[0] >= minimum && lower[1] - mid[1] >= minimum) return true;
+        }
+        return false;
     }
 
     /** Resolves only a single numeric element with a two-scale value and box consensus. */

@@ -32,6 +32,15 @@ public class OpposedThirtySecondClockTest {
         assertTrue(OpposedThirtySecondClock.onsets(page(true, true, false)).isEmpty());
     }
 
+    @Test
+    public void writtenExportProjectionKeepsTheWholeScoreClock() {
+        var page = page(true, false, false);
+        var meter = new ScoreMeterMap(4, List.of());
+        var written = ScorePlacementMap.resolveWritten(page, meter);
+        assertEquals(.125, written.get(0).durationBeats(), 0);
+        assertEquals(1.875, written.get(15).onsetBeats(), 0);
+    }
+
     private static ScorePageInterpretation page(boolean tied, boolean extraAttack, boolean unclearRail) {
         var notes = new ArrayList<ScoreNoteEvent>();
         for (int i = 0; i < 16; i++) notes.add(note(.04f + i * .055f, i % 3 - 4, -1, 3, 0, false, 0));

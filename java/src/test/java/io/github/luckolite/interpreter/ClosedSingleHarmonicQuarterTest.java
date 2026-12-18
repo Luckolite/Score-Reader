@@ -62,9 +62,25 @@ public class ClosedSingleHarmonicQuarterTest {
         assertEquals(1, revised.measures().get(1).cadenceQuarterBeats());
         assertEquals(List.of(), revised.rests());
         assertEquals(withAlias.notes(), revised.notes());
+        assertEquals(0, revised.clockContextSource().restCount());
         var independent = score(0, rest(HEAD + 20));
         assertSame(independent,
                 ClosedSingleHarmonicQuarter.capture(independent, new byte[ink.length], ink, ink, WIDTH, HEIGHT));
+    }
+
+    @Test
+    public void aVoiceOwnedRestCannotBeDiscardedAsADiamond() {
+        var ink = paper();
+        var page = score(0, rest(HEAD - 4));
+        var voice = new ScoreClockContextSource.VoiceGroup(1, 0, 1, "solo", 0,
+                ScoreClockContextSource.GroupKind.REST, List.of(), List.of(0), "", "test",
+                ScoreClockContextSource.Status.OBSERVATION);
+        var context = new ScoreClockContextSource(ScoreClockContextSource.Origin.unavailable(),
+                page.notes().size(), page.measures().size(), 1, List.of(), List.of(), List.of(),
+                List.of(), List.of(), List.of(), List.of(voice), List.of(), List.of());
+        var owned = page.withClockContextSource(context);
+        assertSame(owned, ClosedSingleHarmonicQuarter.capture(
+                owned, new byte[ink.length], ink, ink, WIDTH, HEIGHT));
     }
 
     @Test
