@@ -18907,9 +18907,22 @@ final class OmrScoreInterpreter {
                 confirmed.add(voice);
             }
             if (confirmed.size() < 2) continue;
+            // The timing pass needs a complete pulse. Only extend the
+            // subdivision when each other column has a witnessed double beam.
+            boolean complete = true;
+            for (int i = 0; i < confirmed.get(0).size(); i++) {
+                if (i == pair || i == pair + 1) continue;
+                boolean doubled = false;
+                for (var voice : confirmed) {
+                    var event = events.get(voice.get(i));
+                    if (event.beamCount() == 2 && event.augmentationDots() == 0) doubled = true;
+                    if (event.beamCount() > 2) complete = false;
+                }
+                if (!doubled) complete = false;
+            }
+            if (!complete) continue;
             for (var voice : confirmed) {
-                int first = pair - pair % 4;
-                for (int i = first; i < Math.min(voice.size(), first + 5); i++) {
+                for (int i = 0; i < voice.size(); i++) {
                     int index = voice.get(i);
                     var e = events.get(index);
                     events.set(index, e.withBeamDotsAndStem(i == pair || i == pair + 1 ? 3 : 2,
@@ -18931,8 +18944,12 @@ final class OmrScoreInterpreter {
         int step = Math.round(.34f * gap), prior = 0, count = 0;
         for (int i = radius + step; i < rows-step; i++) {
             int v = profile[i];
-            if (v > 95 || v > profile[i-1] || v >= profile[i+1]
-                    || profile[i-step] < v+14 || profile[i+step] < v+14) continue;
+            if (v > 95 || v >= profile[i-1]) continue;
+            int last = i;
+            while (last + 1 < rows && profile[last+1] == v) last++;
+            if (last + 1 >= rows || v >= profile[last+1]) continue;
+            i = (i + last) / 2;
+            if (i + step >= rows || profile[i-step] < v+14 || profile[i+step] < v+14) continue;
             if (prior == 0 || i-prior < .5f*gap || i-prior > 1.05f*gap) count = 0;
             if (++count == 3) return true;
             prior = i;
