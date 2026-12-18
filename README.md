@@ -71,13 +71,6 @@ Run these commands in a folder where you can save files.
 
 ```sh
 python -m pip install "score-reader[pdf,audio]"
-```
-
-### Read your own score
-
-Replace the sample filenames with yours. Quote paths that contain spaces.
-
-```sh
 score-reader "My score.png" -o score.json --musicxml score.musicxml
 score-reader "My scan.pdf" --pages 1 -o preview.json --mp3 preview.mp3
 ```
