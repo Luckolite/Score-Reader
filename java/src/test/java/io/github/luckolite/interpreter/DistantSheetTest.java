@@ -24,6 +24,94 @@ public class DistantSheetTest {
         return gray;
     }
 
+    private static byte[] framed(int background, int paper, int top) {
+        byte[] image = new byte[1920 * 1440];
+        Arrays.fill(image, (byte) background);
+        score(image, 200, top, 750, 1000, paper);
+        return image;
+    }
+
+    private static void score(byte[] image, int x, int y, int w, int h, int paper) {
+        fill(image, x, y, w, h, paper);
+        for (int i = 0; i < 5; i++)
+            for (int k = 0; k < 5; k++)
+                fill(image, x + w / 12, y + h / 16 + i * h / 5 + k * w / 75, w - w / 6, 2, 25);
+    }
+
+    private static void fill(byte[] image, int x, int y, int w, int h, int tone) {
+        for (int row = Math.max(0, y); row < y + h; row++)
+            Arrays.fill(image, row * 1920 + x, row * 1920 + x + w, (byte) tone);
+    }
+
+    @Test public void partialSheetCannotStartAtARuleBelowTheFirstStaff() {
+        for (int background : new int[]{50, 240}) {
+            byte[] image = framed(background, 255, -10);
+            fill(image, 300, 92, 550, 13, 25);
+            assertNull(CameraPaperBoundary.perspective(image, 1920, 1440));
+        }
+    }
+
+    @Test public void preservesTitleBetweenEdgeAndHeavyRule() {
+        for (int background : new int[]{50, 240}) {
+            byte[] image = framed(background, 255, 200);
+            fill(image, 300, 207, 550, 13, 25);
+            fill(image, 230, 201, 32, 6, 35);
+            var camera = CameraPaperBoundary.perspective(image, 1920, 1440);
+            assertNotNull(camera);
+            assertEquals(200, camera.source(.5, 0).y() * 1440, .5);
+            var title = camera.analysis(246.0 / 1920, 204.0 / 1440);
+            assertTrue(title.y() > 0);
+            var crop = camera.rectify(null, image, image, 1920, 1440);
+            assertEquals(35, crop.gray()[(int) (title.y() * crop.height()) * crop.width()
+                    + (int) (title.x() * crop.width())] & 255);
+        }
+    }
+
+    @Test public void retainsBothScoresEvenWhenOneIsMuchSmaller() {
+        for (int background : new int[]{50, 240}) {
+            for (int secondary : new int[]{150, 255}) {
+                byte[] image = framed(background, 255, 200);
+                score(image, 1010, 200, 390, 520, secondary);
+                assertNull(CameraPaperBoundary.perspective(image, 1920, 1440));
+            }
+        }
+    }
+
+    @Test public void recognizesDarkerPaperOnBrightSurround() {
+        for (int paper : new int[]{135, 180, 225, 240}) {
+            var camera = CameraPaperBoundary.perspective(framed(255, paper, 200), 1920, 1440);
+            assertNotNull("paper " + paper, camera);
+            assertEquals(200, camera.source(0, 0).x() * 1920, .5);
+            assertEquals(1200, camera.source(1, 1).y() * 1440, .5);
+        }
+    }
+
+    @Test public void darkRuleJustInsideGrayPaperDoesNotMoveTheEdge() {
+        byte[] image = framed(255, 180, 200);
+        fill(image, 300, 203, 550, 5, 25);
+        var camera = CameraPaperBoundary.perspective(image, 1920, 1440);
+        assertNotNull(camera);
+        assertEquals(200, camera.source(.5, 0).y() * 1440, .5);
+    }
+
+    @Test public void followsSmoothLightingAcrossUnborderedScans() {
+        for (int axis = 0; axis < 3; axis++) {
+            byte[] image = framed(255, 255, 200);
+            for (int y = 0; y < 1440; y++) {
+                for (int x = 0; x < 1920; x++) {
+                    int shade = axis == 0 ? 40 * x / 1920 : axis == 1 ? 40 * y / 1440
+                            : 24 * (1919 - x) / 1920 + 20 * y / 1440;
+                    int i = y * 1920 + x;
+                    image[i] = (byte) Math.max(0, (image[i] & 255) - shade);
+                }
+            }
+            var camera = CameraPaperBoundary.perspective(image, 1920, 1440);
+            assertNotNull("axis " + axis, camera);
+            assertTrue(camera.source(0, 0).x() * 1920 < 262);
+            assertTrue(camera.source(1, 1).y() * 1440 > 1103);
+        }
+    }
+
     @Test public void recoversSmallSheetsEvenWhenGridRowsMissAllTheInk() {
         int width = 1920, height = 1920;
         for (int surround : new int[]{65, 240, 255}) {
