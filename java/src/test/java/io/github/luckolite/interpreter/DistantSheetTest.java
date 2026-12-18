@@ -43,6 +43,56 @@ public class DistantSheetTest {
             Arrays.fill(image, row * 1920 + x, row * 1920 + x + w, (byte) tone);
     }
 
+    @Test public void usesOriginalDetailAndDeskewsPrintIndependentlyOfPaper() {
+        int width = 2048, height = 1800;
+        for (int rise : new int[]{-25, 0, 25}) {
+            byte[] preview = new byte[width * height];
+            Arrays.fill(preview, (byte) 50);
+            for (int y = 200; y < 1600; y++)
+                Arrays.fill(preview, y * width + 512, y * width + 1536, (byte) 255);
+            for (int x = 64; x < 960; x++) {
+                int skew = Math.round((x - 512) * rise / 1024f);
+                for (int staff = 0; staff < 5; staff++) {
+                    for (int line = 0; line < 5; line++) {
+                        int y = 300 + staff * 260 + line * 17 + skew;
+                        preview[y * width + 512 + x] = preview[(y + 1) * width + 512 + x] = 25;
+                    }
+                }
+            }
+            var camera = CameraPaperBoundary.perspective(preview, width, height);
+            assertNotNull(camera);
+            var l = camera.analysis(640.0 / width, (300 - rise * .375) / height);
+            var r = camera.analysis(1408.0 / width, (300 + rise * .375) / height);
+            assertEquals(l.y(), r.y(), .001);
+            byte[] original = new byte[preview.length * 4];
+            Arrays.fill(original, (byte) 171);
+            var crop = DistantSheet.crop(camera, preview, width, height,
+                    new DistantSheet.Original(original, width * 2, height * 2));
+            assertTrue(crop.width() >= 1024 && crop.width() <= 1280);
+            var retained = camera.rectify(new byte[preview.length], preview, preview, width, height);
+            assertEquals(crop.width(), retained.width());
+            assertEquals(crop.height(), retained.height());
+            assertEquals(171, crop.gray()[crop.gray().length / 2 + crop.width() / 2] & 255);
+            if (rise != 0) assertTrue((crop.gray()[0] & 255) == 255
+                    || (crop.gray()[crop.width() - 1] & 255) == 255);
+            for (int x : new int[]{512, 1536}) {
+                for (int y : new int[]{200, 1600}) {
+                    var kept = camera.analysis((double) x / width, (double) y / height);
+                    assertTrue(kept.y() >= -.00001 && kept.y() <= 1.00001);
+                }
+            }
+        }
+    }
+
+    @Test public void keepsDenseStaffsAtFullAnalysisWidth() {
+        byte[] preview = framed(60, 255, 200);
+        var camera = CameraPaperBoundary.perspective(preview, 1920, 1440);
+        assertNotNull(camera);
+        assertEquals(1920, DistantSheet.crop(camera, preview, 1920, 1440, null).width());
+        assertThrows(IllegalArgumentException.class, () -> DistantSheet.crop(camera, preview, 1920, 1440,
+                new DistantSheet.Original(new byte[2048 * 512], 2048, 512)));
+    }
+
     @Test public void partialSheetCannotStartAtARuleBelowTheFirstStaff() {
         for (int background : new int[]{50, 240}) {
             byte[] image = framed(background, 255, -10);

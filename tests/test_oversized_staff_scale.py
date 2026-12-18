@@ -34,6 +34,13 @@ class OversizedStaffScaleTest(unittest.TestCase):
         self.assertFalse(has_oversized_staff_system(score_raster(height=1300)))
         self.assertFalse(has_oversized_staff_system(score_raster(end=740)))
 
+    def test_full_page_only_reduces_repeated_large_staves(self):
+        large = score_raster(gap=34, height=2000, count=5)
+        dense = score_raster(gap=17, height=2000, count=5)
+        self.assertEqual(recognition_grayscale(Image.fromarray(large)).shape, (1000, 1024))
+        self.assertEqual(recognition_grayscale(Image.fromarray(dense)).shape, dense.shape)
+        self.assertFalse(has_oversized_staff_system(np.minimum(large, dense)))
+
     def test_fixed_width_retains_the_requested_raster(self):
         image = Image.fromarray(score_raster())
         self.assertEqual(recognition_grayscale(image).shape, (469, 960))

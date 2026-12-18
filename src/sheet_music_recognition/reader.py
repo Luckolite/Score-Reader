@@ -62,15 +62,31 @@ def grayscale(image, width=2048):
     height = max(1, round(image.height * width / image.width))
     if width * height > 20_000_000:
         raise ValueError("Analysis image exceeds 20 million pixels")
+    gray = _luminance(image)
+    if gray.size != (width, height):
+        gray = gray.resize((width, height), Image.Resampling.BILINEAR)
+    return np.asarray(gray, dtype=np.uint8)
+
+
+def _luminance(image):
     if image.mode in ("L", "RGB") and "transparency" not in image.info:
         gray = image if image.mode == "L" else image.convert("L")
     else:
         white = Image.new("RGBA", image.size, "white")
         white.alpha_composite(image if image.mode == "RGBA" else image.convert("RGBA"))
         gray = white.convert("L")
-    if gray.size != (width, height):
-        gray = gray.resize((width, height), Image.Resampling.BILINEAR)
-    return np.asarray(gray, dtype=np.uint8)
+    return gray
+
+
+def _crop_source(image, gray):
+    # PDF render buffers may close before the document decoder consumes this page.
+    if not isinstance(image, Image.Image) or max(image.size) <= gray.shape[1]:
+        return None
+    if image.getexif().get(ExifTags.Base.Orientation, 1) in (2, 3, 4, 5, 6, 7, 8):
+        image = ImageOps.exif_transpose(image)
+    if image.width <= gray.shape[1] or image.width * image.height > 48_000_000:
+        return None
+    return np.asarray(_luminance(image), dtype=np.uint8)
 
 
 def recognition_grayscale(image, width=None):
@@ -80,7 +96,7 @@ def recognition_grayscale(image, width=None):
         from ._staff_scale import has_oversized_staff_system
 
         if has_oversized_staff_system(gray):
-            return grayscale(image, 960)
+            return grayscale(image, 1024 if gray.shape[0] > 1120 else 960)
     return gray
 
 
@@ -148,6 +164,7 @@ class _PreparedPage(NamedTuple):
     labels: np.ndarray
     annotations: dict
     corrected: WhiteningResult
+    original: np.ndarray | None = None
 
 
 class Interpreter:
@@ -755,10 +772,10 @@ class Interpreter:
                 if prepare_geometry is not None and not ocr.done():
                     prepare_geometry(gray, labels, corrected)
                 annotations = ocr.result()
-        return _PreparedPage(gray, labels, annotations, corrected)
+        return _PreparedPage(gray, labels, annotations, corrected, _crop_source(image, gray))
 
     def _decode_page(self, prepared, meter, key_fifths, page_index, instrument, *, run_decoder=None):
-        gray, labels, annotations, corrected = prepared
+        gray, labels, annotations, corrected = prepared[:4]
         annotation_hash = corrected.raw_sha256
         numerator, denominator = meter
         with tempfile.TemporaryDirectory(prefix="sheet-music-recognition-") as folder:
@@ -788,9 +805,21 @@ class Interpreter:
             request = Path(folder) / "crop.gray"
             response = Path(folder) / "crop.mask"
             result = decode(arguments + ["--request-crop", str(request)])
+            original = getattr(prepared, "original", None)
+            if "cropRequest" in result and original is not None:
+                # The decoder proves the paper on the preview. Load the original
+                # only for proved crops and bind the new mask to its raster hash.
+                source = Path(folder) / "original.gray"
+                with source.open("xb") as stream:
+                    stream.write(struct.pack(">ii", original.shape[1], original.shape[0]))
+                    stream.write(memoryview(original))
+                arguments.extend(["--crop-source", str(source)])
+                request = Path(folder) / "original-crop.gray"
+                result = decode(arguments + ["--request-crop", str(request)])
             if "cropRequest" in result:
                 w, h = result["cropRequest"]
-                if w != gray.shape[1] or h < 1 or w * h > 20_000_000 or request.stat().st_size != w * h:
+                if (not 1 <= w <= gray.shape[1] or (w != gray.shape[1] and w < 1024)
+                        or h < 1 or w * h > 20_000_000 or request.stat().st_size != w * h):
                     raise ValueError("Invalid crop dimensions from the page decoder")
                 crop = np.fromfile(request, dtype=np.uint8).reshape(h, w)
                 # A document decode can overlap prediction on the next page. Never

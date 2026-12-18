@@ -13,6 +13,48 @@ from sheet_music_recognition.whitening import WhiteningResult
 
 
 class CropTransportTest(unittest.TestCase):
+    def test_original_raster_is_oriented_and_survives_input_close(self):
+        from PIL import Image
+        image = Image.fromarray(np.arange(96 * 64, dtype=np.uint8).reshape(96, 64))
+        image.getexif()[274] = 6
+        preview = reader.grayscale(image, 64)
+        original = reader._crop_source(image, preview)
+        expected = np.rot90(np.asarray(image), -1)
+        image.close()
+        self.assertEqual((64, 96), original.shape)
+        np.testing.assert_array_equal(expected, original)
+
+    def test_original_crop_replaces_preview_before_prediction(self):
+        engine = reader.Interpreter.__new__(reader.Interpreter)
+        engine._model_path, engine._threads, engine.model_sha256 = Path("custom.tflite"), 2, "custom"
+        gray = np.full((64, 2048), 230, np.uint8)
+        original = np.full((128, 4096), 171, np.uint8)
+        prepared = reader._PreparedPage(gray, np.zeros_like(gray), {},
+                WhiteningResult(gray, False, "raw", "raw"), original)
+        worker = Mock(model_sha256="custom")
+        crop = np.full((48, 1024), 171, np.uint8)
+        worker.predict.return_value = np.zeros_like(crop)
+        worker.paper_whitening.correct.return_value = WhiteningResult(crop, False, "fresh", "fresh")
+
+        def decode(args):
+            output = Path(args[1])
+            if "--crop-source" in args:
+                src = Path(args[args.index("--crop-source") + 1])
+                self.assertEqual(src.read_bytes(), reader.struct.pack(">ii", 4096, 128) + original.tobytes())
+            if args[-2] == "--request-crop":
+                pixels = crop if "--crop-source" in args else np.zeros_like(crop)
+                Path(args[-1]).write_bytes(pixels.tobytes())
+                output.write_text(json.dumps({"cropRequest": [1024, 48]}))
+            else:
+                self.assertIn("--crop-source", args)
+                self.assertEqual(hashlib.sha256(crop).digest(), Path(args[-1]).read_bytes()[:32])
+                output.write_text(json.dumps({"events": [], "cropAccepted": True}))
+
+        with patch.object(reader, "Interpreter", return_value=worker):
+            engine._decode_page(prepared, (4, 4), 0, None, None, run_decoder=decode)
+        worker.predict.assert_called_once()
+        np.testing.assert_array_equal(worker.predict.call_args.args[0], crop)
+
     def test_fresh_prediction_uses_isolated_model_and_keeps_annotations_on_original(self):
         for accepted in (False, True):
             with self.subTest(accepted=accepted):

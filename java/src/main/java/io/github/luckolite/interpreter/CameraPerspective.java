@@ -11,6 +11,8 @@ final class CameraPerspective {
     private final double a, b, c, d, e, f, g, h;
     private final int rollHeight;
     final boolean distant;
+    private final int cropWidth;
+    private final double paperSlope;
 
     record Point(double x, double y) {}
 
@@ -19,6 +21,13 @@ final class CameraPerspective {
     private record Box(float left, float top, float right, float bottom) {}
 
     private CameraPerspective(Point tl, Point tr, Point br, Point bl, int rollHeight, boolean distant) {
+        this(tl, tr, br, bl, rollHeight, distant, 0, 0);
+    }
+
+    private CameraPerspective(Point tl, Point tr, Point br, Point bl, int rollHeight,
+            boolean distant, int cropWidth, double paperSlope) {
+        this.cropWidth = cropWidth;
+        this.paperSlope = paperSlope;
         this.distant = distant;
         this.rollHeight = rollHeight;
         double dx1 = tr.x - br.x, dx2 = bl.x - br.x, dx3 = tl.x - tr.x + br.x - bl.x;
@@ -110,8 +119,24 @@ final class CameraPerspective {
         return new CameraPerspective(tl, tr, br, bl, rollHeight, distant);
     }
 
+    // Compose residual staff shear with the paper homography. Extra rows retain
+    // both ends of the original page. Only the resulting white wedges are masked.
+    CameraPerspective adjustedPaper(int width, double aspect, double slope) {
+        double rise = slope / aspect;
+        double low = Math.min(0, rise), high = Math.max(0, rise);
+        Point tl = source(0, -high), tr = source(1, low);
+        Point br = source(1, 1 + high), bl = source(0, 1 - low);
+        int height = (int) Math.round(width * (aspect + Math.abs(slope)));
+        if (checkedCorners(tl, tr, br, bl, height, true) == null) return null;
+        return new CameraPerspective(tl, tr, br, bl, height, true, width, rise);
+    }
+
     /** Sample the proposed page without allocating a transformed image or per-pixel points. */
     boolean samplePaperRows(byte[] gray, int width, int height, int[] intensity, int inset) {
+        return samplePaper(gray, width, height, intensity, inset, null);
+    }
+
+    boolean samplePaper(byte[] gray, int width, int height, int[] intensity, int inset, byte[] samples) {
         for (int y = 0; y < intensity.length; y++) {
             double v = (y + .5) / intensity.length;
             int total = 0;
@@ -121,7 +146,9 @@ final class CameraPerspective {
                 int sx = (int) ((a * u + b * v + c) / w * width);
                 int sy = (int) ((d * u + e * v + f) / w * height);
                 if (sx < 0 || sx >= width || sy < 0 || sy >= height) return false;
-                total += gray[sy * width + sx] & 255;
+                byte tone = gray[sy * width + sx];
+                if (samples != null) samples[y * 128 + x] = tone;
+                total += tone & 255;
             }
             intensity[y] = total;
         }
@@ -181,17 +208,32 @@ final class CameraPerspective {
     }
 
     Rasters rectify(byte[] labels, byte[] gray, byte[] corrected, int width, int height) {
+        return resample(labels, gray, corrected, width, height, cropWidth > 0 ? cropWidth : width);
+    }
+
+    Rasters crop(byte[] gray, int width, int height, int analysisWidth) {
+        return resample(null, gray, gray, width, height, cropWidth > 0 ? cropWidth : analysisWidth);
+    }
+
+    private Rasters resample(byte[] labels, byte[] gray, byte[] corrected, int width, int height, int outputWidth) {
         int outputHeight = rollHeight > 0 ? rollHeight : (int) Math.round(width * PORTRAIT_HEIGHT);
-        if (width <= 0 || height <= 0 || (long) width * outputHeight > MAX_PIXELS
+        if (width <= 0 || height <= 0 || (long) outputWidth * outputHeight > MAX_PIXELS
                 || gray.length != (long) width * height || (labels != null && labels.length != gray.length)
                 || corrected.length != gray.length) return null;
-        int length = width * outputHeight;
+        int length = outputWidth * outputHeight;
         byte[] rectLabels = labels == null ? null : new byte[length], rectGray = new byte[length];
         byte[] rectCorrected = corrected == gray ? rectGray : new byte[length];
         for (int y = 0; y < outputHeight; y++) {
             double v = (y + .5) / outputHeight;
-            for (int x = 0, i = y * width; x < width; x++, i++) {
-                double u = (x + .5) / width;
+            for (int x = 0, i = y * outputWidth; x < outputWidth; x++, i++) {
+                double u = (x + .5) / outputWidth;
+                if (paperSlope != 0) {
+                    double paperY = v * (1 + Math.abs(paperSlope)) + paperSlope * u - Math.max(0, paperSlope);
+                    if (paperY < 0 || paperY > 1) {
+                        rectGray[i] = rectCorrected[i] = (byte) 255;
+                        continue;
+                    }
+                }
                 double w = g * u + h * v + 1;
                 double px = (a * u + b * v + c) / w * width - .5;
                 double py = (d * u + e * v + f) / w * height - .5;
@@ -203,7 +245,7 @@ final class CameraPerspective {
                 if (rectCorrected != rectGray) rectCorrected[i] = interpolate(corrected, width, height, px, py);
             }
         }
-        return new Rasters(rectLabels, rectGray, rectCorrected, width, outputHeight);
+        return new Rasters(rectLabels, rectGray, rectCorrected, outputWidth, outputHeight);
     }
 
     private static byte interpolate(byte[] raster, int width, int height, double x, double y) {
