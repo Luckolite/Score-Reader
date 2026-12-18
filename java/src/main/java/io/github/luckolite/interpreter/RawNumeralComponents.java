@@ -71,6 +71,19 @@ final class RawNumeralComponents {
                 threshold, charge, newComponent, 16_384);
     }
 
+    /** Staff-relative windows can exceed the small graph limit on high-resolution scans. */
+    static RawNumeralComponents captureWindow(byte[] pixels, int width, int height,
+            int left, int top, int right, int bottom, int threshold) {
+        if (pixels == null || pixels.length != (long) width * height || left < 0 || right >= width || top < 0 || bottom >= height || left > right || top > bottom)
+            return null;
+        long cells = (long) (right - left + 1) * (bottom - top + 1);
+        if (cells > 650_000) return null;
+        return cells > 16_384
+                ? captureLongWindow(pixels, width, height, left, top, right, bottom, threshold)
+                : capture(pixels, width, height, left, top, right, bottom, threshold,
+                        () -> {}, () -> {});
+    }
+
     static RawNumeralComponents captureLongWindow(
             byte[] gray, int width, int height, int left, int top, int right, int bottom) {
         return captureLongWindow(gray, width, height, left, top, right, bottom, 154);

@@ -1,0 +1,82 @@
+# Copyright 2026 Luckolite
+# SPDX-License-Identifier: Apache-2.0
+import hashlib
+import json
+import struct
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import numpy as np
+
+from sheet_music_recognition import reader
+from sheet_music_recognition.whitening import WhiteningResult
+
+
+class RecognitionReviewTest(unittest.TestCase):
+    def test_unknown_layout_is_rejected_before_loading_model(self):
+        with self.assertRaisesRegex(ValueError, "layout"):
+            reader.Interpreter(page_layout="rotate")
+
+    def decode(self, meter=reader._DEFAULT_METER, index=0, accept=True, unavailable=False):
+        engine = reader.Interpreter.__new__(reader.Interpreter)
+        engine._model_path, engine._threads, engine.model_sha256 = Path("custom"), 2, "model"
+        engine._page_layout = "single"
+        gray = np.full((48, 1024), 190, np.uint8)
+        review = np.full((96, 2048), 200, np.uint8)
+        prepared = reader._PreparedPage(gray, np.zeros_like(gray), {},
+                WhiteningResult(gray, False, "raw", "raw"), review_gray=review)
+        worker = Mock(model_sha256="model")
+        worker.predict.return_value = np.zeros_like(review)
+        worker.paper_whitening.correct.return_value = WhiteningResult(review, False, "new", "new")
+        calls = []
+
+        def decode(args):
+            calls.append(args)
+            self.assertEqual("single", args[args.index("--layout") + 1])
+            output = dict(events=[dict(x=100, y=40)], width=1024, height=48, timingReviewMeasures=[0, 2])
+            if "--review-raster" in args:
+                self.assertNotIn("--request-crop", args)
+                self.assertEqual(hashlib.sha256(gray).digest() + struct.pack(">i", 96)
+                                 + review.tobytes() + bytes(review.size) + review.tobytes(),
+                                 Path(args[-1]).read_bytes())
+                if unavailable:
+                    raise RuntimeError("decoder unavailable")
+                output.update(width=2048, height=96, reviewAccepted=accept)
+            else:
+                output["reviewRequest"] = True
+            Path(args[1]).write_text(json.dumps(output), encoding="utf-8")
+
+        with patch.object(reader, "Interpreter", return_value=worker):
+            result = engine._decode_page(prepared, meter, 0, index, None, run_decoder=decode)
+        self.assertNotIn("reviewRequest", result)
+        self.assertNotIn("reviewAccepted", result)
+        self.assertIn("1, 3", result["warnings"][-1])
+        self.assertEqual((1024, 48), (result["width"], result["height"]))
+        return len(calls), result
+
+    def test_explicit_and_inherited_meter_never_retried(self):
+        for meter, index in [((4, 4), 0), ((3, 4), 0), (reader._DEFAULT_METER, 1)]:
+            self.assertEqual(1, self.decode(meter, index)[0])
+
+    def test_retry_keeps_requested_pixel_space_and_original_annotation_hash(self):
+        count, result = self.decode()
+        self.assertEqual(2, count)
+        self.assertEqual(2048, result["recognitionReview"]["analysisWidth"])
+        self.assertEqual([dict(x=50, y=20)], result["events"])
+        self.assertEqual("new", result["paperWhitening"]["segmentationRasterSha256"])
+        self.assertEqual("raw", result["paperWhitening"]["annotationRasterSha256"])
+
+    def test_rejected_read_preserves_primary(self):
+        count, result = self.decode(accept=False)
+        self.assertEqual(2, count)
+        self.assertNotIn("recognitionReview", result)
+        self.assertEqual([dict(x=100, y=40)], result["events"])
+        self.assertEqual("raw", result["paperWhitening"]["segmentationRasterSha256"])
+
+
+    def test_unavailable_review_preserves_valid_first_read(self):
+        count, result = self.decode(unavailable=True)
+        self.assertEqual(2, count)
+        self.assertTrue(result["recognitionReview"]["unavailable"])
+        self.assertEqual([dict(x=100, y=40)], result["events"])

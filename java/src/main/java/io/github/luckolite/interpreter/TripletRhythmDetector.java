@@ -1237,6 +1237,7 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                         && first.beamCount() > 0
                         && first.stemDirection() != 0
                         && sharedJoinedDirection) {
+                    float[] faintBeamY = {Float.NaN};
                     for (Glyph reference : clearThrees) {
                         int[] found =
                                 RepeatedTupletNumeral.findJoined(
@@ -1271,7 +1272,7 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                                                             x1,
                                                             x3,
                                                             gap,
-                                                            ownedPrintedThrees);
+                                                            ownedPrintedThrees, faintBeamY);
                                         });
                         if (found != null) {
                             numeral = new Glyph(found[0], found[1], found[2], found[3]);
@@ -1746,9 +1747,12 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
             var first = result.get(ai);
             var middle = result.get(bi);
             var last = result.get(ci);
+            boolean missingMiddleBeam = middle.beamCount() == 0
+                    && middle.unbeamedDurationBeats() == 1;
             if (!sameVoice(first, middle) || !sameVoice(first, last)
                     || first.measureIndex() < 0 || first.measureIndex() >= measures.size()
-                    || first.beamCount() != 1 || middle.beamCount() != 2 || last.beamCount() != 1
+                    || first.beamCount() != 1 || last.beamCount() != 1
+                    || middle.beamCount() != 2 && !missingMiddleBeam
                     || first.stemDirection() == 0 || middle.stemDirection() != first.stemDirection()
                     || last.stemDirection() != first.stemDirection()) continue;
             if (List.of(first, middle, last).stream().anyMatch(note ->
@@ -1763,6 +1767,8 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
             float x3 = (bar.left() + c.position() * (bar.right() - bar.left())) * width;
             if (x3 - x1 < 2 * gap || x3 - x1 > 18 * gap || x2 - x1 < gap || x3 - x2 < gap)
                 continue;
+            if (missingMiddleBeam && (x3 - x1 > gap * 11
+                    || Math.abs(x2 - (x1 + x3) * .5f) > gap * .8f)) continue;
             if (!PrintedTupletBeamOwner.connectedHeads(gray, width, height, x1, a.top() * height,
                             x2, b.top() * height, gap, first.stemDirection())
                     || !PrintedTupletBeamOwner.connectedHeads(gray, width, height, x2, b.top() * height,
@@ -1774,6 +1780,13 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                     measures, glyph -> true);
             if (numeral == null || !TupletNumeralOwnership.beamOwnsNumeral(
                     numeral, first, physical, bar, gray, width, height, x1, x3, gap)) continue;
+            if (missingMiddleBeam) {
+                // Both printed beam connections and the centered numeral establish the middle value.
+                float center = (numeral.left() + numeral.right()) * .5f;
+                if (Math.abs(center - x2) > gap * .9f
+                        || TupletNumeralOwnership.insideOtherSystem(numeral, bar, measures, width, height)) continue;
+                middle = middle.withBeamAndStem(1, middle.stemDirection());
+            }
             result.set(ai, first.withTupletRatio(3, 2));
             result.set(bi, middle.withTupletRatio(3, 2));
             result.set(ci, last.withTupletRatio(3, 2));
@@ -3575,7 +3588,7 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
             float firstX,
             float lastX,
             float gap,
-            List<OwnedPrintedThree> proven) {
+            List<OwnedPrintedThree> proven, float[] faintBeamY) {
         if (group.size() != 3 || first.beamCount() < 1 || first.stemDirection() == 0) return false;
         if (JoinedTupletEvidence.joinedNumeralSharesCaption(gray, width, height,
                 glyph.left(), glyph.top(), glyph.right(), glyph.bottom(), gap)) return false;
@@ -3597,7 +3610,7 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
         var last = attacks.get(2);
         float middleX =
                 (bar.left() + middle.positionInMeasure() * (bar.right() - bar.left())) * width;
-        if (!PrintedTupletBeamOwner.connectedHeads(
+        boolean darkBeam = PrintedTupletBeamOwner.connectedHeads(
                         gray,
                         width,
                         height,
@@ -3607,7 +3620,7 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                         middle.pageY() * height,
                         gap,
                         first.stemDirection())
-                || !PrintedTupletBeamOwner.connectedHeads(
+                && PrintedTupletBeamOwner.connectedHeads(
                         gray,
                         width,
                         height,
@@ -3616,9 +3629,9 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                         lastX,
                         last.pageY() * height,
                         gap,
-                        first.stemDirection())) return false;
-        float distance =
-                PrintedTupletBeamOwner.joinedDistance(
+                        first.stemDirection());
+        float distance = darkBeam
+                ? PrintedTupletBeamOwner.joinedDistance(
                         gray,
                         width,
                         height,
@@ -3631,10 +3644,65 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                         glyph.left(),
                         glyph.top(),
                         glyph.right(),
-                        glyph.bottom());
+                        glyph.bottom()) : Float.POSITIVE_INFINITY;
+        if (!Float.isFinite(distance) && first.staffCount() == 1 && first.beamCount() == 1
+                && first.stemDirection() == 1 && group.stream().allMatch(o -> o.indices().size() == 1)) {
+            // A contrast-proved shaft can be faint where it leaves the staff rule and meets its beam.
+            // Its three-column proof is shared by all repeated numeral crops of this group.
+            if (Float.isNaN(faintBeamY[0]))
+                faintBeamY[0] = faintJoinedBeamCenter(gray, width, height, gap,
+                        new float[] {firstX, middleX, lastX},
+                        new float[] {first.pageY() * height, middle.pageY() * height, last.pageY() * height});
+            float above = faintBeamY[0] - glyph.bottom();
+            if (above >= gap * .25f && above <= gap * 2.2f) distance = above;
+        }
         return Float.isFinite(distance)
                 && !JoinedTupletEvidence.hasCompetingJoinedBeamOwner(
                         glyph, first, heads, bar, gray, width, height, gap, distance, proven);
+    }
+
+    private static float faintJoinedBeamCenter(
+            byte[] gray, int width, int height, float gap, float[] x, float[] y) {
+        float ab = x[1] - x[0], bc = x[2] - x[1];
+        if (gap < 6 || gap > 40 || ab < gap * 1.6f || bc < gap * 1.6f
+                || ab > gap * 4.5f || bc > gap * 4.5f
+                || Math.max(ab, bc) > Math.min(ab, bc) * 1.25f) return Float.POSITIVE_INFINITY;
+        var budget = new PrintedBeamShafts.Budget(160_000);
+        var frame = new PrintedBeamShaftPixels.Frame(gray, gray, width, height, 0, budget::take, true);
+        int[] sx = new int[3], sy = new int[3];
+        for (int i = 0; i < sx.length; i++) {
+            var shafts = PrintedBeamShafts.at(gray, width, height, x[i], y[i], gap, budget, frame);
+            if (budget.refused() || shafts.size() != 1 || shafts.get(0).direction() != -1)
+                return Float.POSITIVE_INFINITY;
+            var shaft = shafts.get(0);
+            sx[i] = Math.round((shaft.left() + shaft.right()) * .5f);
+            sy[i] = shaft.endY();
+        }
+        float span = sx[2] - sx[0];
+        float slope = (sy[0] - sy[2]) / span;
+        if (slope < .085f || slope > .33f) return Float.POSITIVE_INFINITY;
+        float beam = sy[0] - (sx[1] - sx[0]) * slope;
+        if (sy[1] < beam - gap * .20f || sy[1] > beam + gap * .55f
+                || !BeamInkConnectivity.connected(gray, width, height, sx[0], sy[0], sx[2], sy[2], gap))
+            return Float.POSITIVE_INFINITY;
+        // A real staff line can run through the digit. The diagonal must retain a
+        // thick core between its own shaft ends, independently of that horizontal rule.
+        int ink = 0;
+        for (int col = sx[0] + 2; col < sx[2] - 1; col++) {
+            int row = Math.round(sy[0] - (col - sx[0]) * slope);
+            int dark = 0;
+            for (int dy = -1; dy <= 3; dy++)
+                if (row + dy >= 0 && row + dy < height && (gray[(row + dy) * width + col] & 255) < 180) dark++;
+            if (dark >= 3) ink++;
+        }
+        if (ink < (span - 3) * .9f) return Float.POSITIVE_INFINITY;
+        for (int row = Math.round(beam); row < sy[1]; row++) {
+            int at = row * width + sx[1];
+            int shaftInk = Math.min(gray[at - 1] & 255, gray[at] & 255);
+            shaftInk = Math.min(shaftInk, gray[at + 1] & 255);
+            if (shaftInk > 228) return Float.POSITIVE_INFINITY;
+        }
+        return beam;
     }
 
     /** A next-system numeral may sit outside its staff box but still own a physical beam. */

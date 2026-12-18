@@ -93,13 +93,47 @@ final class OmrMeasurePostProcessor {
         recoverIndependentGrandStaffBars(systems, labels, gray, width, height);
         recoverFaintConnectedBars(systems, labels, gray, width, height);
         recoverWideGrandStaffRepeats(systems, gray, width, height);
-        if (gray != null && source != null && source.length == labels.length)
-            removeUnsharedBeamCuts(systems, labels, source, width, height);
+        if (gray != null) {
+            removeAlignedChordShafts(systems, labels, gray, width, height);
+            if (source != null && source.length == labels.length)
+                removeUnsharedBeamCuts(systems, labels, source, width, height);
+        }
         if (gray != null)
             for (int i = systems.size() - 2; i >= 0; i--)
                 if (isUpperOssia(systems.get(i), systems.get(i + 1), labels, width, height))
                     systems.remove(i);
         return new StaffSystems(systems, gray, width, height);
+    }
+
+    /** In an ensemble with a shared bar grid, aligned piano chord shafts are two local events. */
+    private static void removeAlignedChordShafts(
+            List<SystemRun> systems, byte[] labels, byte[] gray, int width, int height) {
+        for (var system : systems) {
+            var members = system.members;
+            var boundaries = system.boundaries;
+            if (members.size() < 3 || boundaries.size() < 5) continue;
+            int interior = boundaries.size() - 1;
+            int sharedBoundaries = 0;
+            for (int i = 1; i < interior && sharedBoundaries < 2; i++) {
+                int x = boundaries.get(i);
+                if (members.stream().allMatch(staff -> ownsBoundary(staff, x))) sharedBoundaries++;
+            }
+            if (sharedBoundaries < 2) continue;
+            var lower = members.get(members.size() - 1);
+            var upper = members.get(members.size() - 2);
+            var retained = new ArrayList<Integer>(boundaries.size());
+            retained.add(boundaries.get(0));
+            for (int i = 1; i < interior; i++) {
+                int x = boundaries.get(i);
+                if (!ownsBoundary(lower, x)
+                        || members.subList(0, members.size() - 1).stream()
+                                .anyMatch(staff -> ownsBoundary(staff, x))
+                        || !separatedChordShafts(labels, gray, width, height, upper, lower, x))
+                    retained.add(x);
+            }
+            retained.add(boundaries.get(interior));
+            if (retained.size() != boundaries.size()) system.boundaries = List.copyOf(retained);
+        }
     }
 
     /** Keep a shared bar grid when one staff mistakes an uninterrupted double beam for a rule. */
@@ -179,6 +213,70 @@ final class OmrMeasurePostProcessor {
         return staff.boundaries.stream().anyMatch(bar -> Math.abs(bar - x) <= staff.gap * .68f);
     }
 
+    private static boolean separatedChordShafts(
+            byte[] labels, byte[] gray, int width, int height, StaffRun upper, StaffRun lower, int x) {
+        float gap = Math.max(upper.gap, lower.gap);
+        int first = Math.round(upper.bottom + gap * .55f);
+        int last = Math.round(lower.top - gap * .55f);
+        if (last - first < gap * 1.8f) return false;
+        int radius = Math.max(2, Math.round(gap * .2f));
+        int blank = 0;
+        for (int y = first; y <= last; y++) {
+            boolean ink = false;
+            for (int col = Math.max(0, x - radius); col <= Math.min(width - 1, x + radius); col++)
+                if ((gray[y * width + col] & 255) < 185) { ink = true; break; }
+            blank = ink ? 0 : blank + 1;
+            if (blank >= gap * .55f) {
+                int side = chordHeadSide(labels, gray, width, height, upper, x);
+                return side != 0 && side == chordHeadSide(labels, gray, width, height, lower, x);
+            }
+        }
+        return false;
+    }
+
+    /** The source must independently preserve every printed system and backed divider. */
+    static boolean sourceGeometryBetter(
+            byte[] labels, byte[] original, byte[] prepared, int width, int height) {
+        var normalized = detectSystems(labels, prepared, width, height, null).systems;
+        var source = detectSystems(labels, original, width, height, null).systems;
+        if (source.size() < 3 || normalized.size() <= source.size()) return false;
+        int falseDividers = 0, matchedSystems = 0;
+        for (var washed : normalized) {
+            var matching = source.stream().filter(candidate ->
+                    candidate.members.size() == washed.members.size()
+                    && Math.abs(candidate.top - washed.top) <= washed.gap
+                    && Math.abs(candidate.bottom - washed.bottom) <= washed.gap).toList();
+            if (matching.size() > 1) return false;
+            if (matching.isEmpty()) {
+                for (var staff : washed.members)
+                    if (hasPrintedStaff(original, width, height, staff)) return false;
+                continue;
+            }
+            matchedSystems++;
+            var kept = matching.get(0);
+            if (Math.abs(washed.firstStaff.left - kept.firstStaff.left) > washed.gap * 12
+                    || Math.abs(washed.firstStaff.right - kept.firstStaff.right) > washed.gap * 8)
+                return false;
+            for (var member : kept.members)
+                if (!hasPrintedStaff(original, width, height, member)) return false;
+            for (int x : kept.boundaries.subList(1, kept.boundaries.size() - 1))
+                if (washed.boundaries.stream().noneMatch(bar -> Math.abs(bar - x) <= washed.gap * .75f))
+                    return false;
+            for (int x : washed.boundaries.subList(1, washed.boundaries.size() - 1)) {
+                if (kept.boundaries.stream().anyMatch(bar -> Math.abs(bar - x) <= washed.gap * .75f))
+                    continue;
+                for (var staff : kept.members)
+                    if (hasSourceDivider(labels, original, width, height, x, staff))
+                        return false;
+                falseDividers++;
+            }
+        }
+        // Two unsupported systems can corroborate a single invented divider.
+        // Each discarded staff and divider has already failed the source ink checks.
+        return matchedSystems == source.size() && falseDividers > 0
+                && falseDividers + normalized.size() - source.size() >= 3;
+    }
+
     private static boolean hasSourceDivider(
             byte[] labels, byte[] gray, int width, int height, int x, StaffRun staff) {
         int[] rows = regularStaffFrame(staff).rows();
@@ -232,6 +330,27 @@ final class OmrMeasurePostProcessor {
                     staff.gap, staff.slope, staff.track) && ++supported >= 2) return true;
         }
         return false;
+    }
+
+    private static int chordHeadSide(
+            byte[] labels, byte[] gray, int width, int height, StaffRun staff, int x) {
+        float gap = staff.gap;
+        int first = Math.max(0, Math.round(staff.top - gap * 2.75f));
+        int last = Math.min(height - 1, Math.round(staff.bottom + gap * 2.75f));
+        int margin = Math.max(2, Math.round(gap * .13f));
+        int reach = Math.round(gap * 1.75f);
+        int left = 0, right = 0;
+        for (int y = first; y <= last; y++)
+            for (int col = Math.max(0, x - reach); col <= Math.min(width - 1, x + reach); col++) {
+                int at = y * width + col;
+                if (labels[at] != NOTEHEAD || (gray[at] & 255) >= 170) continue;
+                if (col <= x - margin) left++;
+                if (col >= x + margin) right++;
+            }
+        float minimum = gap * gap * 1.75f;
+        if (left >= minimum && left >= right * 4f) return -1;
+        if (right >= minimum && right >= left * 4f) return 1;
+        return 0;
     }
 
     /** Extend an inset tilted opening only when the restored prefix owns a printed rest count. */
@@ -376,8 +495,15 @@ final class OmrMeasurePostProcessor {
     /** Edge-to-edge regions need repeated physical rails to qualify as a system. */
     private static boolean unsupportedFullWidthStaff(
             byte[] gray, int width, int height, StaffRun staff) {
+        int boundaries = staff.boundaries.size();
         if (staff.left > width * .04f || staff.right < width * .96f
-                || staff.boundaries.size() != 2) return false;
+                || boundaries < 2 || boundaries > 3) return false;
+        if (boundaries == 3) {
+            // A frame seam can split an otherwise full-width texture run near its edge.
+            int divider = staff.boundaries.get(1);
+            int edgeDistance = Math.min(divider - staff.left, staff.right - divider);
+            if (edgeDistance > (staff.right - staff.left) / 8) return false;
+        }
         float gap = staff.gap;
         int stride = Math.max(2, Math.round(gap * .8f));
         int radius = Math.max(1, Math.round(gap * .22f));
@@ -762,7 +888,21 @@ final class OmrMeasurePostProcessor {
         // A tilted system may lose every staff label while retaining clear printed rules.
         if (gray != null && Math.abs(slope) > .001f)
             recoverRawStaffs(labels, gray, width, height, result, slope, semanticGray, origins);
+        StaffRun terminal = shortCandidates.isEmpty() ? null
+                : result.stream().max(Comparator.comparingInt(staff -> staff.bottom)).orElse(null);
         for (StaffRun cue : shortCandidates) {
+            if (terminal != null && terminal.right - terminal.left < width / 4
+                    && cue.top > terminal.bottom && cue.top - terminal.bottom <= cue.gap * MAX_CONNECTED_STAFF_SEPARATION_GAPS
+                    && Math.abs(cue.gap - terminal.gap) <= cue.gap * .12f
+                    && completeShortSystemFrame(gray, width, height, terminal, cue, cue.gap, 2)) {
+                var rails = PrintedStaffAdmission.railEvidence(gray, width, height, cue.left, cue.right,
+                        cue.gap, (line, x) -> cue.top + line * cue.gap);
+                // A stacked chord can interrupt the continuous run without erasing the staff.
+                if (rails.alignedColumns() >= rails.columns() * .70f && rails.longestRun() >= cue.gap * 2) {
+                    result.add(cue);
+                    continue;
+                }
+            }
             boolean partner = false;
             for (StaffRun full : result)
                 if (insetCueStaff(gray, width, height, cue, full)) partner = true;
@@ -951,7 +1091,9 @@ final class OmrMeasurePostProcessor {
                                     gray,
                                     width,
                                     height);
-            if (unsupportedScale || unsupportedFrame) {
+            boolean insetAlias = unsupportedInsetConnectorLane(
+                    gray, width, height, staff, above, below, admission.get(staff));
+            if (unsupportedScale || unsupportedFrame || insetAlias) {
                 if (StaffPitchTrack.detectForMeasures(
                                 gray, width, height, staff.top, staff.bottom, staff.gap)
                         == null) unsupportedInterior.add(staff);
@@ -1849,6 +1991,9 @@ final class OmrMeasurePostProcessor {
             }
             boolean rawSpansStaff = rawColumn != Integer.MIN_VALUE;
             boolean semanticBar = semanticCandidate && (gray == null || rawSpansStaff);
+            if (semanticBar && rawSpansStaff
+                    && disconnectedBeamFoot(gray, width, height, rawColumn, rows, gap, shift))
+                continue;
             // Note ownership can only veto a proven bar; it cannot create one. Avoid scanning
             // a large head neighborhood and connected stems at every non-bar column.
             boolean attachedHead = false;
@@ -2505,13 +2650,86 @@ final class OmrMeasurePostProcessor {
                 if (sampled > 0
                         && everySpace
                         && covered >= sampled * .90f
-                        && branched <= widthSamples * .35f
+                        && (branched <= widthSamples * .35f
+                                || ruleSlope == 0f && covered == sampled
+                                        && branched <= widthSamples * .42f
+                                        && finiteRuleBetweenTieBands(
+                                                gray, width, height, origin, physicalRows, gap))
                         && !FiniteBarlineEvidence.oscillatingVerticalStroke(
                                 gray, width, height, origin, rows, gap, shift, ruleSlope, top,
                                 inkCutoff)) return origin;
             }
         }
         return Integer.MIN_VALUE;
+    }
+
+    /** A finite rule can carry two short bilateral branches where a tied dyad crosses it. */
+    private static boolean finiteRuleBetweenTieBands(
+            byte[] gray, int width, int height, int x, float[] rows, float gap) {
+        int top = Math.round(rows[0]), bottom = Math.round(rows[4]);
+        int reach = Math.max(4, Math.round(gap * .58f));
+        int tail = Math.max(2, Math.round(gap * .23f));
+        int maxBand = Math.max(2, Math.round(gap * .41f));
+        if (x < reach || x + reach >= width || top <= tail || bottom + tail >= height - 1
+                || FiniteBarlineEvidence.ruleTail(gray, width, x, top, -1, tail) > tail
+                || FiniteBarlineEvidence.ruleTail(gray, width, x, bottom, 1, tail) > tail) return false;
+
+        int bands = 0, previousEnd = -1, start = -1, bilateral = 0;
+        for (int y = top; y <= bottom; y++) {
+            int row = y * width;
+            if ((gray[row + x] & 255) >= 150) return false;
+            boolean onRule = false;
+            for (float rule : rows) if (Math.abs(y - rule) <= Math.max(1, gap * .18f)) onRule = true;
+            boolean left = false, right = false;
+            if (!onRule) {
+                left = (gray[row + x - reach] & 255) < 150;
+                right = (gray[row + x + reach] & 255) < 150;
+                for (int d = 1; d < reach && (left || right); d++) {
+                    left &= (gray[row + x - d] & 255) < 150;
+                    right &= (gray[row + x + d] & 255) < 150;
+                }
+            }
+            if (left || right) {
+                if (start < 0) start = y;
+                if (left && right) bilateral++;
+                continue;
+            }
+            if (start < 0) continue;
+            if (++bands > 2 || bilateral < 2 || y - start > maxBand
+                    || previousEnd >= 0 && start - previousEnd < gap * 1.3f) return false;
+            previousEnd = y;
+            start = -1;
+            bilateral = 0;
+        }
+        return bands == 2;
+    }
+
+    /** A wide beam may overlay the lowest rule, lending a detached rest stroke a false endpoint. */
+    private static boolean disconnectedBeamFoot(
+            byte[] gray, int width, int height, int x, int[] rows, float gap, float shift) {
+        int radius = Math.max(6, Math.round(gap));
+        int bottom = Math.round(rows[4] + shift);
+        int previous = Math.round(rows[3] + shift);
+        if (gap < 8 || x - radius < 0 || x + radius >= width
+                || previous < 0 || bottom >= height) return false;
+        int blank = 0, beam = 0;
+        int interior = Math.max(2, Math.round(gap * .22f));
+        for (int y = previous + interior; y < bottom; y++) {
+            int start = y * width + x;
+            boolean paper = true;
+            for (int dx = -2; dx <= 2; dx++)
+                if ((gray[start + dx] & 255) < 220) paper = false;
+            if (paper) blank++;
+            else if (blank < 2) blank = 0;
+            if (blank < 2) continue;
+            boolean solid = true;
+            for (int dx = -radius; dx <= radius; dx++)
+                if ((gray[start + dx] & 255) > 105) solid = false;
+            if (solid) {
+                if (++beam >= 3 && y <= bottom - interior) return true;
+            } else beam = 0;
+        }
+        return false;
     }
 
     /** A thick arpeggio can have a straight overlapping core; its ink edges still oscillate.
@@ -3053,13 +3271,19 @@ final class OmrMeasurePostProcessor {
                                         gray, width, height, previous, staff, gap, false);
                 boolean wideEngraving =
                         gray != null
-                                && verticalGap > gap * MAX_ALIGNED_CONNECTED_STAFF_SEPARATION_GAPS
-                                && verticalGap <= gap * MAX_MULTIPLE_RULE_STAFF_SEPARATION_GAPS
+                                && verticalGap > gap * MAX_CONNECTED_STAFF_SEPARATION_GAPS
                                 && previous.members.size() == 1
                                 && Math.abs(previous.lastStaff.gap - staff.gap) <= gap * .12f
-                                && sharedInteriorBarlines(previous.lastStaff, staff, gap)
-                                && connectedByVerticalRule(
-                                        gray, width, height, previous, staff, gap, true);
+                                && ((verticalGap > gap * MAX_ALIGNED_CONNECTED_STAFF_SEPARATION_GAPS
+                                                && (verticalGap <= gap * MAX_MULTIPLE_RULE_STAFF_SEPARATION_GAPS
+                                                        ? sharedInteriorBarlines(previous.lastStaff, staff, gap)
+                                                        : pageHeightEngraving(previous.lastStaff, staff,
+                                                                width, height, verticalGap, gap))
+                                                && connectedByVerticalRule(
+                                                        gray, width, height, previous, staff, gap, true))
+                                        || (verticalGap <= gap * MAX_MULTIPLE_RULE_STAFF_SEPARATION_GAPS
+                                                && completeShortSystemFrame(
+                                                        gray, width, height, previous.lastStaff, staff, gap, 3)));
                 boolean paleLeftConnector = gray != null && !visiblyConnected && !wideEngraving
                         && previous.members.size() == 1
                         && insetPrintedLeftConnector(gray, width, height, previous.lastStaff, staff, gap);
@@ -3108,6 +3332,8 @@ final class OmrMeasurePostProcessor {
                                         Math.round(previous.lastStaff.top),
                                         Math.round(previous.lastStaff.bottom),
                                         previous.lastStaff.gap);
+                        lowerBoundaries = rejectAdjacentStemCuts(
+                                lowerBoundaries, gray, width, height, previous.lastStaff, staff, gap);
                     }
                     StaffRun upper = previous.lastStaff;
                     if (gray != null && previous.members.size() == 1) {
@@ -3258,12 +3484,74 @@ final class OmrMeasurePostProcessor {
         return false;
     }
 
+    /**
+     * On a pair joined by printed interior rules, a lone bass-staff cut may
+     * lie a few pixels away from the upper staff's aligned note stem.
+     */
+    private static List<Integer> rejectAdjacentStemCuts(
+            List<Integer> lowerCuts, byte[] gray, int width, int height,
+            StaffRun upper, StaffRun lower, float gap) {
+        if (lowerCuts.size() <= upper.boundaries.size()
+                || Math.abs(upper.gap - lower.gap) > gap * .12f
+                || Math.abs(upper.left - lower.left) > gap * 2
+                || Math.abs(upper.right - lower.right) > gap * 2) return lowerCuts;
+        int top = Math.round(upper.bottom + gap * .15f);
+        int bottom = Math.round(lower.top - gap * .15f);
+        if (bottom - top < gap * 2 || bottom - top > gap * 10) return lowerCuts;
+        int tolerance = Math.max(2, Math.round(gap * .3f));
+        int intact = 0;
+        for (int i = 1; i + 1 < upper.boundaries.size() && intact < 2; i++) {
+            int x = upper.boundaries.get(i);
+            if (lowerCuts.stream().anyMatch(cut -> Math.abs(cut - x) <= tolerance)
+                    && adjacentVerticalRule(gray, width, x, top, bottom, gap, tolerance))
+                intact++;
+        }
+        if (intact < 2) return lowerCuts;
+        List<Integer> kept = new ArrayList<>(lowerCuts.size());
+        kept.add(lowerCuts.get(0));
+        for (int i = 1; i + 1 < lowerCuts.size(); i++) {
+            int x = lowerCuts.get(i);
+            boolean shared = upper.boundaries.stream().anyMatch(cut -> Math.abs(cut - x) <= gap * .85f);
+            if (shared || adjacentVerticalRule(gray, width, x, top, bottom, gap, tolerance)
+                    || !adjacentClosedHead(gray, width, height, x, upper, tolerance)) kept.add(x);
+        }
+        kept.add(lowerCuts.get(lowerCuts.size() - 1));
+        return List.copyOf(kept);
+    }
+
+    private static boolean adjacentVerticalRule(
+            byte[] gray, int width, int column, int top, int bottom, float gap, int tolerance) {
+        for (int x = Math.max(0, column - tolerance); x <= Math.min(width - 1, column + tolerance); x++)
+            if (verticalRuleAt(gray, width, x, top, bottom, gap)) return true;
+        return false;
+    }
+
+    private static boolean adjacentClosedHead(
+            byte[] gray, int width, int height, int column, StaffRun staff, int tolerance) {
+        for (int x = Math.max(0, column - tolerance); x <= Math.min(width - 1, column + tolerance); x++) {
+            float delta = staff.slope * (x - width * .5f);
+            if (ClosedHeadBarlineGuard.attached(gray, width, height, x, Math.round(staff.top + delta),
+                    Math.round(staff.bottom + delta), staff.gap)) return true;
+        }
+        return false;
+    }
+
     /** A long interior stroke joins two staves only at a bar independently found in both. */
     private static boolean tallConnectorOwned(int x, StaffRun upper, StaffRun lower, float gap) {
         // The existing opening search may begin outside an inset clef/header.
         if (x <= Math.min(upper.left, lower.left) + gap * 1.7f) return true;
         return upper.boundaries.stream().anyMatch(bar -> Math.abs(bar - x) <= gap * .85f)
                 && lower.boundaries.stream().anyMatch(bar -> Math.abs(bar - x) <= gap * .85f);
+    }
+
+    /** Full-page engraved systems can lose a barline on one stave despite shared full-height rules. */
+    private static boolean pageHeightEngraving(
+            StaffRun upper, StaffRun lower, int width, int height, float verticalGap, float gap) {
+        return verticalGap >= height * .45f
+                && Math.min(upper.right - upper.left, lower.right - lower.left) >= width * .6f
+                && Math.abs(upper.left - lower.left) <= gap * 2.5f
+                && Math.abs(upper.right - lower.right) <= gap * 2.5f
+                && Math.min(upper.boundaries.size(), lower.boundaries.size()) >= 4;
     }
 
     private static boolean sharedInteriorBarlines(StaffRun upper, StaffRun lower, float gap) {
@@ -3273,6 +3561,53 @@ final class OmrMeasurePostProcessor {
                 || Math.abs(upper.right - lower.right) > gap * 2.5f) return false;
         for (int i = 1; i < a.size() - 1; i++)
             if (Math.abs(a.get(i) - b.get(i)) > gap * .85f) return false;
+        return true;
+    }
+
+    /** An inset, unbarred semantic lane can be expression ink between genuinely joined staves. */
+    private static boolean unsupportedInsetConnectorLane(
+            byte[] gray, int width, int height, StaffRun inset, StaffRun upper, StaffRun lower,
+            PrintedStaffAdmission.Evidence evidence) {
+        float gap = Math.max(upper.gap, lower.gap);
+        if (evidence.alignedColumns() != 0 || inset.boundaries.size() != 2
+                || inset.left < Math.max(upper.left, lower.left) + gap * 2
+                || inset.right > Math.min(upper.right, lower.right) - gap * 2
+                || lower.top - upper.bottom > gap * MAX_CONNECTED_STAFF_SEPARATION_GAPS
+                || !sharedInteriorBarlines(upper, lower, gap)
+                || !connectedByVerticalRule(gray, width, height, new SystemRun(upper), lower, gap, false))
+            return false;
+        return !InteriorStaffScaleEvidence.printedFragments(
+                gray, width, height, inset.left, inset.right, inset.gap,
+                (line, x) -> inset.top + line * inset.gap + inset.slope * (x - width * .5f),
+                Math.max(Math.round(inset.gap * 3), (inset.right - inset.left + 7) / 8));
+    }
+
+    /** A wide two-bar system can prove its union with its two edges and sole middle divider. */
+    private static boolean completeShortSystemFrame(
+            byte[] gray, int width, int height, StaffRun upper, StaffRun lower, float gap, int boundaryCount) {
+        if (gray == null || upper.boundaries.size() != boundaryCount || lower.boundaries.size() != boundaryCount)
+            return false;
+        int margin = Math.max(2, Math.round(gap * .85f));
+        int top = Math.max(0, Math.round(upper.bottom + gap * .12f));
+        int bottom = Math.min(height - 1, Math.round(lower.top - gap * .12f));
+        for (int i = 0; i < boundaryCount; i++) {
+            int a = upper.boundaries.get(i), b = lower.boundaries.get(i);
+            if (Math.abs(a - b) > margin) return false;
+            if (i > 0 && (a - upper.boundaries.get(i - 1) < gap * 4
+                    || b - lower.boundaries.get(i - 1) < gap * 4)) return false;
+            // The rail detector can leave the physical opening or closing rule just outside its frame.
+            int reach = i > 0 && i + 1 < boundaryCount ? margin : Math.round(gap * 1.65f);
+            int left = Math.max(0, Math.max(a, b) - reach);
+            int right = Math.min(width - 1, Math.min(a, b) + reach);
+            boolean connects = false;
+            for (int x = left; x <= right && !connects; x++)
+                connects = verticalRuleAt(gray, width, x, top, bottom, gap)
+                        && horizontalStaffBeside(gray, width, height, x,
+                                upper.top, upper.gap, upper.slope, upper.track)
+                        && horizontalStaffBeside(gray, width, height, x,
+                                lower.top, lower.gap, lower.slope, lower.track);
+            if (!connects) return false;
+        }
         return true;
     }
 

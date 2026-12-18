@@ -14,14 +14,26 @@ final class CameraSourceProjection {
 
     static void restore(Map<String, Object> result, ScorePageInterpretation score, CameraPerspective camera,
             int width, int sourceHeight, int analysisHeight) throws ReflectiveOperationException {
+        restore(result, score, camera, width, sourceHeight, width, analysisHeight);
+    }
+
+    static void restore(Map<String, Object> result, ScorePageInterpretation score, CameraPerspective camera,
+            int width, int sourceHeight, int analysisWidth, int analysisHeight) throws ReflectiveOperationException {
         var geometry = new LinkedHashMap<String, Object>();
-        geometry.put("analysisWidth", width);
+        geometry.put("analysisWidth", analysisWidth);
         geometry.put("analysisHeight", analysisHeight);
         geometry.put("sourceCorners", List.of(camera.source(0, 0), camera.source(1, 0),
                 camera.source(1, 1), camera.source(0, 1)));
         geometry.put("analysisMeasureBoxes", score.measures());
         result.put("cameraPerspective", geometry);
-        restoreCoordinates(result, score, camera::source, box -> region(camera, box), width, sourceHeight, analysisHeight);
+        restoreCoordinates(result, score, camera::source, box -> region(camera, box), width, sourceHeight, analysisWidth, analysisHeight);
+    }
+
+    static void restoreLayout(Map<String, Object> result, ScorePageInterpretation score,
+            ScoreLayoutMapping layout, int width, int height) throws ReflectiveOperationException {
+        result.put("pageLayout", layout.geometry(score));
+        restoreCoordinates(result, score, layout::source, layout::sourceRegion, width, height,
+                layout.raster.width(), layout.raster.height());
     }
 
     static void restoreCurved(Map<String, Object> result, ScorePageInterpretation score, CameraCurvedPaper camera,
@@ -32,7 +44,7 @@ final class CameraSourceProjection {
         geometry.put("verticalLimits", camera.verticalCurves());
         geometry.put("analysisMeasureBoxes", score.measures());
         result.put("cameraCurvature", geometry);
-        restoreCoordinates(result, score, camera::source, camera::sourceRegion, width, height, height);
+        restoreCoordinates(result, score, camera::source, camera::sourceRegion, width, height, width, height);
     }
 
     @FunctionalInterface private interface SourcePoint {
@@ -40,8 +52,9 @@ final class CameraSourceProjection {
     }
 
     private static void restoreCoordinates(Map<String, Object> result, ScorePageInterpretation score, SourcePoint project,
-            UnaryOperator<MeasureRegion> projectRegion, int width, int sourceHeight, int analysisHeight)
+            UnaryOperator<MeasureRegion> projectRegion, int width, int sourceHeight, int analysisWidth, int analysisHeight)
             throws ReflectiveOperationException {
+        result.put("width", width);
         result.put("height", sourceHeight);
         var scoreData = fields(score);
         scoreData.put("measures", score.measures().stream().map(projectRegion).toList());
@@ -66,11 +79,14 @@ final class CameraSourceProjection {
             var map = fields(rest);
             double x = abscissa(score, rest.measureIndex(), rest.positionInMeasure());
             var point = project.apply(x, rest.pageY());
-            double top = unit(project.apply(x, rest.pageY() - rest.pageHeight() / 2).y());
-            double bottom = unit(project.apply(x, rest.pageY() + rest.pageHeight() / 2).y());
+            var top = project.apply(x, rest.pageY() - rest.pageHeight() / 2);
+            var bottom = project.apply(x, rest.pageY() + rest.pageHeight() / 2);
             map.put("sourceX", unit(point.x()));
             map.put("pageY", unit(point.y()));
-            map.put("pageHeight", bottom - top);
+            double span = Math.abs(unit(bottom.y()) - unit(top.y()));
+            // In a quarter turn the vertical extent lies along the source x axis.
+            if (span == 0) span = Math.abs(unit(bottom.x()) - unit(top.x())) * width / sourceHeight;
+            map.put("pageHeight", span);
             rests.add(map);
         }
         scoreData.put("rests", rests);
@@ -79,7 +95,7 @@ final class CameraSourceProjection {
         @SuppressWarnings("unchecked") List<Map<String, Object>> events =
                 (List<Map<String, Object>>) result.get("events");
         for (var event : events) {
-            var source = project.apply(((Number) event.get("x")).doubleValue() / width,
+            var source = project.apply(((Number) event.get("x")).doubleValue() / analysisWidth,
                     ((Number) event.get("y")).doubleValue() / analysisHeight);
             event.put("x", unit(source.x()) * width);
             event.put("y", unit(source.y()) * sourceHeight);

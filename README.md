@@ -127,6 +127,14 @@ the paper edges or a group of staves on a light background. It straightens the p
 and runs recognition again at the larger scale. It keeps the original image and
 maps the result back to it. For best results, show all four corners of a single page.
 If the crop has too few notes or measures, the reader falls back to the original.
+
+Score Reader can also turn a sideways or upside-down page upright and read a
+two-page spread from left to right. When the layout is uncertain, use
+`--page-layout spread`, `left`, `right`, `rotate-left`, `rotate-right` or
+`rotate-180`. Choose `single` to keep the original orientation and page count.
+See [page layout and review](docs/integration.md#page-layout-and-review) for
+the Python options and how to find measures that may need a rhythm check.
+
 The separate [shared Java OCR pipeline](https://github.com/Luckolite/Score-Reader/blob/main/docs/runtime/portable-ocr.md) and optional ONNX
 binding remain available for cross-platform evaluation. The optional
 [desktop ONNX segmentation adapter](https://github.com/Luckolite/Score-Reader/blob/main/docs/runtime/portable-segmentation.md) uses the pinned

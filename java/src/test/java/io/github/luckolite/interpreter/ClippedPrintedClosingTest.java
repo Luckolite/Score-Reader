@@ -84,4 +84,26 @@ public class ClippedPrintedClosingTest {
         assertEquals(mismatched, PrintedStaffExtent.restoreClippedClosing(mismatched, fixture.labels,
                 fixture.source.clone(), fixture.source, W, H));
     }
+
+    @Test
+    public void decoderRestoresClippedTailBeforeReadingNotes() throws Exception {
+        var fixture = printedTail();
+        var clipped = clipped(fixture, true);
+        var field = DocumentPageDecoder.class.getDeclaredField("PREPARED");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var pending = (ThreadLocal<DocumentPageDecoder.PreparedGeometry>) field.get(null);
+        var prepared = fixture.source.clone();
+        var geometry = new NativeDecoderStages.Geometry(fixture.labels, clipped);
+        pending.set(new DocumentPageDecoder.PreparedGeometry(fixture.labels, fixture.source, prepared, W, H,
+                new SelectedMeasureOrigins(), geometry));
+        try {
+            var page = SheetInterpreter.analyzeWithPrintedSources(fixture.labels, fixture.source, W, H,
+                    SheetInterpreter.Annotations.EMPTY, null, 0, prepared, null, null, null, false);
+            var bars = page.score().measures();
+            assertEquals(CLOSING, bars.get(bars.size() - 1).right() * W, 3);
+        } finally {
+            pending.remove();
+        }
+    }
 }

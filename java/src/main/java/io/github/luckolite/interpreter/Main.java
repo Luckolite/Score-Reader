@@ -38,22 +38,30 @@ public final class Main {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length < 5 || args.length > 13 || args.length % 2 != 1)
+        if (args.length < 5 || args.length > 17 || args.length % 2 != 1)
             throw new IllegalArgumentException(
                     "Expected page, output, meter, key and optional page-index, decoder-gray and"
                         + " instrument and crop transport pairs");
         int physicalPage = -1;
-        Path decoderRaster = null;
-        Path cropRequest = null, cropResponse = null;
-        boolean standardViolin = false;
+        Path decoderRaster = null, review = null;
+        String layoutMode = null;
+        Path cropRequest = null, cropResponse = null, cropSource = null;
+        boolean standardViolin = false, detailAvailable = false;
         for (int i = 5; i < args.length; i += 2) {
-            if (args[i].equals("--page-index") && physicalPage == -1) {
+            if (args[i].equals("--layout") && layoutMode == null) {
+                layoutMode = args[i + 1];
+            } else if (args[i].equals("--review-raster") && review == null) {
+                review = Path.of(args[i + 1]);
+            } else if (args[i].equals("--page-index") && physicalPage == -1) {
                 physicalPage = Integer.parseInt(args[i + 1]);
                 if (physicalPage < 0 || physicalPage > 100000)
                     throw new IllegalArgumentException("Physical source page must be 0..100000");
             } else if (args[i].equals("--decoder-gray") && decoderRaster == null) {
                 decoderRaster = Path.of(args[i + 1]);
-            } else if (args[i].equals("--request-crop") && cropRequest == null && cropResponse == null) {
+            } else if (args[i].equals("--crop-source") && cropSource == null) {
+                cropSource = Path.of(args[i + 1]);
+            } else if ((args[i].equals("--request-crop") || args[i].equals("--request-detail")) && cropRequest == null && cropResponse == null) {
+                detailAvailable = args[i].equals("--request-detail");
                 cropRequest = Path.of(args[i + 1]);
             } else if (args[i].equals("--supply-crop") && cropRequest == null && cropResponse == null) {
                 cropResponse = Path.of(args[i + 1]);
@@ -130,9 +138,29 @@ public final class Main {
                 throw new IOException("Decoder raster length differs from source");
             decoderGray = Files.readAllBytes(decoderRaster);
         }
-        var proposal = CameraPaperBoundary.perspective(gray, width, height);
-        Map<String, Object> result = tryCameraPage(proposal, labels, gray, decoderGray, width, height,
-                annotations, physicalPage, initialMeter, initialKey, standardViolin, cropRequest, cropResponse);
+        boolean bridge = cropRequest != null || cropResponse != null;
+        if (review != null && bridge) throw new IOException("Conflicting retry requests");
+        var probe = new DistantSheet.Probe();
+        var regions = bridge && annotations.tabWords().isEmpty()
+                ? ScoreLayoutMapping.regions(layoutMode == null ? "auto" : layoutMode, gray, width, height)
+                : List.<ScoreImageLayout.Region>of();
+        var proposal = regions.isEmpty() ? CameraPaperBoundary.perspective(gray, width, height, probe) : null;
+        boolean rescue = proposal == null;
+        DistantSheet.Original source = null;
+        if (annotations.tabWords().isEmpty() && (!regions.isEmpty()
+                || (proposal == null ? probe.pending() : proposal.distant))) {
+            if (detailAvailable && cropSource == null) {
+                Files.writeString(Path.of(args[1]), json(Map.of("sourceRequest", true)), StandardCharsets.UTF_8);
+                return;
+            }
+            source = DistantSheet.readOriginal(cropSource);
+            if (proposal == null && regions.isEmpty()) proposal = probe.verify(source, width, height);
+        }
+        Map<String, Object> result = regions.isEmpty()
+                ? tryCameraPage(proposal, labels, gray, decoderGray, width, height, annotations, physicalPage,
+                        initialMeter, initialKey, standardViolin, cropRequest, cropResponse, source, rescue)
+                : tryLayout(regions, gray, width, height, annotations, physicalPage, initialMeter, initialKey,
+                        standardViolin, cropRequest, cropResponse, source);
         if (result == null) {
             result = tryCurvedCameraPage(labels, gray, decoderGray, width, height, annotations,
                     physicalPage, initialMeter, initialKey, standardViolin);
@@ -140,54 +168,128 @@ public final class Main {
         if (result == null) {
             var roll = CameraStaffRoll.detect(labels, gray, width, height);
             result = tryCameraPage(roll, labels, gray, decoderGray, width, height, annotations,
-                    physicalPage, initialMeter, initialKey, standardViolin, null, null);
+                    physicalPage, initialMeter, initialKey, standardViolin, null, null, null, false);
         }
         if (result == null) {
             result = decodePage(labels, gray, decoderGray, width, height,
                     annotations, physicalPage, initialMeter, initialKey, standardViolin, false);
+            if (width != 2048 && physicalPage <= 0 && annotations.tabWords().isEmpty()
+                    && ((List<?>) result.get("tablatureWarnings")).isEmpty()
+                    && result.get("score") instanceof ScorePageInterpretation score
+                    && RecognitionReview.shouldRetry(score, initialMeter,
+                            (int[]) result.getOrDefault("timingReviewMeasures", new int[0]))) {
+                if (review != null) {
+                    var alternative = reviewPage(review, gray, width, height, annotations, physicalPage,
+                            initialMeter, initialKey, standardViolin, score);
+                    if (alternative != null) result = alternative;
+                } else if (cropRequest != null) result.put("reviewRequest", true);
+            }
         }
         Files.writeString(Path.of(args[1]), json(result) + "\n", StandardCharsets.UTF_8);
+    }
+
+    private static Map<String,Object> reviewPage(Path response, byte[] preview, int width, int height,
+            SheetInterpreter.Annotations annotations, int physicalPage, ScoreMeterChange initial,
+            int key, boolean violin, ScorePageInterpretation primary) throws Exception {
+        try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(response)))) {
+            if (!Arrays.equals(in.readNBytes(32), java.security.MessageDigest.getInstance("SHA-256").digest(preview)))
+                throw new IOException("Review does not match page");
+            int h = in.readInt();
+            if (h <= 0 || (long) h * 2048 > 20_000_000
+                    || Math.abs((double) h * width / 2048 - height) > 1.6)
+                throw new IOException("Invalid review dimensions");
+            byte[] raw = new byte[h * 2048], mask = new byte[raw.length], corrected = new byte[raw.length];
+            in.readFully(raw);
+            in.readFully(mask);
+            in.readFully(corrected);
+            if (in.read() != -1) throw new IOException("Trailing review bytes");
+            if (!TablatureDecoder.detect(raw, 2048, h).isEmpty()) return null;
+            var candidate = decodePage(mask, raw, corrected, 2048, h, annotations,
+                    physicalPage, initial, key, violin, false);
+            if (!((List<?>) candidate.get("tablatureWarnings")).isEmpty()
+                    || !RecognitionReview.preferRetry(primary, (ScorePageInterpretation) candidate.get("score"),
+                            initial)) return null;
+            candidate.put("reviewAccepted", true);
+            return candidate;
+        }
+    }
+
+    private static CameraPerspective.Rasters supplied(CameraPerspective.Rasters rectified, Path response)
+            throws Exception {
+        int size = rectified.gray().length;
+        byte[] mask = new byte[size], corrected = new byte[size];
+        try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(response)))) {
+            byte[] expected = java.security.MessageDigest.getInstance("SHA-256").digest(rectified.gray());
+            if (!Arrays.equals(in.readNBytes(expected.length), expected))
+                throw new IOException("Crop response does not match the current page");
+            in.readFully(mask);
+            in.readFully(corrected);
+            if (in.read() != -1) throw new IOException("Trailing crop raster data");
+        }
+        return new CameraPerspective.Rasters(mask, rectified.gray(), corrected, rectified.width(), rectified.height());
+    }
+
+    private static Map<String,Object> tryLayout(List<ScoreImageLayout.Region> regions, byte[] gray,
+            int width, int height, SheetInterpreter.Annotations annotations, int physicalPage,
+            ScoreMeterChange meter, int key, boolean violin, Path request, Path response,
+            DistantSheet.Original source) throws Exception {
+        // Lines from adjacent pages can look like an empty six-string staff.
+        // Protect real frets and recheck the entire separated image below.
+        var tabs = TablaturePlatform.prepare(gray, width, height, annotations.words(), annotations.tabWords());
+        if (ScoreLayoutMapping.keepTabSource(regions, tabs.recognized())) return null;
+        var layout = ScoreLayoutMapping.prepare(regions, gray, width, height, source);
+        if (layout == null) return null;
+        var page = layout.raster;
+        if (!TablatureDecoder.detect(page.gray(), page.width(), page.height()).isEmpty()) return null;
+        if (request != null) {
+            Files.write(request, page.gray(), StandardOpenOption.CREATE_NEW);
+            return Map.of("cropRequest", List.of(page.width(), page.height()));
+        }
+        page = supplied(page, response);
+        try {
+            var result = decodePage(page.labels(), page.gray(), page.corrected(), page.width(), page.height(),
+                    layout.rectify(annotations), physicalPage, meter, key, violin, true);
+            var score = (ScorePageInterpretation) result.get("score");
+            if (!CameraPaperBoundary.acceptsRectified(score) || !layout.supports(score)
+                    || !((List<?>) result.get("tablatureWarnings")).isEmpty()) return null;
+            CameraSourceProjection.restoreLayout(result, score, layout, width, height);
+            result.put("cropAccepted", true);
+            return result;
+        } catch (IllegalArgumentException | IOException unusable) {
+            return null;
+        }
     }
 
     private static Map<String, Object> tryCameraPage(CameraPerspective camera, byte[] labels, byte[] gray,
             byte[] decoderGray, int width, int height, SheetInterpreter.Annotations annotations, int physicalPage,
             ScoreMeterChange initialMeter, int initialKey, boolean standardViolin,
-            Path request, Path response) throws Exception {
+            Path request, Path response, DistantSheet.Original original, boolean rescue) throws Exception {
         if (camera == null || !annotations.tabWords().isEmpty()) return null;
         if (!TablaturePlatform.prepare(gray, width, height, annotations.words(), annotations.tabWords())
                 .recognized().isEmpty()) return null;
         // The Python host owns the model. Label-only callers retain their existing path.
         boolean fresh = camera.distant && (request != null || response != null);
-        var rectified = fresh ? camera.rectify(null, gray, gray, width, height)
+        var rectified = fresh ? DistantSheet.crop(camera, gray, width, height, original)
                 : camera.rectify(labels, gray, decoderGray == null ? gray : decoderGray, width, height);
         if (rectified == null) return null;
         if (fresh) {
-            if (!TablatureDecoder.detect(rectified.gray(), width, rectified.height()).isEmpty()) return null;
+            if (!TablatureDecoder.detect(rectified.gray(), rectified.width(), rectified.height()).isEmpty()) return null;
             if (request != null) {
                 Files.write(request, rectified.gray(), StandardOpenOption.CREATE_NEW);
-                return Map.of("cropRequest", List.of(width, rectified.height()));
+                return Map.of("cropRequest", List.of(rectified.width(), rectified.height()));
             }
-            int size = rectified.gray().length;
-            byte[] mask = new byte[size], corrected = new byte[size];
-            try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(response)))) {
-                byte[] expected = java.security.MessageDigest.getInstance("SHA-256").digest(rectified.gray());
-                if (!Arrays.equals(in.readNBytes(expected.length), expected))
-                    throw new IOException("Crop response does not match the current page");
-                in.readFully(mask);
-                in.readFully(corrected);
-                if (in.read() != -1) throw new IOException("Trailing crop raster data");
-            }
-            rectified = new CameraPerspective.Rasters(mask, rectified.gray(), corrected, width, rectified.height());
+            rectified = supplied(rectified, response);
         }
         try {
             byte[] corrected = fresh || decoderGray != null ? rectified.corrected() : null;
             var result = decodePage(rectified.labels(), rectified.gray(), corrected,
-                    width, rectified.height(), camera.rectify(annotations), physicalPage,
+                    rectified.width(), rectified.height(), camera.rectify(annotations), physicalPage,
                     initialMeter, initialKey, standardViolin, true);
             var score = (ScorePageInterpretation) result.get("score");
             if (!CameraPaperBoundary.acceptsRectified(score)
+                    || (rescue && !DistantSheet.acceptsRescue(score, camera, original))
                     || !((List<?>) result.get("tablatureWarnings")).isEmpty()) return null;
-            CameraSourceProjection.restore(result, score, camera, width, height, rectified.height());
+            CameraSourceProjection.restore(result, score, camera, width, height, rectified.width(), rectified.height());
             if (fresh) result.put("cropAccepted", true);
             return result;
         } catch (IllegalArgumentException | IOException unusableGeometry) {
@@ -901,6 +1003,8 @@ public final class Main {
             if (!bowPositions.connectors().isEmpty())
                 result.put("printedBowPositionConnectors", bowPositions.connectors());
         }
+        int[] reviewBars = RecognitionReview.suspectMeasures(score, events, starts);
+        if (reviewBars.length > 0) result.put("timingReviewMeasures", reviewBars);
         result.put("totalBeats", starts[beats.length]);
         return result;
     }

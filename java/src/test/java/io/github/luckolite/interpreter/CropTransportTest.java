@@ -16,6 +16,21 @@ import static org.junit.Assert.*;
 public final class CropTransportTest {
     @Rule public TemporaryFolder files = new TemporaryFolder();
 
+    @Test public void scaledCropProjectsEventsBackToPreviewPixels() throws Exception {
+        var camera = CameraPerspective.distantSheet(new CameraPerspective.Point(.2, .1),
+                new CameraPerspective.Point(.8, .1), new CameraPerspective.Point(.8, .9),
+                new CameraPerspective.Point(.2, .9), 1400);
+        var event = new java.util.LinkedHashMap<String, Object>(java.util.Map.of("x", 256, "y", 700));
+        var result = new java.util.LinkedHashMap<String, Object>();
+        result.put("events", java.util.List.of(event));
+        CameraSourceProjection.restore(result, new ScorePageInterpretation(java.util.List.of(), java.util.List.of()),
+                camera, 2048, 1600, 1024, 1400);
+        assertEquals(2048, result.get("width"));
+        assertEquals(1024, ((java.util.Map<?, ?>) result.get("cameraPerspective")).get("analysisWidth"));
+        assertEquals(.35 * 2048, (double) event.get("x"), .001);
+        assertEquals(800, (double) event.get("y"), .001);
+    }
+
     @Test public void validatesBothRastersAndRetainsOriginalWhenEnlargementIsEmpty() throws Exception {
         var root = files.getRoot().toPath();
         var page = root.resolve("page.gz");

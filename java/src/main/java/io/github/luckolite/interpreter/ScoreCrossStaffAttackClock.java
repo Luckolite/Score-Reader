@@ -133,10 +133,13 @@ final class ScoreCrossStaffAttackClock {
         // Use one representative position per staff so a chord cannot pull the shared slot toward
         // whichever staff happened to expose more noteheads.
         double positionTotal = 0;
+        double longest = 0;
         float headerShift = 0;
         List<Double> candidateOnsets = new ArrayList<>();
         for (ScoreNoteEvent note : aligned) {
             positionTotal += note.positionInMeasure();
+            double length = ScoreNoteTiming.writtenDurationBeats(note);
+            if (Double.isFinite(length)) longest = Math.max(longest, length);
             headerShift = Math.max(headerShift, ScoreNoteTiming.systemHeaderShift(note, allNotes));
             candidateOnsets.add(ScoreNoteTiming.voiceBeatInMeasure(note, allNotes, beatsPerMeasure));
         }
@@ -175,7 +178,23 @@ final class ScoreCrossStaffAttackClock {
                 bestDistance = distance;
             }
         }
-        return best;
+        if (best + longest <= beatsPerMeasure + .001) return best;
+
+        // A spurious lead-in can compress the last attacks against the barline.
+        // Override the spatial choice only when a companion clock fills the
+        // bar as written, even if a wide inset compressed its printed span.
+        Double closed = null;
+        for (int i = 0; i < aligned.size(); i++) {
+            double candidate = candidateOnsets.get(i);
+            if (candidate + longest > beatsPerMeasure + .001) continue;
+            var groups = ScoreNoteTiming.rhythmGroups(ScoreNoteTiming.measureVoice(aligned.get(i), allNotes));
+            double total = ScoreRhythmGeometry.leadingRest(groups);
+            for (var group : groups) total += group.writtenDuration() + ScoreRhythmGeometry.followingRest(group);
+            if (!(Math.abs(total - beatsPerMeasure) < .001)) continue;
+            if (closed != null && Math.abs(closed - candidate) > .0001) return voiceOnset;
+            closed = candidate;
+        }
+        return closed == null ? best : closed;
     }
 
     static ScoreNoteEvent nearestNote(

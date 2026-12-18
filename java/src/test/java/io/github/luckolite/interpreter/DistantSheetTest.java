@@ -24,6 +24,224 @@ public class DistantSheetTest {
         return gray;
     }
 
+    private static byte[] framed(int background, int paper, int top) {
+        byte[] image = new byte[1920 * 1440];
+        Arrays.fill(image, (byte) background);
+        score(image, 200, top, 750, 1000, paper);
+        return image;
+    }
+
+    private static void score(byte[] image, int x, int y, int w, int h, int paper) {
+        fill(image, x, y, w, h, paper);
+        for (int i = 0; i < 5; i++)
+            for (int k = 0; k < 5; k++)
+                fill(image, x + w / 12, y + h / 16 + i * h / 5 + k * w / 75, w - w / 6, 2, 25);
+    }
+
+    private static void fill(byte[] image, int x, int y, int w, int h, int tone) {
+        for (int row = Math.max(0, y); row < y + h; row++)
+            Arrays.fill(image, row * 1920 + x, row * 1920 + x + w, (byte) tone);
+    }
+
+    @Test public void rechecksOnlyAnIsolatedOutlineAndRequiresFreshStaffEvidence() {
+        byte[] preview = page(50, 300, false);
+        var probe = new DistantSheet.Probe();
+        assertNull(CameraPaperBoundary.perspective(preview, W, H, probe));
+        assertTrue(probe.pending());
+        assertNull(probe.verify(null, W, H));
+        byte[] pixels = new byte[4 * W * H];
+        Arrays.fill(pixels, (byte) 255);
+        var source = new DistantSheet.Original(pixels, 2 * W, 2 * H);
+        assertNull(probe.verify(source, W, H));
+        assertNull(probe.verify(source, W, H + 10));
+        for (int staff = 0; staff < 5; staff++) {
+            for (int line = 0; line < 5; line++) {
+                int start = (310 + staff * 320 + line * 16) * 2 * W;
+                for (int y = 0; y < 3; y++)
+                    Arrays.fill(pixels, start + y * 2 * W + 690, start + y * 2 * W + 1710, (byte) 20);
+            }
+        }
+        var camera = probe.verify(source, W, H);
+        assertNotNull(camera);
+        assertEquals(W, DistantSheet.crop(camera, preview, W, H, source).width());
+        var solo = new ScoreNoteEvent(0, .2f, 1, 0, 1, .45f, false, 0);
+        assertFalse(DistantSheet.acceptsRescue(new ScorePageInterpretation(List.of(), List.of(solo)),
+                camera, source));
+        var treble = solo.withClef(ScoreNoteEvent.CLEF_TREBLE);
+        assertTrue(DistantSheet.acceptsRescue(new ScorePageInterpretation(List.of(), List.of(treble)),
+                camera, source));
+        var upper = new ScoreNoteEvent(0, .2f, 1, 0, 2, .45f, false, 0).withClef(ScoreNoteEvent.CLEF_TREBLE);
+        var pair = new ScorePageInterpretation(List.of(), List.of(upper));
+        assertFalse(DistantSheet.acceptsRescue(pair, camera, new DistantSheet.Original(preview, W, H)));
+        assertTrue(DistantSheet.acceptsRescue(pair, camera, source));
+        Arrays.fill(preview, (byte) 255);
+        probe = new DistantSheet.Probe();
+        assertNull(CameraPaperBoundary.perspective(preview, W, H, probe));
+        assertFalse(probe.pending());
+    }
+
+    @Test public void usesOriginalDetailAndDeskewsPrintIndependentlyOfPaper() {
+        int width = 2048, height = 1800;
+        for (int rise : new int[]{-25, 0, 25}) {
+            byte[] preview = new byte[width * height];
+            Arrays.fill(preview, (byte) 50);
+            for (int y = 200; y < 1600; y++)
+                Arrays.fill(preview, y * width + 512, y * width + 1536, (byte) 255);
+            for (int x = 64; x < 960; x++) {
+                int skew = Math.round((x - 512) * rise / 1024f);
+                for (int staff = 0; staff < 5; staff++) {
+                    for (int line = 0; line < 5; line++) {
+                        int y = 300 + staff * 260 + line * 17 + skew;
+                        preview[y * width + 512 + x] = preview[(y + 1) * width + 512 + x] = 25;
+                    }
+                }
+            }
+            var camera = CameraPaperBoundary.perspective(preview, width, height);
+            assertNotNull(camera);
+            var l = camera.analysis(640.0 / width, (300 - rise * .375) / height);
+            var r = camera.analysis(1408.0 / width, (300 + rise * .375) / height);
+            assertEquals(l.y(), r.y(), .001);
+            byte[] original = new byte[preview.length * 4];
+            Arrays.fill(original, (byte) 171);
+            var crop = DistantSheet.crop(camera, preview, width, height,
+                    new DistantSheet.Original(original, width * 2, height * 2));
+            assertTrue(crop.width() >= 1024 && crop.width() <= 1280);
+            var retained = camera.rectify(new byte[preview.length], preview, preview, width, height);
+            assertEquals(crop.width(), retained.width());
+            assertEquals(crop.height(), retained.height());
+            assertEquals(171, crop.gray()[crop.gray().length / 2 + crop.width() / 2] & 255);
+            if (rise != 0) assertTrue((crop.gray()[0] & 255) == 255
+                    || (crop.gray()[crop.width() - 1] & 255) == 255);
+            for (int x : new int[]{512, 1536}) {
+                for (int y : new int[]{200, 1600}) {
+                    var kept = camera.analysis((double) x / width, (double) y / height);
+                    assertTrue(kept.y() >= -.00001 && kept.y() <= 1.00001);
+                }
+            }
+        }
+    }
+
+    @Test public void keepsDenseStaffsAtFullAnalysisWidth() {
+        byte[] preview = framed(60, 255, 200);
+        var camera = CameraPaperBoundary.perspective(preview, 1920, 1440);
+        assertNotNull(camera);
+        assertEquals(1920, DistantSheet.crop(camera, preview, 1920, 1440, null).width());
+        assertThrows(IllegalArgumentException.class, () -> DistantSheet.crop(camera, preview, 1920, 1440,
+                new DistantSheet.Original(new byte[2048 * 512], 2048, 512)));
+    }
+
+    @Test public void partialSheetCannotStartAtARuleBelowTheFirstStaff() {
+        for (int background : new int[]{50, 240}) {
+            byte[] image = framed(background, 255, -10);
+            fill(image, 300, 92, 550, 13, 25);
+            assertNull(CameraPaperBoundary.perspective(image, 1920, 1440));
+        }
+    }
+
+    @Test public void preservesTitleBetweenEdgeAndHeavyRule() {
+        for (int background : new int[]{50, 240}) {
+            byte[] image = framed(background, 255, 200);
+            fill(image, 300, 207, 550, 13, 25);
+            fill(image, 230, 201, 32, 6, 35);
+            var camera = CameraPaperBoundary.perspective(image, 1920, 1440);
+            assertNotNull(camera);
+            assertEquals(200, camera.source(.5, 0).y() * 1440, .5);
+            var title = camera.analysis(246.0 / 1920, 204.0 / 1440);
+            assertTrue(title.y() > 0);
+            var crop = camera.rectify(null, image, image, 1920, 1440);
+            assertEquals(35, crop.gray()[(int) (title.y() * crop.height()) * crop.width()
+                    + (int) (title.x() * crop.width())] & 255);
+        }
+    }
+
+    @Test public void retainsBothScoresEvenWhenOneIsMuchSmaller() {
+        for (int background : new int[]{50, 240}) {
+            for (int secondary : new int[]{150, 255}) {
+                byte[] image = framed(background, 255, 200);
+                score(image, 1010, 200, 390, 520, secondary);
+                assertNull(CameraPaperBoundary.perspective(image, 1920, 1440));
+            }
+        }
+    }
+
+    @Test public void recognizesDarkerPaperOnBrightSurround() {
+        for (int paper : new int[]{135, 180, 225, 240}) {
+            var camera = CameraPaperBoundary.perspective(framed(255, paper, 200), 1920, 1440);
+            assertNotNull("paper " + paper, camera);
+            assertEquals(200, camera.source(0, 0).x() * 1920, .5);
+            assertEquals(1200, camera.source(1, 1).y() * 1440, .5);
+        }
+    }
+
+    @Test public void darkRuleJustInsideGrayPaperDoesNotMoveTheEdge() {
+        byte[] image = framed(255, 180, 200);
+        fill(image, 300, 203, 550, 5, 25);
+        var camera = CameraPaperBoundary.perspective(image, 1920, 1440);
+        assertNotNull(camera);
+        assertEquals(200, camera.source(.5, 0).y() * 1440, .5);
+    }
+
+    @Test public void followsSmoothLightingAcrossUnborderedScans() {
+        for (int axis = 0; axis < 3; axis++) {
+            byte[] image = framed(255, 255, 200);
+            for (int y = 0; y < 1440; y++) {
+                for (int x = 0; x < 1920; x++) {
+                    int shade = axis == 0 ? 40 * x / 1920 : axis == 1 ? 40 * y / 1440
+                            : 24 * (1919 - x) / 1920 + 20 * y / 1440;
+                    int i = y * 1920 + x;
+                    image[i] = (byte) Math.max(0, (image[i] & 255) - shade);
+                }
+            }
+            var camera = CameraPaperBoundary.perspective(image, 1920, 1440);
+            assertNotNull("axis " + axis, camera);
+            assertTrue(camera.source(0, 0).x() * 1920 < 262);
+            assertTrue(camera.source(1, 1).y() * 1440 > 1103);
+        }
+    }
+
+    @Test public void recoversSmallSheetsEvenWhenGridRowsMissAllTheInk() {
+        int width = 1920, height = 1920;
+        for (int surround : new int[]{65, 240, 255}) {
+            byte[] photo = new byte[width * height];
+            Arrays.fill(photo, (byte) surround);
+            for (int y = 0; y < 480; y++) {
+                int at = (600 + y) * width + 180;
+                Arrays.fill(photo, at, at + 360, (byte) 255);
+                int rule = y % 90 - 20;
+                if (rule >= 0 && rule <= 16 && rule % 4 == 0)
+                    Arrays.fill(photo, at + 30, at + 330, (byte) 30);
+            }
+            var camera = CameraPaperBoundary.perspective(photo, width, height);
+            assertNotNull("surround " + surround, camera);
+            assertTrue(camera.distant);
+            assertEquals(360, camera.source(.5, .5).x() * width, 1);
+            assertTrue(camera.source(0, 0).y() * height < 620);
+            assertTrue(camera.source(1, 1).y() * height > 996);
+        }
+    }
+
+    @Test public void distinguishesNarrowMarginsFromMissingEdges() {
+        for (int surround : new int[]{60, 240}) {
+            for (int left : new int[]{1, 7, 589, 599}) {
+                var camera = CameraPaperBoundary.perspective(page(surround, left, true), W, H);
+                assertNotNull(camera);
+                assertEquals(left, camera.source(0, 0).x() * W, .01);
+                assertEquals(left + 600, camera.source(1, 1).x() * W, .01);
+            }
+            assertNull(CameraPaperBoundary.perspective(page(surround, 0, true), W, H));
+            assertNull(CameraPaperBoundary.perspective(page(surround, 600, true), W, H));
+        }
+    }
+
+    @Test public void keepsPalePaperAboveDarkHeaderStrokes() {
+        byte[] photo = page(240, 300, true);
+        for (int y : new int[]{128, 136, 139, 140})
+            Arrays.fill(photo, y * W + 345, y * W + 855, (byte) 25);
+        var camera = CameraPaperBoundary.perspective(photo, W, H);
+        assertNotNull(camera);
+        assertEquals(100, camera.source(.5, 0).y() * H, .01);
+    }
+
     @Test public void findsIndependentMarginsOnBothSidesAndPreservesCoordinates() {
         for (int left : new int[]{72, 300, 495}) {
             for (int tone : new int[]{55, 180, 240}) {

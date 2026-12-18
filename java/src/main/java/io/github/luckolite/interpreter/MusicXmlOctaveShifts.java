@@ -92,10 +92,19 @@ public final class MusicXmlOctaveShifts {
         note.setUserData("music-sheets-octave-shift", shift, null);
     }
 
-    private record Active(int shift, String staff, int number) {}
+    private record Active(int shift, String staff, int number, org.w3c.dom.Element lastNote) {}
 
     /** Insert directions in final note order, including grace notes and sliced voices. */
     public static void apply(org.w3c.dom.Document document) {
+        apply(document, Map.of());
+    }
+
+    static void apply(org.w3c.dom.Document document, Map<org.w3c.dom.Element, Integer> sourcePages) {
+        apply(document, sourcePages, Set.of());
+    }
+
+    static void apply(org.w3c.dom.Document document, Map<org.w3c.dom.Element, Integer> sourcePages,
+            Set<org.w3c.dom.Element> sourceSystemStarts) {
         var parts = document.getElementsByTagName("part");
         for (int pi = 0; pi < parts.getLength(); pi++) {
             var part = (org.w3c.dom.Element) parts.item(pi);
@@ -125,16 +134,26 @@ public final class MusicXmlOctaveShifts {
                 int shift = retained instanceof Integer ? (Integer) retained : 0;
                 var old = active.get(voice);
                 if (old != null && (old.shift != shift || !Objects.equals(old.staff, staff))) {
-                    direction(note, note, voice, old, true);
+                    var previous = old.lastNote;
+                    Integer previousPage = sourcePages.get(previous.getParentNode());
+                    Integer currentPage = sourcePages.get(note.getParentNode());
+                    boolean disconnected = previousPage != null && currentPage != null
+                            && currentPage - previousPage > 1;
+                    boolean systemBreak = previous.getParentNode() != note.getParentNode()
+                            && sourceSystemStarts.contains(note.getParentNode());
+                    if (disconnected || systemBreak)
+                        direction(previous, previous.getNextSibling(), voice, old, true);
+                    else direction(note, note, voice, old, true);
                     used.remove(old.number);
                     active.remove(voice);
                 }
-                if (shift != 0 && !active.containsKey(voice)) {
+                if (shift != 0) {
                     int number = numbers.get(voice);
-                    var next = new Active(shift, staff, number);
-                    direction(note, note, voice, next, false);
-                    used.add(number);
-                    active.put(voice, next);
+                    var next = new Active(shift, staff, number, note);
+                    if (active.put(voice, next) == null) {
+                        direction(note, note, voice, next, false);
+                        used.add(number);
+                    }
                 }
                 if (last.get(voice) == note && active.containsKey(voice)) {
                     var end = active.remove(voice);

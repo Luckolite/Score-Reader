@@ -6,7 +6,10 @@ package io.github.luckolite.interpreter;
 final class DistantInkBounds {
     private DistantInkBounds() {}
 
-    static CameraPerspective detect(byte[] gray, int width, int height, int background) {
+    static CameraPerspective detect(byte[] gray, int width, int height, int background, int dx, int dy) {
+        int[] column = new int[width], rowLight = new int[height];
+        for (int x = 0; x < width; x++) column[x] = background + DistantPaperOutline.offset(dx, x, width);
+        for (int y = 0; y < height; y++) rowLight[y] = DistantPaperOutline.offset(dy, y, height);
         // Slant is observable even when the physical paper corners are invisible.
         // Sample complete columns so faint, one-pixel staff lines remain represented.
         int count = 0;
@@ -14,7 +17,7 @@ final class DistantInkBounds {
         for (int i = 0; i < xs.length; i++) {
             int x = xs[i] = (int) ((i + .5) * width / xs.length);
             for (int y = 0; y < height; y++) {
-                if ((gray[y * width + x] & 255) >= background - 26) continue;
+                if ((gray[y * width + x] & 255) >= column[x] + rowLight[y] - 26) continue;
                 if (count == ys.length) return null;
                 ys[count++] = y;
             }
@@ -29,13 +32,14 @@ final class DistantInkBounds {
             for (int x = 0; x < width; x++) {
                 int at = row + x;
                 int tone = gray[at] & 255;
-                if (tone >= background - 20) continue;
+                int light = column[x] + rowLight[y];
+                if (tone >= light - 20) continue;
                 // Disregard only isolated weak specks. Keep faint connected
                 // pencil strokes and every dark mark, even far outside the staff.
-                if (tone >= background - 35 && x > 0 && x < width - 1 && y > 0 && y < height - 1
-                        && (gray[at - 1] & 255) >= background - 20 && (gray[at + 1] & 255) >= background - 20
-                        && (gray[at - width] & 255) >= background - 20
-                        && (gray[at + width] & 255) >= background - 20) continue;
+                if (tone >= light - 35 && x > 0 && x < width - 1 && y > 0 && y < height - 1
+                        && (gray[at - 1] & 255) >= light - 20 && (gray[at + 1] & 255) >= light - 20
+                        && (gray[at - width] & 255) >= light - 20
+                        && (gray[at + width] & 255) >= light - 20) continue;
                 double u = cos * (x + .5) + sin * (y + .5), v = cos * (y + .5) - sin * (x + .5);
                 left = Math.min(left, u);
                 right = Math.max(right, u);
@@ -43,7 +47,7 @@ final class DistantInkBounds {
                 bottom = Math.max(bottom, v);
             }
         }
-        if (!(right - left > .21 * width && right - left < .66 * width)) return null;
+        if (!(right - left > .115 * width && right - left < .66 * width)) return null;
         double margin = Math.floor((right - left + 1) / 12) + .5;
         for (double pad : new double[] {margin, margin / 2, 2}) {
             double l = left - pad, r = right + pad, t = top - pad, b = bottom + pad;
@@ -72,7 +76,7 @@ final class DistantInkBounds {
             for (int i = -limit; i <= limit; i++) {
                 float test = coarse + i * (pass == 0 ? .006f : .0005f);
                 long score = StaffLabelProjection.staffProjectionScore(xs, ys, height, center, test, projection, ends);
-                if (score > best) {
+                if (score > best || (score == best && Math.abs(test) < Math.abs(slope))) {
                     best = score;
                     slope = test;
                 }

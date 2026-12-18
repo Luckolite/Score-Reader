@@ -253,6 +253,38 @@ public final class PrintedSystemNumberOcrAnchorSupplementTest {
     }
 
     @Test
+    public void rejectsBilateralSerifRehearsalIButKeepsOneSidedNumeralOne() throws Exception {
+        int width = 680, height = 520;
+        byte[] labels = new byte[width * height], gray = new byte[width * height];
+        java.util.Arrays.fill(gray, (byte) 220);
+        for (int line = 0; line < 5; line++)
+            for (int x = 45; x < width - 35; x++) {
+                int y = Math.round(160 + line * 10 + .061f * (x - width * .5f));
+                labels[y * width + x] = 4;
+                gray[y * width + x] = 40;
+            }
+        var measures = List.of(new MeasureRegion(.3f, .54f, .25f, .42f),
+                new MeasureRegion(.55f, .88f, .25f, .42f));
+        var crop = PrintedSystemNumberOcr.candidates(labels, gray, width, height, measures).get(0);
+        int left = crop.left() + 15, top = crop.top() + 10;
+        PrintedSystemNumberOcr.TextReader reads =
+                (pixels, w, h) -> readAt((w - 40) / (crop.right() - crop.left()), "1", 0);
+        for (int y = top - 3; y <= top + 16; y++)
+            for (int x = left; x <= left + 10; x++)
+                if (y < top || y > top + 12 || (x >= left + 4 && x <= left + 6))
+                    gray[y * width + x] = 35;
+        assertTrue(PrintedSystemNumberOcr.supplement(
+                labels, gray, width, height, measures, List.of(), reads).isEmpty());
+
+        for (int y = top - 3; y < top; y++)
+            for (int x = left + 7; x <= left + 10; x++) gray[y * width + x] = (byte) 220;
+        var numbers = PrintedSystemNumberOcr.supplement(
+                labels, gray, width, height, measures, List.of(), reads);
+        assertEquals(1, numbers.size());
+        assertEquals(1, numbers.get(0).value());
+    }
+
+    @Test
     public void nullOrOversizedPagePayloadDoesNotCallOcr() throws Exception {
         var calls = new java.util.concurrent.atomic.AtomicInteger();
         assertTrue(

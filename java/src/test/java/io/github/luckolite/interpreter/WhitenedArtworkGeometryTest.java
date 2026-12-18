@@ -3,6 +3,7 @@
 package io.github.luckolite.interpreter;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 
 import java.util.Arrays;
 import org.junit.Test;
@@ -11,6 +12,38 @@ public final class WhitenedArtworkGeometryTest {
     private static final int WIDTH = 640;
     private static final int HEIGHT = 840;
     private static final int GAP = 12;
+
+    @Test
+    public void shadingAloneKeepsThePreparedPlane() {
+        var fixture = new Fixture();
+        assertSame(fixture.prepared, fixture.selected());
+    }
+
+    @Test
+    public void loneUnsupportedDividerNeedsTwoUnsupportedSystems() {
+        var fixture = new Fixture();
+        fixture.rule(fixture.prepared, 100, 304);
+        fixture.staff(fixture.prepared, 640, 2, WIDTH - 2);
+        assertSame(fixture.prepared, fixture.selected());
+        fixture.staff(fixture.prepared, 765, 2, WIDTH - 2);
+        assertSame(fixture.original, fixture.selected());
+        fixture.staff(fixture.original, 765, 2, WIDTH - 2);
+        assertSame(fixture.prepared, fixture.selected());
+    }
+
+    @Test
+    public void sourceInkDisprovesTheExtraSystemAndDividers() {
+        var fixture = new Fixture();
+        fixture.extraPrintedShapes(false);
+        assertSame(fixture.original, fixture.selected());
+    }
+
+    @Test
+    public void takingAnotherPlaneMustPreserveASourceBackedStaff() {
+        var fixture = new Fixture();
+        fixture.extraPrintedShapes(true);
+        assertSame(fixture.prepared, fixture.selected());
+    }
 
     @Test
     public void whiteningCannotAdmitExteriorTextureWithoutPrintedRules() {
@@ -48,6 +81,13 @@ public final class WhitenedArtworkGeometryTest {
                     rule(prepared, top, x);
                 }
             }
+        }
+
+        void extraPrintedShapes(boolean sourceStaff) {
+            staff(prepared, 640, 2, WIDTH - 2);
+            if (sourceStaff) staff(original, 640, 2, WIDTH - 2);
+            rule(prepared, 100, 304);
+            rule(prepared, 275, 464);
         }
 
         void staff(byte[] gray, int top) {
@@ -96,5 +136,8 @@ public final class WhitenedArtworkGeometryTest {
             }
         }
 
+        byte[] selected() {
+            return NativeDecoderStages.geometryRaster(labels, prepared, original, WIDTH, HEIGHT);
+        }
     }
 }

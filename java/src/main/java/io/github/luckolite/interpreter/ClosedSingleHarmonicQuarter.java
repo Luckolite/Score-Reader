@@ -37,7 +37,7 @@ final class ClosedSingleHarmonicQuarter {
         var regions = new ArrayList<>(measures);
         var changed = new ArrayList<>(notes);
         var removed = new java.util.HashSet<Integer>();
-        var removedRests = new java.util.HashSet<ScoreRestEvent>();
+        var removedRests = new java.util.BitSet();
         for (int i = 1; i + 1 < measures.size(); i++) {
             var bar = measures.get(i);
             var previous = measures.get(i - 1);
@@ -82,11 +82,12 @@ final class ClosedSingleHarmonicQuarter {
                     || Math.abs(stopped.x - touch.x) > nominal * (lowerSpace ? .34f : .16f)
                     || !printedFourth(score.keyChanges(), stopped.note, touch.note,
                             lowerSpace ? initialKeyFifths : null)) continue;
-            ScoreRestEvent restAlias = null;
+            int restAlias = -1;
             if (!rests.isEmpty()) {
                 if (touch != null || rests.size() != 1
                         || !overlapsDiamond(rests.get(0), bar, stopped, width, height, nominal)) continue;
-                restAlias = rests.get(0);
+                restAlias = score.rests().indexOf(rests.get(0));
+                if (score.clockContextSource().ownsRest(restAlias, i)) continue;
             }
             int a = prove(normalized, width, height, previous, bar, stopped, touch, nominal,
                     inlineDoubleRule, lowerSpace, fadedStem);
@@ -94,7 +95,7 @@ final class ClosedSingleHarmonicQuarter {
                     inlineDoubleRule, lowerSpace, fadedStem);
             if (a < 0 || b < 0 || Math.abs(a - b) > nominal * .12f) continue;
             regions.set(i, new MeasureRegion(bar.left(), bar.right(), bar.top(), bar.bottom(), 1));
-            if (restAlias != null) removedRests.add(restAlias);
+            if (restAlias >= 0) removedRests.set(restAlias);
             if (touch != null) {
                 removed.add(touch.index());
                 changed.set(stopped.index(),
@@ -112,12 +113,16 @@ final class ClosedSingleHarmonicQuarter {
             }
             score = score.withNotes(retained, sourceOwners);
         }
+        var rests = new ArrayList<ScoreRestEvent>(score.rests().size() - removedRests.cardinality());
+        for (int i = 0; i < score.rests().size(); i++)
+            if (!removedRests.get(i)) rests.add(score.rests().get(i));
         return new ScorePageInterpretation(regions, score.notes(), score.firstMeasureNumber(),
                 score.keyChanges(), score.tempoChanges(), score.meterChanges(),
-                score.rests().stream().filter(r -> !removedRests.contains(r)).toList(),
+                rests,
                 score.techniqueChanges(), score.dynamicChanges(), score.playbackDirections(),
                 score.expressiveEvents(), score.slurSource(), score.openingPickup(),
-                score.tremoloSource(), score.multiRestGroups(), score.beamSource());
+                score.tremoloSource(), score.multiRestGroups(), score.beamSource(),
+                score.clockContextSource().withoutRestAliases(removedRests));
     }
 
     private static boolean overlapsDiamond(
