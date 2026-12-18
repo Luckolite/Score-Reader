@@ -39,7 +39,12 @@ def note_type(node, duration, event=None):
         count, actual, normal = (pulse[k] for k in ('beamCount', 'actual', 'normal'))
         value = DIVISIONS // (1 << count)
         if duration * actual != value * normal:
-            return
+            placement = event.get('writtenPlacement')
+            if not placement or value * normal % actual == 0:
+                return
+            at = placement['onsetBeats']
+            if duration != round(at * DIVISIONS + value * normal / actual) - round(at * DIVISIONS):
+                return
         element(node, 'type', '64th' if count == 4 else '16th')
         modification = element(node, 'time-modification')
         element(modification, 'actual-notes', actual)

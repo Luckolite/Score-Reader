@@ -36,6 +36,30 @@ def pulse(count, *, missing=(), fallback=False, shift=0, lower=False):
 
 
 class PulsePrecisionTest(unittest.TestCase):
+    def test_mixed_beam_values_share_a_single_exact_beat(self):
+        doc = document([0] * 42)
+        page = doc['pages'][0]
+        page['measureBeats'] = [1]
+        for i, (event, source) in enumerate(zip(page['events'], page['score']['notes'])):
+            beams, weight = (4, 1) if i < 40 else (2, 2)
+            onset = (i + max(0, i - 40)) / 44
+            source.update(beamCount=beams, augmentationDots=0, tupletDivisor=1, staffCount=2)
+            event.update(sourceNoteIndex=i, staffCount=2, startBeat=onset, midi=60, durationBeats=weight / 44,
+                         boundedBeamPulse=dict(beamCount=beams, actual=11, normal=4 // weight),
+                         writtenPlacement=dict(principalIndex=-1, onsetBeats=onset, durationBeats=weight / 44))
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'mixed.musicxml'
+            write_musicxml(doc, path)
+            first = ET.parse(path).find('part/measure')
+            scale = int(first.findtext('attributes/divisions'))
+            notes = first.findall('note')
+            self.assertEqual([Fraction(1, 44)] * 40 + [Fraction(1, 22)] * 2,
+                             [Fraction(int(n.findtext('duration')), scale) for n in notes])
+            self.assertEqual(['64th'] * 40 + ['16th'] * 2, [n.findtext('type') for n in notes])
+            page['events'][0]['boundedBeamPulse']['normal'] = 3
+            with self.assertRaisesRegex(ValueError, 'Unbound normalized'):
+                write_musicxml(doc, path)
+
     def test_joined_lower_pulses_preserve_the_upper_voice_and_backup(self):
         first, following = pulse(11, lower=True)
         scale = int(first.findtext('attributes/divisions'))

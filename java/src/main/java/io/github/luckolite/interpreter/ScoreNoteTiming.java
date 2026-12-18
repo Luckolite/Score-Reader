@@ -103,6 +103,26 @@ public final class ScoreNoteTiming {
     /** The printed value and the proportion of its independently bounded span stay distinct. */
     record BoundedBeamPulse(double onset, double duration, int beamCount, int actual, int normal) {}
 
+    // In an extended flourish the last repeated pitch can slow by one
+    // subdivision even when two rails stop together. Require a steady lead-in,
+    // a modest widening and the same pitch through the next anchored attack.
+    private static boolean repeatedLanding(List<ScoreNoteEvent> run, int split, ScoreNoteEvent end) {
+        if (split < 32 || run.size() - split < 2 || 2 * run.size() - split > 64) return false;
+        var landing = run.get(split - 1);
+        float step = (landing.positionInMeasure() - run.get(split - 7).positionInMeasure()) / 6;
+        for (int i = split - 6; i < split; i++) {
+            float dx = run.get(i).positionInMeasure() - run.get(i - 1).positionInMeasure();
+            if (dx < .7f * step || dx > 1.3f * step) return false;
+        }
+        for (int i = split; i <= run.size(); i++) {
+            var note = i == run.size() ? end : run.get(i);
+            float dx = note.positionInMeasure() - run.get(i - 1).positionInMeasure();
+            if (note.diatonicPitchIdentity() != landing.diatonicPitchIdentity()
+                    || dx < 1.1f * step || dx > 1.9f * step) return false;
+        }
+        return true;
+    }
+
     static java.util.Map<ScoreNoteEvent, BoundedBeamPulse> openingBeamPulse(
             ScorePageInterpretation score, ScoreNoteEvent quarter, java.util.Map<ScoreNoteEvent, Double> terminal) {
         if (quarter == null) return java.util.Map.of();
@@ -136,17 +156,21 @@ public final class ScoreNoteTiming {
             total += 1 << (4 - beams);
         }
         if (!taper || fourRails < 16 || run.size() - fourRails > 4
-                || end.positionInMeasure() - prior > .056f || total <= 16
-                // Both score writers use this exact MusicXML division grid.
-                || 10080 % total != 0) return java.util.Map.of();
-        int divisor = Math.min(total, 16);
-        while (total % divisor != 0 || 16 % divisor != 0) divisor--;
+                || end.positionInMeasure() - prior > .056f) return java.util.Map.of();
+
+        // Only the relative values inside this independently bounded beat change.
+        // Keep the observed rails and express their durations as exact ratios.
+        boolean doubled = repeatedLanding(run, fourRails, end);
+        if (doubled) total = fourRails + 2 * (run.size() - fourRails);
+        if (10080 % total != 0 && !doubled) return java.util.Map.of();
         var clock = new java.util.IdentityHashMap<ScoreNoteEvent, BoundedBeamPulse>();
         int elapsed = 0;
         for (var note : run) {
-            int weight = 1 << (4 - note.beamCount());
+            int weight = note.beamCount() == 4 ? 1 : doubled ? 2 : 4;
+            int units = weight << note.beamCount();
+            int divisor = Integer.lowestOneBit(total | units);
             clock.put(note, new BoundedBeamPulse(1 + elapsed / (double) total,
-                    weight / (double) total, note.beamCount(), total / divisor, 16 / divisor));
+                    weight / (double) total, note.beamCount(), total / divisor, units / divisor));
             elapsed += weight;
         }
         return clock;

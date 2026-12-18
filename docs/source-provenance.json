@@ -3046,13 +3046,14 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FirstRunEvidenceTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FirstRunEvidenceTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "06633991150e98378c2d9650f3afce71f6c33c09f7ae9903a94c47eefb71be92",
-      "source_normalized_sha256": "06633991150e98378c2d9650f3afce71f6c33c09f7ae9903a94c47eefb71be92",
-      "standalone_sha256": "e9fb4887322be274bd5e2d22c3101d807cab96098cfbfa6f0dac1e3b99754a39",
-      "standalone_normalized_sha256": "e9fb4887322be274bd5e2d22c3101d807cab96098cfbfa6f0dac1e3b99754a39",
-      "reviewed_app_commit": "1212ee476eb53909553124e33e33a6e112b5ce7d",
+      "source_sha256": "71245d63c681c838fad94aadf8d827a4dac6c82f5433f875e049da77c233bea7",
+      "source_normalized_sha256": "71245d63c681c838fad94aadf8d827a4dac6c82f5433f875e049da77c233bea7",
+      "standalone_sha256": "6ad7a7cf0c0316dccf1a51a885e077dee69d940886e64df96bf5065aeb20f16e",
+      "standalone_normalized_sha256": "6ad7a7cf0c0316dccf1a51a885e077dee69d940886e64df96bf5065aeb20f16e",
+      "reviewed_app_commit": "0dbc0f2fff6320e72ec44377bfe7c249cdb90884",
       "reviewed_source_state": "committed-app-source",
-      "dense_piano_review": "Identical after translating the package name."
+      "dense_piano_review": "Identical after translating the package name.",
+      "landing_review": "Identical after translating the package name."
     },
     "RepeatedQuarterRestTurns.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedQuarterRestTurns.java",
@@ -12027,17 +12028,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "eb50a82971d89d492b086025c670e14fce272b07bd96287f55c69c5f36fb1c23",
+      "source_sha256": "ea95c8ba4d0ffe6a535ca09644429370747b94eea505ea52867765ecf0b63a54",
       "review_note": "Same terminal tuplet session and four-beat checks in the standalone and shared decoder.",
-      "source_normalized_sha256": "eb50a82971d89d492b086025c670e14fce272b07bd96287f55c69c5f36fb1c23",
+      "source_normalized_sha256": "ea95c8ba4d0ffe6a535ca09644429370747b94eea505ea52867765ecf0b63a54",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "3308aab958602c9f677b008e23854f852fdec3d9edbeb213ff06a401db536db5",
-      "reviewed_app_commit": "1212ee476eb53909553124e33e33a6e112b5ce7d",
+      "standalone_sha256": "c1d946f36160f9c7221fedabbb5f76a23a84aa1fdb059894ebe84f566bcaf0e1",
+      "reviewed_app_commit": "0dbc0f2fff6320e72ec44377bfe7c249cdb90884",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "3308aab958602c9f677b008e23854f852fdec3d9edbeb213ff06a401db536db5",
+      "standalone_normalized_sha256": "c1d946f36160f9c7221fedabbb5f76a23a84aa1fdb059894ebe84f566bcaf0e1",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -12054,7 +12055,8 @@
       },
       "deduplication_review": "Use the existing shared opening clocks while retaining the upstream parallel-sixteenth timing proofs.",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "dense_piano_review": "The two adapters share DottedPianoClock onset and duration slots and the opening pulse evidence guard."
+      "dense_piano_review": "The two adapters share DottedPianoClock onset and duration slots and the opening pulse evidence guard.",
+      "landing_review": "Both readers use matching tied opening and repeated landing evidence, beam weights and reduced timing ratios."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",

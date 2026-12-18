@@ -216,6 +216,27 @@ def _join_printed_measures(bars, continuations, full_rests, rest_groups):
     return projected, physical_to_output
 
 
+def _bound_duration(event, pulse, duration, grids):
+    numerator = (DIVISIONS >> pulse['beamCount']) * pulse['normal']
+    if numerator % pulse['actual'] == 0:
+        return duration * pulse['actual'] == numerator
+    placement = event.get('writtenPlacement')
+    length = numerator / pulse['actual'] / DIVISIONS
+    if (not isinstance(placement, dict) or placement.get('principalIndex') != -1
+            or event.get('durationFallback') or duration != round(length * DIVISIONS)
+            or abs(placement['durationBeats'] - length) >= 1e-9
+            or abs(event['durationBeats'] - length) >= 1e-9):
+        return False
+    at = placement['onsetBeats']
+    for beat, count, split in grids:
+        column = (at - beat) * count
+        if 0 <= column < count and abs(column - round(column)) < 1e-8:
+            units = 1 if round(column) < split else 2
+            if abs(length * count - units) < 1e-8 and round(column) % units == 0:
+                return True
+    return False
+
+
 def _irregular_pulses(page):
     """Retain exact written subdivisions when rounding to ticks loses precision."""
     columns = defaultdict(set)
@@ -238,19 +259,30 @@ def _irregular_pulses(page):
     # Chords do not count as multiple observations. Allow a single silent pulse.
     for (bar, staff, beat, count), indices in columns.items():
         if len(indices) >= count - 1:
-            yield bar, staff, beat, count
+            yield bar, staff, beat, count, count
+            continue
+        # A continuous fast prefix may close with repeated double-length
+        # attacks. Demand complete coverage including every slower endpoint.
+        split = len(indices)
+        if (split >= 32 and not (split % 2 or count % 2) and 4 <= count - split <= 8
+                and indices == set(range(split))
+                and columns.get((bar, staff, beat, count // 2)) == set(range(split // 2, count // 2))):
+            yield bar, staff, beat, count, split
 
 
 def _exact_pulse_measure(measure, pulses):
     """Rebase every voice on the same rational endpoints, including rests/backups."""
     divisions = measure.find('attributes/divisions')
     if (divisions is None or divisions.text != str(DIVISIONS)
-            or any(node.tag in ('offset', 'grace') or 'divisions' in node.attrib or 'attack' in node.attrib
+            or any((node.tag == 'offset' and node.text != '0') or 'make-time' in node.attrib
+                   or 'divisions' in node.attrib or 'attack' in node.attrib
                    or 'release' in node.attrib for node in measure.iter())):
         return
     grid = {}
-    for beat, count in pulses:
+    for beat, count, split in pulses:
         for i in range(1, count):
+            if i > split and i % 2:
+                continue
             point = Fraction(beat * count + i, count)
             tick = round(point * DIVISIONS)
             for nearby in (tick - 1, tick, tick + 1):
@@ -487,8 +519,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                              tuplet_mark))
         first_event = len(events)
         written = grace_export.plan(page, ticks)
-        for bar, staff, beat, count in _irregular_pulses(page):
-            exact_pulses[first_bar + bar, f'P{staff+1}'].add((beat, count))
+        for bar, staff, beat, count, split in _irregular_pulses(page):
+            exact_pulses[first_bar + bar, f'P{staff+1}'].add((beat, count, split))
         nominal_end = local_start
         last_measure = len(page['measureBeats']) - 1
         last_measure_start = bars[-1]['start'] - offset if last_measure >= 0 else 0
@@ -603,8 +635,15 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                         or not 1 <= pulse['normal'] < pulse['actual'] <= DIVISIONS
                         or not tuplet_source or tuplet_source.get('beamCount') != pulse['beamCount']
                         or tuplet_source.get('augmentationDots') != 0 or tuplet_source.get('tupletDivisor') != 1
-                        or duration * pulse['actual'] != (DIVISIONS >> pulse['beamCount']) * pulse['normal']):
+                        or not _bound_duration(n, pulse, duration, exact_pulses.get(
+                            (first_bar + measure_index, f"P{n['staffIndex']+1}"), ()))):
                     raise ValueError('Unbound normalized beam-note duration')
+                # Round endpoints together so a fractional tick cannot create
+                # an overlap or padding rest between adjacent beam notes.
+                if (DIVISIONS >> pulse['beamCount']) * pulse['normal'] % pulse['actual']:
+                    at = n['writtenPlacement']['onsetBeats']
+                    length = n['writtenPlacement']['durationBeats']
+                    events[-1]['end'] = events[-1]['start'] + ticks(at + length) - ticks(at)
             events[-1]['retainedTupletRatio'] = (
                 actual in (2, 3, 4, 5, 6, 7, 9) and actual != normal
                 and (tuplet_source.get('tupletDivisor', actual), tuplet_source.get('tupletNormalNotes', normal))
@@ -1527,7 +1566,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             staff = part.get('id', '')
             for i, measure in enumerate(part.findall('measure')):
                 pulses = projected.get((i, staff))
-                if pulses and len({count for _, count in pulses}) == 1:
+                if pulses and len({count for _, count, _ in pulses}) == 1:
                     _exact_pulse_measure(measure, pulses)
     ET.indent(root)
     ET.ElementTree(root).write(Path(path), encoding='utf-8', xml_declaration=True)
