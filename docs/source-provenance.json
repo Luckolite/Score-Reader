@@ -2662,17 +2662,18 @@
     },
     "GrandStaffPulseClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
-      "source_sha256": "9d44f642722b4474531e933f25119be14ff1dc3a0a5f87dd3c9ed5784d6d40df",
-      "source_normalized_sha256": "9d44f642722b4474531e933f25119be14ff1dc3a0a5f87dd3c9ed5784d6d40df",
+      "source_sha256": "27f67601202ada65a5c839738c8b41c3f4b2554e8d821c9378b0fdfe2d0f220a",
+      "source_normalized_sha256": "27f67601202ada65a5c839738c8b41c3f4b2554e8d821c9378b0fdfe2d0f220a",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "3ba97ef92599feddf79513127eb0a740c22eaa6861786a552c5b22563d40988d",
-      "standalone_normalized_sha256": "3ba97ef92599feddf79513127eb0a740c22eaa6861786a552c5b22563d40988d",
+      "standalone_sha256": "77b4e6b68e8dc0b0d0c064959eff30f77b19c41ccea5a8d621afd8f421b65ccb",
+      "standalone_normalized_sha256": "77b4e6b68e8dc0b0d0c064959eff30f77b19c41ccea5a8d621afd8f421b65ccb",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "1212ee476eb53909553124e33e33a6e112b5ce7d",
+      "reviewed_app_commit": "9d5332a24691feee7d53dc54034aa9c496c12894",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "review_note": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "dense_piano_review": "Identical after translating the package name."
+      "dense_piano_review": "Identical after translating the package name.",
+      "pulse_review": "Identical after translating the package name."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -3208,6 +3209,30 @@
       "reviewed_app_commit": "1212ee476eb53909553124e33e33a6e112b5ce7d",
       "reviewed_source_state": "committed-app-source",
       "dense_piano_review": "Identical after translating the package name."
+    },
+    "RecurringPianoPulse.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/RecurringPianoPulse.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecurringPianoPulse.java",
+      "license": "Apache-2.0",
+      "source_sha256": "da0971f7c3cfe0b60c449fb02a1531986a9f69c730b2f4ae6ecf7e1c62c7a773",
+      "source_normalized_sha256": "da0971f7c3cfe0b60c449fb02a1531986a9f69c730b2f4ae6ecf7e1c62c7a773",
+      "standalone_sha256": "7b2cc31fcaca5af91646c6372ba1fb9f81e52a8bfdeb8c4291edcc233f92c394",
+      "standalone_normalized_sha256": "7b2cc31fcaca5af91646c6372ba1fb9f81e52a8bfdeb8c4291edcc233f92c394",
+      "reviewed_app_commit": "9d5332a24691feee7d53dc54034aa9c496c12894",
+      "reviewed_source_state": "committed-app-source",
+      "pulse_review": "Identical after translating the package name."
+    },
+    "RecurringPianoPulseTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RecurringPianoPulseTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RecurringPianoPulseTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "335deb4c9ed5620d43f9ed6b65f7fa98ef95f8c82d19cefc2365842df9949283",
+      "source_normalized_sha256": "335deb4c9ed5620d43f9ed6b65f7fa98ef95f8c82d19cefc2365842df9949283",
+      "standalone_sha256": "7c80b2b77797e5481523b6cc078fec2d71a075ec3e322d8ace1fc4a2a5107200",
+      "standalone_normalized_sha256": "7c80b2b77797e5481523b6cc078fec2d71a075ec3e322d8ace1fc4a2a5107200",
+      "reviewed_app_commit": "9d5332a24691feee7d53dc54034aa9c496c12894",
+      "reviewed_source_state": "committed-app-source",
+      "pulse_review": "Identical after translating the package name."
     },
     "DistantSheet.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DistantSheet.java",

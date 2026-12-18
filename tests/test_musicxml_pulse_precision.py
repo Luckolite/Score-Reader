@@ -1,0 +1,68 @@
+# Copyright 2026 Luckolite
+# SPDX-License-Identifier: Apache-2.0
+"""Rational pulses survive tick rounding in written clocks."""
+from fractions import Fraction
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+import xml.etree.ElementTree as ET
+
+from sheet_music_recognition.musicxml import write_musicxml
+from tests.test_musicxml_ornaments import document
+
+
+def pulse(count, *, missing=(), fallback=False, shift=0, lower=False):
+    doc = document([0] * (count - len(missing)), 1 / count)
+    page = doc['pages'][0]
+    page['measureBeats'] = [1, 1]
+    columns = [i for i in range(count) if i not in missing]
+    for i, (event, column) in enumerate(zip(page['events'], columns)):
+        onset = column / count
+        event.update(sourceNoteIndex=i, startBeat=onset, midi=60 + column % 4,
+                     durationFallback=fallback,
+                     writtenPlacement=dict(principalIndex=-1, onsetBeats=onset + shift,
+                                           durationBeats=1 / count))
+    if lower:
+        page['printedGrandStaff'] = dict(upperStaffIndex=0, lowerStaffIndex=1, staffCount=2)
+        for item in page['events'] + page['score']['notes']:
+            item.update(staffIndex=1, staffCount=2)
+        page['score']['notes'].append(dict(measureIndex=0, staffIndex=0, staffCount=2, articulations=0))
+        page['events'].append(dict(measureIndex=0, staffIndex=0, staffCount=2, midi=72,
+                                   startBeat=0, durationBeats=1, sourceNoteIndex=count))
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp) / 'pulse.musicxml'
+        write_musicxml(doc, path)
+        return ET.parse(path).findall('part/measure')
+
+
+class PulsePrecisionTest(unittest.TestCase):
+    def test_joined_lower_pulses_preserve_the_upper_voice_and_backup(self):
+        first, following = pulse(11, lower=True)
+        scale = int(first.findtext('attributes/divisions'))
+        self.assertEqual(0, scale % 11)
+        self.assertEqual(scale, int(first.findtext('backup/duration')))
+        self.assertEqual(scale, int(first.findtext('note[staff="1"]/duration')))
+        self.assertEqual([scale // 11] * 11,
+                         [int(n.text) for n in first.findall('note[staff="2"]/duration')])
+
+    def test_exact_attacks_across_voices_and_rests(self):
+        for count, missing in [(11, ()), (19, (3,)), (13, (6,))]:
+            first, following = pulse(count, missing=missing)
+            divisions = int(first.findtext('attributes/divisions'))
+            self.assertEqual('10080', following.findtext('attributes/divisions'))
+            cursor = 0
+            attacks = []
+            for node in first:
+                duration = int(node.findtext('duration', '0'))
+                if node.find('pitch') is not None:
+                    attacks.append(Fraction(cursor, divisions))
+                    self.assertEqual(Fraction(1, count), Fraction(duration, divisions))
+                cursor += -duration if node.tag == 'backup' else duration
+            self.assertEqual(divisions, cursor)
+            self.assertEqual([Fraction(i, count) for i in range(count) if i not in missing],
+                             sorted(attacks))
+
+    def test_ordinary_incomplete_and_fallback_clocks_keep_standard_grid(self):
+        for first, _ in [pulse(7), pulse(11, missing=(1, 3)), pulse(13, fallback=True),
+                         pulse(11, shift=.0001)]:
+            self.assertEqual('10080', first.findtext('attributes/divisions'))

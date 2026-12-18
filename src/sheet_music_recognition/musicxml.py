@@ -4,6 +4,7 @@
 from bisect import bisect_right
 from collections import defaultdict
 from decimal import Decimal
+from fractions import Fraction
 from itertools import accumulate
 import math
 from pathlib import Path
@@ -215,6 +216,81 @@ def _join_printed_measures(bars, continuations, full_rests, rest_groups):
     return projected, physical_to_output
 
 
+def _irregular_pulses(page):
+    """Retain exact written subdivisions when rounding to ticks loses precision."""
+    columns = defaultdict(set)
+    for event in page['events']:
+        p = event.get('writtenPlacement')
+        if not isinstance(p, dict) or p.get('principalIndex') != -1 or event.get('durationFallback'):
+            continue
+        length, onset = p.get('durationBeats'), p.get('onsetBeats')
+        if (type(length) not in (int, float) or not 1 / 64 <= length < 1
+                or type(onset) not in (int, float) or not 0 <= onset < 128):
+            continue
+        count = round(1 / length)
+        if DIVISIONS % count == 0 or abs(length * count - 1) > 1e-8:
+            continue
+        column = round(onset * count)
+        if abs(onset * count - column) > 1e-8:
+            continue
+        beat, index = divmod(column, count)
+        columns[event['measureIndex'], event['staffIndex'], beat, count].add(index)
+    # Chords do not count as multiple observations. Allow a single silent pulse.
+    for (bar, staff, beat, count), indices in columns.items():
+        if len(indices) >= count - 1:
+            yield bar, staff, beat, count
+
+
+def _exact_pulse_measure(measure, pulses):
+    """Rebase every voice on the same rational endpoints, including rests/backups."""
+    divisions = measure.find('attributes/divisions')
+    if (divisions is None or divisions.text != str(DIVISIONS)
+            or any(node.tag in ('offset', 'grace') or 'divisions' in node.attrib or 'attack' in node.attrib
+                   or 'release' in node.attrib for node in measure.iter())):
+        return
+    grid = {}
+    for beat, count in pulses:
+        for i in range(1, count):
+            point = Fraction(beat * count + i, count)
+            tick = round(point * DIVISIONS)
+            for nearby in (tick - 1, tick, tick + 1):
+                if grid.setdefault(nearby, point) != point:
+                    return
+    spans = []
+    cursor = previous = 0
+    for node in measure:
+        duration = node.find('duration')
+        if duration is None:
+            continue
+        chord = node.find('chord') is not None
+        start = previous if chord else cursor
+        end = start + int(duration.text) * (-1 if node.tag == 'backup' else 1)
+        spans.append((node, start, end))
+        if not chord:
+            previous, cursor = start, end
+    points = {tick: grid.get(tick, Fraction(tick, DIVISIONS))
+              for _, start, end in spans for tick in (start, end)}
+    # A short rounded duration can leave one tick of padding before the next
+    # attack. Only anonymous rest padding may disappear at a shared endpoint.
+    padding = [node for node, start, end in spans if points[start] == points[end]]
+    if any(node.tag != 'note' or node.findtext('duration') != '1'
+           or node.find('rest') is None or node.find('rest').attrib
+           or any(child.tag not in ('rest', 'duration', 'voice', 'staff') for child in node)
+           for node in padding):
+        return
+    if not set(grid.values()).issubset(points.values()):
+        return
+    scale = math.lcm(*(point.denominator for point in points.values()))
+    if scale > 16383:
+        return
+    divisions.text = str(scale)
+    for node, start, end in spans:
+        if points[start] == points[end]:
+            measure.remove(node)
+        else:
+            node.find('duration').text = str(abs(points[end] - points[start]) * scale)
+
+
 def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     """Write uncompressed .musicxml; each decoded staff becomes a concert-pitch part.
 
@@ -247,6 +323,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     retained_slur_ties = set()
     requested_slur_owners = {owner for _, a, b in retained_slurs for owner in (a, b)}
     slur_attacks = {}
+    exact_pulses = defaultdict(set)
     printed_string_attacks = {}
     printed_string_count = 0
     meter = tuple(document.get('initialMeter', meter))
@@ -410,6 +487,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                              tuplet_mark))
         first_event = len(events)
         written = grace_export.plan(page, ticks)
+        for bar, staff, beat, count in _irregular_pulses(page):
+            exact_pulses[first_bar + bar, f'P{staff+1}'].add((beat, count))
         nominal_end = local_start
         last_measure = len(page['measureBeats']) - 1
         last_measure_start = bars[-1]['start'] - offset if last_measure >= 0 else 0
@@ -1434,5 +1513,21 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     navigation_export.measure_repeats(root, bars)
     if len(tab_tunings) == 1 and None not in tab_tunings:
         printed_tab_export.project(root, next(iter(tab_tunings)))
+    if exact_pulses and not (len(tab_tunings) == 1 and None not in tab_tunings):
+        # Continuations change subsequent measure indices. Leave the stitched
+        # measures on their original grid, as their local beat origins differ.
+        projected = defaultdict(set)
+        for (physical, part_id), pulses in exact_pulses.items():
+            written = physical_to_output[physical]
+            if ((physical and physical_to_output[physical - 1] == written)
+                    or (physical + 1 < len(physical_to_output) and physical_to_output[physical + 1] == written)):
+                continue
+            projected[written, 'P1' if single_shared_direction else part_id].update(pulses)
+        for part in root.findall('part'):
+            staff = part.get('id', '')
+            for i, measure in enumerate(part.findall('measure')):
+                pulses = projected.get((i, staff))
+                if pulses and len({count for _, count in pulses}) == 1:
+                    _exact_pulse_measure(measure, pulses)
     ET.indent(root)
     ET.ElementTree(root).write(Path(path), encoding='utf-8', xml_declaration=True)
