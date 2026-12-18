@@ -209,12 +209,19 @@ final class PrintedCadenceDurations extends PrintedCadenceEvidence {
                     && interruptedTriple[i] && tripleMeter[i + 1]
                     && PrintedQuarterDyadAccidentals.provesSeparatedTerminalFlats(
                             labels, gray, width, height, measure, next, chord, staffs);
+            boolean provedWidePair = duration == 1 && chord.size() == 2 && i > 0 && next != null
+                    && interruptedTriple[i + 1] && !meter[i] && !rests[i - 1]
+                    && notes.get(i - 1).size() == 24
+                    && notes.get(i - 1).stream().allMatch(n -> exactCadenceRhythm(n, 0, 2))
+                    && closedWideTerminalQuarter(gray, width, height, score.measures().get(i - 1),
+                            measure, next, chord);
             if (!accidentalMeterAlias
                     && !independentlyClosedQuarter
                     && !closedFlatSystemEnd
                     && !(duration == 1 && annotationGray != null
                             && shiftedTerminalQuarter(gray, width, height, measure, next, staffs, chord)
                             && shiftedTerminalQuarter(annotationGray, width, height, measure, next, staffs, chord))
+                    && !provedWidePair
                     && !proved(
                             gray,
                             width,
@@ -539,7 +546,9 @@ final class PrintedCadenceDurations extends PrintedCadenceEvidence {
                     && next.left() * width - right < gap * 26;
             if (detachedHeader) sameSystem = false;
             // A wide quarter cadence still needs both closing strokes.
-            boolean wideQuarter = quarter && (!sameSystem || !nextHasMeter);
+            // Before a meter change a wide dyad needs the separate stem and opening-rule proof.
+            boolean wideQuarter = quarter && (!sameSystem || !nextHasMeter)
+                    && (chord.size() != 2 || !nextHasMeter || detachedHeader);
             if (span > gap * (wideQuarter ? 10.25f : 8f)
                     && !wideClosedHalfOctave(
                             gray,
@@ -762,6 +771,75 @@ final class PrintedCadenceDurations extends PrintedCadenceEvidence {
         var rails = StaffPitchRasterEvidence.broadStraightPitch(strip, span, bottom - top, hint - top, gap, false);
         if (rails != null) rails[0] += top;
         return rails;
+    }
+
+    /** A compact closing quarter can be wider than the usual cadence box. */
+    private static boolean closedWideTerminalQuarter(byte[] gray, int width, int height,
+            MeasureRegion before, MeasureRegion measure, MeasureRegion next, List<ScoreNoteEvent> chord) {
+        if (gray == null || gray.length != (long) width * height || chord.size() != 2
+                || measure.cadenceQuarterBeats() != 0) return false;
+        var a = chord.get(0);
+        var b = chord.get(1);
+        if (a.staffStep() == b.staffStep() || a.stemDirection() == 0
+                || a.stemDirection() != b.stemDirection()
+                || a.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || b.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) return false;
+        float left = measure.left() * width, right = measure.right() * width;
+        float gap = (measure.bottom() - measure.top()) * height / 8.2f, span = right - left;
+        boolean widerDoubleClose = span > 9 * gap;
+        if (gap < 9 || gap > 30 || span <= 8 * gap || span > 10.25f * gap
+                || widerDoubleClose && (a.stemDirection() != -1
+                        || !ordinaryWideQuarter(a) || !ordinaryWideQuarter(b))
+                || Math.abs(before.top() - measure.top()) * height > gap * .5f
+                || next.top() <= measure.bottom()
+                || (left - before.right() * width) < gap * .6f
+                || (left - before.right() * width) > gap * 1.7f) return false;
+        float first = Math.min(a.positionInMeasure(), b.positionInMeasure());
+        float last = Math.max(a.positionInMeasure(), b.positionInMeasure());
+        if (first < .27f || last > .54f || (last - first) * span > gap * .30f) return false;
+        var rails = PrintedDirectionStaff.printedRules(gray, width, height, left + gap * 1.85f,
+                measure.bottom() * height - 2.1f * gap, gap);
+        if (rails == null) return false;
+        int top = Math.round(rails[0] - 4 * rails[1]), bottom = Math.round(rails[0]);
+        gap = rails[1];
+        var staff = new PlayingTechniqueDetector.Staff(top, bottom, gap, 0, 1);
+        int opening = boundaryColumn(gray, width, staff, (before.right() * width + left) / 2, true, false);
+        int closing = boundaryColumn(gray, width, staff, right, false, false);
+        if (widerDoubleClose
+                && (closing < 0 || ClosedHeadBarlineGuard.attached(
+                        gray, width, height, closing, top, bottom, gap)
+                        || !unflaggedWideQuarterDyad(gray, width, height, staff, left, span, a, b)))
+            return false;
+        return opening >= 0 && closing >= 0
+                && !ClosedHeadBarlineGuard.attached(gray, width, height, opening, top, bottom, gap)
+                && !DottedDyadMeasureSeparator.continuesBeyondStaff(gray, width, height, opening, top, bottom, gap)
+                && !DottedDyadMeasureSeparator.continuesBeyondStaff(gray, width, height, closing, top, bottom, gap)
+                && emptyOutsideChord(gray, width, staff, left, Math.min(right, closing + gap *.45f),
+                        left + first * span, left + last * span, false);
+    }
+
+    private static boolean unflaggedWideQuarterDyad(
+            byte[] gray, int width, int height, PlayingTechniqueDetector.Staff staff,
+            float left, float span, ScoreNoteEvent a, ScoreNoteEvent b) {
+        float gap = staff.gap();
+        float ax = left + span * a.positionInMeasure(), bx = left + span * b.positionInMeasure();
+        float upper = Math.min(a.pageY(), b.pageY()) * height;
+        float lower = Math.max(a.pageY(), b.pageY()) * height;
+        int from = Math.round(upper + gap * .25f);
+        int minimumTip = Math.round(lower + gap * 2.3f);
+        int limit = Math.round(lower + gap * 3.6f);
+        int first = (int) Math.ceil(Math.max(ax, bx) - gap * .85f);
+        int last = (int) Math.floor(Math.min(ax, bx) - gap * .34f);
+        if (first < 1 || last >= width - 1 || from < 0 || from > minimumTip || limit >= height)
+            return false;
+        for (int x = first; x <= last; x++) {
+            int y = from;
+            while (y <= limit && (gray[y * width + x] & 255) < 155) y++;
+            if (y <= minimumTip || y > limit) continue;
+            if (ArtificialHarmonics.unflaggedQuarterTip(
+                    gray, width, height, x, upper, lower, y - 1, -1, staff)) return true;
+        }
+        return false;
     }
 
     /** A wide isolated dyad closes the staff only when its bounding ink proves both edges. */

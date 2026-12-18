@@ -52,6 +52,34 @@ public final class ClosedTerminalOctaveBeforeCommonTest {
         assertFalse(proves(gray));
     }
 
+    @Test
+    public void onlyAnIntactReturnToCommonTimeShortensTheBar() {
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int column = 0; column < 12; column++)
+            for (int step : new int[]{2, 9})
+                notes.add(new ScoreNoteEvent(0, .06f + column * .08f, step, 0, 1,
+                        (step == 9 ? 72f : 128f) / HEIGHT, false, 0, 2, 2, 0));
+        for (int step : new int[]{2, 9})
+            notes.add(new ScoreNoteEvent(1, (154f - LEFT) / (RIGHT - LEFT), step, 0, 1,
+                    (step == 9 ? 72f : 128f) / HEIGHT, false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FLAT,
+                    1, 1, 0, 0, 30, false, 0, false, 0, 0, 1, -1));
+        var score = new ScorePageInterpretation(List.of(
+                new MeasureRegion(.01f, .26f, 45f / HEIGHT, 177f / HEIGHT),
+                new MeasureRegion(LEFT / (float) WIDTH, RIGHT / (float) WIDTH, 45f / HEIGHT, 177f / HEIGHT),
+                new MeasureRegion(51f / WIDTH, 296f / WIDTH, 192f / HEIGHT, 258f / HEIGHT)),
+                notes, 0, List.of(), List.of(), List.of(new ScoreMeterChange(0, 3, 4), new ScoreMeterChange(2, 4, 4)));
+        var disconnected = gray.clone();
+        paint(disconnected, 143, 147, 87, 114, 255);
+        org.junit.Assert.assertEquals(1, cadence(score, gray.clone()));
+        org.junit.Assert.assertEquals(0, cadence(score, disconnected));
+        org.junit.Assert.assertEquals(0, cadence(score.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4))), gray));
+    }
+
+    private int cadence(ScorePageInterpretation score, byte[] original) {
+        return PrintedCadenceDurations.captureWithStaffs(score, labels, gray, WIDTH, HEIGHT, List.of(), original)
+                .measures().get(1).cadenceQuarterBeats();
+    }
+
     private boolean proves(byte[] original) throws Exception {
         var bar = new MeasureRegion(LEFT / (float) WIDTH, RIGHT / (float) WIDTH, 45f / HEIGHT, 177f / HEIGHT);
         var next = new MeasureRegion(51f / WIDTH, 296f / WIDTH, 192f / HEIGHT, 258f / HEIGHT);
