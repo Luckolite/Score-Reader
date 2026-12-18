@@ -165,7 +165,7 @@ def _partial_staff_octave(bar, shift, bounds, owned, covered):
     return result
 
 
-def apply(root, owned, measure_pages=None, printed_staff_spans=None):
+def apply(root, owned, measure_pages=None, printed_staff_spans=None, *, system_starts=()):
     import xml.etree.ElementTree as ET
     source_page = (measure_pages or {}).get
     for part in root.findall('part'):
@@ -238,7 +238,9 @@ def apply(root, owned, measure_pages=None, printed_staff_spans=None):
                 # of that voice between them. A local octave cannot span the gap.
                 skipped_page = page_turn and current_page > previous_page + 1
                 if skipped_page or old[0] != shift or old[1] != staff:
-                    direction(previous if page_turn else note, old, True, after=page_turn)
+                    end_previous = page_turn or (
+                        parents[note] is not parents[previous] and parents[note] in system_starts)
+                    direction(previous if end_previous else note, old, True, after=end_previous)
                     used.remove(old[2])
                     del active[voice]
             if shift:

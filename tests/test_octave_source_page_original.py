@@ -41,6 +41,17 @@ class OctaveSourcePageTest(unittest.TestCase):
         apply(root, owned, pages)
         self.assertEqual([["down", "stop"], [], ["down", "stop"]], [shifts(bar) for bar in bars])
 
+    def test_end_before_system_break_belongs_to_the_previous_note(self):
+        root, bars, owned, pages = scene([0, 0], [(0, 4, 1), (1, 4, 0)])
+        apply(root, owned, pages, system_starts={bars[1]})
+        self.assertEqual([["down", "stop"], []], [shifts(bar) for bar in bars])
+        self.assertEqual(["direction", "note", "direction"], [node.tag for node in bars[0]])
+
+    def test_continuing_shift_crosses_the_system_break(self):
+        root, bars, owned, pages = scene([0, 0], [(0, 4, 1), (1, 4, 1)])
+        apply(root, owned, pages, system_starts={bars[1]})
+        self.assertEqual([["down"], ["stop"]], [shifts(bar) for bar in bars])
+
     def test_adjacent_page_continuation_stays_byte_identical(self):
         notes = [(0, 4, 2), (1, 4, 2), (2, 4, 0)]
         root, bars, owned, pages = scene([0, 1, 1], notes)

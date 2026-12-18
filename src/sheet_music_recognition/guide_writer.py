@@ -161,8 +161,6 @@ def _normalize_notes(notes, guide_version):
         touch = row.get("openStringTouch")
         step, y, accidental = 127, 0, 0
         if touch is not None:
-            if guide_version < 301:
-                raise ValueError("Open-string touches require guide301")
             if not isinstance(touch, dict) or kind != "PITCHED":
                 raise ValueError("Invalid open-string touch owner")
             step, y, accidental = (touch.get("staffStep"), touch.get("pageY"),
@@ -171,6 +169,12 @@ def _normalize_notes(notes, guide_version):
                     or type(y) not in (int, float) or not 0 <= y <= 1
                     or type(accidental) is not int or not -2 <= accidental <= 3):
                 raise ValueError("Invalid open-string touch")
+            same_head = (step, y, accidental) == (
+                row.get("staffStep"), row.get("pageY"), row.get("writtenAccidental"))
+            if same_head and guide_version < policy.SAME_HEAD_OPEN_STRING_TOUCH_GUIDE_VERSION:
+                step, y, accidental = 127, 0, 0
+            elif guide_version < 301:
+                raise ValueError("Open-string touches require guide301")
         marks = row.get("articulations", 0)
         if (type(marks) is not int or not -(1 << 31) <= marks < (1 << 31)
                 or marks < 0 and (marks == -1 or not marks & (1 << 15))):

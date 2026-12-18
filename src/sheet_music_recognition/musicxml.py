@@ -278,6 +278,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     accidental_source_marks = set()
     from . import octave_shift_export
     octave_measure_pages = {}
+    octave_system_starts = set()
     printed_octaves = []
     offset = 0
     current_meter, current_key = meter, key_fifths
@@ -1114,6 +1115,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         for index, bar in enumerate(bars):
             measure = element(part, 'measure', number=first_number+index)
             octave_measure_pages[measure] = bar['sourcePageIndex']
+            if bar['systemBreak']:
+                octave_system_starts.add(measure)
             if 'writtenOpenHarmonics' in bar and same_staff({'staffIndex': 0, 'staffCount': 1}):
                 open_harmonic_measures.append((measure, bar['writtenOpenHarmonics']))
             attributes = element(measure, 'attributes')
@@ -1389,7 +1392,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     beam_export.write(printed_beams, rendered_beam_columns)
     if sum(map(len, octave_staff_spans.values())) != len(printed_octaves):
         raise ValueError('A printed octave span has no unique exported staff')
-    octave_shift_export.apply(root, octave_owned, octave_measure_pages, octave_staff_spans)
+    octave_shift_export.apply(root, octave_owned, octave_measure_pages, octave_staff_spans,
+                              system_starts=octave_system_starts)
     grand_staff_export.join(root, document['pages'], bars, DIVISIONS, labels)
     first_score = document['pages'][0].get('score', {})
     known_meter = 'initialMeter' in document or any(

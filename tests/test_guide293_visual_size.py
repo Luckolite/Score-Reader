@@ -72,6 +72,15 @@ class Guide301OpenStringTouchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "guide301"):
             wire.encode(s, 300)
 
+    def test_same_head_touch_does_not_duplicate_a_legacy_head(self):
+        s = score()
+        note = s["notes"][0]
+        expected = {v: wire.encode(s, v) for v in (300, 301, 308)}
+        note["openStringTouch"] = {key: note[key] for key in ("staffStep", "pageY", "writtenAccidental")}
+        for version, plain in expected.items():
+            with self.subTest(version=version):
+                self.assertEqual(plain, wire.encode(s, version))
+
     def test_touch_must_be_bounded_and_belong_to_a_pitched_anchor(self):
         for change in (dict(staffStep=36), dict(pageY=float("nan")), dict(writtenAccidental=4)):
             with self.subTest(change=change):
