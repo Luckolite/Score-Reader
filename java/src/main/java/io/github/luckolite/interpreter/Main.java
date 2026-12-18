@@ -46,7 +46,7 @@ public final class Main {
         Path decoderRaster = null, review = null;
         String layoutMode = null;
         Path cropRequest = null, cropResponse = null, cropSource = null;
-        boolean standardViolin = false, detailAvailable = false;
+        boolean standardViolin = false, detailAvailable = false, autoMeter = false;
         for (int i = 5; i < args.length; i += 2) {
             if (args[i].equals("--layout") && layoutMode == null) {
                 layoutMode = args[i + 1];
@@ -63,7 +63,9 @@ public final class Main {
             } else if ((args[i].equals("--request-crop") || args[i].equals("--request-detail")) && cropRequest == null && cropResponse == null) {
                 detailAvailable = args[i].equals("--request-detail");
                 cropRequest = Path.of(args[i + 1]);
-            } else if (args[i].equals("--supply-crop") && cropRequest == null && cropResponse == null) {
+            } else if ((args[i].equals("--supply-crop") || args[i].equals("--supply-auto-crop"))
+                    && cropRequest == null && cropResponse == null) {
+                autoMeter = args[i].equals("--supply-auto-crop");
                 cropResponse = Path.of(args[i + 1]);
             } else if (args[i].equals("--instrument")
                     && !standardViolin
@@ -158,7 +160,7 @@ public final class Main {
         }
         Map<String, Object> result = regions.isEmpty()
                 ? tryCameraPage(proposal, labels, gray, decoderGray, width, height, annotations, physicalPage,
-                        initialMeter, initialKey, standardViolin, cropRequest, cropResponse, source, rescue)
+                        initialMeter, initialKey, standardViolin, cropRequest, cropResponse, source, rescue, autoMeter)
                 : tryLayout(regions, gray, width, height, annotations, physicalPage, initialMeter, initialKey,
                         standardViolin, cropRequest, cropResponse, source);
         if (result == null) {
@@ -168,11 +170,11 @@ public final class Main {
         if (result == null) {
             var roll = CameraStaffRoll.detect(labels, gray, width, height);
             result = tryCameraPage(roll, labels, gray, decoderGray, width, height, annotations,
-                    physicalPage, initialMeter, initialKey, standardViolin, null, null, null, false);
+                    physicalPage, initialMeter, initialKey, standardViolin, null, null, null, false, false);
         }
         if (result == null) {
             result = decodePage(labels, gray, decoderGray, width, height,
-                    annotations, physicalPage, initialMeter, initialKey, standardViolin, false);
+                    annotations, physicalPage, initialMeter, initialKey, standardViolin, false, null);
             if (width != 2048 && physicalPage <= 0 && annotations.tabWords().isEmpty()
                     && ((List<?>) result.get("tablatureWarnings")).isEmpty()
                     && result.get("score") instanceof ScorePageInterpretation score
@@ -205,7 +207,7 @@ public final class Main {
             if (in.read() != -1) throw new IOException("Trailing review bytes");
             if (!TablatureDecoder.detect(raw, 2048, h).isEmpty()) return null;
             var candidate = decodePage(mask, raw, corrected, 2048, h, annotations,
-                    physicalPage, initial, key, violin, false);
+                    physicalPage, initial, key, violin, false, null);
             if (!((List<?>) candidate.get("tablatureWarnings")).isEmpty()
                     || !RecognitionReview.preferRetry(primary, (ScorePageInterpretation) candidate.get("score"),
                             initial)) return null;
@@ -248,7 +250,7 @@ public final class Main {
         page = supplied(page, response);
         try {
             var result = decodePage(page.labels(), page.gray(), page.corrected(), page.width(), page.height(),
-                    layout.rectify(annotations), physicalPage, meter, key, violin, true);
+                    layout.rectify(annotations), physicalPage, meter, key, violin, true, null);
             var score = (ScorePageInterpretation) result.get("score");
             if (!CameraPaperBoundary.acceptsRectified(score) || !layout.supports(score)
                     || !((List<?>) result.get("tablatureWarnings")).isEmpty()) return null;
@@ -263,7 +265,7 @@ public final class Main {
     private static Map<String, Object> tryCameraPage(CameraPerspective camera, byte[] labels, byte[] gray,
             byte[] decoderGray, int width, int height, SheetInterpreter.Annotations annotations, int physicalPage,
             ScoreMeterChange initialMeter, int initialKey, boolean standardViolin,
-            Path request, Path response, DistantSheet.Original original, boolean rescue) throws Exception {
+            Path request, Path response, DistantSheet.Original original, boolean rescue, boolean autoMeter) throws Exception {
         if (camera == null || !annotations.tabWords().isEmpty()) return null;
         if (!TablaturePlatform.prepare(gray, width, height, annotations.words(), annotations.tabWords())
                 .recognized().isEmpty()) return null;
@@ -284,10 +286,10 @@ public final class Main {
             byte[] corrected = fresh || decoderGray != null ? rectified.corrected() : null;
             var result = decodePage(rectified.labels(), rectified.gray(), corrected,
                     rectified.width(), rectified.height(), camera.rectify(annotations), physicalPage,
-                    initialMeter, initialKey, standardViolin, true);
+                    initialMeter, initialKey, standardViolin, true, rescue ? new Rescue(camera, original, autoMeter) : null);
+            if (result == null) return null;
             var score = (ScorePageInterpretation) result.get("score");
             if (!CameraPaperBoundary.acceptsRectified(score)
-                    || (rescue && !DistantSheet.acceptsRescue(score, camera, original))
                     || !((List<?>) result.get("tablatureWarnings")).isEmpty()) return null;
             CameraSourceProjection.restore(result, score, camera, width, height, rectified.width(), rectified.height());
             if (fresh) result.put("cropAccepted", true);
@@ -310,7 +312,7 @@ public final class Main {
         try {
             var result = decodePage(rectified.labels(), rectified.gray(), decoderGray == null ? null : rectified.corrected(),
                     width, height, camera.rectify(annotations), physicalPage,
-                    initialMeter, initialKey, standardViolin, true);
+                    initialMeter, initialKey, standardViolin, true, null);
             var score = (ScorePageInterpretation) result.get("score");
             if (!CameraPaperBoundary.acceptsRectified(score)
                     || !((List<?>) result.get("tablatureWarnings")).isEmpty()) return null;
@@ -321,9 +323,12 @@ public final class Main {
         }
     }
 
+    private record Rescue(CameraPerspective camera, DistantSheet.Original original, boolean autoMeter) {}
+
     private static Map<String, Object> decodePage(byte[] labels, byte[] gray, byte[] decoderGray,
             int width, int height, SheetInterpreter.Annotations annotations, int physicalPage,
-            ScoreMeterChange initialMeter, int initialKey, boolean standardViolin, boolean rectified) throws Exception {
+            ScoreMeterChange initialMeter, int initialKey, boolean standardViolin, boolean rectified,
+            Rescue rescue) throws Exception {
         var preparedTabs = TablaturePlatform.prepare(
                 gray, width, height, annotations.words(), annotations.tabWords());
         var decoded =
@@ -483,6 +488,17 @@ public final class Main {
             beats[measure] = Math.min(beats[measure], (float) RepeatedTripleRailBass.WRITTEN_SPAN);
         for (int measure : RestLedMixedBeamRun.closedChordMeasures(score))
             beats[measure] = Math.min(beats[measure], (float) RestLedMixedBeamRun.SPAN);
+        if (rescue != null && !DistantSheet.acceptsRescue(score, rescue.camera(), rescue.original())) {
+            var reading = DistantPiano.inspect(score, rhythmRaster, gray, width, height);
+            if (!reading.credible()) return null;
+            // Keep an explicit or inherited meter and every already-proved local span.
+            if (rescue.autoMeter() && physicalPage <= 0 && initialMeter.numerator() == 4
+                    && initialMeter.denominator() == 4 && reading.quarters() > 0) {
+                for (int i = 0; i < beats.length; i++)
+                    if (beats[i] == 4 && score.measures().get(i).cadenceQuarterBeats() == 0)
+                        beats[i] = reading.quarters();
+            }
+        }
         RepeatSplitRhythm.spans(score, i -> beats[i]).forEach((i, span) -> beats[i] = span.floatValue());
         double[] starts = new double[beats.length + 1];
         for (int i = 0; i < beats.length; i++) starts[i + 1] = starts[i] + beats[i];

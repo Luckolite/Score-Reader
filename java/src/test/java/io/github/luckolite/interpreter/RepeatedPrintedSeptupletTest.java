@@ -15,6 +15,10 @@ public class RepeatedPrintedSeptupletTest {
     private static final int[] X = {105, 137, 169, 201, 233, 265, 297};
 
     private static List<ScoreNoteEvent> decode(boolean numeral, boolean secondBeam, boolean extended) {
+        return decode(numeral, secondBeam, extended, -1);
+    }
+
+    private static List<ScoreNoteEvent> decode(boolean numeral, boolean secondBeam, boolean extended, int seam) {
         var bytes = new byte[W * H];
         Arrays.fill(bytes, (byte) 255);
         for (int top : new int[]{73, 237})
@@ -39,7 +43,22 @@ public class RepeatedPrintedSeptupletTest {
             }
         }
         var bar = new MeasureRegion(LEFT, RIGHT, 40f / H, 340f / H);
-        return TripletRhythmDetector.withRests(notes, List.of(), List.of(bar), bytes, W, H).notes();
+        if (seam < 0)
+            return TripletRhythmDetector.withRests(notes, List.of(), List.of(bar), bytes, W, H).notes();
+        byte[] prepared = bytes.clone();
+        Arrays.fill(prepared, W * 52, W * 72, (byte) 255);
+        for (int y = 160; y < 169; y++)
+            Arrays.fill(prepared, y * W + 94, y * W + 287, (byte) seam);
+        notes.set(4, notes.get(4).withBeamCount(2));
+        return TripletRhythmDetector.withRests(notes, List.of(), List.of(bar), prepared, bytes, W, H).notes();
+    }
+
+    @Test
+    public void originalNumeralCorroboratesDarkenedRailsButNotAFusedBand() {
+        assertEquals(7, decode(true, true, false, 43).stream().filter(n -> n.tupletDivisor() == 7).count());
+        assertTrue(decode(false, true, false, 43).stream().noneMatch(n -> n.tupletDivisor() == 7));
+        assertTrue(decode(true, true, false, 10).stream().noneMatch(n -> n.tupletDivisor() == 7));
+        assertTrue(decode(true, true, true, 43).stream().noneMatch(n -> n.tupletDivisor() == 7));
     }
 
     private static void horizontal(byte[] bytes, int y, int left, int right) {

@@ -4392,7 +4392,8 @@ final class OmrMeasurePostProcessor {
         if (MeterOnlyCourtesyTail.matchesPairedCommonTimeAfterKey(labels, gray, width, height,
                 rawLeft, playableLeft, extendedRight, tops, bottoms, gaps)) return true;
         if (rawRight - rawLeft > system.gap * 8) return false;
-        if (keysOnly) return true;
+        if (keysOnly || PairedSharpPreview.matches(labels, gray, width, height,
+                rawLeft, extendedRight, tops, bottoms, gaps)) return true;
         boolean cleanMeter = false;
         for (int i = 0; i < 2; i++) {
             float gap = gaps[i];

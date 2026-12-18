@@ -47,6 +47,13 @@ public final class TerminalQuintupletTest {
         assertFalse(proves(railOpen, raw));
     }
 
+    @Test public void labelGapsNeedContinuousInkOnBothRasters() {
+        for (int y = 74; y <= 86; y++) Arrays.fill(labels, y * W + 132, y * W + 151, (byte) 0);
+        assertTrue(proves(ready, raw));
+        for (int y = 74; y <= 86; y++) Arrays.fill(raw, y * W + 132, y * W + 151, (byte) 245);
+        assertFalse(proves(ready, raw));
+    }
+
     private boolean proves(byte[] prepared, byte[] original) {
         return TerminalQuintuplet.closed(labels, prepared, original, W, H, X, Y, GAP, 229);
     }

@@ -373,6 +373,8 @@ public final class SheetInterpreter {
         measures = ClosingDyadBarlines.join(measures, labels, gray, annotationGray, width, height);
         measures = ArpeggioBarline.join(measures, gray, annotationGray, width, height);
         measures = FingeringGuideBarlines.recover(measures, gray, annotationGray, width, height);
+        measures = PairedBeamDivider.join(measures, labels, gray, annotationGray, width, height);
+        measures = ContinuousBeamDivider.join(measures, labels, gray, annotationGray, width, height);
         var beforeHarmonicJoin = measures;
         var harmonicJoinedMeasures =
                 HarmonicBeamBarline.join(measures, labels, gray, annotationGray, width, height);
@@ -1351,7 +1353,10 @@ public final class SheetInterpreter {
         var continued = RepeatedBeamedTriplets.apply(finalPage, labels, annotationGray, width, height, inheritedMeter);
         continued = RepeatedBeamedTriplets.carryAcrossStaffs(
                 continued, labels, gray, annotationGray, width, height, inheritedMeter);
+        continued = BeamCapFragments.apply(continued, labels, annotationGray, width, height);
+        continued = DottedRunFragments.apply(continued, labels, gray, annotationGray, width, height);
         continued = TerminalQuintuplet.apply(continued, labels, gray, annotationGray, width, height, physicalPage);
+        continued = PairedRunClock.recover(continued, labels, gray, annotationGray, width, height);
         continued = PrintedTabCapo.capture(continued, tabs, tabWords, width, height, physicalPage);
         var pdfTabWords = annotations.tabWords().stream().map(word ->
                 new TablatureDecoder.Word(word.text(), word.left(), word.top(), word.right(), word.bottom())).toList();

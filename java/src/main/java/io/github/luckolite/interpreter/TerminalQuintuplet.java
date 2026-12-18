@@ -68,8 +68,10 @@ final class TerminalQuintuplet {
             for (int member : members) result.set(member, notes.get(member).withBeamAndStem(1, 1, 0)
                     .withTupletRatio(5, 4));
         }
-        return result == null ? score : score.withBeamSource(beams).withNotes(result,
+        if (result == null) return score;
+        var edited = score.withBeamSource(beams).withNotes(result,
                 IntStream.range(0, notes.size()).boxed().toList()).withClockContextSource(score.clockContextSource());
+        return FirstRunEvidence.recover(edited, labels, ready, raw, width, height);
     }
 
     static final double WRITTEN_DURATION = 2.0 / 5;
@@ -168,15 +170,28 @@ final class TerminalQuintuplet {
         int top = Math.round(ys[0] - gap * 6), bottom = Math.round(ys[0]);
         if (left < gap || right + gap >= width || top < 0 || bottom >= height
                 || stop - right < gap * .18f || stop - right > gap * 1.20f) return false;
+        return proof(labels, prepared, original, width, xs, ys, gap, left, right, center, false)
+                || proof(labels, prepared, original, width, xs, ys, gap, left, right, center, true);
+    }
+
+    private static boolean proof(byte[] labels, byte[] prepared, byte[] original, int width, float[] xs,
+            float[] ys, float gap, int left, int right, int center, boolean faint) {
         int beamTop = -1, beamBottom = -1;
         for (int y = Math.round(ys[0] - gap * 3.2f); y <= ys[0] - gap * 2.18f; y++) {
-            int ink = 0;
+            int ink = 0, missing = 0, longest = 0, dark = 0;
             for (int x = left + 4; x <= right - 4; x++) {
                 int p = y * width + x;
                 if ((prepared[p] & 255) < 160 && (original[p] & 255) < 175
                         && labels[p] == OmrMeasurePostProcessor.SYMBOL) ink++;
+                if ((prepared[p] & 255) < 160 && (original[p] & 255) < 175) {
+                    dark++;
+                    missing = 0;
+                }
+                else longest = Math.max(longest, ++missing);
             }
-            if (ink >= (right - left - 7) * .90f) {
+            // A wide, unbroken rail may share its label with the heads below.
+            float required = !faint ? .90f : dark == right - left - 7 ? .65f : .75f;
+            if (ink >= (right - left - 7) * required && (!faint || longest < gap * .23f)) {
                 if (beamTop < 0) beamTop = y;
                 beamBottom = y;
             } else if (beamTop >= 0) break;
@@ -186,11 +201,15 @@ final class TerminalQuintuplet {
         int rail = (beamTop + beamBottom) / 2;
         if (!disconnected(prepared, width, left, right, rail, gap)
                 || !disconnected(original, width, left, right, rail, gap)
-                || !shafts(prepared, width, xs, ys, beamBottom, gap)
-                || !shafts(original, width, xs, ys, beamBottom, gap)) return false;
+                || !shafts(prepared, width, xs, ys, beamBottom, gap, false)
+                || !shafts(original, width, xs, ys, beamBottom, gap, faint)) return false;
         int rule = upperRule(prepared, original, width, center, rail, gap);
-        return rule >= 0 && five(labels, prepared, original, width, center, rule, gap)
-                && arc(labels, prepared, original, width, left, right, rule, gap);
+        if (rule < 0) return false;
+        int drift = faint ? Math.round(.15f * gap) : 0;
+        for (int y = rule - drift; y <= rule + drift; y++)
+            if (y >= gap * 1.65f && five(labels, prepared, original, width, center, y, gap)
+                    && arc(labels, prepared, original, width, left, right, y, gap)) return true;
+        return false;
     }
 
     private static boolean disconnected(byte[] ink, int w, int left, int right, int y, float gap) {
@@ -202,7 +221,7 @@ final class TerminalQuintuplet {
         return hits <= 1;
     }
 
-    private static boolean shafts(byte[] ink, int w, float[] xs, float[] ys, int railBottom, float gap) {
+    private static boolean shafts(byte[] ink, int w, float[] xs, float[] ys, int railBottom, float gap, boolean faint) {
         int strong = 0;
         for (int i = 0; i < 5; i++) {
             int at = railBottom + 1, end = Math.round(ys[i] - gap * .46f), best = 0;
@@ -212,7 +231,7 @@ final class TerminalQuintuplet {
                 for (int y = at; y <= end; y++) {
                     int p = y * w + x;
                     int contrast = Math.min(ink[p - 4] & 255, ink[p + 4] & 255) - (ink[p] & 255);
-                    if (contrast >= 9) found++;
+                    if (contrast >= (faint ? 4 : 9)) found++;
                 }
                 best = Math.max(best, found);
             }

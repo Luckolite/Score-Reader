@@ -51,7 +51,7 @@ def main():
     parser.add_argument("--page-layout", choices=PAGE_LAYOUTS, default="auto",
                         help="Split a spread, select a side or turn the source upright")
     parser.add_argument("--no-retry", action="store_true", help="Skip the second-scale meter check")
-    parser.add_argument("--meter", help="Initial meter; read by the caller (default: 4/4)")
+    parser.add_argument("--meter", help="Explicit initial meter (default fallback: 4/4)")
     parser.add_argument("--bpm", type=float, default=120, help="Initial quarter-note BPM for exports")
     parser.add_argument("--key-fifths", type=int, default=0, help="Fallback key: sharps positive, flats negative")
     parser.add_argument("--instrument", choices=("violin",),

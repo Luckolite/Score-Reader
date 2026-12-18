@@ -68,6 +68,15 @@ final class BoundedTupletBeam {
      */
     static boolean repeatedTwo(byte[] gray, int width, int height,
             float[] xs, float y, float gap, int direction) {
+        return repeatedTwo(gray, width, height, xs, y, gap, direction, false);
+    }
+
+    static boolean repeatedTwo(byte[] gray, int width, int height,
+            float[] xs, float y, float gap, int direction, boolean sourceNumeral) {
+        // A clear numeral on the original can survive where whitening darkens the
+        // valley between rails. Require darker cores before accepting a weaker valley.
+        int core = sourceNumeral ? 26 : 32;
+        int valley = sourceNumeral ? 35 : 53;
         if (gray == null || gray.length != (long) width * height || xs == null || xs.length < 3
                 || !Float.isFinite(y + gap) || gap < 8 || gap > 42 || Math.abs(direction) != 1) return false;
         float span = xs[xs.length - 1] - xs[0];
@@ -95,12 +104,12 @@ final class BoundedTupletBeam {
                 }
                 int first = -1, second = -1, endOfFirst = -1, bands = 0;
                 for (int i = 0; i < nearHalf.length;) {
-                    if (Math.max(nearHalf[i], farHalf[i]) > 32) {
+                    if (Math.max(nearHalf[i], farHalf[i]) > core) {
                         i++;
                         continue;
                     }
                     int at = i++;
-                    while (i < nearHalf.length && Math.max(nearHalf[i], farHalf[i]) <= 32) i++;
+                    while (i < nearHalf.length && Math.max(nearHalf[i], farHalf[i]) <= core) i++;
                     if (i - at < gap * .26f) continue;
                     bands++;
                     if (bands == 1) {
@@ -112,7 +121,7 @@ final class BoundedTupletBeam {
                 if (bands != 2 || second - first < gap * .47f || second - first > gap * 1.18f) continue;
                 boolean seam = false;
                 for (int i = endOfFirst; i < second; i++)
-                    if (Math.min(nearHalf[i], farHalf[i]) >= 53) {
+                    if (Math.min(nearHalf[i], farHalf[i]) >= valley) {
                         seam = true;
                         break;
                     }
@@ -126,6 +135,10 @@ final class BoundedTupletBeam {
                                 center, outer, slope, radius, .2, false)
                         || !hasCoverage(gray, width, height, after, right + reach,
                                 center, outer, slope, radius, .2, false)) continue;
+                // With a faint valley, a tilted ray can graze the edge of an
+                // unbroken rail. Both ends must clear the full thickness.
+                if (sourceNumeral && (!clearEnd(gray, width, left - reach, before, center, outer, slope, gap)
+                        || !clearEnd(gray, width, after, right + reach, center, outer, slope, gap))) continue;
                 int attached = 0;
                 for (float x : xs)
                     if (joinsRail(gray, width, x - direction * gap * offset, y, center,
@@ -134,6 +147,14 @@ final class BoundedTupletBeam {
             }
         }
         return false;
+    }
+
+    private static boolean clearEnd(byte[] gray, int width, int from, int to,
+            int center, float rail, float slope, float gap) {
+        int radius = Math.round(.22f * gap);
+        for (int d = -radius; d <= radius; d++)
+            if (mean(gray, width, from, to, center, rail + d, slope) < 155) return false;
+        return true;
     }
 
     /**

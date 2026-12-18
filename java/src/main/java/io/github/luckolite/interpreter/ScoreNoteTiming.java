@@ -103,7 +103,7 @@ public final class ScoreNoteTiming {
     /** The printed value and the proportion of its independently bounded span stay distinct. */
     record BoundedBeamPulse(double onset, double duration, int beamCount, int actual, int normal) {}
 
-    private static java.util.Map<ScoreNoteEvent, BoundedBeamPulse> openingBeamPulse(
+    static java.util.Map<ScoreNoteEvent, BoundedBeamPulse> openingBeamPulse(
             ScorePageInterpretation score, ScoreNoteEvent quarter, java.util.Map<ScoreNoteEvent, Double> terminal) {
         if (quarter == null) return java.util.Map.of();
         var end = terminal.entrySet().stream()
@@ -231,6 +231,7 @@ public final class ScoreNoteTiming {
         private java.util.Set<ScoreNoteEvent> opposedPrintedDurations = java.util.Set.of();
         private java.util.Map<ScoreNoteEvent, Double> commonTimeOpeningOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, BoundedBeamPulse> boundedBeamPulses = java.util.Map.of();
+        private java.util.Map<ScoreNoteEvent, DottedPianoClock.Slot> dottedPickups = java.util.Map.of();
         private ScoreNoteEvent anchoredOpeningQuarter;
         private java.util.Map<ScoreNoteEvent, Double> terminalQuintupletOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> counterStaffOnsets = java.util.Map.of();
@@ -266,6 +267,7 @@ public final class ScoreNoteTiming {
                 grandStaffPulse = previous.grandStaffPulse;
                 dottedLedgerClock = previous.dottedLedgerClock;
                 boundedBeamPulses = previous.boundedBeamPulses;
+                dottedPickups = previous.dottedPickups;
                 anchoredOpeningQuarter = previous.anchoredOpeningQuarter;
                 terminalQuintupletOnsets = previous.terminalQuintupletOnsets;
                 counterStaffOnsets = previous.counterStaffOnsets;
@@ -314,6 +316,7 @@ public final class ScoreNoteTiming {
             restLedEighthChordOnsets = RestLedEighthChords.onsets(score);
             dottedLedgerClock = DottedOpeningLedgerRun.clock(score, repeatedTripleRailOnsets);
             terminalQuintupletOnsets = TerminalQuintuplet.clock(score);
+            dottedPickups = DottedPianoClock.clock(score);
             anchoredOpeningQuarter = openingTiedQuarter(score);
             boundedBeamPulses = openingBeamPulse(score, anchoredOpeningQuarter, terminalQuintupletOnsets);
             counterStaffOnsets = RepeatedBeamedTriplets.counterStaffOnsets(score);
@@ -846,6 +849,10 @@ public final class ScoreNoteTiming {
         if (target == null || notes == null || notes.isEmpty())
             return beatInMeasure(target, beatsPerMeasure);
         TimingSession timing = SESSION.get();
+        if (timing != null && beatsPerMeasure == 4 && !timing.dottedPickups.isEmpty()) {
+            var pickup = timing.dottedPickups.get(target);
+            if (pickup != null) return pickup.onset();
+        }
         var joinedPulse = timing == null ? null : timing.joinedPulses.get(target);
         if (joinedPulse != null && joinedPulse.span() == beatsPerMeasure) return joinedPulse.onset();
         var grandStaffPulse = grandStaffPulsePlacement(target, beatsPerMeasure);
@@ -1109,6 +1116,11 @@ public final class ScoreNoteTiming {
                 && ScoreWrittenVoiceClocks.sharedOpeningFlagDuration(target, measureVoice(target, notes)))
             return advanceDurationBeats(target);
         var sharedFlag = sharedClosingFlagClock(target, notes, beatsPerMeasure);
+        var session = SESSION.get();
+        if (session != null && beatsPerMeasure == 4 && target != null && !session.dottedPickups.isEmpty()) {
+            var pickup = session.dottedPickups.get(target);
+            if (pickup != null) return pickup.duration();
+        }
         if (sharedFlag != null) return sharedFlag.duration();
         var grandStaffPulse = grandStaffPulsePlacement(target, beatsPerMeasure);
         if (grandStaffPulse != null) return grandStaffPulse.duration();

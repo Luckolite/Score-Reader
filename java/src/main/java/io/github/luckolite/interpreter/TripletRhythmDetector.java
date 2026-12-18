@@ -3039,7 +3039,9 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                 }
             }
         }
-        return result;
+        // Reuse the ordered, single-staff lanes. Unlike the prepared-only pass,
+        // source corroboration cannot skip any intervening attack or rest owner.
+        return readRepeatedSevens(result, measures, prepared, source, width, height, byStaff.values());
     }
 
     private static RawNumeralComponents.Component movingSeven(
@@ -3112,11 +3114,21 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
             repeats.computeIfAbsent(new RepeatedPitch(n.measureIndex(), n.staffIndex(), n.staffStep()), key -> new ArrayList<>())
                     .add(i);
         }
+        readRepeatedSevens(notes, measures, gray, gray, width, height, repeats.values());
+    }
+
+    private static List<ScoreNoteEvent> readRepeatedSevens(List<ScoreNoteEvent> notes,
+            List<MeasureRegion> measures, byte[] gray, byte[] source, int width, int height,
+            java.util.Collection<List<Integer>> lanes) {
+        boolean corroborate = source != gray;
+        List<ScoreNoteEvent> result = notes;
         List<RawStaffLineDetector.StaffLines> printed = null;
-        for (var attacks : repeats.values()) {
+        for (var attacks : lanes) {
             if (attacks.size() < 7) continue;
-            attacks.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            if (!corroborate) attacks.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
             for (int start = 0; start <= attacks.size() - 7; start++) {
+                if (corroborate && notes.get(attacks.get(start)).staffStep()
+                        != notes.get(attacks.get(start + 6)).staffStep()) continue;
                 var group = attacks.subList(start, start + 7);
                 var bar = measures.get(notes.get(group.get(0)).measureIndex());
                 float[] xs = new float[7];
@@ -3125,7 +3137,15 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                 int beamed = 0;
                 boolean blocked = false;
                 for (int i = 0; i < xs.length; i++) {
-                    var n = notes.get(group.get(i));
+                    var n = result.get(group.get(i));
+                    if (corroborate && (n.staffStep() != notes.get(group.get(0)).staffStep()
+                            || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                            || n.augmentationDots() != 0 || n.tiedFromPrevious() || n.crossStaffBeam()
+                            || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                            || (n.articulations() & NoteOrnament.GRACE) != 0)) {
+                        blocked = true;
+                        break;
+                    }
                     xs[i] = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * width;
                     float y = n.pageY() * height;
                     high = Math.min(high, y);
@@ -3139,7 +3159,7 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                         largest = Math.max(largest, distance);
                     }
                 }
-                if (blocked || beamed < 3 || smallest < 8 || largest > smallest * 1.3f
+                if (blocked || beamed < (corroborate ? 5 : 3) || smallest < 8 || largest > smallest * 1.3f
                         || low - high > smallest * .23f) continue;
                 if (printed == null) printed = RawStaffLineDetector.detect(gray, width, height);
                 float y = centerY / xs.length;
@@ -3154,20 +3174,20 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                     gap = staff.gap();
                 }
                 if (gap < 8 || smallest < gap * .85f || largest > gap * 2.1f) continue;
-                var numeral = TupletNumeralSearch.findContrastedNumeral(gray, width, height, xs[0], xs[6], high, low, gap,
+                var numeral = TupletNumeralSearch.findContrastedNumeral(source, width, height, xs[0], xs[6], high, low,
+                        corroborate ? (float) Math.floor(gap) : gap,
                         true, Float.NaN, Float.NaN, 7);
                 if (numeral == null || Math.abs((numeral.left() + numeral.right() - xs[0] - xs[6]) * .5f)
                         > gap * .7f || TupletNumeralOwnership.insideOtherSystem(numeral, bar, measures, width, height)) continue;
                 int beamSide = numeral.bottom() < high ? 1 : -1;
-                if (!BoundedTupletBeam.repeatedTwo(gray, width, height, xs, y, gap, beamSide)) continue;
+                if (!BoundedTupletBeam.repeatedTwo(gray, width, height, xs, y, gap, beamSide, corroborate)) continue;
+                if (corroborate && result == notes) result = new ArrayList<>(notes);
                 for (int index : group)
-                    notes.set(index, notes.get(index).withBeamAndStem(2, -beamSide).withTupletRatio(7, 4));
+                    result.set(index, result.get(index).withBeamAndStem(2, -beamSide).withTupletRatio(7, 4));
             }
         }
+        return result;
     }
-
-
-
 
     /**
      * A numeral on the side opposite the stems can align with the two central heads even
