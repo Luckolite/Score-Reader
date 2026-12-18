@@ -1,0 +1,104 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import static org.junit.Assert.*;
+
+import java.util.Arrays;
+import org.junit.Test;
+
+public class PairedSharpHeaderTest {
+    private static final int WIDTH = 860, HEIGHT = 420;
+    private final byte[] gray = new byte[WIDTH * HEIGHT];
+    private final byte[] labels = new byte[gray.length];
+
+    private void mark(int x, int y) {
+        for (int j = y - 3; j <= y + 3; j++)
+            for (int i = x - 7; i <= x + 7; i++) {
+                labels[j * WIDTH + i] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+                gray[j * WIDTH + i] = 65;
+            }
+    }
+
+    private void print(int count, boolean tail) {
+        Arrays.fill(gray, (byte) 235);
+        Arrays.fill(labels, (byte) 0);
+        mark(110, 68);
+        mark(89, 113);
+        mark(104, 126);
+        if (tail) mark(90, 179);
+        int[] centers = {80, 110, 70, 100, 130, 90, 120};
+        for (int i = 0; i < count; i++) {
+            mark(140 + i * 20, centers[i] - 7);
+            mark(140 + i * 20, centers[i] + 7);
+        }
+    }
+
+    private PairedSharpHeader.Run read() {
+        return PairedSharpHeader.read(labels, gray, WIDTH, HEIGHT, 80, 20);
+    }
+
+    @Test
+    public void confirmsSeparatedCrossbarsInWrittenOrder() {
+        for (int n = 4; n <= 7; n++) {
+            print(n, true);
+            assertEquals(n, read().fifths());
+        }
+    }
+
+    @Test
+    public void rejectsMissingTailOrMissingEvidencePlane() {
+        print(5, false);
+        assertNull(read());
+        print(5, true);
+        Arrays.fill(labels, (byte) 0);
+        assertNull(read());
+        print(5, true);
+        Arrays.fill(gray, (byte) 255);
+        assertNull(read());
+    }
+
+    @Test
+    public void rejectsShortRunAndDamagedInterior() {
+        print(2, true);
+        assertNull(read());
+        print(3, true);
+        assertNull(read());
+        print(5, true);
+        for (int y = 50; y <= 100; y++)
+            Arrays.fill(gray, WIDTH * y + 168, WIDTH * y + 192, (byte) 255);
+        assertNull(read());
+    }
+
+    @Test
+    public void requiresBothOrderedSignsOnEachHandAndVetoesALongerKey() {
+        print(2, true);
+        assertNull(pair());
+        mark(140, 288);
+        mark(140, 302);
+        mark(160, 318);
+        mark(160, 332);
+        assertEquals(2, pair().fifths());
+        mark(180, 63);
+        mark(180, 77);
+        assertNull(pair());
+    }
+
+    @Test
+    public void rejectsMissingOrReversedBassSignature() {
+        print(2, true);
+        mark(140, 318);
+        mark(140, 332);
+        mark(160, 288);
+        mark(160, 302);
+        assertNull(pair());
+        print(1, true);
+        mark(140, 288);
+        mark(140, 302);
+        assertNull(pair());
+    }
+
+    private PairedSharpHeader.Run pair() {
+        return PairedSharpHeader.pair(labels, gray, WIDTH, HEIGHT, 80, 20, 275, 20);
+    }
+}

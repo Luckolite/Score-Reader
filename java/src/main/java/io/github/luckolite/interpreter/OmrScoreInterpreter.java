@@ -13118,6 +13118,7 @@ final class OmrScoreInterpreter {
             var proved = paleBassOwners.get(note.head);
             noteStaffs[i] = proved != null ? proved : writtenHeadStaff(labels, gray, source, width, height, staffs, note);
         }
+        var sharpHeaders = repeatedTrebleSharps(staffs, labels, gray, width, height);
         var altoHeaders = repeatedAltoHeaders(staffs, glyphs, gray, width, height);
         Map<Integer, Integer> inherited = new HashMap<>();
         List<AccidentalCandidate> headerPieces = null;
@@ -13463,6 +13464,14 @@ final class OmrScoreInterpreter {
             if (cue != null) {
                 if (cueFragments == null) cueFragments = new java.util.HashSet<>();
                 cueFragments.add(cue);
+            }
+            var headerRun = sharpHeaders.get(staff);
+            if (headerRun != null && headerRun.end() < firstNoteX && firstNoteX < width) {
+                // A split sharp with nearby fragments can resemble a bass clef with two dots.
+                clefs.removeIf(c -> c.clef == ScoreNoteEvent.CLEF_BASS
+                        && c.x >= headerRun.start() && c.x <= headerRun.end());
+                if (clefs.stream().noneMatch(c -> c.x <= headerRun.start()))
+                    clefs.add(new ClefGlyph(headerRun.start(), ScoreNoteEvent.CLEF_TREBLE));
             }
             clefs.sort(Comparator.comparingDouble(ClefGlyph::x));
             int voice = staff.count * 16 + staff.index;
@@ -15932,6 +15941,7 @@ final class OmrScoreInterpreter {
             Map<Component, Component> openingChordFlats) {
         List<ScoreKeyChange> result = new ArrayList<>();
         List<RepeatedSharp> repeatedSharps = new ArrayList<>();
+        var sharpHeaders = repeatedTrebleSharps(staffs, labels, gray, width, height);
         var altoHeaders = repeatedAltoHeaders(staffs, candidates.stream()
                 .filter(c -> c.label == OmrMeasurePostProcessor.CLEF_OR_KEY)
                 .map(c -> c.component).toList(), gray, width, height);
@@ -15945,6 +15955,7 @@ final class OmrScoreInterpreter {
             var inlineSharpVotes = new ArrayList<InlineSharpVote>(2);
             var unprovedSharpAliases = new IdentityHashMap<InlineSharpVote, Component>();
             var completeInlineSharpOwners = new ArrayList<InlineSharpVote>(3);
+            int repeatedFifths = 0;
             boolean fullOpeningSharps = false;
             int emptyWideMeterCopies = 0;
             Integer prior = result.isEmpty() ? null : result.get(result.size() - 1).fifths();
@@ -15980,6 +15991,11 @@ final class OmrScoreInterpreter {
                         && sameRaster(gray, annotationRaw) && gray != annotationRaw && (prior == null || prior == -2))
                     reservePairedFlatGlyphs(labels, gray, annotationRaw, width, height, measure, staffs,
                             candidates, heads, 2, headerAccidentals);
+                var headerRun = sharpHeaders.get(staff);
+                if (firstInRow && headerRun != null
+                        && boundary >= headerRun.start() - staff.gap
+                        && boundary < headerRun.end() + staff.gap * 6)
+                    repeatedFifths = headerRun.fifths();
                 if (firstInRow && staff.count == 1) {
                     var provedFlats = measureIndex == 0
                             ? openingHeaderFlats(labels, gray, repeatedSharpSource, width, height,
@@ -16587,6 +16603,19 @@ final class OmrScoreInterpreter {
                         if (alias != null) inlineSharpAliases.add(alias);
                     }
                 }
+            }
+            // Complete a partial count only for this row. Keep cancellations and stronger votes.
+            if (repeatedFifths > 0 && !votes.isEmpty() && !votes.containsKey(0)
+                    && java.util.Collections.min(votes.keySet()) > 0
+                    && java.util.Collections.max(votes.keySet()) <= repeatedFifths)
+                votes.merge(repeatedFifths, 3, Integer::sum);
+            if (measureIndex == 0 && sharpHeaders.isEmpty() && votes.size() == 1
+                    && votes.containsKey(1) && courtesy == null) {
+                var pair = pairedOpeningSharps(staffs, candidates, labels, gray, width, height);
+                float edge = measure.left() * width;
+                if (pair != null && edge >= pair.end() - staffs.get(0).gap * .5f
+                        && edge <= pair.end() + staffs.get(0).gap * 5)
+                    votes.merge(2, 3, Integer::sum);
             }
             int bestFifths = 0, bestVotes = 0;
             for (Map.Entry<Integer, Integer> vote : votes.entrySet())
@@ -18571,6 +18600,50 @@ final class OmrScoreInterpreter {
                                 top, lastRow, x, y);
                 }
         return null;
+    }
+
+    /** Complete a partial opening vote, never a later key change. */
+    private static PairedSharpHeader.Run pairedOpeningSharps(List<Staff> staffs,
+            List<AccidentalCandidate> candidates, byte[] labels, byte[] gray, int width, int height) {
+        if (staffs.size() < 4) return null;
+        PairedSharpHeader.Run opening = null;
+        for (int i = 1; i < staffs.size(); i++) {
+            Staff upper = staffs.get(i - 1), lower = staffs.get(i);
+            if (upper.count != 2 || lower.count != 2 || upper.index != 0 || lower.index != 1)
+                continue;
+            var pair = PairedSharpHeader.pair(labels, gray, width, height,
+                    upper.top, upper.gap, lower.top, lower.gap);
+            if (pair != null && candidates.stream().anyMatch(candidate -> {
+                var body = candidate.component;
+                return candidate.label == OmrMeasurePostProcessor.CLEF_OR_KEY
+                        && body.maxX < pair.start() && body.maxX >= pair.start() - lower.gap * 2
+                        && Math.abs(body.minY - lower.top) < lower.gap
+                        && rawBassClef(body, labels, gray, width, height, lower);
+            })) {
+                if (opening != null) return opening;
+                if (i != 1) return null;
+                opening = pair;
+            } else if (i == 1) return null;
+        }
+        return null;
+    }
+
+    /** Corroborate across separate grand staffs before using a fragmented header. */
+    private static Map<Staff, PairedSharpHeader.Run> repeatedTrebleSharps(
+            List<Staff> staffs, byte[] labels, byte[] gray, int width, int height) {
+        if (staffs.size() < 4 || gray == null || labels == null) return Map.of();
+        var headers = new IdentityHashMap<Staff, PairedSharpHeader.Run>();
+        int[] votes = new int[8];
+        for (Staff staff : staffs) {
+            if (staff.count != 2 || staff.index != 0) continue;
+            var local = headerPrintedFrame(staff, width * .1f);
+            var run = PairedSharpHeader.read(labels, gray, width, height, local.top, local.gap);
+            if (run == null) continue;
+            headers.put(staff, run);
+            votes[run.fifths()]++;
+        }
+        headers.values().removeIf(run -> votes[run.fifths()] < 2);
+        return headers;
     }
 
     private static Map<Staff, Component> repeatedAltoHeaders(

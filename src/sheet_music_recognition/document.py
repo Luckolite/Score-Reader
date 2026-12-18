@@ -11,11 +11,13 @@ from contextlib import contextmanager, suppress
 from functools import partial
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import RLock
 
 from PIL import Image
 
 from .boundary_ties import resolve_boundary_ties
 from .clock_context import bind_document
+from .reader import _DEFAULT_METER
 
 
 class _DecoderPipeError(RuntimeError):
@@ -77,14 +79,15 @@ def _decoder_pipe(java, jar):
                 process.stdin.close()
 
 
-def interpret_document(engine, source, *, pages=None, meter=(4, 4), bpm=120,
+def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=120,
                        key_fifths=0, width=None, annotations=None, progress=None, instrument=None,
                        _release_after_prediction=False):
     """Recognize a file. Call progress(completed, total, source_page) after each page."""
     source = Path(source)
     if not 15 <= bpm <= 400:
         raise ValueError("BPM must be 15..400")
-    meter = tuple(meter)
+    if meter is not _DEFAULT_METER:
+        meter = tuple(meter)
     if len(meter) != 2 or any(type(value) is not int for value in meter):
         raise ValueError("meter must be a numerator/denominator integer pair")
     if type(key_fifths) is not int:
@@ -127,10 +130,10 @@ def interpret_document(engine, source, *, pages=None, meter=(4, 4), bpm=120,
 
     release = {"_release_after_prediction": True} if _release_after_prediction else {}
 
-    def recognize(image, number, page_annotations, last):
+    def recognize(image, number, page_annotations, last, **options):
         return engine.interpret(image, meter=meter, key_fifths=key, width=width,
                                 page_index=number - 1, annotations=page_annotations,
-                                **context, **(release if last else {}))
+                                **context, **options, **(release if last else {}))
 
     if source.suffix.lower() == ".pdf":
         try:
@@ -159,7 +162,26 @@ def interpret_document(engine, source, *, pages=None, meter=(4, 4), bpm=120,
                 finally:
                     first.close()
 
+            from .reader import Interpreter
+            from ._pdf_detail import render_detail
+
+            # PDFium is not thread safe. The decoder may request detail after the
+            # preview page has closed, while the next page is being prepared.
+            pdf_lock = RLock()
+
+            def detail(number, fallback, shape):
+                with pdf_lock:
+                    page = pdf[number - 1]
+                    try:
+                        return render_detail(page, fallback, shape)
+                    finally:
+                        page.close()
+
             def render(number, index, consume):
+                with pdf_lock:
+                    return render_locked(number, index, consume)
+
+            def render_locked(number, index, consume):
                 page = pdf[number - 1]
                 try:
                     bitmap = page.render(scale=2400 / page.get_width())
@@ -173,13 +195,16 @@ def interpret_document(engine, source, *, pages=None, meter=(4, 4), bpm=120,
                                     supplied["_nativeDirections"] = literal
                             else:
                                 supplied = annotations[index]
-                            return consume(image, supplied)
+                            options = {}
+                            if (getattr(engine.interpret, "__func__", None) is Interpreter.interpret
+                                    and getattr(engine._prepare_page, "__func__", None) is Interpreter._prepare_page):
+                                options["_pdf_detail"] = partial(detail, number)
+                            return consume(image, supplied, **options)
                     finally:
                         bitmap.close()
                 finally:
                     page.close()
 
-            from .reader import Interpreter
             if selected_count > 1 and getattr(engine.interpret, "__func__", None) is Interpreter.interpret:
                 engine._validate_decode_context(meter, key, selected[0] - 1, instrument)
 
@@ -189,7 +214,8 @@ def interpret_document(engine, source, *, pages=None, meter=(4, 4), bpm=120,
                             and getattr(engine._prepare_page, "__func__", None) is Interpreter._prepare_page):
                         options = {"_document_has_later_pages": True}
                     return render(number, index,
-                                  lambda image, supplied: engine._prepare_page(image, width, supplied, **options))
+                                  lambda image, supplied, **extra: engine._prepare_page(
+                                      image, width, supplied, **options, **extra))
 
                 prepared = prepare(selected[0], 0)
                 with _document_page_decoder(engine) as decode, ThreadPoolExecutor(
@@ -208,8 +234,8 @@ def interpret_document(engine, source, *, pages=None, meter=(4, 4), bpm=120,
                         accept(pending.result(), number, source_count, selected_count)
             else:
                 for index, number in enumerate(selected):
-                    page = render(number, index, lambda image, supplied: recognize(
-                        image, number, supplied, index == selected_count - 1))
+                    page = render(number, index, lambda image, supplied, **extra: recognize(
+                        image, number, supplied, index == selected_count - 1, **extra))
                     accept(page, number, source_count, selected_count)
         finally:
             pdf.close()

@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager, nullcontext
 from pathlib import Path
 from threading import Event, Lock
-from typing import NamedTuple
+from typing import Callable, NamedTuple
 
 import numpy as np
 from PIL import ExifTags, Image, ImageOps
@@ -78,6 +78,8 @@ def _luminance(image):
     return gray
 
 
+# Identity distinguishes an omitted meter from an explicit (4, 4).
+_DEFAULT_METER = tuple([4, 4])
 _SOURCE_PIXELS = 48_000_000
 _SAMPLE_EDGE = 6144  # At most 36 MiB of grayscale, including square sheets.
 
@@ -196,7 +198,7 @@ class _PreparedPage(NamedTuple):
     labels: np.ndarray
     annotations: dict
     corrected: WhiteningResult
-    original: np.ndarray | Image.Image | None = None
+    original: np.ndarray | Image.Image | Callable[[], np.ndarray | None] | None = None
 
 
 class Interpreter:
@@ -373,7 +375,7 @@ class Interpreter:
         self.model_sha256 = MODEL_SHA256
         return True
 
-    def interpret_document(self, source, *, pages=None, meter=(4, 4), bpm=120,
+    def interpret_document(self, source, *, pages=None, meter=_DEFAULT_METER, bpm=120,
                            key_fifths=0, width=None, annotations=None, progress=None):
         """Recognize an image or PDF path and return the CLI's score document.
 
@@ -583,14 +585,16 @@ class Interpreter:
             del prediction
         return labels
 
-    def interpret(self, image, *, meter=(4, 4), key_fifths=0, width=None, annotations=None,
-                  page_index=None, instrument=None, _release_after_prediction=False):
+    def interpret(self, image, *, meter=_DEFAULT_METER, key_fifths=0, width=None, annotations=None,
+                  page_index=None, instrument=None, _release_after_prediction=False, _pdf_detail=None):
         """Recognize an image, using a fixed analysis width if supplied.
 
         The optional page_index is the zero-based physical source page.
         """
         self._validate_decode_context(meter, key_fifths, page_index, instrument)
         release = {"_release_after_prediction": True} if _release_after_prediction else {}
+        if _pdf_detail is not None:
+            release["_pdf_detail"] = _pdf_detail
         # Only synchronous reads own a live image through the crop request.
         if isinstance(image, Image.Image) and image.width * image.height > _SOURCE_PIXELS:
             release["_defer_source"] = True
@@ -765,7 +769,8 @@ class Interpreter:
         return labels
 
     def _prepare_page(self, image, width, annotations, *, prepare_geometry=None, start_decoder=None,
-                      _release_after_prediction=False, _document_has_later_pages=False, _defer_source=False):
+                      _release_after_prediction=False, _document_has_later_pages=False, _defer_source=False,
+                      _pdf_detail=None):
         fixed_width = 2048 if width is None and annotations is not None else width
         gray = recognition_grayscale(image, fixed_width)
         needs_ocr = annotations is None or ("tabWords" in annotations and "words" not in annotations)
@@ -809,6 +814,9 @@ class Interpreter:
                 annotations = ocr.result()
         # PDF render buffers can close before asynchronous decoding starts.
         original = image if _defer_source else _crop_source(image, gray)
+        if _pdf_detail is not None:
+            fallback = original
+            original = lambda: _pdf_detail(fallback, gray.shape)
         return _PreparedPage(gray, labels, annotations, corrected, original)
 
     def _decode_page(self, prepared, meter, key_fifths, page_index, instrument, *, run_decoder=None):
@@ -846,6 +854,8 @@ class Interpreter:
             result = decode(arguments + [option, str(request)])
             if result.get("sourceRequest"):
                 # Only a single supported paper outline can request a finer staff check.
+                if callable(original):
+                    original = original()
                 if isinstance(original, Image.Image):
                     original = _crop_source(original, gray)
                 if original is not None:
@@ -874,7 +884,8 @@ class Interpreter:
                     stream.write(memoryview(np.ascontiguousarray(mask)))
                     stream.write(memoryview(np.ascontiguousarray(paper.decoder_gray)))
                 del worker, crop, mask
-                result = decode(arguments + ["--supply-crop", str(response)])
+                option = "--supply-auto-crop" if meter is _DEFAULT_METER else "--supply-crop"
+                result = decode(arguments + [option, str(response)])
                 if result.pop("cropAccepted", False):
                     corrected = paper
         result["paperWhitening"] = dict(policy=RASTER_POLICY, modelSha256=PAPER_FIELD_SHA256,

@@ -373,6 +373,8 @@ public final class SheetInterpreter {
         measures = ClosingDyadBarlines.join(measures, labels, gray, annotationGray, width, height);
         measures = ArpeggioBarline.join(measures, gray, annotationGray, width, height);
         measures = FingeringGuideBarlines.recover(measures, gray, annotationGray, width, height);
+        measures = PairedBeamDivider.join(measures, labels, gray, annotationGray, width, height);
+        measures = ContinuousBeamDivider.join(measures, labels, gray, annotationGray, width, height);
         var beforeHarmonicJoin = measures;
         var harmonicJoinedMeasures =
                 HarmonicBeamBarline.join(measures, labels, gray, annotationGray, width, height);

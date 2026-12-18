@@ -74,13 +74,18 @@ class CropTransportTest(unittest.TestCase):
                 output.write_text(json.dumps({"cropRequest": [1024, 48]}))
             else:
                 self.assertIn("--crop-source", args)
+                self.assertEqual(expected, args[-2])
                 self.assertEqual(hashlib.sha256(crop).digest(), Path(args[-1]).read_bytes()[:32])
                 output.write_text(json.dumps({"events": [], "cropAccepted": True}))
 
         with patch.object(reader, "Interpreter", return_value=worker):
-            engine._decode_page(prepared, (4, 4), 0, None, None, run_decoder=decode)
-        worker.predict.assert_called_once()
-        np.testing.assert_array_equal(worker.predict.call_args.args[0], crop)
+            for meter, expected in ((reader._DEFAULT_METER, "--supply-auto-crop"),
+                                    ((4, 4), "--supply-crop"), ((2, 4), "--supply-crop")):
+                with self.subTest(expected=expected, meter=meter):
+                    worker.predict.reset_mock()
+                    engine._decode_page(prepared, meter, 0, None, None, run_decoder=decode)
+                    worker.predict.assert_called_once()
+                    np.testing.assert_array_equal(worker.predict.call_args.args[0], crop)
 
     def test_fresh_prediction_uses_isolated_model_and_keeps_annotations_on_original(self):
         for accepted in (False, True):

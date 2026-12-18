@@ -9,7 +9,7 @@ import logging
 from importlib.util import find_spec
 from contextlib import contextmanager
 from .document import interpret_document
-from .reader import Interpreter
+from .reader import Interpreter, _DEFAULT_METER
 from .midi import write_midi
 from .musicxml import write_musicxml
 
@@ -48,7 +48,7 @@ def main():
     if has_sheet and find_spec("score_reader_lilypond.layouts") is not None:
         from score_reader_lilypond.layouts import LAYOUTS
         parser.add_argument("--layout", choices=LAYOUTS, help="Sheet PDF layout (default: original)")
-    parser.add_argument("--meter", default="4/4", help="Initial meter; read by the caller (default: 4/4)")
+    parser.add_argument("--meter", help="Explicit initial meter (default fallback: 4/4)")
     parser.add_argument("--bpm", type=float, default=120, help="Initial quarter-note BPM for exports")
     parser.add_argument("--key-fifths", type=int, default=0, help="Fallback key: sharps positive, flats negative")
     parser.add_argument("--instrument", choices=("violin",),
@@ -69,7 +69,7 @@ def main():
     if args.demo:
         args.input = Path(__file__).parent / "data" / "scale.png"
     try:
-        meter = tuple(int(n) for n in args.meter.split("/"))
+        meter = _DEFAULT_METER if args.meter is None else tuple(int(n) for n in args.meter.split("/"))
         if len(meter) != 2:
             raise ValueError("Use --meter numerator/denominator")
         if not 15 <= args.bpm <= 400:
