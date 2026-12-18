@@ -43,4 +43,15 @@ public final class EnsemblePhotoTest {
         assertTrue(OmrScoreInterpreter.continuousBeam(gray,120,100,60,50,16));
         assertFalse(OmrScoreInterpreter.continuousBeam(gray,120,100,6,50,16));
     }
+
+    @Test public void threeDistinctBeamsRequireThreeDarkCenters() {
+        byte[] gray = new byte[100 * 180];
+        Arrays.fill(gray, (byte) 200);
+        for (int dy : new int[]{32,44,56}) {
+            for (int y=90-dy-3; y<=90-dy+3; y++)
+                Arrays.fill(gray,y*100+30,y*100+70,(byte) 65);
+            assertEquals(dy == 56, OmrScoreInterpreter.threePrintedBeams(gray,100,180,50,90,16,1));
+        }
+        assertFalse(OmrScoreInterpreter.threePrintedBeams(gray,100,180,50,90,16,-1));
+    }
 }

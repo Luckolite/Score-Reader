@@ -5894,6 +5894,7 @@ final class OmrScoreInterpreter {
         }
         restoreUpperQuarterTies(joined, voicedNotes, keyChanges, tieLabels, gray, annotationGray, width, height);
         recoverDisplacedLowerVoiceDots(joined, voicedNotes, gray, annotationGray, width, height);
+        recoverEnsembleSubdivision(joined, voicedNotes, annotationGray, width, height);
         recoverDottedUpperBeamHook(joined, voicedNotes, gray, annotationGray,
                 width, height, printedValueAdmissions, printedValueRoutes);
         recoverCounterVoiceEighthChords(joined, voicedNotes, gray, annotationGray,
@@ -18848,6 +18849,97 @@ final class OmrScoreInterpreter {
         headers.values().removeIf(run -> votes[run.fifths()] < 2);
         return headers;
     }
+
+    // A blurred third beam can become a dot or vanish into the second.
+    // Require two independently printed, aligned parts with a complete
+    // sixteenth pulse on either side of a single short subdivision.
+    private static void recoverEnsembleSubdivision(List<DetectedNote> heads, List<ScoreNoteEvent> events,
+            byte[] source, int width, int height) {
+        if (source == null || heads.size() != events.size()) return;
+        for (int start = 0, end; start < events.size(); start = end) {
+            int measure = events.get(start).measureIndex();
+            end = start + 1;
+            while (end < events.size() && events.get(end).measureIndex() == measure) end++;
+            if (events.get(start).staffCount() < 3 || end - start > 512) continue;
+            var voices = new java.util.LinkedHashMap<Integer, List<Integer>>();
+            for (int i = start; i < end; i++)
+                voices.computeIfAbsent(events.get(i).staffIndex(), unused -> new ArrayList<>()).add(i);
+            var confirmed = new ArrayList<List<Integer>>();
+            int pair = -1;
+            for (var voice : voices.values()) {
+                if (voice.size() < 9 || voice.size() % 4 != 1) continue;
+                int singles = 0, candidate = -1;
+                for (int i = 0; i < voice.size(); i++) {
+                    int index = voice.get(i);
+                    var e = events.get(index);
+                    if (e.beamCount() < 1 || e.beamCount() > 3 || e.crossStaffBeam()
+                            || e.tupletDivisor() > 1 || (e.articulations() & NoteOrnament.GRACE) != 0
+                            || e.kind() != ScoreNoteEvent.Kind.PITCHED) { singles = voice.size(); break; }
+                    if (e.beamCount() == 1) singles++;
+                    if (i + 1 == voice.size()) continue;
+                    var left = heads.get(index);
+                    var right = heads.get(voice.get(i + 1));
+                    float gap = left.staffGap;
+                    float span = right.head.centerX - left.head.centerX;
+                    if (span < 1.5f * gap) { singles = voice.size(); break; }
+                    if (e.beamCount() == 2 && e.augmentationDots() == 0) continue;
+                    if (span > 9 * gap || gap < 9 || gap > 30 || e.stemDirection() == 0) continue;
+                    int x = Math.round((left.head.centerX + right.head.centerX) * .5f);
+                    int y = Math.round((left.head.centerY + right.head.centerY) * .5f);
+                    if (threePrintedBeams(source, width, height, x, y, gap, e.stemDirection())) {
+                        if (candidate >= 0) { singles = voice.size(); break; }
+                        candidate = i;
+                    }
+                }
+                if (singles > voice.size()/2 || candidate < 0 || (pair >= 0 && pair != candidate)) continue;
+                if (!confirmed.isEmpty()) {
+                    var prior = confirmed.get(0);
+                    if (prior.size() != voice.size()) continue;
+                    boolean aligned = true;
+                    for (int i = 0; i < voice.size(); i++) {
+                        var head = heads.get(voice.get(i));
+                        if (Math.abs(head.head.centerX - heads.get(prior.get(i)).head.centerX) > head.staffGap)
+                            aligned = false;
+                    }
+                    if (!aligned) continue;
+                }
+                pair = candidate;
+                confirmed.add(voice);
+            }
+            if (confirmed.size() < 2) continue;
+            for (var voice : confirmed) {
+                int first = pair - pair % 4;
+                for (int i = first; i < Math.min(voice.size(), first + 5); i++) {
+                    int index = voice.get(i);
+                    var e = events.get(index);
+                    events.set(index, e.withBeamDotsAndStem(i == pair || i == pair + 1 ? 3 : 2,
+                            0, e.stemDirection()));
+                }
+            }
+        }
+    }
+
+    static boolean threePrintedBeams(byte[] source, int width, int height, int x, int y, float gap, int up) {
+        int radius = Math.round(gap), rows = Math.round(5 * gap);
+        if (x < radius || x + radius >= width || y < rows || y + rows >= height) return false;
+        int[] profile = new int[rows];
+        for (int i = radius; i < rows; i++) {
+            int offset = (y - up*i)*width + x;
+            for (int j = -radius; j <= radius; j++) profile[i] += source[offset+j] & 255;
+            profile[i] /= 2 * radius + 1;
+        }
+        int step = Math.round(.34f * gap), prior = 0, count = 0;
+        for (int i = radius + step; i < rows-step; i++) {
+            int v = profile[i];
+            if (v > 95 || v > profile[i-1] || v >= profile[i+1]
+                    || profile[i-step] < v+14 || profile[i+step] < v+14) continue;
+            if (prior == 0 || i-prior < .5f*gap || i-prior > 1.05f*gap) count = 0;
+            if (++count == 3) return true;
+            prior = i;
+        }
+        return false;
+    }
+
 
     // At low resolution the two bowls can merge while the vertical spine
     // remains separate. Require the same full-height glyph on a peer system.
