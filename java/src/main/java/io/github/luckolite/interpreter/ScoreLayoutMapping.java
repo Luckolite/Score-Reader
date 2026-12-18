@@ -46,7 +46,7 @@ final class ScoreLayoutMapping {
 
     static ScoreLayoutMapping prepare(List<Region> regions, byte[] gray, int width, int height,
             DistantSheet.Original source) {
-        int target = Math.min(width, 2048);
+        int target = BookSpread.analysisWidth(regions, Math.min(width, 2048));
         if (source != null) {
             if (source.width() <= width || Math.abs((double) source.height() * width / source.width() - height) > 1)
                 throw new IllegalArgumentException("Original and preview dimensions disagree");
@@ -71,10 +71,19 @@ final class ScoreLayoutMapping {
         int above = 0, below = 0;
         for (var m : score.measures()) {
             if (m.top() >= boundary) below++;
-            else if (m.bottom() <= boundary) above++;
+            else if (below == 0 && m.bottom() <= boundary) above++;
             else return false;
         }
-        return above > 0 && below > 0;
+        if (above == 0 || below == 0) return false;
+        int first = 0, second = 0;
+        for (var note : score.notes()) {
+            boolean onFirst = note.measureIndex() < above;
+            if ((note.pageY() < boundary) != onFirst) return false;
+            if (onFirst) first++;
+            else second++;
+        }
+        int minimum = regions.get(0).plane() == null ? 4 : 2;
+        return first >= minimum && second >= minimum;
     }
 
     private Point source(double x, double y, boolean second) {
@@ -82,7 +91,9 @@ final class ScoreLayoutMapping {
         y = second ? (y - boundary) / (1 - boundary) : y / boundary;
         double u = switch (r.turns()) { case 1 -> 1-y; case 2 -> 1-x; case 3 -> y; default -> x; };
         double v = switch (r.turns()) { case 1 -> x; case 2 -> 1-y; case 3 -> 1-x; default -> y; };
-        return new Point(r.left() + u * (r.right()-r.left()), r.top() + v * (r.bottom()-r.top()));
+        double px = r.left() + u * (r.right() - r.left());
+        double py = r.sourceY(px, r.top() + v * (r.bottom() - r.top()));
+        return new Point(r.sourceX(px, py), py);
     }
 
     Point source(double x, double y) {
@@ -92,8 +103,15 @@ final class ScoreLayoutMapping {
     MeasureRegion sourceRegion(MeasureRegion box) {
         boolean second = regions.size() == 2 && box.top() >= boundary;
         Point a = source(box.left(), box.top(), second), b = source(box.right(), box.bottom(), second);
-        return new MeasureRegion((float) Math.min(a.x(), b.x()), (float) Math.max(a.x(), b.x()),
-                (float) Math.min(a.y(), b.y()), (float) Math.max(a.y(), b.y()), box.cadenceQuarterBeats());
+        Point c = source(box.right(), box.top(), second), d = source(box.left(), box.bottom(), second);
+        return new MeasureRegion(unit(Math.min(Math.min(a.x(), b.x()), Math.min(c.x(), d.x()))),
+                unit(Math.max(Math.max(a.x(), b.x()), Math.max(c.x(), d.x()))),
+                unit(Math.min(Math.min(a.y(), b.y()), Math.min(c.y(), d.y()))),
+                unit(Math.max(Math.max(a.y(), b.y()), Math.max(c.y(), d.y()))), box.cadenceQuarterBeats());
+    }
+
+    private static float unit(double x) {
+        return (float) Math.min(1, Math.max(0, x));
     }
 
     Map<String,Object> geometry(ScorePageInterpretation score) {
@@ -127,7 +145,9 @@ final class ScoreLayoutMapping {
     }
 
     private static boolean inside(Region r, double l, double h, double t, double b) {
-        double x=(l+h)/2, y=(t+b)/2;
+        double y = (t + b) / 2;
+        double x = r.analysisX((l + h) / 2, y);
+        y = r.analysisY(x, y);
         return x >= r.left() && x < r.right() && y >= r.top() && y < r.bottom();
     }
 }

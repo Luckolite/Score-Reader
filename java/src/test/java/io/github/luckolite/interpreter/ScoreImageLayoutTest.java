@@ -63,6 +63,38 @@ public class ScoreImageLayoutTest {
         assertEquals(.5, regions.get(0).right(), .005);
     }
 
+    @Test public void touchingPhotographsKeepTheSeamThroughUnevenLight() {
+        byte[] page = spread(255, 5, true);
+        int seam = W / 2 - 18;
+        for (int y = 0; y < H; y++) {
+            int light = y * 42 / H;
+            for (int x = 0; x < W; x++) {
+                int i = y * W + x;
+                if (page[i] != 0) page[i] = (byte) ((x < seam ? 162 : 206) + light);
+            }
+        }
+        var regions = ScoreImageLayout.detect(page, W, H);
+        assertEquals(2, regions.size());
+        assertEquals((double) seam / W, regions.get(0).right(), 0);
+        assertEquals(regions.get(0).right(), regions.get(1).left(), 0);
+    }
+
+    @Test public void dimPaperAndTiltedStavesRetainThePageEdges() {
+        byte[] source = spread(100, 5, true);
+        byte[] page = source.clone();
+        for (int y = 30; y < H - 30; y++) {
+            for (int x = 30; x < W - 30; x++) {
+                if (x >= 580 && x < 620) continue;
+                int originalY = x < 580 ? y : Math.max(30, y - (x - 620) / 25);
+                page[y * W + x] = source[originalY * W + x] == 0 ? 0 : (byte) 173;
+            }
+        }
+        var regions = ScoreImageLayout.detect(page, W, H);
+        assertEquals(2, regions.size());
+        assertEquals(new ScoreImageLayout.Region(30.0/W, 30.0/H, 580.0/W, 820.0/H, 0), regions.get(0));
+        assertEquals(new ScoreImageLayout.Region(620.0/W, 30.0/H, 1170.0/W, 820.0/H, 0), regions.get(1));
+    }
+
     @Test public void ambiguousLayoutsKeepTheOriginalRead() {
         assertTrue(ScoreImageLayout.detect(null, W, H).isEmpty());
         assertTrue(ScoreImageLayout.detect(new byte[5], W, H).isEmpty());

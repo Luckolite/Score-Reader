@@ -10,7 +10,15 @@ final class ScoreImageLayout {
     private ScoreImageLayout() {}
 
     /** Normalized edges in the input image. Apply counterclockwise quarter turns after cropping. */
-    record Region(double left, double top, double right, double bottom, int turns) {}
+    record Region(double left, double top, double right, double bottom, int turns, BookSpread.Plane plane) {
+        Region(double left, double top, double right, double bottom, int turns) {
+            this(left, top, right, bottom, turns, null);
+        }
+        double sourceX(double x, double y) { return plane == null ? x : plane.x(x, y); }
+        double sourceY(double x, double y) { return plane == null ? y : plane.y(x, y); }
+        double analysisX(double x, double y) { return plane == null ? x : plane.inverseX(x, y); }
+        double analysisY(double x, double y) { return plane == null ? y : plane.inverseY(x, y); }
+    }
 
     static List<Region> detect(byte[] gray, int width, int height) {
         if (gray == null || width < 400 || height < 400 || (long) width * height != gray.length
@@ -26,7 +34,7 @@ final class ScoreImageLayout {
             }
         }
         int turn = page.rotation();
-        return turn == 0 ? List.of() : List.of(new Region(0, 0, 1, 1, turn));
+        return turn == 0 ? BookSpread.detect(gray, width, height) : List.of(new Region(0, 0, 1, 1, turn));
     }
 
     private static Raster preview(byte[] gray, int width, int height) {
@@ -82,13 +90,23 @@ final class ScoreImageLayout {
             if (i == 0) {
                 if (hi - lo > 12 || mean > 185) break;
                 outside = mean;
+            } else if (i < n / 250 && Math.abs(mean - outside) > 15) {
+                break;
             } else if (mean > outside + 40) {
-                if (i < n / 250 || lo < outside - 10) break;
+                if (lo < outside - 10) break;
                 // Integrate the two border samples. Bilinear preview filtering shares
                 // a fractional paper pixel with its outer neighbour.
-                double edge = i + (255.0 - mean - (previous - outside)) / (255.0 - outside);
+                int paper = 0;
+                for (int j = 2; j < 30; j++) {
+                    int pos = horizontal ? (line + step) * w + l + j * (r - l) / 32
+                            : j * h / 32 * w + line + step;
+                    paper += a[pos] & 255;
+                }
+                // A dim or yellowed margin is already paper, even if it never reaches white.
+                int inside = Math.max(mean, paper / 28);
+                double edge = i + (double) (inside - mean - (previous - outside)) / (inside - outside);
                 return start + step * edge;
-            } else if (hi - lo > 20) break;
+            } else if (hi - lo > 20 || (mean > outside + 10 && previous > outside + 10)) break;
             previous = mean;
         }
         return start;
@@ -147,19 +165,43 @@ final class ScoreImageLayout {
         }
 
         private int quietColumn(int center) {
-            int best = -1, length = 0;
-            double distance = Double.POSITIVE_INFINITY;
+            int best = -1, length = 0, seam = -1, gap = -1;
+            int uniform = 0, longest = 0;
+            double distance = Double.POSITIVE_INFINITY, strength = 0;
+            int background = p[0] & 255;
+            boolean centerQuiet = false;
+            boolean surround = background == (p[width - 1] & 255)
+                    && background == (p[p.length - 1] & 255) && background == (p[p.length - width] & 255);
             int top = height / 16, count = height - 2 * top;
-            int right = Math.min(width, center + width / 9);
-            for (int x = Math.max(0, center - width / 9); x <= right; x++) {
-                int sum = 0, squares = 0;
+            int right = center + width / 9;
+            for (int x = center - width / 9; x <= right; x++) {
+                int sum = 0, squares = 0, jumps = 0;
                 if (x < right) {
                     for (int i = top * width + x; i < (height - top) * width; i += width) {
                         int v = p[i] & 255;
                         sum += v;
                         squares += v * v;
+                        if (Math.abs(v - (p[i - 1] & 255)) >= 12) jumps++;
                     }
-                    if ((long) squares * count - (long) sum * sum < 16L * count * count) {
+                    // Touching scans may have no blank column. Require a sustained tonal step,
+                    // not just the disconnected barlines or isolated marks of a single page.
+                    double signal = (double) jumps / count - .001 * Math.abs(x - center);
+                    if (Math.abs(x - center) <= width * .045 && jumps > count * .65 && signal > strength) {
+                        seam = x;
+                        strength = signal;
+                    }
+                    long variance = (long) squares * count - (long) sum * sum;
+                    if (x == width / 2) centerQuiet = variance < 100L * count * count;
+                    // A flat band matching both borders can separate pages even in an uneven margin.
+                    if (variance == 0 && sum == (p[x] & 255) * count && p[x] == p[(height - 1) * width + x]) {
+                        uniform = uniform > 0 && p[x] == p[x - 1] ? uniform + 1 : 1;
+                        int mid = x + 1 - uniform / 2;
+                        if (uniform > longest && Math.abs(mid - center) <= .045 * width) {
+                            gap = mid;
+                            longest = uniform;
+                        }
+                    } else uniform = 0;
+                    if (variance < 16L * count * count) {
                         length++;
                         continue;
                     }
@@ -174,19 +216,29 @@ final class ScoreImageLayout {
                 }
                 length = 0;
             }
+            if (longest >= 3 && ((p[gap] & 255) < 255 || seam < 0)) {
+                if (Math.abs(gap - width / 2) <= longest / 2 - 1 && seam < 0) return width / 2;
+                return gap;
+            }
+            if (seam > 0) return seam;
+            if (best > 0 && centerQuiet && !surround && Math.abs(best - width / 2) <= width / 90) return width / 2;
             return best;
         }
 
         private boolean staffs(int l, int r) {
-            // A narrower second pass keeps gently sloped staves from blurring into one band.
-            return staffs(l, r, 19) || staffs(l, r, 11);
+            // Retry narrow projected strips for staves tilted in a photo.
+            if (staffs(l, r, 19, 0) || staffs(l, r, 11, 0)) return true;
+            for (int slope : new int[]{-2, 2, -4, 4}) {
+                if (staffs(l, r, 13, slope) || staffs(l, r, 11, slope)) return true;
+            }
+            return false;
         }
 
-        private boolean staffs(int l, int r, int tile) {
+        private boolean staffs(int l, int r, int tile, int slope) {
             int span = r - l;
-            for (int offset : new int[]{15, 32, 50, 68}) {
+            for (int offset : new int[]{15, 32, 50, 68, 23, 41, 59, 78}) {
                 int left = l + offset * span / 100;
-                int[] v = rows(left, left + span * tile / 100);
+                int[] v = rows(left, left + span * tile / 100, slope);
                 int first = -1;
                 for (int y = 4; y < height - 15; y++) {
                     if (v[y] < 24 || v[y] <= v[y - 1] || v[y] < v[y + 1]) continue;
@@ -215,6 +267,18 @@ final class ScoreImageLayout {
                 if (peak(v, line) < Math.max(23, threshold * .45) || v[line - gap / 2] > threshold * .70) return false;
             }
             return true;
+        }
+
+        private int[] rows(int l, int r, int slope) {
+            if (slope == 0) return rows(l, r);
+            int[] rows = new int[height];
+            for (int x = l; x < r; x++) {
+                int shift = Math.round((x - l) * slope / 100f);
+                int end = Math.min(height - 3, height + shift);
+                for (int y = Math.max(3, shift); y < end; y++) rows[y - shift] += ink(y * width + x);
+            }
+            for (int y = 0; y < height; y++) rows[y] /= r - l;
+            return rows;
         }
 
         private int[] rows(int l, int r) {
@@ -267,8 +331,115 @@ final class ScoreImageLayout {
                 normal = Math.max(normal, portrait.opening(14, 19));
                 inverted = Math.max(inverted, reverse.opening(14, 19));
             }
-            if (Math.max(normal, inverted) < .59 || Math.abs(normal - inverted) < .07) return 0;
+            if (Math.max(normal, inverted) < .59) {
+                normal = portrait.repeatedClef();
+                inverted = reverse.repeatedClef();
+                if (!(Math.max(normal, inverted) >= .53 && Math.abs(normal - inverted) >= .09)) return 0;
+            } else if (Math.abs(normal - inverted) < .07) return 0;
             return (sideways ? 1 : 0) + (inverted > normal ? 2 : 0);
+        }
+
+        // Curved or strongly foreshortened staff lines can wash out in a row projection.
+        // Instead locate the five onsets at the margin and use their slope as local shear.
+        private double repeatedClef() {
+            int stride = width * 3 / 10;
+            byte[] ink = new byte[stride * height];
+            int[] first = new int[height];
+            for (int y = 3; y < height - 3; y++) {
+                int quiet = 0;
+                for (int x = 3; x < stride; x++) {
+                    int v = ink(y * width + x);
+                    ink[y * stride + x] = (byte) v;
+                    if (first[y] == 0 && v > 35 && quiet >= width / 80 && x >= width / 20 && x + 10 < stride) {
+                        int support = 0;
+                        for (int u = 1; u <= 9; u++)
+                            if (ink(y * width + x + u) > 27) support++;
+                        if (support >= 5) first[y] = x;
+                    }
+                    quiet = v < 24 ? quiet + 1 : 0;
+                }
+            }
+            // The compact bass template is too easily confused with partial note clusters here.
+            double[][] scores = new double[2][height]; // treble and C clefs only
+            int attempts = 0;
+            for (int y = 4; y < height - 16; y++) {
+                if (first[y] == 0) continue;
+                for (int span = 18; span <= width * .065 && y + span < height - 4; span++) {
+                    if (first[y + span] == 0 || Math.abs(first[y] - first[y + span]) > .33 * span) continue;
+                    double shear = (first[y + span] - first[y]) / (double) span;
+                    int hits = 0;
+                    for (int i = 1; i < 4; i++) {
+                        int line = y + (int) Math.round(i * span / 4.);
+                        int x = first[y] + (int) Math.round(i * shear * span / 4.);
+                        for (int yy = line - 1; yy <= line + 1; yy++)
+                            if (first[yy] != 0 && Math.abs(first[yy] - x) <= 2) { hits++; break; }
+                    }
+                    if (hits < 2) continue;
+                    // Reject isolated marks with no line support farther into the staff.
+                    int cross = 0;
+                    for (int i = 0; i < 5; i++) {
+                        int line = y + (int) Math.round(i * span / 4.);
+                        int index = line * stride + first[y] + span;
+                        if (first[y] + span < stride && Math.max(ink[index] & 255,
+                                Math.max(ink[index - stride] & 255, ink[index + stride] & 255)) > 24) cross++;
+                    }
+                    if (cross < 3 && hits < 3) continue;
+                    // Bound work on dense textures. An incomplete search cannot decide either way.
+                    if (++attempts > 320) return Double.NaN;
+
+                    for (int g = 0; g < scores.length; g++) {
+                        double value = localMatch(ink, stride, GLYPHS[g], first[y], y, span, shear);
+                        scores[g][y] = Math.max(scores[g][y], value);
+                    }
+                    if (scores[0][y] > .65 || scores[1][y] > .65) {
+                        y += span;
+                        break;
+                    }
+                }
+            }
+            double result = 0;
+            for (var group : scores) {
+                double[] best = new double[3];
+                int last = -height;
+                for (int y = 0; y < height; y++) {
+                    if (group[y] < .48 || y - last < width / 20) continue;
+                    double local = group[y];
+                    for (int v = y + 1; v < Math.min(height, y + width / 20); v++)
+                        local = Math.max(local, group[v]);
+                    last = y;
+                    if (local > best[0]) {
+                        best[0] = local;
+                        Arrays.sort(best);
+                    }
+                }
+                if (best[0] > 0) result = Math.max(result, (best[0] + best[1] + best[2]) / 3);
+            }
+            return result;
+        }
+
+        private static final double[] CLEF_ASPECTS = {.85, 1, 1.18};
+
+        private double localMatch(byte[] ink, int stride, Glyph glyph, int start, int y, int span, double shear) {
+            double best = 0;
+            int[] dx = new int[12], dy = new int[glyph.values.length / 12], offsets = new int[dy.length];
+            for (int size = span - 1; size <= span + 1; size++) {
+                int top = y - (int) Math.round(size * glyph.above / 4.);
+                for (int i = 0; i < dy.length; i++)
+                    dy[i] = (int) ((i + .5) * size * glyph.height / dy.length);
+                if (top < 5 || top + dy[dy.length - 1] >= height - 5) continue;
+                for (double aspect : CLEF_ASPECTS) {
+                    for (int i = 0; i < dx.length; i++)
+                        dx[i] = (int) ((i + .5) * size * glyph.aspect * aspect / dx.length);
+                    for (int yy = top - 2; yy <= top + 2; yy++) {
+                        for (int j = 0; j < dy.length; j++)
+                            offsets[j] = (yy + dy[j]) * stride + (int) Math.round(shear * (yy + dy[j] - y));
+                        int left = Math.max(start - 1, span / 2);
+                        int right = Math.min(start + span / 3, stride - dx[11] - span / 2 - 1);
+                        best = Math.max(best, correlate(ink, glyph, dx, offsets, left, right, 38));
+                    }
+                }
+            }
+            return best;
         }
 
         // Local rule positions supply a handful of plausible glyph sizes and baselines.
@@ -328,24 +499,34 @@ final class ScoreImageLayout {
                 dy[i] = (int) ((i + .5) * size * glyph.height / dy.length);
             double best = 0;
             int end = Math.min(height - dy[dy.length - 1] - 4, top + range);
+            for (int i = 0; i < dy.length; i++) dy[i] *= width / 4;
             for (int y = Math.max(3, top - range); y <= end; y++) {
-                for (int x = 4; x + dx[11] < width / 4; x++) {
-                    int pos = y * (width / 4) + x;
-                    if ((contrast[pos + dy[glyph.focus / 12] * (width / 4) + dx[glyph.focus % 12]] & 255) < 60) continue;
-                    int sum = 0, squares = 0, cross = 0, n = 0;
-                    for (int v : dy) {
-                        int b = pos + v * (width / 4);
-                        for (int u : dx) {
-                            int a = contrast[b + u] & 255;
-                            sum += a;
-                            squares += a * a;
-                            cross += glyph.values[n++] * a;
-                        }
+                int pos = y * (width / 4);
+                best = Math.max(best, correlate(contrast, glyph, dx, dy, pos + 4,
+                        pos + width / 4 - dx[11] - 1, 60));
+            }
+            return best;
+        }
+
+        private static double correlate(byte[] contrast, Glyph glyph, int[] dx, int[] offsets,
+                                        int begin, int end, int threshold) {
+            double best = 0;
+            int focus = offsets[glyph.focus / 12] + dx[glyph.focus % 12];
+            for (int pos = begin; pos <= end; pos++) {
+                if ((contrast[pos + focus] & 255) < threshold) continue;
+                int sum = 0, squares = 0, cross = 0, n = 0;
+                for (int offset : offsets) {
+                    int b = pos + offset;
+                    for (int u : dx) {
+                        int a = contrast[b + u] & 255;
+                        sum += a;
+                        squares += a * a;
+                        cross += glyph.values[n++] * a;
                     }
-                    double variance = squares - (double) sum * sum / n;
-                    if (variance > 100 * n)
-                        best = Math.max(best, (cross - glyph.mean * sum) / Math.sqrt(variance * glyph.energy));
                 }
+                double variance = squares - (double) sum * sum / n;
+                if (variance > 100 * n)
+                    best = Math.max(best, (cross - glyph.mean * sum) / Math.sqrt(variance * glyph.energy));
             }
             return best;
         }

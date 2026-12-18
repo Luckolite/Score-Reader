@@ -23,6 +23,7 @@ final class ScoreLayoutRaster {
         int sw = r.turns() % 2 == 0 ? w : h, sh = r.turns() % 2 == 0 ? h : w;
         int th = (int) Math.round((double) targetWidth * sh / sw);
         if (th < 1 || (long) th * targetWidth > 20_000_000) return null;
+        if (r.plane() != null) return samplePlane(r, gray, width, height, targetWidth, th);
         byte[] out = new byte[targetWidth * th];
         var x = new Filter(sw, targetWidth);
         var y = new Filter(sh, th);
@@ -49,6 +50,22 @@ final class ScoreLayoutRaster {
             }
         }
         return new CameraPerspective.Rasters(null, out, out, targetWidth, th);
+    }
+
+    private static CameraPerspective.Rasters samplePlane(ScoreImageLayout.Region r, byte[] pixels,
+            int width, int height, int tw, int th) {
+        byte[] out = new byte[tw * th];
+        for (int j = 0; j < th; j++) {
+            double y = r.top() + (j + .5) * (r.bottom() - r.top()) / th;
+            for (int i = 0; i < tw; i++) {
+                double x = r.left() + (i + .5) * (r.right() - r.left()) / tw;
+                double sy = r.sourceY(x, y);
+                double sx = r.sourceX(x, sy);
+                out[j * tw + i] = CameraPerspective.interpolate(pixels, width, height,
+                        sx * width - .5, sy * height - .5);
+            }
+        }
+        return new CameraPerspective.Rasters(null, out, out, tw, th);
     }
 
     private static final int SHIFT = 22, HALF = 1 << (SHIFT - 1);

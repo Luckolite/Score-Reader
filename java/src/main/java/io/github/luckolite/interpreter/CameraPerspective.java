@@ -252,7 +252,7 @@ final class CameraPerspective {
         return new Rasters(rectLabels, rectGray, rectCorrected, outputWidth, outputHeight);
     }
 
-    private static byte interpolate(byte[] raster, int width, int height, double x, double y) {
+    static byte interpolate(byte[] raster, int width, int height, double x, double y) {
         if (x < 0 || x > width - 1 || y < 0 || y > height - 1) {
             // Source pixels cover half a pixel beyond their centers. Agree with nearest-label
             // sampling at the crop instead of erasing ink within the physical source bounds.
