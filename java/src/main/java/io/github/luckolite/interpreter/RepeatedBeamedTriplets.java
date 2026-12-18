@@ -852,7 +852,9 @@ final class RepeatedBeamedTriplets {
             var tail = tripletsOverStraightBass(rows.get(m), indices, score);
             if (!tail.isEmpty()) {
                 var rail = List.of(1, 1);
-                var projected = ClosedArpeggioTriplets.replaceGroups(beam, tail, List.of(rail, rail), 2);
+                int count = tail.size() / 3;
+                var projected = ClosedArpeggioTriplets.replaceGroups(beam, tail,
+                        java.util.Collections.nCopies(count, rail), count);
                 if (projected != beam) {
                     beam = projected;
                     owners.addAll(tail);
@@ -880,7 +882,7 @@ final class RepeatedBeamedTriplets {
                 .withClockContextSource(score.clockContextSource().withoutNoteObservations(owners));
     }
 
-    /** Two treble quarters leave two beats for two independently beamed triples.
+    /** One or two treble quarters leave the remaining beats for independently beamed triples.
      * Require four aligned bass beats, even when the bass carries extra quarters. */
     static List<Integer> tripletsOverStraightBass(List<ScoreNoteEvent> row,
             java.util.IdentityHashMap<ScoreNoteEvent, Integer> indices, ScorePageInterpretation score) {
@@ -901,30 +903,41 @@ final class RepeatedBeamedTriplets {
             else if (n.beamCount() == 0 && n.unbeamedDurationBeats() == 1) sustained.add(indices.get(n));
             else return List.of();
         }
-        if (bass.size() != 8 || upper.size() < 8 || upper.size() > 9
+        if (bass.size() != 8 || upper.size() < 8 || upper.size() > 10
                 || !sustained.isEmpty() && sustained.size() != 2) return List.of();
         var columns = counterColumns(upper, notes);
         var pulse = counterColumns(bass, notes);
-        if (columns.size() != 8 || pulse.size() != 8
-                || !counterQuarter(columns.get(0), notes, 0) || !counterQuarter(columns.get(1), notes, 0))
-            return List.of();
+        int quarters = upper.size() == 10 ? 1 : 2;
+        if (pulse.size() != 8 || columns.size() != quarters + 3 * (4 - quarters)
+                || quarters == 1 && !sustained.isEmpty()) return List.of();
         for (int beat = 0; beat < 4; beat++) {
-            int start = beat == 3 ? 5 : beat;
+            int start = beat < quarters ? beat : quarters + 3 * (beat - quarters);
+            if (beat < quarters && !counterQuarter(columns.get(start), notes, 0)) return List.of();
             float x = counterX(pulse.get(2 * beat), notes);
             if (Math.abs(counterX(columns.get(start), notes) - x) > .025f) return List.of();
             if (beat < 2 && !sustained.isEmpty()
                     && sustained.stream().noneMatch(i -> Math.abs(notes.get(i).positionInMeasure() - x) <= .025f))
                 return List.of();
         }
-        var run = new ArrayList<Integer>(6);
+        var run = new ArrayList<Integer>(columns.size() - quarters);
         var source = score.beamSource();
-        for (int start : new int[]{2, 5}) {
+        for (int start = quarters; start < columns.size(); start += 3) {
+            int direction = notes.get(columns.get(start).get(0)).stemDirection();
+            if (direction == 0 || quarters == 2 && direction != -1) return List.of();
+            if (quarters == 1) {
+                // A change of stems between beams is harmless. Verify the
+                // intervening bass eighth falls between the two upper thirds.
+                int beat = quarters + (start - quarters) / 3;
+                float offbeat = counterX(pulse.get(2 * beat + 1), notes);
+                if (!(counterX(columns.get(start + 1), notes) < offbeat
+                        && offbeat < counterX(columns.get(start + 2), notes))) return List.of();
+            }
             var anchors = new ArrayList<ScoreBeamSource.Anchor>(3);
             for (int k = start; k < start + 3; k++) {
                 var column = columns.get(k);
                 if (column.size() != 1) return List.of();
                 int index = column.get(0);
-                if (!ordinaryBassEighth(notes.get(index), -1)
+                if (!ordinaryBassEighth(notes.get(index), direction)
                         || source.noteOrigins().get(index).isEmpty()) return List.of();
                 anchors.add(source.noteOrigins().get(index).get());
                 run.add(index);

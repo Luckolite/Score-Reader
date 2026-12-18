@@ -26,7 +26,32 @@ final class PrintedFlatGlyph {
             }
         }
         return matches(glyphInk, w, h, left - originX, top - originY,
-                right - originX, bottom - originY, gap);
+                right - originX, bottom - originY, gap)
+                && !pairedSpines(glyphInk, w, left - originX, right - originX, noteY - originY, gap);
+    }
+
+    // A sharp's second spine can fall between the flat's stem and its bowl probe.
+    // Follow only ink owned by the sign, so a touching beam cannot extend either spine.
+    private static boolean pairedSpines(
+            byte[] ink, int width, int left, int right, float center, float gap) {
+        int top = Math.round(center - 1.22f * gap);
+        int bottom = Math.round(center + 1.10f * gap);
+        int height = bottom - top + 1;
+        int first = -1;
+        boolean separated = false;
+        for (int x = left; x <= right; x++) {
+            if (first >= 0 && x - first > gap * .80f) break;
+            int dark = 0;
+            for (int y = top; y <= bottom; y++)
+                if ((ink[y * width + x] & 255) < 180) dark++;
+            if (dark >= height * .83f) {
+                if (first < 0) first = x;
+                else if (separated && x - first >= gap * .38f) return true;
+            } else if (first >= 0 && dark <= height * .60f) {
+                separated = true;
+            }
+        }
+        return false;
     }
 
     static boolean matches(

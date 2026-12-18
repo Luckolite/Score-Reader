@@ -327,6 +327,8 @@ final class ScoreImageLayout {
             return new Raster(out, width, height);
         }
 
+        private static final double MIN_CLEF_MATCH = .48;
+
         int rotation() {
             // Long rules establish the axis. Require independent agreement on handedness.
             int vertical = 0, horizontal = 0;
@@ -425,7 +427,7 @@ final class ScoreImageLayout {
                 double[] best = new double[3];
                 int last = -height;
                 for (int y = 0; y < height; y++) {
-                    if (group[y] < .48 || y - last < width / 20) continue;
+                    if (group[y] < MIN_CLEF_MATCH || y - last < width / 20) continue;
                     double local = group[y];
                     for (int v = y + 1; v < Math.min(height, y + width / 20); v++)
                         local = Math.max(local, group[v]);
@@ -507,7 +509,7 @@ final class ScoreImageLayout {
                 int space = Math.max(50, width / 10);
                 for (int y = space; y < height; y++) {
                     earlier = Math.max(earlier, values[y - space]);
-                    if (Math.min(earlier, values[y]) > .48) best = Math.max(best, (earlier + values[y]) * .5);
+                    if (Math.min(earlier, values[y]) > MIN_CLEF_MATCH) best = Math.max(best, (earlier + values[y]) * .5);
                 }
             }
             return best;
@@ -548,10 +550,36 @@ final class ScoreImageLayout {
                     }
                 }
                 double variance = squares - (double) sum * sum / n;
-                if (variance > 100 * n)
-                    best = Math.max(best, (cross - glyph.mean * sum) / Math.sqrt(variance * glyph.energy));
+                if (variance <= 100 * n) continue;
+                double score = (cross - glyph.mean * sum) / Math.sqrt(variance * glyph.energy);
+                if (score <= best || score < MIN_CLEF_MATCH) continue;
+                if (glyph == GLYPHS[1] && !cClefCurves(contrast, glyph, dx, offsets, pos)) continue;
+                best = score;
             }
             return best;
+        }
+
+        // A reversed final double bar matches the two uprights of a C clef on every staff.
+        // Check the curved half independently so the uprights cannot decide orientation.
+        private static boolean cClefCurves(byte[] contrast, Glyph glyph, int[] dx, int[] offsets, int pos) {
+            int curveStart = 5;
+            int sum = 0, squares = 0, cross = 0, total = 0, energy = 0;
+            for (int i = 0; i < offsets.length; i++) {
+                int start = pos + offsets[i];
+                for (int j = curveStart; j < dx.length; j++) {
+                    int a = contrast[start + dx[j]] & 255;
+                    int g = glyph.values[i * dx.length + j];
+                    sum += a;
+                    squares += a * a;
+                    cross += a * g;
+                    total += g;
+                    energy += g * g;
+                }
+            }
+            int n = offsets.length * (dx.length - curveStart);
+            double variance = squares - (double) sum * sum / n;
+            return variance > 100 * n && cross - (double) sum * total / n
+                    >= .35 * Math.sqrt(variance * (energy - (double) total * total / n));
         }
     }
 

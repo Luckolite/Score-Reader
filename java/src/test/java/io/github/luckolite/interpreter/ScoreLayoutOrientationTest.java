@@ -67,4 +67,41 @@ public class ScoreLayoutOrientationTest {
         for (byte[] pixels : new byte[][]{slanted(5, false), slanted(1, true)})
             assertTrue(ScoreImageLayout.detect(turn(pixels, WIDTH, HEIGHT), HEIGHT, WIDTH).isEmpty());
     }
+
+    private static byte[] closingSystem(boolean clefs) {
+        byte[] pixels = new byte[WIDTH * HEIGHT];
+        Arrays.fill(pixels, (byte) 255);
+        for (int top : new int[]{110, 198, 286}) {
+            for (int line = 0; line < 5; line++) {
+                int row = (top + line * 8) * WIDTH;
+                Arrays.fill(pixels, row + 110, row + 900, (byte) 0);
+            }
+            for (int y = top; y <= top + 32; y++) {
+                int row = y * WIDTH;
+                pixels[row + 893] = 0;
+                Arrays.fill(pixels, row + 896, row + 900, (byte) 0);
+            }
+            if (!clefs) continue;
+            // C clef with mirrored curves to the right of its double upright.
+            String[] arch = {"  ####  ", " ##  ## ", " ##   ##", "      ##", "      ##",
+                    "  #   ##", "  ##  ##", " ## ##  ", "##      "};
+            for (int y = 0; y <= 32; y++) {
+                int row = (top + y) * WIDTH + 114;
+                Arrays.fill(pixels, row, row + 4, (byte) 0);
+                pixels[row + 6] = 0;
+                String curve = arch[Math.min(y, 32 - y) / 2];
+                for (int x = 0; x < 16; x++)
+                    if (curve.charAt(x / 2) == '#') pixels[row + 8 + x] = 0;
+            }
+        }
+        return pixels;
+    }
+
+    @Test public void finalDoubleBarsCannotStandInForRepeatedClefs() {
+        assertTrue(ScoreImageLayout.detect(closingSystem(false), WIDTH, HEIGHT).isEmpty());
+        byte[] sideways = turn(closingSystem(true), WIDTH, HEIGHT);
+        var detected = ScoreImageLayout.detect(turn(sideways, HEIGHT, WIDTH), WIDTH, HEIGHT);
+        assertEquals(1, detected.size());
+        assertEquals(2, detected.get(0).turns());
+    }
 }

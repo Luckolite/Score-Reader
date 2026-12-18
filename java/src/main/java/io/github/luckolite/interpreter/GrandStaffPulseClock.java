@@ -681,6 +681,13 @@ final class GrandStaffPulseClock {
                 placeAgainstSustain(row, ids, rests, lane, span, result);
                 continue;
             }
+            // A reversal between consecutive beam groups can just follow the
+            // melody across the staff. Do not close one part of a single run
+            // against the whole bar unless the two voices actually overlap.
+            // Require a run on each side. A short opposing pickup can coexist with a complete voice.
+            if (upper.attacks.size() >= 3 && lower.attacks.size() >= 3
+                    && (upper.attacks.get(0).x > lower.attacks.get(lower.attacks.size() - 1).x + .018f
+                    || lower.attacks.get(0).x > upper.attacks.get(upper.attacks.size() - 1).x + .018f)) continue;
             if (!placeClosed(row, upper, span, result, false) && rests.isEmpty())
                 parallelVoice(score, row, upper, staff, 1, span, result);
             if (!placeClosed(row, lower, span, result, false) && rests.isEmpty())
@@ -1128,6 +1135,7 @@ final class GrandStaffPulseClock {
         var rests = new HashMap<Integer, List<ScoreRestEvent>>();
         for (var r : score.rests()) rests.computeIfAbsent(r.measureIndex(), k -> new ArrayList<>()).add(r);
         var result = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        IdentityHashMap<ScoreNoteEvent, Integer> indices = null;
         for (var entry : rows.entrySet()) {
             int bar = entry.getKey();
             if (bar == 0 && score.openingPickup()) continue;
@@ -1139,6 +1147,23 @@ final class GrandStaffPulseClock {
                 placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
             }
             float span = meter == null ? 4f : 4f * meter.numerator() / meter.denominator();
+            // Older interpretations retain beam owners without the inferred ratio.
+            // Use the same proof as recognition, including all four bass pulses.
+            if (entry.getValue().size() == 18 && !rests.containsKey(bar)
+                    && (meter == null || meter.numerator() == 4 && meter.denominator() == 4)
+                    && bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0
+                    && score.beamSource().groups().size() >= 3
+                    && score.beamSource().noteOrigins().size() == score.notes().size()) {
+                if (indices == null) {
+                    indices = new IdentityHashMap<>();
+                    for (int i = 0; i < score.notes().size(); i++) indices.put(score.notes().get(i), i);
+                }
+                var tail = RepeatedBeamedTriplets.tripletsOverStraightBass(entry.getValue(), indices, score);
+                if (tail.size() == 9) {
+                    for (int i = 0; i < tail.size(); i++)
+                        result.put(score.notes().get(tail.get(i)), new Placement(1 + i / 3.0, 1.0 / 3, span));
+                }
+            }
             independentVoices(score, entry.getValue(), rests.getOrDefault(bar, List.of()), span, result);
             for (int hand = 0; hand < 2; hand++)
                 repeatedChordLane(entry.getValue(), rests.getOrDefault(bar, List.of()),

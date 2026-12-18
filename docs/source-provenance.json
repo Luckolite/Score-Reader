@@ -1774,6 +1774,30 @@
     }
   },
   "files": {
+    "PrintedSharpFlatOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedSharpFlatOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedSharpFlatOwnershipTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "source_normalized_sha256": "07116537c611a54aca009880c9370fda0a3f21a2b7a7b42dc9bf79394d17b10a",
+      "source_sha256": "07116537c611a54aca009880c9370fda0a3f21a2b7a7b42dc9bf79394d17b10a",
+      "standalone_normalized_sha256": "82364b87ed60f55947ebb5e3a52289eda258df8a0aaca2c1b54a14e5a834254f",
+      "standalone_sha256": "82364b87ed60f55947ebb5e3a52289eda258df8a0aaca2c1b54a14e5a834254f",
+      "reviewed_app_commit": "84ac60cd618e5ac8ae14eeb518814968b96690ee",
+      "regression_review": "Same recognition changes in both readers, verified on Windows and Android."
+    },
+    "CrossStaffClockGuardTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CrossStaffClockGuardTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CrossStaffClockGuardTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "source_normalized_sha256": "e2d74e5aeab8bcdacc8ce0efefefd7470044484f2d4e8b1c2d8951a7e8f22da2",
+      "source_sha256": "e2d74e5aeab8bcdacc8ce0efefefd7470044484f2d4e8b1c2d8951a7e8f22da2",
+      "standalone_normalized_sha256": "8d60d351298e70d21b84f6684e4b4cb3d3d93302bdc28cfbde448d3b86adbbbe",
+      "standalone_sha256": "8d60d351298e70d21b84f6684e4b4cb3d3d93302bdc28cfbde448d3b86adbbbe",
+      "reviewed_app_commit": "84ac60cd618e5ac8ae14eeb518814968b96690ee",
+      "regression_review": "Same recognition changes in both readers, verified on Windows and Android."
+    },
     "octave-fingering.java.inc": {
       "source_path": "tools/guide-sources/fragments/octave-fingering.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
@@ -2111,12 +2135,13 @@
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreLayoutOrientationTest.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "a340aa18e9c512f7309bcf48f70b6f7b2abae9e636dae42c00d4e30922608eb3",
-      "standalone_normalized_sha256": "a340aa18e9c512f7309bcf48f70b6f7b2abae9e636dae42c00d4e30922608eb3",
-      "source_sha256": "19ac449e1d53734b03ab8f7351105ca8432e89ee9f31bb03c35f842f724e6384",
-      "source_normalized_sha256": "19ac449e1d53734b03ab8f7351105ca8432e89ee9f31bb03c35f842f724e6384",
-      "reviewed_app_commit": "565e3286e183ff6c50b6eb10f729a60ed9848e0c",
-      "layout_review": "Package rename only. Both readers share layout and timing checks."
+      "standalone_sha256": "dc735e4ab017c109abbb85633d8a8a6cb2468dbda067fb018158740e0b736db4",
+      "standalone_normalized_sha256": "dc735e4ab017c109abbb85633d8a8a6cb2468dbda067fb018158740e0b736db4",
+      "source_sha256": "5d13abacd0936fe7739bbd828da0971c693a6565f2927e82403370d16bbd8786",
+      "source_normalized_sha256": "5d13abacd0936fe7739bbd828da0971c693a6565f2927e82403370d16bbd8786",
+      "reviewed_app_commit": "84ac60cd618e5ac8ae14eeb518814968b96690ee",
+      "layout_review": "Package rename only. Both readers share layout and timing checks.",
+      "regression_review": "Same recognition changes in both readers, verified on Windows and Android."
     },
     "BookSpreadTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BookSpreadTest.java",
@@ -2241,12 +2266,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreImageLayout.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "47610df9e369b6b758159e39f0f09157c3d3efc3d3cbd1ee2c3af59beb57af0c",
-      "standalone_normalized_sha256": "47610df9e369b6b758159e39f0f09157c3d3efc3d3cbd1ee2c3af59beb57af0c",
-      "source_sha256": "61b2b24f51590ddaddba32019a35ad43adbadc29a523a6dd1cc3658441af9838",
-      "source_normalized_sha256": "61b2b24f51590ddaddba32019a35ad43adbadc29a523a6dd1cc3658441af9838",
-      "reviewed_app_commit": "dcda51be5a3784c7135d447e4d65fad95471919f",
-      "layout_review": "Package rename only. Both readers share these layout or timing checks."
+      "standalone_sha256": "10e2474dbb0a0abba7bab8b8a56ae4d3e314da56e069adeae559520d58fc5dc9",
+      "standalone_normalized_sha256": "10e2474dbb0a0abba7bab8b8a56ae4d3e314da56e069adeae559520d58fc5dc9",
+      "source_sha256": "12ecfb1dc7a8ffeb4a88bc62f4e31abe47c7b0b535c28cda84bfc6c2f73a3076",
+      "source_normalized_sha256": "12ecfb1dc7a8ffeb4a88bc62f4e31abe47c7b0b535c28cda84bfc6c2f73a3076",
+      "reviewed_app_commit": "84ac60cd618e5ac8ae14eeb518814968b96690ee",
+      "layout_review": "Package rename only. Both readers share these layout or timing checks.",
+      "regression_review": "Same recognition changes in both readers, verified on Windows and Android."
     },
     "RecognitionReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RecognitionReviewTest.java",
@@ -3162,16 +3188,17 @@
     },
     "GrandStaffPulseClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
-      "source_sha256": "e7e65abd5d38ecdb0292f8039dfd63c5d3d94a6cd30defca97f836283ad07635",
-      "source_normalized_sha256": "e7e65abd5d38ecdb0292f8039dfd63c5d3d94a6cd30defca97f836283ad07635",
+      "source_sha256": "0a65078e0519773c8c1987510e0538299f7fdc00da1367054fae39354197004c",
+      "source_normalized_sha256": "0a65078e0519773c8c1987510e0538299f7fdc00da1367054fae39354197004c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "27f792a2d47cbae056af733773f29d7c0b6f13a24d55cd9bb378770039b159d0",
-      "standalone_normalized_sha256": "27f792a2d47cbae056af733773f29d7c0b6f13a24d55cd9bb378770039b159d0",
+      "standalone_sha256": "71cd5349566d9ef8bbe118f8c9aec5379926dd7f940b35c00abc46fba6ba8910",
+      "standalone_normalized_sha256": "71cd5349566d9ef8bbe118f8c9aec5379926dd7f940b35c00abc46fba6ba8910",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "2e62b98f69e872873c6ca1ec9240627b6e38cc70",
+      "reviewed_app_commit": "84ac60cd618e5ac8ae14eeb518814968b96690ee",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "review_note": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder."
+      "review_note": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
+      "regression_review": "Same recognition changes in both readers, verified on Windows and Android."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -10006,12 +10033,12 @@
     },
     "PrintedFlatGlyph.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedFlatGlyph.java",
-      "source_sha256": "0c822b365eaa45ad61045ed14f1bcc477264150b0136cddda34b763fceb92383",
-      "source_normalized_sha256": "0c822b365eaa45ad61045ed14f1bcc477264150b0136cddda34b763fceb92383",
+      "source_sha256": "4ca0785e5b84a000bbc2351bdcb13eae4cc1be77d72a5d58c75f8c052eb3654c",
+      "source_normalized_sha256": "4ca0785e5b84a000bbc2351bdcb13eae4cc1be77d72a5d58c75f8c052eb3654c",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Global recognition/performance repairs; namespace-equivalent portable helpers and separately reviewed caller adapters. Original synthetic regressions; no private score assets.",
-      "standalone_sha256": "bd8a977115cbfab7eac17572f230e0aa46916247d6cfb2567f15e5e5a0234afa",
-      "reviewed_app_commit": "ba538b01ca30eceb4be8af6589bd5f4440e1058a",
+      "standalone_sha256": "18a18ab41bb450d5df4983d93c1e7dd514d49445eba1fe3263b0d42ec9961df5",
+      "reviewed_app_commit": "84ac60cd618e5ac8ae14eeb518814968b96690ee",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedFlatGlyph.java",
       "literal_faint_eighth_review": {
         "documentation": "docs/recognition/rhythm/literal-faint-eighth-recovery.md",
@@ -10023,8 +10050,9 @@
         "app_commit": "b55d17a49272925c65fddbf5c41c14a49b75535a"
       },
       "stacked_opening_flats_review": "Review matched optical bowl and spine proof for four overlapping treble flats ahead of an independently read common-time sign.",
-      "standalone_normalized_sha256": "bd8a977115cbfab7eac17572f230e0aa46916247d6cfb2567f15e5e5a0234afa",
-      "photo_recognition_review": "Same dark-core header proof. Existing quarter-rest budget paths matched after namespace and whitespace normalization."
+      "standalone_normalized_sha256": "18a18ab41bb450d5df4983d93c1e7dd514d49445eba1fe3263b0d42ec9961df5",
+      "photo_recognition_review": "Same dark-core header proof. Existing quarter-rest budget paths matched after namespace and whitespace normalization.",
+      "regression_review": "Same recognition changes in both readers, verified on Windows and Android."
     },
     "PrintedHairpinArrival.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedHairpinArrival.java",
@@ -18496,13 +18524,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreCrossStaffAttackClock.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreCrossStaffAttackClock.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "a66b5524f8d92b1737215cc9752b0da4a8a28df6",
+      "reviewed_app_commit": "84ac60cd618e5ac8ae14eeb518814968b96690ee",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared reciprocal cross-staff attack timing with per-build cache rules retained.",
-      "source_sha256": "642aff51b70a42f266292fa8f215931657df46310657c11bdaa46f61f2e20abe",
-      "source_normalized_sha256": "642aff51b70a42f266292fa8f215931657df46310657c11bdaa46f61f2e20abe",
-      "standalone_sha256": "ecc7b7304edf42fea07d3d7f10683768ead921396929dbec665d3d0e575eb7db",
-      "standalone_normalized_sha256": "ecc7b7304edf42fea07d3d7f10683768ead921396929dbec665d3d0e575eb7db"
+      "source_sha256": "abd83f3868da5886b680e26bbeb0f1f9ccaecc50caa150002f41aaaebc928620",
+      "source_normalized_sha256": "abd83f3868da5886b680e26bbeb0f1f9ccaecc50caa150002f41aaaebc928620",
+      "standalone_sha256": "7cd9f99791e08a0012576c987e1a459f92d0481bed3e1a6c2dc4160229094669",
+      "standalone_normalized_sha256": "7cd9f99791e08a0012576c987e1a459f92d0481bed3e1a6c2dc4160229094669",
+      "regression_review": "Same recognition changes in both readers, verified on Windows and Android."
     },
     "ScoreCrossStaffClockPolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreCrossStaffClockPolicy.java",
@@ -19472,14 +19501,14 @@
     },
     "RepeatedBeamedTriplets.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedBeamedTriplets.java",
-      "source_sha256": "c74deb77ff5783566aa65ed145178bf7002bb2e98c146cf060a61b72764cd247",
-      "source_normalized_sha256": "c45b54ef7453707436d17a4675ac774d1fa4dcffe018e83cad1079f1ee83c586",
+      "source_sha256": "51391a89f3fe6ecc96d57a84eebcef2114560b8e722fdd1e4909e7255a336f87",
+      "source_normalized_sha256": "51391a89f3fe6ecc96d57a84eebcef2114560b8e722fdd1e4909e7255a336f87",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatedBeamedTriplets.java",
-      "standalone_sha256": "20766407f1c352daf1136e9ad37c13e5455a6a84cae1b571ea5ced2bda469b87",
-      "standalone_normalized_sha256": "a7797833724ef4e2172aac898678577fd6c03de99e25ae72d1598a6943ea49ad",
+      "standalone_sha256": "3151493b84e251c2584adc1157229abaa5f1e2c38b8a4ef44dee8abdf4401c65",
+      "standalone_normalized_sha256": "3151493b84e251c2584adc1157229abaa5f1e2c38b8a4ef44dee8abdf4401c65",
       "license": "Apache-2.0",
       "review_note": "Matched shared source after Java package normalization.",
-      "reviewed_app_commit": "180b872c0797ee8369b2758ead18d7681e6cad28",
+      "reviewed_app_commit": "84ac60cd618e5ac8ae14eeb518814968b96690ee",
       "historical_piano_review": "Matched the exact sources after newline and Java namespace normalization, with original synthetic controls and retained private evidence.",
       "historical_piano_triplet_and_ledger_review": "Exact namespace-normalized source. Paired generated controls cover the rest-led rhythm and preservation of existing beam ownership.",
       "historical_piano_voice_review": "Exact source after Java namespace and newline normalization.",
@@ -19492,7 +19521,8 @@
         "scope": "Paired full-page historical piano repairs and control cases. Production changes share the same optical and notation proof, with existing source-specific accidental ownership adapters where applicable."
       },
       "reviewed_source_state": "committed-app-source",
-      "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder."
+      "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
+      "regression_review": "Same recognition changes in both readers, verified on Windows and Android."
     },
     "RepeatedTripleRailBass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedTripleRailBass.java",
