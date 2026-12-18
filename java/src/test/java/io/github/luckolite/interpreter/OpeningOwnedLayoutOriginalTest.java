@@ -42,6 +42,10 @@ public final class OpeningOwnedLayoutOriginalTest {
     }
 
     static Fixture fixture(int right, int strayX, boolean mixed) throws Exception {
+        return fixture(right, strayX, mixed, true);
+    }
+
+    static Fixture fixture(int right, int strayX, boolean mixed, boolean hasSource) throws Exception {
         byte[] g = new byte[W * H], l = new byte[W * H];
         Arrays.fill(g, (byte) 255);
         var notes = new ArrayList<ScoreNoteEvent>();
@@ -110,7 +114,8 @@ public final class OpeningOwnedLayoutOriginalTest {
             m.setAccessible(true);
             var decision =
                     (OmrScoreInterpreter.PrintedValueDecision)
-                            m.invoke(null, l, g, W, H, components.get(i), 16f, 2, components, g);
+                            m.invoke(null, l, g, W, H, components.get(i), 16f, 2, components,
+                                    hasSource ? g : null);
             decisions.put(components.get(i), decision);
         }
         assertTrue("seal original members", collector.seal(budget()));
@@ -246,6 +251,14 @@ public final class OpeningOwnedLayoutOriginalTest {
                 height,
                 STAFFS,
                 HEADERS);
+    }
+
+    @Test
+    public void thePreparedRasterAlsoWorksWithoutAnAnnotationPlane() throws Exception {
+        var f = fixture(213, -1, false, false);
+        var out = apply(f, HEADERS, f.analysis());
+        assertNotSame(f.score(), out);
+        assertEquals(.5, ScoreBoundaryClock.resolve(out, 1.5f).openingQuarterBeats(), 0);
     }
 
     @Test
