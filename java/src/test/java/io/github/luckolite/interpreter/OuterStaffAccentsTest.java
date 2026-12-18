@@ -54,6 +54,23 @@ public class OuterStaffAccentsTest {
         }
     }
 
+    @Test public void oneOuterMarkCannotAccentBothVoices() {
+        var ink = paper();
+        wedge(ink, 120, 40, 36);
+        wedge(ink, 244, 40, 36);
+        var notes = List.of(note(100, 100, 8, 0, 2, 1), note(100, 100, 8, 0, 2, -1),
+                note(101, 120, 6, 0, 2, -1), note(224, 100, 8, 0, 2, 1));
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)),
+                notes, 0, List.of(), List.of(), List.of(), List.of());
+        var staff = new PlayingTechniqueDetector.Staff(100, 180, 20, 0, 2);
+        var result = NoteArticulationDetector.restorePairedStaffAccents(
+                score, ink, ink.clone(), W, H, List.of(staff)).notes();
+        assertEquals(NoteArticulation.ACCENT, result.get(0).articulations());
+        assertEquals(0, result.get(1).articulations());
+        assertEquals(0, result.get(2).articulations());
+        assertEquals(NoteArticulation.ACCENT, result.get(3).articulations());
+    }
+
     @Test public void declinesUnconfirmedAndExtendedHairpins() {
         var ink = paper();
         wedge(ink, 120, 40, 36);

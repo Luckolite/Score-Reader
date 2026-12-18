@@ -2541,6 +2541,23 @@ final class NoteArticulationDetector {
             // For a unison in two voices only the stem facing the mark owns it.
             int inward = note.staffIndex() == 0 ? -1 : 1;
             int direction = marks[i] == 0 ? -inward : inward;
+            // A single outer mark belongs to the facing voice, including
+            // when another head in the opposite chord is not a unison.
+            if (marks[i] == 0 && note.stemDirection() == -direction) {
+                var anchor = anchors.get(i);
+                boolean facingVoice = false;
+                for (int j = 0; j < anchors.size(); j++) {
+                    var peer = anchors.get(j);
+                    if (outside[j] && peer.staff == anchor.staff
+                            && Math.abs(peer.x - anchor.x) < .42f * anchor.gap
+                            && notes.get(owners.get(j)).stemDirection() == direction
+                            && notes.get(owners.get(j)).measureIndex() == note.measureIndex()) {
+                        facingVoice = true;
+                        break;
+                    }
+                }
+                if (facingVoice) continue;
+            }
             if (note.stemDirection() == -direction && notes.stream().anyMatch(other ->
                     other.measureIndex() == note.measureIndex() && other.staffIndex() == note.staffIndex()
                     && other.staffCount() == 2 && other.staffStep() == note.staffStep()
