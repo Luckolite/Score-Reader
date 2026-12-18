@@ -9,7 +9,7 @@ import logging
 from importlib.util import find_spec
 from contextlib import contextmanager
 from .document import interpret_document
-from .reader import Interpreter
+from .reader import Interpreter, PAGE_LAYOUTS, _DEFAULT_METER
 from .midi import write_midi
 from .musicxml import write_musicxml
 
@@ -48,7 +48,10 @@ def main():
     if has_sheet and find_spec("score_reader_lilypond.layouts") is not None:
         from score_reader_lilypond.layouts import LAYOUTS
         parser.add_argument("--layout", choices=LAYOUTS, help="Sheet PDF layout (default: original)")
-    parser.add_argument("--meter", default="4/4", help="Initial meter; read by the caller (default: 4/4)")
+    parser.add_argument("--page-layout", choices=PAGE_LAYOUTS, default="auto",
+                        help="Split a spread, select a side or turn the source upright")
+    parser.add_argument("--no-retry", action="store_true", help="Skip the second-scale meter check")
+    parser.add_argument("--meter", help="Initial meter; read by the caller (default: 4/4)")
     parser.add_argument("--bpm", type=float, default=120, help="Initial quarter-note BPM for exports")
     parser.add_argument("--key-fifths", type=int, default=0, help="Fallback key: sharps positive, flats negative")
     parser.add_argument("--instrument", choices=("violin",),
@@ -69,7 +72,7 @@ def main():
     if args.demo:
         args.input = Path(__file__).parent / "data" / "scale.png"
     try:
-        meter = tuple(int(n) for n in args.meter.split("/"))
+        meter = _DEFAULT_METER if args.meter is None else tuple(int(n) for n in args.meter.split("/"))
         if len(meter) != 2:
             raise ValueError("Use --meter numerator/denominator")
         if not 15 <= args.bpm <= 400:
@@ -99,7 +102,12 @@ def main():
         pages = [int(number) for number in args.pages.split(",")] if args.pages else None
         # Initialize the bundled model alongside OCR preparation on the first page.
         use_deferred_model = args.model is None and annotations is None
-        engine = Interpreter(args.model, args.threads, _defer_model=use_deferred_model)
+        options = {}
+        if args.page_layout != "auto":
+            options["page_layout"] = args.page_layout
+        if args.no_retry:
+            options["retry_uncertain"] = False
+        engine = Interpreter(args.model, args.threads, _defer_model=use_deferred_model, **options)
 
         def progress(_completed, _total, source_page):
             print(f"Read page {source_page}", file=sys.stderr)

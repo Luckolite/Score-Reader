@@ -1,0 +1,133 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.*;
+import io.github.luckolite.interpreter.CameraPerspective.Point;
+import io.github.luckolite.interpreter.CameraPerspective.Rasters;
+import io.github.luckolite.interpreter.ScoreImageLayout.Region;
+
+/** A single physical page can contain two logical pages in reading order. */
+final class ScoreLayoutMapping {
+    private final List<Region> regions;
+    private final double boundary;
+    final Rasters raster;
+
+    private ScoreLayoutMapping(List<Region> regions, double boundary, Rasters raster) {
+        this.regions = regions;
+        this.boundary = boundary;
+        this.raster = raster;
+    }
+
+    static List<Region> regions(String mode, byte[] gray, int width, int height) {
+        var left = new Region(0, 0, .5, 1, 0);
+        var right = new Region(.5, 0, 1, 1, 0);
+        return switch (mode) {
+            case "single" -> List.of();
+            case "rotate-left" -> List.of(new Region(0, 0, 1, 1, 1));
+            case "rotate-right" -> List.of(new Region(0, 0, 1, 1, 3));
+            case "rotate-180" -> List.of(new Region(0, 0, 1, 1, 2));
+            case "auto", "left", "right", "spread" -> {
+                var found = ScoreImageLayout.detect(gray, width, height);
+                if (mode.equals("auto")) yield found;
+                var pair = found.size() == 2 ? found : List.of(left, right);
+                yield mode.equals("spread") ? pair : List.of(pair.get(mode.equals("left") ? 0 : 1));
+            }
+            default -> throw new IllegalArgumentException("Unknown page layout");
+        };
+    }
+
+    static boolean keepTabSource(List<Region> regions, List<TablatureDecoder.Staff> tabs) {
+        // A single selected half can still have a two-page preview.
+        if (tabs.isEmpty()) return false;
+        boolean split = regions.size() == 2 || regions.get(0).left() > 0 || regions.get(0).right() < 1;
+        return !split || tabs.stream().anyMatch(staff -> !staff.frets().isEmpty());
+    }
+
+    static ScoreLayoutMapping prepare(List<Region> regions, byte[] gray, int width, int height,
+            DistantSheet.Original source) {
+        int target = Math.min(width, 2048);
+        if (source != null) {
+            if (source.width() <= width || Math.abs((double) source.height() * width / source.width() - height) > 1)
+                throw new IllegalArgumentException("Original and preview dimensions disagree");
+            gray = source.pixels();
+            width = source.width();
+            height = source.height();
+        }
+        var a = ScoreLayoutRaster.crop(regions.get(0), gray, width, height, target);
+        if (a == null) return null;
+        if (regions.size() == 1) return new ScoreLayoutMapping(regions, 1, a);
+        var b = ScoreLayoutRaster.crop(regions.get(1), gray, width, height, target);
+        if (b == null || a.gray().length + b.gray().length > 20_000_000) return null;
+        int total = a.height() + b.height();
+        var joined = Arrays.copyOf(a.gray(), target * total);
+        System.arraycopy(b.gray(), 0, joined, a.gray().length, b.gray().length);
+        return new ScoreLayoutMapping(regions, (double) a.height() / total,
+                new Rasters(null, joined, joined, target, total));
+    }
+
+    boolean supports(ScorePageInterpretation score) {
+        if (regions.size() == 1) return true;
+        int above = 0, below = 0;
+        for (var m : score.measures()) {
+            if (m.top() >= boundary) below++;
+            else if (m.bottom() <= boundary) above++;
+            else return false;
+        }
+        return above > 0 && below > 0;
+    }
+
+    private Point source(double x, double y, boolean second) {
+        Region r = regions.get(second ? 1 : 0);
+        y = second ? (y - boundary) / (1 - boundary) : y / boundary;
+        double u = switch (r.turns()) { case 1 -> 1-y; case 2 -> 1-x; case 3 -> y; default -> x; };
+        double v = switch (r.turns()) { case 1 -> x; case 2 -> 1-y; case 3 -> 1-x; default -> y; };
+        return new Point(r.left() + u * (r.right()-r.left()), r.top() + v * (r.bottom()-r.top()));
+    }
+
+    Point source(double x, double y) {
+        return source(x, y, regions.size() == 2 && y >= boundary);
+    }
+
+    MeasureRegion sourceRegion(MeasureRegion box) {
+        boolean second = regions.size() == 2 && box.top() >= boundary;
+        Point a = source(box.left(), box.top(), second), b = source(box.right(), box.bottom(), second);
+        return new MeasureRegion((float) Math.min(a.x(), b.x()), (float) Math.max(a.x(), b.x()),
+                (float) Math.min(a.y(), b.y()), (float) Math.max(a.y(), b.y()), box.cadenceQuarterBeats());
+    }
+
+    Map<String,Object> geometry(ScorePageInterpretation score) {
+        return Map.of("regions", regions, "analysisWidth", raster.width(), "analysisHeight", raster.height(),
+                "division", boundary, "analysisMeasureBoxes", score.measures());
+    }
+
+    SheetInterpreter.Annotations rectify(SheetInterpreter.Annotations input) {
+        var numbers = new ArrayList<SheetInterpreter.NumberToken>();
+        var tempos = new ArrayList<SheetInterpreter.NumberToken>();
+        var rests = new ArrayList<SheetInterpreter.NumberToken>();
+        var words = new ArrayList<SheetInterpreter.Word>();
+        for (int i = 0; i < regions.size(); i++) {
+            boolean second = i == 1;
+            // Extend the inverse affine map over the whole stacked plane.
+            var projection = CameraPerspective.layoutTransform(source(0,0,second), source(1,0,second),
+                    source(1,1,second), source(0,1,second));
+            var r = regions.get(i);
+            var part = projection.rectify(new SheetInterpreter.Annotations(
+                    input.measureNumbers().stream().filter(n -> inside(r,n.left(),n.right(),n.top(),n.bottom())).toList(),
+                    input.tempoNumbers().stream().filter(n -> inside(r,n.left(),n.right(),n.top(),n.bottom())).toList(),
+                    input.restCounts().stream().filter(n -> inside(r,n.left(),n.right(),n.top(),n.bottom())).toList(),
+                    input.words().stream().filter(n -> inside(r,n.left(),n.right(),n.top(),n.bottom())).toList(),
+                    input.meters(), List.of()));
+            numbers.addAll(part.measureNumbers());
+            tempos.addAll(part.tempoNumbers());
+            rests.addAll(part.restCounts());
+            words.addAll(part.words());
+        }
+        return new SheetInterpreter.Annotations(numbers, tempos, rests, words, input.meters(), List.of());
+    }
+
+    private static boolean inside(Region r, double l, double h, double t, double b) {
+        double x=(l+h)/2, y=(t+b)/2;
+        return x >= r.left() && x < r.right() && y >= r.top() && y < r.bottom();
+    }
+}

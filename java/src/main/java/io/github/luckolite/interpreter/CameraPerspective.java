@@ -43,6 +43,10 @@ final class CameraPerspective {
         f = tl.y;
     }
 
+    static CameraPerspective layoutTransform(Point tl, Point tr, Point br, Point bl) {
+        return new CameraPerspective(tl, tr, br, bl, 0, false);
+    }
+
     static CameraPerspective fromCorners(Point tl, Point tr, Point br, Point bl, boolean sideTilt) {
         double top = tr.x - tl.x, bottom = br.x - bl.x;
         double left = bl.y - tl.y, right = br.y - tr.y;

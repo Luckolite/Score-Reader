@@ -33,7 +33,9 @@ def camera_frame_bytes(frame):
         raise ValueError("Invalid camera guide frame coordinate")
     encoded = struct.pack(">8f", *values)
     tlx, tly, trx, try_, brx, bry, blx, bly = struct.unpack(">8f", encoded)
-    if not (tlx < trx and blx < brx and tly < bly and try_ < bry):
+    # Exact quarter turns have unit-square corners and the same required convex winding.
+    full_frame = all(v in (0, 1) for v in (tlx, tly, trx, try_, brx, bry, blx, bly))
+    if not full_frame and not (tlx < trx and blx < brx and tly < bly and try_ < bry):
         raise ValueError("Unordered camera frame corners")
     points = ((tlx, tly), (trx, try_), (brx, bry), (blx, bly))
     for i, (x, y) in enumerate(points):

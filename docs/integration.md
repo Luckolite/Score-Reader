@@ -24,6 +24,40 @@ with Image.open("examples/scale.png") as image:
 write_musicxml({"pages": [page]}, "score.musicxml")
 ```
 
+### Page layout and review
+
+`Interpreter(page_layout="auto")` looks for two pages separated by a gutter
+or a page turned sideways or upside down after applying EXIF orientation.
+A spread produces one continuous score in left-to-right order. Notes on both
+sides still refer to the same input image. For separate scores, read each side
+in its own call using `page_layout="left"` and `page_layout="right"`.
+
+| Python `page_layout` or CLI `--page-layout` | Reading |
+|---|---|
+| `auto` | Use the detected layout when the reader can verify it. |
+| `single` | Skip automatic splitting and quarter turns. Ordinary camera correction still applies. |
+| `spread`, `left`, `right` | Use the detected pages or divide the image at its midpoint. |
+| `rotate-left`, `rotate-right`, `rotate-180` | Turn the whole image by the specified amount. Left and right are quarter turns. |
+
+The option applies to all selected pages. Layout changes require a usable read
+and can fall back to the original, including for tablature. A successful change
+adds `pageLayout` to the page JSON. Its `regions` give normalized input bounds
+and counterclockwise quarter turns. `division` gives the fraction of analysis
+height occupied by the first page. `analysisMeasureBoxes` remain in upright
+reading order. Event pixels use the returned page width and height.
+
+When the spacing of attacks disagrees with the decoded rhythm, the page may
+include `timingReviewMeasures` with zero-based measure indices. The warning
+counts from one. Independent voices and ornamentation can also cause these
+differences. Flags alone never change a note.
+
+For an uncertain opening piano score read at an alternate width of at least
+1024 pixels, the reader can compare a 2048-pixel read. It keeps the alternate
+only when the musical evidence supports a change and adds `recognitionReview`
+with the analysis dimensions. Supplying an initial meter (even 4/4) or
+`Interpreter(retry_uncertain=False)` disables this retry. The CLI equivalent
+is `--no-retry`.
+
 ### Read a PDF
 
 Install the `pdf` extra and use the same interpreter to recognize an entire

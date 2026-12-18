@@ -69,7 +69,7 @@ public final class DocumentPageDecoder {
         try (var in = new DataInputStream(new BufferedInputStream(System.in))) {
             PreparedGeometry pending = null;
             for (int count; (count = in.read()) != -1;) {
-                if (count != 2 && (count < 5 || count > 15 || (count & 1) == 0))
+                if (count != 2 && (count < 5 || count > 17 || (count & 1) == 0))
                     throw new IOException("Invalid document page arguments");
                 String[] page = new String[count];
                 for (int i = 0; i < count; i++) {

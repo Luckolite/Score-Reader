@@ -16,6 +16,7 @@ from PIL import Image
 
 from .boundary_ties import resolve_boundary_ties
 from .clock_context import bind_document
+from .reader import _DEFAULT_METER
 
 
 class _DecoderPipeError(RuntimeError):
@@ -77,7 +78,7 @@ def _decoder_pipe(java, jar):
                 process.stdin.close()
 
 
-def interpret_document(engine, source, *, pages=None, meter=(4, 4), bpm=120,
+def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=120,
                        key_fifths=0, width=None, annotations=None, progress=None, instrument=None,
                        _release_after_prediction=False):
     """Recognize a file. Call progress(completed, total, source_page) after each page."""

@@ -1,0 +1,57 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.List;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class ScoreLayoutMappingTest {
+    @Test public void quarterTurnsSampleEachPixelAndInvertSourcePositions() {
+        byte[] raw = {1, 2, 3, 4, 5, 6};
+        for (String mode : List.of("rotate-left", "rotate-right", "rotate-180")) {
+            var regions = ScoreLayoutMapping.regions(mode, raw, 3, 2);
+            var r = regions.get(0);
+            var image = ScoreLayoutRaster.crop(r, raw, 3, 2, r.turns() == 2 ? 3 : 2);
+            byte[] expected = switch (mode) {
+                case "rotate-left" -> new byte[]{3, 6, 2, 5, 1, 4};
+                case "rotate-right" -> new byte[]{4, 1, 5, 2, 6, 3};
+                default -> new byte[]{6, 5, 4, 3, 2, 1};
+            };
+            assertArrayEquals(expected, image.gray());
+            var layout = ScoreLayoutMapping.prepare(regions, raw, 3, 2, null);
+            for (int i = 0; i < raw.length; i++) {
+                var pt = layout.source((i % image.width() + .5) / image.width(), (i / image.width() + .5) / image.height());
+                assertEquals(expected[i], raw[(int)(pt.y()*2)*3 + (int)(pt.x()*3)]);
+            }
+        }
+    }
+
+    @Test public void spreadIsReadLeftThenRightAndMappedToOriginal() {
+        byte[] raw = {10, 10, 20, 20, 10, 10, 20, 20};
+        var pair = ScoreLayoutMapping.regions("spread", raw, 4, 2);
+        var layout = ScoreLayoutMapping.prepare(pair, raw, 4, 2, null);
+        assertEquals(8, layout.raster.height());
+        for (int i = 0; i < 32; i++) assertEquals(i < 16 ? 10 : 20, layout.raster.gray()[i]);
+        assertEquals(.25, layout.source(.5, .25).x(), 1e-6);
+        assertEquals(.75, layout.source(.5, .75).x(), 1e-6);
+        assertEquals(.5, layout.source(.5, .75).y(), 1e-6);
+        assertEquals(pair.subList(0, 1), ScoreLayoutMapping.regions("left", raw, 4, 2));
+        assertEquals(pair.subList(1, 2), ScoreLayoutMapping.regions("right", raw, 4, 2));
+        assertTrue(ScoreLayoutMapping.regions("single", raw, 4, 2).isEmpty());
+    }
+
+    @Test public void emptyTabPreviewCannotBlockOneSideOfASpread() {
+        var tabs = List.of(new TablatureDecoder.Staff(100, 9, -1, List.of(), List.of()));
+        byte[] raw = new byte[8];
+        for (String mode : List.of("spread", "left", "right"))
+            assertFalse(ScoreLayoutMapping.keepTabSource(ScoreLayoutMapping.regions(mode, raw, 4, 2), tabs));
+        assertTrue(ScoreLayoutMapping.keepTabSource(ScoreLayoutMapping.regions("rotate-left", raw, 4, 2), tabs));
+    }
+
+    @Test public void oversizedTurnDeclinesBeforeAllocating() {
+        var r = new ScoreImageLayout.Region(0, 0, 1, 1, 1);
+        assertNull(ScoreLayoutRaster.crop(r, new byte[2048], 2048, 1, 2048));
+        assertNull(ScoreLayoutRaster.crop(r, new byte[4], 2, 3, 2));
+    }
+}

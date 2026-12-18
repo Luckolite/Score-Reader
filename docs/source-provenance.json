@@ -1774,6 +1774,66 @@
     }
   },
   "files": {
+    "ScoreLayoutRaster.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreLayoutRaster.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreLayoutRaster.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "standalone_sha256": "ffe73dd53fe6da0c0c5613115d6716eba9ec796cd01adf344ecf73c83f689328",
+      "standalone_normalized_sha256": "ffe73dd53fe6da0c0c5613115d6716eba9ec796cd01adf344ecf73c83f689328",
+      "source_sha256": "5f1e3c54d141d835cd5b3099584ea541999653d0ce6a972dbd14fcfdaed6ac46",
+      "source_normalized_sha256": "5f1e3c54d141d835cd5b3099584ea541999653d0ce6a972dbd14fcfdaed6ac46",
+      "reviewed_app_commit": "ffa657ea0ee5622d7c96316f68eafd70e962d61d",
+      "layout_review": "Package rename only. Both readers share layout and timing checks."
+    },
+    "ScoreImageLayoutTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScoreImageLayoutTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreImageLayoutTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "standalone_sha256": "10224155df6d64f45b6684df23e913935baaff53e0806d3b4a6133d534663340",
+      "standalone_normalized_sha256": "10224155df6d64f45b6684df23e913935baaff53e0806d3b4a6133d534663340",
+      "source_sha256": "59354e63e8e55ea7d4e3df134b384d41a12c6910b81624da63c461f07f24b164",
+      "source_normalized_sha256": "59354e63e8e55ea7d4e3df134b384d41a12c6910b81624da63c461f07f24b164",
+      "reviewed_app_commit": "ffa657ea0ee5622d7c96316f68eafd70e962d61d",
+      "layout_review": "Package rename only. Both readers share layout and timing checks."
+    },
+    "ScoreImageLayout.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreImageLayout.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreImageLayout.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "standalone_sha256": "dd06367f8811e9f4d597b770c57f43ada5710c33ddc2278199246d0c29cf2d3f",
+      "standalone_normalized_sha256": "dd06367f8811e9f4d597b770c57f43ada5710c33ddc2278199246d0c29cf2d3f",
+      "source_sha256": "7b3eed0b50a53a5c9853d122be2bcdccd7eb4f522df08c8077fc3cfa730b753d",
+      "source_normalized_sha256": "7b3eed0b50a53a5c9853d122be2bcdccd7eb4f522df08c8077fc3cfa730b753d",
+      "reviewed_app_commit": "ffa657ea0ee5622d7c96316f68eafd70e962d61d",
+      "layout_review": "Package rename only. Both readers share layout and timing checks."
+    },
+    "RecognitionReviewTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RecognitionReviewTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RecognitionReviewTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "standalone_sha256": "28b99300452ad8bc27f866f91a09abce4a3fb503af1e8fe20abe8acbf6811bdb",
+      "standalone_normalized_sha256": "28b99300452ad8bc27f866f91a09abce4a3fb503af1e8fe20abe8acbf6811bdb",
+      "source_sha256": "917c7146e923416f979750e817498ea18866b711ed98389bc9f17c4ad93c83f3",
+      "source_normalized_sha256": "917c7146e923416f979750e817498ea18866b711ed98389bc9f17c4ad93c83f3",
+      "reviewed_app_commit": "ffa657ea0ee5622d7c96316f68eafd70e962d61d",
+      "layout_review": "Package rename only. Both readers share layout and timing checks."
+    },
+    "RecognitionReview.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/RecognitionReview.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "standalone_sha256": "f4e5ca95d43b06a7128cc94b191418a5e8f6a047673f342ad854d15a52e1343b",
+      "standalone_normalized_sha256": "f4e5ca95d43b06a7128cc94b191418a5e8f6a047673f342ad854d15a52e1343b",
+      "source_sha256": "c377068926cf2c8cd87cf97e955df510932151cd9965abee56dc83640586f916",
+      "source_normalized_sha256": "c377068926cf2c8cd87cf97e955df510932151cd9965abee56dc83640586f916",
+      "reviewed_app_commit": "ffa657ea0ee5622d7c96316f68eafd70e962d61d",
+      "layout_review": "Package rename only. Both readers share layout and timing checks."
+    },
     "SlurredChordTripletTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SlurredChordTripletTest.java",
       "source_sha256": "55a76d6f314bcfdb37862e4dd65a952bce62cbec2569810bfcc114b88216cbb1",
@@ -2835,12 +2895,13 @@
       "license": "Apache-2.0",
       "source_sha256": "ae107282974ea3a81500b9b78b3bde17597bfe7663dbbf3e1b7b08b42f496a50",
       "source_normalized_sha256": "ae107282974ea3a81500b9b78b3bde17597bfe7663dbbf3e1b7b08b42f496a50",
-      "standalone_sha256": "7fff010517143a33dace529c6cfcb188fd43a7325a094cb5c5be32bc0ca499dd",
-      "standalone_normalized_sha256": "7fff010517143a33dace529c6cfcb188fd43a7325a094cb5c5be32bc0ca499dd",
-      "reviewed_app_commit": "6e260edff0887c6f29799e468219dec87453c76a",
+      "standalone_sha256": "2f4bcb678c4a1b6f42fe7b925a3bd69ee6641c38d92c56a83649f7ad763ac920",
+      "standalone_normalized_sha256": "2f4bcb678c4a1b6f42fe7b925a3bd69ee6641c38d92c56a83649f7ad763ac920",
+      "reviewed_app_commit": "ffa657ea0ee5622d7c96316f68eafd70e962d61d",
       "reviewed_source_state": "committed-app-source",
       "distant_sheet_review": "Shared padded staff shear and adaptive source sampling. Standalone projects measure and event pixels using both analysis dimensions. Android and the Windows worker use normalized camera guides.",
-      "photo_recognition_review": "Shared nonallocating paper sampling. App and Windows additionally share BoundsMapper for page captions."
+      "photo_recognition_review": "Shared nonallocating paper sampling. App and Windows additionally share BoundsMapper for page captions.",
+      "layout_review": "Standalone adapter uses layoutTransform to place annotation boxes. Android and Windows handle the same affine mapping in ScoreLayoutReader."
     },
     "DistantSheet.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DistantSheet.java",
@@ -18576,8 +18637,9 @@
       "parallel_interpreter_review": "Shared camera-frame, curvature, and written-span encoding with unchanged support gates in each distribution.",
       "source_sha256": "4b8394ace7a8586ae75e89a72d6c265c32f360ec21f4edd5eb1640daf44a78fe",
       "source_normalized_sha256": "4b8394ace7a8586ae75e89a72d6c265c32f360ec21f4edd5eb1640daf44a78fe",
-      "standalone_sha256": "4b8394ace7a8586ae75e89a72d6c265c32f360ec21f4edd5eb1640daf44a78fe",
-      "standalone_normalized_sha256": "4b8394ace7a8586ae75e89a72d6c265c32f360ec21f4edd5eb1640daf44a78fe"
+      "standalone_sha256": "c4f4314205671496b4f9af425739c6d984690b8e901a88ee7e22ed57ec22de36",
+      "standalone_normalized_sha256": "c4f4314205671496b4f9af425739c6d984690b8e901a88ee7e22ed57ec22de36",
+      "layout_review": "Both camera_frame_bytes functions allow exact turns while rejecting reflections. The app-only version 318 printed barline block remains separate and the previous app hash remains pinned."
     },
     "ScorePageLayout.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScorePageLayout.java",

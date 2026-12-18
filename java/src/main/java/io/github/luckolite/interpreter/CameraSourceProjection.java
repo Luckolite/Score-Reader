@@ -29,6 +29,13 @@ final class CameraSourceProjection {
         restoreCoordinates(result, score, camera::source, box -> region(camera, box), width, sourceHeight, analysisWidth, analysisHeight);
     }
 
+    static void restoreLayout(Map<String, Object> result, ScorePageInterpretation score,
+            ScoreLayoutMapping layout, int width, int height) throws ReflectiveOperationException {
+        result.put("pageLayout", layout.geometry(score));
+        restoreCoordinates(result, score, layout::source, layout::sourceRegion, width, height,
+                layout.raster.width(), layout.raster.height());
+    }
+
     static void restoreCurved(Map<String, Object> result, ScorePageInterpretation score, CameraCurvedPaper camera,
             int width, int height) throws ReflectiveOperationException {
         var geometry = new LinkedHashMap<String, Object>();
@@ -72,11 +79,14 @@ final class CameraSourceProjection {
             var map = fields(rest);
             double x = abscissa(score, rest.measureIndex(), rest.positionInMeasure());
             var point = project.apply(x, rest.pageY());
-            double top = unit(project.apply(x, rest.pageY() - rest.pageHeight() / 2).y());
-            double bottom = unit(project.apply(x, rest.pageY() + rest.pageHeight() / 2).y());
+            var top = project.apply(x, rest.pageY() - rest.pageHeight() / 2);
+            var bottom = project.apply(x, rest.pageY() + rest.pageHeight() / 2);
             map.put("sourceX", unit(point.x()));
             map.put("pageY", unit(point.y()));
-            map.put("pageHeight", bottom - top);
+            double span = Math.abs(unit(bottom.y()) - unit(top.y()));
+            // In a quarter turn the vertical extent lies along the source x axis.
+            if (span == 0) span = Math.abs(unit(bottom.x()) - unit(top.x())) * width / sourceHeight;
+            map.put("pageHeight", span);
             rests.add(map);
         }
         scoreData.put("rests", rests);

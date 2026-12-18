@@ -7,6 +7,7 @@ import io
 import json
 import os
 import struct
+import subprocess
 import sys
 import tempfile
 import zlib
@@ -191,17 +192,28 @@ def _write_decoder_raster(folder, corrected):
     return path
 
 
+# Identity distinguishes the default from an explicit 4/4, including in documents.
+_DEFAULT_METER = tuple([4, 4])
+PAGE_LAYOUTS = ("auto", "single", "spread", "left", "right",
+                "rotate-left", "rotate-right", "rotate-180")
+
+
 class _PreparedPage(NamedTuple):
     gray: np.ndarray
     labels: np.ndarray
     annotations: dict
     corrected: WhiteningResult
     original: np.ndarray | Image.Image | None = None
+    review_gray: np.ndarray | None = None
 
 
 class Interpreter:
     """One reusable CPU interpreter. Use one instance per worker; calls are not thread-safe."""
-    def __init__(self, model_path=None, threads=2, *, _defer_model=False):
+    def __init__(self, model_path=None, threads=2, *, page_layout="auto", retry_uncertain=True, _defer_model=False):
+        if page_layout not in PAGE_LAYOUTS:
+            raise ValueError("Invalid page layout")
+        self._page_layout = page_layout
+        self._retry_uncertain = retry_uncertain
         if not 1 <= threads <= 32:
             raise ValueError("threads must be 1..32")
         self.jar = Path(__file__).with_name("interpreter.jar")
@@ -373,7 +385,7 @@ class Interpreter:
         self.model_sha256 = MODEL_SHA256
         return True
 
-    def interpret_document(self, source, *, pages=None, meter=(4, 4), bpm=120,
+    def interpret_document(self, source, *, pages=None, meter=_DEFAULT_METER, bpm=120,
                            key_fifths=0, width=None, annotations=None, progress=None):
         """Recognize an image or PDF path and return the CLI's score document.
 
@@ -583,7 +595,7 @@ class Interpreter:
             del prediction
         return labels
 
-    def interpret(self, image, *, meter=(4, 4), key_fifths=0, width=None, annotations=None,
+    def interpret(self, image, *, meter=_DEFAULT_METER, key_fifths=0, width=None, annotations=None,
                   page_index=None, instrument=None, _release_after_prediction=False):
         """Recognize an image, using a fixed analysis width if supplied.
 
@@ -809,7 +821,15 @@ class Interpreter:
                 annotations = ocr.result()
         # PDF render buffers can close before asynchronous decoding starts.
         original = image if _defer_source else _crop_source(image, gray)
-        return _PreparedPage(gray, labels, annotations, corrected, original)
+        # A pipelined PDF page may have closed by the time the decoder asks for
+        # a second scale. Keep the luminance only for explicit alternate widths.
+        review = None
+        if (fixed_width is not None and fixed_width != 2048 and fixed_width >= 1024
+                and getattr(self, "_retry_uncertain", True) and isinstance(image, Image.Image)
+                and not annotations.get("tabWords") and not annotations.get("meters")
+                and gray.shape[0] * 2048 / fixed_width < 9764):
+            review = grayscale(image, 2048)
+        return _PreparedPage(gray, labels, annotations, corrected, original, review)
 
     def _decode_page(self, prepared, meter, key_fifths, page_index, instrument, *, run_decoder=None):
         gray, labels, annotations, corrected = prepared[:4]
@@ -828,6 +848,10 @@ class Interpreter:
             if instrument is not None:
                 arguments.extend(["--instrument", instrument])
 
+            layout = getattr(self, "_page_layout", "auto")
+            if layout != "auto":
+                arguments.extend(["--layout", layout])
+
             def decode(options):
                 if run_decoder is not None:
                     run_decoder(options)
@@ -845,7 +869,7 @@ class Interpreter:
             option = "--request-detail" if original is not None else "--request-crop"
             result = decode(arguments + [option, str(request)])
             if result.get("sourceRequest"):
-                # Only a single supported paper outline can request a finer staff check.
+                # Use the original for accepted layouts and distant paper candidates.
                 if isinstance(original, Image.Image):
                     original = _crop_source(original, gray)
                 if original is not None:
@@ -877,6 +901,36 @@ class Interpreter:
                 result = decode(arguments + ["--supply-crop", str(response)])
                 if result.pop("cropAccepted", False):
                     corrected = paper
+            if (result.pop("reviewRequest", False) and meter is _DEFAULT_METER
+                    and page_index in (None, 0) and not annotations.get("meters")
+                    and getattr(prepared, "review_gray", None) is not None
+                    and "--crop-source" not in arguments):
+                review = prepared.review_gray
+                worker = Interpreter(self._model_path, self._threads)
+                if worker.model_sha256 != self.model_sha256:
+                    raise ValueError("The recognition model changed during a page read")
+                try:
+                    mask = worker.predict(review)
+                    paper = worker.paper_whitening.correct(review, mask)
+                    response = Path(folder) / "review.bin"
+                    with response.open("xb") as stream:
+                        stream.write(hashlib.sha256(memoryview(gray)).digest())
+                        stream.write(struct.pack(">i", review.shape[0]))
+                        for raster in (review, mask, paper.decoder_gray):
+                            stream.write(memoryview(np.ascontiguousarray(raster)))
+                    candidate = decode(arguments + ["--review-raster", str(response)])
+                except (OSError, RuntimeError, subprocess.TimeoutExpired):
+                    # Optional analysis can run out of time after a usable first read.
+                    result["recognitionReview"] = {"unavailable": True}
+                    candidate = {}
+                if candidate.pop("reviewAccepted", False):
+                    # The caller's coordinate system stays fixed across rereads.
+                    result, corrected = candidate, paper
+                    for event in result["events"]:
+                        event["x"] *= gray.shape[1] / review.shape[1]
+                        event["y"] *= gray.shape[0] / review.shape[0]
+                    result["height"], result["width"] = gray.shape
+                    result["recognitionReview"] = dict(analysisWidth=2048, analysisHeight=review.shape[0])
         result["paperWhitening"] = dict(policy=RASTER_POLICY, modelSha256=PAPER_FIELD_SHA256,
                                        segmentationRasterSha256=corrected.raw_sha256,
                                        annotationRasterSha256=annotation_hash,
@@ -888,6 +942,11 @@ class Interpreter:
         result["warnings"] = ["Experimental recognition: review pitches, accidentals, ties and timing.",
                               "OCR can miss small or faint text; the initial meter is an argument, not an automatic reading."]
         result["warnings"].extend(result.get("tablatureWarnings", []))
+        if result.get("recognitionReview", {}).get("unavailable"):
+            result["warnings"].append("The second meter check was unavailable. Check the opening meter.")
+        if result.get("timingReviewMeasures"):
+            measures = ", ".join(str(i + 1) for i in result["timingReviewMeasures"])
+            result["warnings"].append("Check rhythm in these page measures (counting from 1): " + measures)
         if not result["events"]:
             result["warnings"].append("No playable notes detected on this page.")
         return result
