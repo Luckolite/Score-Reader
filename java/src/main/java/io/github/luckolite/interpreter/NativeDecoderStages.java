@@ -32,8 +32,30 @@ public final class NativeDecoderStages {
         return geometry(labels, gray, gray, width, height, origins, onProvisionalMeasure);
     }
 
+    /** Selects the original geometry only for substantial, source-disproved whitening artifacts. */
+    static byte[] geometryRaster(
+            byte[] labels, byte[] prepared, byte[] original, int width, int height) {
+        if (original == prepared || original == null || prepared == null || labels == null
+                || width <= 0 || height <= 0 || original.length != (long) width * height
+                || prepared.length != original.length || labels.length != original.length) return prepared;
+        // Most whitening adjusts only paper tone. Sample cheaply before measuring both layouts.
+        int stride = Math.max(1, Math.min(width, height) / 64);
+        int changed = 0, samples = 0;
+        for (int y = stride / 2; y < height; y += stride)
+            for (int x = stride / 2; x < width; x += stride) {
+                int i = y * width + x;
+                int value = original[i] & 255;
+                samples++;
+                if (value >= 65 && value < 205 && (prepared[i] & 255) >= value + 45) changed++;
+            }
+        if (changed * 3 < samples) return prepared;
+        return OmrMeasurePostProcessor.sourceGeometryBetter(labels, original, prepared, width, height)
+                ? original : prepared;
+    }
+
     public static Geometry geometry(byte[] labels, byte[] gray, byte[] source, int width, int height,
             SelectedMeasureOrigins origins, Consumer<MeasureRegion> onProvisionalMeasure) {
+        gray = geometryRaster(labels, gray, source, width, height);
         var systems = OmrMeasurePostProcessor.detectSystems(labels, gray, source, width, height, origins);
         boolean incompleteStaffs = origins != null && origins.incomplete();
         var raw = systems.measures(labels, origins, onProvisionalMeasure);

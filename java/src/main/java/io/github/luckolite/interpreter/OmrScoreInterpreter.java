@@ -3303,6 +3303,17 @@ final class OmrScoreInterpreter {
                     (staff.printedPhase || staff.printedSlope || staff.pitchTrack != null)
                             ? localGap
                             : staff.gap;
+            if (!unpitched && position < 0f && beamCount == 0
+                    && unbeamedDuration == ScoreNoteEvent.DURATION_HALF
+                    && LeftOfPrintedStaffArtwork.proves(gray, width, height,
+                            head.minX, head.maxX, head.minY, head.maxY,
+                            rhythmStaff.top, localGap, 158)
+                    && (annotationGray == null || annotationGray == gray
+                            || LeftOfPrintedStaffArtwork.proves(annotationGray, width, height,
+                                    head.minX, head.maxX, head.minY, head.maxY,
+                                    rhythmStaff.top, localGap, 170))
+                    && attachedRawStem(gray, width, height, head, localGap) == null)
+                continue;
             int augmentationDots =
                     countAugmentationDots(
                             dotCandidates,
