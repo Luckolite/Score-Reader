@@ -77,10 +77,14 @@ final class ScoreLayoutMapping {
         if (above == 0 || below == 0) return false;
         int first = 0, second = 0;
         for (var note : score.notes()) {
+            if (note.measureIndex() < 0 || note.measureIndex() >= score.measures().size()) return false;
             boolean onFirst = note.measureIndex() < above;
             if ((note.pageY() < boundary) != onFirst) return false;
             if (onFirst) first++;
             else second++;
+        }
+        for (var rest : score.rests()) {
+            if (rest.measureIndex() < 0 || rest.measureIndex() >= score.measures().size()) return false;
         }
         int minimum = regions.get(0).plane() == null ? 4 : 2;
         return first >= minimum && second >= minimum;

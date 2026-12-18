@@ -49,6 +49,25 @@ public class ScoreLayoutMappingTest {
         assertTrue(ScoreLayoutMapping.keepTabSource(ScoreLayoutMapping.regions("rotate-left", raw, 4, 2), tabs));
     }
 
+    @Test public void spreadRejectsOrphanedEventsBeforeProjection() {
+        var gray = new byte[8];
+        var pair = ScoreLayoutMapping.regions("spread", gray, 4, 2);
+        var layout = ScoreLayoutMapping.prepare(pair, gray, 4, 2, null);
+        var measures = List.of(new MeasureRegion(.2f, .8f, .1f, .3f),
+                new MeasureRegion(.1f, .9f, .55f, .9f));
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 12; i++) {
+            notes.add(new ScoreNoteEvent(i / 6, (i % 6 + 1) / 8f, i, 0, 1,
+                    i < 6 ? .2f : .7f, false, 0));
+        }
+        var score = new ScorePageInterpretation(measures, List.copyOf(notes));
+        assertTrue(layout.supports(score));
+        notes.add(new ScoreNoteEvent(2, .4f, 0, 0, 1, .7f, false, 0));
+        assertFalse(layout.supports(new ScorePageInterpretation(measures, notes)));
+        assertFalse(layout.supports(score.withRests(List.of(
+                new ScoreRestEvent(2, .95f, .7f, .06f, 0, 1, .5)))));
+    }
+
     @Test public void oversizedTurnDeclinesBeforeAllocating() {
         var r = new ScoreImageLayout.Region(0, 0, 1, 1, 1);
         assertNull(ScoreLayoutRaster.crop(r, new byte[2048], 2048, 1, 2048));
