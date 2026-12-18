@@ -160,6 +160,37 @@ final class PrintedCClef {
         return strokes >= 11 && holes >= 7;
     }
 
+    // Blur can merge the hairline spine with its surround. A single such glyph
+    // is ambiguous. Callers must corroborate it on another system.
+    static boolean softAlto(byte[] gray, int w, int h, int left, int right, float bottom, float gap) {
+        if (gray == null || gray.length != (long) w * h || !Float.isFinite(bottom) || !(gap >= 6 && gap <= 40)) return false;
+        float y = bottom - 2 * gap;
+        if (y - 2.5f * gap < 0 || y + 2.5f * gap >= h) return false;
+        for (int x = Math.max(0, left); x <= left + .55f * gap && x + 2.5f * gap < w; x++) {
+            if (right - x < 1.85f * gap || right - x > 2.65f * gap) continue;
+            int spine = 0;
+            for (int i = -7; i <= 7; i += 2) {
+                int row = Math.round(y + i * .25f * gap) * w + x;
+                int core = gray[row] & 255;
+                if (core < 130 && (gray[row + Math.round(.47f * gap)] & 255) >= core + 48) spine++;
+            }
+            if (spine < 7 || ink(gray, w, h, x,y - 2.4f * gap, 0)
+                    || ink(gray, w, h, x,y + 2.4f * gap, 0)) continue;
+            int bowls = 0;
+            for (int sign : Probes.SIGNS) {
+                float dy = gap * sign;
+                if (ink(gray, w, h, x + gap, y + .23f * dy, .08f * gap, 135)
+                        && ink(gray, w, h, x + 1.05f * gap, y + 1.48f * dy, .08f * gap, 135)
+                        && ink(gray, w, h, x + 2.12f * gap, y + .75f * dy, .08f * gap, 135)
+                        && ink(gray, w, h, x + 2.12f * gap, y + 1.25f * dy, .08f * gap, 135)
+                        && !ink(gray, w, h, x + 1.55f * gap, y + 1.25f * dy, .08f * gap)
+                        && !ink(gray, w, h, x + 2.15f * gap, y + .23f * dy, .08f * gap)) bowls++;
+            }
+            if (bowls == 2) return true;
+        }
+        return false;
+    }
+
     private static final class Probes {
         private static final int[] SIGNS = {-1, 1};
         private static final float[] COURTESY_ROWS = {.4f, .8f, 1.18f};

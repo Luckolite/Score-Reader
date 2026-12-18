@@ -245,4 +245,29 @@ public class PrintedCClefTest {
                         .diatonicPitchIdentity());
         assertEquals(ScoreNoteEvent.CLEF_UNKNOWN, note.withClef(23).clefBottomDiatonic());
     }
+
+    @Test
+    public void blurredBowlsRequireTheAltoLineAndACompleteSpine() throws Exception {
+        float gap = 17;
+        for (char sign : new char[] {0xe05c, 0xe050, 0xe062}) {
+            for (int line = 2; line <= (sign == 0xe05c ? 3 : 2); line++) {
+                var r = glyph(sign, gap, line, 0, true);
+                var gray = r.gray.clone();
+                for (int y = 2; y < H - 2; y++)
+                    for (int x = 2; x < W - 2; x++) {
+                        int total = 0;
+                        for (int j = -2; j <= 2; j++)
+                            for (int i = -2; i <= 2; i++)
+                                total += r.gray[(y + j) * W + x + i] & 255;
+                        gray[y * W + x] = (byte) (total / 25);
+                    }
+                int left = Math.round(r.right - gap * 2.65f);
+                assertEquals(sign == 0xe05c && line == 2,
+                        PrintedCClef.softAlto(gray, W, H, left, r.right, r.staffBottom, gap));
+                for (int y = r.top; y <= r.bottom; y++)
+                    java.util.Arrays.fill(gray, y * W + r.left - 3, y * W + r.left + 8, (byte) 255);
+                assertFalse(PrintedCClef.softAlto(gray, W, H, left, r.right, r.staffBottom, gap));
+            }
+        }
+    }
 }

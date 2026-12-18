@@ -45,7 +45,7 @@ public final class Main {
         int physicalPage = -1;
         Path decoderRaster = null;
         Path cropRequest = null, cropResponse = null, cropSource = null;
-        boolean standardViolin = false;
+        boolean standardViolin = false, detailAvailable = false;
         for (int i = 5; i < args.length; i += 2) {
             if (args[i].equals("--page-index") && physicalPage == -1) {
                 physicalPage = Integer.parseInt(args[i + 1]);
@@ -55,7 +55,8 @@ public final class Main {
                 decoderRaster = Path.of(args[i + 1]);
             } else if (args[i].equals("--crop-source") && cropSource == null) {
                 cropSource = Path.of(args[i + 1]);
-            } else if (args[i].equals("--request-crop") && cropRequest == null && cropResponse == null) {
+            } else if ((args[i].equals("--request-crop") || args[i].equals("--request-detail")) && cropRequest == null && cropResponse == null) {
+                detailAvailable = args[i].equals("--request-detail");
                 cropRequest = Path.of(args[i + 1]);
             } else if (args[i].equals("--supply-crop") && cropRequest == null && cropResponse == null) {
                 cropResponse = Path.of(args[i + 1]);
@@ -132,9 +133,20 @@ public final class Main {
                 throw new IOException("Decoder raster length differs from source");
             decoderGray = Files.readAllBytes(decoderRaster);
         }
-        var proposal = CameraPaperBoundary.perspective(gray, width, height);
+        var probe = new DistantSheet.Probe();
+        var proposal = CameraPaperBoundary.perspective(gray, width, height, probe);
+        boolean rescue = proposal == null;
+        DistantSheet.Original source = null;
+        if (annotations.tabWords().isEmpty() && (proposal == null ? probe.pending() : proposal.distant)) {
+            if (detailAvailable && cropSource == null) {
+                Files.writeString(Path.of(args[1]), json(Map.of("sourceRequest", true)), StandardCharsets.UTF_8);
+                return;
+            }
+            source = DistantSheet.readOriginal(cropSource);
+            if (proposal == null) proposal = probe.verify(source, width, height);
+        }
         Map<String, Object> result = tryCameraPage(proposal, labels, gray, decoderGray, width, height,
-                annotations, physicalPage, initialMeter, initialKey, standardViolin, cropRequest, cropResponse, cropSource);
+                annotations, physicalPage, initialMeter, initialKey, standardViolin, cropRequest, cropResponse, source, rescue);
         if (result == null) {
             result = tryCurvedCameraPage(labels, gray, decoderGray, width, height, annotations,
                     physicalPage, initialMeter, initialKey, standardViolin);
@@ -142,7 +154,7 @@ public final class Main {
         if (result == null) {
             var roll = CameraStaffRoll.detect(labels, gray, width, height);
             result = tryCameraPage(roll, labels, gray, decoderGray, width, height, annotations,
-                    physicalPage, initialMeter, initialKey, standardViolin, null, null, null);
+                    physicalPage, initialMeter, initialKey, standardViolin, null, null, null, false);
         }
         if (result == null) {
             result = decodePage(labels, gray, decoderGray, width, height,
@@ -154,13 +166,13 @@ public final class Main {
     private static Map<String, Object> tryCameraPage(CameraPerspective camera, byte[] labels, byte[] gray,
             byte[] decoderGray, int width, int height, SheetInterpreter.Annotations annotations, int physicalPage,
             ScoreMeterChange initialMeter, int initialKey, boolean standardViolin,
-            Path request, Path response, Path original) throws Exception {
+            Path request, Path response, DistantSheet.Original original, boolean rescue) throws Exception {
         if (camera == null || !annotations.tabWords().isEmpty()) return null;
         if (!TablaturePlatform.prepare(gray, width, height, annotations.words(), annotations.tabWords())
                 .recognized().isEmpty()) return null;
         // The Python host owns the model. Label-only callers retain their existing path.
         boolean fresh = camera.distant && (request != null || response != null);
-        var rectified = fresh ? DistantSheet.crop(camera, gray, width, height, DistantSheet.readOriginal(original))
+        var rectified = fresh ? DistantSheet.crop(camera, gray, width, height, original)
                 : camera.rectify(labels, gray, decoderGray == null ? gray : decoderGray, width, height);
         if (rectified == null) return null;
         if (fresh) {
@@ -188,6 +200,7 @@ public final class Main {
                     initialMeter, initialKey, standardViolin, true);
             var score = (ScorePageInterpretation) result.get("score");
             if (!CameraPaperBoundary.acceptsRectified(score)
+                    || (rescue && !DistantSheet.acceptsRescue(score, camera, original))
                     || !((List<?>) result.get("tablatureWarnings")).isEmpty()) return null;
             CameraSourceProjection.restore(result, score, camera, width, height, rectified.width(), rectified.height());
             if (fresh) result.put("cropAccepted", true);

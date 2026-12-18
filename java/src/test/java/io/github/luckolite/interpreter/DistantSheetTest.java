@@ -43,6 +43,43 @@ public class DistantSheetTest {
             Arrays.fill(image, row * 1920 + x, row * 1920 + x + w, (byte) tone);
     }
 
+    @Test public void rechecksOnlyAnIsolatedOutlineAndRequiresFreshStaffEvidence() {
+        byte[] preview = page(50, 300, false);
+        var probe = new DistantSheet.Probe();
+        assertNull(CameraPaperBoundary.perspective(preview, W, H, probe));
+        assertTrue(probe.pending());
+        assertNull(probe.verify(null, W, H));
+        byte[] pixels = new byte[4 * W * H];
+        Arrays.fill(pixels, (byte) 255);
+        var source = new DistantSheet.Original(pixels, 2 * W, 2 * H);
+        assertNull(probe.verify(source, W, H));
+        assertNull(probe.verify(source, W, H + 10));
+        for (int staff = 0; staff < 5; staff++) {
+            for (int line = 0; line < 5; line++) {
+                int start = (310 + staff * 320 + line * 16) * 2 * W;
+                for (int y = 0; y < 3; y++)
+                    Arrays.fill(pixels, start + y * 2 * W + 690, start + y * 2 * W + 1710, (byte) 20);
+            }
+        }
+        var camera = probe.verify(source, W, H);
+        assertNotNull(camera);
+        assertEquals(W, DistantSheet.crop(camera, preview, W, H, source).width());
+        var solo = new ScoreNoteEvent(0, .2f, 1, 0, 1, .45f, false, 0);
+        assertFalse(DistantSheet.acceptsRescue(new ScorePageInterpretation(List.of(), List.of(solo)),
+                camera, source));
+        var treble = solo.withClef(ScoreNoteEvent.CLEF_TREBLE);
+        assertTrue(DistantSheet.acceptsRescue(new ScorePageInterpretation(List.of(), List.of(treble)),
+                camera, source));
+        var upper = new ScoreNoteEvent(0, .2f, 1, 0, 2, .45f, false, 0).withClef(ScoreNoteEvent.CLEF_TREBLE);
+        var pair = new ScorePageInterpretation(List.of(), List.of(upper));
+        assertFalse(DistantSheet.acceptsRescue(pair, camera, new DistantSheet.Original(preview, W, H)));
+        assertTrue(DistantSheet.acceptsRescue(pair, camera, source));
+        Arrays.fill(preview, (byte) 255);
+        probe = new DistantSheet.Probe();
+        assertNull(CameraPaperBoundary.perspective(preview, W, H, probe));
+        assertFalse(probe.pending());
+    }
+
     @Test public void usesOriginalDetailAndDeskewsPrintIndependentlyOfPaper() {
         int width = 2048, height = 1800;
         for (int rise : new int[]{-25, 0, 25}) {

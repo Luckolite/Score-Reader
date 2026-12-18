@@ -12,6 +12,10 @@ final class DistantPaperOutline {
     private static final int MIN_AREA = AREA / 64;
 
     static CameraPerspective detect(byte[] gray, int width, int height) {
+        return detect(gray, width, height, null);
+    }
+
+    static CameraPerspective detect(byte[] gray, int width, int height, DistantSheet.Probe probe) {
         int[] histogram = new int[256], rim = new int[256];
         byte[] grid = new byte[AREA];
         int inkLeft = SIDE, inkRight = -1;
@@ -60,10 +64,10 @@ final class DistantPaperOutline {
             // A cast shadow may cover an entire edge. A second, lower threshold
             // is safe only if the same four physical transitions can be fitted.
             int split = (paper + outside) / 2;
-            var result = component(grid, gray, width, height, split, false);
+            var result = component(grid, gray, width, height, split, false, probe);
             if (result != null) return result;
             if (paper - outside >= 50)
-                return component(grid, gray, width, height, outside + (paper - outside) / 4, false);
+                return component(grid, gray, width, height, outside + (paper - outside) / 4, false, probe);
             // A visible but incomplete or ambiguous sheet must not be reinterpreted as blank margins.
             return null;
         }
@@ -71,7 +75,7 @@ final class DistantPaperOutline {
             // A darker sheet still has a light writing surface. Require a connected
             // region plus four inward drops in brightness, not just black printing.
             for (int i = 0; i < AREA; i++) grid[i] = (byte) ~grid[i];
-            var result = component(grid, gray, width, height, 255 - outside + 5, true);
+            var result = component(grid, gray, width, height, 255 - outside + 5, true, probe);
             if (result != null) return result;
         }
         if (outside < 160 || inkRight - inkLeft > SIDE * .78)
@@ -114,7 +118,7 @@ final class DistantPaperOutline {
         return 255;
     }
 
-    private static CameraPerspective component(byte[] grid, byte[] gray, int width, int height, int split, boolean darker) {
+    private static CameraPerspective component(byte[] grid, byte[] gray, int width, int height, int split, boolean darker, DistantSheet.Probe probe) {
         int[] queue = new int[AREA];
         byte[] seen = new byte[AREA];
         int[] corners = new int[4];
@@ -164,7 +168,7 @@ final class DistantPaperOutline {
             if (displacedFrameEdge(points[i].x(), p.x()) || displacedFrameEdge(points[i].y(), p.y())) return null;
             points[i] = p;
         }
-        return DistantSheet.checked(points[0], points[1], points[2], points[3], gray, width, height);
+        return DistantSheet.checked(points[0], points[1], points[2], points[3], gray, width, height, probe);
     }
 
     private static boolean displacedFrameEdge(double estimate, double fitted) {

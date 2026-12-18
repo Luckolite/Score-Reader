@@ -78,14 +78,46 @@ def _luminance(image):
     return gray
 
 
+_SOURCE_PIXELS = 48_000_000
+_SAMPLE_EDGE = 6144  # At most 36 MiB of grayscale, including square sheets.
+
+
+def _sample_source(image, width, height, orientation):
+    # Bound temporary RGBA storage even with transparency. Include the Lanczos
+    # support on either side of each strip so there are no artificial seams.
+    swap = orientation in (5, 6, 7, 8)
+    if swap:
+        width, height = height, width
+    step = image.height / height
+    halo = int(3 * step) + 1
+    sample = Image.new("L", (width, height))
+    for y in range(0, height, 64):
+        end = min(height, y + 64)
+        top = max(0, int(y * step) - halo)
+        bottom = min(image.height, int(end * step) + halo)
+        strip = _luminance(image.crop((0, top, image.width, bottom)))
+        box = (0, y * step - top, image.width, min(strip.height, end * step - top))
+        sample.paste(strip.resize((width, end - y), Image.Resampling.LANCZOS, box), (0, y))
+    if orientation in range(2, 9):
+        sample.getexif()[ExifTags.Base.Orientation] = orientation
+        ImageOps.exif_transpose(sample, in_place=True)
+    return np.asarray(sample, dtype=np.uint8)
+
+
 def _crop_source(image, gray):
-    # PDF render buffers may close before the document decoder consumes this page.
     if not isinstance(image, Image.Image) or max(image.size) <= gray.shape[1]:
         return None
-    if image.getexif().get(ExifTags.Base.Orientation, 1) in (2, 3, 4, 5, 6, 7, 8):
-        image = ImageOps.exif_transpose(image)
-    if image.width <= gray.shape[1] or image.width * image.height > 48_000_000:
+    orientation = image.getexif().get(ExifTags.Base.Orientation, 1)
+    width, height = image.size[::-1] if orientation in (5, 6, 7, 8) else image.size
+    if width <= gray.shape[1]:
         return None
+    if width * height > _SOURCE_PIXELS:
+        target = round(width * _SAMPLE_EDGE / max(width, height))
+        if target <= gray.shape[1]:
+            return None
+        return _sample_source(image, target, max(1, round(height * target / width)), orientation)
+    if orientation in range(2, 9):
+        image = ImageOps.exif_transpose(image)
     return np.asarray(_luminance(image), dtype=np.uint8)
 
 
@@ -164,7 +196,7 @@ class _PreparedPage(NamedTuple):
     labels: np.ndarray
     annotations: dict
     corrected: WhiteningResult
-    original: np.ndarray | None = None
+    original: np.ndarray | Image.Image | None = None
 
 
 class Interpreter:
@@ -559,6 +591,9 @@ class Interpreter:
         """
         self._validate_decode_context(meter, key_fifths, page_index, instrument)
         release = {"_release_after_prediction": True} if _release_after_prediction else {}
+        # Only synchronous reads own a live image through the crop request.
+        if isinstance(image, Image.Image) and image.width * image.height > _SOURCE_PIXELS:
+            release["_defer_source"] = True
         if annotations is None and getattr(self, "_decoder_scope", None) is None:
             from .document import _DecoderPipeError, _decoder_pipe
 
@@ -730,7 +765,7 @@ class Interpreter:
         return labels
 
     def _prepare_page(self, image, width, annotations, *, prepare_geometry=None, start_decoder=None,
-                      _release_after_prediction=False, _document_has_later_pages=False):
+                      _release_after_prediction=False, _document_has_later_pages=False, _defer_source=False):
         fixed_width = 2048 if width is None and annotations is not None else width
         gray = recognition_grayscale(image, fixed_width)
         needs_ocr = annotations is None or ("tabWords" in annotations and "words" not in annotations)
@@ -772,7 +807,9 @@ class Interpreter:
                 if prepare_geometry is not None and not ocr.done():
                     prepare_geometry(gray, labels, corrected)
                 annotations = ocr.result()
-        return _PreparedPage(gray, labels, annotations, corrected, _crop_source(image, gray))
+        # PDF render buffers can close before asynchronous decoding starts.
+        original = image if _defer_source else _crop_source(image, gray)
+        return _PreparedPage(gray, labels, annotations, corrected, original)
 
     def _decode_page(self, prepared, meter, key_fifths, page_index, instrument, *, run_decoder=None):
         gray, labels, annotations, corrected = prepared[:4]
@@ -804,17 +841,20 @@ class Interpreter:
             # The original labels stay available when the enlarged read is inconclusive.
             request = Path(folder) / "crop.gray"
             response = Path(folder) / "crop.mask"
-            result = decode(arguments + ["--request-crop", str(request)])
             original = getattr(prepared, "original", None)
-            if "cropRequest" in result and original is not None:
-                # The decoder proves the paper on the preview. Load the original
-                # only for proved crops and bind the new mask to its raster hash.
-                source = Path(folder) / "original.gray"
-                with source.open("xb") as stream:
-                    stream.write(struct.pack(">ii", original.shape[1], original.shape[0]))
-                    stream.write(memoryview(original))
-                arguments.extend(["--crop-source", str(source)])
-                request = Path(folder) / "original-crop.gray"
+            option = "--request-detail" if original is not None else "--request-crop"
+            result = decode(arguments + [option, str(request)])
+            if result.get("sourceRequest"):
+                # Only a single supported paper outline can request a finer staff check.
+                if isinstance(original, Image.Image):
+                    original = _crop_source(original, gray)
+                if original is not None:
+                    source = Path(folder) / "original.gray"
+                    with source.open("xb") as stream:
+                        stream.write(struct.pack(">ii", original.shape[1], original.shape[0]))
+                        stream.write(memoryview(original))
+                    arguments.extend(["--crop-source", str(source)])
+                    request = Path(folder) / "original-crop.gray"
                 result = decode(arguments + ["--request-crop", str(request)])
             if "cropRequest" in result:
                 w, h = result["cropRequest"]

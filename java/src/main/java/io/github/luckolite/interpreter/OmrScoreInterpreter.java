@@ -13118,6 +13118,7 @@ final class OmrScoreInterpreter {
             var proved = paleBassOwners.get(note.head);
             noteStaffs[i] = proved != null ? proved : writtenHeadStaff(labels, gray, source, width, height, staffs, note);
         }
+        var altoHeaders = repeatedAltoHeaders(staffs, glyphs, gray, width, height);
         Map<Integer, Integer> inherited = new HashMap<>();
         List<AccidentalCandidate> headerPieces = null;
         var cohortBudget =
@@ -13438,6 +13439,15 @@ final class OmrScoreInterpreter {
                     var alto = splitOpeningAlto(headerPieces, source, gray, width, height, staff, firstNoteX);
                     if (alto != null) clefs.add(new ClefGlyph(alto.maxX, ScoreNoteEvent.CLEF_ALTO));
                 }
+            }
+            var altoHeader = altoHeaders.get(staff);
+            if (altoHeader != null && altoHeader.maxX < firstNoteX && firstNoteX < width) {
+                // A detached upper bowl alone resembles a bass clef. Only resolve
+                // that exact fragment when both C bowls recur across systems.
+                if (altoHeaders.size() >= 3 && altoHeaders.size() * 2 > staffs.size())
+                    clefs.removeIf(c -> c.x == altoHeader.maxX && c.clef == ScoreNoteEvent.CLEF_BASS);
+                if (clefs.stream().noneMatch(c -> c.x <= altoHeader.maxX))
+                    clefs.add(new ClefGlyph(altoHeader.maxX, ScoreNoteEvent.CLEF_ALTO));
             }
             addFragmentedUpperTrebleReturns(clefs, glyphs, result, noteStaffs, staff,
                     inherited.getOrDefault(staff.count * 16 + staff.index, ScoreNoteEvent.CLEF_UNKNOWN),
@@ -15922,6 +15932,9 @@ final class OmrScoreInterpreter {
             Map<Component, Component> openingChordFlats) {
         List<ScoreKeyChange> result = new ArrayList<>();
         List<RepeatedSharp> repeatedSharps = new ArrayList<>();
+        var altoHeaders = repeatedAltoHeaders(staffs, candidates.stream()
+                .filter(c -> c.label == OmrMeasurePostProcessor.CLEF_OR_KEY)
+                .map(c -> c.component).toList(), gray, width, height);
         var headerCandidates = candidates;
         candidates = joinSignatureFragments(labels, width, candidates, staffs);
         candidates = splitSignatureSharps(labels, width, height, candidates, staffs);
@@ -16033,6 +16046,9 @@ final class OmrScoreInterpreter {
                         continue;
                     }
                 }
+                if (firstInRow && clef == null && altoHeaders.containsKey(staff)
+                        && altoHeaders.get(staff).maxX < boundary)
+                    clef = altoHeaders.get(staff);
                 if (clef != null) left = clef.maxX + staff.gap * .2f;
                 float right = Math.min(measure.right() * width, left + staff.gap * 10.5f);
                 var rawHeader =
@@ -18555,6 +18571,31 @@ final class OmrScoreInterpreter {
                                 top, lastRow, x, y);
                 }
         return null;
+    }
+
+    private static Map<Staff, Component> repeatedAltoHeaders(
+            List<Staff> staffs, List<Component> glyphs, byte[] gray, int width, int height) {
+        if (staffs.size() < 2 || gray == null || staffs.stream().anyMatch(s -> s.count != 1))
+            return Map.of();
+        var found = new IdentityHashMap<Staff, Component>();
+        for (Staff staff : staffs) {
+            for (Component glyph : glyphs) {
+                // The upper bowl may be the only surviving connected component.
+                if (glyph.minX > width * .25f || glyph.maxX - glyph.minX < staff.gap * .6f
+                        || glyph.maxX - glyph.minX > staff.gap * 3.1f
+                        || glyph.maxY - glyph.minY < staff.gap * .95f
+                        || Math.abs(glyph.minY - staff.top) > staff.gap) continue;
+                var frame = headerPrintedFrame(staff, glyph.centerX);
+                if (Math.abs(glyph.minY - frame.top) > frame.gap * .45f
+                        || glyph.maxY > frame.bottom + frame.gap * .45f) continue;
+                int left = Math.round(glyph.maxX - 2.65f * frame.gap);
+                if (PrintedCClef.softAlto(gray, width, height, left, glyph.maxX, frame.bottom, frame.gap)) {
+                    found.put(staff, glyph);
+                    break;
+                }
+            }
+        }
+        return found.size() >= 2 ? found : Map.of();
     }
 
     private static Staff headerPrintedFrame(Staff staff, float x) {

@@ -13,6 +13,31 @@ from sheet_music_recognition.whitening import WhiteningResult
 
 
 class CropTransportTest(unittest.TestCase):
+    def test_over_limit_uses_bounded_oriented_luminance_with_no_strip_seams(self):
+        from PIL import Image, ImageOps
+        rgba = np.random.default_rng(42).integers(0, 256, (180, 240, 4), dtype=np.uint8)
+        rgba[:20, :, 3] = 0
+        for orientation in range(1, 9):
+            with self.subTest(orientation=orientation):
+                image = Image.fromarray(rgba)
+                image.getexif()[274] = orientation
+                preview = reader.grayscale(image, 64)
+                source = reader._luminance(ImageOps.exif_transpose(image))
+                with patch.object(reader, "_SOURCE_PIXELS", 240 * 180):
+                    np.testing.assert_array_equal(source, reader._crop_source(image, preview))
+                with patch.object(reader, "_SOURCE_PIXELS", 240 * 180 - 1), patch.object(reader, "_SAMPLE_EDGE", 160):
+                    actual = reader._crop_source(image, preview)
+                expected = reader._luminance(image).resize((160, 120), Image.Resampling.LANCZOS)
+                expected.getexif()[274] = orientation
+                image.close()
+                np.testing.assert_array_equal(actual, np.asarray(ImageOps.exif_transpose(expected)))
+
+    def test_bounded_crop_does_not_upsample_a_narrow_source(self):
+        from PIL import Image
+        image = Image.new("L", (80, 300), 128)
+        with patch.object(reader, "_SOURCE_PIXELS", 1000), patch.object(reader, "_SAMPLE_EDGE", 160):
+            self.assertIsNone(reader._crop_source(image, reader.grayscale(image, 64)))
+
     def test_original_raster_is_oriented_and_survives_input_close(self):
         from PIL import Image
         image = Image.fromarray(np.arange(96 * 64, dtype=np.uint8).reshape(96, 64))
@@ -41,7 +66,9 @@ class CropTransportTest(unittest.TestCase):
             if "--crop-source" in args:
                 src = Path(args[args.index("--crop-source") + 1])
                 self.assertEqual(src.read_bytes(), reader.struct.pack(">ii", 4096, 128) + original.tobytes())
-            if args[-2] == "--request-crop":
+            if args[-2] == "--request-detail":
+                output.write_text(json.dumps({"sourceRequest": True}))
+            elif args[-2] == "--request-crop":
                 pixels = crop if "--crop-source" in args else np.zeros_like(crop)
                 Path(args[-1]).write_bytes(pixels.tobytes())
                 output.write_text(json.dumps({"cropRequest": [1024, 48]}))

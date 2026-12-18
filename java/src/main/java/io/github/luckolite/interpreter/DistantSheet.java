@@ -67,12 +67,45 @@ final class DistantSheet {
         }
     }
 
+    // A source-only rescue lacks independent preview staff support. Require
+    // resolved pitches throughout, rather than exporting guessed staff defaults.
+    static boolean acceptsRescue(ScorePageInterpretation score, CameraPerspective camera, Original source) {
+        if (score == null || source == null || score.notes().isEmpty()) return false;
+        // In a dense multi-staff system unresolved barlines can merge whole
+        // measures. Require real samples across the 1024-column staff proof.
+        double columns = (camera.source(1, .5).x() - camera.source(0, .5).x()) * source.width();
+        for (var note : score.notes()) {
+            if (note.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN
+                    || (note.staffCount() > 1 && columns < 1024)) return false;
+        }
+        return true;
+    }
+
     static CameraPerspective detect(byte[] gray, int width, int height) {
         return DistantPaperOutline.detect(gray, width, height);
     }
 
     static CameraPerspective checked(CameraPerspective.Point tl, CameraPerspective.Point tr,
             CameraPerspective.Point br, CameraPerspective.Point bl, byte[] gray, int width, int height) {
+        return checked(tl, tr, br, bl, gray, width, height, null);
+    }
+
+    // Retain only the first four-edge fit. An outline alone never authorizes inference.
+    static final class Probe {
+        private CameraPerspective outline;
+        private double aspect;
+
+        boolean pending() { return outline != null; }
+
+        CameraPerspective verify(Original source, int width, int height) {
+            if (outline == null || source == null || source.width() <= width
+                    || Math.abs((double) source.height() * width / source.width() - height) > 1) return null;
+            return prove(outline, aspect, source.pixels(), source.width(), source.height(), width);
+        }
+    }
+
+    static CameraPerspective checked(CameraPerspective.Point tl, CameraPerspective.Point tr,
+            CameraPerspective.Point br, CameraPerspective.Point bl, byte[] gray, int width, int height, Probe probe) {
         double span = (tr.x() - tl.x() + br.x() - bl.x()) * .5;
         double ratio = (bl.y() - tl.y() + br.y() - tr.y()) * .5 * height / (span * width);
         // Beyond 4x magnification require enough source pixels to resolve the rules.
@@ -80,10 +113,20 @@ final class DistantSheet {
         if (!(span >= .14 && span <= .79 && ratio >= .68 && ratio <= 1.72)) return null;
         var candidate = CameraPerspective.distantSheet(tl, tr, br, bl, (int) Math.round(width * ratio));
         if (candidate == null) return null;
+        var result = prove(candidate, ratio, gray, width, height, width);
+        if (result == null && probe != null && !probe.pending() && span * width < 768) {
+            probe.outline = candidate;
+            probe.aspect = ratio;
+        }
+        return result;
+    }
+
+    private static CameraPerspective prove(CameraPerspective candidate, double ratio,
+            byte[] gray, int sourceWidth, int sourceHeight, int width) {
         int rows = (int) Math.round(1024 * ratio);
         int[] intensity = new int[rows];
         byte[] samples = new byte[rows * 128];
-        if (!candidate.samplePaper(gray, width, height, intensity, 0, samples)) return null;
+        if (!candidate.samplePaper(gray, sourceWidth, sourceHeight, intensity, 0, samples)) return null;
         int gap = staffGap(intensity, 128);
         double slope = residualSlope(samples, rows);
         if (slope != 0) {

@@ -169,9 +169,13 @@ final class CameraPaperBoundary {
     }
 
     static CameraPerspective perspective(byte[] gray, int width, int height) {
+        return perspective(gray, width, height, null);
+    }
+
+    static CameraPerspective perspective(byte[] gray, int width, int height, DistantSheet.Probe probe) {
         if (width < 512 || height < 512 || gray.length != (long) width * height) return null;
         var portrait = height >= 1.15 * width ? portraitPerspective(gray, width, height) : null;
-        return portrait != null ? portrait : DistantSheet.detect(gray, width, height);
+        return portrait != null ? portrait : DistantPaperOutline.detect(gray, width, height, probe);
     }
 
     private static CameraPerspective portraitPerspective(byte[] gray, int width, int height) {
