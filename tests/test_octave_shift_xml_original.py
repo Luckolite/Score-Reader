@@ -22,6 +22,18 @@ class OctaveShiftXmlOriginal(unittest.TestCase):
         for shift in [-2,-1,1,2]:
             r=self.xml(doc([(0,1,shift,0)]));self.assertEqual(str(2+shift),r.findtext('.//pitch/octave'))
             marks=r.findall('.//octave-shift');self.assertEqual(2,len(marks));self.assertEqual('down' if shift>0 else 'up',marks[0].get('type'));self.assertEqual(str(7*abs(shift)+1),marks[0].get('size'))
+    def test_changed_octave_ends_before_source_system_return(self):
+        for left, shift, expected in ((.1, 0, [2, 0]), (.6, 0, [1, 1]), (.1, 1, [1, 1])):
+            with self.subTest(left=left, shift=shift):
+                score = doc([(0, 4, 1, 0), (4, 4, shift, 0)])
+                score['pages'][0]['score']['measures'] = [
+                    dict(left=.5, right=.9, top=.1, bottom=.3),
+                    dict(left=left, right=.95, top=.5, bottom=.7),
+                ]
+                measures = self.xml(score).findall('part/measure')
+                self.assertEqual(expected, [len(bar.findall('.//octave-shift')) for bar in measures])
+
+
     def test_opposing_staves_are_independent(self):
         r=self.xml(doc([(0,4,1,0),(0,4,-1,1)]));self.assertEqual(4,len(r.findall('.//octave-shift')))
     def test_contiguous_merge_and_rest_gap(self):
