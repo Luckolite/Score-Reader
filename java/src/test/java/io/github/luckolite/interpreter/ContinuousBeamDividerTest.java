@@ -36,6 +36,17 @@ public class ContinuousBeamDividerTest {
         assertEquals(List.of(new MeasureRegion(.05f, .95f, 40f / HEIGHT, 440f / HEIGHT)), join(gray));
     }
 
+    @Test public void retriesMaskedEndpointButStillRequiresFourRailsInSource() {
+        rails(4);
+        for (int y = 138; y < 154; y++)
+            Arrays.fill(labels, WIDTH * y + 230, WIDTH * y + 250, (byte) 0);
+        byte[] raw = gray.clone();
+        assertEquals(1, join(raw).size());
+        for (int y = 138; y < 154; y++)
+            Arrays.fill(raw, WIDTH * y + 230, WIDTH * y + 260, (byte) 255);
+        assertSame(bars, join(raw));
+    }
+
     @Test public void rejectsThinOrUncorroboratedSupport() {
         rails(3);
         assertSame(bars, join(gray));

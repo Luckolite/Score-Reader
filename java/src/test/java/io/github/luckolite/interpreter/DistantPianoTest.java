@@ -36,7 +36,7 @@ public class DistantPianoTest {
                 }
             }
         }
-        var score = new ScorePageInterpretation(bars, notes).withMeterChanges(meters);
+        var score = new ScorePageInterpretation(bars, notes, 0, List.of(new ScoreKeyChange(0, 1)), List.of(), meters);
         return DistantPiano.inspect(score, gray, gray, WIDTH, HEIGHT);
     }
 

@@ -1040,13 +1040,18 @@ final class GrandStaffPulseClock {
     // time. A spacing error must not displace a later, complete subdivision.
     private static void sharedBeatAnchors(List<ScoreNoteEvent> row, float span,
             Map<ScoreNoteEvent, Placement> result) {
+        sharedBeatAnchors(row, span, result, null);
+    }
+
+    static void sharedBeatAnchors(List<ScoreNoteEvent> row, float span,
+            Map<ScoreNoteEvent, Placement> result, Map<ScoreNoteEvent, DottedPianoClock.Slot> verifiedBass) {
         if (span < 2 || span > 6 || span != (int) span || row.size() < 2 * span + 1) return;
         boolean tied = false;
         for (var n : row) {
             if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
                     || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                     || n.crossStaffBeam() || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)
-                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.leadingRestBeats() != 0 || (verifiedBass == null || n.staffIndex() == 0) && n.followingRestBeats() != 0
                     || NoteOrnament.tremoloBeams(n.articulations()) != 0 || result.containsKey(n)) return;
             tied |= n.tiedFromPrevious();
         }
@@ -1057,7 +1062,11 @@ final class GrandStaffPulseClock {
         var lanes = new Lane[] {new Lane(), new Lane()};
         for (int i : order) {
             var n = row.get(i);
-            lanes[n.staffIndex()].add(n.positionInMeasure(), ScoreNoteTiming.writtenDurationBeats(n), i, -1);
+            if (verifiedBass != null && n.staffIndex() == 1) {
+                var slot = verifiedBass.get(n);
+                if (slot == null) return;
+                if (slot.onset() == Math.floor(slot.onset())) lanes[1].add(n.positionInMeasure(), 1, i, -1);
+            } else lanes[n.staffIndex()].add(n.positionInMeasure(), ScoreNoteTiming.writtenDurationBeats(n), i, -1);
         }
         if (!lanes[0].valid || !lanes[1].valid || (lanes[0].span == span) == (lanes[1].span == span)) return;
         int ref = lanes[0].span == span ? 0 : 1;

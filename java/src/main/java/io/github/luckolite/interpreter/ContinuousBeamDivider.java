@@ -31,6 +31,10 @@ final class ContinuousBeamDivider {
                 // A stem can fuse two rails locally. Retry one adjacent column.
                 if (center < 0)
                     center = stack(labels, gray, raw, width, Math.round(x + (i + .35f) * gap), y, gap);
+                // A staff line can absorb the outer end of a rail in the mask.
+                // Retry just inside that end, still requiring four source-backed bands.
+                if (center < 0 && Math.abs(i) == 4)
+                    center = stack(labels, gray, raw, width, Math.round(x + Math.signum(i) * 3.4f * gap), y, gap);
                 if (center < 0 || last >= 0 && Math.abs(center - last) > .4f * gap) return false;
                 last = center;
             }

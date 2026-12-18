@@ -85,13 +85,22 @@ final class PairedSharpHeader {
                 || !(bassGap >= .88f * gap && bassGap <= 1.12f * gap)) return null;
         int stride = Math.max(1, Math.round(.1f * gap));
         for (int x = Math.round(4 * gap); x < Math.min(width * .22f, width - 7 * gap); x += stride) {
-            if (crossbars(labels, gray, width, x, top, gap) < 56
-                    || crossbars(labels, gray, width, x, lower + bassGap, bassGap) < 56
-                    || !treble(labels, gray, width, x, top, gap)) continue;
+            int first = crossbars(labels, gray, width, x, top, gap);
+            if (first < 56) continue;
+            int bass = crossbars(labels, gray, width, x, lower + bassGap, bassGap);
+            if (bass < 56) continue;
+            boolean aligned = treble(labels, gray, width, x, top, gap);
+            // A small top-line shift can clip the G-clef loop or tail. Allow the
+            // whole clef to move together only with four strong sharp readings.
+            // Keep all key centers and the longer-key veto on the original frame.
+            if (!aligned && (first < 75 || bass < 75
+                    || !treble(labels, gray, width, x, top - .1f * gap, gap)
+                    && !treble(labels, gray, width, x, top + .1f * gap, gap))) continue;
             for (int s = 17; s <= 23; s++) {
                 float dx = s * gap / 20;
-                if (crossbars(labels, gray, width, x + dx, top + 1.5f * gap, gap) < 55
-                        || crossbars(labels, gray, width, x + dx, lower + 2.5f * bassGap, bassGap) < 55)
+                int minimum = aligned ? 55 : 75;
+                if (crossbars(labels, gray, width, x + dx, top + 1.5f * gap, gap) < minimum
+                        || crossbars(labels, gray, width, x + dx, lower + 2.5f * bassGap, bassGap) < minimum)
                     continue;
                 // A third sharp can be split across the staff rule. Veto even one
                 // readable suffix in either row over the plausible spacing range.

@@ -1348,7 +1348,10 @@ public final class SheetInterpreter {
         var continued = RepeatedBeamedTriplets.apply(finalPage, labels, annotationGray, width, height, inheritedMeter);
         continued = RepeatedBeamedTriplets.carryAcrossStaffs(
                 continued, labels, gray, annotationGray, width, height, inheritedMeter);
+        continued = BeamCapFragments.apply(continued, labels, annotationGray, width, height);
+        continued = DottedRunFragments.apply(continued, labels, gray, annotationGray, width, height);
         continued = TerminalQuintuplet.apply(continued, labels, gray, annotationGray, width, height, physicalPage);
+        continued = PairedRunClock.recover(continued, labels, gray, annotationGray, width, height);
         continued = PrintedTabCapo.capture(continued, tabs, tabWords, width, height, physicalPage);
         var pdfTabWords = annotations.tabWords().stream().map(word ->
                 new TablatureDecoder.Word(word.text(), word.left(), word.top(), word.right(), word.bottom())).toList();

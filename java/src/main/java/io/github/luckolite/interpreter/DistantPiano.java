@@ -123,6 +123,31 @@ final class DistantPiano {
         }
         for (int beats = 2; beats <= 4; beats++)
             if (evidence.supports(beats)) return new Reading(true, beats == 4 ? 0 : beats);
+        // Free runs and opposite voices cannot vote by summing nominal lengths.
+        // Require an independently closed opening and two later systems with
+        // their own written pulse anchors. Never infer a new meter from them.
+        if (unknown == 0 && paired * 4 >= size * 3 && !score.keyChanges().isEmpty()
+                && score.keyChanges().get(0).measureIndex() == 0 && anchoredSystems(score))
+            return new Reading(true, 0);
         return Reading.NONE;
+    }
+
+    private static boolean anchoredSystems(ScorePageInterpretation score) {
+        var opening = ScoreNoteTiming.openingTiedQuarter(score);
+        if (opening == null || ScoreNoteTiming.openingBeamPulse(
+                score, opening, TerminalQuintuplet.clock(score)).isEmpty()) return false;
+        var clock = DottedPianoClock.clock(score);
+        var bars = score.measures();
+        int previous = 0;
+        int systems = 0;
+        for (int i = 1; i < bars.size(); i++) {
+            if (WrittenThreeBeatSpans.sameRow(bars.get(previous), bars.get(i))) continue;
+            int placed = 0;
+            for (var n : clock.keySet()) if (n.measureIndex() == i) placed++;
+            if (placed < 4) continue;
+            previous = i;
+            if (++systems >= 2) return true;
+        }
+        return false;
     }
 }

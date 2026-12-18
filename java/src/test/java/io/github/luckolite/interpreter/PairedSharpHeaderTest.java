@@ -98,6 +98,26 @@ public class PairedSharpHeaderTest {
         assertNull(pair());
     }
 
+    @Test
+    public void smallClefDisplacementNeedsStrongSignsAndNoSuffix() {
+        print(2, false);
+        mark(90, 170);
+        mark(140, 288);
+        mark(140, 302);
+        mark(160, 318);
+        mark(160, 332);
+        assertEquals(2, pair().fifths());
+        // Preserve the full mask but remove half the ink from the second bass sign.
+        for (int y = 312; y <= 340; y++)
+            Arrays.fill(gray, WIDTH * y + 158, WIDTH * y + 170, (byte) 255);
+        assertNull(pair());
+        mark(160, 318);
+        mark(160, 332);
+        mark(180, 63);
+        mark(180, 77);
+        assertNull(pair());
+    }
+
     private PairedSharpHeader.Run pair() {
         return PairedSharpHeader.pair(labels, gray, WIDTH, HEIGHT, 80, 20, 275, 20);
     }
