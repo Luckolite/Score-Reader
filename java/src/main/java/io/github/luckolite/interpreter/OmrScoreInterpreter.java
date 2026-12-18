@@ -4841,6 +4841,7 @@ final class OmrScoreInterpreter {
                         .thenComparingDouble(note -> note.event.positionInMeasure())
                         .thenComparingInt(note -> note.event.staffIndex())
                         .thenComparingInt(note -> note.event.staffStep()));
+        resolveEnsembleFragments(detected, measures, labels, annotationGray, width, height);
         detected =
                 recoverCompactGraceAccidentals(
                         labels, gray, annotationGray, width, height, detected, localAccidentals,
@@ -13300,7 +13301,9 @@ final class OmrScoreInterpreter {
             noteStaffs[i] = proved != null ? proved : writtenHeadStaff(labels, gray, source, width, height, staffs, note);
         }
         var sharpHeaders = repeatedTrebleSharps(staffs, labels, gray, width, height);
-        var altoHeaders = repeatedAltoHeaders(staffs, glyphs, gray, width, height);
+        var altoHeaders = gray != null && staffs.stream().anyMatch(s -> s.count >= 3)
+                ? ensembleAltoHeaders(staffs, glyphs, gray, width, height)
+                : repeatedAltoHeaders(staffs, glyphs, gray, width, height);
         Map<Integer, Integer> inherited = new HashMap<>();
         List<AccidentalCandidate> headerPieces = null;
         var cohortBudget =
@@ -16832,6 +16835,10 @@ final class OmrScoreInterpreter {
                 result.add(new ScoreKeyChange(measureIndex, bestFifths));
             }
         }
+        if (!result.isEmpty() && result.get(0).measureIndex() > 0 && result.get(0).fifths() == 1
+                && sameOpeningSharps(staffs, measures.get(0), measures.get(result.get(0).measureIndex()),
+                        repeatedSharpSource == null ? gray : repeatedSharpSource, width, height))
+            result.set(0, new ScoreKeyChange(0, 1));
         var ownedHeads = recoverRepeatedInlineSharp(result, repeatedSharps, measures, staffs, candidates, heads,
                 labels, repeatedSharpSource == null ? gray : repeatedSharpSource, width, height);
         if (inlineSharpAliases != null) inlineSharpAliases.addAll(ownedHeads);
@@ -18841,6 +18848,203 @@ final class OmrScoreInterpreter {
         headers.values().removeIf(run -> votes[run.fifths()] < 2);
         return headers;
     }
+
+    // At low resolution the two bowls can merge while the vertical spine
+    // remains separate. Require the same full-height glyph on a peer system.
+    private static Map<Staff, Component> ensembleAltoHeaders(List<Staff> staffs, List<Component> glyphs,
+            byte[] gray, int width, int height) {
+        if (glyphs.size() > 512 || staffs.size() > 64) return Map.of();
+        var found = new IdentityHashMap<Staff, Component>();
+        for (Staff staff : staffs) {
+            float g = staff.gap;
+            if (staff.count < 3 || g < 8 || g > 32) continue;
+            for (Component bowl : glyphs) {
+                if (bowl.maxX > width * .25f || Math.abs(bowl.minY - staff.top) > .45f * g
+                        || Math.abs(bowl.maxY - staff.bottom) > .45f * g
+                        || bowl.maxX - bowl.minX < 1.5f * g || bowl.maxX - bowl.minX > 2.5f * g) continue;
+                for (Component spine : glyphs) {
+                    if (spine.maxX >= bowl.minX || bowl.minX - spine.maxX > .5f * g
+                            || Math.abs(spine.minY - staff.top) > .45f * g
+                            || Math.abs(spine.maxY - staff.bottom) > .45f * g
+                            || spine.maxX - spine.minX < .35f * g || spine.maxX - spine.minX > g
+                            || Math.abs(bowl.maxX - spine.minX - 3 * g) > .45f * g) continue;
+                    if (pairedBowls(gray, width, height, spine.centerX, spine.centerY, g)) {
+                        found.put(staff, bowl);
+                        break;
+                    }
+                }
+                if (found.containsKey(staff)) break;
+            }
+        }
+        var peers = List.copyOf(found.keySet());
+        found.keySet().removeIf(s -> peers.stream().noneMatch(t -> t != s && t.count == s.count
+                && t.index == s.index && Math.abs(t.gap - s.gap) < s.gap * .15f));
+        return found;
+    }
+
+    static boolean pairedBowls(byte[] gray, int width, int height, float x, float y, float gap) {
+        if (x < 1 || x + 3 * gap >= width || y < 2.6f * gap || y + 2.6f * gap >= height) return false;
+        for (int sign : new int[]{-1, 1}) {
+            int row = Math.round(y + sign * 1.35f * gap) * width;
+            int core = gray[row + Math.round(x)] & 255;
+            int inner = gray[row + Math.round(x + 1.3f * gap)] & 255;
+            int hole = gray[row + Math.round(x + 1.95f * gap)] & 255;
+            int outer = gray[row + Math.round(x + 2.4f * gap)] & 255;
+            if (core >= 125 || hole < Math.max(inner, outer) + 24
+                    || (gray[Math.round(y + sign * 2.4f * gap) * width + Math.round(x)] & 255) < core + 50)
+                return false;
+        }
+        return true;
+    }
+
+    // Only carry a later one-sharp reading back when two corresponding
+    // upper parts show the same isolated mark at the opening F position.
+    private static boolean sameOpeningSharps(List<Staff> staffs, MeasureRegion first, MeasureRegion next,
+            byte[] gray, int width, int height) {
+        if (gray == null || first.bottom() >= next.top() || Math.abs(first.left() - next.left()) * width > 6)
+            return false;
+        int matches = 0;
+        for (Staff a : staffs) {
+            if (a.count < 3 || a.index > 1 || a.gap < 8 || a.gap > 32
+                    || a.top < first.top() * height || a.bottom > first.bottom() * height) continue;
+            for (Staff b : staffs) {
+                if (b.count != a.count || b.index != a.index || Math.abs(a.gap - b.gap) > a.gap * .12f
+                        || b.top < next.top() * height || b.bottom > next.bottom() * height) continue;
+                int x = Math.round(first.left() * width - 1.45f * a.gap);
+                if (sameHeaderMark(gray, width, height, x, Math.round(a.top), Math.round(b.top),
+                        Math.round(a.gap))) matches++;
+                break;
+            }
+        }
+        return matches >= 2;
+    }
+
+    static boolean sameHeaderMark(byte[] gray, int w, int h, int x, int a, int b, int g) {
+        if (g < 8 || x < g || x + g >= w || a < 2*g || b < 2*g || Math.max(a,b) + 2*g >= h) return false;
+        for (int shift = -g / 3; shift <= g / 3; shift++) {
+            long error = 0, contrast = 0;
+            for (int y = -g; y <= g; y++) {
+                int row = (a+y)*w+x, ref = (b+y+shift)*w+x;
+                contrast += (gray[row-g] & 255) + (gray[row+g] & 255) - 2 * (gray[row] & 255);
+                for (int i = -g; i <= g; i++)
+                    error += Math.abs((gray[row+i] & 255) - (gray[ref+i] & 255));
+            }
+            if (contrast > 100L * (2*g+1) && error < 30L * (2*g+1) * (2*g+1)) return true;
+        }
+        return false;
+    }
+
+    // A small beamed grace pair can fragment into two heads and a third
+    // semantic head on the beam. Check the two note rows and both full-size anchors.
+    private static void resolveEnsembleFragments(List<DetectedNote> notes, List<MeasureRegion> measures, byte[] labels,
+            byte[] source, int w, int h) {
+        if (source == null || labels == null || source.length != labels.length) return;
+        for (int i = notes.size() - 1; i >= 0; i--) {
+            var n = notes.get(i);
+            var e = n.event;
+            float g = n.staffGap;
+            if (e.staffCount() < 3 || e.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || g < 9 || g > 30 || e.crossStaffBeam() || e.tiedFromPrevious()) continue;
+            int x = Math.round(n.head.centerX), y = Math.round(n.head.centerY);
+            if (x < g || x + g >= w || y < g || y + g >= h) continue;
+            // Reject a small header fragment outside the playable measure,
+            // or a nominal quarter entirely inside a continuous thick beam.
+            if (e.stemDirection() == 0 && e.measureIndex() >= 0 && e.measureIndex() < measures.size()
+                    && e.beamCount() > 0 && n.head.area < .35f*g*g
+                    && n.head.maxX < measures.get(e.measureIndex()).left()*w
+                    && x < measures.get(e.measureIndex()).left()*w - .8f*g) {
+                notes.remove(i);
+                continue;
+            }
+            if (e.beamCount() == 0 && e.stemDirection() == 0 && e.unbeamedDurationBeats() == 1
+                    && continuousBeam(source, w, h, x, y, g)) {
+                notes.remove(i);
+                continue;
+            }
+            int pixels = labelMass(labels, w, x, y, g);
+            if (pixels > .32f * g * g) continue;
+            int dark = 255;
+            int r = Math.round(.35f * g);
+            for (int py = y - r; py <= y + r; py++)
+                for (int px = x - r; px <= x + r; px++)
+                    dark = Math.min(dark, source[py*w+px] & 255);
+            if (e.stemDirection() == 0 && dark >= 60 && n.head.area < .32f*g*g
+                    && (source[y*w+x] & 255) >= 75 && e.augmentationDots() == 0) {
+                for (int k = Math.max(0,i-32); k < Math.min(notes.size(),i+33); k++) {
+                    var anchor = notes.get(k);
+                    if (anchor.event.measureIndex() == e.measureIndex()
+                            && anchor.event.staffIndex() == e.staffIndex()
+                            && anchor.head.area > .8f*g*g && anchor.event.beamCount() > 0
+                            && Math.abs(anchor.head.centerX - x) < 4*g
+                            && Math.abs(anchor.head.centerY - y) < 5*g
+                            && (source[Math.round(anchor.head.centerY)*w + Math.round(anchor.head.centerX)] & 255)
+                                    < dark - 35) {
+                        notes.remove(i);
+                        break;
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < notes.size(); i++) {
+            var left = notes.get(i);
+            float g = left.staffGap;
+            if (left.event.staffCount() < 3 || left.event.beamCount() != 2
+                    || left.head.area < .8f*g*g || g < 9 || g > 30) continue;
+            int first = -1, second = -1, beam = -1, end = -1;
+            for (int j = i+1; j < Math.min(notes.size(),i+40); j++) {
+                var next = notes.get(j);
+                if (next.event.measureIndex() != left.event.measureIndex()
+                        || next.event.staffIndex() != left.event.staffIndex()) continue;
+                float dx = (next.head.centerX-left.head.centerX)/g;
+                float dy = (next.head.centerY-left.head.centerY)/g;
+                if (dx > 5.9f) break;
+                if (dx > 4.4f && dy > .15f && dy < .85f && next.event.beamCount() == 1
+                        && next.head.area > .8f*g*g) { end = j; break; }
+                if (dx > 1.25f && dx < 2.1f && dy < -.2f && dy > -.85f) first = j;
+                else if (dx > 2.6f && dx < 3.65f && Math.abs(dy) < .3f) second = j;
+                else if (dx > 1.8f && dx < 2.8f && dy < -1.2f && dy > -2.15f
+                        && next.event.stemDirection() == 0 && next.head.area < g*g) beam = j;
+                else break;
+            }
+            if (first < 0 || second < 0 || end < 0) continue;
+            var a = notes.get(first);
+            var b = notes.get(second);
+            if (!smallPrintedHead(a, labels, w, h, g) || !smallPrintedHead(b, labels, w, h, g)) continue;
+            notes.set(first, new DetectedNote(asEngravedGrace(a.event, 1).withStemDirection(1), a.head, g));
+            notes.set(second, new DetectedNote(asEngravedGrace(b.event, 1).withStemDirection(1), b.head, g));
+            if (beam >= 0) notes.remove(beam);
+        }
+    }
+
+    private static boolean smallPrintedHead(DetectedNote n, byte[] labels, int w, int h, float g) {
+        int x = Math.round(n.head.centerX), y = Math.round(n.head.centerY);
+        if (x < g || x + g >= w || y < g || y + g >= h) return false;
+        int mass = labelMass(labels, w, x, y, g);
+        return mass > .2f*g*g && mass < .65f*g*g;
+    }
+
+    private static int labelMass(byte[] labels, int width, int x, int y, float g) {
+        int count = 0, dx = Math.round(.65f*g), dy = Math.round(.5f*g);
+        for (int row = y-dy; row <= y+dy; row++)
+            for (int col = x-dx; col <= x+dx; col++)
+                if (labels[row*width+col] == OmrMeasurePostProcessor.NOTEHEAD) count++;
+        return count;
+    }
+
+
+    static boolean continuousBeam(byte[] source, int w, int h, int x, int y, float gap) {
+        int radius = Math.round(1.8f * gap);
+        if (x < radius || x + radius >= w || y < gap || y + gap >= h) return false;
+        int thick = 0;
+        for (int row = y - Math.round(.5f * gap); row <= y + .5f * gap; row++) {
+            int col = x - radius;
+            while (col <= x + radius && (source[row * w + col] & 255) < 100) col++;
+            thick = col > x + radius ? thick + 1 : 0;
+            if (thick >= gap * .32f) return true;
+        }
+        return false;
+    }
+
 
     private static Map<Staff, Component> repeatedAltoHeaders(
             List<Staff> staffs, List<Component> glyphs, byte[] gray, int width, int height) {

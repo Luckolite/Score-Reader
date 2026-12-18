@@ -142,6 +142,17 @@ final class OmrMeasurePostProcessor {
         for (var system : systems) {
             var members = system.members;
             var boundaries = system.boundaries;
+            // An inset staff start is not an interior bar. Require two complete
+            // peer staves and a common closing edge before discarding the inset.
+            if (members.size() >= 3 && boundaries.size() >= 3
+                    && members.stream().allMatch(staff -> staff.boundaries.size() == 2
+                            && ownsBoundary(staff, boundaries.get(boundaries.size() - 1)))
+                    && members.stream().filter(staff -> ownsBoundary(staff, boundaries.get(0))).count() >= 2
+                    && boundaries.get(boundaries.size() - 2) - boundaries.get(0) <= system.gap * 18
+                    && boundaries.get(boundaries.size() - 1) - boundaries.get(0) >= system.gap * 40) {
+                system.boundaries = List.of(boundaries.get(0), boundaries.get(boundaries.size() - 1));
+                continue;
+            }
             if (members.size() < 3 || boundaries.size() < 4) continue;
             // The closing barline can corroborate a short row with one shared interior bar.
             long shared = boundaries.subList(1, boundaries.size()).stream()
