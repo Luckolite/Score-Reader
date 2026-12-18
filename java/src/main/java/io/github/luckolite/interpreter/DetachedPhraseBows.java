@@ -217,6 +217,19 @@ final class DetachedPhraseBows {
                 }
             }
         }
+        if (!measures.isEmpty()) {
+            for (var span : IsolatedSlurStrokes.find(page, frames, notes, raw, gray, width, height)) {
+                int start = span.start().noteIndex(), end = span.end().noteIndex();
+                boolean above = span.placement() == ScoreSlurSpan.Placement.ABOVE;
+                if (ties.contains(new PrintedSlurOwners.Tie(start, end))
+                        || occupied.stream().anyMatch(o -> o.first == start && o.last == end
+                                || o.above == above && (o.first == start || o.last == end))) continue;
+                occupied.add(new Owners(start, end, above));
+                candidates.add(span);
+                statuses.merge(PrintedSlurOwners.Status.GEOMETRY_OWNED, 1, Integer::sum);
+            }
+        }
+
         if (spans.size() == current.spans().size() && candidates.size() == current.candidates().size())
             return previous;
         var origins = current.noteOrigins();

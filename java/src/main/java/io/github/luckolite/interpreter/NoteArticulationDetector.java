@@ -298,6 +298,16 @@ final class NoteArticulationDetector {
             if (work > 256_000_000L) return List.of();
             float glyphWidth = g.right - g.left + 1, glyphHeight = g.bottom - g.top + 1;
             float aspect = glyphHeight / glyphWidth;
+            if (glyphWidth >= 9 && glyphWidth <= 27 && glyphHeight >= 27 && glyphHeight <= 62
+                    && aspect > 2.2f && aspect <= 2.60f) {
+                work += 20L * notes.size() + 16L * g.count + 8L * (long) glyphWidth * (long) glyphHeight;
+                if (work > 256_000_000L) return List.of();
+                var joined = joinedUpBowMark(g, width, height, gray, original, notes, events, staffs);
+                if (joined != null) {
+                    result.add(joined);
+                    continue;
+                }
+            }
             if (aspect < .65f || aspect > 2.45f) continue;
             double tipEdge = g.bottom - (g.bottom - g.top) * .15;
             double tip = 0;
@@ -1206,6 +1216,73 @@ final class NoteArticulationDetector {
                 return true;
         }
         return false;
+    }
+
+    /**
+     * A printed up-bow can touch the round staccato dot underneath it.
+     * Only the narrow neck of a contrasted two-arm bow may delimit that dot.
+     */
+    private static BowMark joinedUpBowMark(Glyph glyph, int width, int height, byte[] gray, byte[] original,
+            List<Anchor> notes, List<ScoreNoteEvent> events, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (original == null || original == gray || original.length != gray.length
+                || glyph.left < 2 || glyph.right + 2 >= width || glyph.top < 2 || glyph.bottom + 2 >= height)
+            return null;
+        int w = glyph.right - glyph.left + 1, h = glyph.bottom - glyph.top + 1;
+        int[] rowCounts = new int[h];
+        for (int pixel : glyph.pixels) rowCounts[pixel / width - glyph.top]++;
+        int cut = -1, smallest = Integer.MAX_VALUE;
+        for (int row = h - (int) Math.ceil(w * .61f); row <= h - Math.max(4, (int) Math.floor(w * .29f)); row++) {
+            int last = rowCounts[row - 1];
+            if (last >= 2 && last <= w * .36f && last <= smallest && row + 1 < h
+                    && rowCounts[row] >= last + 1 && rowCounts[row + 1] >= last + 1) {
+                cut = row;
+                smallest = last;
+            }
+        }
+        if (cut < 0) return null;
+        int bracket = glyph.top + cut;
+        int[] bowPixels = new int[glyph.count];
+        int bowCount = 0, dotCount = 0, dotLeft = width, dotRight = -1;
+        for (int pixel : glyph.pixels) {
+            if (pixel / width < bracket) bowPixels[bowCount++] = pixel;
+            else {
+                dotCount++;
+                dotLeft = Math.min(dotLeft, pixel % width);
+                dotRight = Math.max(dotRight, pixel % width);
+            }
+        }
+        if (dotCount == 0 || dotRight - dotLeft + 1 < smallest + 2) return null;
+        var bow = new Glyph(glyph.left, glyph.top, glyph.right, bracket - 1, bowCount,
+                Arrays.copyOf(bowPixels, bowCount));
+        if (!upBowShape(bow, width) || !ArticulationBowInk.completeUpBowRowsStrict(bow, width)) return null;
+        float x = (dotLeft + dotRight) * .5f;
+        if (Math.abs(x - bow.x()) > w * .20f) return null;
+        int owner = -1;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staff < 0 || n.staff >= staffs.size() || n.gap < 10 || n.gap > 24
+                    || Math.abs(n.x - x) > .31f * n.gap
+                    || n.y - glyph.bottom < .60f * n.gap || n.y - glyph.bottom > 1.32f * n.gap
+                    || bow.bottom > staffs.get(n.staff).top() + .20f * n.gap
+                    || (staffs.get(n.staff).top() - bow.bottom) > 2.3f * n.gap
+                    || !FermataRasterEvidence.fermataDot(dotRight - dotLeft + 1, h - cut, dotCount, n.gap))
+                continue;
+            var event = events.get(i);
+            if (event.kind() != ScoreNoteEvent.Kind.PITCHED || event.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || event.staffCount() != 1 || event.crossStaffBeam() || event.stemDirection() != -1
+                    || event.beamCount() == 0 || (event.articulations() & NoteOrnament.GRACE) != 0) continue;
+            if (owner >= 0 && !ScoreTechniqueChange.attackOf(events.get(owner)).equals(ScoreTechniqueChange.attackOf(event)))
+                return null;
+            owner = i;
+        }
+        if (owner < 0 || !printedBodyContrast(glyph, gray, width, height)
+                || !printedBodyContrast(glyph, original, width, height)) return null;
+        for (int y = glyph.top - 1; y <= glyph.bottom + 1; y++)
+            for (int xx = glyph.left - 1; xx <= glyph.right + 1; xx++) {
+                int pixel = y * width + xx;
+                if (((gray[pixel] & 255) < 155) != ((original[pixel] & 255) < 155)) return null;
+            }
+        return new BowMark(owner, ScoreTechniqueChange.UP_BOW, ScoreTechniqueChange.BowPlacement.ABOVE);
     }
 
     private static boolean completeUpBowRows(Glyph g, int width) {
@@ -2454,26 +2531,112 @@ final class NoteArticulationDetector {
         if (anchors.size() < 2) return score;
         int[] marks = new int[anchors.size()];
         pairedStaffAccents(anchors, marks, gray, raw, width, height);
+        boolean[] outside = outerAccents(anchors, gray, raw, width, height);
         ArrayList<ScoreNoteEvent> updated = null;
         for (int i = 0; i < marks.length; i++) {
-            if (marks[i] == 0) continue;
+            if (marks[i] == 0 && !outside[i]) continue;
             int owner = owners.get(i);
             var note = notes.get(owner);
             if ((note.articulations() & (NoteArticulation.ACCENT | NoteArticulation.MARCATO)) != 0) continue;
             // For a unison in two voices only the stem facing the mark owns it.
-            int facing = note.staffIndex() == 0 ? -1 : 1;
-            if (note.stemDirection() == -facing && notes.stream().anyMatch(other ->
+            int inward = note.staffIndex() == 0 ? -1 : 1;
+            int direction = marks[i] == 0 ? -inward : inward;
+            if (note.stemDirection() == -direction && notes.stream().anyMatch(other ->
                     other.measureIndex() == note.measureIndex() && other.staffIndex() == note.staffIndex()
                     && other.staffCount() == 2 && other.staffStep() == note.staffStep()
-                    && other.stemDirection() == facing && other.positionInMeasure() == note.positionInMeasure()))
+                    && other.stemDirection() == direction && other.positionInMeasure() == note.positionInMeasure()))
                 continue;
             if (updated == null) updated = new ArrayList<>(notes);
-            updated.set(owner, note.withArticulations(note.articulations() | marks[i]));
+            updated.set(owner, note.withArticulations(note.articulations() | NoteArticulation.ACCENT));
         }
         return updated == null ? score : score.withNotes(updated,
                 java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
     }
+
+    /** Short accents outside a piano system. A pair of arms must terminate
+     * together on the left and close at the same tip in both scans. */
+    private static boolean[] outerAccents(List<Anchor> anchors, byte[] gray, byte[] raw,
+            int width, int height) {
+        boolean[] outside = new boolean[anchors.size()];
+        if (anchors.size() > 4096) return outside;
+        var candidates = new ArrayList<BeamedAccent>();
+        for (var n : anchors) {
+            float g = n.gap;
+            if (!Float.isFinite(n.x + n.y + n.staffTop + n.staffBottom) || !(g >= 8 && g <= 36) || n.staffCount != 2 || n.x < 3 * g
+                    || n.x >= width - 2 * g) continue;
+            boolean above = n.staffIndex == 0;
+            float near = above ? n.y - 5.6f * g : Math.max(n.y + .78f * g, n.staffBottom + .6f * g);
+            float far = above ? Math.min(n.y - .78f * g, n.staffTop - .6f * g) : n.y + 5.6f * g;
+            int top = Math.max(Math.round(g), Math.round(near));
+            int bottom = Math.min(height - 1 - Math.round(g), Math.round(far));
+            int left = Math.round(n.x + .55f * g), right = Math.round(n.x + 1.55f * g);
+            search: for (int y = top; y <= bottom; y++) {
+                for (int x = right; x >= left; x--) {
+                    int p = y * width + x;
+                    if ((gray[p] & 255) >= 165 || (gray[p + 1] & 255) < 165) continue;
+                    int extent = accentArmLength(gray, width, x, y, g);
+                    if (extent == 0) continue;
+                    int original = accentArmLength(raw, width, x, y, g);
+                    if (Math.abs(original - extent) > .16f * g) continue;
+                    candidates.add(new BeamedAccent(n, x, y));
+                    break search;
+                }
+            }
+        }
+        for (var mark : candidates) {
+            Anchor owner = mark.owner();
+            float gap = owner.gap;
+            boolean repeated = false;
+            for (var other : candidates) {
+                if (other.owner.staff != owner.staff) continue;
+                float dx = Math.abs(other.x - mark.x);
+                if (dx > 2.4f * gap && dx < 24 * gap && Math.abs(other.y - mark.y) < 5 * gap) {
+                    repeated = true;
+                    break;
+                }
+            }
+            if (!repeated) continue;
+            for (int i = 0; i < anchors.size(); i++) {
+                var head = anchors.get(i);
+                if (head.staff == owner.staff && Math.abs(head.x - owner.x) < gap * .42f)
+                    outside[i] = true;
+            }
+        }
+        return outside;
+    }
+
+    private static int accentArmLength(byte[] ink, int width, int x, int y, float gap) {
+        int p = y * width + x;
+        if ((ink[p] & 255) >= 175 && (ink[p - 1] & 255) >= 175) return 0;
+        int extent = 0, split = 0, matched = 0, previousTop = -1, previousBottom = 1;
+        int reach = Math.max(2, Math.round(.13f * gap));
+        int range = Math.round(.82f * gap);
+        for (int dx = 1; dx <= Math.round(2.65f * gap); dx++) {
+            int top = range, bottom = -range, dark = 0;
+            for (int j = Math.max(-range, previousTop - reach);
+                    j <= Math.min(range, previousBottom + reach); j++) {
+                if ((ink[p - dx + j * width] & 255) >= 172) continue;
+                top = Math.min(top, j);
+                bottom = j;
+                dark++;
+            }
+            if (dark == 0) break;
+            previousTop = top;
+            previousBottom = bottom;
+            extent = dx;
+            if (top <= -range || bottom >= range || dark > .74f * gap) return 0;
+            if (dx < .65f * gap) continue;
+            float radius = (bottom - top) * .5f;
+            if (Math.abs(top + bottom) <= .29f * gap
+                    && radius >= dx * .16f && radius <= dx * .4f + .12f * gap) matched++;
+            if ((ink[p - dx] & 255) >= 175 && top < 0 && bottom > 0) split++;
+        }
+        return extent >= 1.45f * gap && extent <= 2.48f * gap
+                && matched >= extent - .89f * gap && split >= extent * .34f ? extent : 0;
+    }
+
+
 
     /** Repeated, wide > marks between paired staves may touch a slur or a stem.
      * Keep the paper between the arms intact and require the same tip on both rasters. */
