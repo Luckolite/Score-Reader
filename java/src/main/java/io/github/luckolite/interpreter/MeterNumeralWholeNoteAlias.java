@@ -10,7 +10,17 @@ import java.util.Set;
 final class MeterNumeralWholeNoteAlias {
     private MeterNumeralWholeNoteAlias() {}
 
-    record Capture(List<ScoreNoteEvent> notes, List<ScoreMeterChange> inlineMeters) {}
+    record Capture(List<ScoreNoteEvent> notes, List<ScoreMeterChange> inlineMeters) {
+        List<ScoreMeterChange> supplement(List<ScoreMeterChange> existing) {
+            if (inlineMeters.isEmpty()) return existing;
+            var updated = new ArrayList<>(existing);
+            for (var meter : inlineMeters)
+                if (updated.stream().noneMatch(other -> other.measureIndex() == meter.measureIndex()))
+                    updated.add(meter);
+            updated.sort(java.util.Comparator.comparingInt(ScoreMeterChange::measureIndex));
+            return List.copyOf(updated);
+        }
+    }
 
     @FunctionalInterface
     interface NumericReader {
@@ -25,12 +35,27 @@ final class MeterNumeralWholeNoteAlias {
     static Capture capture(List<ScoreNoteEvent> notes, List<MeasureRegion> measures,
             byte[] labels, byte[] geometryGray, byte[] sourceGray, int width, int height,
             NumericReader numericReader) {
+        return capture(notes, measures, labels, geometryGray, sourceGray, width, height,
+                (pixels, w, h, crop) -> {
+                    var reading = MeterFontMatcher.readCrop(pixels, w, h, crop);
+                    return MusicalOcrEvidence.fontMeter(reading.text(), reading.topScore(),
+                            reading.bottomScore(), Set.of(), Set.of());
+                }, numericReader);
+    }
+
+    static Capture capture(List<ScoreNoteEvent> notes, List<MeasureRegion> measures,
+            byte[] labels, byte[] geometryGray, byte[] sourceGray, int width, int height,
+            NumericReader reader, NumericReader numericReader) {
+        if (geometryGray == null || sourceGray == null || labels == null
+                || labels.length != (long) width * height || labels.length != geometryGray.length
+                || labels.length != sourceGray.length) return new Capture(notes, List.of());
         var opening = pairedOpening(notes, measures, labels, geometryGray, sourceGray, width, height);
         if (opening != null) notes = opening.notes();
         var openingMeters = opening == null ? List.<ScoreMeterChange>of() : opening.inlineMeters();
         var candidates = new ArrayList<Integer>();
         for (int i = 0; i < notes.size(); i++) {
             var note = notes.get(i);
+            if (note.measureIndex() < 0 || note.measureIndex() >= measures.size()) continue;
             if (InlineMeterLowerDigit.candidate(note) || aliasShape(note) || numericReader != null && historicalDenominatorAlias(note)
                     || stemlessQuarterAlias(note)
                     && note.measureIndex() > 0 && beginsStaff(measures, note.measureIndex()))
@@ -74,6 +99,11 @@ final class MeterNumeralWholeNoteAlias {
                                 x, y, nextHead)) {
                     removed.add(i);
                     inlineMeters.add(new ScoreMeterChange(bar, 2, 4));
+                } else if (reader != null && note.positionInMeasure() <= .065f
+                        && provesOpeningFour(measures, barHeads, bar, x, y, nextHead,
+                                labels, geometryGray, sourceGray, width, height, reader)) {
+                    removed.add(i);
+                    inlineMeters.add(new ScoreMeterChange(bar, 4, 4));
                 }
                 continue;
             }
@@ -99,6 +129,10 @@ final class MeterNumeralWholeNoteAlias {
                 if (!proved(read)) continue;
                 var sourceRead = MeterFontMatcher.readCrop(sourceGray, width, height, crop);
                 if (!proved(sourceRead) || !sourceRead.text().equals(read.text())) continue;
+                var digits = read.text().split("/");
+                int numerator = Integer.parseInt(digits[0]);
+                if (numerator < 1 || numerator > 32) continue;
+                inlineMeters.add(new ScoreMeterChange(bar, numerator, Integer.parseInt(digits[1])));
                 removed.add(i);
                 break;
             }
@@ -362,6 +396,40 @@ final class MeterNumeralWholeNoteAlias {
         var reading = MeterFontMatcher.readCrop(gray, width, height, crop);
         return reading.text().equals("2/4") && reading.topScore() >= .87f
                 && reading.bottomScore() >= .87f;
+    }
+
+    private static boolean provesOpeningFour(List<MeasureRegion> measures,
+            List<ScoreNoteEvent> owners, int bar, float x, float y, float first,
+            byte[] labels, byte[] gray, byte[] source, int width, int height,
+            NumericReader reader) {
+        var region = measures.get(bar);
+        float guess = (region.bottom() - region.top()) * height / 8.2f;
+        if (guess < 8 || guess > 28 || x - region.left() * width > guess * 3
+                || first - x < guess * 2.2f || first - x > guess * 4.5f)
+            return false;
+        float staffX = first + guess * .27f;
+        float staffBottom = region.bottom() * height - 2.1f * guess;
+        var rules = PrintedDirectionStaff.printedRules(gray, width, height, staffX, staffBottom, guess);
+        var sourceRules = PrintedDirectionStaff.printedRules(
+                source, width, height, staffX, staffBottom, guess);
+        if (rules == null || sourceRules == null || Math.abs(rules[0] - sourceRules[0]) > guess * .18f
+                || Math.abs(rules[1] - sourceRules[1]) > guess * .12f)
+            return false;
+        float gap = rules[1];
+        int firstLine = Math.round(rules[0] - gap * 4);
+        if (Math.abs(y - (firstLine + gap)) > gap * .35f) return false;
+        int left = Math.round(x - gap * 1.30f), right = Math.round(x + gap * .85f);
+        int top = Math.round(firstLine - gap * .18f), bottom = Math.round(rules[0] + gap * .25f);
+        if (left < 0 || right > width || top < 0 || bottom > height || first - right < gap * 1.65f)
+            return false;
+        var crop = new MeterChangeDetector.Crop(left, top, right, bottom, firstLine, gap);
+        return MeterChangeDetector.followingMeasure(crop, width, height, measures) == bar
+                && MeterSignatureGeometry.noteheadInk(labels, gray, width, crop, x, y)
+                && MeterSignatureGeometry.noteheadInk(labels, source, width, crop, x, y)
+                && MeterChangeDetector.precedesNotes(crop, labels, gray, width, height, bar, measures, owners)
+                && MeterChangeDetector.precedesNotes(crop, labels, source, width, height, bar, measures, owners)
+                && "4/4".equals(reader.read(gray, width, height, crop))
+                && "4/4".equals(reader.read(source, width, height, crop));
     }
 
     private static boolean provesInlineTriple(

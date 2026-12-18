@@ -34,20 +34,34 @@ public class InterruptedStaffHeaderTest {
         stamp(font, gray, labels, 0xe082, 441, FIRST+2, 29, (byte) 5);
         stamp(font, gray, labels, 0xe084, 441, FIRST+2*GAP+2, 29, (byte) 5);
 
-        assertEquals(List.of(REGIONS.get(0), REGIONS.get(2)),
-                InterruptedStaffHeader.discard(REGIONS, labels, gray, gray.clone(), WIDTH, HEIGHT));
+        var recovered = InterruptedStaffHeader.recover(REGIONS, labels, gray, gray.clone(), WIDTH, HEIGHT);
+        var kept = List.of(REGIONS.get(0), REGIONS.get(2));
+        assertEquals(kept, recovered.measures());
+        var meter = new ScoreMeterChange(1, 2, 4);
+        var verified = recovered.supplement(kept, List.of(), List.of());
+        assertEquals(List.of(meter), verified.changes());
+        assertEquals(1, verified.headers().size());
+        assertEquals(verified, recovered.supplement(kept, verified.changes(), verified.headers()));
+        var conflict = new ScoreMeterChange(1, 3, 8);
+        var rejected = recovered.supplement(kept, List.of(conflict), List.of());
+        assertEquals(List.of(conflict), rejected.changes());
+        assertEquals(List.of(), rejected.headers());
+        assertEquals(List.of(), recovered.supplement(
+                List.of(REGIONS.get(0)), List.of(), List.of()).changes());
+        assertEquals(List.of(), recovered.supplement(
+                List.of(kept.get(1), kept.get(1)), List.of(), List.of()).changes());
         var bridged = gray.clone();
         paint(bridged, 162, 257, FIRST, FIRST, 0);
-        assertEquals(REGIONS, InterruptedStaffHeader.discard(
-                REGIONS, labels, gray, bridged, WIDTH, HEIGHT));
+        assertEquals(REGIONS, InterruptedStaffHeader.recover(
+                REGIONS, labels, gray, bridged, WIDTH, HEIGHT).measures());
         var noMeter = gray.clone();
         paint(noMeter, 438, 481, FIRST, FIRST+4*GAP, 255);
-        assertEquals(REGIONS, InterruptedStaffHeader.discard(
-                REGIONS, labels, noMeter, gray, WIDTH, HEIGHT));
+        assertEquals(REGIONS, InterruptedStaffHeader.recover(
+                REGIONS, labels, noMeter, gray, WIDTH, HEIGHT).measures());
         var playable = labels.clone();
         paint(playable, 406, 422, FIRST+30, FIRST+37, OmrMeasurePostProcessor.NOTEHEAD);
-        assertEquals(REGIONS, InterruptedStaffHeader.discard(
-                REGIONS, playable, gray, gray, WIDTH, HEIGHT));
+        assertEquals(REGIONS, InterruptedStaffHeader.recover(
+                REGIONS, playable, gray, gray, WIDTH, HEIGHT).measures());
     }
 
     private static MeasureRegion region(int left, int right) {

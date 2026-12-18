@@ -11,7 +11,7 @@ import java.util.Set;
 final class InlineTripleMeterNoteAlias {
     private InlineTripleMeterNoteAlias() {}
 
-    static List<ScoreNoteEvent> remove(
+    static MeterNumeralWholeNoteAlias.Capture capture(
             List<ScoreNoteEvent> notes,
             List<MeasureRegion> measures,
             byte[] labels,
@@ -84,10 +84,12 @@ final class InlineTripleMeterNoteAlias {
                 break;
             }
         }
-        if (removed.isEmpty()) return notes;
+        if (removed.isEmpty()) return new MeterNumeralWholeNoteAlias.Capture(notes, List.of());
         var kept = new ArrayList<>(notes);
         kept.removeAll(removed);
-        return List.copyOf(kept);
+        var changes = removed.stream().map(ScoreNoteEvent::measureIndex).distinct().sorted()
+                .map(bar -> new ScoreMeterChange(bar, 3, 4)).toList();
+        return new MeterNumeralWholeNoteAlias.Capture(List.copyOf(kept), changes);
     }
 
     /** The detached double rule supplies the left edge even when the upper numeral looks like a head. */

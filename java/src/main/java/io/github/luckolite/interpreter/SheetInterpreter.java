@@ -396,8 +396,9 @@ public final class SheetInterpreter {
                 measures, gray, annotationGray, width, height);
         measures = InlineSixteenthQuarterCadence.restoreIsolated(
                 rawMeasures, measures, labels, gray, annotationGray, width, height);
-        measures = InterruptedStaffHeader.discard(
+        var interruptedHeader = InterruptedStaffHeader.recover(
                 measures, labels, gray, annotationGray, width, height);
+        measures = interruptedHeader.measures();
         measures = InterruptedClosingDyadBoundary.recover(measures, labels, gray, annotationGray, width, height);
         measures = BracketedGraceBarlines.recover(measures, labels, gray, annotationGray, width, height);
         measures = PrintedRepeatGlyphs.restoreClippedOpening(measures, labels, gray, annotationGray, width, height);
@@ -435,9 +436,9 @@ public final class SheetInterpreter {
         var wholeMeterAlias = MeterNumeralWholeNoteAlias.capture(
                 openingMeter.notes(), measures, labels, gray, annotationGray, width, height,
                 ocr == null ? null : ocr::readBoundaryMeterWithOcr);
-        var noteOwners = InlineTripleMeterNoteAlias.remove(
+        var tripleAlias = InlineTripleMeterNoteAlias.capture(
                 wholeMeterAlias.notes(), measures, labels, gray, annotationGray, width, height);
-        noteOwners = tripleRuns.retain(noteOwners, labels, gray, annotationGray, width, height);
+        var noteOwners = tripleRuns.retain(tripleAlias.notes(), labels, gray, annotationGray, width, height);
         var physicalStaffs = pageAnalysis.physicalStaffs();
         var contactedPedals = GlyphResources.pedals().reconcileStaffContact(
                 noteOwners, measures, physicalStaffs, gray, annotationGray, width, height);
@@ -552,15 +553,18 @@ public final class SheetInterpreter {
         notes =
                 PrintedWordArticulations.apply(
                         articulationWords, staffs, measures, notes, labels, gray, width, height);
-        var meters = new java.util.ArrayList<>(openingMeter.supplement(annotations.meters));
-        for (var meter : wholeMeterAlias.inlineMeters()) {
-            if (meters.stream().noneMatch(current -> current.measureIndex() == meter.measureIndex()))
-                meters.add(meter);
-        }
-        var meterEvidence =
+        var detectedMeters =
                 ocr == null
                         ? new MeterEvidence(List.of(), List.of())
                         : ocr.meterEvidence(labels, annotationGray, width, height, measures, notes, rhythm.rests());
+        var headers = interruptedHeader.supplement(
+                measures, openingMeter.supplement(annotations.meters), detectedMeters.headers());
+        var inferredHeaders = interruptedHeader.supplement(
+                measures, detectedMeters.changes(), detectedMeters.headers());
+        var meterEvidence = new MeterEvidence(
+                inferredHeaders.changes(), headers.headers(), detectedMeters.provenance());
+        var meters = new java.util.ArrayList<>(
+                tripleAlias.supplement(wholeMeterAlias.supplement(headers.changes())));
         var inferredMeters = ocr != null
                 ? meterEvidence.changes()
                 : MeterFontMatcher.standaloneReadings(labels, gray, width, height, measures, notes);
