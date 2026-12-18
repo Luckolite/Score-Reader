@@ -342,6 +342,7 @@ final class FingeringAnnotationFilter {
         notes = removeStemlessFingeringThrees(words, measures, notes, normalized, raw, width, height);
         notes = removeTerminalFingeringThree(words, measures, notes, normalized, raw, width, height);
         notes = removeStackedBeamFingerings(measures, notes, normalized, raw, width, height);
+        notes = removeRuledParentheticalAliases(measures, notes, normalized, raw, width, height);
         notes = removeSmallParentheticalFingeringThrees(measures, notes, normalized, raw, width, height);
         var digits = words.stream().filter(word -> "3".equals(word.text()) || fingerThreeRun(word.text())).toList();
         if (digits.isEmpty()) return notes;
@@ -452,8 +453,9 @@ final class FingeringAnnotationFilter {
         int reach = Math.round(.8f * gap);
         int xl = Math.round(x) - reach, xr = Math.round(x) + reach;
         int top = Math.round(floor + .13f * gap), bottom = Math.round(floor + 2.22f * gap);
-        var parts = RawNumeralComponents.capture(plane, width, height, xl, top, xr, bottom,
-                165, () -> {}, () -> {}).components().stream()
+        var inkWindow = RawNumeralComponents.captureWindow(plane, width, height, xl, top, xr, bottom, 165);
+        if (inkWindow == null) return null;
+        var parts = inkWindow.components().stream()
                 .filter(c -> c.size() >= .14f * gap * gap).toList();
         if (parts.size() != 2) return null;
         var a = parts.get(0);
@@ -507,6 +509,65 @@ final class FingeringAnnotationFilter {
         return rejected.isEmpty() ? notes : notes.stream().filter(n -> !rejected.contains(n)).toList();
     }
 
+    /** Reject a simulated head only when matched fingering glyphs and the real beam owners agree. */
+    private static List<ScoreNoteEvent> removeRuledParentheticalAliases(
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes, byte[] gray, byte[] raw,
+            int width, int height) {
+        if (raw == null || gray == null || raw.length != (long) width * height
+                || raw.length != gray.length || notes.size() > 2048) return notes;
+        var indices = new HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var note : notes)
+            indices.computeIfAbsent(note.measureIndex(), unused -> new ArrayList<>()).add(note);
+        var rejected = Collections.newSetFromMap(new IdentityHashMap<ScoreNoteEvent, Boolean>());
+        for (var row : indices.entrySet()) {
+            int index = row.getKey();
+            var all = row.getValue();
+            if (index < 1 || index >= measures.size() || all.size() < 17 || all.size() > 19) continue;
+            var bar = measures.get(index);
+            float gap = (bar.bottom() - bar.top()) * height / 8.2f;
+            if (gap < 10 || gap > 24 || (bar.top() - measures.get(index - 1).bottom()) * height < 3 * gap)
+                continue;
+            var aliases = all.stream().filter(FingeringAnnotationFilter::potentialRuledAlias).toList();
+            if (aliases.isEmpty() || all.size() - aliases.size() != 16) continue;
+            var music = all.stream().filter(note -> !potentialRuledAlias(note))
+                    .sorted(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure)).toList();
+            float open = FingeringStaffRuleEvidence.fingeringHeadX(bar, music.get(5), width) - .26f * gap;
+            float close = FingeringStaffRuleEvidence.fingeringHeadX(bar, music.get(11), width);
+            if (!allOnRuledFingering(raw, width, height, bar, aliases, open, close, gap)
+                    || !allOnRuledFingering(gray, width, height, bar, aliases, open, close, gap)
+                    || !ruledSmallFingerPair(raw, width, height, bar, music, open, Float.NaN, gap)
+                    || !ruledSmallFingerPair(gray, width, height, bar, music, open, Float.NaN, gap)) continue;
+            rejected.addAll(aliases);
+        }
+        return rejected.isEmpty() ? notes : notes.stream().filter(n -> !rejected.contains(n)).toList();
+    }
+
+    private static boolean potentialRuledAlias(ScoreNoteEvent n) {
+        return captionGlyphHead(n, false, -1, 0)
+                && (n.beamCount() == 0 && n.unbeamedDurationBeats() == 4
+                    || n.beamCount() > 0 && n.beamCount() <= 2 && n.unbeamedDurationBeats() == 0);
+    }
+
+    private static boolean allOnRuledFingering(byte[] ink, int width, int height, MeasureRegion bar,
+            List<ScoreNoteEvent> aliases, float open, float close, float gap) {
+        var track = WrappedMeasureBoundaries.verifiedTripletStaff(ink, width, height, bar, true);
+        if (track == null) return false;
+        var budget = new PrintedBeamShafts.Budget(80_000);
+        for (var alias : aliases) {
+            float x = FingeringStaffRuleEvidence.fingeringHeadX(bar, alias, width), y = alias.pageY() * height;
+            if (!track.verifiedAt(x)) return false;
+            float relativeY = (y - track.at(x)[0]) / gap;
+            boolean openingInk = x >= open - .90f * gap && x <= open + .38f * gap
+                    && relativeY >= -.50f && relativeY <= .90f;
+            boolean closingInk = Math.abs(x - close) <= .50f * gap
+                    && relativeY >= .18f && relativeY <= .90f;
+            if (!(openingInk || closingInk)
+                    || !PrintedBeamShafts.at(ink, width, height, x, y, gap, budget).isEmpty()
+                    || budget.refused()) return false;
+        }
+        return true;
+    }
+
     static boolean provesRuledParentheticalPair(List<ScoreNoteEvent> notes, MeasureRegion bar,
             byte[] raw, byte[] gray, int width, int height, float cueLeft, float cueRight, float cueY) {
         if (notes.size() != 16) return false;
@@ -524,6 +585,7 @@ final class FingeringAnnotationFilter {
         var track = WrappedMeasureBoundaries.verifiedTripletStaff(ink, width, height, bar, true);
         if (track == null || !track.verifiedAt(x) || !track.verifiedAt(close)) return false;
         float floor = track.at(x)[0], closeFloor = track.at(close)[0];
+        if (Float.isNaN(y)) y = floor + .45f * gap;
         if (y - floor < gap * .25f || y - floor > gap * .75f || close - x < gap * 7f
                 || close - x > gap * 15f) return false;
         var budget = new PrintedBeamShafts.Budget(60_000);
@@ -609,8 +671,9 @@ final class FingeringAnnotationFilter {
             byte[] plane, int width, int height, float x, float floor, float gap, boolean opens) {
         int xl = Math.round(x - 1.22f * gap), xr = Math.round(x + 1.22f * gap);
         int top = Math.round(floor + .11f * gap), bottom = Math.round(floor + 1.85f * gap);
-        var parts = RawNumeralComponents.capture(plane, width, height, xl, top, xr, bottom,
-                165, () -> {}, () -> {}).components().stream()
+        var inkWindow = RawNumeralComponents.captureWindow(plane, width, height, xl, top, xr, bottom, 165);
+        if (inkWindow == null) return null;
+        var parts = inkWindow.components().stream()
                 .filter(c -> c.size() > .15f * gap * gap).toList();
         if (parts.size() != 2) return null;
         var a = parts.get(0);
@@ -731,8 +794,9 @@ final class FingeringAnnotationFilter {
         }
         if (ruleEnd < 0 || y <= ruleEnd || ruleEnd + 1 >= b
                 || b - ruleEnd > 1.4f * gap) return false;
-        var glyphs = RawNumeralComponents.capture(ink, width, height, l, ruleEnd + 1, r, b,
-                165, () -> {}, () -> {}).components().stream().filter(g -> g.size() > .10f * gap * gap).toList();
+        var inkWindow = RawNumeralComponents.captureWindow(ink, width, height, l, ruleEnd + 1, r, b, 165);
+        if (inkWindow == null) return false;
+        var glyphs = inkWindow.components().stream().filter(g -> g.size() > .10f * gap * gap).toList();
         if (glyphs.size() != 1) return false;
         var lowerBowl = glyphs.get(0);
         return lowerBowl.left > l && lowerBowl.right < r && lowerBowl.bottom < b
@@ -1056,9 +1120,10 @@ final class FingeringAnnotationFilter {
                 || FingeringStaffRuleEvidence.printedStemBeyondWord(plane, width, height, x, y, top, end, gap)
                 || printedLedgerAcrossWord(plane, width, height, left, right, y, gap)
                 || closeBowl && !hasFingerThreeBowl(plane, width, height, x, floor, gap, 165)) return null;
-        var glyphs = RawNumeralComponents.capture(plane, width, height, Math.round(left),
-                Math.round(floor + gap * .18f), Math.round(right), Math.round(end),
-                165, () -> {}, () -> {}).components().stream().filter(c -> c.size() >= gap * gap * .14f).toList();
+        var inkWindow = RawNumeralComponents.captureWindow(plane, width, height, Math.round(left),
+                Math.round(floor + gap * .18f), Math.round(right), Math.round(end), 165);
+        if (inkWindow == null) return null;
+        var glyphs = inkWindow.components().stream().filter(c -> c.size() >= gap * gap * .14f).toList();
         if (glyphs.size() != 1) return null;
         var digit = glyphs.get(0);
         return digit.left > Math.round(left) && digit.right < Math.round(right) && digit.bottom < end
@@ -1405,8 +1470,8 @@ final class FingeringAnnotationFilter {
         int bottom = Math.round(caption.bottom() * height);
         if (left < 0 || right >= width || top < 0 || bottom >= height || left >= right || top >= bottom)
             return false;
-        var graph = RawNumeralComponents.captureLongWindow(
-                gray, width, height, left, top, right, bottom, 165);
+        var graph = RawNumeralComponents.captureWindow(gray, width, height, left, top, right, bottom, 165);
+        if (graph == null) return false;
         for (var glyph : graph.components()) {
             if (glyph.left >= x || glyph.right <= x || glyph.top >= y || glyph.bottom <= y + gap * .65f
                     || glyph.left <= left || glyph.right >= right || glyph.top <= top || glyph.bottom >= bottom
@@ -2210,9 +2275,8 @@ final class FingeringAnnotationFilter {
                 bottom = Math.round(word.bottom() * height);
         if (left < 0 || right >= width || top < 0 || bottom >= height || bottom <= top)
             return false;
-        var graph =
-                RawNumeralComponents.capture(
-                        gray, width, height, left, top, right, bottom, 165, () -> {}, () -> {});
+        var graph = RawNumeralComponents.captureWindow(gray, width, height, left, top, right, bottom, 165);
+        if (graph == null) return false;
         return graph.components().stream()
                         .filter(
                                 c ->
@@ -2901,8 +2965,9 @@ final class FingeringAnnotationFilter {
             }
             if (top >= bottom) return null;
         }
-        var glyphs = RawNumeralComponents.capture(plane, width, height, left, top, right, bottom,
-                        165, () -> {}, () -> {}).components().stream()
+        var inkWindow = RawNumeralComponents.captureWindow(plane, width, height, left, top, right, bottom, 165);
+        if (inkWindow == null) return null;
+        var glyphs = inkWindow.components().stream()
                 .filter(c -> c.size() >= gap * gap * .11f)
                 .sorted(Comparator.comparingInt(c -> c.left)).toList();
         if (glyphs.size() != 2) return null;
