@@ -18948,7 +18948,7 @@ final class OmrScoreInterpreter {
             while (last + 1 < rows && profile[last+1] == v) last++;
             if (last + 1 >= rows || v >= profile[last+1]) continue;
             i = (i + last) / 2;
-            if (i + step >= rows || profile[i-step] < v+14 || profile[i+step] < v+14) continue;
+            if (i + step >= rows || profile[i-step] < v+10 || profile[i+step] < v+10) continue;
             if (prior == 0 || i-prior < .5f*gap || i-prior > 1.05f*gap) count = 0;
             if (++count == 3) return true;
             prior = i;
@@ -18971,7 +18971,7 @@ final class OmrScoreInterpreter {
                         || Math.abs(bowl.maxY - staff.bottom) > .45f * g
                         || bowl.maxX - bowl.minX < .9f * g || bowl.maxX - bowl.minX > 2.5f * g) continue;
                 for (Component spine : glyphs) {
-                    if (spine.maxX >= bowl.minX || bowl.minX - spine.maxX > .5f * g
+                    if (spine.maxX >= bowl.minX || bowl.minX - spine.maxX > .8f * g
                             || Math.abs(spine.minY - staff.top) > .45f * g
                             || Math.abs(spine.maxY - staff.bottom) > .45f * g
                             || spine.maxX - spine.minX < .35f * g || spine.maxX - spine.minX > 2 * g
@@ -18979,7 +18979,10 @@ final class OmrScoreInterpreter {
                     // The inner bowls may be joined to the spine. Sample the
                     // spine itself, not the centroid of that combined component.
                     float axis = Math.min(spine.centerX, spine.minX + .35f * g);
-                    if (pairedBowls(gray, width, height, axis, (spine.minY + spine.maxY) * .5f, g)) {
+                    float center = (spine.minY + spine.maxY) * .5f;
+                    if (pairedBowls(gray, width, height, axis, center, g)
+                            || pairedBowls(gray, width, height, axis + .1f*g, center, g)
+                            || pairedBowls(gray, width, height, axis - .1f*g, center, g)) {
                         found.put(staff, bowl);
                         break;
                     }
@@ -19063,7 +19066,7 @@ final class OmrScoreInterpreter {
             // Reject a small header fragment outside the playable measure,
             // or a nominal quarter entirely inside a continuous thick beam.
             if (e.stemDirection() == 0 && e.measureIndex() >= 0 && e.measureIndex() < measures.size()
-                    && e.beamCount() > 0 && n.head.area < .35f*g*g
+                    && e.positionInMeasure() == 0 && n.head.area < .5f*g*g
                     && n.head.maxX < measures.get(e.measureIndex()).left()*w
                     && x < measures.get(e.measureIndex()).left()*w - .8f*g) {
                 notes.remove(i);
@@ -19075,13 +19078,17 @@ final class OmrScoreInterpreter {
                 continue;
             }
             int pixels = labelMass(labels, w, x, y, g);
-            if (pixels > .8f * g * g) continue;
+            if (pixels > .95f * g * g) continue;
             int dark = 255;
             int r = Math.round(.35f * g);
             for (int py = y - r; py <= y + r; py++)
                 for (int px = x - r; px <= x + r; px++)
                     dark = Math.min(dark, source[py*w+px] & 255);
-            boolean faintFragment = dark >= 100 && e.beamCount() > 0 && n.head.area < .8f*g*g;
+            boolean faintFragment = dark >= 100 && e.beamCount() > 0 && n.head.area < .95f*g*g;
+            if (n.head.area < .28f*g*g && e.beamCount() >= 2 && continuousBeam(source,w,h,x,y,g)) {
+                notes.remove(i);
+                continue;
+            }
             if (e.stemDirection() == 0 && (faintFragment || dark >= 60 && n.head.area < .32f*g*g)
                     && (source[y*w+x] & 255) >= 75 && e.augmentationDots() == 0) {
                 for (int k = Math.max(0,i-32); k < Math.min(notes.size(),i+33); k++) {
