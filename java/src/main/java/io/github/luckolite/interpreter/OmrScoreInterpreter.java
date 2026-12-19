@@ -6420,6 +6420,7 @@ final class OmrScoreInterpreter {
         voicedNotes = closeIsolatedBassSubdivision(voicedNotes, rests);
         voicedNotes = DownFlagBranchOwnership.restoreTerminalDyads(
                 voicedNotes, rests, measures, gray, annotationGray, width, height);
+        voicedNotes = RepeatedStaffBeams.restore(voicedNotes, rests);
         var capturedAnalysis =
                 new Analysis(
                         voicedNotes,
