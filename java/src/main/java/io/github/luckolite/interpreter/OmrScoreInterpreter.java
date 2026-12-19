@@ -18882,7 +18882,6 @@ final class OmrScoreInterpreter {
                     float gap = left.staffGap;
                     float span = right.head.centerX - left.head.centerX;
                     if (span < 1.5f * gap) { singles = voice.size(); break; }
-                    if (e.beamCount() == 2 && e.augmentationDots() == 0) continue;
                     if (span > 9 * gap || gap < 9 || gap > 30 || e.stemDirection() == 0) continue;
                     int x = Math.round((left.head.centerX + right.head.centerX) * .5f);
                     int y = Math.round((left.head.centerY + right.head.centerY) * .5f);
@@ -18970,14 +18969,17 @@ final class OmrScoreInterpreter {
             for (Component bowl : glyphs) {
                 if (bowl.maxX > width * .25f || Math.abs(bowl.minY - staff.top) > .45f * g
                         || Math.abs(bowl.maxY - staff.bottom) > .45f * g
-                        || bowl.maxX - bowl.minX < 1.5f * g || bowl.maxX - bowl.minX > 2.5f * g) continue;
+                        || bowl.maxX - bowl.minX < .9f * g || bowl.maxX - bowl.minX > 2.5f * g) continue;
                 for (Component spine : glyphs) {
                     if (spine.maxX >= bowl.minX || bowl.minX - spine.maxX > .5f * g
                             || Math.abs(spine.minY - staff.top) > .45f * g
                             || Math.abs(spine.maxY - staff.bottom) > .45f * g
-                            || spine.maxX - spine.minX < .35f * g || spine.maxX - spine.minX > g
+                            || spine.maxX - spine.minX < .35f * g || spine.maxX - spine.minX > 2 * g
                             || Math.abs(bowl.maxX - spine.minX - 3 * g) > .45f * g) continue;
-                    if (pairedBowls(gray, width, height, spine.centerX, spine.centerY, g)) {
+                    // The inner bowls may be joined to the spine. Sample the
+                    // spine itself, not the centroid of that combined component.
+                    float axis = Math.min(spine.centerX, spine.minX + .35f * g);
+                    if (pairedBowls(gray, width, height, axis, (spine.minY + spine.maxY) * .5f, g)) {
                         found.put(staff, bowl);
                         break;
                     }
@@ -19010,7 +19012,7 @@ final class OmrScoreInterpreter {
     // upper parts show the same isolated mark at the opening F position.
     private static boolean sameOpeningSharps(List<Staff> staffs, MeasureRegion first, MeasureRegion next,
             byte[] gray, int width, int height) {
-        if (gray == null || first.bottom() >= next.top() || Math.abs(first.left() - next.left()) * width > 6)
+        if (gray == null || first.bottom() >= next.top())
             return false;
         int matches = 0;
         for (Staff a : staffs) {
@@ -19019,7 +19021,9 @@ final class OmrScoreInterpreter {
             for (Staff b : staffs) {
                 if (b.count != a.count || b.index != a.index || Math.abs(a.gap - b.gap) > a.gap * .12f
                         || b.top < next.top() * height || b.bottom > next.bottom() * height) continue;
-                int x = Math.round(first.left() * width - 1.45f * a.gap);
+                // A lost first head shifts the playable edge, not the signature.
+                if (Math.abs(first.left() - next.left()) * width > 1.5f * a.gap) continue;
+                int x = Math.round(next.left() * width - 1.45f * b.gap);
                 if (sameHeaderMark(gray, width, height, x, Math.round(a.top), Math.round(b.top),
                         Math.round(a.gap))) matches++;
                 break;
@@ -19071,20 +19075,21 @@ final class OmrScoreInterpreter {
                 continue;
             }
             int pixels = labelMass(labels, w, x, y, g);
-            if (pixels > .32f * g * g) continue;
+            if (pixels > .8f * g * g) continue;
             int dark = 255;
             int r = Math.round(.35f * g);
             for (int py = y - r; py <= y + r; py++)
                 for (int px = x - r; px <= x + r; px++)
                     dark = Math.min(dark, source[py*w+px] & 255);
-            if (e.stemDirection() == 0 && dark >= 60 && n.head.area < .32f*g*g
+            boolean faintFragment = dark >= 100 && e.beamCount() > 0 && n.head.area < .8f*g*g;
+            if (e.stemDirection() == 0 && (faintFragment || dark >= 60 && n.head.area < .32f*g*g)
                     && (source[y*w+x] & 255) >= 75 && e.augmentationDots() == 0) {
                 for (int k = Math.max(0,i-32); k < Math.min(notes.size(),i+33); k++) {
                     var anchor = notes.get(k);
                     if (anchor.event.measureIndex() == e.measureIndex()
                             && anchor.event.staffIndex() == e.staffIndex()
                             && anchor.head.area > .8f*g*g && anchor.event.beamCount() > 0
-                            && Math.abs(anchor.head.centerX - x) < 4*g
+                            && Math.abs(anchor.head.centerX - x) < (faintFragment ? .6f : 4f)*g
                             && Math.abs(anchor.head.centerY - y) < 5*g
                             && (source[Math.round(anchor.head.centerY)*w + Math.round(anchor.head.centerX)] & 255)
                                     < dark - 35) {
@@ -19115,6 +19120,41 @@ final class OmrScoreInterpreter {
                         && next.event.stemDirection() == 0 && next.head.area < g*g) beam = j;
                 else break;
             }
+            if (first < 0 && second >= 0 && end >= 0 && beam < 0
+                    && smallPrintedHead(notes.get(second), labels, w, h, g)) {
+                var right = notes.get(second);
+                int x = Math.round((left.head.centerX + right.head.centerX) * .5f);
+                int y = Math.round(left.head.centerY - .5f*g);
+                // A notehead touching a slur may lose its event while retaining
+                // an isolated small semantic island and a dark printed center.
+                int radius = Math.round(.65f*g);
+                if (x <= radius || x+radius >= w || y <= radius || y+radius >= h) continue;
+                int count = 0, sx = 0, sy = 0, minX = w, maxX = 0, minY = h, maxY = 0;
+                for (int row = y-radius; row <= y+radius; row++)
+                    for (int col = x-radius; col <= x+radius; col++)
+                        if (labels[row*w+col] == OmrMeasurePostProcessor.NOTEHEAD) {
+                            count++; sx += col; sy += row;
+                            minX = Math.min(minX, col); maxX = Math.max(maxX, col);
+                            minY = Math.min(minY, row); maxY = Math.max(maxY, row);
+                        }
+                if (count < .25f*g*g || count > .65f*g*g || minX <= x-radius || maxX >= x+radius
+                        || minY <= y-radius || maxY >= y+radius || Math.abs((float)sy/count-y) > .2f*g
+                        || (source[(sy/count)*w + sx/count] & 255) > 90) continue;
+                var head = new Component(count, minX, maxX, minY, maxY, (float)sx/count, (float)sy/count);
+                var origin = left.event;
+                float position = origin.positionInMeasure() + (right.event.positionInMeasure()
+                        - origin.positionInMeasure()) * (head.centerX-left.head.centerX)
+                        / (right.head.centerX-left.head.centerX);
+                var event = new ScoreNoteEvent(origin.measureIndex(), position, origin.staffStep()+1,
+                        origin.staffIndex(), origin.staffCount(), head.centerY/h, false, 0, 1,
+                        ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0, 1);
+                first = second;
+                while (first > i+1 && notes.get(first-1).event.positionInMeasure() > position) first--;
+                notes.add(first, new DetectedNote(event, head, g));
+                second++;
+            }
+
+
             if (first < 0 || second < 0 || end < 0) continue;
             var a = notes.get(first);
             var b = notes.get(second);
