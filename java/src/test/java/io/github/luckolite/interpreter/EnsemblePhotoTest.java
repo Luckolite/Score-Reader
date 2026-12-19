@@ -54,4 +54,22 @@ public final class EnsemblePhotoTest {
         }
         assertFalse(OmrScoreInterpreter.threePrintedBeams(gray,100,180,50,90,16,-1));
     }
+
+    @Test public void alignedEighthsNeedTwoIndependentWitnesses() {
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        var parts = new java.util.ArrayList<java.util.List<Integer>>();
+        for (int staff = 0; staff < 3; staff++) {
+            var part = new java.util.ArrayList<Integer>();
+            for (int i = 0; i < 3; i++) {
+                part.add(notes.size());
+                notes.add(new ScoreNoteEvent(0, .03f + .1f*i, 5, staff, 3, .2f + .2f*staff,
+                        false, 0, staff == 0 && i == 0 ? 2 : 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0, 1));
+            }
+            parts.add(part);
+        }
+        OmrScoreInterpreter.alignOpeningFlags(notes, parts.subList(0, 2));
+        assertEquals(2, notes.get(0).beamCount());
+        OmrScoreInterpreter.alignOpeningFlags(notes, parts);
+        assertEquals(1, notes.get(0).beamCount());
+    }
 }

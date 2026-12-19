@@ -18850,6 +18850,67 @@ final class OmrScoreInterpreter {
         return headers;
     }
 
+    // A shared opening pulse distinguishes flags from double beams at the
+    // heads of chords. Two independent parts must print all three attacks.
+    static void alignOpeningFlags(List<ScoreNoteEvent> events, java.util.Collection<List<Integer>> parts) {
+        float origin = -1, step = 0;
+        int witnesses = 0;
+        for (var part : parts) {
+            if (part.size() < 3) continue;
+            var a = events.get(part.get(0));
+            var b = events.get(part.get(1));
+            var c = events.get(part.get(2));
+            if (!straightEighth(a) || !straightEighth(b) || !straightEighth(c)) continue;
+            float x = a.positionInMeasure(), delta = b.positionInMeasure() - x;
+            if (x > .08f || delta < .07f || delta > .18f
+                    || Math.abs(c.positionInMeasure() - x - delta * 2) > delta * .12f) continue;
+            if (witnesses == 0) { origin = x; step = delta; }
+            if (Math.abs(origin - x) < step * .1f && Math.abs(delta - step) < step * .1f) witnesses++;
+        }
+        if (witnesses < 2) return;
+        for (var part : parts) {
+            if (part.size() < 3) continue;
+            int next = 0;
+            while (next < part.size()
+                    && Math.abs(events.get(part.get(next)).positionInMeasure() - origin) < step * .12f) next++;
+            if (next == 0 || next > 2 || next == part.size()) continue;
+            float after = events.get(part.get(next)).positionInMeasure() - origin;
+            boolean acrossRest = next == 2 && after > 2.5f*step && after < 4.5f*step
+                    && events.get(part.get(0)).followingRestBeats() == 1
+                    && events.get(part.get(1)).followingRestBeats() == 1
+                    && straightEighth(events.get(part.get(next)));
+            if (!acrossRest) {
+                if (Math.abs(after - step) > .12f*step) continue;
+                while (next < part.size() && Math.abs(events.get(part.get(next)).positionInMeasure()
+                        - origin - step) < step * .12f) next++;
+                if (next == part.size() || Math.abs(events.get(part.get(next)).positionInMeasure()
+                        - origin - 2*step) > step * .12f) continue;
+            }
+            for (int i = 0; i < next; i++) {
+                int index = part.get(i);
+                var note = events.get(index);
+                // An eighth rest between two consecutive shared columns
+                // cannot also follow a full beamed dyad on the same pulse.
+                if (!acrossRest && next == 4 && i >= 2 && note.beamCount() == 1
+                        && note.followingRestBeats() == .5f && !note.crossStaffBeam()
+                        && note.augmentationDots() == 0 && note.tupletDivisor() == 1
+                        && (note.articulations() & NoteOrnament.GRACE) == 0)
+                    events.set(index, note.withFollowingRest(0));
+                if (note.beamCount() == 2 && note.augmentationDots() == 0 && note.tupletDivisor() == 1
+                        && note.kind() == ScoreNoteEvent.Kind.PITCHED && !note.crossStaffBeam()
+                        && (note.articulations() & NoteOrnament.GRACE) == 0
+                        && (acrossRest || note.followingRestBeats() == 0))
+                    events.set(index, note.withBeamCount(1));
+            }
+        }
+    }
+
+    private static boolean straightEighth(ScoreNoteEvent note) {
+        return note.beamCount() == 1 && note.augmentationDots() == 0 && note.tupletDivisor() == 1
+                && !note.crossStaffBeam() && (note.articulations() & NoteOrnament.GRACE) == 0;
+    }
+
+
     // A blurred third beam can become a dot or vanish into the second.
     // Require two independently printed, aligned parts with a complete
     // sixteenth pulse on either side of a single short subdivision.
@@ -18864,6 +18925,7 @@ final class OmrScoreInterpreter {
             var voices = new java.util.LinkedHashMap<Integer, List<Integer>>();
             for (int i = start; i < end; i++)
                 voices.computeIfAbsent(events.get(i).staffIndex(), unused -> new ArrayList<>()).add(i);
+            alignOpeningFlags(events, voices.values());
             var confirmed = new ArrayList<List<Integer>>();
             int pair = -1;
             for (var voice : voices.values()) {
@@ -19166,6 +19228,9 @@ final class OmrScoreInterpreter {
             var a = notes.get(first);
             var b = notes.get(second);
             if (!smallPrintedHead(a, labels, w, h, g) || !smallPrintedHead(b, labels, w, h, g)) continue;
+            // The first small head occupies the apparent augmentation dot.
+            if (left.event.augmentationDots() == 1 && a.head.centerX - left.head.centerX < 2*g)
+                notes.set(i, new DetectedNote(left.event.withoutAugmentationDots(), left.head, g));
             notes.set(first, new DetectedNote(asEngravedGrace(a.event, 1).withStemDirection(1), a.head, g));
             notes.set(second, new DetectedNote(asEngravedGrace(b.event, 1).withStemDirection(1), b.head, g));
             if (beam >= 0) notes.remove(beam);
