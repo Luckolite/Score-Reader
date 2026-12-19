@@ -8010,6 +8010,26 @@
       "reviewed_source_state": "working-tree",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OctaveWordShapes.java"
     },
+    "OpeningQuarterEvidence.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/OpeningQuarterEvidence.java",
+      "source_sha256": "46eb3e4feb1c482dd12cbeee03536f3537b4497b343eaebedab744a33c843ea3",
+      "source_normalized_sha256": "46eb3e4feb1c482dd12cbeee03536f3537b4497b343eaebedab744a33c843ea3",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OpeningQuarterEvidence.java",
+      "standalone_sha256": "ec4eb8ad769865b09bf1b336ced3989f968c91bf45c8f8f37b2dc959793176b3",
+      "standalone_normalized_sha256": "ec4eb8ad769865b09bf1b336ced3989f968c91bf45c8f8f37b2dc959793176b3",
+      "reviewed_app_commit": "0bf053a41b0040403c3d24980dcc86c4a66ca820",
+      "paired_source_review": "Android OCR and portable font fallback use identical written-attack evidence. The native worker did not emit a single-beat reading."
+    },
+    "OpeningQuarterEvidenceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningQuarterEvidenceTest.java",
+      "source_sha256": "87d629c4e682128b3f089589213175ad4734228f7ab9ed28fc2d52ce4d043830",
+      "source_normalized_sha256": "87d629c4e682128b3f089589213175ad4734228f7ab9ed28fc2d52ce4d043830",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningQuarterEvidenceTest.java",
+      "standalone_sha256": "8e675f620d6cf3bafbaf97eb8798d3fa0aa436964f3b584db99fc6aca60d8168",
+      "standalone_normalized_sha256": "8e675f620d6cf3bafbaf97eb8798d3fa0aa436964f3b584db99fc6aca60d8168",
+      "reviewed_app_commit": "0bf053a41b0040403c3d24980dcc86c4a66ca820",
+      "paired_source_review": "Android OCR and portable font fallback use identical written-attack evidence. The native worker did not emit a single-beat reading."
+    },
     "OmrMeasurePostProcessor.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OmrMeasurePostProcessor.java",
       "antialiased_stem_barline_review": {
@@ -12992,7 +13012,7 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "6100fdf3f188fc4e160883745ad4348bddd357374818fd3ac93e5278d2ad6e5c",
       "source_normalized_sha256": "6100fdf3f188fc4e160883745ad4348bddd357374818fd3ac93e5278d2ad6e5c",
-      "standalone_sha256": "f0424cdc83cce38f150606c333c731c4ae8c1024283ebe2231d1bd5bd1e1d714",
+      "standalone_sha256": "9b0ade9c0bb8b0182e5e9df84085a9f83e2750bbd47f666186a70f0908dc0cdf",
       "license": "Apache-2.0",
       "review_note": "Shared recognition and playback-direction changes ported with standalone adapters. Redistributable synthetic regressions cover the changed ink and direction rules.",
       "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
@@ -13007,7 +13027,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "Reviewed committed recognition138 violin-score repair.",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "f0424cdc83cce38f150606c333c731c4ae8c1024283ebe2231d1bd5bd1e1d714",
+      "standalone_normalized_sha256": "9b0ade9c0bb8b0182e5e9df84085a9f83e2750bbd47f666186a70f0908dc0cdf",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",

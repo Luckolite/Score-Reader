@@ -569,7 +569,8 @@ public final class SheetInterpreter {
                 tripleAlias.supplement(wholeMeterAlias.supplement(headers.changes())));
         var inferredMeters = ocr != null
                 ? meterEvidence.changes()
-                : MeterFontMatcher.standaloneReadings(labels, gray, width, height, measures, notes);
+                : OpeningQuarterEvidence.filter(
+                        MeterFontMatcher.standaloneReadings(labels, gray, width, height, measures, notes), notes);
         if (tripleRuns.first() >= 0
                 && meters.stream().noneMatch(m -> m.measureIndex() == tripleRuns.first()))
             meters.add(new ScoreMeterChange(tripleRuns.first(), 3, 4));
