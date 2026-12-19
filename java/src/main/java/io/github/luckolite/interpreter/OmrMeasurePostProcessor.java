@@ -153,7 +153,11 @@ final class OmrMeasurePostProcessor {
                 system.boundaries = List.of(boundaries.get(0), boundaries.get(boundaries.size() - 1));
                 continue;
             }
-            if (members.size() < 3 || boundaries.size() < 4) continue;
+            if (members.size() < 2 || boundaries.size() < 4) continue;
+            // On a grand staff a stem can truncate one staff while its peer
+            // reaches the real closing rule. Require two shared interior bars.
+            boolean pair = members.size() == 2;
+            if (pair && boundaries.size() < 5) continue;
             // The closing barline can corroborate a short row with one shared interior bar.
             long shared = boundaries.subList(1, boundaries.size()).stream()
                     .filter(x -> members.stream().allMatch(staff -> ownsBoundary(staff, x)))
@@ -172,7 +176,14 @@ final class OmrMeasurePostProcessor {
                     }
                     owner = staff;
                 }
-                if (owner == null || members.stream().noneMatch(
+                if (owner == null) continue;
+                if (pair) {
+                    int end = boundaries.get(boundaries.size() - 1);
+                    if (i != boundaries.size() - 2 || end - cut > owner.gap * 8
+                            || !owner.boundaries.get(owner.boundaries.size() - 1).equals(cut)
+                            || !ownsBoundary(members.get(owner == members.get(0) ? 1 : 0), end)
+                            || !doubleBeamAcrossCut(source, width, height, owner, cut)) continue;
+                } else if (members.stream().noneMatch(
                         staff -> doubleBeamAcrossCut(source, width, height, staff, cut))) continue;
                 final int radius = Math.max(2, Math.round(owner.gap * .4f));
                 boolean divider = false;
