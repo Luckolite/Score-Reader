@@ -1632,7 +1632,10 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             staff = part.get('id', '')
             for i, measure in enumerate(part.findall('measure')):
                 pulses = projected.get((i, staff))
-                if pulses and len({count for _, count, _ in pulses}) == 1:
+                # Distinct beats may have different exact subdivisions.
+                # Competing grids within the same beat remain ambiguous.
+                if pulses and len({(beat, count) for beat, count, _ in pulses}) == len({
+                        beat for beat, _, _ in pulses}):
                     _exact_pulse_measure(measure, pulses)
     ET.indent(root)
     ET.ElementTree(root).write(Path(path), encoding='utf-8', xml_declaration=True)

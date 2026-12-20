@@ -40,6 +40,28 @@ def pulse(count, *, missing=(), fallback=False, shift=0, lower=False, dynamic_co
 
 
 class PulsePrecisionTest(unittest.TestCase):
+    def test_different_subdivisions_on_successive_beats_remain_exact(self):
+        counts = (11, 13)
+        doc = document([0] * sum(counts))
+        page = doc['pages'][0]
+        page['measureBeats'] = [2]
+        columns = [(beat, column, count) for beat, count in enumerate(counts)
+                   for column in range(count)]
+        for i, (event, (beat, column, count)) in enumerate(zip(page['events'], columns)):
+            onset = beat + column / count
+            event.update(sourceNoteIndex=i, startBeat=onset, midi=60 + column % 4,
+                         durationBeats=1 / count,
+                         writtenPlacement=dict(principalIndex=-1, onsetBeats=onset,
+                                               durationBeats=1 / count))
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'mixed-pulses.musicxml'
+            write_musicxml(doc, path)
+            measure = ET.parse(path).find('part/measure')
+            scale = int(measure.findtext('attributes/divisions'))
+            self.assertEqual([Fraction(1, count) for _, _, count in columns],
+                             [Fraction(int(n.findtext('duration')), scale)
+                              for n in measure.findall('note')])
+
     def test_exact_attacks_share_the_grid_with_a_printed_dynamic(self):
         first, following = pulse(13, dynamic_column=5)
         scale = int(first.findtext('attributes/divisions'))
