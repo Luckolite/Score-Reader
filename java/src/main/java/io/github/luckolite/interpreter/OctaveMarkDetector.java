@@ -1806,6 +1806,8 @@ final class OctaveMarkDetector {
                         gray, width, height, top, bottom, gap, below, holeScan, bandInk));
                 if (!below) recoverDottedEightBesideSlur(
                         gray, corroboratingGray, width, height, gap, boxes, attachedBoxes);
+                if (!below) recoverOctaveCoreBesideAccidental(
+                        gray, width, height, staff, shortFragments, attachedBoxes);
                 var componentBoxes = attachedBoxes.isEmpty()
                         ? java.util.Set.<InkBox>of()
                         : new java.util.HashSet<>(boxes);
@@ -2174,6 +2176,60 @@ final class OctaveMarkDetector {
     }
 
     /** A long thin ink neck separates a complete octave word from the preceding written note. */
+    /** A broken eight can touch an adjacent accidental at the ordinary ink
+        threshold. A stricter numeral core still requires its own dotted hook. */
+    private static void recoverOctaveCoreBesideAccidental(byte[] gray, int width, int height,
+            PlayingTechniqueDetector.Staff staff, List<InkBox> fragments, List<InkBox> recovered) {
+        float gap = staff.gap();
+        if (gap < 9 || gap > 30) return;
+        var dots = fragments.stream()
+                .filter(b -> b.right - b.left + 1 <= gap * .55f
+                        && b.bottom - b.top + 1 <= gap * .40f)
+                .sorted(Comparator.comparingInt(InkBox::left)).toList();
+        for (int i = 0; i < dots.size(); i++) {
+            var dot = dots.get(i);
+            boolean predecessor = false;
+            for (int j = i - 1; j >= 0 && dot.left - dots.get(j).left <= gap; j--)
+                if (Math.abs(dot.top - dots.get(j).top) <= gap * .22f) predecessor = true;
+            if (predecessor) continue;
+            int count = 1, last = dot.left;
+            for (int j = i + 1; j < dots.size() && dots.get(j).left - last <= gap; j++) {
+                var next = dots.get(j);
+                if (Math.abs(next.top - dot.top) > gap * .22f
+                        || next.left - last < gap * .30f) continue;
+                last = next.left;
+                if (++count >= 3) break;
+            }
+            if (count < 3) continue;
+            int left = Math.max(0, Math.round(dot.left - gap * 2.6f));
+            int top = Math.max(0, Math.round(dot.top - gap * .7f));
+            int right = dot.left - 1;
+            int bottom = Math.min(height - 1, Math.round(Math.min(staff.top() - gap * .3f,
+                    dot.top + gap * 1.8f)));
+            if (right <= left || bottom <= top) continue;
+            var components = RawNumeralComponents.capture(gray, width, height, left, top,
+                    right, bottom, 135, () -> {}, () -> {});
+            for (var core : components.components()) {
+                if (core.left == left || core.right == right || core.top == top || core.bottom == bottom
+                        || core.right - core.left + 1 > gap * 1.65f
+                        || core.bottom - core.top + 1 < gap * .7f
+                        || dot.left - core.right > gap) continue;
+                var box = new InkBox(core.left, core.top, core.right, core.bottom, core.size());
+                if (!canRepairEight(gray, width, box, gap) || !brokenEightShape(gray, width, box, gap))
+                    continue;
+                float end = OctaveDashInk.dashEnd(gray, width, height, box.right + 1,
+                        box.top, box.bottom, gap, 6);
+                if (end - box.right < gap * 3 || end - box.right > gap * 20) continue;
+                boolean hook = false;
+                for (int x = Math.round(end - gap * .75f); x <= end; x++)
+                    if (OctaveDashInk.dottedHookDirection(gray, width, height, x, box.top, box.bottom, gap) == 1)
+                        hook = true;
+                if (hook && recovered.stream().noneMatch(b -> Math.abs(b.left - box.left) < gap * .35f
+                        && Math.abs(b.top - box.top) < gap * .35f)) recovered.add(box);
+            }
+        }
+    }
+
     /** Reuses the frontier for eight-connected ink runs within a staff band. */
     private static final class WordInkRuns {
         int[] starts = new int[128];
