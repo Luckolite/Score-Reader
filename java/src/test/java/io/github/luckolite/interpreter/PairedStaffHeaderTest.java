@@ -304,4 +304,48 @@ public class PairedStaffHeaderTest {
         }
         assertNull(PairedStaffHeader.opening(score, List.of(m), labels, gray, W, H));
     }
+
+    @Test public void narrowCompoundNumeralsNeedTwoIndependentWrittenClocks() {
+        narrowCompound(false);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int m = 1; m <= 2; m++) for (int staff = 0; staff < 2; staff++)
+            for (int slot = 0; slot < 12; slot++)
+                notes.add(event(m, staff, (slot + .5f) / 12, 2));
+        var bars = List.of(bar(87), new MeasureRegion(.3f, .6f, 20f / H, 200f / H),
+                new MeasureRegion(.61f, .95f, 20f / H, 200f / H));
+        var score = new OmrScoreInterpreter.Analysis(notes, List.of(), List.of());
+        var recovered = PairedStaffHeader.opening(score, bars, labels, gray, W, H);
+        assertNotNull(recovered);
+        assertEquals(new ScoreMeterChange(0, 6, 8), recovered.meter());
+        var shortLane = notes.stream().filter(n -> n.measureIndex() == 1).toList();
+        assertNull(PairedStaffHeader.opening(new OmrScoreInterpreter.Analysis(shortLane, List.of(), List.of()),
+                bars, labels, gray, W, H));
+        narrowCompound(true);
+        assertNull(PairedStaffHeader.opening(score, bars, labels, gray, W, H));
+    }
+
+    private void narrowCompound(boolean disagree) {
+        header(false, false);
+        int[] eight = {0x0, 0xfe0, 0x3878, 0x701c, 0xe01e, 0xe01e, 0xe03e, 0xe07e,
+                0x73fe, 0x3ffc, 0x3ffc, 0x7ff0, 0xfff8, 0x1ff9c, 0x1fc0e, 0x1f806,
+                0x1f006, 0xf006, 0xf00e, 0x781c, 0x3ef8, 0xfe0};
+        var compressed = new int[eight.length];
+        for (int y = 0; y < eight.length; y++) for (int x = 0; x < 12; x++)
+            compressed[y] |= ((eight[y] >>> ((2 * x + 1) * 17 / 24)) & 1) << x;
+        int[] six = new int[] {0x3c0,0x630,0x410,0x18,0x18,0x0c,0x0c,0x0c,0x0c,0x3bc,
+                0x7fc,0x60c,0xc0c,0xc0c,0xc0c,0xc0c,0x60c,0x618,0x330,0x1e0};
+        for (int top : new int[] {40, 140}) {
+            for (int y = top; y <= top + 40; y++) {
+                Arrays.fill(gray, W*y+82, W*y+116, (byte)255);
+                Arrays.fill(labels, W*y+82, W*y+116, (byte)0);
+            }
+            stamp(87, top, disagree && top == 140 ? THREE : six, 5);
+            stamp(87, top + 19, compressed, 5);
+            for (int y = top; y <= top + 40; y += 10) {
+                Arrays.fill(gray, W*y+40, W*(y+1), (byte)0);
+                Arrays.fill(labels, W*y+40, W*(y+1), (byte)4);
+            }
+        }
+        for (int y = 40; y <= 180; y++) labels[W*y+40] = 1;
+    }
 }

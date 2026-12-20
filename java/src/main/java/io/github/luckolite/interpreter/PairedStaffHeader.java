@@ -441,6 +441,9 @@ final class PairedStaffHeader {
         if (origin < 0 || longest < .55f * (lines[9] - lines[0])) return null;
         Strip a = new Strip(labels, gray, w, h, origin, lines[0], gap);
         Strip b = new Strip(labels, gray, w, h, origin, lines[5], gap);
+        var narrow = narrowOpeningCompound(a, b, origin, gap,
+                Math.round((x - origin) * 10 / gap), notes);
+        if (narrow != null) return narrow;
         if (a.clef < 0 && b.clef < 0)
             return rawKey(labels, gray, w, h, origin, lines, gap, bar, notes);
         boolean complete = a.clef >= 0 && b.clef >= 0;
@@ -476,6 +479,82 @@ final class PairedStaffHeader {
         if ((flats > 0 && sharps > 0) || Math.max(flats, sharps) < 2)
             return rawKey(labels, gray, w, h, origin, lines, gap, bar, notes);
         return new Evidence(a.clef, b.clef, sharps - flats, null, x, x);
+    }
+
+    /** Narrow historical numerals can lie outside the font template's width range.
+     * A paired 6/8 with a rest-only opening is usable when two later sixteenth lanes
+     * independently establish twelve evenly spaced attacks. */
+    private static Evidence narrowOpeningCompound(Strip a, Strip b, int origin, float gap,
+            int boundary, List<ScoreNoteEvent> notes) {
+        if (notes.isEmpty() || notes.stream().anyMatch(n -> n.measureIndex() == 0)
+                || !sixteenthClock(notes, 1) || !sixteenthClock(notes, 2)) return null;
+        int start = -1, end = -1;
+        for (int x = Math.max(a.end, b.end); x <= Math.min(COLS - 1, boundary + 35); x++) {
+            if (Math.min(a.density[x], b.density[x]) >= 3) {
+                if (start < 0) start = x;
+                end = x;
+            } else if (start >= 0 && x - end > 3) {
+                if (end - start >= 8 && end - start <= 20
+                        && start >= boundary - 12 && start <= boundary + 20
+                        && narrowSixEight(a, start, end) && narrowSixEight(b, start, end))
+                    return new Evidence(-1, -1, 0, new ScoreMeterChange(0, 6, 8),
+                            origin + (start - 2) * gap / 10, origin + (end + 3) * gap / 10);
+                start = -1;
+            }
+        }
+        return null;
+    }
+
+    private static boolean sixteenthClock(List<ScoreNoteEvent> notes, int measure) {
+        boolean[][] attacks = new boolean[2][12];
+        int[] sixteenths = new int[2];
+        for (var n : notes) {
+            if (n.measureIndex() != measure) continue;
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || ScoreNoteTiming.grace(n) || n.tupletDivisor() != 1) return false;
+            double position = 12 * n.positionInMeasure() - .5;
+            int slot = (int) Math.round(position);
+            if (slot < 0 || slot >= 12 || Math.abs(slot - position) > .24) return false;
+            int staff = n.staffIndex();
+            if (n.beamCount() == 2 && !attacks[staff][slot]) sixteenths[staff]++;
+            attacks[staff][slot] = true;
+        }
+        int[] counts = new int[2];
+        for (int slot = 0; slot < 12; slot++) {
+            if (!attacks[0][slot] && !attacks[1][slot]) return false;
+            for (int staff = 0; staff < 2; staff++) if (attacks[staff][slot]) counts[staff]++;
+        }
+        return counts[0] >= 10 && counts[1] >= 10 && sixteenths[0] >= 8 && sixteenths[1] >= 8;
+    }
+
+    private static boolean narrowSixEight(Strip strip, int left, int right) {
+        int from = Math.max(0, left - 4), to = Math.min(COLS - 1, right + 4);
+        int lowerBowls = 0, upperLeft = 0, upperRight = 0;
+        int center = (left + right) / 2;
+        for (int y = 12; y <= 18; y++) {
+            int first = -1, last = -1;
+            for (int x = from; x <= to; x++) if ((strip.ink[x][TOP + y] & 1) != 0) {
+                if (first < 0) first = x;
+                last = x;
+            }
+            if (first < 0 || last - first < 7 || first >= center || last <= center) continue;
+            int white = 0;
+            for (int x = first + 1; x < last; x++) if ((strip.ink[x][TOP + y] & 1) == 0) white++;
+            if (white >= 3) lowerBowls++;
+        }
+        for (int y = 5; y <= 8; y++) {
+            boolean onLeft = false, onRight = false;
+            for (int x = from; x <= center - 2; x++) onLeft |= (strip.ink[x][TOP + y] & 1) != 0;
+            for (int x = center + 2; x <= to; x++) onRight |= (strip.ink[x][TOP + y] & 1) != 0;
+            if (onLeft) upperLeft++;
+            if (onRight) upperRight++;
+        }
+        if (lowerBowls < 5 || upperLeft < 3 || upperRight > 2) return false;
+        float eight = match(strip.ink, N8, left, TOP + 30, 3, 2, 8, 20, 1).score;
+        float two = match(strip.ink, N2, left, TOP + 30, 3, 2, 8, 20, 1).score;
+        float four = match(strip.ink, N4, left, TOP + 30, 3, 2, 8, 20, 1).score;
+        return eight >= .55f && eight - Math.max(two, four) >= .08f;
     }
 
     // Header classification sometimes absorbs the first musical symbol.

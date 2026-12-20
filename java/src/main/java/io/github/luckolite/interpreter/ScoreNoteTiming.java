@@ -351,6 +351,12 @@ public final class ScoreNoteTiming {
             grandStaffPulse = GrandStaffPulseClock.resolve(score);
             eighthRelayOnsets = WrittenThreeBeatSpans.eighthRelayOnsets(score);
             restClosedTripletOnsets = WrittenThreeBeatSpans.restClosedTripletOnsets(score);
+            var pairedWritten = PairedWrittenTriplets.onsets(score);
+            if (!pairedWritten.isEmpty()) {
+                var combined = new java.util.IdentityHashMap<>(restClosedTripletOnsets);
+                combined.putAll(pairedWritten);
+                restClosedTripletOnsets = combined;
+            }
             restLedEighthBassOnsets = WrittenThreeBeatSpans.restLedEighthBassOnsets(score);
             mixedDupleOnsets = ShortSixteenthMeasure.mixedDupleOnsets(score);
             restPulses = AlternatingRestLedTriplets.restPulses(score);

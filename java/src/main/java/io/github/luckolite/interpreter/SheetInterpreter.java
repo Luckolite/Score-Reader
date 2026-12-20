@@ -1385,6 +1385,7 @@ public final class SheetInterpreter {
                 complete, gray, annotationGray, width, height, staffs);
         complete = SlashedGraceFlagInk.restoreCompactUpstems(
                 complete, gray, annotationGray, width, height, staffs);
+        complete = PairedWrittenTriplets.apply(complete, inheritedMeter);
         return new AnalyzedPage(
                 complete,
                 clockAnalysis.notes(),
