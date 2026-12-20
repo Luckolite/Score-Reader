@@ -94,6 +94,21 @@ final class CourtesyTailSelection {
             if (tailKey != null && score.keyChanges().stream().anyMatch(k ->
                     k.measureIndex() == index + 1 && k.fifths() != tailKey.fifths())) continue;
             var tailNotes = score.notes().stream().filter(n -> n.measureIndex() == index).toList();
+            if (tailNotes.isEmpty() && hasNext && tailMeter != null
+                    && tailMeter.numerator() == 4 && tailMeter.denominator() == 4
+                    && score.meterChanges().stream().anyMatch(m -> m.measureIndex() == index + 1
+                            && m.numerator() == 4 && m.denominator() == 4)) {
+                // A complete C in a narrow terminal segment, repeated at the
+                // next system, is a courtesy meter rather than playable time.
+                var proofs = PairedInlineCommonTime.proveSolo(
+                        labels, gray, width, height, score.measures(), null);
+                if (proofs.stream().anyMatch(p -> p.measureIndex() == index
+                            && (r.right() - r.left()) * width <= p.copies().get(0).gap() * 3.5f)
+                        && proofs.stream().anyMatch(p -> p.measureIndex() == index + 1)) {
+                    score = CourtesyMeasureRemap.remove(score, cut);
+                    continue;
+                }
+            }
             if (!tailNotes.isEmpty() && (tailNotes.size() != 1
                     || (VerifiedCourtesyKeyTail.CHECK_TERMINAL_PREVIEWS ? confirmedMeter : tailMeter) == null)) continue;
             boolean compoundPreview;

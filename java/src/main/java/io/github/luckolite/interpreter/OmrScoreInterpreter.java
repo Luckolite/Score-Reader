@@ -5362,6 +5362,8 @@ final class OmrScoreInterpreter {
                                     rest, measures, staffs, labels, gray, annotationGray, width, height)
                             && !printedHeaderOwnsQuarterRest(
                             rest, measures, staffs, headerAccidentals, gray, annotationGray, width, height)
+                            && !inlineCueClefOwnsClosingRest(
+                                    rest, measures, staffs, result, gray, annotationGray, width, height)
                             && !flatHeaderOwnsSixteenthRest(
                                     rest, measures, keyChanges, result, gray, annotationGray, width, height)
                             && !bassHeaderOwnsShortRest(
@@ -10215,6 +10217,42 @@ final class OmrScoreInterpreter {
         return owned;
     }
 
+    private static boolean inlineCueClefOwnsClosingRest(ScoreRestEvent rest,
+            List<MeasureRegion> measures, List<Staff> staffs, List<ScoreNoteEvent> notes,
+            byte[] gray, byte[] source, int width, int height) {
+        if (rest.staffCount() != 1 || rest.kind() != ScoreRestEvent.Kind.LITERAL
+                || rest.durationBeats() != 1 || rest.positionInMeasure() < .8f
+                || rest.measureIndex() + 1 >= measures.size()) return false;
+        int current = ScoreNoteEvent.CLEF_UNKNOWN, next = ScoreNoteEvent.CLEF_UNKNOWN;
+        float last = -1, first = 2;
+        for (var note : notes) {
+            if (note.staffCount() != 1 || note.staffIndex() != rest.staffIndex()) continue;
+            if (note.measureIndex() == rest.measureIndex() && note.positionInMeasure() > last
+                    && note.positionInMeasure() < rest.positionInMeasure()) {
+                last = note.positionInMeasure();
+                current = note.clefBottomDiatonic();
+            } else if (note.measureIndex() == rest.measureIndex() + 1 && note.positionInMeasure() < first) {
+                first = note.positionInMeasure();
+                next = note.clefBottomDiatonic();
+            }
+        }
+        if (current == next || current == ScoreNoteEvent.CLEF_UNKNOWN
+                || (next != ScoreNoteEvent.CLEF_TENOR && next != ScoreNoteEvent.CLEF_ALTO)) return false;
+        var region = measures.get(rest.measureIndex());
+        float x = (region.left() + rest.positionInMeasure() * (region.right() - region.left())) * width;
+        float y = rest.pageY() * height;
+        var staff = nearestHeadStaff(staffs, y);
+        if (staff == null || staff.count != 1) return false;
+        var local = headerPrintedFrame(staff, x);
+        float gap = local.gap;
+        int left = Math.round(x - .8f * gap), right = Math.round(x + .8f * gap);
+        int top = Math.round(y - 1.1f * gap), bottom = Math.round(y + 1.2f * gap);
+        return PrintedCClef.detectCueBeforeBar(gray, width, height, left, right, top, bottom,
+                        local.bottom, gap) == next
+                && PrintedCClef.detectCueBeforeBar(source, width, height, left, right, top, bottom,
+                        local.bottom, gap) == next;
+    }
+
     private static boolean soloCommonTimeOwnsHead(byte[] gray, byte[] source, int width, int height,
             float edge, Component head, Staff local) {
         float gap = local.gap;
@@ -13383,6 +13421,15 @@ final class OmrScoreInterpreter {
                         if (cClef == ScoreNoteEvent.CLEF_UNKNOWN)
                             cClef = PrintedCClef.detectCompressed(gray, width, height, original.minX,
                                     original.maxX, original.minY, original.maxY, local[0], local[1]);
+                    }
+                    if (cClef == ScoreNoteEvent.CLEF_UNKNOWN && staff.count == 1) {
+                        cClef = PrintedCClef.detectCueBeforeBar(gray, width, height, original.minX,
+                                original.maxX, original.minY, original.maxY, staff.pitchBottom, staff.pitchGap);
+                        if (cClef != ScoreNoteEvent.CLEF_UNKNOWN && sameRaster(gray, source) && source != gray
+                                && cClef != PrintedCClef.detectCueBeforeBar(source, width, height, original.minX,
+                                        original.maxX, original.minY, original.maxY,
+                                        staff.pitchBottom, staff.pitchGap))
+                            cClef = ScoreNoteEvent.CLEF_UNKNOWN;
                     }
                     if (cClef == ScoreNoteEvent.CLEF_UNKNOWN
                             && sameRaster(gray, source) && gray != source

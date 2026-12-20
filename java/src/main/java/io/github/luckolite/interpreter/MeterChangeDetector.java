@@ -967,7 +967,10 @@ public final class MeterChangeDetector {
                 readings.computeIfAbsent(measure, ignored -> new java.util.HashSet<>())
                         .add(new ScoreMeterChange(measure, reading.numerator(), reading.numerator()));
             }
-        for (var proof : PairedInlineCommonTime.prove(labels, gray, width, height, measures, rawStaffs)) {
+        var commonTimeProofs = new ArrayList<>(
+                PairedInlineCommonTime.prove(labels, gray, width, height, measures, rawStaffs));
+        commonTimeProofs.addAll(PairedInlineCommonTime.proveSolo(labels, gray, width, height, measures, rawStaffs));
+        for (var proof : commonTimeProofs) {
             boolean precedes = true;
             for (var crop : proof.copies())
                 if (!precedesNotes(crop, width, height, proof.measureIndex(), measures, notes))

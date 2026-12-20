@@ -17,6 +17,58 @@ public class PrintedCClefTest {
     private record Raster(
             byte[] gray, int left, int right, int top, int bottom, float staffBottom) {}
 
+    @Test
+    public void cueSizedTenorClefRequiresTheFollowingBarline() throws Exception {
+        var cue = glyph('\ue05c', 12, 3, 0, false);
+        float gap = 16, bottom = 110 + 3 * gap;
+        byte[] gray = cue.gray.clone();
+        for (int line = 0; line < 5; line++) {
+            int y = Math.round(bottom - line * gap);
+            for (int x = 10; x < W - 10; x++) gray[y * W + x] = 0;
+        }
+        assertEquals(ScoreNoteEvent.CLEF_UNKNOWN, PrintedCClef.detectCueBeforeBar(
+                gray, W, H, cue.left, cue.right, cue.top, cue.bottom, bottom, gap));
+        int bar = cue.right + Math.round(gap * .45f);
+        for (int y = Math.round(bottom - 4 * gap); y <= bottom; y++) gray[y * W + bar] = 0;
+        assertEquals(ScoreNoteEvent.CLEF_TENOR, PrintedCClef.detectCueBeforeBar(
+                gray, W, H, cue.left, cue.right, cue.top, cue.bottom, bottom, gap));
+    }
+
+    @Test
+    public void closingRestAliasRequiresTheProvenFollowingClef() throws Exception {
+        var cue = glyph('\ue05c', 12, 3, 0, false);
+        float gap = 16, bottom = 110 + 3 * gap;
+        int offset = 90;
+        byte[] gray = new byte[W * H];
+        java.util.Arrays.fill(gray, (byte) 255);
+        for (int y = cue.top; y <= cue.bottom; y++)
+            for (int x = cue.left; x <= cue.right; x++)
+                gray[y * W + x + offset] = cue.gray[y * W + x];
+        for (int line = 0; line < 5; line++) {
+            int y = Math.round(bottom - line * gap);
+            for (int x = 10; x < W - 10; x++) gray[y * W + x] = 0;
+        }
+        int bar = cue.right + offset + Math.round(gap * .45f);
+        for (int y = Math.round(bottom - 4 * gap); y <= bottom; y++) gray[y * W + bar] = 0;
+        float restX = (cue.left + cue.right) * .5f + offset;
+        var rest = new ScoreRestEvent(0, (restX - 10) / (bar - 10), 110f / H, 48f / H, 0, 1, 1);
+        var measures = java.util.List.of(new MeasureRegion(10f / W, (float) bar / W, .3f, .8f),
+                new MeasureRegion((bar + 1f) / W, 230f / W, .3f, .8f));
+        var staff = new OmrScoreInterpreter.Staff(bottom - 4 * gap, bottom, gap);
+        var prior = new ScoreNoteEvent(0, .3f, 0, 0, 1, .5f, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withClef(ScoreNoteEvent.CLEF_BASS);
+        var following = new ScoreNoteEvent(1, .3f, 0, 0, 1, .5f, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withClef(ScoreNoteEvent.CLEF_TENOR);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("inlineCueClefOwnsClosingRest",
+                ScoreRestEvent.class, java.util.List.class, java.util.List.class, java.util.List.class,
+                byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        assertTrue((Boolean) method.invoke(null, rest, measures, java.util.List.of(staff),
+                java.util.List.of(prior, following), gray, gray, W, H));
+        assertFalse((Boolean) method.invoke(null, rest, measures, java.util.List.of(staff),
+                java.util.List.of(prior, following.withClef(ScoreNoteEvent.CLEF_BASS)), gray, gray, W, H));
+    }
+
     private Raster glyph(char code, float gap, int cLine, float phase, boolean rules)
             throws Exception {
         Font font =

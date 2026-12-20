@@ -37,6 +37,53 @@ final class PairedInlineCommonTime {
 
     private PairedInlineCommonTime() {}
 
+    /** A single stave needs either a double rule or a printed system header
+        in addition to the complete, isolated C silhouette. */
+    static List<Proof> proveSolo(byte[] labels, byte[] gray, int width, int height,
+            List<MeasureRegion> measures, List<RawStaffLineDetector.StaffLines> rawStaffs) {
+        if (labels == null || gray == null || width < 1 || height < 1
+                || (long) width * height != labels.length || labels.length != gray.length
+                || measures == null || measures.isEmpty()) return List.of();
+        if (rawStaffs == null) rawStaffs = RawStaffLineDetector.detectPrepared(gray, width, height);
+        var result = new ArrayList<Proof>();
+        var soloMeasures = new java.util.BitSet(measures.size());
+        for (int i = 0; i < measures.size(); i++) {
+            var measure = measures.get(i);
+            if (rawStaffs.stream().filter(s -> s.center() >= measure.top() * height
+                    && s.center() <= measure.bottom() * height).count() == 1) soloMeasures.set(i);
+        }
+        if (soloMeasures.isEmpty()) return List.of();
+        for (var raw : rawStaffs) {
+            var staff = frame(raw, gray, width, height);
+            boolean atSystemStart = true;
+            var bars = boundaryColumns(gray, width, height, staff.top(), staff.bottom(), staff.gap());
+            for (int i = soloMeasures.nextSetBit(0); i >= 0; i = soloMeasures.nextSetBit(i + 1)) {
+                var measure = measures.get(i);
+                if (staff.center() < measure.top() * height || staff.center() > measure.bottom() * height)
+                    continue;
+                float gap = staff.gap();
+                int x = Math.round(measure.left() * width);
+                boolean anchored = atSystemStart && printedHeader(labels, gray, width, height, x, staff);
+                atSystemStart = false;
+                for (int b = 1; !anchored && b < bars.size(); b++) {
+                    var first = bars.get(b - 1);
+                    var second = bars.get(b);
+                    int separation = second.left() - first.right();
+                    anchored = separation >= 2 && separation <= gap * .9f
+                            && Math.abs(second.right() - x) <= gap * .62f
+                            && (b < 2 || first.left() - bars.get(b - 2).right() >= gap)
+                            && (b + 1 >= bars.size() || bars.get(b + 1).left() - second.right() >= gap);
+                }
+                if (!anchored) continue;
+                var crop = localCommonTime(gray, width, height, x, staff);
+                if (crop != null && MeterChangeDetector.followingMeasure(crop, width, height, measures) == i
+                        && crop.right() <= measure.right() * width + gap * .3f)
+                    result.add(new Proof(i, List.of(crop)));
+            }
+        }
+        return List.copyOf(result);
+    }
+
     static List<Proof> prove(
             byte[] labels, byte[] gray, int width, int height, List<MeasureRegion> measures) {
         return prove(labels, gray, width, height, measures, null);
@@ -258,7 +305,13 @@ final class PairedInlineCommonTime {
     static byte[] normalize(
             byte[] labels, byte[] gray, int width, int height, List<MeasureRegion> measures) {
         byte[] result = labels;
-        for (var proof : prove(labels, gray, width, height, measures))
+        if (labels == null || gray == null || width < 1 || height < 1
+                || (long) width * height != labels.length || labels.length != gray.length
+                || measures == null || measures.isEmpty()) return result;
+        var staffs = RawStaffLineDetector.detectPrepared(gray, width, height);
+        var proofs = new ArrayList<>(prove(labels, gray, width, height, measures, staffs));
+        proofs.addAll(proveSolo(labels, gray, width, height, measures, staffs));
+        for (var proof : proofs)
             for (var crop : proof.copies())
                 for (int y = crop.top(); y < crop.bottom(); y++)
                     for (int x = crop.left(); x < crop.right(); x++) {

@@ -45,6 +45,42 @@ final class PrintedCClef {
         return detectCompressed(gray, width, height, minX, maxX, minY, maxY, trackedBottom, trackedGap, 165);
     }
 
+    /** An inline cue-size C clef can precede the owning measure boundary. */
+    static int detectCueBeforeBar(byte[] gray, int width, int height, int minX, int maxX,
+            int minY, int maxY, float bottom, float gap) {
+        if (gray == null || gray.length != (long) width * height || gap < 6 || !Float.isFinite(gap)
+                || maxX - minX < gap * .9f || maxX - minX > gap * 2.2f
+                || maxY - minY < gap * 1.8f || maxY - minY > gap * 3.5f)
+            return ScoreNoteEvent.CLEF_UNKNOWN;
+        int top = Math.round(bottom - 4 * gap);
+        if (top < 0 || Math.round(bottom) >= height) return ScoreNoteEvent.CLEF_UNKNOWN;
+        boolean bar = false;
+        for (int x = Math.max(0, Math.round(maxX + gap * .15f));
+                x < Math.min(width, maxX + gap * 1.1f); x++) {
+            if (OmrMeasurePostProcessor.verticalRuleAt(gray, width, x, top,
+                    Math.round(bottom), gap)) {
+                bar = true;
+                break;
+            }
+        }
+        if (!bar) return ScoreNoteEvent.CLEF_UNKNOWN;
+        int result = ScoreNoteEvent.CLEF_UNKNOWN;
+        for (int line = 2; line <= 3; line++) {
+            float center = bottom - line * gap;
+            if (minY > center - gap * .5f || maxY < center + gap * .5f) continue;
+            boolean found = false;
+            for (float sy : new float[]{.68f, .72f, .76f, .8f})
+                for (float sx : new float[]{.64f, .68f, .72f, .76f, .8f})
+                    for (float x = Math.round(minX - gap * .65f); !found && x <= minX + gap * .15f; x += .5f)
+                        found = matches(gray, width, height, x, center, gap * sx, gap * sy, 165);
+            if (found) {
+                if (result != ScoreNoteEvent.CLEF_UNKNOWN) return ScoreNoteEvent.CLEF_UNKNOWN;
+                result = line == 2 ? ScoreNoteEvent.CLEF_ALTO : ScoreNoteEvent.CLEF_TENOR;
+            }
+        }
+        return result;
+    }
+
     static boolean splitAlto(byte[] source, byte[] gray, int width, int height, int minX,
             int maxX, int minY, int maxY, float bottom, float gap) {
         return detectCompressed(gray, width, height, minX, maxX, minY, maxY, bottom, gap)
