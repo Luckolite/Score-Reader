@@ -244,4 +244,64 @@ public class PairedStaffHeaderTest {
         var chord = new OmrScoreInterpreter.Analysis(real, List.of(), List.of());
         assertNull(PairedStaffHeader.opening(chord, List.of(m), labels, gray, W, H));
     }
+
+    @Test public void pairedPrintedMeterRepairsAnImpossibleShortReading() {
+        var wrong = new ScoreMeterChange(0, 1, 4);
+        var four = new ScoreMeterChange(0, 4, 4);
+        var evidence = new PairedStaffHeader.Evidence(30, 18, 0, four, 80, 100);
+        var half0 = new ScoreNoteEvent(0, .2f, 3, 0, 2, .3f, false, 0, 0, 0, 2);
+        var half1 = new ScoreNoteEvent(1, .2f, 4, 1, 2, .7f, false, 0, 0, 0, 2);
+        var later = new ScoreMeterChange(2, 3, 4);
+        assertEquals(List.of(four, later), PairedStaffHeader.repairContradictedShortMeter(
+                List.of(wrong, later), evidence, List.of(half0, half1)));
+        assertEquals(List.of(wrong), PairedStaffHeader.repairContradictedShortMeter(
+                List.of(wrong), evidence, List.of(half0)));
+        assertEquals(List.of(wrong), PairedStaffHeader.repairContradictedShortMeter(
+                List.of(wrong), null, List.of(half0, half1)));
+        assertEquals(List.of(wrong, later), PairedStaffHeader.repairContradictedShortMeter(
+                List.of(wrong, later), evidence, List.of(half0, event(1, 0, .4f, 0))));
+    }
+
+    @Test public void rawRepeatedSignatureExtendsPastTheSegmentedMeasureBoundary() {
+        Arrays.fill(gray, (byte) 255);
+        int[] treble = {
+            0x60000, 0xf0000, 0x1f8000, 0x1fc000, 0x3fc000, 0x3fe000, 0x37e000, 0x61e000,
+            0x60f000, 0x607000, 0x607000, 0x603000, 0x703000, 0x703000, 0x783000, 0x383000,
+            0x3c3000, 0x3e3000, 0x1f3000, 0x1fb000, 0xff000, 0xff000, 0x7f800, 0x3fc00,
+            0x1fe00, 0xff00, 0x7f80, 0x7fc0, 0x7fe0, 0x4ff0, 0xc7f8, 0xc1f8,
+            0xc0fc, 0xc07c, 0x1fc07e, 0x7ff03e, 0xfff81f, 0x1fffc1f, 0x1fffe0f, 0x3fffe0f,
+            0x3f19f0f, 0x7c30f07, 0x7c30707, 0x7830707, 0x7830706, 0x783060e, 0x382060e, 0x3860c0c,
+            0x386381c, 0x1c62038, 0xe60070, 0x7e01e0, 0x1fff80, 0xffc00, 0xc0000, 0xc0000,
+            0xc0000, 0xc0000, 0x80000, 0x180700, 0x180fc0, 0x181fc0, 0x181fe0, 0x181fe0,
+            0x181fe0, 0xc1fe0, 0xc0fc0, 0x603c0, 0x38380, 0x1ff00, 0x1000,
+        };
+        for (int top : new int[]{40, 140}) {
+            if (top == 40) stamp(48, top - 14, treble, 3);
+            else stamp(48, top - 1, BASS, 3);
+            int[] steps = {4, 1, 5, 2};
+            for (int i = 0; i < steps.length; i++) {
+                int y = top + steps[i] * 5 - 18 + (top == 140 ? 10 : 0);
+                stamp(86 + 11 * i, y, FLAT, 0);
+            }
+            for (int y = top; y <= top + 40; y += 10) {
+                Arrays.fill(gray, W * y + 40, W * (y + 1), (byte) 0);
+                Arrays.fill(labels, W * y + 40, W * (y + 1), (byte) 4);
+            }
+        }
+        for (int y = 40; y <= 180; y++) labels[W * y + 40] = 1;
+        var m = bar(110);
+        var notes = List.of(event(0, 0, .15f, 1).withClef(ScoreNoteEvent.CLEF_TREBLE),
+                event(0, 1, .15f, 1).withClef(ScoreNoteEvent.CLEF_BASS));
+        var score = new OmrScoreInterpreter.Analysis(notes, List.of(), List.of());
+        var evidence = PairedStaffHeader.opening(score, List.of(m), labels, gray, W, H);
+        assertNotNull(evidence);
+        assertEquals(-4, evidence.fifths());
+        assertNull(evidence.meter());
+        // A fourth sign present on only one staff cannot establish a four-flat key.
+        for (int y = 140; y < 180; y++) {
+            if ((y - 140) % 10 == 0) continue;
+            Arrays.fill(gray, y * W + 119, y * W + 130, (byte) 255);
+        }
+        assertNull(PairedStaffHeader.opening(score, List.of(m), labels, gray, W, H));
+    }
 }

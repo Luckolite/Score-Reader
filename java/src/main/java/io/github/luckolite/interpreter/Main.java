@@ -1023,8 +1023,12 @@ public final class Main {
         if (reviewBars.length > 0) result.put("timingReviewMeasures", reviewBars);
         if (initialMeter.quarterBeats() == 4 && (physicalPage == -1 || physicalPage == 0)) {
             var suggestion = CroppedOpeningMeterReview.suggest(score, beats, width, height);
-            if (suggestion != null)
+            if (suggestion != null) {
                 result.put("suggestedOpeningMeter", new int[]{suggestion.numerator(), suggestion.denominator()});
+                if (suggestion.equals(WrittenMeterLaneEvidence.croppedMeter(
+                        score.measures(), score.notes(), width, height)))
+                    result.put("suggestedOpeningMeterWrittenClock", true);
+            }
         }
         result.put("totalBeats", starts[beats.length]);
         return result;

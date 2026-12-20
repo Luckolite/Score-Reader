@@ -37,6 +37,32 @@ class RecognitionReviewTest(unittest.TestCase):
                 self.assertEqual(3 if accept else 4, result["measureBeats"][-1])
                 self.assertEqual(accept, bool(result["score"]["meterChanges"]))
 
+    def test_proved_written_clock_preserves_one_new_timing_warning(self):
+        for proved, reviews, accept in ((True, [0], True), (False, [0], False),
+                                        (True, [0, 1], False)):
+            with self.subTest(proved=proved, reviews=reviews):
+                engine = reader.Interpreter.__new__(reader.Interpreter)
+                engine.model_sha256 = "model"
+                gray = np.zeros((20, 128), np.uint8)
+                prepared = reader._PreparedPage(gray, gray, {},
+                    WhiteningResult(gray, False, "raw", "raw"))
+
+                def decode(args, _pixels):
+                    retry = args[2:4] == ["3", "4"]
+                    output = dict(events=[{"midi": 60}], score=dict(meterChanges=[]),
+                        measureBeats=[3 if retry else 4] * 3,
+                        timingReviewMeasures=reviews if retry else [])
+                    if not retry:
+                        output["suggestedOpeningMeter"] = [3, 4]
+                        output["suggestedOpeningMeterWrittenClock"] = proved
+                    Path(args[1]).write_text(json.dumps(output), encoding="utf-8")
+
+                result = engine._decode_page(prepared, reader._DEFAULT_METER, 0, 0, None,
+                                             run_decoder=decode)
+                self.assertNotIn("suggestedOpeningMeterWrittenClock", result)
+                self.assertEqual(accept, bool(result["score"]["meterChanges"]))
+                self.assertEqual(reviews if accept else [], result["timingReviewMeasures"])
+
     def test_cropped_meter_suggestion_requires_a_default_meter_and_consistent_reread(self):
         for meter, accept in ((reader._DEFAULT_METER, True), (reader._DEFAULT_METER, False),
                               ((4, 4), False)):

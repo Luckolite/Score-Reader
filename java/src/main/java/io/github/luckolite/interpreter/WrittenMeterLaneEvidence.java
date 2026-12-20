@@ -46,6 +46,85 @@ final class WrittenMeterLaneEvidence {
         return totals;
     }
 
+
+    /** A complete repeated clock in a cropped grand staff can supply an omitted meter.
+     * Independent stemmed voices sharing a column do not constitute one reliable clock. */
+    static ScoreMeterChange croppedMeter(List<MeasureRegion> measures,
+            List<ScoreNoteEvent> notes, int width, int height) {
+        if (width < 2L * height || measures.size() < 3 || notes.isEmpty()
+                || notes.stream().anyMatch(n -> n.staffCount() != 2 || n.staffIndex() > 1))
+            return null;
+        float middle = (measures.get(0).top() + measures.get(0).bottom()) / 2;
+        for (int i = 0; i < measures.size(); i++) {
+            var bar = measures.get(i);
+            if (bar.top() >= middle || bar.bottom() <= middle || bar.cadenceQuarterBeats() != 0
+                    || i > 0 && measures.get(i - 1).equals(bar)) return null;
+        }
+        var lanes = new java.util.HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var note : notes) {
+            lanes.computeIfAbsent(note.measureIndex() * 2 + note.staffIndex(),
+                    ignored -> new ArrayList<>()).add(note);
+        }
+        double[][] clocks = new double[measures.size()][2];
+        for (int bar = 0; bar < clocks.length; bar++) {
+            for (int staff = 0; staff < 2; staff++) {
+                var lane = lanes.get(bar * 2 + staff);
+                clocks[bar][staff] = lane == null ? Double.NaN : completeClock(lane);
+            }
+        }
+        int fullBars = 0;
+        for (var bar : clocks) {
+            if (closeDuration(bar[0], 4) || closeDuration(bar[1], 4)) fullBars++;
+        }
+        if (fullBars >= 2) return null;
+        ScoreMeterChange suggested = null;
+        for (double quarters : new double[]{1.5, 2, 3}) {
+            int upper = 0, lower = 0, both = 0, supported = 0;
+            for (var bar : clocks) {
+                boolean a = closeDuration(bar[0], quarters), b = closeDuration(bar[1], quarters);
+                if (a) upper++;
+                if (b) lower++;
+                if (a && b) both++;
+                if (a || b) supported++;
+            }
+            if (supported < 3 || supported * 2 <= clocks.length
+                    || Math.max(upper, lower) < 3 && both < 2) continue;
+            if (suggested != null) return null;
+            suggested = quarters == 1.5 ? new ScoreMeterChange(0, 3, 8)
+                    : new ScoreMeterChange(0, (int) quarters, 4);
+        }
+        return suggested;
+    }
+
+    private static double completeClock(List<ScoreNoteEvent> lane) {
+        lane.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        float first = lane.get(0).positionInMeasure(), column = first;
+        int columns = 1, stems = 0;
+        double total = 0, duration = 0;
+        for (var note : lane) {
+            if (note.crossStaffBeam() || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || ScoreNoteTiming.grace(note)) return Double.NaN;
+            double written = ScoreNoteTiming.writtenDurationBeats(note);
+            if (!Double.isFinite(written)) return Double.NaN;
+            if (note.positionInMeasure() - column > .018f) {
+                total += duration;
+                duration = 0;
+                stems = 0;
+                column = note.positionInMeasure();
+                columns++;
+            }
+            if (note.stemDirection() != 0) stems |= note.stemDirection() > 0 ? 1 : 2;
+            if (stems == 3) return Double.NaN;
+            duration = Math.max(duration, written + note.leadingRestBeats() + note.followingRestBeats());
+        }
+        total += duration;
+        if (columns < 2 || total <= 0 || first > .25f
+                || column + duration / total < .78 || column + duration / total > 1.28)
+            return Double.NaN;
+        return total;
+    }
+
     static boolean closeDuration(double left, double right) {
         return Math.abs(left - right) < .04;
     }

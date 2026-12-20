@@ -949,6 +949,7 @@ class Interpreter:
                     result["height"], result["width"] = gray.shape
                     result["recognitionReview"] = dict(analysisWidth=2048, analysisHeight=review.shape[0])
             suggestion = result.pop("suggestedOpeningMeter", None)
+            written_clock_proved = result.pop("suggestedOpeningMeterWrittenClock", False) is True
             if (suggestion is not None and meter is _DEFAULT_METER and page_index in (None, 0)
                     and not cropped and not result.get("recognitionReview")):
                 alternate = arguments.copy()
@@ -966,6 +967,13 @@ class Interpreter:
                         len(candidate.get("timingReviewMeasures", [])) <= len(prior_reviews)
                         or established_prefix and all(
                             abs(original_beats[i] - expected) >= .04 for i in new_reviews
+                        )
+                        # A newly flagged bar can reveal uncertainty hidden by the
+                        # wrong default meter. Retain that warning if independent
+                        # written clocks establish the corrected meter.
+                        or written_clock_proved and len(new_reviews) == 1 and all(
+                            0 <= i < len(original_beats) and abs(original_beats[i] - expected) >= .04
+                            for i in new_reviews
                         ))
                     if (len(beats) == len(original_beats)
                             and all(abs(beat - expected) < .04 for beat in beats)

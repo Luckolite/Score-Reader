@@ -602,6 +602,8 @@ public final class SheetInterpreter {
                 meters.add(paired);
             }
         }
+        meters = new java.util.ArrayList<>(
+                PairedStaffHeader.repairContradictedShortMeter(meters, pairedHeader, notes));
         meters.sort(java.util.Comparator.comparingInt(ScoreMeterChange::measureIndex));
         notes =
                 SixteenthBeamRailAlias.removeClosedOctaveAliases(
