@@ -294,7 +294,7 @@ def _exact_pulse_measure(measure, pulses):
     """Rebase every voice on the same rational endpoints, including rests/backups."""
     divisions = measure.find('attributes/divisions')
     if (divisions is None or divisions.text != str(DIVISIONS)
-            or any((node.tag == 'offset' and node.text != '0') or 'make-time' in node.attrib
+            or any('make-time' in node.attrib
                    or 'divisions' in node.attrib or 'attack' in node.attrib
                    or 'release' in node.attrib for node in measure.iter())):
         return
@@ -309,8 +309,18 @@ def _exact_pulse_measure(measure, pulses):
                 if grid.setdefault(nearby, point) != point:
                     return
     spans = []
+    offsets = []
+    unsupported_offsets = set(measure.iter('offset'))
     cursor = previous = 0
     for node in measure:
+        offset = node.find('offset')
+        if offset is not None:
+            # Direction and harmony offsets are relative to the current
+            # MusicXML cursor, including directions between written notes.
+            if node.tag not in ('direction', 'harmony'):
+                return
+            offsets.append((offset, cursor, cursor + int(offset.text)))
+            unsupported_offsets.discard(offset)
         duration = node.find('duration')
         if duration is None:
             continue
@@ -320,6 +330,8 @@ def _exact_pulse_measure(measure, pulses):
         spans.append((node, start, end))
         if not chord:
             previous, cursor = start, end
+    if any(offset.text != '0' for offset in unsupported_offsets):
+        return
     points = {tick: grid.get(tick, Fraction(tick, DIVISIONS))
               for _, start, end in spans for tick in (start, end)}
     # A short rounded duration can leave one tick of padding before the next
@@ -332,10 +344,15 @@ def _exact_pulse_measure(measure, pulses):
         return
     if not set(grid.values()).issubset(points.values()):
         return
+    for _, start, end in offsets:
+        for tick in (start, end):
+            points.setdefault(tick, grid.get(tick, Fraction(tick, DIVISIONS)))
     scale = math.lcm(*(point.denominator for point in points.values()))
     if scale > 16383:
         return
     divisions.text = str(scale)
+    for offset, start, end in offsets:
+        offset.text = str((points[end] - points[start]) * scale)
     for node, start, end in spans:
         if points[start] == points[end]:
             measure.remove(node)

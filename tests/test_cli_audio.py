@@ -3,6 +3,7 @@
 """Export validation must run before recognition or source/output mutation."""
 import contextlib
 import io
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -10,6 +11,18 @@ from sheet_music_recognition.cli import main
 
 
 class CliAudioTest(unittest.TestCase):
+    def test_decoder_timeout_reports_a_clean_cli_error(self):
+        errors = io.StringIO()
+        with patch('sys.argv', ['score-reader', 'score.pdf', '-o', 'out.json']), \
+             patch('sheet_music_recognition.cli.Interpreter'), \
+             patch('sheet_music_recognition.cli.interpret_document',
+                   side_effect=subprocess.TimeoutExpired('java', 360)), \
+             contextlib.redirect_stderr(errors):
+            with self.assertRaises(SystemExit) as exit_code:
+                main()
+            self.assertEqual(1, exit_code.exception.code)
+        self.assertEqual('Decoder timed out after 360 seconds\n', errors.getvalue())
+
     def reject(self, args, expected):
         errors = io.StringIO()
         with patch('sys.argv', ['sheet-music-recognition', *args]), \

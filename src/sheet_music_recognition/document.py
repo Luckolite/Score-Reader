@@ -4,6 +4,7 @@
 import hashlib
 import io
 import locale
+import math
 import struct
 import subprocess
 import tempfile
@@ -11,12 +12,13 @@ from contextlib import contextmanager, suppress
 from functools import partial
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from threading import RLock
+from threading import Event, RLock, Timer
 
 from PIL import Image
 
 from .boundary_ties import resolve_boundary_ties
 from .clock_context import bind_document
+from .page_processing_budget import decoder_timeout_seconds
 from .reader import _DEFAULT_METER
 
 
@@ -54,20 +56,38 @@ def _decoder_pipe(java, jar):
             process.stdin.write(packet)
             process.stdin.flush()
 
-        def run_page(arguments):
-            try:
-                send(arguments)
-                ack = process.stdout.read(1)
-            except OSError:
-                # Windows can report EINVAL when an exited child closes its pipe.
+        def run_page(arguments, pixels):
+            timeout = decoder_timeout_seconds(pixels, 1)
+            expired = Event()
+
+            def stop():
+                expired.set()
                 with suppress(OSError):
-                    process.stdin.close()
-                ack = b""
+                    process.kill()
+
+            watchdog = Timer(timeout, stop)
+            watchdog.start()
+            try:
+                try:
+                    send(arguments)
+                    ack = process.stdout.read(1)
+                except OSError:
+                    # Windows can report EINVAL when an exited child closes its pipe.
+                    with suppress(OSError):
+                        process.stdin.close()
+                    ack = b""
+                if not ack:
+                    process.wait()
+            finally:
+                watchdog.cancel()
+                watchdog.join()
+
+            if expired.is_set():
+                raise subprocess.TimeoutExpired(command, timeout)
             if ack == b"\x01":
                 return
             if ack:
                 raise _DecoderPipeError("Unexpected document decoder response")
-            process.wait()
             errors.seek(0)
             message = errors.read().decode(locale.getpreferredencoding(False), errors="replace")
             raise _DecoderPipeError("Decoder failed: " + (message.strip() or f"exit {process.returncode}"))
@@ -77,6 +97,12 @@ def _decoder_pipe(java, jar):
         finally:
             with suppress(OSError):
                 process.stdin.close()
+            if process.poll() is None:
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    with suppress(OSError):
+                        process.kill()
 
 
 def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=120,
@@ -184,7 +210,20 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
             def render_locked(number, index, consume):
                 page = pdf[number - 1]
                 try:
-                    bitmap = page.render(scale=2400 / page.get_width())
+                    page_width, page_height = page.get_size()
+                    if not (math.isfinite(page_width) and math.isfinite(page_height)
+                            and page_width > 0 and page_height > 0):
+                        raise ValueError("Invalid PDF page dimensions")
+                    analysis_width = 2048 if width is None else width
+                    if not 64 <= analysis_width <= 4096:
+                        raise ValueError("Analysis width must be 64..4096")
+                    aspect = page_height / page_width
+                    if analysis_width * max(1, round(analysis_width * aspect)) > 20_000_000:
+                        raise ValueError("Analysis image exceeds 20 million pixels")
+                    # Keep the normal 2400-pixel preview while bounding its
+                    # allocation for unusually tall pages requested at low widths.
+                    preview_width = min(2400, math.sqrt(28_000_000 / aspect))
+                    bitmap = page.render(scale=preview_width / page_width)
                     try:
                         with bitmap.to_pil() as image:
                             if annotations is None:

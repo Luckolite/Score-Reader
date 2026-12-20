@@ -11,7 +11,7 @@ from sheet_music_recognition.musicxml import write_musicxml
 from tests.test_musicxml_ornaments import document
 
 
-def pulse(count, *, missing=(), fallback=False, shift=0, lower=False):
+def pulse(count, *, missing=(), fallback=False, shift=0, lower=False, dynamic_column=None):
     doc = document([0] * (count - len(missing)), 1 / count)
     page = doc['pages'][0]
     page['measureBeats'] = [1, 1]
@@ -22,6 +22,10 @@ def pulse(count, *, missing=(), fallback=False, shift=0, lower=False):
                      durationFallback=fallback,
                      writtenPlacement=dict(principalIndex=-1, onsetBeats=onset + shift,
                                            durationBeats=1 / count))
+        page['score']['notes'][i]['positionInMeasure'] = onset
+    if dynamic_column is not None:
+        page['score']['dynamicChanges'] = [dict(measureIndex=0, staffIndex=0, staffCount=1,
+            positionInMeasure=dynamic_column / count, decibels=-8, direction=0)]
     if lower:
         page['printedGrandStaff'] = dict(upperStaffIndex=0, lowerStaffIndex=1, staffCount=2)
         for item in page['events'] + page['score']['notes']:
@@ -36,6 +40,16 @@ def pulse(count, *, missing=(), fallback=False, shift=0, lower=False):
 
 
 class PulsePrecisionTest(unittest.TestCase):
+    def test_exact_attacks_share_the_grid_with_a_printed_dynamic(self):
+        first, following = pulse(13, dynamic_column=5)
+        scale = int(first.findtext('attributes/divisions'))
+        self.assertEqual(0, scale % 13)
+        self.assertEqual(Fraction(5, 13), Fraction(int(first.findtext('direction/offset')), scale))
+        self.assertIsNotNone(first.find('direction/direction-type/dynamics/p'))
+        self.assertEqual([Fraction(1, 13)] * 13,
+                         [Fraction(int(n.findtext('duration')), scale) for n in first.findall('note')])
+        self.assertEqual('10080', following.findtext('attributes/divisions'))
+
     def test_mixed_beam_values_share_a_single_exact_beat(self):
         doc = document([0] * 42)
         page = doc['pages'][0]

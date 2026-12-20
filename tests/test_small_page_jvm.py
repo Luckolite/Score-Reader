@@ -1,6 +1,8 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 import tempfile
+import subprocess
+import sys
 import unittest
 from contextlib import contextmanager, nullcontext
 from errno import EINVAL
@@ -24,7 +26,7 @@ class SmallPageJvmTest(unittest.TestCase):
         @contextmanager
         def pipe(_java, _jar):
             try:
-                yield calls.append, calls.append
+                yield calls.append, lambda args, pixels: calls.append((args, pixels))
             finally:
                 closed.append(True)
 
@@ -43,7 +45,7 @@ class SmallPageJvmTest(unittest.TestCase):
                 launch.assert_called_once()
             self.assertEqual([True], closed)
             self.assertFalse(engine._try_reusable_decoder(["outside"], 450_000))
-        self.assertEqual([["first"], ["second"]], calls)
+        self.assertEqual([(["first"], 450_000), (["second"], 450_000)], calls)
 
     def test_reusable_decoder_releases_the_archive_after_its_first_response(self):
         engine = reader.Interpreter.__new__(reader.Interpreter)
@@ -64,7 +66,7 @@ class SmallPageJvmTest(unittest.TestCase):
         def pipe(java, _jar):
             self.assertEqual(archive, java)
             try:
-                yield None, lambda args: events.append(args[0])
+                yield None, lambda args, _pixels: events.append(args[0])
             finally:
                 events.append("close")
 
@@ -86,7 +88,7 @@ class SmallPageJvmTest(unittest.TestCase):
         packet_log = []
         closed = []
 
-        def worker(arguments):
+        def worker(arguments, _pixels):
             packet_log.append(("worker", arguments))
             if len(packet_log) == 1:
                 raise document._DecoderPipeError("worker exited")
@@ -125,7 +127,7 @@ class SmallPageJvmTest(unittest.TestCase):
         gray = np.full((16, 32), 255, np.uint8)
         engine.paper_whitening = SimpleNamespace(correct=Mock())
 
-        def run_page(_arguments):
+        def run_page(_arguments, _pixels):
             pass
 
         for startup_fails in (False, True):
@@ -192,14 +194,14 @@ class SmallPageJvmTest(unittest.TestCase):
             prepare_geometry(SimpleNamespace(size=200), None, SimpleNamespace(changed=False))
             return prepared
 
-        def failed_pipe(_args):
+        def failed_pipe(_args, _pixels):
             raise document._DecoderPipeError("pipe closed")
 
         def decode(page, *_args, run_decoder=None):
             self.assertIs(page, prepared)
             calls.append(run_decoder)
             if run_decoder is not None:
-                run_decoder([])
+                run_decoder([], 200)
             return "ordinary score"
 
         with (patch.object(engine, "_prepare_page", side_effect=prepare) as predict,
@@ -218,7 +220,7 @@ class SmallPageJvmTest(unittest.TestCase):
         stdin = Mock()
         stdin.flush.side_effect = OSError(EINVAL, "Invalid argument")
         stdin.close.side_effect = OSError(EINVAL, "Invalid argument")
-        child = SimpleNamespace(stdin=stdin, stdout=Mock(), wait=Mock(), returncode=1)
+        child = SimpleNamespace(stdin=stdin, stdout=Mock(), wait=Mock(), poll=Mock(return_value=1), returncode=1)
 
         def launch(_command, *, stdin, stdout, stderr):
             stderr.write(b"HotSpot startup failed")
@@ -227,8 +229,22 @@ class SmallPageJvmTest(unittest.TestCase):
         with patch.object(document.subprocess, "Popen", side_effect=launch):
             with document._decoder_pipe(["java"], Path("interpreter.jar")) as (_, decode):
                 with self.assertRaisesRegex(document._DecoderPipeError, "HotSpot startup failed"):
-                    decode(("page", "output"))
+                    decode(("page", "output"), 200)
         child.wait.assert_called_once()
+
+    def test_stalled_pipe_decoder_is_terminated_at_the_page_deadline(self):
+        command = [sys.executable, "-c", "import time; time.sleep(60)"]
+        with patch.object(document, "decoder_timeout_seconds", return_value=.1) as deadline:
+            with document._decoder_pipe(command, Path("interpreter.jar")) as (_, decode):
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    decode(("page", "output"), 18_000_000)
+        deadline.assert_called_once_with(18_000_000, 1)
+
+    def test_standalone_decoder_uses_raster_dependent_deadline(self):
+        with (patch.object(runtime, "small_page_jvm_args", return_value=()),
+              patch.object(runtime.subprocess, "run") as launch):
+            runtime.run_page_decoder("java", "decoder.jar", 20_000_000, ["page", "output"])
+        self.assertEqual(600, launch.call_args.kwargs["timeout"])
 
     def test_archive_trains_after_first_read_and_a_bad_archive_retries_once(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -284,7 +300,8 @@ class SmallPageJvmTest(unittest.TestCase):
               patch.object(runtime, "_run_with_class_archive") as archive):
             runtime.run_page_decoder("java", "decoder.jar", 1_179_648, ["page", "score", "4", "4", "0"])
         run.assert_called_once_with(
-            ["java", "-Xmx1g", "-XX:TieredStopAtLevel=1", "-jar", "decoder.jar", "page", "score", "4", "4", "0"])
+            ["java", "-Xmx1g", "-XX:TieredStopAtLevel=1", "-jar", "decoder.jar", "page", "score", "4", "4", "0"],
+            timeout=360)
         archive.assert_not_called()
 
     def test_medium_page_reuses_only_a_matching_ready_archive_and_retries_failure(self):
@@ -306,7 +323,7 @@ class SmallPageJvmTest(unittest.TestCase):
                           patch.object(runtime, "small_page_jvm_args", return_value=jvm),
                           patch.object(runtime, "_class_archive_slot", return_value=nullcontext((java, "key"))),
                           patch.object(runtime, "_archive_arguments", return_value=options),
-                          patch.object(runtime, "_run_java", side_effect=lambda _, flags=(): bad if flags else good) as run):
+                          patch.object(runtime, "_run_java", side_effect=lambda _, flags=(), **kwargs: bad if flags else good) as run):
                         self.assertIs(good, runtime.run_page_decoder(java, "decoder.jar", 1_179_648, args))
                     self.assertEqual([(command, flags) if flags else (command,) for flags in launches],
                                      [call.args for call in run.call_args_list])

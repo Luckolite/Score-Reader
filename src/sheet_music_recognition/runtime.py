@@ -10,6 +10,7 @@ import stat
 import subprocess
 import sys
 from pathlib import Path
+from .page_processing_budget import decoder_timeout_seconds
 
 
 _SHORT_DECODER_MAX_PIXELS = 1_200_000
@@ -75,11 +76,12 @@ def run_page_decoder(java, jar, pixels, arguments):
                     result = _run_java(command, options)
                     if result.returncode == 0:
                         return result
-    return _run_java(command)
+    return _run_java(command, timeout=decoder_timeout_seconds(pixels, 1))
 
 
-def _run_java(command, options=()):
-    return subprocess.run([command[0], *options, *command[1:]], capture_output=True, text=True)
+def _run_java(command, options=(), *, timeout=360):
+    return subprocess.run([command[0], *options, *command[1:]], capture_output=True, text=True,
+                          timeout=timeout)
 
 
 def _run_with_class_archive(command, java, jar, cache):

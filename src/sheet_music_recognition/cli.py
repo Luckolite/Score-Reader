@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 import logging
+import subprocess
 from importlib.util import find_spec
 from contextlib import contextmanager
 from .document import interpret_document
@@ -135,6 +136,8 @@ def main():
             from .audio import write_mp3
             write_mp3(document, args.mp3, args.bpm, ffmpeg=args.ffmpeg, bitrate=args.mp3_bitrate)
         print(f"Wrote {len(results)} page(s), {sum(len(p['events']) for p in results)} detected notes to {args.output or args.sheet_pdf}", file=sys.stderr)
+    except subprocess.TimeoutExpired as error:
+        parser.exit(1, f"Decoder timed out after {error.timeout:g} seconds\n")
     except (ValueError, RuntimeError, OSError, KeyError, TypeError) as error:
         parser.exit(1, str(error) + "\n")
 

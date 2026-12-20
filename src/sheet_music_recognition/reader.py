@@ -271,10 +271,14 @@ class Interpreter:
                 with ready_page_decoder(self.jar, pixels, short_tier=False) as options:
                     command = options or [java_executable(), "-Xmx1g"]
                     _, decoder = scope.enter_context(_decoder_pipe(command, self.jar))
-                    decoder(arguments)
+                    decoder(arguments, pixels)
                     self._reusable_decoder = decoder
             else:
-                self._reusable_decoder(arguments)
+                self._reusable_decoder(arguments, pixels)
+        except subprocess.TimeoutExpired:
+            self._reusable_decoder = None
+            scope.close()
+            raise
         except (OSError, _DecoderPipeError):
             # Retry using the ordinary decoder and the same prepared page.
             self._reusable_decoder = None
@@ -862,7 +866,7 @@ class Interpreter:
 
             def decode(options):
                 if run_decoder is not None:
-                    run_decoder(options)
+                    run_decoder(options, gray.size)
                 elif not self._try_reusable_decoder(options, gray.size):
                     run = run_page_decoder(java_executable(), self.jar, gray.size, options)
                     if run.returncode:

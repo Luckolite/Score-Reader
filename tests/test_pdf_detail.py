@@ -10,6 +10,37 @@ from sheet_music_recognition._pdf_detail import possible_surround, render_detail
 
 
 class PdfDetailTest(unittest.TestCase):
+    def test_tall_page_limits_preview_before_allocating_the_bitmap(self):
+        try:
+            import pypdfium2 as pdfium
+        except ImportError:
+            self.skipTest("PDF extra not installed")
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import Mock, patch
+        from sheet_music_recognition.document import interpret_document
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "tall.pdf"
+            pdf = pdfium.PdfDocument.new()
+            try:
+                pdf.new_page(10, 10_000).close()
+                pdf.save(path)
+            finally:
+                pdf.close()
+
+            with patch.object(pdfium.PdfPage, "render") as render:
+                with self.assertRaisesRegex(ValueError, "20 million pixels"):
+                    interpret_document(Mock(), path, annotations=[{}])
+                render.assert_not_called()
+
+            with patch.object(pdfium.PdfPage, "render", side_effect=RuntimeError("render probe")) as render:
+                with self.assertRaisesRegex(RuntimeError, "render probe"):
+                    interpret_document(Mock(), path, width=128, annotations=[{}])
+                scale = render.call_args.kwargs["scale"]
+                self.assertGreaterEqual(scale * 10, 128)
+                self.assertLessEqual(scale * scale * 100_000, 28_000_001)
+
     def test_surround_filter(self):
         for value in [0, 120, 255]:
             self.assertFalse(possible_surround(np.full((256, 256), value, np.uint8)))
