@@ -195,13 +195,13 @@
     },
     {
       "path": "pedal_templates/glyphs.bin",
-      "sha256": "087ebeb302a066f5ce65fa52f0f8d983e6fdcad9683870b486fba664d5b23d24",
-      "bytes": 11552
+      "sha256": "6403d999c2a4cd6f0e9fea6488aea8c40f5d5feb312d28d19745de7afe0d41e5",
+      "bytes": 25604
     },
     {
       "path": "pedal_templates/glyphs.json",
-      "sha256": "3146448a54eb3eb9e6fa75b0a75f5f57fc6da65ff461b7c9775df70c3f535830",
-      "bytes": 623
+      "sha256": "90c550bf5eda9fe19dadca72ae42e4af8f9796059034ec4d1f9fc2047bc2b174",
+      "bytes": 1018
     }
   ]
 }

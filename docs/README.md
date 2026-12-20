@@ -170,7 +170,7 @@ Here `part` is a parsed MusicXML part element. Java callers can use
 The reader tracks divisions, chords, grace notes, backups, forwards and offsets.
 It retains numbered damper and sostenuto signs, abbreviations, changes, continuations,
 interruptions and resumptions. A line interruption has no effect on preview sustain.
-A scan without corresponding source evidence still uses the optical detector.
+On scanned pages, the optical detector reads change notches, interrupted lines and same-page continuations when the endpoints align with musical columns. It accepts printed P, S and Sost. signs with a rail or release star. An isolated letter or a path with a missing anchor produces no new direction. These directions affect notation only.
 
 ## Source map
 

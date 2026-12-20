@@ -180,6 +180,7 @@ public final class ScorePedalDetector {
     /** Remaps deferred hook owners together with visible score anchors after structural repair. */
     static Optional<String> remapTargetMeasures(
             ScoreExpressiveEvent event, java.util.function.IntUnaryOperator map) {
+        if (OpticalPedalPath.owns(event)) return Optional.of(OpticalPedalPath.remap(event, map));
         if (!owns(event)) return event.targetEventId();
         var c = ownedColumns(event);
         var first = c.start();
@@ -205,7 +206,7 @@ public final class ScorePedalDetector {
     }
 
     static boolean owns(ScoreExpressiveEvent event) {
-        return ownedColumns(event) != null;
+        return OpticalPedalPath.owns(event) || ownedColumns(event) != null;
     }
 
     private static Columns ownedColumns(ScoreExpressiveEvent event) {
@@ -307,7 +308,9 @@ public final class ScorePedalDetector {
                 event.staffIndex(),
                 event.staffCount(),
                 Optional.of(
-                        event.targetEventId().orElse("").startsWith(GLYPH_TARGET)
+                        OpticalPedalPath.owns(event)
+                                ? OpticalPedalPath.remap(event, m -> Math.addExact(m, offset))
+                                : event.targetEventId().orElse("").startsWith(GLYPH_TARGET)
                                 ? glyphTarget(columns.offset(offset))
                                 : columns.offset(offset).encode()),
                 event.strength(),

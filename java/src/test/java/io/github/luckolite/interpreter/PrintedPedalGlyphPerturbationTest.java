@@ -20,7 +20,7 @@ public class PrintedPedalGlyphPerturbationTest {
                 new DataInputStream(
                         getClass().getResourceAsStream("glyphs/pedal_templates/glyphs.bin"))) {
             assertEquals(0x50444731, input.readInt());
-            assertEquals(2, input.readInt());
+            assertEquals(5, input.readInt());
             for (int i = 0; i < 2; i++) {
                 int kind = input.readInt(), width = input.readInt(), height = input.readInt();
                 byte[] pixels = input.readNBytes(width * height);

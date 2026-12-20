@@ -91,7 +91,7 @@ final class PedalBracketAnchors {
         return result;
     }
 
-    private static Hook geometryEndpoint(
+    static Hook geometryEndpoint(
             ScorePageInterpretation score,
             float x,
             PlayingTechniqueDetector.Staff staff,

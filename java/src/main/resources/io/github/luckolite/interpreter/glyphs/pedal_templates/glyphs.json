@@ -1,13 +1,47 @@
 {
-  "fontSha256": "cdf0f893ee1fdb64b7f6713d71ee0dcfc349c0ac01429a8e451b01a9e79f5f3b",
   "license": "SIL-OFL-1.1",
   "source": "https://github.com/steinbergmedia/bravura",
-  "glyphReference": "https://smufl.formats.music/latest/tables/keyboard-techniques.html",
-  "glyphs": {
-    "pedal-down": "U+E650",
-    "pedal-up": "U+E655"
+  "smufl": [
+    "https://smufl.formats.music/latest/tables/keyboard-techniques.html"
+  ],
+  "font_sha256": "cdf0f893ee1fdb64b7f6713d71ee0dcfc349c0ac01429a8e451b01a9e79f5f3b",
+  "raster_sha256": "6403d999c2a4cd6f0e9fea6488aea8c40f5d5feb312d28d19745de7afe0d41e5",
+  "rendering": {
+    "fontSize": 256,
+    "height": 64,
+    "resize": "Pillow LANCZOS",
+    "grayscale": true
   },
-  "method": "Existing standalone builder raster function, font256px, height64px, no private score pixels",
-  "packagedSha256": "087ebeb302a066f5ce65fa52f0f8d983e6fdcad9683870b486fba664d5b23d24",
-  "format": "PDG1: count2; ordered kind,width,height,raw grayscale; big endian"
+  "glyphs": [
+    {
+      "kind": 1,
+      "codepoint": "U+E650",
+      "width": 115,
+      "height": 64
+    },
+    {
+      "kind": 2,
+      "codepoint": "U+E655",
+      "width": 65,
+      "height": 64
+    },
+    {
+      "kind": 3,
+      "codepoint": "U+E651",
+      "width": 57,
+      "height": 64
+    },
+    {
+      "kind": 4,
+      "codepoint": "U+E659",
+      "width": 117,
+      "height": 64
+    },
+    {
+      "kind": 5,
+      "codepoint": "U+E65A",
+      "width": 45,
+      "height": 64
+    }
+  ]
 }

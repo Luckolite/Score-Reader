@@ -909,6 +909,8 @@ public final class SheetInterpreter {
                                 .toList(),
                         width,
                         Math.max(0, physicalPage));
+        finalInterpretation = OpticalPedalPath.capture(finalInterpretation, gray, width, height,
+                staffs, GlyphResources.pedals(), Math.max(0, physicalPage));
         finalInterpretation =
                 ScoreArpeggioDetector.apply(
                         finalInterpretation,

@@ -86,3 +86,45 @@ def from_musicxml(part, measure_beats, *, page_index=0, staff_count=1):
                                    strength='UNSPECIFIED', qualifierText=f'{kind}:{number}:{bits}',
                                    evidence=[proof]))
     return result
+
+
+def expand_paths(events, page):
+    """Resolve every optical vertex from final columns, dropping a path if any owner disappeared."""
+    from .performance import _pedal_span
+    for event in events:
+        target = event.get('targetEventId') or ''
+        if not target.startswith('pedal-path-v1:'):
+            yield event
+            continue
+        columns = target.removeprefix('pedal-path-v1:').split(';')
+        styles = event.get('qualifierText', '').split(';')
+        proofs = event.get('evidence', [])
+        if (event.get('kind') != 'UNRESOLVED_DIRECTION'
+                or len(columns) != len(styles) or len(styles) != len(proofs) or len(columns) < 2):
+            continue
+        staff, count = event['staffIndex'], event['staffCount']
+        resolved = []
+        previous = None
+        for i, (column, style, proof) in enumerate(zip(columns, styles, proofs)):
+            if (proof.get('sourceId') != 'printed-pedal-path-v1' or proof.get('staffIndex') != staff
+                    or proof.get('staffCount') != count):
+                break
+            fields = style.split(':')
+            if len(fields) != 6 or not re.fullmatch('[0-9a-z]{1,7}', column):
+                break
+            column = str(int(column, 36)) + ':' + ':'.join(fields[3:])
+            style = ':'.join(fields[:3])
+            anchor = _pedal_span(dict(event, kind='PEDAL_UP',
+                                      targetEventId=f'pedal-glyph-column-v1:{column}:{staff}:{count}',
+                                      evidence=[dict(proof, sourceId='printed-pedal-glyph')]), page)
+            if not anchor:
+                break
+            order = anchor[0]['measureIndex'], anchor[0]['quarterBeatOffset']
+            if previous is not None and order <= previous:
+                break
+            previous = order
+            resolved.append(dict(event, eventId=f"{event['eventId']}:{i}", start=anchor[0], end=None,
+                                 scope='PART', targetEventId=None, qualifierText=style,
+                                 evidence=[dict(proof, sourceId=SOURCE)]))
+        else:
+            yield from resolved

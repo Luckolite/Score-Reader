@@ -835,7 +835,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             return offset+ticks(measure_starts[m]+q)
         from .arpeggio_notation import plan as arpeggio_plan
         from .neutral_rest_caption import is_caption, start as caption_start
-        expression_marks = score.get('expressiveEvents', [])
+        expression_marks = list(printed_pedal_direction.expand_paths(score.get('expressiveEvents', []), page))
         source_notes = score.get('notes', [])
         expression_owners, owner_counts = _printed_note_owners(expression_marks, source_notes)
         for group_mark, pair, members in parenthesized_note_group.retained(page):

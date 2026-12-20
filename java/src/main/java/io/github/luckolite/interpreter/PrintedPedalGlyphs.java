@@ -10,6 +10,7 @@ final class PrintedPedalGlyphs {
 
     private record Part(int l, int t, int r, int b, int ink) {}
 
+    final PortableOrnamentGlyphs styles = new PortableOrnamentGlyphs();
     private final PortableOrnamentGlyphs templates = new PortableOrnamentGlyphs();
 
     PrintedPedalGlyphs(byte[] down, int dw, int dh, byte[] up, int uw, int uh) {
@@ -19,11 +20,12 @@ final class PrintedPedalGlyphs {
 
     static PrintedPedalGlyphs load(java.io.InputStream stream) throws java.io.IOException {
         var input = new java.io.DataInputStream(Objects.requireNonNull(stream));
-        if (input.readInt() != 0x50444731 || input.readInt() != 2)
+        int magic = input.readInt(), count = input.readInt();
+        if (magic != 0x50444731 || (count != 2 && count != 5))
             throw new java.io.IOException("Invalid pedal template header");
-        byte[][] pixels = new byte[2][];
-        int[] widths = new int[2], heights = new int[2];
-        for (int i = 0; i < 2; i++) {
+        byte[][] pixels = new byte[count][];
+        int[] widths = new int[count], heights = new int[count];
+        for (int i = 0; i < count; i++) {
             int kind = input.readInt(), width = input.readInt(), height = input.readInt();
             if (kind != i + 1 || width < 8 || width > 512 || height < 8 || height > 256)
                 throw new java.io.IOException("Invalid pedal template dimensions or kind");
@@ -33,8 +35,11 @@ final class PrintedPedalGlyphs {
             input.readFully(pixels[i]);
         }
         if (input.read() != -1) throw new java.io.IOException("Trailing pedal template bytes");
-        return new PrintedPedalGlyphs(
+        var reader = new PrintedPedalGlyphs(
                 pixels[0], widths[0], heights[0], pixels[1], widths[1], heights[1]);
+        for (int i = 0; i < count; i++)
+            reader.styles.add(pixels[i], widths[i], heights[i], i + 1, false);
+        return reader;
     }
 
     record OwnedMark(Mark mark, PlayingTechniqueDetector.Staff staff, Mark partner) {

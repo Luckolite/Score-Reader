@@ -111,6 +111,19 @@ class LiteralPedalWordTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 from_musicxml(part, [4])
 
+    def test_optical_path_requires_every_final_column(self):
+        path = dict(word(), kind='UNRESOLVED_DIRECTION',
+                    targetEventId='pedal-path-v1:0;0;1',
+                    qualifierText=f'start:1:100:0:0:0;change:1:100:1:{bits(.6)}:{bits(.001)};stop:1:100:0:0:0',
+                    evidence=[dict(sourceId='printed-pedal-path-v1', pageIndex=0, visualX=x,
+                                   staffIndex=0, staffCount=1, printedText='') for x in (.1,.6,.9)])
+        root = self.export_signs([path])
+        self.assertEqual(['start', 'change', 'stop'], [p.get('type') for p in root.findall('.//pedal')])
+        self.assertEqual([0, 20160, 40320], [int(d.findtext('offset', '0')) for d in root.findall('.//direction')
+                                          if d.find('direction-type/pedal') is not None])
+        path['qualifierText'] = path['qualifierText'].replace(str(bits(.6)), str(bits(.53)))
+        self.assertEqual([], self.export_signs([path]).findall('.//pedal'))
+
     def test_isolated_sign_does_not_invent_a_line(self):
         for down, expected in ((True, 'keyboardPedalPed'), (False, 'keyboardPedalUp')):
             root = self.export_signs([self.glyph(down, 0)])
