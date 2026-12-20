@@ -957,12 +957,21 @@ class Interpreter:
                     candidate = decode(alternate)
                     beats = candidate.get("measureBeats", [])
                     expected = suggestion[0] * 4 / suggestion[1]
-                    if (len(beats) == len(result["measureBeats"])
+                    original_beats = result["measureBeats"]
+                    prior_reviews = set(result.get("timingReviewMeasures", []))
+                    new_reviews = set(candidate.get("timingReviewMeasures", [])) - prior_reviews
+                    established_prefix = len(original_beats) >= 3 and all(
+                        abs(beat - expected) < .04 for beat in original_beats[:3])
+                    acceptable_reviews = (
+                        len(candidate.get("timingReviewMeasures", [])) <= len(prior_reviews)
+                        or established_prefix and all(
+                            abs(original_beats[i] - expected) >= .04 for i in new_reviews
+                        ))
+                    if (len(beats) == len(original_beats)
                             and all(abs(beat - expected) < .04 for beat in beats)
                             and not candidate["score"]["meterChanges"]
                             and len(candidate["events"]) >= .9 * len(result["events"])
-                            and len(candidate.get("timingReviewMeasures", []))
-                            <= len(result.get("timingReviewMeasures", []))):
+                            and acceptable_reviews):
                         candidate["score"]["meterChanges"] = [dict(measureIndex=0,
                             numerator=suggestion[0], denominator=suggestion[1])]
                         result = candidate

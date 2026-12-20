@@ -29,6 +29,20 @@ final class CroppedOpeningMeterReview {
                 for (int i = 1; i < measures.length; i++) uniform &= measures[i] == quarters;
                 if (uniform) return new ScoreMeterChange(0, quarters, 4);
             }
+            // A run of complete opening clocks can establish the meter
+            // even when the final, more polyphonic bars revert to default.
+            int leading = 0, supported = 0;
+            while (leading < measures.length && measures[leading] == quarters) {
+                if (lanes.get(leading).stream().anyMatch(
+                        v -> WrittenMeterLaneEvidence.closeDuration(v, quarters))) supported++;
+                leading++;
+            }
+            if (leading >= 3 && 2 * leading >= measures.length && supported >= 2
+                    && leading < measures.length) {
+                boolean defaults = true;
+                for (int i = leading; i < measures.length; i++) defaults &= measures[i] == 4;
+                if (defaults) return new ScoreMeterChange(0, quarters, 4);
+            }
         }
         for (float quarters : new float[]{1.5f, 2f, 3f}) {
             int agreement = 0;

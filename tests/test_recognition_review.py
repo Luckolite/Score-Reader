@@ -14,6 +14,29 @@ from sheet_music_recognition.whitening import WhiteningResult
 
 
 class RecognitionReviewTest(unittest.TestCase):
+    def test_established_meter_can_flag_newly_corrected_bars_for_review(self):
+        for reviews, accept in (([0, 1, 3], True), ([0, 1, 2, 3], False)):
+            with self.subTest(reviews=reviews):
+                engine = reader.Interpreter.__new__(reader.Interpreter)
+                engine.model_sha256 = "model"
+                gray = np.zeros((20, 128), np.uint8)
+                prepared = reader._PreparedPage(gray, gray, {},
+                    WhiteningResult(gray, False, "raw", "raw"))
+
+                def decode(args, _pixels):
+                    retry = args[2:4] == ["3", "4"]
+                    output = dict(events=[{"midi": 60}], score=dict(meterChanges=[]),
+                        measureBeats=[3, 3, 3, 3 if retry else 4],
+                        timingReviewMeasures=reviews if retry else [0, 1])
+                    if not retry:
+                        output["suggestedOpeningMeter"] = [3, 4]
+                    Path(args[1]).write_text(json.dumps(output), encoding="utf-8")
+
+                result = engine._decode_page(prepared, reader._DEFAULT_METER, 0, 0, None,
+                                             run_decoder=decode)
+                self.assertEqual(3 if accept else 4, result["measureBeats"][-1])
+                self.assertEqual(accept, bool(result["score"]["meterChanges"]))
+
     def test_cropped_meter_suggestion_requires_a_default_meter_and_consistent_reread(self):
         for meter, accept in ((reader._DEFAULT_METER, True), (reader._DEFAULT_METER, False),
                               ((4, 4), False)):

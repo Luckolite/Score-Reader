@@ -51,6 +51,13 @@ public class CroppedOpeningMeterTest {
     }
 
     @Test
+    public void establishedOpeningClocksDoNotRevertToTheDefaultAtTheEnd() {
+        assertEquals(new ScoreMeterChange(0, 3, 4),
+                CroppedOpeningMeterReview.suggest(repeated(1, 1, 1),
+                        new float[]{3, 3, 3, 4}, 2048, 520));
+    }
+
+    @Test
     public void separateCompleteLongBarsSupportSixQuarterMeter() {
         assertEquals(new ScoreMeterChange(0, 6, 4),
                 CroppedOpeningMeterReview.suggest(repeated(1, 1, 1, 1, 1, 1),
