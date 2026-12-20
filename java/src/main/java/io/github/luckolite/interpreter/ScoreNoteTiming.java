@@ -253,6 +253,7 @@ public final class ScoreNoteTiming {
         private DottedOpeningLedgerRun.Clock dottedLedgerClock = DottedOpeningLedgerRun.Clock.empty();
         private OpeningBassClock openingBass;
         private java.util.Set<ScoreNoteEvent> opposedPrintedDurations = java.util.Set.of();
+        private java.util.Set<ScoreNoteEvent> restWitnessedBeamDurations = java.util.Set.of();
         private java.util.Map<ScoreNoteEvent, Double> commonTimeOpeningOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, BoundedBeamPulse> boundedBeamPulses = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, DottedPianoClock.Slot> dottedPickups = java.util.Map.of();
@@ -279,6 +280,7 @@ public final class ScoreNoteTiming {
             openingDuple = previous == null ? null : previous.openingDuple;
             openingBass = previous == null ? null : previous.openingBass;
             if (previous != null) opposedPrintedDurations = previous.opposedPrintedDurations;
+            if (previous != null) restWitnessedBeamDurations = previous.restWitnessedBeamDurations;
             if (previous != null) {
                 commonTimeOpeningOnsets = previous.commonTimeOpeningOnsets;
                 opposedThirtySecondOnsets = previous.opposedThirtySecondOnsets;
@@ -327,6 +329,7 @@ public final class ScoreNoteTiming {
         private TimingSession(ScorePageInterpretation score) {
             this(score.notes(), score.tremoloSource());
             opposedPrintedDurations = opposedPrintedDurations(score);
+            restWitnessedBeamDurations = restWitnessedBeamDurations(score);
             openingDuple = ScoreWrittenVoiceClocks.openingDupleClock(score);
             openingBass = openingDuple == null && tremoloAdvances.isEmpty()
                     ? ScoreWrittenVoiceClocks.openingBassClock(score) : null;
@@ -1180,6 +1183,8 @@ public final class ScoreNoteTiming {
             if (pickup != null) return pickup.duration();
         }
         if (sharedFlag != null) return sharedFlag.duration();
+        if (session != null && session.restWitnessedBeamDurations.contains(target))
+            return advanceDurationBeats(target);
         var grandStaffPulse = grandStaffPulsePlacement(target, beatsPerMeasure);
         if (grandStaffPulse != null) return grandStaffPulse.duration();
         if (restPulse(target, beatsPerMeasure) != null) return writtenDurationBeats(target);
@@ -1287,6 +1292,37 @@ public final class ScoreNoteTiming {
             if (groups.get(index).contains(target))
                 return memberDuration(target, notes, groups, index, durations[index], beatsPerMeasure);
         return advanceDurationBeats(target);
+    }
+
+    /** A literal rest in the opposite voice can corroborate a complete secondary-beam run.
+     * Retiming the shared staff's attacks must not lengthen these independently printed heads. */
+    static java.util.Set<ScoreNoteEvent> restWitnessedBeamDurations(ScorePageInterpretation score) {
+        if (score.rests().isEmpty() || score.beamSource().groups().isEmpty()) return java.util.Set.of();
+        var notes = score.notes();
+        var confirmed = java.util.Collections.<ScoreNoteEvent>newSetFromMap(new java.util.IdentityHashMap<>());
+        for (var group : score.beamSource().resolve().groups()) {
+            int mask = group.source().bridges().get(0);
+            if ((mask != 3 && mask != 7) || !group.source().hooks().isEmpty()
+                    || group.source().bridges().stream().anyMatch(bridge -> bridge != mask)
+                    || group.columns().stream().anyMatch(column -> !column.usable()
+                            || column.owners().size() != column.source().members().size())) continue;
+            int beams = Integer.bitCount(mask);
+            var owners = group.columns().stream().flatMap(column -> column.owners().stream()).toList();
+            var first = notes.get(owners.get(0));
+            if (first.stemDirection() == 0 || owners.stream().map(notes::get).anyMatch(n ->
+                    n.measureIndex() != first.measureIndex() || n.staffIndex() != first.staffIndex()
+                            || n.staffCount() != first.staffCount() || n.stemDirection() != first.stemDirection()
+                            || !ordinaryOpposedValue(n, beams))) continue;
+            double written = group.columns().size() * writtenDurationBeats(first);
+            boolean witnessed = score.rests().stream().anyMatch(rest -> !rest.isFullMeasure()
+                    && rest.measureIndex() == first.measureIndex() && rest.staffIndex() == first.staffIndex()
+                    && rest.staffCount() == first.staffCount()
+                    && Math.abs(rest.durationBeats() - written) < 1e-7
+                    && Math.abs(rest.positionInMeasure() - first.positionInMeasure()) <= .025f
+                    && (rest.pageY() - first.pageY()) * first.stemDirection() > Math.max(.01f,rest.pageHeight() * .5f));
+            if (witnessed) for (int owner : owners) confirmed.add(notes.get(owner));
+        }
+        return confirmed;
     }
 
     /** Independently printed beam rails and flags retain their value over an opposed attack. */

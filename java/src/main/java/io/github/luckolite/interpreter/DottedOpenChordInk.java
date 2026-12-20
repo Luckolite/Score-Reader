@@ -1,0 +1,186 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.stream.IntStream;
+
+/** Separated, vertically aligned augmentation dots can independently prove a shared open-note chord value. */
+final class DottedOpenChordInk {
+    private record Dot(float x, float y) {}
+    private record Profile(int measure, int staff, int count, float distance) {}
+
+    private DottedOpenChordInk() {}
+
+    static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange inherited,
+            byte[] prepared, byte[] source, int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (prepared == null || source == null || prepared.length != (long) width * height
+                || source.length != prepared.length) return score;
+        var notes = score.notes();
+        List<ScoreNoteEvent> changed = null;
+        var profiles = new ArrayList<Profile>();
+        var meter = inherited;
+        int next = 0;
+        for (int bar = 0; bar < score.measures().size(); bar++) {
+            while (next < score.meterChanges().size() && score.meterChanges().get(next).measureIndex() <= bar)
+                meter = score.meterChanges().get(next++);
+            if (meter == null || meter.quarterBeats() < 3 || bar == 0 && score.openingPickup()) continue;
+            var region = score.measures().get(bar);
+            for (var staff : staffs) {
+                float g = staff.gap();
+                if (g < 8 || g > 32 || (staff.top() + staff.bottom()) * .5f / height < region.top()
+                        || (staff.top() + staff.bottom()) * .5f / height > region.bottom()) continue;
+                var row = new ArrayList<Integer>();
+                for (int i = 0; i < notes.size(); i++) {
+                    var n = notes.get(i);
+                    if (n.measureIndex() == bar && n.staffIndex() == staff.index() && n.staffCount() == staff.count()
+                            && candidate(n)) row.add(i);
+                }
+                row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+                for (int start = 0; start < row.size();) {
+                    var first = notes.get(row.get(start));
+                    float x = x(region, first, width);
+                    int end = start + 1;
+                    while (end < row.size()) {
+                        var n = notes.get(row.get(end));
+                        if (n.stemDirection() != first.stemDirection() || x(region, n, width) - x > g * .38f) break;
+                        end++;
+                    }
+                    var chord = row.subList(start, end);
+                    if (chord.size() >= 2 && chord.size() <= 6) {
+                        float distance = prove(chord, notes, region, g, prepared, source, width, height);
+                        if (Float.isFinite(distance)) {
+                            if (chord.stream().anyMatch(i -> notes.get(i).augmentationDots() == 0)) {
+                                if (changed == null) changed = new ArrayList<>(notes);
+                                for (int i : chord) changed.set(i, notes.get(i).withBeamDotsAndStem(0, 1, notes.get(i).stemDirection(), 2));
+                            }
+                            profiles.add(new Profile(bar, staff.index(), staff.count(), distance));
+                        }
+                    }
+                    start = end;
+                }
+            }
+        }
+        if (profiles.isEmpty()) return score;
+        for (int i = 0; i < notes.size(); i++) {
+            var note = changed == null ? notes.get(i) : changed.get(i);
+            if (!candidate(note) || note.augmentationDots() != 0) continue;
+            int bar = note.measureIndex();
+            if (bar < 0 || bar >= score.measures().size()) continue;
+            var region = score.measures().get(bar);
+            var profile = profiles.stream().filter(e -> e.staff() == note.staffIndex() && e.count() == note.staffCount()
+                    && Math.abs(e.measure() - bar) == 1
+                    && Math.abs(score.measures().get(e.measure()).top() - region.top()) < .025f).findFirst().orElse(null);
+            if (profile == null) continue;
+            var staff = staffs.stream().filter(e -> e.index() == note.staffIndex() && e.count() == note.staffCount()
+                    && (e.top() + e.bottom()) * .5f / height > region.top()
+                    && (e.top() + e.bottom()) * .5f / height < region.bottom()).findFirst().orElse(null);
+            if (staff == null || staff.gap() < 8 || staff.gap() > 32) continue;
+            float g = staff.gap(), px = x(region, note, width), py = note.pageY() * height;
+            if (notes.stream().anyMatch(other -> other != note && candidate(other)
+                    && other.measureIndex() == bar && other.staffIndex() == note.staffIndex()
+                    && other.stemDirection() == note.stemDirection()
+                    && Math.abs(x(region, other, width) - px) <= g * .38f)) continue;
+            var match = pairedDot(prepared, source, width, height, px, py, g, region.right() * width);
+            if (match == null || Math.abs((match.x() - px) / g - profile.distance()) > .60f) continue;
+            int dir = note.stemDirection();
+            float top = dir > 0 ? py - g * 2.2f : py, bottom = dir > 0 ? py : py + g * 2.2f;
+            int rawStem = stem(source, width, height, px, top, bottom, g, dir);
+            int preparedStem = stem(prepared, width, height, px, top, bottom, g, dir);
+            if (rawStem < 0 || preparedStem < 0 || Math.abs(rawStem - preparedStem) > g * .2f) continue;
+            if (notes.stream().anyMatch(other -> other != note
+                    && other.measureIndex() == bar && other.staffIndex() == note.staffIndex()
+                    && Math.abs(x(region, other, width) - px) <= g * .7f
+                    && Math.abs(other.pageY() * height - match.y()) < g * .65f)) continue;
+            if (changed == null) changed = new ArrayList<>(notes);
+            changed.set(i, note.withBeamDotsAndStem(0, 1, dir, 2));
+        }
+        return changed == null ? score : score.withNotes(changed, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
+    }
+
+    private static boolean candidate(ScoreNoteEvent n) {
+        return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.stemDirection() != 0 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 2
+                && n.augmentationDots() <= 1 && n.tupletDivisor() == 1 && !n.crossStaffBeam() && !ScoreNoteTiming.grace(n);
+    }
+
+    private static float x(MeasureRegion bar, ScoreNoteEvent n, int width) {
+        return (bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()) * width;
+    }
+
+    private static float prove(List<Integer> chord, List<ScoreNoteEvent> notes, MeasureRegion bar, float gap,
+            byte[] prepared, byte[] source, int width, int height) {
+        float minX = Float.POSITIVE_INFINITY, maxX = Float.NEGATIVE_INFINITY, minY = minX, maxY = maxX;
+        var distances = new HashSet<Integer>();
+        for (int i : chord) {
+            var n = notes.get(i); float px = x(bar, n, width), py = n.pageY() * height;
+            minX = Math.min(minX, px); maxX = Math.max(maxX, px); minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+            if (!distances.add(n.staffStep())) return Float.NaN;
+        }
+        if (maxY - minY < gap * .7f || maxY - minY > gap * 5.5f) return Float.NaN;
+        int direction = notes.get(chord.get(0)).stemDirection();
+        float edge = direction > 0 ? maxX : minX;
+        int rawStem = stem(source, width, height, edge, minY, maxY, gap, direction);
+        int preparedStem = stem(prepared, width, height, edge, minY, maxY, gap, direction);
+        if (rawStem < 0 || preparedStem < 0 || Math.abs(rawStem - preparedStem) > gap * .20f) return Float.NaN;
+        var found = new ArrayList<Dot>();
+        for (int i : chord) {
+            var n = notes.get(i); float px = x(bar, n, width), py = n.pageY() * height;
+            Dot match = pairedDot(prepared, source, width, height, px, py, gap, bar.right() * width);
+            if (match == null) return Float.NaN;
+            final Dot owned = match;
+            if (found.stream().anyMatch(d -> Math.abs(d.y() - owned.y()) < gap * .35f
+                    || Math.abs(d.x() - owned.x()) > gap * .22f)) return Float.NaN;
+            found.add(match);
+        }
+        float meanX = (float) chord.stream().mapToDouble(i -> x(bar, notes.get(i), width)).average().orElseThrow();
+        return (float) found.stream().mapToDouble(d -> (d.x() - meanX) / gap).average().orElse(Double.NaN);
+    }
+
+    private static Dot pairedDot(byte[] prepared, byte[] source, int width, int height,
+            float x, float y, float gap, float boundary) {
+        var original = dots(source, width, height, x, y, gap, boundary);
+        var other = dots(prepared, width, height, x, y, gap, boundary);
+        Dot match = null;
+        for (var dot : original) if (other.stream().anyMatch(d -> Math.abs(d.x() - dot.x()) <= gap * .16f
+                && Math.abs(d.y() - dot.y()) <= gap * .16f)) {
+            if (match != null) return null;
+            match = dot;
+        }
+        return match;
+    }
+
+    private static int stem(byte[] gray, int width, int height, float x, float top, float bottom, float gap, int dir) {
+        int a = Math.round(top), b = Math.round(bottom), best = -1, strongest = 0;
+        if (a < 0 || b >= height || b <= a) return -1;
+        for (int d = Math.round(gap * .25f); d <= Math.round(gap * .95f); d++) {
+            int col = Math.round(x) + d * dir;
+            if (col < 1 || col + 1 >= width) continue;
+            int hits = 0;
+            for (int y = a; y <= b; y++) if ((gray[y * width + col] & 255) < 155) hits++;
+            if (hits > strongest) { strongest = hits; best = col; }
+        }
+        return strongest >= .72f * (b - a + 1) ? best : -1;
+    }
+
+    private static List<Dot> dots(byte[] gray, int width, int height, float x, float y, float gap, float boundary) {
+        int left = Math.max(0, Math.round(x + gap * 1.0f));
+        int right = Math.min(width - 1, Math.min(Math.round(boundary - gap * .2f), Math.round(x + gap * 3.15f)));
+        int top = Math.max(0, Math.round(y - gap)), bottom = Math.min(height - 1, Math.round(y + gap));
+        if (right <= left || bottom <= top) return List.of();
+        var result = new ArrayList<Dot>();
+        for (var c : RawNumeralComponents.captureLongWindow(gray, width, height, left, top, right, bottom, 160).components()) {
+            int w = c.right - c.left + 1, h = c.bottom - c.top + 1;
+            if (w < gap * .12f || h < gap * .12f || w > gap * .52f || h > gap * .52f
+                    || w < h * .65f || h < w * .65f || c.size() < w * h * .45f
+                    || c.left <= left || c.right >= right || c.top <= top || c.bottom >= bottom
+                    || Math.abs((c.top + c.bottom) * .5f - y) > gap * .72f) continue;
+            result.add(new Dot((c.left + c.right) * .5f, (c.top + c.bottom) * .5f));
+        }
+        return result;
+    }
+}

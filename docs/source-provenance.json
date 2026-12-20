@@ -12038,17 +12038,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "08b1cb5a0e76cc3f0421c3bfc456bc5b88a8c26a3cf657c4d2ea07ff08483b09",
-      "review_note": "Use independently proved paired triplet onsets and written durations in a three-quarter measure.",
-      "source_normalized_sha256": "25b7f5e3dfbdeb170bb7da8055e7e11ef0638014148fa3e390ebd3d62113fb3d",
+      "source_sha256": "35992d9535bccde31f9b9937217ff19ff3fe1b692cc61d69019ac2f13cf04b43",
+      "review_note": "Retain literal secondary-beam written durations when an independently printed opposed rest exactly covers the complete beam run.",
+      "source_normalized_sha256": "b8375f65136ecd781770ae46259ba0a78a94290a35700d15a85c917e98f3c35a",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "c20018b63ae7334dad64a993a28f85d88ba5468962e621e5f7fec565b9ee3b80",
-      "reviewed_app_commit": "8bb5f9e75d9e8fdd816918e8b6c25aaca613b289",
+      "standalone_sha256": "98e5c2085905c1ddab7648f4f1cf63d8bc685c1146d3e52b272fb507da82ec37",
+      "reviewed_app_commit": "57b26121336c8ed6a75c16d17aa19e140d08c25f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "a10a62d30af1be6efa65eefb548c889eab157cf1bf08f485e7a10cbcbdcfef5e",
+      "standalone_normalized_sha256": "2dfc28e82bb646b5ed481f7c6ab3631faae1b91b5be2f419f5b3ba081d4c2ed7",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -12068,7 +12068,8 @@
       "dense_piano_review": "The two adapters share DottedPianoClock onset and duration slots and the opening pulse evidence guard.",
       "standalone_timing_review": "Includes additional standalone changes described in piano_timing_integration.",
       "terminal_rule_and_full_chord_review": "Align a close single chord when all eligible written notes fill the whole measure.",
-      "paired_written_triplets_and_narrow_meter_review": "Use independently proved paired triplet onsets and written durations in a three-quarter measure."
+      "paired_written_triplets_and_narrow_meter_review": "Use independently proved paired triplet onsets and written durations in a three-quarter measure.",
+      "dotted_chord_and_rest_beam_review": "Retain literal secondary-beam written durations when an independently printed opposed rest exactly covers the complete beam run."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -13096,10 +13097,10 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "62e57ecd7773941a04b246a5db07345e8ad4f5b0100df2d6e569b4b8b1fdc762",
       "source_normalized_sha256": "4caa2e60a68a125a35c16f441c0cd56f03c5b0b97a1565ab62da0f1a20f80740",
-      "standalone_sha256": "3683e24a1be92c34b6c883f2c39aa8f8d9dfafae03d962fcb87c8f4951e5d146",
+      "standalone_sha256": "86ca5ae49f08569cefbdd4f4c5d0886bd8e438fa8fead1da4a714b1ad234f554",
       "license": "Apache-2.0",
-      "review_note": "Shared paired pickup, printed triplet and expression source adapters reviewed.",
-      "reviewed_app_commit": "9f5c945e1b99d9cc0f51c2a9ec2c3a0aad15332f",
+      "review_note": "Late shared dot ownership source adapter reviewed.",
+      "reviewed_app_commit": "57b26121336c8ed6a75c16d17aa19e140d08c25f",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13111,7 +13112,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "4e6295cccf5cc9a6654b4b8dc6541ceaf0eb1bdf2ae062f9e95c0e454535906a",
+      "standalone_normalized_sha256": "bca98fb3ace0def3ff2bb8dd740e0c163533ce59e1d51479d8e1498e89779083",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13301,7 +13302,8 @@
       "optical_pedal_review": "Optical pedal geometry, five glyph templates and cache invalidation reviewed together. Standalone captures after glyphs as in tools/guide-sources/fragments/pedal-glyphs.java.inc. Independent recognition revisions 276 and 234.",
       "fresh_work_meter_review": "The Windows and Android guide entry points share header reconciliation and cropped written-clock evidence. Standalone retries only an implicit first-page meter; an independently proved corrected clock retains a single new timing warning.",
       "paired_written_triplets_and_narrow_meter_review": "Both guide targets and standalone run the shared proof after final printed-beam completion.",
-      "paired_printed_tuplet_pickup_review": "Shared guide pickup and final printed triplet and expression re-resolution stages; standalone MusicXML also rebinds cached owned onset/release before validation."
+      "paired_printed_tuplet_pickup_review": "Shared guide pickup and final printed triplet and expression re-resolution stages; standalone MusicXML also rebinds cached owned onset/release before validation.",
+      "dotted_chord_and_rest_beam_review": "Shared late raw dot ownership stage precedes paired triplets and source-owned expression retiming."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -22789,6 +22791,45 @@
       "reviewed_source_state": "committed-app-source",
       "paired_printed_tuplet_pickup_review": "Synthetic serif curled numeral controls and paired metric closure, missing-copy and missing-beam tests.",
       "review_note": "Synthetic serif curled numeral controls and paired metric closure, missing-copy and missing-beam tests."
+    },
+    "DottedOpenChordInk.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedOpenChordInk.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DottedOpenChordInk.java",
+      "license": "Apache-2.0",
+      "source_sha256": "688d42dc0ec2b399aa8daba5a2bcd2b086ab619493e0beb6a41908687e0dc246",
+      "source_normalized_sha256": "e7ad5056d3fc563c1736f22d3406e78201a1fd31ccd2473be1c75c19a378ff53",
+      "standalone_sha256": "096adcc58d2d2fcd0debc9254e440c9f531d350b2ecd7bccb7452476ebb84844",
+      "standalone_normalized_sha256": "f45cfc70221e996ef67c02a4edc3f49832742a33a5a27fe7b82e5e14f4d1ec62",
+      "reviewed_app_commit": "57b26121336c8ed6a75c16d17aa19e140d08c25f",
+      "reviewed_source_state": "committed-app-source",
+      "dotted_chord_and_rest_beam_review": "Independent shared stem and aligned raw compact dot ownership recover a half-note chord; adjacent same-staff chord spacing corroborates an isolated dotted half.",
+      "review_note": "Independent shared stem and aligned raw compact dot ownership recover a half-note chord; adjacent same-staff chord spacing corroborates an isolated dotted half."
+    },
+    "DottedOpenChordInkTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedOpenChordInkTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DottedOpenChordInkTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "9ef0af4798b99a52edcc5f91e082f0868c289672ae35b79ef38dc9fb60327609",
+      "source_normalized_sha256": "7cb829adb3365ef12349154fefca8ce6269ad4e5570dfc02712741898103eb65",
+      "standalone_sha256": "d9b2ce3dcc1ef6ce8468ad07d756746a5b8a689f72ee1580dc05b5e8d8345a0b",
+      "standalone_normalized_sha256": "d07e8fc8c50c8836fd7ad821722d9b7a5cafa49568af0e42f92675ce3dce4b84",
+      "reviewed_app_commit": "57b26121336c8ed6a75c16d17aa19e140d08c25f",
+      "reviewed_source_state": "committed-app-source",
+      "dotted_chord_and_rest_beam_review": "Synthetic positive shared-shaft dot proof, isolated continuation and missing dot and missing shaft controls.",
+      "review_note": "Synthetic positive shared-shaft dot proof, isolated continuation and missing dot and missing shaft controls."
+    },
+    "RestWitnessedBeamDurationTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RestWitnessedBeamDurationTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RestWitnessedBeamDurationTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "112f8f53946ef05153f94b50a2d68494563d42ae84f6716076d08b233c7eec62",
+      "source_normalized_sha256": "28a1469dde30bff29571faaa175e17f5116bca6db9aa0038dc8f9a9391f435d0",
+      "standalone_sha256": "32975652f59423f9cb31263a4c19ad4309e64d8341fa51e7795daaf78f4e1ce1",
+      "standalone_normalized_sha256": "6985e60011237bb049b1ebc489f6ff1309502a12452e04fa75c11e3e1bded316",
+      "reviewed_app_commit": "57b26121336c8ed6a75c16d17aa19e140d08c25f",
+      "reviewed_source_state": "committed-app-source",
+      "dotted_chord_and_rest_beam_review": "Synthetic literal secondary rails with opposed complete rest and contrary duration, orientation and rail controls.",
+      "review_note": "Synthetic literal secondary rails with opposed complete rest and contrary duration, orientation and rail controls."
     }
   },
   "finite_curved_approach_review": {
@@ -29198,5 +29239,13 @@
     "worker_source_registration_sha256": "ab74da592e59d07ed6807f6f23c471b8de27b2e65be61b9509d86bd86083311d",
     "standalone_musicxml_sha256": "6f0f5bd01b8a4d0185f0e61af7ff0b97f31f4047c8bc4c3080eeb1f08239a6ba",
     "verification": "61 shared focused app and standalone Java tests, 77 Python tests, actual generated Windows source and 30 known-work plus 12 older controls."
+  },
+  "dotted_chord_and_rest_beam_review": {
+    "scope": "Independent physical evidence for augmentation dots and secondary beam duration in opposed rests.",
+    "reviewed_app_commit": "57b26121336c8ed6a75c16d17aa19e140d08c25f",
+    "shared_guide_fragment_normalized_sha256": "7dd31feb01cddfdc39cf8457d91a9e3797e02f17eafb67d1adc9ddbef2bd892a",
+    "standalone_guide_normalized_sha256": "bca98fb3ace0def3ff2bb8dd740e0c163533ce59e1d51479d8e1498e89779083",
+    "worker_source_registration_sha256": "f55c5b71dbe339da34dfd7e09c18f1203d2a44a1a29a4cea5b260e3468c260ee",
+    "verification": "Four focused tests in both implementations; generated Windows source replay and 30 known-work plus 12 older controls."
   }
 }

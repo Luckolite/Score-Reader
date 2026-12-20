@@ -1391,6 +1391,7 @@ public final class SheetInterpreter {
         complete = SlashedGraceFlagInk.restoreCompactUpstems(
                 complete, gray, annotationGray, width, height, staffs);
         var beforeFinalRhythm = complete;
+        complete = DottedOpenChordInk.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
         complete = PairedPrintedTriplets.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
         complete = PairedWrittenTriplets.apply(complete, inheritedMeter);
         if (complete != beforeFinalRhythm || complete.openingPickup())
