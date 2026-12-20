@@ -1828,15 +1828,16 @@
     },
     "PrintedBarlineTies.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBarlineTies.java",
-      "source_sha256": "7b7abdd90d8379e6a0211e5c77587fad0b62d76718783b14b17b52c6034fab04",
-      "source_normalized_sha256": "7b7abdd90d8379e6a0211e5c77587fad0b62d76718783b14b17b52c6034fab04",
+      "source_sha256": "4997bb1554d661ad758867d73174ffc6c46614aab713a83292a1c17ad0d317a9",
+      "source_normalized_sha256": "55b31e91ee31fabffc4050c3498f1b4d5e173a06997bfc162b8903b6b9f58b64",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBarlineTies.java",
-      "standalone_sha256": "647831f7cbf2417bb93c8775de42b9596dfd6395152a78c36a03e387656e581a",
-      "standalone_normalized_sha256": "647831f7cbf2417bb93c8775de42b9596dfd6395152a78c36a03e387656e581a",
+      "standalone_sha256": "deabbfe95a06d3c6a6544e957d050648104b3a0fd87cccdd10d0715cca09bad5",
+      "standalone_normalized_sha256": "bfd624b56bcd0efbc8195136578de2b25c3a866bc00cbf6cd3540a40c7520362",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "9ab0848578127a17061ff8e27f3538180cb26e3b",
+      "reviewed_app_commit": "15301081e1ea5c5dbbb70424c4f68e01b4431206",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Matching bar-edge chords require a returning arc in both scans, consistent stems and no intervening rest or key change."
+      "review_note": "Confirm long chord ties with matched adjacent chord ownership, a retained existing tie, continuous isolated paired raw/prepared arcs, and local staff-rule agreement for one adjacent-step correction. Short ties retain their existing evidence gates.",
+      "long_chord_tie_review": "Confirm long chord ties with matched adjacent chord ownership, a retained existing tie, continuous isolated paired raw/prepared arcs, and local staff-rule agreement for one adjacent-step correction. Short ties retain their existing evidence gates."
     },
     "OuterStaffAccentsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OuterStaffAccentsTest.java",
@@ -22858,6 +22859,19 @@
       "reviewed_source_state": "committed-app-source",
       "open_chord_heads_review": "Positive mixed-stem/duration hollow chord, negative filled head and absent shaft.",
       "review_note": "Positive mixed-stem/duration hollow chord, negative filled head and absent shaft."
+    },
+    "LongChordTiesTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LongChordTiesTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LongChordTiesTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "0a7adb9f0aec58dc4017d54a801e48587b5d66a55cfcd61968c9e3221468720f",
+      "source_normalized_sha256": "44641ee1933b700084a45233bb94788bd8952630b2330b1cbf7cbd287459d45e",
+      "standalone_sha256": "d3b594d727af0dd3b1c6e9bcf59026400c75c72d53a2ca4a3f7eb0d3bdab8c7c",
+      "standalone_normalized_sha256": "d7ccfdee31d31fbccd6551ca660f62d8cb9c9acb38003c1110ad46e049e696b7",
+      "reviewed_app_commit": "15301081e1ea5c5dbbb70424c4f68e01b4431206",
+      "reviewed_source_state": "committed-app-source",
+      "long_chord_tie_review": "Positive independent long chord arcs with one ambiguous pitch; negative missing prior tie, missing second-plane arc, and absent arcs.",
+      "review_note": "Positive independent long chord arcs with one ambiguous pitch; negative missing prior tie, missing second-plane arc, and absent arcs."
     }
   },
   "finite_curved_approach_review": {
@@ -29283,5 +29297,10 @@
     "standalone_guide_normalized_sha256": "dbbe25ffaaf85387f4c4d2e781e52a051a81e543db93098838e6edb9bc105c7b",
     "worker_source_registration_sha256": "9e57a344376eb0a7b6ec942e3424c44f717047b2c9f98d2fae0a6f2ed83a7220",
     "verification": "Two focused tests in each runtime; 30 known-work and 12 older controls; speculative pitch branch removed after comparing all 30 note geometries and verifying byte-identical final standalone and Windows targeted replays."
+  },
+  "long_chord_tie_review": {
+    "scope": "Source-confirmed long ties and their unique common-chord pitches.",
+    "reviewed_app_commit": "15301081e1ea5c5dbbb70424c4f68e01b4431206",
+    "verification": "Five focused tests in each runtime; exact Windows source replay and 30 known-work plus 12 older controls."
   }
 }
