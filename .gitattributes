@@ -8,3 +8,5 @@ data/music-metadata-catalogue/** -text -whitespace
 # Preserve the exact receipt identity of the second frozen piano split.
 benchmarks/corpus/piano-holdout-v2-manifest.json -text -whitespace
 benchmarks/corpus/polish-historical-manifest.json -text -whitespace
+# Preserve frozen fresh-work benchmark and first-pass receipt bytes.
+benchmarks/corpus/fresh-v025/*.json -text -whitespace
