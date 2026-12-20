@@ -8241,15 +8241,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "3c2ac871565b854b648f0902ffac84d5f11f847b60d98a6375a4c482a0da1058",
+      "source_sha256": "3ea4be66e4c4cef67bb88a9ded1ae4da2f4c4cb8f42a25362901f27cc89249c7",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Reject thick terminal rule aliases before pitch and source ownership assignment using the local printed staff frame.",
-      "source_normalized_sha256": "9ae49b933986d199576b02295d7b23a1568ae00be638b55a0652356e12c1872f",
+      "review_note": "Recover a too-tall merged adjacent filled pair only when independent local pitch-grid slices, two filled raw/prepared ovals and the common seam shaft agree. Reuse existing chord ownership and accidental resolution.",
+      "source_normalized_sha256": "94dea9445209d553e805b68de91cd58b23e608bdcedb0251f2817b00d1052649",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "6ea8207482ed44aec14697e8640c0db9e3f38e2ca5b26e907f344f9ea2cea2c6",
+      "standalone_sha256": "fc4351f2dc58c5646722512dc565c264438d5e54a3e6e66d60113759c1bcab4b",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "e8ce91f5722f225e3bf172e9efc52e369bdeb1de",
+      "reviewed_app_commit": "40d3daf18785a4e7639109a2f48cb13f8d41087e",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8260,7 +8260,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "c3fad70a6a760dcca5fff3c81d1c5b93a1e6ef158344d3e68ba9d214bf76642c",
+      "standalone_normalized_sha256": "e3313a20dc864a97fc773349b72bb906f271e4825306b7833f5f45834ad7e798",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8438,7 +8438,8 @@
       "piano_detail_review": "Repeated treble geometry corroborates partial positive sharp counts and removes a false bass reading only within the printed header. A short two-sharp recovery requires corroborating key geometry on both staves.",
       "dense_piano_review": "Matching soft-glyph, printed five-line pitch frame, clef and quarter-rest decisions. Android extracts a staff calibration loop to stay within DEX verifier limits and records candidates as lists and tracks inherited accidentals in an identity set. Standalone retains counts, source-proved natural owners and the accidental carry map.",
       "integrated_source_review": "Both retain the artwork exclusion, matching bar-edge tie check, lowerPrintedPitchFrame, split natural heads and paired opening sharps. Android keeps glyph candidates on the score, while standalone resolves ownership through its local map.",
-      "terminal_rule_and_full_chord_review": "Reject thick terminal rule aliases before pitch and source ownership assignment using the local printed staff frame."
+      "terminal_rule_and_full_chord_review": "Reject thick terminal rule aliases before pitch and source ownership assignment using the local printed staff frame.",
+      "source_displaced_seconds_and_beam_meter_review": "Recover a too-tall merged adjacent filled pair only when independent local pitch-grid slices, two filled raw/prepared ovals and the common seam shaft agree. Reuse existing chord ownership and accidental resolution."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -13103,10 +13104,10 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "62e57ecd7773941a04b246a5db07345e8ad4f5b0100df2d6e569b4b8b1fdc762",
       "source_normalized_sha256": "4caa2e60a68a125a35c16f441c0cd56f03c5b0b97a1565ab62da0f1a20f80740",
-      "standalone_sha256": "9eed2133ec61ae758c5196a71a3007fbc78808ab1b8dc765d68cc5e0984bcae3",
+      "standalone_sha256": "7eda785dde6f6ebd39b9c3b7a364457d00f71aa76bae8bd77f3d6a99df67e78d",
       "license": "Apache-2.0",
-      "review_note": "Shared guide-completion adapter reviewed.",
-      "reviewed_app_commit": "7cdb39f5ed9c6010ae1f0cab4a3f29d952d3eea4",
+      "review_note": "Shared guide completion reviewed.",
+      "reviewed_app_commit": "40d3daf18785a4e7639109a2f48cb13f8d41087e",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13118,7 +13119,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "69b5bc8ad2ae065c5f25bccc2f1ccd529b126aca16e5c0429baa70e20ad2222a",
+      "standalone_normalized_sha256": "0a5ad089cef250747eb27da0cec9dd1d1b167d3346d90f60e547ce90cbb8b3b0",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13311,7 +13312,8 @@
       "paired_printed_tuplet_pickup_review": "Shared guide pickup and final printed triplet and expression re-resolution stages; standalone MusicXML also rebinds cached owned onset/release before validation.",
       "dotted_chord_and_rest_beam_review": "Shared late raw dot ownership stage precedes paired triplets and source-owned expression retiming.",
       "open_chord_heads_review": "Shared late hollow chord duration proof precedes raw dot ownership.",
-      "free_time_and_deep_rails_review": "Retain explicit free-time words after source beam ownership and resolve expression with expanded clock."
+      "free_time_and_deep_rails_review": "Retain explicit free-time words after source beam ownership and resolve expression with expanded clock.",
+      "source_displaced_seconds_and_beam_meter_review": "Apply source-proved complete voice meter after explicit free-time adjudication; resolve expression with final meter."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -22931,6 +22933,45 @@
       "reviewed_source_state": "committed-app-source",
       "free_time_and_deep_rails_review": "Positive explicit free-time words and expanded clock with surrounding closed measures; negative missing beam graph, fermata or direction.",
       "review_note": "Positive explicit free-time words and expanded clock with surrounding closed measures; negative missing beam graph, fermata or direction."
+    },
+    "BeamVoiceMeterEvidence.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamVoiceMeterEvidence.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BeamVoiceMeterEvidence.java",
+      "license": "Apache-2.0",
+      "source_sha256": "87246cee4ad7ba0b4a58b9de5b9c74ba5647cbf12305b183c79140a7b8ae2dc5",
+      "source_normalized_sha256": "c7cabb46e893eacaed90b3653a9782e9ea70731e13d9645fe71b655b5f28b9e7",
+      "standalone_sha256": "a504791d3534111ae18e7f0db553f50dd1db60582b6b873cc16b10298afa21b7",
+      "standalone_normalized_sha256": "70bd99e05a840eefcdc7eed3f955d5d4a63805ceeaf41f4f8dd38c1dee7622f5",
+      "reviewed_app_commit": "40d3daf18785a4e7639109a2f48cb13f8d41087e",
+      "reviewed_source_state": "committed-app-source",
+      "source_displaced_seconds_and_beam_meter_review": "Infer cropped omitted meter from three independently complete source-beamed clocks including both staves; count attached and literal rests once, retain contradictory meter safeguards.",
+      "review_note": "Infer cropped omitted meter from three independently complete source-beamed clocks including both staves; count attached and literal rests once, retain contradictory meter safeguards."
+    },
+    "SourceDisplacedSecondsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SourceDisplacedSecondsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SourceDisplacedSecondsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "930d24c10ac64f764697c6bd12fc70a36421c470b8c14857eb65eace97a7d013",
+      "source_normalized_sha256": "930d24c10ac64f764697c6bd12fc70a36421c470b8c14857eb65eace97a7d013",
+      "standalone_sha256": "0aa2cc356a2c7a7a6ac24812d36cd630d6aff6e9bf56f71cbd570aca71a01d97",
+      "standalone_normalized_sha256": "0aa2cc356a2c7a7a6ac24812d36cd630d6aff6e9bf56f71cbd570aca71a01d97",
+      "reviewed_app_commit": "40d3daf18785a4e7639109a2f48cb13f8d41087e",
+      "reviewed_source_state": "committed-app-source",
+      "source_displaced_seconds_and_beam_meter_review": "Positive merged adjacent-pitch body on shared shaft; negative missing raw body and shaft.",
+      "review_note": "Positive merged adjacent-pitch body on shared shaft; negative missing raw body and shaft."
+    },
+    "BeamVoiceMeterEvidenceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BeamVoiceMeterEvidenceTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BeamVoiceMeterEvidenceTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "b8dcd8e7cd33c284c84018f13e95aab8506953a99e10bdbd1aab34c46adb1d17",
+      "source_normalized_sha256": "b8dcd8e7cd33c284c84018f13e95aab8506953a99e10bdbd1aab34c46adb1d17",
+      "standalone_sha256": "8a41fc158caeae4fd4ee32278a8a4add18668a36764bcb6728e622d3e16d0e2f",
+      "standalone_normalized_sha256": "8a41fc158caeae4fd4ee32278a8a4add18668a36764bcb6728e622d3e16d0e2f",
+      "reviewed_app_commit": "40d3daf18785a4e7639109a2f48cb13f8d41087e",
+      "reviewed_source_state": "committed-app-source",
+      "source_displaced_seconds_and_beam_meter_review": "Positive three independent beam clocks across two staves and literal rest; negative insufficient bars, one staff, unwitnessed rest, and later page.",
+      "review_note": "Positive three independent beam clocks across two staves and literal rest; negative insufficient bars, one staff, unwitnessed rest, and later page."
     }
   },
   "finite_curved_approach_review": {
@@ -29371,5 +29412,13 @@
     "standalone_main_sha256": "540b80ca20ba5055da06c9bfd1fdd5cdac3a46abe40563b1cd97a9724031268d",
     "android_page_clock_sha256": "92902f11fe66a121c388f5bfd7bb0c12893fb7305be89c24f7fdd3cc23e9031a",
     "verification": "Four focused standalone, Windows and Android Gradle tests; Android compile and exact Windows generated-guide source replay; 30 known-work plus 12 older controls."
+  },
+  "source_displaced_seconds_and_beam_meter_review": {
+    "scope": "Raw-filled adjacent heads with common shaft and independent repeated beamed voice clocks.",
+    "reviewed_app_commit": "40d3daf18785a4e7639109a2f48cb13f8d41087e",
+    "shared_guide_fragment_normalized_sha256": "39b500fd0955fecdd3b0daaa5af0a16ca5acf87883a1267718a8d09eb8f5df36",
+    "standalone_guide_normalized_sha256": "0a5ad089cef250747eb27da0cec9dd1d1b167d3346d90f60e547ce90cbb8b3b0",
+    "worker_source_registration_sha256": "98ae5fc71522cbf4b63544cc6f44e432282b68357673173c1f2d9c58f84432c4",
+    "verification": "Four standalone and four app/Windows-focused checks; generated Android/Windows guide source and real Windows replay; 30 current known-work and 12 older controls."
   }
 }

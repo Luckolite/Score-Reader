@@ -1398,9 +1398,12 @@ public final class SheetInterpreter {
         if (complete != beforeFinalRhythm || complete.openingPickup())
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
-        var freeTime = FreeTimeCadenza.capture(complete, expressionWords, physicalPage, width, height);
-        if (freeTime != complete)
-            complete = ScoreExpressionDetector.resolve(freeTime,
+        var beforeSourceClock = complete;
+        complete = FreeTimeCadenza.capture(complete, expressionWords, physicalPage, width, height);
+        if (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)
+            complete = BeamVoiceMeterEvidence.apply(complete, physicalPage, width, height);
+        if (complete != beforeSourceClock)
+            complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
         return new AnalyzedPage(
                 complete,

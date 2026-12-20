@@ -4730,6 +4730,20 @@ final class OmrScoreInterpreter {
             }
             List<Component> seconds =
                     unpitched ? List.of() : sideBySideSeconds(labels, width, head, staff.gap);
+            boolean recoveredSeconds = false;
+            if (seconds.isEmpty() && !unpitched) {
+                seconds = sourceDisplacedSeconds(labels, gray, annotationGray, width, height,
+                        head, staff.gap, localBottom, localGap);
+                recoveredSeconds = !seconds.isEmpty();
+            }
+            int secondStem = 0;
+            float chordPosition = position;
+            if (recoveredSeconds) {
+                secondStem = seconds.get(0).centerY > seconds.get(1).centerY ? 1 : -1;
+                var owner = seconds.get(secondStem > 0 ? 0 : 1);
+                var ownMeasure = measures.get(measureIndex);
+                chordPosition += (owner.centerX - head.centerX) / width / (ownMeasure.right() - ownMeasure.left());
+            }
             int secondBeams = beamCount;
             if (secondBeams == 1 && seconds.size() == 2
                     && displacedSecondDoubleFlag(beamLabels, gray, annotationGray, width, height,
@@ -4786,7 +4800,7 @@ final class OmrScoreInterpreter {
                     var chord =
                             new ScoreNoteEvent(
                                             measureIndex,
-                                            clamp(position),
+                                            clamp(chordPosition),
                                             partStep,
                                             staff.index,
                                             staff.count,
@@ -4800,7 +4814,7 @@ final class OmrScoreInterpreter {
                                             partUnpitched
                                                     ? ScoreNoteEvent.Kind.UNPITCHED
                                                     : ScoreNoteEvent.Kind.PITCHED)
-                                    .withStemDirection(partUnpitched ? partStem[2] : 0)
+                                    .withStemDirection(partUnpitched ? partStem[2] : secondStem)
                                     .withArticulations(event.articulations());
                     detected.add(new DetectedNote(chord, part, staff.gap));
                 }
@@ -22759,10 +22773,71 @@ final class OmrScoreInterpreter {
                 && darkRule >= Math.round(ruleCount * .7f);
     }
 
+    private static Component clippedSecond(byte[] labels, int width, Component part,
+            float bottom, float pitchGap, float gap) {
+        int step = Math.round((bottom - part.centerY) * 2 / pitchGap);
+        float target = bottom - step * .5f * pitchGap;
+        int lo = Math.max(part.minY, Math.round(target - gap * .55f));
+        int hi = Math.min(part.maxY, Math.round(target + gap * .55f));
+        return lo < hi ? componentSlice(labels, width, part, lo, hi) : null;
+    }
+
+    /** The merged mask can include ink above a displaced pair. Trim only to the local pitch grid,
+     * then require two filled source ovals and a common stem at their shared seam. */
+    private static List<Component> sourceDisplacedSeconds(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, Component parent, float gap, float bottom, float pitchGap) {
+        if (gray == raw || !sameRaster(gray, raw) || gap < 12 || gap > 30
+                || pitchGap < gap * .8f || pitchGap > gap * 1.2f
+                || parent.maxY - parent.minY + 1 <= 1.9f * gap) return List.of();
+        var seconds = sideBySideSeconds(labels, width, parent, gap, 2.12f);
+        if (seconds.size() != 2) return List.of();
+        var left = clippedSecond(labels, width, seconds.get(0), bottom, pitchGap, gap);
+        var right = clippedSecond(labels, width, seconds.get(1), bottom, pitchGap, gap);
+        if (left == null || right == null || !printedFilledOval(gray, width, left, gap)
+                || !printedFilledOval(gray, width, right, gap) || !printedFilledOval(raw, width, left, gap)
+                || !printedFilledOval(raw, width, right, gap)
+                || hasRawUnisonHollowCore(raw, width, height, left)
+                || hasRawUnisonHollowCore(raw, width, height, right)) return List.of();
+        float stepLeft = (bottom - left.centerY) * 2 / pitchGap;
+        float stepRight = (bottom - right.centerY) * 2 / pitchGap;
+        if (Math.abs(Math.round(stepLeft) - Math.round(stepRight)) != 1
+                || Math.abs(stepLeft - Math.round(stepLeft)) > .3f
+                || Math.abs(stepRight - Math.round(stepRight)) > .3f) return List.of();
+        int seam = (parent.minX + parent.maxX) / 2;
+        int direction = left.centerY > right.centerY ? -1 : 1;
+        int edge = direction < 0 ? parent.minY : parent.maxY;
+        int length = Math.round(gap * 1.8f), reach = Math.round(gap * .16f);
+        for (int x = seam - reach; x <= seam + reach; x++) {
+            int hits = 0, blank = 0, maxBlank = 0;
+            for (int k = 1; k <= length; k++) {
+                int y = edge + direction * k;
+                if (x < 1 || x >= width - 1 || y < 0 || y >= height) return List.of();
+                int at = y * width + x;
+                boolean ink = false;
+                for (int dx = -1; dx <= 1; dx++)
+                    ink |= Math.max(gray[at + dx] & 255, raw[at + dx] & 255) < 165;
+                if (ink) {
+                    hits++;
+                    blank = 0;
+                } else {
+                    blank++;
+                    maxBlank = Math.max(maxBlank, blank);
+                }
+            }
+            if (hits >= length * .85f && maxBlank <= gap * .24f) return List.of(left, right);
+        }
+        return List.of();
+    }
+
     private static List<Component> sideBySideSeconds(
             byte[] labels, int width, Component head, float gap) {
+        return sideBySideSeconds(labels, width, head, gap, 1.9f);
+    }
+
+    private static List<Component> sideBySideSeconds(
+            byte[] labels, int width, Component head, float gap, float maxHeight) {
         float w = head.maxX - head.minX + 1, h = head.maxY - head.minY + 1;
-        if (w < gap * 2.1f || w > gap * 3.1f || h < gap * 1.05f || h > gap * 1.9f) return List.of();
+        if (w < gap * 2.1f || w > gap * 3.1f || h < gap * 1.05f || h > gap * maxHeight) return List.of();
         int middle = (head.minX + head.maxX) / 2;
         Component a = horizontalHeadSlice(labels, width, head, head.minX, middle);
         Component b = horizontalHeadSlice(labels, width, head, middle + 1, head.maxX);
