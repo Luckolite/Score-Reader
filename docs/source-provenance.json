@@ -13097,10 +13097,10 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "62e57ecd7773941a04b246a5db07345e8ad4f5b0100df2d6e569b4b8b1fdc762",
       "source_normalized_sha256": "4caa2e60a68a125a35c16f441c0cd56f03c5b0b97a1565ab62da0f1a20f80740",
-      "standalone_sha256": "86ca5ae49f08569cefbdd4f4c5d0886bd8e438fa8fead1da4a714b1ad234f554",
+      "standalone_sha256": "111ccae17f8d1af6c5d42673ad650c5fd1b07e5b75f19c7f1f9d2feed9363f2a",
       "license": "Apache-2.0",
-      "review_note": "Late shared dot ownership source adapter reviewed.",
-      "reviewed_app_commit": "57b26121336c8ed6a75c16d17aa19e140d08c25f",
+      "review_note": "Late hollow chord source adapter reviewed.",
+      "reviewed_app_commit": "6a7f8bc189fe50bafdc54ee07f3580f7ba86a1e8",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13112,7 +13112,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "bca98fb3ace0def3ff2bb8dd740e0c163533ce59e1d51479d8e1498e89779083",
+      "standalone_normalized_sha256": "dbbe25ffaaf85387f4c4d2e781e52a051a81e543db93098838e6edb9bc105c7b",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13303,7 +13303,8 @@
       "fresh_work_meter_review": "The Windows and Android guide entry points share header reconciliation and cropped written-clock evidence. Standalone retries only an implicit first-page meter; an independently proved corrected clock retains a single new timing warning.",
       "paired_written_triplets_and_narrow_meter_review": "Both guide targets and standalone run the shared proof after final printed-beam completion.",
       "paired_printed_tuplet_pickup_review": "Shared guide pickup and final printed triplet and expression re-resolution stages; standalone MusicXML also rebinds cached owned onset/release before validation.",
-      "dotted_chord_and_rest_beam_review": "Shared late raw dot ownership stage precedes paired triplets and source-owned expression retiming."
+      "dotted_chord_and_rest_beam_review": "Shared late raw dot ownership stage precedes paired triplets and source-owned expression retiming.",
+      "open_chord_heads_review": "Shared late hollow chord duration proof precedes raw dot ownership."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -22796,14 +22797,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedOpenChordInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DottedOpenChordInk.java",
       "license": "Apache-2.0",
-      "source_sha256": "688d42dc0ec2b399aa8daba5a2bcd2b086ab619493e0beb6a41908687e0dc246",
-      "source_normalized_sha256": "e7ad5056d3fc563c1736f22d3406e78201a1fd31ccd2473be1c75c19a378ff53",
-      "standalone_sha256": "096adcc58d2d2fcd0debc9254e440c9f531d350b2ecd7bccb7452476ebb84844",
-      "standalone_normalized_sha256": "f45cfc70221e996ef67c02a4edc3f49832742a33a5a27fe7b82e5e14f4d1ec62",
-      "reviewed_app_commit": "57b26121336c8ed6a75c16d17aa19e140d08c25f",
+      "source_sha256": "8e5afa671d22960ebec3c0ad0dc8b1bc4d7029d8e745194a07641fc343bc2acb",
+      "source_normalized_sha256": "3c64e64f3bbc1a9ff06eaecdeca8cb878866f902647277a550fc00d42329c23e",
+      "standalone_sha256": "b5eb4e58ec1047098dabefc7ed93843798c2134a67b356dd3271f3b3b78636eb",
+      "standalone_normalized_sha256": "246f6cc7f6861f42e9f31e89b4b03ab3dd785aee4bfa6a29d66779290bb6327d",
+      "reviewed_app_commit": "6a7f8bc189fe50bafdc54ee07f3580f7ba86a1e8",
       "reviewed_source_state": "committed-app-source",
       "dotted_chord_and_rest_beam_review": "Independent shared stem and aligned raw compact dot ownership recover a half-note chord; adjacent same-staff chord spacing corroborates an isolated dotted half.",
-      "review_note": "Independent shared stem and aligned raw compact dot ownership recover a half-note chord; adjacent same-staff chord spacing corroborates an isolated dotted half."
+      "review_note": "Expose shared continuous shaft verification for independently hollow chord heads.",
+      "open_chord_heads_review": "Expose shared continuous shaft verification for independently hollow chord heads."
     },
     "DottedOpenChordInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedOpenChordInkTest.java",
@@ -22830,6 +22832,32 @@
       "reviewed_source_state": "committed-app-source",
       "dotted_chord_and_rest_beam_review": "Synthetic literal secondary rails with opposed complete rest and contrary duration, orientation and rail controls.",
       "review_note": "Synthetic literal secondary rails with opposed complete rest and contrary duration, orientation and rail controls."
+    },
+    "OpenChordHeads.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/OpenChordHeads.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OpenChordHeads.java",
+      "license": "Apache-2.0",
+      "source_sha256": "524e0e321f6ac6cb2efb14583906c222f3eedae17eeab08037ce8e839be26473",
+      "source_normalized_sha256": "631329371c393772f8323716d918ee716c6c3d906890e2ac5036b6943bf84cae",
+      "standalone_sha256": "6c3b8a732fdc71dd7a023125504ba3f85a033cd9eb44e478780dab96db1ddab1",
+      "standalone_normalized_sha256": "ef0b5d9f70d971dfa9ac75f8e0c8ef5a8055978455cdda942235c1e1b16c9884",
+      "reviewed_app_commit": "6a7f8bc189fe50bafdc54ee07f3580f7ba86a1e8",
+      "reviewed_source_state": "committed-app-source",
+      "open_chord_heads_review": "Recover common half-note durations using separate raw and prepared hollow pockets and one continuous shared shaft.",
+      "review_note": "Recover common half-note durations using separate raw and prepared hollow pockets and one continuous shared shaft."
+    },
+    "OpenChordHeadsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpenChordHeadsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpenChordHeadsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "2d223514aa9aa9c903246969565e02aa57f4165c9e58af249c80a86c88737521",
+      "source_normalized_sha256": "461efa114e7730dcfd45f260978b8e9975674130cf170a4a8977b3eba0e0c0af",
+      "standalone_sha256": "230b123ff70bd575f42a9b237462f90b9c2346e5480a17240fff67ff232a1ce6",
+      "standalone_normalized_sha256": "6966296bd66ce1b783c6c7861928455e889a3de0e54fffd30043654f27852f2b",
+      "reviewed_app_commit": "6a7f8bc189fe50bafdc54ee07f3580f7ba86a1e8",
+      "reviewed_source_state": "committed-app-source",
+      "open_chord_heads_review": "Positive mixed-stem/duration hollow chord, negative filled head and absent shaft.",
+      "review_note": "Positive mixed-stem/duration hollow chord, negative filled head and absent shaft."
     }
   },
   "finite_curved_approach_review": {
@@ -29247,5 +29275,13 @@
     "standalone_guide_normalized_sha256": "bca98fb3ace0def3ff2bb8dd740e0c163533ce59e1d51479d8e1498e89779083",
     "worker_source_registration_sha256": "f55c5b71dbe339da34dfd7e09c18f1203d2a44a1a29a4cea5b260e3468c260ee",
     "verification": "Four focused tests in both implementations; generated Windows source replay and 30 known-work plus 12 older controls."
+  },
+  "open_chord_heads_review": {
+    "scope": "Independent hollow head and continuous shaft evidence for common duration.",
+    "reviewed_app_commit": "6a7f8bc189fe50bafdc54ee07f3580f7ba86a1e8",
+    "shared_guide_fragment_normalized_sha256": "2140674dceed446490c324e029ee7ebc53950e8034f0c9d6327bde78a973719a",
+    "standalone_guide_normalized_sha256": "dbbe25ffaaf85387f4c4d2e781e52a051a81e543db93098838e6edb9bc105c7b",
+    "worker_source_registration_sha256": "9e57a344376eb0a7b6ec942e3424c44f717047b2c9f98d2fae0a6f2ed83a7220",
+    "verification": "Two focused tests in each runtime; 30 known-work and 12 older controls; speculative pitch branch removed after comparing all 30 note geometries and verifying byte-identical final standalone and Windows targeted replays."
   }
 }

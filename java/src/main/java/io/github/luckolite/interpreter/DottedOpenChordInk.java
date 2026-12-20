@@ -154,7 +154,7 @@ final class DottedOpenChordInk {
         return match;
     }
 
-    private static int stem(byte[] gray, int width, int height, float x, float top, float bottom, float gap, int dir) {
+    static int stem(byte[] gray, int width, int height, float x, float top, float bottom, float gap, int dir) {
         int a = Math.round(top), b = Math.round(bottom), best = -1, strongest = 0;
         if (a < 0 || b >= height || b <= a) return -1;
         for (int d = Math.round(gap * .25f); d <= Math.round(gap * .95f); d++) {
