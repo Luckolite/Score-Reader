@@ -96,7 +96,7 @@ final class WrittenMeterLaneEvidence {
         return suggested;
     }
 
-    private static double completeClock(List<ScoreNoteEvent> lane) {
+    static double completeClock(List<ScoreNoteEvent> lane) {
         lane.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
         float first = lane.get(0).positionInMeasure(), column = first;
         int columns = 1, stems = 0;

@@ -9093,16 +9093,17 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "6aef1f4d4d5a0c900447223ef7302a350cddd0aa2eef9390963ebea03a32b401",
-      "source_normalized_sha256": "6aef1f4d4d5a0c900447223ef7302a350cddd0aa2eef9390963ebea03a32b401",
+      "source_sha256": "5bbfa93916304a943c5e55b9c33b1dea9ae639d71a30ad125bced469decbd028",
+      "source_normalized_sha256": "752a1af2adef9e09edc7b616569e3aecd77eb68e4f8a01050fb4e131924671f2",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "b8ae41026601fdf8907984509a8aaed86d2d119fa3bf198fc9b205ec69994436",
+      "standalone_sha256": "a5178910fd87a36b8eb3f0b2a7fb33b6d682ec6ba918698c369d739cc516957c",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "9ab0848578127a17061ff8e27f3538180cb26e3b",
-      "standalone_normalized_sha256": "b8ae41026601fdf8907984509a8aaed86d2d119fa3bf198fc9b205ec69994436",
+      "reviewed_app_commit": "7cdb39f5ed9c6010ae1f0cab4a3f29d952d3eea4",
+      "standalone_normalized_sha256": "53840c47392d97ed780122ca6304d29a46c5d27e83c3a9af7b8248722320f1cd",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
-      "review_note": "Check barline ties after printed beam and chord recovery on both runtimes."
+      "review_note": "Use the shared continuous triple-rail proof before rebuilding beam ownership.",
+      "free_time_and_deep_rails_review": "Use the shared continuous triple-rail proof before rebuilding beam ownership."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -11349,15 +11350,16 @@
     },
     "ScoreBoundaryClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreBoundaryClock.java",
-      "source_sha256": "0d6069e367a2190bcddf8204d6df63123acbcb44bc1184e3471da0d6f73816f9",
-      "source_normalized_sha256": "0d6069e367a2190bcddf8204d6df63123acbcb44bc1184e3471da0d6f73816f9",
-      "reviewed_source_state": "Committed combined source snapshot; paired package deployment and whole-library accuracy acceptance pending.",
-      "review_note": "App and worker consume held-bass spans in ScoreBoundaryClock. Standalone uses Main with the equivalent common-time guard. Existing platform boundary APIs remain distinct.",
-      "standalone_sha256": "8808e2847085b6c0c50042ec72a16af4428dcbe3824ecfcb760570a9e055b5f9",
-      "reviewed_app_commit": "898d28799d4ef6e34c81b717bb9821d9bec7f954",
+      "source_sha256": "a06d111f744edac92adfee37357d312bbca516897a2fe7e73e4708f6c0ce8510",
+      "source_normalized_sha256": "344423e1d47896ea87d91f695a467a43ebc7f8f02703ba4fca4b93bc0d06c5ff",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "The app applies independently proved free-time spans after repeat splitting; standalone Main uses the same shared span proof before event construction.",
+      "standalone_sha256": "ae6edee0f0463d732a85eb39aa12370140ecb9c8a683fbb70d0a4fe08b0bbd7b",
+      "reviewed_app_commit": "7cdb39f5ed9c6010ae1f0cab4a3f29d952d3eea4",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreBoundaryClock.java",
       "standalone_normalized_sha256": "8808e2847085b6c0c50042ec72a16af4428dcbe3824ecfcb760570a9e055b5f9",
-      "current_source_review": "Retained printed cadence capacity and boundary timing use the same fields and limits. Standalone retains its indexed meter lookup."
+      "current_source_review": "Retained printed cadence capacity and boundary timing use the same fields and limits. Standalone retains its indexed meter lookup.",
+      "free_time_and_deep_rails_review": "The app applies independently proved free-time spans after repeat splitting; standalone Main uses the same shared span proof before event construction."
     },
     "ScoreBoundaryTies.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreBoundaryTies.java",
@@ -11662,11 +11664,11 @@
     },
     "ScoreExpressionDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreExpressionDetector.java",
-      "source_sha256": "a4d8beae1b6c8ff0ad3a07e1029d6af5846ecd12d7c354aed5d8599db6d52e8d",
-      "source_normalized_sha256": "af2edd363098d68bff94aacc09e9a27c2a9e501056ac9cb1c1ebdb666d6cc2bb",
-      "review_note": "Both select printed expression owners. The guide works with the retained printed page record and the standalone decoder emits its own export observations.",
-      "standalone_sha256": "44eb307a8c15ee2d60f47150f64404ec869a86a4e40364945c72ff54f9023c5c",
-      "reviewed_app_commit": "724c95d1ec68abae88b130cb832e259c36eabbc1",
+      "source_sha256": "a1fc133d765c6584e9da51b4d5a5b16526a4a303c0f008d02d01cd9ee04a00a4",
+      "source_normalized_sha256": "c882f82e2f2df6af0cf9a631b49efdcc38072674ac6cd8ce45efa564311adf96",
+      "review_note": "Resolve expressive anchors with the expanded source clock.",
+      "standalone_sha256": "e8e70ea5f22002dedb60420727ad92ee3c286485d1efb3c6fdd187acfcec40dd",
+      "reviewed_app_commit": "7cdb39f5ed9c6010ae1f0cab4a3f29d952d3eea4",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreExpressionDetector.java",
       "license": "Apache-2.0",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
@@ -11682,7 +11684,8 @@
       "raised_numeric_tempo_note": "Recover independently proved metronome equations before resolving other printed directions.",
       "historical_tempo_caption_note": "Recognize bounded historical tempo captions and give optically separated headings their printed section boundary.",
       "ruled_caesura_review": "A proved ruled caesura owns the coincident false rest and targets the preceding written release.",
-      "standalone_normalized_sha256": "de6ae953dc8dbf723a8b1ea1941fa6877f402d1f995db290350cf35bb0674dd8"
+      "standalone_normalized_sha256": "aa8d601c55b65c8c951fa762ca17d83a3b69055848f66bd52762f3b608522c9c",
+      "free_time_and_deep_rails_review": "Resolve expressive anchors with the expanded source clock."
     },
     "ScoreExpressionNotation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreExpressionNotation.java",
@@ -11838,16 +11841,18 @@
     },
     "ScoreMeterMap.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreMeterMap.java",
-      "source_sha256": "2f00c95cd0a7b80bcf9862ce1c09e7cd27e36b73e764e2e3b96b01a6746ff908",
-      "reviewed_app_commit": "401356a90fd9b981580ce78cbf193994b4c35f41",
-      "source_normalized_sha256": "2f00c95cd0a7b80bcf9862ce1c09e7cd27e36b73e764e2e3b96b01a6746ff908",
-      "review_note": "Reviewed package translation and required AOSP formatting only; parent exact-format comparison passed. Shared full-Current literal rest clocks/target ownership and opt-in binary64 frame semantics; original JDK-only procedural regressions, no score/model/app-history material.",
+      "source_sha256": "d420f9de944f1606a6a946e73393cc66f161c0df8fafcee4db7ea235706eb46d",
+      "reviewed_app_commit": "7cdb39f5ed9c6010ae1f0cab4a3f29d952d3eea4",
+      "source_normalized_sha256": "3b6ead443560a900a18b80daa66ba83c8cc7b5203c3e7d0583b54368838eea4a",
+      "review_note": "Expand proved free-time measures through the performed clock, preserving other measures and source cadences.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreMeterMap.java",
       "license": "Apache-2.0",
-      "standalone_sha256": "3ece1db228cc7aac10f2143ef7a9b2519c9eed8d242da98f7dc9a51bfae48fb2",
-      "standalone_normalized_sha256": "3ece1db228cc7aac10f2143ef7a9b2519c9eed8d242da98f7dc9a51bfae48fb2",
+      "standalone_sha256": "8565d450fcd7ad9e45b2a7ab24304bdc0c39b07126b2de8c585179d2a8c0f8a3",
+      "standalone_normalized_sha256": "eac7aed3b28b6d73771969833a269c1eea6f612571ae09aea86045a64e1af88a",
       "current_source_review": "Retained printed cadence capacity and boundary timing use the same fields and limits. Standalone retains its indexed meter lookup.",
-      "layout_sync_review": "The app scans the ordered meter list. Standalone indexes the same changes by measure and beat. Both preserve source cadences and exact performed spans. The guide uses extra methods for written spans, closed dotted voices, split repetitions and continuations. Main and WrappedSixteenthMeasure perform those adjustments directly on the standalone beats array."
+      "layout_sync_review": "The app scans the ordered meter list. Standalone indexes the same changes by measure and beat. Both preserve source cadences and exact performed spans. The guide uses extra methods for written spans, closed dotted voices, split repetitions and continuations. Main and WrappedSixteenthMeasure perform those adjustments directly on the standalone beats array.",
+      "reviewed_source_state": "committed-app-source",
+      "free_time_and_deep_rails_review": "Expand proved free-time measures through the performed clock, preserving other measures and source cadences."
     },
     "ScoreMeterProducerSource.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreMeterProducerSource.java",
@@ -13098,10 +13103,10 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "62e57ecd7773941a04b246a5db07345e8ad4f5b0100df2d6e569b4b8b1fdc762",
       "source_normalized_sha256": "4caa2e60a68a125a35c16f441c0cd56f03c5b0b97a1565ab62da0f1a20f80740",
-      "standalone_sha256": "111ccae17f8d1af6c5d42673ad650c5fd1b07e5b75f19c7f1f9d2feed9363f2a",
+      "standalone_sha256": "9eed2133ec61ae758c5196a71a3007fbc78808ab1b8dc765d68cc5e0984bcae3",
       "license": "Apache-2.0",
-      "review_note": "Late hollow chord source adapter reviewed.",
-      "reviewed_app_commit": "6a7f8bc189fe50bafdc54ee07f3580f7ba86a1e8",
+      "review_note": "Shared guide-completion adapter reviewed.",
+      "reviewed_app_commit": "7cdb39f5ed9c6010ae1f0cab4a3f29d952d3eea4",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13113,7 +13118,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "dbbe25ffaaf85387f4c4d2e781e52a051a81e543db93098838e6edb9bc105c7b",
+      "standalone_normalized_sha256": "69b5bc8ad2ae065c5f25bccc2f1ccd529b126aca16e5c0429baa70e20ad2222a",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13305,7 +13310,8 @@
       "paired_written_triplets_and_narrow_meter_review": "Both guide targets and standalone run the shared proof after final printed-beam completion.",
       "paired_printed_tuplet_pickup_review": "Shared guide pickup and final printed triplet and expression re-resolution stages; standalone MusicXML also rebinds cached owned onset/release before validation.",
       "dotted_chord_and_rest_beam_review": "Shared late raw dot ownership stage precedes paired triplets and source-owned expression retiming.",
-      "open_chord_heads_review": "Shared late hollow chord duration proof precedes raw dot ownership."
+      "open_chord_heads_review": "Shared late hollow chord duration proof precedes raw dot ownership.",
+      "free_time_and_deep_rails_review": "Retain explicit free-time words after source beam ownership and resolve expression with expanded clock."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -17611,16 +17617,17 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/WrittenMeterLaneEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/WrittenMeterLaneEvidence.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "b8b9cf79a1aecae3e42ea0d0f02814e9129f3aa8",
+      "reviewed_app_commit": "7cdb39f5ed9c6010ae1f0cab4a3f29d952d3eea4",
       "reviewed_source_state": "committed-app-source",
       "shared_notation_review": "Shared written-lane duration and tolerance proofs for meter corroboration.",
-      "source_sha256": "5ab76bd78b36dc538708d4d44b81f7a67ff07146920024920cb933999e6b1854",
-      "source_normalized_sha256": "c0b432e7bea6296a8365de68d72ce6e0aec7ee332a06325212c4fa51de285819",
-      "standalone_sha256": "8832ff52e68c5103ab41aaa12d11e7a1a390c1fc595dbb2568c54d44272a1b87",
-      "standalone_normalized_sha256": "bd063c3bca5841ecd1f2e58b13995738991ad64cc6bdd9ff466c554827f7858f",
+      "source_sha256": "d6fc072b50ed6728cdbac54e4988e9b8e503df3a415769ed5ff5313c5e103b62",
+      "source_normalized_sha256": "c42078117d31dc5ff99a227c24ff4516961c17c9d892b6dbf6164065d8e5835b",
+      "standalone_sha256": "4276f68145449420e096a9bf3ec90b530f5a3f7331a4b4e5d2c0a5c001f64a7a",
+      "standalone_normalized_sha256": "31e01c22bb40373127acd46ed7438c25b1ad1215a697b39df996af1a6f59d2c2",
       "parallel_interpreter_review": "Shared rhythmic meter corroboration, preserving each buildÃ¢â‚¬â„¢s independent reading-list contract.",
       "fresh_work_meter_review": "A repeated complete written staff clock supplies a cropped opening meter while independently stemmed voices and contrary complete clocks veto inference.",
-      "review_note": "A repeated complete written staff clock supplies a cropped opening meter while independently stemmed voices and contrary complete clocks veto inference."
+      "review_note": "Reuse the existing complete written-lane check for independent surrounding measure clocks.",
+      "free_time_and_deep_rails_review": "Reuse the existing complete written-lane check for independent surrounding measure clocks."
     },
     "ArticulationGlyphFlood.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ArticulationGlyphFlood.java",
@@ -22872,6 +22879,58 @@
       "reviewed_source_state": "committed-app-source",
       "long_chord_tie_review": "Positive independent long chord arcs with one ambiguous pitch; negative missing prior tie, missing second-plane arc, and absent arcs.",
       "review_note": "Positive independent long chord arcs with one ambiguous pitch; negative missing prior tie, missing second-plane arc, and absent arcs."
+    },
+    "ContinuousTripleBeams.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousTripleBeams.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ContinuousTripleBeams.java",
+      "license": "Apache-2.0",
+      "source_sha256": "0eb1a980fb94346a224aa58b609e313270f7071884633ed247a695f3adfd33b2",
+      "source_normalized_sha256": "da10673ed0a235850fdb7caab51a5890022dd4d7f980c7b3569fb882e9fa1527",
+      "standalone_sha256": "601c4fd3da58d4ec833e47845a92dce71188e6b516bb18587fe3489dc4be7f8c",
+      "standalone_normalized_sha256": "43ef369718850b836759f7f94e5ca97fb685adf6df546c928d0cc92f425df514",
+      "reviewed_app_commit": "7cdb39f5ed9c6010ae1f0cab4a3f29d952d3eea4",
+      "reviewed_source_state": "committed-app-source",
+      "free_time_and_deep_rails_review": "Bound paired raw/processed proof of three continuous thick rails, two clear channels and each independent shaft; recover common depth, stem direction and revoke only contradicted tremolo fragments.",
+      "review_note": "Bound paired raw/processed proof of three continuous thick rails, two clear channels and each independent shaft; recover common depth, stem direction and revoke only contradicted tremolo fragments."
+    },
+    "FreeTimeCadenza.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/FreeTimeCadenza.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/FreeTimeCadenza.java",
+      "license": "Apache-2.0",
+      "source_sha256": "ef07e4d271fbed0b607e6a84933e86fa07c0d1822dfaaadb095adb18cdd4643d",
+      "source_normalized_sha256": "df710480717cecec70eded593b8763faf91632430156a35f09c8ff2c32dee29c",
+      "standalone_sha256": "51dbebd29abf4f518ed7fb265e74c5c9d543d6db5138716cd870b9e9aa75953b",
+      "standalone_normalized_sha256": "c142bab6b3f40eca6105c8c13d3612cc6c1eda61d692a2a3ecfc9a0c800f37b3",
+      "reviewed_app_commit": "7cdb39f5ed9c6010ae1f0cab4a3f29d952d3eea4",
+      "reviewed_source_state": "committed-app-source",
+      "free_time_and_deep_rails_review": "Require literal free-time directions, printed fermata ownership, and a complete single melodic triple-beam lane. Retain the locally written span and infer an omitted cropped meter only from both independently closed surrounding staff clocks.",
+      "review_note": "Require literal free-time directions, printed fermata ownership, and a complete single melodic triple-beam lane. Retain the locally written span and infer an omitted cropped meter only from both independently closed surrounding staff clocks."
+    },
+    "ContinuousTripleBeamsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ContinuousTripleBeamsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ContinuousTripleBeamsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "8d3331e6fc7c3eb62fea798802bcf068c6e17d9f84a0fcc88a5e28fcd6b4803d",
+      "source_normalized_sha256": "8d3331e6fc7c3eb62fea798802bcf068c6e17d9f84a0fcc88a5e28fcd6b4803d",
+      "standalone_sha256": "00c3b05ad748dc6b9e170d5db758e24cc27e80ed643894c88005bdb75be298ab",
+      "standalone_normalized_sha256": "00c3b05ad748dc6b9e170d5db758e24cc27e80ed643894c88005bdb75be298ab",
+      "reviewed_app_commit": "7cdb39f5ed9c6010ae1f0cab4a3f29d952d3eea4",
+      "reviewed_source_state": "committed-app-source",
+      "free_time_and_deep_rails_review": "Positive source triple rails and stems; negative partial rails and absent shaft.",
+      "review_note": "Positive source triple rails and stems; negative partial rails and absent shaft."
+    },
+    "FreeTimeCadenzaTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FreeTimeCadenzaTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FreeTimeCadenzaTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "aaf5d0afa0afa70363b66e8402ccc919dee9449cc6c3441e92b9faf2876bda6f",
+      "source_normalized_sha256": "aaf5d0afa0afa70363b66e8402ccc919dee9449cc6c3441e92b9faf2876bda6f",
+      "standalone_sha256": "4e14d473732a111a089b149c5783859dfd9657c96e7e7d682275442bbf9494d3",
+      "standalone_normalized_sha256": "4e14d473732a111a089b149c5783859dfd9657c96e7e7d682275442bbf9494d3",
+      "reviewed_app_commit": "7cdb39f5ed9c6010ae1f0cab4a3f29d952d3eea4",
+      "reviewed_source_state": "committed-app-source",
+      "free_time_and_deep_rails_review": "Positive explicit free-time words and expanded clock with surrounding closed measures; negative missing beam graph, fermata or direction.",
+      "review_note": "Positive explicit free-time words and expanded clock with surrounding closed measures; negative missing beam graph, fermata or direction."
     }
   },
   "finite_curved_approach_review": {
@@ -29302,5 +29361,15 @@
     "scope": "Source-confirmed long ties and their unique common-chord pitches.",
     "reviewed_app_commit": "15301081e1ea5c5dbbb70424c4f68e01b4431206",
     "verification": "Five focused tests in each runtime; exact Windows source replay and 30 known-work plus 12 older controls."
+  },
+  "free_time_and_deep_rails_review": {
+    "scope": "Independently continuous triple beam rails and printed free-time measure semantics.",
+    "reviewed_app_commit": "7cdb39f5ed9c6010ae1f0cab4a3f29d952d3eea4",
+    "shared_guide_fragment_normalized_sha256": "2b047294651015ebaea2ac089f6b400eb1431e88d5c43c8289bcbd038e864c51",
+    "standalone_guide_normalized_sha256": "69b5bc8ad2ae065c5f25bccc2f1ccd529b126aca16e5c0429baa70e20ad2222a",
+    "worker_source_registration_sha256": "5afee82efbafd26270ec710e720161592f146d8fe054ed8347b95b46c941e3ca",
+    "standalone_main_sha256": "540b80ca20ba5055da06c9bfd1fdd5cdac3a46abe40563b1cd97a9724031268d",
+    "android_page_clock_sha256": "92902f11fe66a121c388f5bfd7bb0c12893fb7305be89c24f7fdd3cc23e9031a",
+    "verification": "Four focused standalone, Windows and Android Gradle tests; Android compile and exact Windows generated-guide source replay; 30 known-work plus 12 older controls."
   }
 }

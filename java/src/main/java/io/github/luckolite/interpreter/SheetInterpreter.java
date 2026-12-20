@@ -1398,6 +1398,10 @@ public final class SheetInterpreter {
         if (complete != beforeFinalRhythm || complete.openingPickup())
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
+        var freeTime = FreeTimeCadenza.capture(complete, expressionWords, physicalPage, width, height);
+        if (freeTime != complete)
+            complete = ScoreExpressionDetector.resolve(freeTime,
+                    inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
         return new AnalyzedPage(
                 complete,
                 clockAnalysis.notes(),

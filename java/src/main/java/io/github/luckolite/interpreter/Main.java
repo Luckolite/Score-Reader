@@ -500,6 +500,8 @@ public final class Main {
             }
         }
         RepeatSplitRhythm.spans(score, i -> beats[i]).forEach((i, span) -> beats[i] = span.floatValue());
+        FreeTimeCadenza.spans(score).forEach((bar, span) ->
+                beats[bar] = Math.max(beats[bar], span.floatValue()));
         double[] starts = new double[beats.length + 1];
         for (int i = 0; i < beats.length; i++) starts[i + 1] = starts[i] + beats[i];
         var events = new ArrayList<Map<String, Object>>();

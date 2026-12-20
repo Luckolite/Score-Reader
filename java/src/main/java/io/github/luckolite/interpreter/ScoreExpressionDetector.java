@@ -101,9 +101,9 @@ public final class ScoreExpressionDetector {
                                 column(event).filter(target -> target.measure() == 0).isPresent())
                 ? ScoreOpeningDuration.provedQuarterBeats(score, nominal.beatsInMeasure(0))
                 : Double.NaN;
-        var meter = Double.isFinite(pickup)
+        var meter = (Double.isFinite(pickup)
                 ? nominal.withOpeningQuarterBeats(pickup, score.measures().size())
-                : nominal;
+                : nominal).withFreeTimeSpans(FreeTimeCadenza.spans(score), score.measures().size());
         var events = new ArrayList<ScoreExpressiveEvent>();
         Map<NoteLane, List<Integer>> noteLanes = null;
         Map<Column, Double> restOnsets = null;
