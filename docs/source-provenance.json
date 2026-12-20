@@ -8236,15 +8236,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "61a31d59f9fc9b722100c7e2d00d3c12751e8b8928901a11cff98e8f8af4a8d5",
+      "source_sha256": "3c2ac871565b854b648f0902ffac84d5f11f847b60d98a6375a4c482a0da1058",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Both readers split staff-connected accidentals only when each has its own chord note. The application retains the lists of owners and the standalone records counts.",
-      "source_normalized_sha256": "61a31d59f9fc9b722100c7e2d00d3c12751e8b8928901a11cff98e8f8af4a8d5",
+      "review_note": "Reject thick terminal rule aliases before pitch and source ownership assignment using the local printed staff frame.",
+      "source_normalized_sha256": "9ae49b933986d199576b02295d7b23a1568ae00be638b55a0652356e12c1872f",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "5534dd87757148f2f4449d23fb8717aa332083905805cfa23442276ba90fbd63",
+      "standalone_sha256": "6ea8207482ed44aec14697e8640c0db9e3f38e2ca5b26e907f344f9ea2cea2c6",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "9ce8faa6252099c0d9f10bde3bc63a5b6194c4cd",
+      "reviewed_app_commit": "e8ce91f5722f225e3bf172e9efc52e369bdeb1de",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8255,7 +8255,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "77fbed1be44910e494c1c0fe00f11f9b9d094f660a63cc6f369b724c46082f7f",
+      "standalone_normalized_sha256": "c3fad70a6a760dcca5fff3c81d1c5b93a1e6ef158344d3e68ba9d214bf76642c",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8432,7 +8432,8 @@
       "layout_sync_review": "Both use the left-of-staff artwork check and preserve attached stems. The app keeps retained glyphs on the candidate list and standalone keeps a dedicated owner map.",
       "piano_detail_review": "Repeated treble geometry corroborates partial positive sharp counts and removes a false bass reading only within the printed header. A short two-sharp recovery requires corroborating key geometry on both staves.",
       "dense_piano_review": "Matching soft-glyph, printed five-line pitch frame, clef and quarter-rest decisions. Android extracts a staff calibration loop to stay within DEX verifier limits and records candidates as lists and tracks inherited accidentals in an identity set. Standalone retains counts, source-proved natural owners and the accidental carry map.",
-      "integrated_source_review": "Both retain the artwork exclusion, matching bar-edge tie check, lowerPrintedPitchFrame, split natural heads and paired opening sharps. Android keeps glyph candidates on the score, while standalone resolves ownership through its local map."
+      "integrated_source_review": "Both retain the artwork exclusion, matching bar-edge tie check, lowerPrintedPitchFrame, split natural heads and paired opening sharps. Android keeps glyph candidates on the score, while standalone resolves ownership through its local map.",
+      "terminal_rule_and_full_chord_review": "Reject thick terminal rule aliases before pitch and source ownership assignment using the local printed staff frame."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -12032,17 +12033,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "eb50a82971d89d492b086025c670e14fce272b07bd96287f55c69c5f36fb1c23",
-      "review_note": "Same terminal tuplet session and four-beat checks in the standalone and shared decoder.",
-      "source_normalized_sha256": "eb50a82971d89d492b086025c670e14fce272b07bd96287f55c69c5f36fb1c23",
+      "source_sha256": "e9c75dbcd57e1964de26d64461af98d5f0ec86ddf96ea49a518498d114a551ac",
+      "review_note": "Align a close single chord when all eligible written notes fill the whole measure.",
+      "source_normalized_sha256": "876f1a7789be1d5ddcd86d65af8d16904582913f56fb1298ee2f3321f1ba0c0f",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "c1d946f36160f9c7221fedabbb5f76a23a84aa1fdb059894ebe84f566bcaf0e1",
-      "reviewed_app_commit": "1212ee476eb53909553124e33e33a6e112b5ce7d",
+      "standalone_sha256": "6d87b9dccf8b778f5395a381d535884f6766c4f86b1490944f130767c5e57cab",
+      "reviewed_app_commit": "e8ce91f5722f225e3bf172e9efc52e369bdeb1de",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "c1d946f36160f9c7221fedabbb5f76a23a84aa1fdb059894ebe84f566bcaf0e1",
+      "standalone_normalized_sha256": "814a3ff44c463c84aec3c39d2ad907a09c9dfe43f30b9d40e835339970fc182c",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -12060,7 +12061,8 @@
       "deduplication_review": "Use the existing shared opening clocks while retaining the upstream parallel-sixteenth timing proofs.",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "dense_piano_review": "The two adapters share DottedPianoClock onset and duration slots and the opening pulse evidence guard.",
-      "standalone_timing_review": "Includes additional standalone changes described in piano_timing_integration."
+      "standalone_timing_review": "Includes additional standalone changes described in piano_timing_integration.",
+      "terminal_rule_and_full_chord_review": "Align a close single chord when all eligible written notes fill the whole measure."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -19481,27 +19483,29 @@
     },
     "RepeatBarlineNoteAliases.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatBarlineNoteAliases.java",
-      "source_sha256": "7262024c42632a05c0b2a34679ee23595b1fa40a2ae663923a5e9d4934e1e0f3",
-      "source_normalized_sha256": "7262024c42632a05c0b2a34679ee23595b1fa40a2ae663923a5e9d4934e1e0f3",
+      "source_sha256": "321ae45538763a975829043647af1affd388e07ca669d4873d20a368044b4e0e",
+      "source_normalized_sha256": "6e32bbf186d3c51f431832870633b7603d08e8448148d5a8c70e82e866ac603f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatBarlineNoteAliases.java",
-      "standalone_sha256": "0be33cefe06922471caee7c30548ca69209356214133e43bc71005ac9d0fcd2b",
-      "reviewed_app_commit": "51f160886fa51f96f00b86faed2d6cf27a55a64f",
+      "standalone_sha256": "501398223cd71ffdf1adc85850e63ea83daa28d675d448d8fa14471e8b6d3bc7",
+      "reviewed_app_commit": "e8ce91f5722f225e3bf172e9efc52e369bdeb1de",
       "license": "Apache-2.0",
-      "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_normalized_sha256": "0be33cefe06922471caee7c30548ca69209356214133e43bc71005ac9d0fcd2b",
-      "reviewed_source_state": "Committed."
+      "review_note": "Require aligned paired terminal rules, raw and prepared ink continuity, and absence of a notehead shoulder.",
+      "standalone_normalized_sha256": "1fa0b8ee717e0779138f69696bb4345ddf7be440d4ea3b8f487764ae373b23f1",
+      "reviewed_source_state": "committed-app-source",
+      "terminal_rule_and_full_chord_review": "Require aligned paired terminal rules, raw and prepared ink continuity, and absence of a notehead shoulder."
     },
     "RepeatBarlineNoteAliasesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatBarlineNoteAliasesTest.java",
-      "source_sha256": "b03573381923c1a2340a07cf74dafabc067518f99215998936295f58dfe329a1",
-      "source_normalized_sha256": "b03573381923c1a2340a07cf74dafabc067518f99215998936295f58dfe329a1",
+      "source_sha256": "817406f08a27b46578af0d15fff7e8f730d2554aaab3ba80cbf3c9a3cfe791f9",
+      "source_normalized_sha256": "8680259e7e419c54a637ebdac16eb730304b36a01b7542725573f8cf76dc3a1c",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RepeatBarlineNoteAliasesTest.java",
-      "standalone_sha256": "72c9780344543a75cb29ff11e94dc0296e1861363940741a4333f33acaeb39f6",
-      "reviewed_app_commit": "cd0f3cd8d2c86f5106d5b99c17adc25bc5815555",
+      "standalone_sha256": "9b58c02e5936a482959bef63d882be681d66aa3dfcf044099774945f3671dbf5",
+      "reviewed_app_commit": "e8ce91f5722f225e3bf172e9efc52e369bdeb1de",
       "license": "Apache-2.0",
-      "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_normalized_sha256": "72c9780344543a75cb29ff11e94dc0296e1861363940741a4333f33acaeb39f6",
-      "reviewed_source_state": "Committed."
+      "review_note": "Synthetic positive paired terminal rule and independent negative controls.",
+      "standalone_normalized_sha256": "9c62dd8c225079a1826e0483b022be2101836356d2ad4499503f7620a459559a",
+      "reviewed_source_state": "committed-app-source",
+      "terminal_rule_and_full_chord_review": "Synthetic positive paired terminal rule and independent negative controls."
     },
     "FadedLowerLedgerAdmissionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FadedLowerLedgerAdmissionTest.java",
@@ -22699,6 +22703,19 @@
       "reviewed_source_state": "committed-app-source",
       "fresh_work_meter_review": "Repeated written clock regression and contrary-meter, incomplete-system and page-shape controls.",
       "review_note": "Repeated written clock regression and contrary-meter, incomplete-system and page-shape controls."
+    },
+    "FullBarChordTimingTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FullBarChordTimingTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FullBarChordTimingTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "ae7daee83e298c0edd304c73217e7464b389d2a68ded40aa8a7fa74f3f1cf243",
+      "source_normalized_sha256": "af90e3d24964d4d141b2208230fb049e053b2b059072dba90421b8ce7846a134",
+      "standalone_sha256": "fb976375aa6b42e0ff34c3a8cea6f42af906180e90d6b00af0ba46f24f930ee1",
+      "standalone_normalized_sha256": "0361a5c9221bb8ede577500f452c56c6cf26459f394dfd15cec615995902a5a8",
+      "reviewed_app_commit": "e8ce91f5722f225e3bf172e9efc52e369bdeb1de",
+      "reviewed_source_state": "committed-app-source",
+      "terminal_rule_and_full_chord_review": "Full measure chord onset and counterexamples for incomplete durations and multiple attacks.",
+      "review_note": "Full measure chord onset and counterexamples for incomplete durations and multiple attacks."
     }
   },
   "finite_curved_approach_review": {
@@ -29081,5 +29098,10 @@
     "standalone_retry_adapter": "src/sheet_music_recognition/reader.py",
     "standalone_retry_adapter_sha256": "4ced5776c778c770a349226d994de1ca2bec3b2a3edcbbf471c5393604f4272f",
     "verification": "Independent synthetic negative controls, equivalent Android and standalone tests, and corresponding desktop source observations on captured scanned systems."
+  },
+  "terminal_rule_and_full_chord_review": {
+    "scope": "Evidence-backed paired terminal rule filtering and timing of complete written measure chords.",
+    "reviewed_app_commit": "e8ce91f5722f225e3bf172e9efc52e369bdeb1de",
+    "verification": "Identical normalized source or equivalent normalized patch in the app and standalone; synthetic controls and captured native-worker/standalone replay."
   }
 }

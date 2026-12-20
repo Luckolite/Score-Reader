@@ -865,6 +865,33 @@ public final class ScoreNoteTiming {
         return onset != null && onset + .125 <= beatsPerMeasure ? onset : null;
     }
 
+
+    /** A single column of full-bar values has no temporal room for staggered attacks.
+     * Printed arpeggios and horizontally offset chord heads share a written onset. */
+    private static boolean completeBarChord(ScoreNoteEvent target, List<ScoreNoteEvent> notes,
+            float beats) {
+        if (!fullBarValue(target, beats)) return false;
+        var bar = measureNotes(target, notes);
+        if (bar.size() < 2) return false;
+        float first = Float.POSITIVE_INFINITY, last = Float.NEGATIVE_INFINITY;
+        for (var note : bar) {
+            if (!fullBarValue(note, beats) || !Float.isFinite(note.positionInMeasure()))
+                return false;
+            first = Math.min(first, note.positionInMeasure());
+            last = Math.max(last, note.positionInMeasure());
+        }
+        return last - first <= .08f;
+    }
+
+    private static boolean fullBarValue(ScoreNoteEvent note, float beats) {
+        return note.kind() == ScoreNoteEvent.Kind.PITCHED && !grace(note)
+                && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && note.beamCount() == 0 && !note.crossStaffBeam()
+                && note.tupletDivisor() == 1 && note.tupletNormalNotes() == 1
+                && note.leadingRestBeats() == 0 && note.followingRestBeats() == 0
+                && Math.abs(writtenDurationBeats(note) - beats) < .001;
+    }
+
     /** Uses written beam/dot values to correct close onsets that spatial spacing compresses. */
     public static double beatInMeasure(
             ScoreNoteEvent target, List<ScoreNoteEvent> notes, float beatsPerMeasure) {
@@ -872,6 +899,7 @@ public final class ScoreNoteTiming {
         if (sharedFlag != null) return sharedFlag.onset();
         if (target == null || notes == null || notes.isEmpty())
             return beatInMeasure(target, beatsPerMeasure);
+        if (completeBarChord(target, notes, beatsPerMeasure)) return 0;
         TimingSession timing = SESSION.get();
         if (timing != null && beatsPerMeasure == 4 && !timing.dottedPickups.isEmpty()) {
             var pickup = timing.dottedPickups.get(target);

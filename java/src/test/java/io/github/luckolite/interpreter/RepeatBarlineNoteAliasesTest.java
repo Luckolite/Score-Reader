@@ -80,4 +80,30 @@ public final class RepeatBarlineNoteAliasesTest {
             Arrays.fill(gray, yy * W + x - 2, yy * W + x + 3, (byte) shade);
         }
     }
+
+    @Test
+    public void onlyACompletePairedTerminalRuleCanOwnHeadComponents() {
+        var page = page();
+        var gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        for (int top : new int[]{30, 154}) {
+            for (int i = 0; i < 5; i++)
+                Arrays.fill(gray, (top + i * 16) * W + 36, (top + i * 16) * W + 328, (byte) 50);
+            for (int y = top; y <= top + 64; y++)
+                Arrays.fill(gray, y * W + 316, y * W + 328, (byte) 50);
+        }
+        var bar = page.measures().get(0);
+        org.junit.Assert.assertTrue(RepeatBarlineNoteAliases.terminalRuleHead(
+                STAVES, bar, gray, gray.clone(), W, H, 317, 326, 321, 52));
+        var head = gray.clone();
+        for (int y = 48; y <= 56; y++) Arrays.fill(head, y * W + 308, y * W + 316, (byte) 50);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.terminalRuleHead(
+                STAVES, bar, gray, head, W, H, 317, 326, 321, 52));
+        var missing = gray.clone();
+        for (int y = 158; y <= 213; y++) Arrays.fill(missing, y * W + 316, y * W + 328, (byte) 255);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.terminalRuleHead(
+                STAVES, bar, gray, missing, W, H, 317, 326, 321, 52));
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.terminalRuleHead(
+                STAVES, bar, gray, gray, W, H, 298, 313, 306, 52));
+    }
 }

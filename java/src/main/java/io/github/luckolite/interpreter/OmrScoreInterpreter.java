@@ -2272,6 +2272,19 @@ final class OmrScoreInterpreter {
         heads.addAll(recoverSymbolBassChordMembers(labels, gray, annotationGray, width, height, staffs, heads));
         var closedTrebleDyads = recoverClosedTrebleDyads(gray, annotationGray, width, height, staffs,
                 measures, heads, recoveredFilledFragmentHeads, recoveredFadedHeads, recoveredSingleBeamHeads);
+        if (!measures.isEmpty()) {
+            var finalRegion = measures.get(measures.size() - 1);
+            var original = annotationGray == null ? gray : annotationGray;
+            var terminalStaffs = new ArrayList<PlayingTechniqueDetector.Staff>();
+            for (var staff : staffs) {
+                var local = headerPrintedFrame(staff, finalRegion.right() * width - staff.gap);
+                terminalStaffs.add(new PlayingTechniqueDetector.Staff(
+                        local.top, local.bottom, local.gap, staff.index, staff.count));
+            }
+            heads.removeIf(head -> RepeatBarlineNoteAliases.terminalRuleHead(
+                    terminalStaffs, finalRegion, gray, original, width, height,
+                    head.minX, head.maxX, head.centerX, head.centerY));
+        }
         var printedValueRoutes = new java.util.IdentityHashMap<Component, PrintedValueDecision>();
         var printedValueAdmissions = new java.util.IdentityHashMap<Component, List<String>>();
         var openingLedgerOctave = new IdentityHashMap<Component, Component>();
