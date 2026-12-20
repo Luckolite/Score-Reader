@@ -100,7 +100,8 @@ def expression_direction(measure, mark, offset, *, playback_bpm=None):
             else:
                 element(type_node, 'symbol', 'keyboardPedalPed' if down else 'keyboardPedalUp')
         else:
-            element(type_node, 'pedal', type='start' if kind == 'PEDAL_DOWN' else 'stop', line='yes', sign='no')
+            element(type_node, 'pedal', type='start' if kind == 'PEDAL_DOWN' else 'stop',
+                    line='yes', sign='yes' if mark.get('_signedPedalLine') else 'no')
     elif kind == 'METRIC_MODULATION':
         fields = mark.get('qualifierText', '').split(':')
         if len(fields) != 3 or fields[0] != 'metric-pulse-v1':

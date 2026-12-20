@@ -50,6 +50,29 @@ class LiteralPedalWordTests(unittest.TestCase):
             write_musicxml(document(marks), path)
             return ET.parse(path)
 
+    def test_signed_line_keeps_one_span_in_every_input_order(self):
+        from itertools import permutations
+        signs = [self.glyph(True, 0), dict(self.glyph(False, 0),
+                 targetEventId=f'pedal-glyph-column-v1:0:1:{bits(.6)}:{bits(.001)}:0:1')]
+        for selected in (signs, signs[:1], signs[1:]):
+            for marks in permutations(rail() + selected):
+                root = self.export_signs(marks)
+                self.assertEqual([], root.findall('.//symbol'))
+                self.assertEqual([('start', 'yes', 'yes' if signs[0] in selected else 'no'),
+                                  ('stop', 'yes', 'yes' if signs[1] in selected else 'no')],
+                                 [(e.get('type'), e.get('line'), e.get('sign'))
+                                  for e in root.findall('.//pedal')])
+
+    def test_sign_requires_unique_endpoint_on_same_staff_and_tick(self):
+        from sheet_music_recognition.musicxml import _written_pedal_marks
+        line = dict(rail()[0], staffCount=2, startTick=0)
+        sign = dict(self.glyph(True, 0), staffCount=2, startTick=0)
+        for extra in ([dict(sign, staffIndex=1)], [dict(sign, startTick=1)],
+                      [sign, dict(sign, eventId='second')], [dict(sign, kind='PEDAL_UP')]):
+            written = list(_written_pedal_marks([line] + extra))
+            self.assertEqual(1 + len(extra), len(written))
+            self.assertFalse(any(m.get('_signedPedalLine') for m in written))
+
     def test_isolated_sign_does_not_invent_a_line(self):
         for down, expected in ((True, 'keyboardPedalPed'), (False, 'keyboardPedalUp')):
             root = self.export_signs([self.glyph(down, 0)])

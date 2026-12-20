@@ -77,6 +77,16 @@ def _written_pedal_marks(marks):
     def is_glyph(mark):
         return (mark.get('targetEventId') or '').startswith('pedal-glyph-column-v1:')
 
+    # A sign belongs to a line only at an unambiguous, matching endpoint.
+    endpoints = defaultdict(list)
+    for mark in marks:
+        if (mark['kind'] in ('PEDAL_DOWN', 'PEDAL_UP')
+                and (is_glyph(mark) or (mark.get('targetEventId') or '').startswith('pedal-hooks-v1:'))):
+            key = mark.get('staffCount'), mark.get('staffIndex'), mark['startTick'], mark['kind']
+            endpoints[key].append(mark)
+    combined = {id(mark) for group in endpoints.values()
+                if len(group) == 2 and is_glyph(group[0]) != is_glyph(group[1]) for mark in group}
+
     for mark in marks:
         kind = mark['kind']
         if kind not in ('PEDAL_DOWN', 'PEDAL_UP'):
@@ -87,15 +97,20 @@ def _written_pedal_marks(marks):
                 pending.pop(staff, None)
             continue
         if kind == 'PEDAL_DOWN':
-            pending[staff] = mark
             printed.add((staff, mark['startTick']))
+            if id(mark) not in combined:
+                pending[staff] = mark
         else:
             start = pending.pop(staff, None)
-            if start is not None and start['startTick'] < mark['startTick']:
+            if id(mark) not in combined and start is not None and start['startTick'] < mark['startTick']:
                 paired.update((id(start), id(mark)))
 
     for mark in marks:
         if mark['kind'] in ('PEDAL_DOWN', 'PEDAL_UP'):
+            if id(mark) in combined:
+                if not is_glyph(mark):
+                    yield dict(mark, _signedPedalLine=True)
+                continue
             if is_glyph(mark):
                 yield dict(mark, _pairedPedalGlyph=id(mark) in paired)
                 continue
