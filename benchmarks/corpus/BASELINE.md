@@ -1,5 +1,19 @@
 # Score Reader benchmark results
 
+## Latest fresh-work results
+
+[Score Reader v0.2.5](https://github.com/Luckolite/Score-Reader/releases/tag/v0.2.5), measured December 20, 2026, using the published native Windows wheel at source `2322994c`.
+
+| Fresh scanned piano systems | MusicXML exports | Exact-note F1 | Pitch F1 | Rhythm F1 | Mean OMR-NED | Median read |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| All 30 works | 29/30 | 59.42% | 63.92% | 68.28% | 42.21% | 18s |
+| 15 first systems | 15/15 | 70.27% | 76.80% | 74.43% | 35.04% | 19s |
+| 15 interior systems | 14/15 | 50.46% | 53.28% | 63.20% | 49.38% | 17s |
+
+The first-pass evaluation selected 30 different OLiMPiC development-split works before recognition, excluding all recorded previous works and duplicate input hashes. It matched 886 of 1,507 reference notes. The failed export remains included. The median read is over successful exports on five concurrent Windows CPU workers. Training overlap and unrecorded exposure are unverified.
+
+[Full per-work results, manifest and build receipt](fresh-v025/README.md) · [Previous regression benchmarks](#latest-regression-results)
+
 ## Latest regression results
 
 [Score Reader v0.2.3](https://github.com/Luckolite/Score-Reader/releases/tag/v0.2.3), measured December 16, 2026. Source `1553e21013d18c722d17edc413d3d9957bba535a`.

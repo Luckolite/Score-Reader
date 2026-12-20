@@ -1,0 +1,992 @@
+{
+  "run": {
+    "label": "Score Reader",
+    "sourceRevision": "2322994c395cdb2b04a3d33bf9329831a92320cf",
+    "manifestSha256": "742ae5c18ac5b39c657260bc1e48cc1e918c92d0f9818387fadc9285ec147b5b",
+    "runnerSha256": "b610838f353edba04ffe6c534008ac202c258e0a0538af963b0ca517abfdc995",
+    "scorerSha256": "4ee9100b3a08e1e814a16b6691b082568ef20f9c8f70f1e21ad4f848533d4479",
+    "repeats": 1,
+    "packageVersion": "0.2.5",
+    "decoderSourceSha256": "82128315b02ed4412623ec87e9c4cd459c04b59bdbeca64c2fe2fdf853fa86e0",
+    "jarSha256": "8891e537fdc76df047d1ee6d9f22b0288ee5a844204be835ed27682e3e5226c1",
+    "modelSha256": "92ab7c34c27cb704d95f0cde247b3611d1563fdf1c114b9f9817abb18a7b6a93",
+    "interpreterStartupSeconds": 2.037976699997671,
+    "python": "3.10.5 (tags/v3.10.5:f377153, Jun  6 2022, 16:14:13) [MSC v.1929 64 bit (AMD64)]",
+    "java": "Picked up JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2\nopenjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+-14961533-b1163.108)\nOpenJDK 64-Bit Server VM (build 21.0.10+-14961533-b1163.108, mixed mode)",
+    "javaOptions": "-XX:ActiveProcessorCount=2",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 165 Stepping 5, GenuineIntel",
+    "logicalCpus": 20,
+    "packages": {
+      "numpy": "1.26.4",
+      "Pillow": "12.3.0",
+      "ai-edge-litert": "2.3.0",
+      "tensorflow": "2.15.1",
+      "pypdfium2": "4.30.0",
+      "rapidocr": "3.9.2",
+      "onnxruntime": "1.23.2"
+    },
+    "threads": 2,
+    "warmup": {
+      "sha256": "b5f477d7d28e05da63c424a621c087f211c8537c5e9a859196efb8fd9537bece",
+      "seconds": 10.402531599997019
+    }
+  },
+  "cases": [
+    {
+      "id": "holdout-6753337-p2-s1",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "6753337",
+      "recognitionSeconds": [
+        16.71908319999784
+      ],
+      "throughExportSeconds": [
+        16.74561740000354
+      ],
+      "predictionSha256": "ba74b7253378498e7e741361afc36af42a054f8fc9d2614d3d5e8519fd967f91",
+      "status": "ok",
+      "referenceNotes": 38,
+      "predictedNotes": 35,
+      "pitch": {
+        "matched": 35
+      },
+      "rhythm": {
+        "matched": 35
+      },
+      "staffIndependent": {
+        "matched": 35,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 35,
+        "missed": 3,
+        "extra": 0
+      }
+    },
+    {
+      "id": "holdout-6598624-p1-s3",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "6598624",
+      "recognitionSeconds": [
+        23.73033420000138
+      ],
+      "throughExportSeconds": [
+        23.739289800003462
+      ],
+      "predictionSha256": "ebcddc1561cc97d2f4ce5ddf222e2c7178dd4c94eac512eaea32248b5d51d9e6",
+      "status": "ok",
+      "referenceNotes": 28,
+      "predictedNotes": 28,
+      "pitch": {
+        "matched": 28
+      },
+      "rhythm": {
+        "matched": 27
+      },
+      "staffIndependent": {
+        "matched": 27,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 27,
+        "missed": 1,
+        "extra": 1
+      }
+    },
+    {
+      "id": "holdout-5069066-p1-s3",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "5069066",
+      "recognitionSeconds": [
+        16.539324999997916
+      ],
+      "throughExportSeconds": [
+        16.564756199994008
+      ],
+      "predictionSha256": "35720228db10edb7000ee6e556736458fae76e05bc9965164fd2a7c3e24b4bca",
+      "status": "ok",
+      "referenceNotes": 66,
+      "predictedNotes": 69,
+      "pitch": {
+        "matched": 22
+      },
+      "rhythm": {
+        "matched": 17
+      },
+      "staffIndependent": {
+        "matched": 16,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 16,
+        "missed": 50,
+        "extra": 53
+      }
+    },
+    {
+      "id": "holdout-6488630-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "6488630",
+      "recognitionSeconds": [
+        14.647267599997576
+      ],
+      "throughExportSeconds": [
+        14.658144599998195
+      ],
+      "predictionSha256": "f933886569f2d579a58b05abda496d147d60a63a555a6fe4461bec70442298f4",
+      "status": "ok",
+      "referenceNotes": 44,
+      "predictedNotes": 43,
+      "pitch": {
+        "matched": 42
+      },
+      "rhythm": {
+        "matched": 42
+      },
+      "staffIndependent": {
+        "matched": 42,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 42,
+        "missed": 2,
+        "extra": 1
+      }
+    },
+    {
+      "id": "holdout-6196782-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "6196782",
+      "recognitionSeconds": [
+        18.02469540000311
+      ],
+      "throughExportSeconds": [
+        18.040225299999292
+      ],
+      "predictionSha256": "0d1b0b0887232705fb5f1f2022d31394b213487932e07b751309b505a7e28419",
+      "status": "ok",
+      "referenceNotes": 38,
+      "predictedNotes": 35,
+      "pitch": {
+        "matched": 34
+      },
+      "rhythm": {
+        "matched": 32
+      },
+      "staffIndependent": {
+        "matched": 32,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 32,
+        "missed": 6,
+        "extra": 3
+      }
+    },
+    {
+      "id": "holdout-4985973-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "4985973",
+      "recognitionSeconds": [
+        18.73507619999873
+      ],
+      "throughExportSeconds": [
+        18.754723700003524
+      ],
+      "predictionSha256": "8f33623e6e37a734da37f0750a1c79064edb66d6cb3cbb280bb9e1fc4b5ef8a6",
+      "status": "ok",
+      "referenceNotes": 49,
+      "predictedNotes": 50,
+      "pitch": {
+        "matched": 14
+      },
+      "rhythm": {
+        "matched": 15
+      },
+      "staffIndependent": {
+        "matched": 13,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 13,
+        "missed": 36,
+        "extra": 37
+      }
+    },
+    {
+      "id": "holdout-6177220-p1-s2",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "6177220",
+      "recognitionSeconds": [
+        14.649381299997913
+      ],
+      "throughExportSeconds": [
+        14.81092009999702
+      ],
+      "predictionSha256": "e1fa33f3d9d78d38a039be31ccfb991e1c341e1fd0f6b0057dfa5b11d025db2f",
+      "status": "ok",
+      "referenceNotes": 55,
+      "predictedNotes": 60,
+      "pitch": {
+        "matched": 25
+      },
+      "rhythm": {
+        "matched": 45
+      },
+      "staffIndependent": {
+        "matched": 25,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 25,
+        "missed": 30,
+        "extra": 35
+      }
+    },
+    {
+      "id": "holdout-5015499-p2-s1",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "5015499",
+      "recognitionSeconds": [
+        13.66876559999946
+      ],
+      "throughExportSeconds": [
+        13.686763699995936
+      ],
+      "predictionSha256": "0dd574c3458ef0ebe019cd7f0988fdec88d1fd9446305f3d32ee379671f69ac1",
+      "status": "ok",
+      "referenceNotes": 66,
+      "predictedNotes": 65,
+      "pitch": {
+        "matched": 63
+      },
+      "rhythm": {
+        "matched": 61
+      },
+      "staffIndependent": {
+        "matched": 61,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 61,
+        "missed": 5,
+        "extra": 4
+      }
+    },
+    {
+      "id": "holdout-5100073-p1-s2",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "5100073",
+      "recognitionSeconds": [
+        22.990083000004233
+      ],
+      "throughExportSeconds": [
+        23.006924100001925
+      ],
+      "predictionSha256": "906e358a86f73b5cabb242f6aa68ee7b40a56ae0f4faeff33d86e5c85b8ba85d",
+      "status": "ok",
+      "referenceNotes": 61,
+      "predictedNotes": 77,
+      "pitch": {
+        "matched": 16
+      },
+      "rhythm": {
+        "matched": 29
+      },
+      "staffIndependent": {
+        "matched": 15,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 15,
+        "missed": 46,
+        "extra": 62
+      }
+    },
+    {
+      "id": "holdout-6264558-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "6264558",
+      "recognitionSeconds": [
+        17.232751100003952
+      ],
+      "throughExportSeconds": [
+        17.254972000002454
+      ],
+      "predictionSha256": "0519c8628debbacdc13d4b7f1f4560b4017c2e99c91700d2a0c71846c6f22899",
+      "status": "ok",
+      "referenceNotes": 38,
+      "predictedNotes": 43,
+      "pitch": {
+        "matched": 32
+      },
+      "rhythm": {
+        "matched": 33
+      },
+      "staffIndependent": {
+        "matched": 32,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 32,
+        "missed": 6,
+        "extra": 11
+      }
+    },
+    {
+      "id": "holdout-6421815-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "6421815",
+      "recognitionSeconds": [
+        15.773755399997754
+      ],
+      "throughExportSeconds": [
+        15.787625400000252
+      ],
+      "predictionSha256": "da49b43e8263f3106c4e3969841acf68f50d9d2de064295b9ab3940ce696e664",
+      "status": "ok",
+      "referenceNotes": 34,
+      "predictedNotes": 32,
+      "pitch": {
+        "matched": 24
+      },
+      "rhythm": {
+        "matched": 24
+      },
+      "staffIndependent": {
+        "matched": 20,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 20,
+        "missed": 14,
+        "extra": 12
+      }
+    },
+    {
+      "id": "holdout-5071629-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "5071629",
+      "recognitionSeconds": [
+        29.204382899995835
+      ],
+      "throughExportSeconds": [
+        29.21696510000038
+      ],
+      "predictionSha256": "fc019b166c06551813e8801a4fbcf1cebc34a74d277a31d427bc7bc5666ce864",
+      "status": "ok",
+      "referenceNotes": 84,
+      "predictedNotes": 84,
+      "pitch": {
+        "matched": 84
+      },
+      "rhythm": {
+        "matched": 84
+      },
+      "staffIndependent": {
+        "matched": 84,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 84,
+        "missed": 0,
+        "extra": 0
+      }
+    },
+    {
+      "id": "holdout-6472842-p4-s4",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "6472842",
+      "recognitionSeconds": [
+        17.59882710000238
+      ],
+      "throughExportSeconds": [
+        17.631047499999113
+      ],
+      "predictionSha256": "99ceab3c64e11efd5bb2087516162ddb560de4e03e14a9db33447355ddfcffa8",
+      "status": "ok",
+      "referenceNotes": 48,
+      "predictedNotes": 48,
+      "pitch": {
+        "matched": 13
+      },
+      "rhythm": {
+        "matched": 16
+      },
+      "staffIndependent": {
+        "matched": 10,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 10,
+        "missed": 38,
+        "extra": 38
+      }
+    },
+    {
+      "id": "holdout-6151337-p1-s3",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "6151337",
+      "recognitionSeconds": [
+        13.5829767000032
+      ],
+      "throughExportSeconds": [
+        13.602144200005569
+      ],
+      "predictionSha256": "1f3d75cb42486298d73072225eecf67f3d62c2a3c841df5733213308b1a03905",
+      "status": "ok",
+      "referenceNotes": 60,
+      "predictedNotes": 58,
+      "pitch": {
+        "matched": 17
+      },
+      "rhythm": {
+        "matched": 23
+      },
+      "staffIndependent": {
+        "matched": 12,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 12,
+        "missed": 48,
+        "extra": 46
+      }
+    },
+    {
+      "id": "holdout-6189628-p2-s2",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "6189628",
+      "recognitionSeconds": [
+        16.08836750000046
+      ],
+      "throughExportSeconds": [
+        16.10924669999804
+      ],
+      "predictionSha256": "8d6d8c15df744526360b233d0b249db018b78f06fbda9e07374af459d5b8d915",
+      "status": "ok",
+      "referenceNotes": 50,
+      "predictedNotes": 50,
+      "pitch": {
+        "matched": 30
+      },
+      "rhythm": {
+        "matched": 29
+      },
+      "staffIndependent": {
+        "matched": 27,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 27,
+        "missed": 23,
+        "extra": 23
+      }
+    },
+    {
+      "id": "holdout-5013969-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "5013969",
+      "recognitionSeconds": [
+        19.679543199999898
+      ],
+      "throughExportSeconds": [
+        19.694982599998184
+      ],
+      "predictionSha256": "f6e0d1b4ece02a4febaf1c261c0bed5fc2c68875449891bbe59b094ca87ddbce",
+      "status": "ok",
+      "referenceNotes": 70,
+      "predictedNotes": 70,
+      "pitch": {
+        "matched": 70
+      },
+      "rhythm": {
+        "matched": 64
+      },
+      "staffIndependent": {
+        "matched": 64,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 64,
+        "missed": 6,
+        "extra": 6
+      }
+    },
+    {
+      "id": "holdout-6202660-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "6202660",
+      "recognitionSeconds": [
+        16.851605700001528
+      ],
+      "throughExportSeconds": [
+        16.863922899996396
+      ],
+      "predictionSha256": "7551a344f923dac361df7ca57f6533c11321ae9099f95ca115f5d0cdbfcb03ff",
+      "status": "ok",
+      "referenceNotes": 55,
+      "predictedNotes": 57,
+      "pitch": {
+        "matched": 43
+      },
+      "rhythm": {
+        "matched": 43
+      },
+      "staffIndependent": {
+        "matched": 43,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 43,
+        "missed": 12,
+        "extra": 14
+      }
+    },
+    {
+      "id": "holdout-6141796-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "6141796",
+      "recognitionSeconds": [
+        22.042408699999214
+      ],
+      "throughExportSeconds": [
+        22.05456270000286
+      ],
+      "predictionSha256": "fe38139dfa5ec90c5ae2f42a5a6353497865ad31959e9fbd0124b731c9920238",
+      "status": "ok",
+      "referenceNotes": 50,
+      "predictedNotes": 49,
+      "pitch": {
+        "matched": 26
+      },
+      "rhythm": {
+        "matched": 31
+      },
+      "staffIndependent": {
+        "matched": 22,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 22,
+        "missed": 28,
+        "extra": 27
+      }
+    },
+    {
+      "id": "holdout-6499366-p2-s2",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "6499366",
+      "status": "error",
+      "error": "ValueError: MusicXML note duration lies outside the page timeline",
+      "referenceNotes": 58,
+      "predictedNotes": 0,
+      "pitch": {
+        "matched": 0
+      },
+      "rhythm": {
+        "matched": 0
+      },
+      "staffIndependent": {
+        "matched": 0,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 0,
+        "missed": 58,
+        "extra": 0
+      }
+    },
+    {
+      "id": "holdout-4945954-p1-s3",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "4945954",
+      "recognitionSeconds": [
+        33.689126600002055
+      ],
+      "throughExportSeconds": [
+        33.71501890000218
+      ],
+      "predictionSha256": "c874769571e0f62525d2aad1640271073322980718621ece3d795bc1835a2c94",
+      "status": "ok",
+      "referenceNotes": 73,
+      "predictedNotes": 77,
+      "pitch": {
+        "matched": 71
+      },
+      "rhythm": {
+        "matched": 71
+      },
+      "staffIndependent": {
+        "matched": 71,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 71,
+        "missed": 2,
+        "extra": 6
+      }
+    },
+    {
+      "id": "holdout-5079391-p5-s3",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "5079391",
+      "recognitionSeconds": [
+        22.32356549999531
+      ],
+      "throughExportSeconds": [
+        22.35578489999898
+      ],
+      "predictionSha256": "eaf4675e6bf07c96957241e3ebe85a648583a64d6a78ca22d644004d6ef52da3",
+      "status": "ok",
+      "referenceNotes": 90,
+      "predictedNotes": 88,
+      "pitch": {
+        "matched": 15
+      },
+      "rhythm": {
+        "matched": 50
+      },
+      "staffIndependent": {
+        "matched": 13,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 13,
+        "missed": 77,
+        "extra": 75
+      }
+    },
+    {
+      "id": "holdout-6656152-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "6656152",
+      "recognitionSeconds": [
+        21.306087700002536
+      ],
+      "throughExportSeconds": [
+        21.319096700004593
+      ],
+      "predictionSha256": "5ab52eab4fd952bcaa39bb36e725a8e469f6e03cf591668af114e1fc95bd0302",
+      "status": "ok",
+      "referenceNotes": 31,
+      "predictedNotes": 34,
+      "pitch": {
+        "matched": 21
+      },
+      "rhythm": {
+        "matched": 14
+      },
+      "staffIndependent": {
+        "matched": 14,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 14,
+        "missed": 17,
+        "extra": 20
+      }
+    },
+    {
+      "id": "holdout-5098715-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "5098715",
+      "recognitionSeconds": [
+        14.08545989999402
+      ],
+      "throughExportSeconds": [
+        14.104515299994091
+      ],
+      "predictionSha256": "874d077dacf28bcc9cdc7633271003b257430bc2bae3c4e2f4d88a3bf79c8887",
+      "status": "ok",
+      "referenceNotes": 45,
+      "predictedNotes": 41,
+      "pitch": {
+        "matched": 27
+      },
+      "rhythm": {
+        "matched": 34
+      },
+      "staffIndependent": {
+        "matched": 26,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 26,
+        "missed": 19,
+        "extra": 15
+      }
+    },
+    {
+      "id": "holdout-6652787-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "6652787",
+      "recognitionSeconds": [
+        30.565099600004032
+      ],
+      "throughExportSeconds": [
+        30.573717700004636
+      ],
+      "predictionSha256": "083841c9cd69334b1abab1e286c24d2af1d1248d1a2a4e472dadf10779bdfa03",
+      "status": "ok",
+      "referenceNotes": 39,
+      "predictedNotes": 39,
+      "pitch": {
+        "matched": 29
+      },
+      "rhythm": {
+        "matched": 29
+      },
+      "staffIndependent": {
+        "matched": 25,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 25,
+        "missed": 14,
+        "extra": 14
+      }
+    },
+    {
+      "id": "holdout-6491377-p1-s5",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "6491377",
+      "recognitionSeconds": [
+        18.72114529999817
+      ],
+      "throughExportSeconds": [
+        18.762822799995774
+      ],
+      "predictionSha256": "7cb9fd84ade079abb4c3f63b2064545c5d83cc7ddc6674f51c82b5fadb789fc5",
+      "status": "ok",
+      "referenceNotes": 56,
+      "predictedNotes": 56,
+      "pitch": {
+        "matched": 56
+      },
+      "rhythm": {
+        "matched": 56
+      },
+      "staffIndependent": {
+        "matched": 56,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 56,
+        "missed": 0,
+        "extra": 0
+      }
+    },
+    {
+      "id": "holdout-6218737-p2-s2",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "6218737",
+      "recognitionSeconds": [
+        15.103838700000779
+      ],
+      "throughExportSeconds": [
+        15.120539499999722
+      ],
+      "predictionSha256": "58a2eff342fa75102aebade183e2aa731e4d7fef0849b39b94d07d19e25daf45",
+      "status": "ok",
+      "referenceNotes": 44,
+      "predictedNotes": 44,
+      "pitch": {
+        "matched": 15
+      },
+      "rhythm": {
+        "matched": 28
+      },
+      "staffIndependent": {
+        "matched": 15,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 15,
+        "missed": 29,
+        "extra": 29
+      }
+    },
+    {
+      "id": "holdout-6636042-p6-s2",
+      "cohort": "piano-holdout-interior",
+      "condition": "interior system",
+      "work": "6636042",
+      "recognitionSeconds": [
+        16.49953600000299
+      ],
+      "throughExportSeconds": [
+        16.517103899997892
+      ],
+      "predictionSha256": "f276f956356aff2b3b21943336176de8b1b0326646c23f7a11adb67e3e2fa1b4",
+      "status": "ok",
+      "referenceNotes": 44,
+      "predictedNotes": 41,
+      "pitch": {
+        "matched": 29
+      },
+      "rhythm": {
+        "matched": 29
+      },
+      "staffIndependent": {
+        "matched": 29,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 29,
+        "missed": 15,
+        "extra": 12
+      }
+    },
+    {
+      "id": "holdout-6654137-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "6654137",
+      "recognitionSeconds": [
+        17.015249299998686
+      ],
+      "throughExportSeconds": [
+        17.030863299994962
+      ],
+      "predictionSha256": "97c1d6d169fd8005869d77471f901c9ec04f6e5e3d9e410e398deda45ffea5d0",
+      "status": "ok",
+      "referenceNotes": 25,
+      "predictedNotes": 28,
+      "pitch": {
+        "matched": 14
+      },
+      "rhythm": {
+        "matched": 7
+      },
+      "staffIndependent": {
+        "matched": 7,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 7,
+        "missed": 18,
+        "extra": 21
+      }
+    },
+    {
+      "id": "holdout-5098728-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "5098728",
+      "recognitionSeconds": [
+        22.71824850000121
+      ],
+      "throughExportSeconds": [
+        22.742142799994326
+      ],
+      "predictionSha256": "da2aa303aa4c8ae4126ddaed56f9a6e8b0834a32d405c5d808c0544d1fbc35d8",
+      "status": "ok",
+      "referenceNotes": 50,
+      "predictedNotes": 53,
+      "pitch": {
+        "matched": 50
+      },
+      "rhythm": {
+        "matched": 42
+      },
+      "staffIndependent": {
+        "matched": 42,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 42,
+        "missed": 8,
+        "extra": 11
+      }
+    },
+    {
+      "id": "holdout-5935864-p1-s1",
+      "cohort": "piano-holdout-first",
+      "condition": "first system",
+      "work": "5935864",
+      "recognitionSeconds": [
+        19.838288300001295
+      ],
+      "throughExportSeconds": [
+        19.850053499998467
+      ],
+      "predictionSha256": "65c1dc6a07cebfe488ddf1b14b1a4ecaa33bbc4c06877a8ece18ad8741bbab81",
+      "status": "ok",
+      "referenceNotes": 18,
+      "predictedNotes": 21,
+      "pitch": {
+        "matched": 8
+      },
+      "rhythm": {
+        "matched": 8
+      },
+      "staffIndependent": {
+        "matched": 8,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 8,
+        "missed": 10,
+        "extra": 13
+      }
+    }
+  ],
+  "summary": {
+    "referenceNotes": 1507,
+    "predictedNotes": 1475,
+    "pitch": {
+      "matched": 953,
+      "precision": 0.6461016949152543,
+      "recall": 0.6323822163238222,
+      "f1": 0.6391683433936955
+    },
+    "rhythm": {
+      "matched": 1018,
+      "precision": 0.6901694915254237,
+      "recall": 0.6755142667551427,
+      "f1": 0.6827632461435278
+    },
+    "staffIndependent": {
+      "matched": 886,
+      "precision": 0.6006779661016949,
+      "recall": 0.5879230258792303,
+      "f1": 0.5942320590207915,
+      "staffOnly": 0
+    },
+    "exact": {
+      "matched": 886,
+      "precision": 0.6006779661016949,
+      "recall": 0.5879230258792303,
+      "f1": 0.5942320590207915,
+      "missed": 621,
+      "extra": 589
+    }
+  }
+}

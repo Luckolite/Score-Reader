@@ -6,7 +6,7 @@ and independent voices across three systems per page. The real-score corpus
 below measures recognition on independently published scores and real
 captures. The sample was frozen before running any engine.
 
-[See the current 30-page report](BASELINE.md#latest-regression-results) for per-page note counts, precision and recall, exact-note, pitch and rhythm F1, and median and p90 timings. The [reproduction guide](BASELINE.md#reproduce-the-measured-suites) identifies the exact four suites measured in this run.
+[See the historical 30-page regression report](BASELINE.md#latest-regression-results) for per-page note counts, precision and recall, exact-note, pitch and rhythm F1, and median and p90 timings. The [reproduction guide](BASELINE.md#reproduce-the-measured-suites) identifies the exact four suites measured in this run.
 
 | Input | Count | Coverage |
 | --- | ---: | --- |
@@ -23,6 +23,49 @@ paths and SHA-256 of every image and reference. The runner reads the unmodified
 source files. A system is a single row of music and its timing should be compared
 only with other systems. The sample has narrow genre coverage and training-set
 overlap has not been audited. Report the three source populations individually.
+
+## Fresh-work benchmark protocol
+
+Each scored benchmark uses works excluded from all recorded previous benchmarks
+and development material. Work identity is the unit of exclusion: another page,
+arrangement, camera angle or distortion of a known work is still a known work.
+Paired captures within a single run may share a work.
+
+Before running recognition, freeze the source split, selection seed, work IDs and
+the image and reference checksums. Reserve all selected works permanently,
+including cases from interrupted or unsuccessful runs. Preserve first-pass
+predictions and metrics with the original inputs for later debugging. After a
+set has been read or inspected, reuse it only for regression checks.
+
+Select from eligible works without examining their notation or reader output.
+Keep real scans and synthetic fixtures separate. If the eligible pool is too
+small, use another independently sourced and licensed pool; do not refill it
+from previously used works. List the provenance of the chosen material and
+report limits on training overlap and prior exposure.
+
+The December 20, 2026 benchmark used the OLiMPiC development split, selected 15
+first and 15 interior systems from 30 different known-unused work IDs, and
+checked the input hashes against the previous manifests before the first read.
+Its frozen manifest is in [fresh-v025/manifest.json](fresh-v025/manifest.json).
+The recorded selection excludes the existing corpus, earlier holdouts, the
+December 18 fresh-work registry and recorded development cases.
+The results measure one first-pass reading per work. Training overlap and
+unrecorded exposure have not been independently audited.
+
+Reconstruct this already-measured corpus from the official scanned archive
+for regression checks:
+
+```sh
+python -m pip install score-reader==0.2.5
+python benchmarks/corpus/prepare_frozen.py benchmarks/corpus/fresh-v025/manifest.json olimpic-1.0-scanned.2024-02-12.tar.gz build/fresh-v025
+python benchmarks/corpus/run.py build/fresh-v025/manifest.json build/fresh-v025-results --threads 2 --source-revision 2322994c395cdb2b04a3d33bf9329831a92320cf --warmup benchmarks/heldout/clean-melody.png
+```
+
+The measured run used five concurrent Windows workers, each with two threads,
+one repeat and an unscored synthetic warmup. The command above reproduces the
+input and accuracy method with one worker. Timing from the shared-host run
+is descriptive. The complete first-pass note and notation metrics are linked
+from the benchmark report.
 
 ## Reproduce the corpus and run it
 

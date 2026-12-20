@@ -1,0 +1,290 @@
+{
+  "manifestSha256": "742ae5c18ac5b39c657260bc1e48cc1e918c92d0f9818387fadc9285ec147b5b",
+  "noteResultsSha256": "15b7324626b840d816be78ee79804022bc40a85cc11c8bb1e7e58920e26587c6",
+  "versions": {
+    "musicdiff": "5.2",
+    "music21": "9.9.2",
+    "converter21": "4.0.1"
+  },
+  "cohorts": {
+    "piano-holdout-first": {
+      "meanOmrNed": 0.35035693045475996,
+      "inputs": 15,
+      "scored": 15
+    },
+    "piano-holdout-interior": {
+      "meanOmrNed": 0.4937934005521114,
+      "inputs": 15,
+      "scored": 14
+    }
+  },
+  "cases": [
+    {
+      "id": "holdout-6753337-p2-s1",
+      "cohort": "piano-holdout-interior",
+      "omrNed": 0.1048951048951049,
+      "edits": 30,
+      "referenceSymbols": 142,
+      "predictionSymbols": 144,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6177220-p1-s2",
+      "cohort": "piano-holdout-interior",
+      "omrNed": 0.41645244215938304,
+      "edits": 162,
+      "referenceSymbols": 191,
+      "predictionSymbols": 198,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6472842-p4-s4",
+      "cohort": "piano-holdout-interior",
+      "omrNed": 0.8183856502242153,
+      "edits": 365,
+      "referenceSymbols": 178,
+      "predictionSymbols": 268,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6499366-p2-s2",
+      "cohort": "piano-holdout-interior",
+      "status": "error",
+      "omrNed": 1.0
+    },
+    {
+      "id": "holdout-6491377-p1-s5",
+      "cohort": "piano-holdout-interior",
+      "omrNed": 0.04956896551724138,
+      "edits": 23,
+      "referenceSymbols": 237,
+      "predictionSymbols": 227,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6598624-p1-s3",
+      "cohort": "piano-holdout-interior",
+      "omrNed": 0.09565217391304348,
+      "edits": 22,
+      "referenceSymbols": 119,
+      "predictionSymbols": 111,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-5015499-p2-s1",
+      "cohort": "piano-holdout-interior",
+      "omrNed": 0.08333333333333333,
+      "edits": 35,
+      "referenceSymbols": 213,
+      "predictionSymbols": 207,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6151337-p1-s3",
+      "cohort": "piano-holdout-interior",
+      "omrNed": 0.7552182163187856,
+      "edits": 398,
+      "referenceSymbols": 249,
+      "predictionSymbols": 278,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-4945954-p1-s3",
+      "cohort": "piano-holdout-interior",
+      "omrNed": 0.11967545638945233,
+      "edits": 59,
+      "referenceSymbols": 237,
+      "predictionSymbols": 256,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6218737-p2-s2",
+      "cohort": "piano-holdout-interior",
+      "omrNed": 0.7288801571709234,
+      "edits": 371,
+      "referenceSymbols": 211,
+      "predictionSymbols": 298,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-5069066-p1-s3",
+      "cohort": "piano-holdout-interior",
+      "omrNed": 0.7566607460035524,
+      "edits": 426,
+      "referenceSymbols": 309,
+      "predictionSymbols": 254,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-5100073-p1-s2",
+      "cohort": "piano-holdout-interior",
+      "omrNed": 0.7406716417910447,
+      "edits": 397,
+      "referenceSymbols": 202,
+      "predictionSymbols": 334,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6189628-p2-s2",
+      "cohort": "piano-holdout-interior",
+      "omrNed": 0.5869565217391305,
+      "edits": 270,
+      "referenceSymbols": 198,
+      "predictionSymbols": 262,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-5079391-p5-s3",
+      "cohort": "piano-holdout-interior",
+      "omrNed": 0.696969696969697,
+      "edits": 437,
+      "referenceSymbols": 311,
+      "predictionSymbols": 316,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6636042-p6-s2",
+      "cohort": "piano-holdout-interior",
+      "omrNed": 0.4535809018567639,
+      "edits": 171,
+      "referenceSymbols": 178,
+      "predictionSymbols": 199,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6488630-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.0718562874251497,
+      "edits": 24,
+      "referenceSymbols": 168,
+      "predictionSymbols": 166,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6264558-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.3670886075949367,
+      "edits": 116,
+      "referenceSymbols": 154,
+      "predictionSymbols": 162,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-5013969-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.10555555555555556,
+      "edits": 57,
+      "referenceSymbols": 283,
+      "predictionSymbols": 257,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6656152-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.5782122905027933,
+      "edits": 207,
+      "referenceSymbols": 175,
+      "predictionSymbols": 183,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6654137-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.5681818181818182,
+      "edits": 150,
+      "referenceSymbols": 140,
+      "predictionSymbols": 124,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6196782-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.1778975741239892,
+      "edits": 66,
+      "referenceSymbols": 208,
+      "predictionSymbols": 163,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6421815-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.33221476510067116,
+      "edits": 99,
+      "referenceSymbols": 164,
+      "predictionSymbols": 134,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6202660-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.32460732984293195,
+      "edits": 124,
+      "referenceSymbols": 201,
+      "predictionSymbols": 181,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-5098715-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.35,
+      "edits": 175,
+      "referenceSymbols": 254,
+      "predictionSymbols": 246,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-5098728-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.15942028985507245,
+      "edits": 55,
+      "referenceSymbols": 167,
+      "predictionSymbols": 178,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-4985973-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.7353407290015848,
+      "edits": 464,
+      "referenceSymbols": 314,
+      "predictionSymbols": 317,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-5071629-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.018036072144288578,
+      "edits": 9,
+      "referenceSymbols": 253,
+      "predictionSymbols": 246,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6141796-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.5932584269662922,
+      "edits": 264,
+      "referenceSymbols": 225,
+      "predictionSymbols": 220,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-6652787-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.24615384615384617,
+      "edits": 80,
+      "referenceSymbols": 176,
+      "predictionSymbols": 149,
+      "status": "ok"
+    },
+    {
+      "id": "holdout-5935864-p1-s1",
+      "cohort": "piano-holdout-first",
+      "omrNed": 0.6275303643724697,
+      "edits": 155,
+      "referenceSymbols": 141,
+      "predictionSymbols": 106,
+      "status": "ok"
+    }
+  ]
+}

@@ -96,24 +96,17 @@ Processing runs locally. Run `score-reader --help` for all options.
 
 ## Benchmarks
 
-**v0.2.4 decoder replay** · 30/30 MusicXML exports · **89.31% exact-note F1** · 120 more exact matches. [Benchmark details](benchmarks/corpus/BASELINE.md)
+[Score Reader v0.2.5](https://github.com/Luckolite/Score-Reader/releases/tag/v0.2.5), measured December 20, 2026, using the published native Windows wheel at source `2322994c`.
 
-[Score Reader v0.2.3](https://github.com/Luckolite/Score-Reader/releases/tag/v0.2.3) exported **30/30 pages** to MusicXML on December 16, 2026. Times are medians per page on a shared Windows CPU.
+| Fresh scanned piano systems | MusicXML exports | Exact-note F1 | Pitch F1 | Rhythm F1 | Mean OMR-NED | Median read |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| All 30 works | 29/30 | 59.42% | 63.92% | 68.28% | 42.21% | 18s |
+| 15 first systems | 15/15 | 70.27% | 76.80% | 74.43% | 35.04% | 19s |
+| 15 interior systems | 14/15 | 50.46% | 53.28% | 63.20% | 49.38% | 17s |
 
-| Suite | Pages | Exact-note F1 | Recognition | Through export |
-| --- | ---: | ---: | ---: | ---: |
-| All measured pages | 30 | 87.27% | 1m 25s | 1m 25s |
-| [Historical piano, all full pages](benchmarks/corpus/BASELINE.md#latest-regression-results) | 12 | 81.74% | 1m 34s | 1m 34s |
-| [Historical piano, light](benchmarks/corpus/BASELINE.md#latest-regression-results) | 4 | 64.73% | 1m 33s | 1m 33s |
-| [Historical piano, medium](benchmarks/corpus/BASELINE.md#latest-regression-results) | 4 | 81.52% | 1m 33s | 1m 33s |
-| [Historical piano, dense](benchmarks/corpus/BASELINE.md#latest-regression-results) | 4 | 91% | 1m 41s | 1m 42s |
-| [Flat phone photos](benchmarks/corpus/BASELINE.md#latest-regression-results) | 6 | 97.13% | 1m 42s | 1m 42s |
-| [Challenging phone photos](benchmarks/corpus/BASELINE.md#latest-regression-results) | 6 | 99.46% | 1m 17s | 1m 18s |
-| [Tilted photos (subset)](benchmarks/corpus/BASELINE.md#latest-regression-results) | 2 | 100% | 1m 16s | 1m 16s |
-| [Original multi-system piano](benchmarks/complex/README.md) | 2 | 100% | 46s | 46s |
-| [Four-page smoke fixture](benchmarks/heldout/README.md) | 4 | 100% | 6s | 6s |
+The first-pass evaluation selected 30 different OLiMPiC development-split works before recognition, excluding all recorded previous works and duplicate input hashes. It matched 886 of 1,507 reference notes. The failed export remains included. The median read is over successful exports on five concurrent Windows CPU workers. Training overlap and unrecorded exposure are unverified.
 
-Compared with [the December 14 benchmark](benchmarks/corpus/BASELINE.md#changes-since-december-14), exact-note F1 rose from 84.96% to 87.27% and mean written-notation error fell from 26.29% to 24.88%. The [full report](benchmarks/corpus/BASELINE.md) includes per-page results, runtime details, and reproduction instructions.
+[Full per-work results, manifest and build receipt](benchmarks/corpus/fresh-v025/README.md) · [Previous regression benchmarks](benchmarks/corpus/BASELINE.md#latest-regression-results)
 
 ## Integration and model
 
