@@ -6253,14 +6253,14 @@
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/GuideCacheIdentityTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/GuideCacheIdentityTest.java",
-      "source_sha256": "c3e746c3d687146173be604c8a2f420a4d1ec2f73dfb66a88337f1bd32e95235",
+      "source_sha256": "e1ae557c38d5fd3ca0ed7663b7093d3a10a9b47a7707c156b20561bee156b084",
       "terminal_beam_review": "Reviewed app 181244783. App and worker recognition 232, portable recognition 274.",
       "ensemble_subdivision_review": "App 0ac9cbb8f. Verified shared flag and grace timing. Verified mobile camera raster thresholds. Verified shared header and grace recovery on both model rasters. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
-      "source_normalized_sha256": "c3e746c3d687146173be604c8a2f420a4d1ec2f73dfb66a88337f1bd32e95235",
-      "standalone_sha256": "5e1c4ceab4cd6a76a051eb5603c7977bdb2dae9b954465711a6e4cca97409673",
+      "source_normalized_sha256": "e5f48861ef336629215c44eff0742de865e0208e3f12c6f4b1a04499b7cfb460",
+      "standalone_sha256": "5b032708e6fb512edecaf4b54f3478ce4cf7a64bbaf2f9a5d790c484d134c4f4",
       "license": "Apache-2.0",
       "recognition88_review_note": "Reviewed exact contextual global changes and namespace twins with original synthetic regressions. New helpers are selected explicitly by desktop decoder manifest; no models, private fixtures, schema, wire or audio changes.",
-      "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
+      "reviewed_app_commit": "edc98e0f71c2132034bde85d3912fa40560d9edf",
       "reviewed_app_state": "Independent cache identity tests match Android recognition 159 and standalone recognition 157.",
       "recognition89_review_note": "Reviewed global contextual changes and namespace twins, procedural original regressions, resource and preservation checks. No private fixtures, model, dependency, wire or audio changes.",
       "recognition90_review_note": "Complete interstaff bar cores and finite physically owned hairpin endpoints; original procedural regressions only. Models, dependencies, helpers, Guide291 and audio97 unchanged.",
@@ -6278,7 +6278,7 @@
       "recognition101_review_note": "Complete independently owned rehearsal frames retain bounded cap fringes and full capital-F topology without changing unboxed dynamic recognition. Missing printed system-number crops retain complete clipped components and require full numeric OCR text, one element and overlapping source boxes at two scales before supplementing existing tokens. Conflicting original tokens remain unchanged. General procedural regressions; no song-specific rule, private score image, model or record-layout change.",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
-      "standalone_normalized_sha256": "5e1c4ceab4cd6a76a051eb5603c7977bdb2dae9b954465711a6e4cca97409673",
+      "standalone_normalized_sha256": "5b032708e6fb512edecaf4b54f3478ce4cf7a64bbaf2f9a5d790c484d134c4f4",
       "current_source_review": "Recognition129 invalidates prior derived interpretations; Java identity/test package-only port. Guide299/audio101 formats and models unchanged; no Android APK version or update.",
       "recognition116_reviewed_app_commit": "3b927b3504faa5b3d2f3c6a033124c2fca16190f",
       "recognition116_review_note": "Recognition116 invalidates derived recognition115 caches without changing Guide299 framing. Java adaptation remains namespace-only; original epoch regressions reject all earlier revisions.",
@@ -6337,7 +6337,8 @@
       },
       "piano_octave_review": "Keep explicit cache revision assertions for both readers.",
       "piano_voice_review": "Verify each reader invalidates prior results while keeping its own record layout.",
-      "integrated_source_review": "The Android identity test checks recognition 230 and the standalone test checks 272, each with its own guide layout."
+      "integrated_source_review": "The Android identity test checks recognition 230 and the standalone test checks 272, each with its own guide layout.",
+      "optical_pedal_cache_review": "Optical pedal geometry, five glyph templates and cache invalidation reviewed together. Standalone captures after glyphs as in tools/guide-sources/fragments/pedal-glyphs.java.inc. Independent recognition revisions 276 and 234."
     },
     "HairpinApertureBarExtentOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/HairpinApertureBarExtentOriginalTest.java",
@@ -8889,7 +8890,7 @@
         "scope": "Only an independently recognized Ped. starts a word-led rail. Adjacent hooks can share a written re-pedal column."
       },
       "standalone_sha256": "9c0e64d070a9bc5a3e08b8cd3d085dc56b974c2ab289911de038d5d42076ec7f",
-      "shared_rest_clock_review": "Reviewed direct calls to each buildâ€™s original onset proof after moving it into RestFermataClock.",
+      "shared_rest_clock_review": "Reviewed direct calls to each buildÃ¢â‚¬â„¢s original onset proof after moving it into RestFermataClock.",
       "standalone_normalized_sha256": "325fd89f81fd0e63d89c62c4a42f041050b1dc7452d98ce663b3e677a110e4f2",
       "optical_pedal_review": "Optical pedal geometry, five glyph templates and cache invalidation reviewed together. Standalone captures after glyphs as in tools/guide-sources/fragments/pedal-glyphs.java.inc. Independent recognition revisions 276 and 234."
     },
@@ -10086,7 +10087,7 @@
       "reviewed_app_state": "Reviewed recognition97 source committed; cumulative matched rollout deferred during active goal.",
       "midbar_written_tempo_note": "Prove the rest under a tempo caption using the caption start and the printed rails.",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
-      "shared_rest_clock_review": "Reviewed direct calls to each buildâ€™s original onset proof after moving it into RestFermataClock.",
+      "shared_rest_clock_review": "Reviewed direct calls to each buildÃ¢â‚¬â„¢s original onset proof after moving it into RestFermataClock.",
       "standalone_normalized_sha256": "dce5a49cc17161c4078aeb7f1b9a9b25a695697a55ec965c94499e9178815b65",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared proved breath and caesura release placement, retaining the existing fallback and onset validation order."
@@ -10827,7 +10828,7 @@
         "standalone_test_lf_sha256": "94966e3e40715021adfa36e5462bab280e9bc203018afcdb5cd2bded30c4f56b"
       },
       "reviewed_app_commit": "7b028efb4e0fc9abf8abe8220c068a6f5614949c",
-      "shared_traversal_review": "Exact connected-component traversal, including pixel order and budget callbacks, after namespace adaptation. The app retains its existing 0â€“255 threshold validation. Both runtimes matched 768 small cases and eight long graphs, and all six timed crop shapes were faster. 37 focused standalone tests passed.",
+      "shared_traversal_review": "Exact connected-component traversal, including pixel order and budget callbacks, after namespace adaptation. The app retains its existing 0Ã¢â‚¬â€œ255 threshold validation. Both runtimes matched 768 small cases and eight long graphs, and all six timed crop shapes were faster. 37 focused standalone tests passed.",
       "shared_numeral_scan_review": "Namespace-equivalent ordered breadth-first scan. The paired policy keeps its threshold validation and inline budget callbacks. The standalone policy retains selective budget charging and its original queue growth.",
       "standalone_normalized_sha256": "5b7dc1b291b3d6a13c8315d7c5d2ae663deca7ab12b29be8bac9e45e0255cd0f",
       "phrase_span_review": "Shares batched mask consumption and eight-connected horizontal-span traversal. Preserves seed order, phrase bounds, per-column totals, and unbatched behavior. Existing platform differences outside the reviewed region are preserved.",
@@ -12133,7 +12134,7 @@
       "standalone_sha256": "453b7fcf05865ec4e7e4915d177630d05a2661aabc080cd101d16ccace8726b6",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
-      "shared_detector_review": "Namespace-equivalent arrangement and playback arithmetic. TitledOpeningRecognition keeps each platformâ€™s printed header policy.",
+      "shared_detector_review": "Namespace-equivalent arrangement and playback arithmetic. TitledOpeningRecognition keeps each platformÃ¢â‚¬â„¢s printed header policy.",
       "standalone_normalized_sha256": "453b7fcf05865ec4e7e4915d177630d05a2661aabc080cd101d16ccace8726b6"
     },
     "ScoreParenthesizedNoteGroup.java": {
@@ -12228,7 +12229,7 @@
       "review_note": "Global full-measure rest classification requires independently proved raw voice ownership; literal legacy rests remain literal. Complete joined beam/shaft/numeral ownership recovers triplets. Adjacent complete homologous systems and returning raw bows prove incoming ties without widening ordinary distance caps. Guide283 appends actual rest Kind to33-byte records; analysis marker-24, audio77 and recognition25 are implemented, strict and legacy-compatible. Original Apache-2.0 controls; no source scans, private logs, model or dependency changes.",
       "scoped_reviewed_app_commit": "a98938bbdb719ccddfc50216ef5aa1aced11dc16",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreRestFermataDetector.java",
-      "shared_rest_clock_review": "Shared fermata anchors and resolution retain each buildâ€™s written onset proof through RestFermataClock.",
+      "shared_rest_clock_review": "Shared fermata anchors and resolution retain each buildÃ¢â‚¬â„¢s written onset proof through RestFermataClock.",
       "standalone_sha256": "349649c1fa30ee4a70513add95298f4852331990308fd924968a8c462e25e4f8",
       "standalone_normalized_sha256": "349649c1fa30ee4a70513add95298f4852331990308fd924968a8c462e25e4f8"
     },
@@ -15394,7 +15395,7 @@
       "detached_caret_review": "Complete original-source bodies, unchanged angular and owner guards, all legacy resolution first, bounded atomic supplemental results. Root review restricts old-list membership to the legacy pass: new body arrays cannot equal old glyph records. Original Apache-2.0 fixtures only.",
       "app_optimization_port_review": "Retains the app's original faint and normalized-paper acquisition controls with updated helper arguments.",
       "optimization_port_review": "Records the app's previously verified platform-specific reflection signature adaptation. The standalone test already uses GlyphFloodScratch against its own entry point.",
-      "paired_source_review": "The app test invokes the detector with its reusable GlyphFloodScratch. The standalone test binds the public distributionâ€™s detector signatures. Both test the same geometric claim priority."
+      "paired_source_review": "The app test invokes the detector with its reusable GlyphFloodScratch. The standalone test binds the public distributionÃ¢â‚¬â„¢s detector signatures. Both test the same geometric claim priority."
     },
     "DetachedCaretBodyOriginalRegressionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DetachedCaretBodyOriginalRegressionTest.java",
@@ -17260,7 +17261,7 @@
       "license": "Apache-2.0",
       "reviewed_app_commit": "49e9814b894d0ba498d8d0111bcae0564ecdeecb",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "Portable continuous cross-staff rail evidence, used by the paired buildâ€™s existing route.",
+      "parallel_interpreter_review": "Portable continuous cross-staff rail evidence, used by the paired buildÃ¢â‚¬â„¢s existing route.",
       "source_sha256": "f95cd4dc89ea5df0a99e13fa05580d28bc10fa1e80099731646c71bfbfb7a47b",
       "source_normalized_sha256": "f95cd4dc89ea5df0a99e13fa05580d28bc10fa1e80099731646c71bfbfb7a47b",
       "standalone_sha256": "bc09b07b01c574a2441fac21ed56f3e9d405aa7265d9811c35d816e8af10c5e8",
@@ -17393,7 +17394,7 @@
       "license": "Apache-2.0",
       "reviewed_app_commit": "1fb82c7d95761c95656331c4ccb90e9a0858bf10",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "Compile-time selection of each buildâ€™s existing strided raster and budget paths.",
+      "parallel_interpreter_review": "Compile-time selection of each buildÃ¢â‚¬â„¢s existing strided raster and budget paths.",
       "source_sha256": "d533371daf94145d7a0a4c5bdb7ddd87a8f66cc1d5a5f80f71f90ea60a7d4b0a",
       "source_normalized_sha256": "d533371daf94145d7a0a4c5bdb7ddd87a8f66cc1d5a5f80f71f90ea60a7d4b0a",
       "standalone_sha256": "666ac513ce3e28a98e23c702c5cbadd5fb878b50b55c9e32c341f22854c3fd40",
@@ -17600,7 +17601,7 @@
       "source_normalized_sha256": "fac4478c0fa088fb328430d304ac1052838621b9821119485bd8ddcde9cd5f91",
       "standalone_sha256": "1b67563c5fde0bbb89bdee16b3a816a6c1b82f63b5dae203b27480612af7114c",
       "standalone_normalized_sha256": "1b67563c5fde0bbb89bdee16b3a816a6c1b82f63b5dae203b27480612af7114c",
-      "parallel_interpreter_review": "Shared rhythmic meter corroboration, preserving each buildâ€™s independent reading-list contract."
+      "parallel_interpreter_review": "Shared rhythmic meter corroboration, preserving each buildÃ¢â‚¬â„¢s independent reading-list contract."
     },
     "ArticulationGlyphFlood.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ArticulationGlyphFlood.java",
@@ -18111,7 +18112,7 @@
       "license": "Apache-2.0",
       "reviewed_app_commit": "7008b6af89cc737ecd6ebf5beb6642ed7215841f",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "Compile-time choices preserve each runtimeâ€™s crop, vote, and number validation paths.",
+      "parallel_interpreter_review": "Compile-time choices preserve each runtimeÃ¢â‚¬â„¢s crop, vote, and number validation paths.",
       "source_sha256": "31034b09a897f8e29b1224fff35fda82d632c62a03a2d2de5e8817c8ba5c6452",
       "source_normalized_sha256": "31034b09a897f8e29b1224fff35fda82d632c62a03a2d2de5e8817c8ba5c6452",
       "standalone_sha256": "c14256e0692fe255c4929a034497c2b79760c6d398e07084db6b9fe834cdaa7c",
@@ -18257,7 +18258,7 @@
       "license": "Apache-2.0",
       "reviewed_app_commit": "d0a51c0713995b2c75604f770ba6374f85c51b98",
       "reviewed_source_state": "committed-app-source",
-      "shared_detector_review": "Namespace-equivalent arpeggio attack proof, retaining each callerâ€™s capture and evidence policies.",
+      "shared_detector_review": "Namespace-equivalent arpeggio attack proof, retaining each callerÃ¢â‚¬â„¢s capture and evidence policies.",
       "source_sha256": "20f862e69942bb8aa92e405fb7e12871c76e3b05688f24e42abcefde29c04f7d",
       "source_normalized_sha256": "20f862e69942bb8aa92e405fb7e12871c76e3b05688f24e42abcefde29c04f7d",
       "standalone_sha256": "658a5aa067e5cb45647d9b6a388b7424b06e736a16addcb1f4d01d0f320a8bd0",
@@ -18677,7 +18678,7 @@
       "license": "Apache-2.0",
       "standalone_sha256": "3b86a3d1bd4f6c015644b707ab437294883fa5d7ffd2b843715b31ac1bc7bc49",
       "standalone_normalized_sha256": "3b86a3d1bd4f6c015644b707ab437294883fa5d7ffd2b843715b31ac1bc7bc49",
-      "review_note": "Shared by Android, the Windows worker, and standalone after Java namespace normalization. Preserves each markâ€™s target format, evidence scope, duplicate rejection, and final attack clock.",
+      "review_note": "Shared by Android, the Windows worker, and standalone after Java namespace normalization. Preserves each markÃ¢â‚¬â„¢s target format, evidence scope, duplicate rejection, and final attack clock.",
       "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
       "deduplication_app_candidate_sha256": "4c8e37e2b8fcee45fedc3033caa570bcf00656a828c75e21a45bdff7b29680e6"
     },
@@ -18773,7 +18774,7 @@
       "license": "Apache-2.0",
       "reviewed_app_commit": "7ca573b11fb9202ab7e060ba6f1614f9babe93a3",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "Compile-time choices preserve each buildâ€™s cleaning, fret counter scan and inference-free shape supplementation.",
+      "parallel_interpreter_review": "Compile-time choices preserve each buildÃ¢â‚¬â„¢s cleaning, fret counter scan and inference-free shape supplementation.",
       "source_sha256": "05a51e6fab4b65ad59d2c981db6a254c151173c9198ecd433b5cc851ced56da8",
       "source_normalized_sha256": "05a51e6fab4b65ad59d2c981db6a254c151173c9198ecd433b5cc851ced56da8",
       "standalone_sha256": "685a5ad8446467614e2fc22020ba92d713b1305fa2e48401b1798b94897df608",
@@ -19245,7 +19246,7 @@
       "license": "Apache-2.0",
       "reviewed_app_commit": "180b872c0797ee8369b2758ead18d7681e6cad28",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2Ã— nearest-neighbor operations.",
+      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2Ãƒâ€” nearest-neighbor operations.",
       "source_sha256": "e2b6eed3a5937d9f3cdab31df3d5a4ba617fed18fe7d46fe72a51bf7a6f8dfa7",
       "source_normalized_sha256": "e2b6eed3a5937d9f3cdab31df3d5a4ba617fed18fe7d46fe72a51bf7a6f8dfa7",
       "standalone_sha256": "6eddd236c3ca79c8c90a24fe287eb0fb12f3f374852926b39e1577e391670f07",
@@ -20028,7 +20029,7 @@
       "reviewed_app_commit": "66a3aae58c6bdcc3906fdef1620049f9ac9e5f20",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2Ã— nearest-neighbor operations.",
+      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2Ãƒâ€” nearest-neighbor operations.",
       "source_sha256": "1e4b0f8e8d413467ad22221c22280ad867f57bfbd5d59d4cd93d4ed3e8527d6e",
       "standalone_sha256": "d05adbb6c60b40a1562c9be0f7d3ae032d5dde73554cbba11d1c2c3632aa4f2f",
       "source_normalized_sha256": "9340a5db0a51d71bb302e5dcf3ce08d8fc7fed3c1d8e40907700496e413a80d5",
@@ -20040,7 +20041,7 @@
       "reviewed_app_commit": "66a3aae58c6bdcc3906fdef1620049f9ac9e5f20",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2Ã— nearest-neighbor operations.",
+      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2Ãƒâ€” nearest-neighbor operations.",
       "source_sha256": "42a486a8bcc2cf5feb7ac815f1432fbd30145d8add862ad02a2ef72341c8d9bb",
       "standalone_sha256": "42a486a8bcc2cf5feb7ac815f1432fbd30145d8add862ad02a2ef72341c8d9bb"
     },
@@ -20050,7 +20051,7 @@
       "reviewed_app_commit": "66a3aae58c6bdcc3906fdef1620049f9ac9e5f20",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2Ã— nearest-neighbor operations.",
+      "parallel_interpreter_review": "The shared CPU resize recipe selects floor(output / 2) for the three exact 2Ãƒâ€” nearest-neighbor operations.",
       "source_sha256": "a12ee947d3f32ddb01fa179f14ea03bfe99697ef5b86f67363e8c9873b9f6229",
       "standalone_sha256": "a12ee947d3f32ddb01fa179f14ea03bfe99697ef5b86f67363e8c9873b9f6229"
     },
@@ -28227,7 +28228,7 @@
     "standalone_lf_sha256": {
       "NoteArticulationDetector.java": "05e822965fb56c07cacf51ef1afdf9bdfd887a86c4f498390c6411efa2268b10"
     },
-    "scope": "An outward staccato dot belongs to the accepted headÃ¢â‚¬â„¢s own voice when the other head has an independently printed opposing shaft. Chord-wide propagation remains available for compatible or unproved shaft ownership.",
+    "scope": "An outward staccato dot belongs to the accepted headÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s own voice when the other head has an independently printed opposing shaft. Chord-wide propagation remains available for compatible or unproved shaft ownership.",
     "validation": "Original opposed-voice and shared-shaft rasters plus retained articulation Java controls. Private exact score pages from both Java surfaces and desktop scheduled tone releases corroborate the scoped behavior.",
     "boundary": "Shared detection logic and generated regression ink. No private scores, page captures or render evidence."
   },
@@ -28885,7 +28886,7 @@
       "NoteArticulationDetector.java": {
         "app_sha256": "846c6b2696b67b965f7a3cd5d500ce004daa26249987c25a6bd0627dfb141eaa",
         "standalone_sha256": "4658464da738552f839256b97b338ab8134b503a4f60f221e0aa8fce2ad5e1ac",
-        "scope": "The same detached tenuto, opposed shared-head accent/tenuto and interstaff lower-ledger accent ownership rules extend each detectorâ€™s existing adapter and anchor collection paths."
+        "scope": "The same detached tenuto, opposed shared-head accent/tenuto and interstaff lower-ledger accent ownership rules extend each detectorÃ¢â‚¬â„¢s existing adapter and anchor collection paths."
       },
       "ObservedStemBeam.java": {
         "app_sha256": "81e42eb55cfe694349e74a781193eec06f08b4b20f075b7ba6a8a82b764cd569",
@@ -28935,7 +28936,7 @@
       "OmrScoreInterpreter.java": {
         "app_sha256": "9eccca8bf50d4269c90252d716b6f8cc449cff5138be153a17d7e149fda0b3aa",
         "standalone_sha256": "e59abc47d862d3df3fbfc0e23f1c0f075d9ab4e963cf92420b3702dbd68a80fb",
-        "scope": "The same sixteenth flag, detached bow, grace, pitch, beam, shared-head and long returning whole-to-quarter tie changes use each decoderâ€™s existing prepared raster, arrival callbacks, and event adapters. The rebased app already contained the three-shaft tremolo veto; standalone adds the same veto and retains its own page ingress."
+        "scope": "The same sixteenth flag, detached bow, grace, pitch, beam, shared-head and long returning whole-to-quarter tie changes use each decoderÃ¢â‚¬â„¢s existing prepared raster, arrival callbacks, and event adapters. The rebased app already contained the three-shaft tremolo veto; standalone adds the same veto and retains its own page ingress."
       },
       "ParallelSixteenthBeams.java": {
         "app_sha256": "135359d9209b8917cc10a0fdab71db1501e94515db987cc9e4814576eeddd807",
