@@ -67,7 +67,10 @@ def expression_direction(measure, mark, offset, *, playback_bpm=None):
              or is_staff_technique(mark) and mark['qualifierText'] == 'staff-text-below')
     direction = element(measure, 'direction', placement='below' if below else 'above')
     type_node = element(direction, 'direction-type')
-    if mark.get('_hairpin'):
+    if mark.get('_printedPedal'):
+        direction.set('placement', 'below')
+        element(type_node, 'pedal', **mark['_printedPedal'])
+    elif mark.get('_hairpin'):
         direction.set('placement', 'below')
         tip = {'niente': 'yes'} if mark.get('_niente') and mark['_hairpin'] == 'crescendo' else {}
         element(type_node, 'wedge', type=mark['_hairpin'], number=mark['_hairpinNumber'], **tip,

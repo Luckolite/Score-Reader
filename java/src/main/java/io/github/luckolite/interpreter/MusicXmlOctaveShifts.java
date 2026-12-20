@@ -117,7 +117,13 @@ public final class MusicXmlOctaveShifts {
                 last.put(text(note, "voice", "1"), note);
             }
             var active = new HashMap<String, Active>();
-            var used = new HashSet<Integer>();
+            // Count pages in the exported part. A PDF page skipped by selection is not a gap.
+            var pageOrder = new HashMap<Integer, Integer>();
+            var measures = part.getElementsByTagName("measure");
+            for (int i = 0; i < measures.getLength(); i++) {
+                Integer page = sourcePages.get(measures.item(i));
+                if (page != null) pageOrder.putIfAbsent(page, pageOrder.size());
+            }
             var numbers = new LinkedHashMap<String, Integer>();
             for (var note : notes) {
                 Object value = note.getUserData("music-sheets-octave-shift");
@@ -133,7 +139,7 @@ public final class MusicXmlOctaveShifts {
                 Object retained = note.getUserData("music-sheets-octave-shift");
                 int shift = retained instanceof Integer ? (Integer) retained : 0;
                 var old = active.get(voice);
-                if (old != null && (old.shift != shift || !Objects.equals(old.staff, staff))) {
+                if (old != null) {
                     var previous = old.lastNote;
                     Integer previousPage = sourcePages.get(previous.getParentNode());
                     Integer currentPage = sourcePages.get(note.getParentNode());
@@ -141,24 +147,25 @@ public final class MusicXmlOctaveShifts {
                             && currentPage - previousPage > 1;
                     boolean systemBreak = previous.getParentNode() != note.getParentNode()
                             && sourceSystemStarts.contains(note.getParentNode());
-                    if (disconnected || systemBreak)
-                        direction(previous, previous.getNextSibling(), voice, old, true);
-                    else direction(note, note, voice, old, true);
-                    used.remove(old.number);
-                    active.remove(voice);
+                    boolean absentPage = previousPage != null && currentPage != null
+                            && pageOrder.get(currentPage) - pageOrder.get(previousPage) > 1;
+                    if (absentPage || old.shift != shift || !Objects.equals(old.staff, staff)) {
+                        if (absentPage || disconnected || systemBreak)
+                            direction(previous, previous.getNextSibling(), voice, old, true);
+                        else direction(note, note, voice, old, true);
+                        active.remove(voice);
+                    }
                 }
                 if (shift != 0) {
                     int number = numbers.get(voice);
                     var next = new Active(shift, staff, number, note);
                     if (active.put(voice, next) == null) {
                         direction(note, note, voice, next, false);
-                        used.add(number);
                     }
                 }
                 if (last.get(voice) == note && active.containsKey(voice)) {
                     var end = active.remove(voice);
                     direction(note, note.getNextSibling(), voice, end, true);
-                    used.remove(end.number);
                 }
             }
         }

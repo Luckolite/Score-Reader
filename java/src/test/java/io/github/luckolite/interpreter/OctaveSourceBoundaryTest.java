@@ -29,6 +29,39 @@ public class OctaveSourceBoundaryTest {
         if (first == 2) assertEquals("direction", a.getLastChild().getNodeName());
     }
 
+    @Test public void reusedVoiceAfterAbsentPageClosesAfterTheWholeChord() throws Exception {
+        var doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        var part = doc.createElement("part");
+        doc.appendChild(part);
+        var pages = new java.util.HashMap<org.w3c.dom.Element, Integer>();
+        for (int i = 0; i < 3; i++) {
+            var bar = doc.createElement("measure");
+            part.appendChild(bar);
+            pages.put(bar, i);
+            for (int n = 0; n < (i == 0 ? 2 : 1); n++) {
+                var note = doc.createElement("note");
+                bar.appendChild(note);
+                if (n == 1) note.appendChild(doc.createElement("chord"));
+                if (i == 1) note.appendChild(doc.createElement("rest"));
+                note.appendChild(doc.createElement("voice")).setTextContent(i == 1 ? "1" : "4");
+                MusicXmlOctaveShifts.mark(note, i == 1 ? 0 : 2);
+            }
+        }
+        MusicXmlOctaveShifts.apply(doc, pages);
+        var marks = part.getElementsByTagName("octave-shift");
+        assertEquals(4, marks.getLength());
+        for (int i = 0; i < 4; i++) {
+            var mark = (org.w3c.dom.Element) marks.item(i);
+            assertEquals(i % 2 == 0 ? "down" : "stop", mark.getAttribute("type"));
+            assertEquals("1", mark.getAttribute("number"));
+            assertEquals("15", mark.getAttribute("size"));
+            var direction = (org.w3c.dom.Element) mark.getParentNode().getParentNode();
+            assertEquals("4", direction.getElementsByTagName("voice").item(0).getTextContent());
+            assertEquals(i < 2 ? part.getFirstChild() : part.getLastChild(), direction.getParentNode());
+        }
+        assertEquals("direction", part.getFirstChild().getLastChild().getNodeName());
+    }
+
     @Test public void sameShiftRetainsTheSelectedPageSequence() throws Exception {
         verify(2, false, 1, 1, 1);
         verify(1, false, 1, 1, 1);

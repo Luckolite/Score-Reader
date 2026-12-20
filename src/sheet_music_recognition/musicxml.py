@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
+from . import printed_pedal_direction
 from . import (
     articulation_export, beam_export, bow_export, clef_export, cue_caption, fingering_export,
     grace_export, grand_staff_export, guitar_export, harmonic_export, navigation_export, ornament_export,
@@ -69,6 +70,10 @@ def _printed_note_owners(expression_marks, source_notes):
             expression_owners[mark_index] = owner_index
             owner_counts[kind, owner_index] += 1
     return expression_owners, owner_counts
+
+
+def _pedal_stop(mark):
+    return mark['kind'] == 'PEDAL_UP' or mark.get('_printedPedal', {}).get('type') == 'stop'
 
 
 def _written_pedal_marks(marks):
@@ -881,7 +886,21 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 for source_index in arpeggio_plan(supplied, page):
                     events[first_event+source_index]['retainedArpeggio'] = True
                 continue  # A source-owned note symbol, never a generic words direction.
+            printed_pedal = printed_pedal_direction.read(supplied)
+            if printed_pedal:
+                anchor = supplied['start']
+                start_tick = absolute(anchor)
+                bar_start = offset + ticks(measure_starts[anchor['measureIndex']])
+                if anchor['measureIndex'] == len(page['measureBeats']):
+                    if printed_pedal['type'] != 'stop':
+                        raise ValueError('Only a pedal stop can use the terminal boundary')
+                    bar_start = offset + ticks(measure_starts[-2])
+                expressions.append(dict(supplied, identity=f"page:{page_index}/"+supplied['eventId'],
+                                        startTick=start_tick, endTick=None, _printedPedal=printed_pedal,
+                                        _pedalBarStart=bar_start))
+                continue
             mark = _resolve_pedal(dict(supplied), page)
+            mark.pop('_printedPedal', None)
             mark.pop('_neutralRestCaption', None)
             string_caption = is_staff_technique(mark)
             if string_caption and (mark.get('targetEventId') or '').startswith('expression-rest-column:'):
@@ -1046,7 +1065,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             return mark.get('scope') == 'SCORE' or same_staff(mark)
 
         marks = sorted((m for m in expressions if belongs(m)),
-                       key=lambda m: (m['startTick'], 0 if m['kind'] == 'PEDAL_UP' else 1))
+                       key=lambda m: (m['startTick'], not _pedal_stop(m)))
         marks = list(_written_pedal_marks(marks))
         if not single_shared_direction:
             _number_directions(marks)
@@ -1111,7 +1130,9 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         for mark in marks:
             if mark['identity'] not in rendered:
                 tick = mark['startTick']
-                if mark.get('_hairpin') or mark.get('_lexicalHairpin'):
+                if mark.get('_printedPedal'):
+                    index = written_direction_bar(mark['_pedalBarStart'], tick)
+                elif mark.get('_hairpin') or mark.get('_lexicalHairpin'):
                     index = written_direction_bar(mark['_hairpinStartBarStart'], tick)
                 elif mark.get('_absoluteDynamic'):
                     index = written_direction_bar(mark['_absoluteDynamicBarStart'], tick)
@@ -1119,7 +1140,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                     # A terminal after-grace belongs to its original written bar.
                     index = written_direction_bar(mark['_playingInstructionBarStart'], tick)
                 else:
-                    index = direction_bar(tick, allow_final=mark['kind'] == 'PEDAL_UP')
+                    index = direction_bar(tick, allow_final=_pedal_stop(mark))
                 if index is not None:
                     directions_by_bar[index].append(('start', mark))
             if mark.get('_hairpin'):

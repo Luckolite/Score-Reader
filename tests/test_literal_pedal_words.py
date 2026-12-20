@@ -73,6 +73,44 @@ class LiteralPedalWordTests(unittest.TestCase):
             self.assertEqual(1 + len(extra), len(written))
             self.assertFalse(any(m.get('_signedPedalLine') for m in written))
 
+    def test_printed_pedal_cursor_chord_backup_and_terminal_stop(self):
+        from sheet_music_recognition.printed_pedal_direction import from_musicxml
+        part = ET.fromstring("""<part><measure><attributes><divisions>2</divisions></attributes>
+            <direction><direction-type><pedal type="sostenuto" line="yes" sign="yes"
+                abbreviated="yes" number="2"/></direction-type></direction>
+            <note><duration>2</duration></note><note><chord/><duration>2</duration></note>
+            <direction><direction-type><pedal type="change" line="yes" number="2"/></direction-type></direction>
+            <forward><duration>4</duration></forward><backup><duration>2</duration></backup>
+            <direction><direction-type><pedal type="discontinue" line="yes" number="2"/></direction-type></direction>
+            <direction><direction-type><pedal type="resume" line="yes" number="2"/></direction-type><offset>1</offset></direction>
+            <direction><direction-type><pedal type="continue" line="yes" number="2"/></direction-type><offset>2</offset></direction>
+            <direction><direction-type><pedal type="stop" number="2"/></direction-type><offset>4</offset></direction>
+            </measure></part>""")
+        marks = from_musicxml(part, [4])
+        root = self.export_signs(list(reversed(marks)))
+        nodes = root.findall('.//pedal')
+        self.assertEqual(['sostenuto', 'change', 'discontinue', 'resume', 'continue', 'stop'],
+                         [p.get('type') for p in nodes])
+        self.assertEqual(['2'] * 6, [p.get('number') for p in nodes])
+        self.assertEqual(['yes'] + [None] * 5, [p.get('abbreviated') for p in nodes])
+        self.assertEqual([0, 10080, 20160, 25200, 30240, 40320],
+                         [int(d.findtext('offset', '0')) for d in root.findall('.//direction')
+                          if d.find('direction-type/pedal') is not None])
+        self.assertEqual([], root.findall('.//sound[@damper-pedal]'))
+        marks[0]['evidence'][0]['staffIndex'] = 1
+        with self.assertRaises(ValueError):
+            self.export_signs(marks)
+
+    def test_pedal_source_needs_valid_staff_clock_and_style(self):
+        from sheet_music_recognition.printed_pedal_direction import from_musicxml
+        for attrs in ('type="change"', 'type="start" number="17"', 'type="other"',
+                      'type="stop" abbreviated="yes"', 'type="start" line="maybe"'):
+            part = ET.fromstring(f'<part><measure><attributes><divisions>1</divisions></attributes>'
+                                 f'<direction><direction-type><pedal {attrs}/></direction-type>'
+                                 '</direction></measure></part>')
+            with self.assertRaises(ValueError):
+                from_musicxml(part, [4])
+
     def test_isolated_sign_does_not_invent_a_line(self):
         for down, expected in ((True, 'keyboardPedalPed'), (False, 'keyboardPedalUp')):
             root = self.export_signs([self.glyph(down, 0)])

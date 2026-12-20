@@ -52,6 +52,11 @@ class OctaveSourcePageTest(unittest.TestCase):
         apply(root, owned, pages, system_starts={bars[1]})
         self.assertEqual([["down"], ["stop"]], [shifts(bar) for bar in bars])
 
+    def test_omitted_page_does_not_split_selected_sequence(self):
+        root, bars, owned, pages = scene([0, 2], [(0, 4, 2), (1, 4, 2)])
+        apply(root, owned, pages)
+        self.assertEqual([["down"], ["stop"]], [shifts(bar) for bar in bars])
+
     def test_adjacent_page_continuation_stays_byte_identical(self):
         notes = [(0, 4, 2), (1, 4, 2), (2, 4, 0)]
         root, bars, owned, pages = scene([0, 1, 1], notes)

@@ -172,6 +172,11 @@ def apply(root, owned, measure_pages=None, printed_staff_spans=None, *, system_s
         notes = list(part.findall('.//note'))
         parents = {child: parent for parent in part.iter() for child in parent}
         measure_order = {bar: index for index, bar in enumerate(part.findall('measure'))}
+        page_order = {}
+        for bar in measure_order:
+            page = source_page(bar)
+            if page is not None:
+                page_order.setdefault(page, len(page_order))
         staff_owned = set()
         partial_owned = set()
         explicit, fragments = [], []
@@ -236,7 +241,7 @@ def apply(root, owned, measure_pages=None, printed_staff_spans=None, *, system_s
                              and current_page > previous_page)
                 # Voice numbers can be reused across pages with no occurrence
                 # of that voice between them. A local octave cannot span the gap.
-                skipped_page = page_turn and current_page > previous_page + 1
+                skipped_page = page_turn and page_order[current_page] > page_order[previous_page] + 1
                 if skipped_page or old[0] != shift or old[1] != staff:
                     end_previous = page_turn or (
                         parents[note] is not parents[previous] and parents[note] in system_starts)

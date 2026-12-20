@@ -152,6 +152,26 @@ python -m pip install "score-reader[pdf]"
 <details>
 <summary>For contributors · source map and repository layout</summary>
 
+### Retain pedal notation from an aligned MusicXML part
+
+When the original part and decoded page use the same measures and staves, import the
+printed pedal marks once before calling `write_musicxml`. Use the original part for
+that page only. Resolve any overlapping pedal detections before combining sources.
+
+```python
+from sheet_music_recognition.printed_pedal_direction import from_musicxml
+
+marks = from_musicxml(part, page["measureBeats"], page_index=0, staff_count=2)
+page["score"].setdefault("expressiveEvents", []).extend(marks)
+```
+
+Here `part` is a parsed MusicXML part element. Java callers can use
+`PrintedPedalDirection.fromPart(part, measureBeats, pageIndex, staffCount)`.
+The reader tracks divisions, chords, grace notes, backups, forwards and offsets.
+It retains numbered damper and sostenuto signs, abbreviations, changes, continuations,
+interruptions and resumptions. A line interruption has no effect on preview sustain.
+A scan without corresponding source evidence still uses the optical detector.
+
 ## Source map
 
 The Python CLI opens an image or PDF and sends page pixels and model labels to

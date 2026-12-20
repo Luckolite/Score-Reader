@@ -7373,18 +7373,42 @@
       "reviewed_source_state": "Reviewed integrated retained-conversion and missing-grid source on the recorded app base; exact source hashes identify the uncommitted final changes.",
       "review_note": "Pure-JDK package-only recovery of wholly absent MusicXML division metadata from consistent exact ordinary typed durations and direct dots. Tuplet-only, missing, conflicting and nonintegral evidence rejects; explicit metadata and existing duration validation remain caller-controlled. Thirteen original synthetic controls; no private renderer artifact, model, dependency or wire-layout change."
     },
+    "PrintedPedalDirection.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedPedalDirection.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedPedalDirection.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "reviewed_app_commit": "3b6aa4a47d8a6942bdd9dac8f51a7f3a4033cdc0",
+      "layout_sync_review": "Same typed printed directions and aligned part reader. Python printed_pedal_direction.py uses the same event encoding. No audio or worker record changes.",
+      "source_sha256": "c6f1bd05b752f21563bd11b775e33417f177ab7e2de3f5d4975e74fd48803537",
+      "source_normalized_sha256": "c6f1bd05b752f21563bd11b775e33417f177ab7e2de3f5d4975e74fd48803537",
+      "standalone_sha256": "97d9bef52e351ded7d085728385c7571e93ce5e8cb93204a63d0f55f4f10ca8b",
+      "standalone_normalized_sha256": "97d9bef52e351ded7d085728385c7571e93ce5e8cb93204a63d0f55f4f10ca8b"
+    },
+    "PrintedPedalDirectionTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedPedalDirectionTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedPedalDirectionTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "reviewed_app_commit": "3b6aa4a47d8a6942bdd9dac8f51a7f3a4033cdc0",
+      "layout_sync_review": "Shared test of printed evidence, source staff, musical offsets and separation from playback.",
+      "source_sha256": "5df3e2f8e6e2cc5ea6035878b3a602f734169b88ee3eabfccb72ae9cae97a0a2",
+      "source_normalized_sha256": "5df3e2f8e6e2cc5ea6035878b3a602f734169b88ee3eabfccb72ae9cae97a0a2",
+      "standalone_sha256": "625393c180ea0d807e99e53ad73f302fd7f064e103ce5f472885dba51de97707",
+      "standalone_normalized_sha256": "625393c180ea0d807e99e53ad73f302fd7f064e103ce5f472885dba51de97707"
+    },
     "MusicXmlOctaveShifts.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MusicXmlOctaveShifts.java",
-      "source_sha256": "c87ec6fc49047e1d14b84e4ead3680bf5498dbfc9825853defe139d84b489965",
-      "source_normalized_sha256": "c87ec6fc49047e1d14b84e4ead3680bf5498dbfc9825853defe139d84b489965",
-      "reviewed_app_commit": "7b028efb4e0fc9abf8abe8220c068a6f5614949c",
+      "source_sha256": "37cb2c84d9e8b5345c912b32c17e4e04fd24c0ad225cc87387ca923b931ff899",
+      "source_normalized_sha256": "37cb2c84d9e8b5345c912b32c17e4e04fd24c0ad225cc87387ca923b931ff899",
+      "reviewed_app_commit": "3b6aa4a47d8a6942bdd9dac8f51a7f3a4033cdc0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "The app writes directions into a Java DOM. The standalone XML writer uses octave_shift_export.py to stop changed shifts on the preceding note across a system break and retain continuing spans.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MusicXmlOctaveShifts.java",
-      "standalone_sha256": "52bf6e89d60ff8d2ee90429f4d0a8f39dd9da665def38d19e25a311d5f6b54d5",
-      "standalone_normalized_sha256": "52bf6e89d60ff8d2ee90429f4d0a8f39dd9da665def38d19e25a311d5f6b54d5",
+      "standalone_sha256": "c3dd2a6b0348839b513803a51be46b1685230a48e271223a41fee65a7b60c9b9",
+      "standalone_normalized_sha256": "c3dd2a6b0348839b513803a51be46b1685230a48e271223a41fee65a7b60c9b9",
       "license": "Apache-2.0",
-      "layout_sync_review": "Both Java adapters keep a changed octave stop on the previous physical system and retain the selected-page continuity rules. SheetMusicXml supplies page and system metadata. Standalone Python additionally splits disconnected source-page voices by its existing contract and now checks same-page system returns."
+      "layout_sync_review": "Both Java writers and Python split a reused voice across an intervening exported page. Selection gaps alone preserve a continuing shift."
     },
     "MusicXmlWrittenDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MusicXmlWrittenDuration.java",
@@ -21782,12 +21806,12 @@
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OctaveSourceBoundaryTest.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "1a4a41d4833c78934cb65b4a9a64fce30934008f",
-      "source_sha256": "a7882b56f8dfd3bae1bd4cae4f5c5c0784c9ecbb5fffd53149ba008e5f1eb3e5",
-      "source_normalized_sha256": "a7882b56f8dfd3bae1bd4cae4f5c5c0784c9ecbb5fffd53149ba008e5f1eb3e5",
-      "standalone_sha256": "e3e7f636f587386ecc1451651871e0875457f52e349cb3a636a6e4cc0047695d",
-      "standalone_normalized_sha256": "e3e7f636f587386ecc1451651871e0875457f52e349cb3a636a6e4cc0047695d",
-      "layout_sync_review": "Same Java tests of changed shifts at the next system, continued shifts, same-system release and source-page jumps."
+      "reviewed_app_commit": "3b6aa4a47d8a6942bdd9dac8f51a7f3a4033cdc0",
+      "source_sha256": "e9c903273977bb5653319eed2c592312a13a995c540f9c95069e6fb329055b49",
+      "source_normalized_sha256": "e9c903273977bb5653319eed2c592312a13a995c540f9c95069e6fb329055b49",
+      "standalone_sha256": "1044502bf3dbdca02c37acff22617d4b159d0449e0b51e8a519a19b9ae52cd8d",
+      "standalone_normalized_sha256": "1044502bf3dbdca02c37acff22617d4b159d0449e0b51e8a519a19b9ae52cd8d",
+      "layout_sync_review": "Shared regression covers the chord tail, empty voice page, reused number and selected page control."
     },
     "OctaveWindowTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OctaveWindowTest.java",
