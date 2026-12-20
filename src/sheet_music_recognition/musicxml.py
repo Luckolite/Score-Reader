@@ -1616,18 +1616,15 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             elif bar['systemBreak']:
                 measure.insert(0, ET.Element('print', {'new-system': 'yes'}))
     navigation_export.measure_repeats(root, bars)
-    if len(tab_tunings) == 1 and None not in tab_tunings:
-        printed_tab_export.project(root, next(iter(tab_tunings)))
-    if exact_pulses and not (len(tab_tunings) == 1 and None not in tab_tunings):
-        # Continuations change subsequent measure indices. Leave the stitched
-        # measures on their original grid, as their local beat origins differ.
+    if exact_pulses:
+        # Rebase each physical fragment's written pulse onto the joined
+        # measure's beat origin before recovering its exact clock.
         projected = defaultdict(set)
         for (physical, part_id), pulses in exact_pulses.items():
             written = physical_to_output[physical]
-            if ((physical and physical_to_output[physical - 1] == written)
-                    or (physical + 1 < len(physical_to_output) and physical_to_output[physical + 1] == written)):
-                continue
-            projected[written, 'P1' if single_shared_direction else part_id].update(pulses)
+            shift = Fraction(physical_bars[physical]['start'] - bars[written]['start'], DIVISIONS)
+            projected[written, 'P1' if single_shared_direction else part_id].update(
+                (beat + shift, count, split) for beat, count, split in pulses)
         for part in root.findall('part'):
             staff = part.get('id', '')
             for i, measure in enumerate(part.findall('measure')):
@@ -1637,5 +1634,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 if pulses and len({(beat, count) for beat, count, _ in pulses}) == len({
                         beat for beat, _, _ in pulses}):
                     _exact_pulse_measure(measure, pulses)
+    # The silent TAB staff copies the already recovered written clock.
+    if len(tab_tunings) == 1 and None not in tab_tunings:
+        printed_tab_export.project(root, next(iter(tab_tunings)))
     ET.indent(root)
     ET.ElementTree(root).write(Path(path), encoding='utf-8', xml_declaration=True)

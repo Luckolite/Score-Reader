@@ -62,6 +62,33 @@ class PulsePrecisionTest(unittest.TestCase):
                              [Fraction(int(n.findtext('duration')), scale)
                               for n in measure.findall('note')])
 
+    def test_system_fragments_rebase_their_pulses_to_the_joined_measure(self):
+        counts = (11, 13)
+        doc = document([0] * sum(counts))
+        page = doc['pages'][0]
+        page['measureBeats'] = [1, 1]
+        page['printedMeasureContinuations'] = [1]
+        page['score']['measures'] = [
+            dict(left=.1, right=.8, top=.1, bottom=.2),
+            dict(left=.1, right=.8, top=.4, bottom=.5)]
+        columns = [(bar, column, count) for bar, count in enumerate(counts)
+                   for column in range(count)]
+        for i, (event, (bar, column, count)) in enumerate(zip(page['events'], columns)):
+            page['score']['notes'][i]['measureIndex'] = bar
+            event.update(sourceNoteIndex=i, measureIndex=bar, startBeat=bar + column / count,
+                         durationBeats=1 / count, midi=60 + column % 4,
+                         writtenPlacement=dict(principalIndex=-1, onsetBeats=column / count,
+                                               durationBeats=1 / count))
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'joined-pulses.musicxml'
+            write_musicxml(doc, path)
+            measures = ET.parse(path).findall('part/measure')
+            self.assertEqual(1, len(measures))
+            scale = int(measures[0].findtext('attributes/divisions'))
+            self.assertEqual([Fraction(1, count) for _, _, count in columns],
+                             [Fraction(int(n.findtext('duration')), scale)
+                              for n in measures[0].findall('note')])
+
     def test_exact_attacks_share_the_grid_with_a_printed_dynamic(self):
         first, following = pulse(13, dynamic_column=5)
         scale = int(first.findtext('attributes/divisions'))

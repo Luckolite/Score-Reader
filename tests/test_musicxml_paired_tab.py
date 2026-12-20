@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Synthetic paired guitar attacks and their independent navigation clocks."""
 from copy import deepcopy
+from fractions import Fraction
 import struct
 from tempfile import TemporaryDirectory
 from pathlib import Path
@@ -44,6 +45,25 @@ def export(*pages):
 
 
 class PairedTabTest(unittest.TestCase):
+    def test_tab_projection_copies_the_exact_irregular_written_clock(self):
+        page = guitar()
+        event, note = page['events'][0], page['score']['notes'][0]
+        page['events'], page['score']['notes'] = [], []
+        page['score']['expressiveEvents'] = page['score']['expressiveEvents'][:2]
+        page['measureBeats'] = [1]
+        for i in range(13):
+            page['events'].append(dict(event, sourceNoteIndex=i, startBeat=i / 13,
+                durationBeats=1 / 13, writtenPlacement=dict(principalIndex=-1, onsetBeats=i / 13,
+                                                               durationBeats=1 / 13)))
+            page['score']['notes'].append(dict(note, positionInMeasure=.25 + i * .04))
+        standard, tab = export(page).findall('part')
+        for part in (standard, tab):
+            measure = part.find('measure')
+            scale = int(measure.findtext('attributes/divisions'))
+            self.assertEqual([Fraction(1, 13)] * 13,
+                             [Fraction(int(n.findtext('duration')), scale)
+                              for n in measure.findall('note')])
+
     def test_tuning_and_frets_are_aligned_without_second_playback(self):
         root = export(guitar(), guitar())
         self.assertEqual(['Guitar', 'TAB'], [n.text for n in root.iter('part-name')])
