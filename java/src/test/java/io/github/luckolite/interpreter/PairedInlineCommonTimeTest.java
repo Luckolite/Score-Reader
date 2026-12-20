@@ -183,22 +183,6 @@ public final class PairedInlineCommonTimeTest {
     }
 
     @Test
-    public void isolatedStaffWithADoubleBarHasACompleteCommonTimeProof() {
-        var page = new Page(false, true);
-        var measures = List.of(
-                new MeasureRegion(25f / page.w, 346f / page.w, 82f / page.h, 162f / page.h),
-                new MeasureRegion(362f / page.w, 755f / page.w, 82f / page.h, 162f / page.h));
-        var proofs = PairedInlineCommonTime.proveSolo(page.labels, page.gray, page.w, page.h, measures, null);
-        assertEquals(1, proofs.size());
-        assertEquals(1, proofs.get(0).measureIndex());
-        assertEquals(List.of(new ScoreMeterChange(1, 4, 4)),
-                MeterChangeDetector.commonTimeReadings(page.labels, page.gray, page.w, page.h,
-                        measures, List.of()));
-        page.partialC(90);
-        assertTrue(PairedInlineCommonTime.proveSolo(page.labels, page.gray, page.w, page.h, measures, null).isEmpty());
-    }
-
-    @Test
     public void pairWithoutSharedDoubleBarRemainsUnproved() {
         assertTrue(new Page(true, false).read().isEmpty());
     }
@@ -369,5 +353,21 @@ public final class PairedInlineCommonTimeTest {
         assertSame(
                 p.labels,
                 PairedInlineCommonTime.normalize(p.labels, p.gray, p.w, p.h, p.measures()));
+    }
+
+    @Test
+    public void isolatedStaffWithADoubleBarHasACompleteCommonTimeProof() {
+        var page = new Page(false, true);
+        var measures = List.of(
+                new MeasureRegion(25f / page.w, 346f / page.w, 82f / page.h, 162f / page.h),
+                new MeasureRegion(362f / page.w, 755f / page.w, 82f / page.h, 162f / page.h));
+        var proofs = PairedInlineCommonTime.proveSolo(page.labels, page.gray, page.w, page.h, measures, null);
+        assertEquals(1, proofs.size());
+        assertEquals(1, proofs.get(0).measureIndex());
+        assertEquals(List.of(new ScoreMeterChange(1, 4, 4)),
+                MeterChangeDetector.commonTimeReadings(page.labels, page.gray, page.w, page.h,
+                        measures, List.of()));
+        page.partialC(90);
+        assertTrue(PairedInlineCommonTime.proveSolo(page.labels, page.gray, page.w, page.h, measures, null).isEmpty());
     }
 }
