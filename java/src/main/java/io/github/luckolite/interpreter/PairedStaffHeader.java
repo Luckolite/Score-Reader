@@ -364,6 +364,34 @@ final class PairedStaffHeader {
         return count;
     }
 
+    /** A confirmed stacked meter gives a right boundary for a short repeated key.
+     * The two physical copies must share both ordered glyphs. A single vertical
+     * displacement for the lower copy accommodates an alternate engraved register. */
+    private static int shortKeyBeforeMeter(Strip upper, Strip lower, int limit, boolean flat) {
+        int best = 0;
+        var shape = flat ? FLAT : SHARP;
+        var positions = flat ? FLATS : SHARPS;
+        for (int displacement = -10; displacement <= 10; displacement += 2) {
+            int left = upper.end, right = lower.end, count = 0;
+            float sum = 0;
+            for (int i = 0; i < positions.length; i++) {
+                var a = upper.rawAccidental(flat, i, left);
+                var b = match(lower.ink, shape, a.left + 1,
+                        TOP + (positions[i] + 2) * 5 + displacement, 5, 2, 7, 13, 2);
+                if (a.score < .58f || b.score < .58f || a.score + b.score < 1.20f
+                        || Math.abs(a.left - b.left) > 5 || Math.max(a.right, b.right) > limit + 1
+                        || a.left < left - 2 || b.left < right - 2) break;
+                left = a.right;
+                right = b.right;
+                sum += a.score + b.score;
+                count++;
+            }
+            if (count >= 2 && sum >= 1.32f * count && limit - Math.max(left, right) <= 12)
+                best = Math.max(best, count);
+        }
+        return best;
+    }
+
     record Evidence(int upper, int lower, int fifths, ScoreMeterChange meter, float left, float right) {}
 
     // Segmentation can lose one line under a beam. Require a unique row
@@ -468,6 +496,17 @@ final class PairedStaffHeader {
                 int flats = complete ? signature(a, b, from, true) : 0;
                 int sharps = complete ? signature(a, b, from, false) : 0;
                 int key = flats != 0 && sharps != 0 ? 0 : sharps - flats;
+                if (key == 0 && flats == 0 && sharps == 0 && !notes.isEmpty()
+                        && initialClef(notes, 0) == ScoreNoteEvent.CLEF_TREBLE
+                        && initialClef(notes, 1) == ScoreNoteEvent.CLEF_BASS) {
+                    var upper = new Strip(labels, gray, w, h, origin, lines[0], gap, ScoreNoteEvent.CLEF_TREBLE);
+                    var lower = new Strip(labels, gray, w, h, origin, lines[5], gap, ScoreNoteEvent.CLEF_BASS);
+                    if (upper.clef == ScoreNoteEvent.CLEF_TREBLE && lower.clef == ScoreNoteEvent.CLEF_BASS) {
+                        int rawFlats = shortKeyBeforeMeter(upper, lower, from, true);
+                        int rawSharps = shortKeyBeforeMeter(upper, lower, from, false);
+                        if (rawFlats == 0 || rawSharps == 0) key = rawSharps - rawFlats;
+                    }
+                }
                 return new Evidence(a.clef, b.clef, key, new ScoreMeterChange(0, num, den),
                         origin + from * gap / 10, origin + (from + size + 1) * gap / 10);
             }

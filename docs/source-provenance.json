@@ -2673,33 +2673,35 @@
     },
     "PairedStaffHeaderTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedStaffHeaderTest.java",
-      "source_sha256": "6545de2d3827e810517b6554dfa067e42b3b27c3ef3f924ae1f09c34459249c1",
-      "source_normalized_sha256": "915471dbca70e0f56a2f6410a5b32e3c8f6bdf7418d855d75bc9edb6a19820b2",
+      "source_sha256": "a6aaa1768e932a503f2caeaa0896734306be6a8a9f2df2fdecdc3e6368e99154",
+      "source_normalized_sha256": "8c21a61b156a3fd866905a4a4e70a4fafba31b552da5107ae08a397199b9469c",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedStaffHeaderTest.java",
-      "standalone_sha256": "a3edf753bbe3146d84bdf1ca39894c1af1a43834ded6f8b545450231f0789e63",
-      "standalone_normalized_sha256": "05104d49a502acfdd06e5597f3f04076f1e67bf643e8e5456fee4704f2221a18",
+      "standalone_sha256": "636b9ba44f596c775be06fccb7b3de4b847b34a38819906c8d3d5bbb6172e526",
+      "standalone_normalized_sha256": "821e90d6693a14450ca6bb08a4114eeec8cff9b2c7e2416dfb4f3f8acf79974a",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "8bb5f9e75d9e8fdd816918e8b6c25aaca613b289",
+      "reviewed_app_commit": "9f5c945e1b99d9cc0f51c2a9ec2c3a0aad15332f",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
-      "review_note": "Synthetic narrow compound meter and missing rhythm or conflicting copy controls.",
+      "review_note": "Synthetic short repeated raw key before meter and missing-copy control.",
       "fresh_work_meter_review": "Paired raw key and contradicted meter regressions with independent negative controls.",
-      "paired_written_triplets_and_narrow_meter_review": "Synthetic narrow compound meter and missing rhythm or conflicting copy controls."
+      "paired_written_triplets_and_narrow_meter_review": "Synthetic narrow compound meter and missing rhythm or conflicting copy controls.",
+      "paired_printed_tuplet_pickup_review": "Synthetic short repeated raw key before meter and missing-copy control."
     },
     "PairedStaffHeader.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedStaffHeader.java",
-      "source_sha256": "933bdbe1af49672411416c744fd452281ef7b5c6001a5238c28d101ab88470ee",
-      "source_normalized_sha256": "8b30b50c20f054acd5fa354c82d9da961b8d37bb9c0a3fa1c56017887d7b2eb5",
+      "source_sha256": "b209e41bae4f635de305f05c1d1cfddecfebd97652cbfad384e88a4cbd92ec03",
+      "source_normalized_sha256": "213eb37795164feb271c3d67f6746eecc3b3c39bba4cb5c327350e3dad04adbb",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedStaffHeader.java",
-      "standalone_sha256": "0968af5226ab2af02be2e272b3f7d9cf035f52e33b467aebf8ced947bd2ba335",
-      "standalone_normalized_sha256": "87a6f21444cf57707a5779ff834dfae9812121860a5396fad6832659aacb7edb",
+      "standalone_sha256": "4eded1321429b5e3b6ebb6bef7902e9dea728a8e728b36afd6cd131aa94f22f4",
+      "standalone_normalized_sha256": "e40550771b6230fcce66395da06c025b4c3c1d6e01e01f1f21eb9ba74033ab7c",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "8bb5f9e75d9e8fdd816918e8b6c25aaca613b289",
+      "reviewed_app_commit": "9f5c945e1b99d9cc0f51c2a9ec2c3a0aad15332f",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both readers register the common and cut time signs against the paired opening staves and preserve claimed notes.",
-      "review_note": "Two narrow printed 6/8 copies plus independent twelve-column written rhythms corroborate a rest-only opening meter.",
+      "review_note": "Strong repeated short raw signatures before a confirmed stacked meter, permitting a common engraved register displacement.",
       "fresh_work_meter_review": "Paired raw accidental shapes and clef geometry corroborate a truncated key; paired printed meter wins an impossibly short reading only with independent long-note witnesses.",
-      "paired_written_triplets_and_narrow_meter_review": "Two narrow printed 6/8 copies plus independent twelve-column written rhythms corroborate a rest-only opening meter."
+      "paired_written_triplets_and_narrow_meter_review": "Two narrow printed 6/8 copies plus independent twelve-column written rhythms corroborate a rest-only opening meter.",
+      "paired_printed_tuplet_pickup_review": "Strong repeated short raw signatures before a confirmed stacked meter, permitting a common engraved register displacement."
     },
     "SharedChordEntryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedChordEntryTest.java",
@@ -8520,17 +8522,18 @@
     },
     "OpeningPickupContent.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OpeningPickupContent.java",
-      "source_sha256": "6b06e62009bad6a3f8cd19617b2ecc2a960c648ff2be814d3312bc8bbb36718c",
-      "source_normalized_sha256": "6b06e62009bad6a3f8cd19617b2ecc2a960c648ff2be814d3312bc8bbb36718c",
-      "standalone_sha256": "3d75039fff9345c1418edc6ee7b17a5afc3d1fc750f44b800b9788be721e3bd2",
+      "source_sha256": "7f967cc56f88e06cf57aa1bf70646f77fe3c1d1511bc3da07023a2510f2d852e",
+      "source_normalized_sha256": "935559a918a5e7595157a44429b36765ab032a6a14561422ae7c1ce9f0948c83",
+      "standalone_sha256": "58d479a99b731e987b8bbefa7eb9f8ecb7f5c11acbd9b689dd9d8df5463bb875",
       "license": "Apache-2.0",
-      "review_note": "Use aligned literal quarter rests on a narrow page-one bar under an explicit triple meter and require two following complete pulse trains.",
+      "review_note": "A narrow paired isolated eighth attack with two following occupied lanes supplies an anacrusis; paired rest-only compound openings use confirmed source meter.",
       "reviewed_app_base_commit": "c3c577b538ab868a63e554ef5c0164a7297e74c3",
-      "reviewed_source_state": "committed",
+      "reviewed_source_state": "committed-app-source",
       "scoped_reviewed_app_commit": "3fde83d8a0ba3dc9caa23ff3316adec1e7da712a",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OpeningPickupContent.java",
-      "reviewed_app_commit": "898d28799d4ef6e34c81b717bb9821d9bec7f954",
-      "standalone_normalized_sha256": "3d75039fff9345c1418edc6ee7b17a5afc3d1fc750f44b800b9788be721e3bd2"
+      "reviewed_app_commit": "9f5c945e1b99d9cc0f51c2a9ec2c3a0aad15332f",
+      "standalone_normalized_sha256": "d5c7b04fc9b89d4f443b9f4a96fc69666a38886415b8d566ab4ccce475aa6292",
+      "paired_printed_tuplet_pickup_review": "A narrow paired isolated eighth attack with two following occupied lanes supplies an anacrusis; paired rest-only compound openings use confirmed source meter."
     },
     "OpeningWorkHeading.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/OpeningWorkHeading.java",
@@ -13093,10 +13096,10 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "62e57ecd7773941a04b246a5db07345e8ad4f5b0100df2d6e569b4b8b1fdc762",
       "source_normalized_sha256": "4caa2e60a68a125a35c16f441c0cd56f03c5b0b97a1565ab62da0f1a20f80740",
-      "standalone_sha256": "6f156a8de16b8096b6cfb505f5b2ed2bb1eace2408bf9365f6c72987a8963117",
+      "standalone_sha256": "3683e24a1be92c34b6c883f2c39aa8f8d9dfafae03d962fcb87c8f4951e5d146",
       "license": "Apache-2.0",
-      "review_note": "Late paired written triplet recognition in standalone and the shared generated guide completion fragment.",
-      "reviewed_app_commit": "8bb5f9e75d9e8fdd816918e8b6c25aaca613b289",
+      "review_note": "Shared paired pickup, printed triplet and expression source adapters reviewed.",
+      "reviewed_app_commit": "9f5c945e1b99d9cc0f51c2a9ec2c3a0aad15332f",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13108,7 +13111,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "9c39f8ef671f8c25f75a52f76ab0a12df353a80cdca4360eed3691a2aa87e4a6",
+      "standalone_normalized_sha256": "4e6295cccf5cc9a6654b4b8dc6541ceaf0eb1bdf2ae062f9e95c0e454535906a",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13297,7 +13300,8 @@
       "integrated_source_review": "The Windows template expands shared guide stages including the two beam dividers and the three late beam and clock repairs found in SheetInterpreter. The worker renders the crop and checks span transmission against the requested guide version. Standalone Main exchanges crop requests and reads local beats directly.",
       "optical_pedal_review": "Optical pedal geometry, five glyph templates and cache invalidation reviewed together. Standalone captures after glyphs as in tools/guide-sources/fragments/pedal-glyphs.java.inc. Independent recognition revisions 276 and 234.",
       "fresh_work_meter_review": "The Windows and Android guide entry points share header reconciliation and cropped written-clock evidence. Standalone retries only an implicit first-page meter; an independently proved corrected clock retains a single new timing warning.",
-      "paired_written_triplets_and_narrow_meter_review": "Both guide targets and standalone run the shared proof after final printed-beam completion."
+      "paired_written_triplets_and_narrow_meter_review": "Both guide targets and standalone run the shared proof after final printed-beam completion.",
+      "paired_printed_tuplet_pickup_review": "Shared guide pickup and final printed triplet and expression re-resolution stages; standalone MusicXML also rebinds cached owned onset/release before validation."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -22746,6 +22750,45 @@
       "reviewed_source_state": "committed-app-source",
       "paired_written_triplets_and_narrow_meter_review": "Synthetic paired complete note groups, literal rest pairs, relay, and contrary-meter and source controls.",
       "review_note": "Synthetic paired complete note groups, literal rest pairs, relay, and contrary-meter and source controls."
+    },
+    "PairedPrintedTriplets.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedPrintedTriplets.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedPrintedTriplets.java",
+      "license": "Apache-2.0",
+      "source_sha256": "4a2ad83511e69e2b15e57e63bd8616387ddebb17d8a4e3802e834eb56af0ff62",
+      "source_normalized_sha256": "8dcde33148d9078f1bf77038c0ba4d8bf13e98929ad19d49ed0bcfd6dd63e735",
+      "standalone_sha256": "c806bdf2d146945592240e3ed45f99a2fa94c6d4d8639e8147a644352576b7c6",
+      "standalone_normalized_sha256": "3319bcc4571a1765c07a94da7d7da52072e572e16c6b2c3173bce390b298fc0e",
+      "reviewed_app_commit": "9f5c945e1b99d9cc0f51c2a9ec2c3a0aad15332f",
+      "reviewed_source_state": "committed-app-source",
+      "paired_printed_tuplet_pickup_review": "Paired isolated bold curled threes and curved caps or literal three-note beams, constrained by independent complete written meter.",
+      "review_note": "Paired isolated bold curled threes and curved caps or literal three-note beams, constrained by independent complete written meter."
+    },
+    "OpeningPickupContentTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningPickupContentTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningPickupContentTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "dde3505daf69e286af879cb0c4d3e00f176ffd4c1f2531fb52ad38cfe0a1d049",
+      "source_normalized_sha256": "090e3b17016b688ac603484be699cf103c1b888fcbb25cf83cd616c9a90fa6d1",
+      "standalone_sha256": "b75ef820d807c2c7e277f61417c77a94170103b92491713c5e31cc2ab0681a69",
+      "standalone_normalized_sha256": "994262841f6edd61d35cc3e435816ae72eb3ed3c0ffd34f54aa4f7d5063624f9",
+      "reviewed_app_commit": "9f5c945e1b99d9cc0f51c2a9ec2c3a0aad15332f",
+      "reviewed_source_state": "committed-app-source",
+      "paired_printed_tuplet_pickup_review": "Synthetic paired pickup and source-page, meter, rest and misalignment controls.",
+      "review_note": "Synthetic paired pickup and source-page, meter, rest and misalignment controls."
+    },
+    "PairedPrintedTripletsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedPrintedTripletsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedPrintedTripletsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "4b6f6d40289267933e4cee0038e848cf34b58d29b1f196ad296b9372537eac4f",
+      "source_normalized_sha256": "ec03e2deb6ff2064fa826f68f4522afe9f67e6da4a5abe626d42726f533e7b18",
+      "standalone_sha256": "8aa12d153b3363c8bd43c01296db51a66180d33ed61bae4c327e3d5b9b119cb9",
+      "standalone_normalized_sha256": "564a36322246132191e724120815fadada84ae266fe2f7523ab118f81d61ca53",
+      "reviewed_app_commit": "9f5c945e1b99d9cc0f51c2a9ec2c3a0aad15332f",
+      "reviewed_source_state": "committed-app-source",
+      "paired_printed_tuplet_pickup_review": "Synthetic serif curled numeral controls and paired metric closure, missing-copy and missing-beam tests.",
+      "review_note": "Synthetic serif curled numeral controls and paired metric closure, missing-copy and missing-beam tests."
     }
   },
   "finite_curved_approach_review": {
@@ -29143,5 +29186,17 @@
     "worker_source_registration": "tools/native-worker/decoder-sources.txt",
     "worker_source_registration_sha256": "63a0e055f0615efb42fbe6bc2df83d2948a73f9340a840a5f0b2bbce47c4452f",
     "verification": "Equivalent shared source deltas, synthetic standalone and desktop/Android-shared tests, generated Windows worker replay and 30 known-work plus 12 legacy regression controls."
+  },
+  "paired_printed_tuplet_pickup_review": {
+    "scope": "General paired optical tuplet numeral evidence, paired narrow pickup, short raw signature, source-owned expression anchors.",
+    "reviewed_app_commit": "9f5c945e1b99d9cc0f51c2a9ec2c3a0aad15332f",
+    "shared_guide_fragment_normalized_sha256": {
+      "tools/guide-sources/fragments/guide-completion.java.inc": "2225a85d6810ac1e08d0336f1f2cd8f932fb016bc722eb94b7179c2cd659a876",
+      "tools/guide-sources/fragments/pickup-courtesy.java.inc": "6a377ee92462ba5c0066ee1b67c29603771c1be9cd580c6fe957fa1c829cb75c"
+    },
+    "standalone_guide_normalized_sha256": "4e6295cccf5cc9a6654b4b8dc6541ceaf0eb1bdf2ae062f9e95c0e454535906a",
+    "worker_source_registration_sha256": "ab74da592e59d07ed6807f6f23c471b8de27b2e65be61b9509d86bd86083311d",
+    "standalone_musicxml_sha256": "6f0f5bd01b8a4d0185f0e61af7ff0b97f31f4047c8bc4c3080eeb1f08239a6ba",
+    "verification": "61 shared focused app and standalone Java tests, 77 Python tests, actual generated Windows source and 30 known-work plus 12 older controls."
   }
 }

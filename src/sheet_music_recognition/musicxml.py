@@ -962,9 +962,11 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 mark['startTick'], mark['endTick'] = owned[0]['start'], owned[0]['end']
                 expressions.append(mark)
                 continue
-            mark['startTick'], mark['endTick'] = absolute(mark.get('start')), absolute(mark.get('end'))
             if exact_column:
+                # A proved physical column supplies the actual attack/release even when
+                # a cached pre-pickup anchor used the nominal measure duration.
                 mark['startTick'] = owned[0]['end'] if mark['kind'] in ('BREATH', 'CAESURA') else owned[0]['start']
+                mark['endTick'] = None if mark['kind'] in GRADUAL else absolute(mark.get('end'))
                 if string_caption or cue_caption.owns(mark):
                     mark['scope'] = 'PART'
                 local_starts = [0]
@@ -973,8 +975,10 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 resolved_start = _anchor((mark['startTick'] - offset) / DIVISIONS, local_starts)
                 if mark['kind'] in GRADUAL:
                     mark['endTick'] = absolute(preserve_end(mark, resolved_start, page))
-            elif mark.get('scope') == 'UNRESOLVED':
-                mark['startTick'] = None
+            else:
+                mark['startTick'], mark['endTick'] = absolute(mark.get('start')), absolute(mark.get('end'))
+                if mark.get('scope') == 'UNRESOLVED':
+                    mark['startTick'] = None
             if mark['startTick'] is not None:
                 duplicate_instruction = mark['kind'] == 'UNRESOLVED_DIRECTION' and any(
                     row.get('sourceId') == 'printed-expression-word'

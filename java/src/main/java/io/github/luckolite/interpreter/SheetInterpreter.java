@@ -885,7 +885,12 @@ public final class SheetInterpreter {
                                         finalInterpretation.rests(),
                                         finalInterpretation.meterChanges()))
                             || OpeningPickupContent.provesPairedRestPickup(
-                                    finalInterpretation, openingMeter.meter(), physicalPage));
+                                    finalInterpretation, openingMeter.meter(), physicalPage)
+                            || (pairedHeader != null && pairedHeader.meter() != null
+                                    && pairedHeader.meter().numerator() == 6 && pairedHeader.meter().denominator() == 8
+                                    && OpeningPickupContent.provesPairedRestPickup(
+                                            finalInterpretation, pairedHeader.meter(), physicalPage))
+                            || OpeningPickupContent.provesPairedAttackPickup(finalInterpretation, physicalPage));
         finalInterpretation =
                 VerifiedCourtesyKeyTail.apply(
                         VerifiedCourtesyBoundary.apply(
@@ -1385,7 +1390,12 @@ public final class SheetInterpreter {
                 complete, gray, annotationGray, width, height, staffs);
         complete = SlashedGraceFlagInk.restoreCompactUpstems(
                 complete, gray, annotationGray, width, height, staffs);
+        var beforeFinalRhythm = complete;
+        complete = PairedPrintedTriplets.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
         complete = PairedWrittenTriplets.apply(complete, inheritedMeter);
+        if (complete != beforeFinalRhythm || complete.openingPickup())
+            complete = ScoreExpressionDetector.resolve(complete,
+                    inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
         return new AnalyzedPage(
                 complete,
                 clockAnalysis.notes(),
