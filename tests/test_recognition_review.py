@@ -14,6 +14,36 @@ from sheet_music_recognition.whitening import WhiteningResult
 
 
 class RecognitionReviewTest(unittest.TestCase):
+    def test_cropped_meter_suggestion_requires_a_default_meter_and_consistent_reread(self):
+        for meter, accept in ((reader._DEFAULT_METER, True), (reader._DEFAULT_METER, False),
+                              ((4, 4), False)):
+            with self.subTest(meter=meter, accept=accept):
+                engine = reader.Interpreter.__new__(reader.Interpreter)
+                engine.model_sha256 = "model"
+                gray = np.zeros((20, 128), np.uint8)
+                prepared = reader._PreparedPage(gray, gray, {},
+                    WhiteningResult(gray, False, "raw", "raw"))
+                calls = []
+
+                def decode(args, pixels):
+                    calls.append(tuple(args[2:4]))
+                    is_retry = len(calls) == 2
+                    output = dict(events=[{"midi": 60}], score=dict(meterChanges=[]),
+                                  measureBeats=[1.5 if is_retry and accept else 4] * 3)
+                    if not is_retry:
+                        output["suggestedOpeningMeter"] = [3, 8]
+                    Path(args[1]).write_text(json.dumps(output), encoding="utf-8")
+
+                result = engine._decode_page(prepared, meter, 0, 0, None, run_decoder=decode)
+                self.assertNotIn("suggestedOpeningMeter", result)
+                if accept:
+                    self.assertEqual([dict(measureIndex=0, numerator=3, denominator=8)],
+                                     result["score"]["meterChanges"])
+                    self.assertTrue(any("inferred as 3/8" in line for line in result["warnings"]))
+                else:
+                    self.assertFalse(result["score"]["meterChanges"])
+                self.assertEqual(2 if meter is reader._DEFAULT_METER else 1, len(calls))
+
     def test_unknown_layout_is_rejected_before_loading_model(self):
         with self.assertRaisesRegex(ValueError, "layout"):
             reader.Interpreter(page_layout="rotate")

@@ -1021,6 +1021,11 @@ public final class Main {
         }
         int[] reviewBars = RecognitionReview.suspectMeasures(score, events, starts);
         if (reviewBars.length > 0) result.put("timingReviewMeasures", reviewBars);
+        if (initialMeter.quarterBeats() == 4 && (physicalPage == -1 || physicalPage == 0)) {
+            var suggestion = CroppedOpeningMeterReview.suggest(score, beats, width, height);
+            if (suggestion != null)
+                result.put("suggestedOpeningMeter", new int[]{suggestion.numerator(), suggestion.denominator()});
+        }
         result.put("totalBeats", starts[beats.length]);
         return result;
     }

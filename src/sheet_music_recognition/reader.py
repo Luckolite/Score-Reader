@@ -845,6 +845,7 @@ class Interpreter:
 
     def _decode_page(self, prepared, meter, key_fifths, page_index, instrument, *, run_decoder=None):
         gray, labels, annotations, corrected = prepared[:4]
+        inferred_meter = None
         annotation_hash = corrected.raw_sha256
         numerator, denominator = meter
         with tempfile.TemporaryDirectory(prefix="sheet-music-recognition-") as folder:
@@ -894,7 +895,8 @@ class Interpreter:
                     arguments.extend(["--crop-source", str(source)])
                     request = Path(folder) / "original-crop.gray"
                 result = decode(arguments + ["--request-crop", str(request)])
-            if "cropRequest" in result:
+            cropped = "cropRequest" in result
+            if cropped:
                 w, h = result["cropRequest"]
                 if (not 1 <= w <= gray.shape[1] or (w != gray.shape[1] and w < 1024)
                         or h < 1 or w * h > 20_000_000 or request.stat().st_size != w * h):
@@ -946,6 +948,28 @@ class Interpreter:
                         event["y"] *= gray.shape[0] / review.shape[0]
                     result["height"], result["width"] = gray.shape
                     result["recognitionReview"] = dict(analysisWidth=2048, analysisHeight=review.shape[0])
+            suggestion = result.pop("suggestedOpeningMeter", None)
+            if (suggestion is not None and meter is _DEFAULT_METER and page_index in (None, 0)
+                    and not cropped and not result.get("recognitionReview")):
+                alternate = arguments.copy()
+                alternate[2:4] = map(str, suggestion)
+                try:
+                    candidate = decode(alternate)
+                    beats = candidate.get("measureBeats", [])
+                    expected = suggestion[0] * 4 / suggestion[1]
+                    if (len(beats) == len(result["measureBeats"])
+                            and all(abs(beat - expected) < .04 for beat in beats)
+                            and not candidate["score"]["meterChanges"]
+                            and len(candidate["events"]) >= .9 * len(result["events"])
+                            and len(candidate.get("timingReviewMeasures", []))
+                            <= len(result.get("timingReviewMeasures", []))):
+                        candidate["score"]["meterChanges"] = [dict(measureIndex=0,
+                            numerator=suggestion[0], denominator=suggestion[1])]
+                        result = candidate
+                        inferred_meter = suggestion
+                except (OSError, RuntimeError, subprocess.TimeoutExpired):
+                    # Retain the first usable read if the optional retry fails.
+                    pass
         result["paperWhitening"] = dict(policy=RASTER_POLICY, modelSha256=PAPER_FIELD_SHA256,
                                        segmentationRasterSha256=corrected.raw_sha256,
                                        annotationRasterSha256=annotation_hash,
@@ -957,6 +981,9 @@ class Interpreter:
         result["warnings"] = ["Experimental recognition: review pitches, accidentals, ties and timing.",
                               "OCR can miss small or faint text; the initial meter is an argument, not an automatic reading."]
         result["warnings"].extend(result.get("tablatureWarnings", []))
+        if inferred_meter is not None:
+            result["warnings"].append(f"Opening meter inferred as {inferred_meter[0]}/{inferred_meter[1]} "
+                                      "from repeated written rhythms. Verify against the original score.")
         if result.get("recognitionReview", {}).get("unavailable"):
             result["warnings"].append("The second meter check was unavailable. Check the opening meter.")
         if result.get("timingReviewMeasures"):
