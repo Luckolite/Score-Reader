@@ -973,7 +973,9 @@ public final class MeterChangeDetector {
         for (var proof : commonTimeProofs) {
             boolean precedes = true;
             for (var crop : proof.copies())
-                if (!precedesNotes(crop, width, height, proof.measureIndex(), measures, notes))
+                if (!(proof.copies().size() == 1
+                        ? precedesNotes(crop, gray, width, height, proof.measureIndex(), measures, notes)
+                        : precedesNotes(crop, width, height, proof.measureIndex(), measures, notes)))
                     precedes = false;
             if (precedes)
                 readings.computeIfAbsent(proof.measureIndex(), ignored -> new java.util.HashSet<>())
