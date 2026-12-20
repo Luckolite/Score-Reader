@@ -61,7 +61,9 @@ class CropTransportTest(unittest.TestCase):
         worker.predict.return_value = np.zeros_like(crop)
         worker.paper_whitening.correct.return_value = WhiteningResult(crop, False, "fresh", "fresh")
 
-        def decode(args):
+        def decode(args, pixels):
+            self.assertEqual(max(gray.size, crop.size) if args[-2].startswith("--supply-") else gray.size,
+                             pixels)
             output = Path(args[1])
             if "--crop-source" in args:
                 src = Path(args[args.index("--crop-source") + 1])
@@ -69,8 +71,8 @@ class CropTransportTest(unittest.TestCase):
             if args[-2] == "--request-detail":
                 output.write_text(json.dumps({"sourceRequest": True}))
             elif args[-2] == "--request-crop":
-                pixels = crop if "--crop-source" in args else np.zeros_like(crop)
-                Path(args[-1]).write_bytes(pixels.tobytes())
+                crop_pixels = crop if "--crop-source" in args else np.zeros_like(crop)
+                Path(args[-1]).write_bytes(crop_pixels.tobytes())
                 output.write_text(json.dumps({"cropRequest": [1024, 48]}))
             else:
                 self.assertIn("--crop-source", args)
@@ -103,7 +105,8 @@ class CropTransportTest(unittest.TestCase):
                 worker.paper_whitening.correct.return_value = WhiteningResult(
                     crop // 2, True, "enlarged", "whitened")
 
-                def decode(args):
+                def decode(args, pixels):
+                    self.assertEqual(crop.size if args[-2] == "--supply-crop" else source.size, pixels)
                     output = Path(args[1])
                     path = Path(args[-1])
                     if args[-2] == "--request-crop":
@@ -132,7 +135,8 @@ class CropTransportTest(unittest.TestCase):
         gray = np.zeros((30, 32), np.uint8)
         prepared = reader._PreparedPage(gray, gray, {}, WhiteningResult(gray, False, "raw", "raw"))
 
-        def decode(args):
+        def decode(args, pixels):
+            self.assertEqual(gray.size, pixels)
             Path(args[-1]).write_bytes(b"")
             Path(args[1]).write_text(json.dumps({"cropRequest": [32, 48]}))
 

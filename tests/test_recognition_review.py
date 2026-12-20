@@ -31,8 +31,9 @@ class RecognitionReviewTest(unittest.TestCase):
         worker.paper_whitening.correct.return_value = WhiteningResult(review, False, "new", "new")
         calls = []
 
-        def decode(args):
+        def decode(args, pixels):
             calls.append(args)
+            self.assertEqual(review.size if "--review-raster" in args else gray.size, pixels)
             self.assertEqual("single", args[args.index("--layout") + 1])
             output = dict(events=[dict(x=100, y=40)], width=1024, height=48, timingReviewMeasures=[0, 2])
             if "--review-raster" in args:

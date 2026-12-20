@@ -864,11 +864,11 @@ class Interpreter:
             if layout != "auto":
                 arguments.extend(["--layout", layout])
 
-            def decode(options):
+            def decode(options, pixels=gray.size):
                 if run_decoder is not None:
-                    run_decoder(options, gray.size)
-                elif not self._try_reusable_decoder(options, gray.size):
-                    run = run_page_decoder(java_executable(), self.jar, gray.size, options)
+                    run_decoder(options, pixels)
+                elif not self._try_reusable_decoder(options, pixels):
+                    run = run_page_decoder(java_executable(), self.jar, pixels, options)
                     if run.returncode:
                         raise RuntimeError("Decoder failed: " + run.stderr.strip())
                 return json.loads(output.read_text(encoding="utf-8"))
@@ -913,7 +913,7 @@ class Interpreter:
                     stream.write(memoryview(np.ascontiguousarray(paper.decoder_gray)))
                 del worker, crop, mask
                 option = "--supply-auto-crop" if meter is _DEFAULT_METER else "--supply-crop"
-                result = decode(arguments + [option, str(response)])
+                result = decode(arguments + [option, str(response)], max(gray.size, w * h))
                 if result.pop("cropAccepted", False):
                     corrected = paper
             if (result.pop("reviewRequest", False) and meter is _DEFAULT_METER
@@ -933,7 +933,7 @@ class Interpreter:
                         stream.write(struct.pack(">i", review.shape[0]))
                         for raster in (review, mask, paper.decoder_gray):
                             stream.write(memoryview(np.ascontiguousarray(raster)))
-                    candidate = decode(arguments + ["--review-raster", str(response)])
+                    candidate = decode(arguments + ["--review-raster", str(response)], max(gray.size, review.size))
                 except (OSError, RuntimeError, subprocess.TimeoutExpired):
                     # Optional analysis can run out of time after a usable first read.
                     result["recognitionReview"] = {"unavailable": True}
