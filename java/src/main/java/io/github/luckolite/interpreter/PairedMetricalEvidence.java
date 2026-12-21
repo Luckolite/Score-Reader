@@ -41,7 +41,7 @@ final class PairedMetricalEvidence {
         if (score.measures().stream().anyMatch(m -> m.top() >= middle || m.bottom() <= middle)) return score;
 
         if (!score.meterChanges().isEmpty()) return sustainedOpening(score);
-        if (count < 3) return score;
+
         var grouped = new HashMap<Lane, List<Integer>>();
         var notes = score.notes();
         for (int i = 0; i < notes.size(); i++) {
@@ -55,6 +55,9 @@ final class PairedMetricalEvidence {
             readings[measure][staff] = read(score, lane, grouped.getOrDefault(lane, List.of()),
                     triples.getOrDefault(lane, List.of()));
         }
+        var repeated = repeatedPulses(score, grouped, readings);
+        if (repeated != null) return score.withMeterChanges(List.of(repeated));
+        if (count < 3) return score;
         var votes = new ArrayList<Vote>();
         for (double beats : new double[]{1.5, 2, 3, 4, 4.5, 6}) {
             int bars = 0, paired = 0, upper = 0, lower = 0;
@@ -152,6 +155,125 @@ final class PairedMetricalEvidence {
         var changes = new ArrayList<>(score.meterChanges());
         changes.add(0, meter(3));
         return score.withMeterChanges(changes);
+    }
+
+    // Read complete sequences before choosing a meter. Each chord casts
+    // one duration vote. A beam attached to a minority of chord members
+    // cannot by itself shorten the whole voice.
+    private record Sequence(List<Double> positions, List<Integer> ticks, boolean chords) {
+        boolean aligned(Sequence other) {
+            if (other == null || !ticks.equals(other.ticks)) return false;
+            for (int i = 0; i < ticks.size(); i++)
+                if (Math.abs(positions.get(i) - other.positions.get(i)) > .035) return false;
+            return true;
+        }
+
+        boolean supports(List<Integer> pattern) {
+            if (ticks.size() != pattern.size()) return false;
+            int missing = 0;
+            for (int i = 0; i < ticks.size(); i++) {
+                if (ticks.get(i).equals(pattern.get(i))) continue;
+                // Permit one missing dot only in a repeated compound pulse.
+                if (ticks.get(i) != 4 || pattern.get(i) != 6 || ++missing > 1
+                        || !pattern.stream().allMatch(t -> t == 6)) return false;
+            }
+            return true;
+        }
+    }
+
+    private static ScoreMeterChange repeatedPulses(ScorePageInterpretation score,
+            Map<Lane, List<Integer>> grouped, Reading[][] readings) {
+        if (!score.clockContextSource().meters().isEmpty()) return null;
+        for (var row : readings) for (var reading : row)
+            if (reading.matching(4) != null) return null;
+        var silent = new HashSet<Lane>();
+        for (var rest : score.rests()) silent.add(new Lane(rest.measureIndex(), rest.staffIndex()));
+        var sequences = new HashMap<Lane, Sequence>();
+        for (var entry : grouped.entrySet()) {
+            if (silent.contains(entry.getKey())) continue;
+            var sequence = sequence(score.notes(), entry.getValue());
+            if (sequence != null) sequences.put(entry.getKey(), sequence);
+        }
+        ScoreMeterChange winner = null;
+        // Never invent a duration pattern. Only test sequences actually
+        // observed in full, retaining the competing default four-beat clock.
+        for (var seed : sequences.entrySet()) {
+            var pattern = seed.getValue().ticks();
+            int ticks = pattern.stream().mapToInt(Integer::intValue).sum();
+            if (ticks == 16) return null;
+            if (ticks != 8 && ticks != 12 && ticks != 18 && ticks != 24) continue;
+            boolean compound = pattern.stream().allMatch(t -> t == 6);
+            if (!compound && !seed.getValue().chords()) continue;
+            int votes = 0, hand = seed.getKey().staff();
+            for (int bar = 0; bar < readings.length; bar++) {
+                var seq = sequences.get(new Lane(bar, hand));
+                if (seq == null || !seq.supports(pattern)) continue;
+                var other = new Lane(bar, 1 - hand);
+                if (compound) {
+                    var attacks = grouped.getOrDefault(other, List.of());
+                    if (attacks.size() < 2 * pattern.size() || seq.positions().stream().anyMatch(x ->
+                            attacks.stream().noneMatch(j -> Math.abs(score.notes().get(j).positionInMeasure() - x) < .045)
+                            && score.rests().stream().noneMatch(r -> r.measureIndex() == other.measure()
+                                && r.staffIndex() == other.staff() && Math.abs(r.positionInMeasure() - x) < .045))) continue;
+                } else {
+                    var opposite = sequences.get(other);
+                    if (!seq.chords() || !seq.aligned(opposite) || !opposite.chords()) continue;
+                }
+                votes++;
+            }
+            if (votes < 2 || votes * 2 < readings.length) continue;
+            var meter = compound ? new ScoreMeterChange(0, ticks / 2, 8) : meter(ticks / 4.0);
+            if (winner != null && !winner.equals(meter)) return null;
+            winner = meter;
+        }
+        return winner;
+    }
+
+    private static Sequence sequence(List<ScoreNoteEvent> notes, List<Integer> ids) {
+        if (ids.size() < 3 || ids.size() > 48) return null;
+        var ordered = new ArrayList<>(ids);
+        ordered.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+        var positions = new ArrayList<Double>();
+        var ticks = new ArrayList<Integer>();
+        boolean chords = true;
+        int sum = 0;
+        for (int k = 0; k < ordered.size();) {
+            double x = notes.get(ordered.get(k)).positionInMeasure();
+            positions.add(x);
+            int total = 0, best = 0, duration = 0;
+            var votes = new int[9];
+            while (k < ordered.size()) {
+                var n = notes.get(ordered.get(k));
+                if (n.positionInMeasure() - x > .035) break;
+                if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.crossStaffBeam() || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || NoteOrnament.tremoloBeams(n.articulations()) != 0) return null;
+                double value = ScoreNoteTiming.writtenDurationBeats(n) * 4;
+                if (value >= 1 && value <= 8 && value == (int) value && ++votes[(int) value] > best) {
+                    duration = (int) value;
+                    best = votes[duration];
+                }
+                total++;
+                k++;
+            }
+            if (best * 2 <= total) return null;
+            chords &= total >= 2;
+            ticks.add(duration);
+            sum += duration;
+            if (sum > 24) return null;
+        }
+        int size = positions.size();
+        if (size < 3) return null;
+        double first = positions.get(0), last = positions.get(size - 1);
+        if (first > .36 || last < .68 || last - first < .4) return null;
+        double unit = (last - first) / (sum - ticks.get(size - 1));
+        int onset = 0;
+        for (int j = 1; j < size; j++) {
+            onset += ticks.get(j - 1);
+            if (Math.abs(positions.get(j) - first - onset * unit) > .09) return null;
+        }
+        return new Sequence(positions, ticks, chords);
     }
 
     private static ScoreMeterChange meter(double beats) {

@@ -23132,29 +23132,31 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedMetricalEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedMetricalEvidence.java",
       "license": "Apache-2.0",
-      "source_sha256": "03e2cb17d1563e4d683c61cc66aa2e77addf42b2fba607f750951cfffd0aa1db",
-      "source_normalized_sha256": "03e50b0531905911203c6205f816b2a280ead50b7819b527a34f5fcf67fbaf38",
-      "standalone_sha256": "7dddbc8fae9139e82302b488f849307918905a994b2210ec57bed644f3dcdc2c",
-      "standalone_normalized_sha256": "13953c65efec732b84d27df01e0c8695cdd9ba8b9ab9d82882c66503367cefb4",
-      "reviewed_app_commit": "757edcab300ce9cd4d4999315e91f943c1c7d778",
+      "source_sha256": "42a80c8b6da485c4660f7cb6895200ce6b8d1ee9d8d526c6eb572e1106e59b87",
+      "source_normalized_sha256": "005a7ff97a32a4bdb070535bf67d10052a54e6b3e0d5d82313d76163f5570176",
+      "standalone_sha256": "5c65207fa2505c9a4900e94e1fab068599d094618a69b48e24cb89f70aabed6a",
+      "standalone_normalized_sha256": "06c000840195cb70e0123281b43942723eac617a5b4a41ca62bc651b9c8f0605",
+      "reviewed_app_commit": "1172b70ecde9b35870f0bd224ce0ad0f6c2c4f43",
       "reviewed_source_state": "committed-app-source",
       "paired_metrical_evidence_review": "Joint recurring staff clocks from literal notes and rests, geometry and confirmed triple beam layouts establish omitted meter and unnumbered triplet chords. Preserve an existing contextual retry for a completely proved prior clock except a separately proved opening pickup.",
-      "review_note": "Use repeated uncontested staff spans, simultaneous equal values and a paired sustained opening before a change.",
-      "paired_clock_review": "Use repeated uncontested staff spans, simultaneous equal values and a paired sustained opening before a change."
+      "review_note": "Infer omitted meter from repeated duration sequences and independent staff anchors.",
+      "paired_clock_review": "Use repeated uncontested staff spans, simultaneous equal values and a paired sustained opening before a change.",
+      "sequence28_review": "Infer omitted meter from repeated duration sequences and independent staff anchors."
     },
     "PairedMetricalEvidenceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedMetricalEvidenceTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedMetricalEvidenceTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "59ff9cdcb93d7c8fdd1d433bf8a3c70f9373383c31537a0c1707a3159fdf67d3",
-      "source_normalized_sha256": "256a5d38c2c7376975423bacd97f42a0d256d7bbf79780d7de3afd4eab46d62d",
-      "standalone_sha256": "a4cc5e23c1cafeda863cf1e34bea624372fc1ec8a2f2c038f5c112212578f840",
-      "standalone_normalized_sha256": "d573b563aebc62509351465f001313a3b6b7193cfeecc311a090e6ee3e4a5d4d",
-      "reviewed_app_commit": "757edcab300ce9cd4d4999315e91f943c1c7d778",
+      "source_sha256": "42191523eda8b23dd1434e59d6840b71fbdf3452aa1cd4cb688474d361c51147",
+      "source_normalized_sha256": "2ad995e9f5d941b794bbe1cea238efc0b9257a880b3daea65df965a162128a23",
+      "standalone_sha256": "36f41d548a36d942de731e296caad7c6d899361e96a43b8b4451374c8ee67282",
+      "standalone_normalized_sha256": "20c767b9344b4f91a7472ea40172fe99a462f1f20f869e852e24b462155021f2",
+      "reviewed_app_commit": "1172b70ecde9b35870f0bd224ce0ad0f6c2c4f43",
       "reviewed_source_state": "committed-app-source",
       "paired_metrical_evidence_review": "Test independent sustained bass with repeated triplet chords, straight compound and existing meter controls, no independent clock and subsequent physical page.",
-      "review_note": "Repeated complete lane, opposing four-beat veto and sustained opening positive and negative controls.",
-      "paired_clock_review": "Repeated complete lane, opposing four-beat veto and sustained opening positive and negative controls."
+      "review_note": "Mixed chord durations, compound pulses, missing anchors and explicit meter controls.",
+      "paired_clock_review": "Repeated complete lane, opposing four-beat veto and sustained opening positive and negative controls.",
+      "sequence28_review": "Mixed chord durations, compound pulses, missing anchors and explicit meter controls."
     },
     "AlignedTupletPulses.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AlignedTupletPulses.java",
@@ -29845,5 +29847,14 @@
       "tools/native-worker/decoder-sources.txt": "c2b2d0b986b1caa0812dc3b2aae10c53577a7344721d76e4603dc73f8b8d8ab5"
     },
     "verification": "Full 72-work development replay. Standalone and Windows 29 tests each, Android focused unit tests and 39 normalized Windows notes matching."
+  },
+  "sequence28_review": {
+    "scope": "Repeated duration sequences",
+    "reviewed_app_commit": "1172b70ecde9b35870f0bd224ce0ad0f6c2c4f43",
+    "app_dependencies_sha256": {
+      "tools/guide-sources/fragments/guide-completion.java.inc": "35015f74d4c7d2da004d1a33e5febe81856f077a610fcb167a202a02fc7c174a",
+      "tools/native-worker/decoder-sources.txt": "c2b2d0b986b1caa0812dc3b2aae10c53577a7344721d76e4603dc73f8b8d8ab5"
+    },
+    "verification": "Screened 86 controls. Seven focused replays, five unchanged and two improved. Standalone and Windows 34 tests each, Android focused unit tests and 131 normalized Windows notes matching."
   }
 }

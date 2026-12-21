@@ -110,4 +110,50 @@ public class PairedMetricalEvidenceTest {
         return new ScorePageInterpretation(measures, notes)
                 .withBeamSource(ScoreBeamSource.capture(0, notes.size(), groups,List.of()));
     }
+
+    @Test public void repeatedChordSequenceToleratesMinorityBeamButNeedsBothHands() {
+        var score = sequences(false, true, true);
+        var resolved = PairedMetricalEvidence.apply(score, 0, 1600, 400);
+        assertEquals(List.of(new ScoreMeterChange(0, 3, 4)), resolved.meterChanges());
+        assertEquals(score.notes(), resolved.notes());
+        var missing = sequences(false, false, true);
+        assertSame(missing, PairedMetricalEvidence.apply(missing, 0, 1600, 400));
+        var explicit = score.withMeterChanges(List.of(new ScoreMeterChange(0, 4, 4)));
+        assertSame(explicit, PairedMetricalEvidence.apply(explicit, 0, 1600, 400));
+    }
+
+    @Test public void compoundSequenceNeedsOneCompleteReadingAndAlignedAttacks() {
+        var score = sequences(true, true, true);
+        assertEquals(List.of(new ScoreMeterChange(0, 12, 8)),
+                PairedMetricalEvidence.apply(score, 0, 1600, 400).meterChanges());
+        for (var control : List.of(sequences(true, true, false), sequences(true, false, true)))
+            assertSame(control, PairedMetricalEvidence.apply(control, 0, 1600, 400));
+    }
+
+    private static ScorePageInterpretation sequences(boolean compound, boolean paired, boolean complete) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int bar = 0; bar < 2; bar++) {
+            int tick = 0;
+            for (int duration : compound ? new int[]{6, 6, 6, 6} : new int[]{4, 2, 2, 4}) {
+                float x = .07f + .92f * tick / (compound ? 24 : 12);
+                if (compound) {
+                    int dots = tick == 6 && (bar == 1 || !complete) ? 0 : 1;
+                    notes.add(new ScoreNoteEvent(bar, x, 2, 1, 2, .65f, false, dots, 0,
+                            ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withStemDirection(-1));
+                    if (paired) for (int slot = 0; slot < 3; slot++)
+                        notes.add(new ScoreNoteEvent(bar, x + slot * .075f, 4, 0, 2, .3f, false, 0, 1,
+                                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(1));
+                } else {
+                    for (int staff = 0; staff < (paired ? 2 : 1); staff++) for (int pitch = 0; pitch < 3; pitch++) {
+                        int beams = duration == 2 || pitch == 0 ? 1 : 0;
+                        notes.add(new ScoreNoteEvent(bar, x, 2 * pitch, staff, 2, .3f + staff * .35f, false,
+                                0, beams, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, beams == 0 ? 1 : 0)
+                                .withStemDirection(staff == 0 ? 1 : -1));
+                    }
+                }
+                tick += duration;
+            }
+        }
+        return new ScorePageInterpretation(page(2, true).measures().subList(0, 2), notes);
+    }
 }
