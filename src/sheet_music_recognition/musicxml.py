@@ -23,7 +23,7 @@ from ._musicxml_elements import (
 )
 from ._musicxml_voice_evidence import (
     displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
-    repeated_opposed_quarters, rest_led_columns, rest_led_continuations, terminal_opposed_quarter_voices,
+    repeated_opposed_quarters, shared_head_voices, rest_led_columns, rest_led_continuations, terminal_opposed_quarter_voices,
     tied_eighth_voices,
 )
 from .beam_source import checked as checked_beams
@@ -632,6 +632,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         printed_voice_sides = repeated_opposed_quarters(page, source_notes, written_clocks)
         printed_voice_sides.update(terminal_opposed_quarter_voices(page, source_notes, written_clocks))
         printed_voice_sides.update(printed_parallel_sixteenth_voices(page, source_notes, written_clocks, groups))
+        shared_sides = shared_head_voices(page, source_notes, written_clocks, measure_starts)
+        printed_voice_sides.update(shared_sides)
         parallel_lower_rest = parallel_lower_rest_owners(page, source_notes, written_clocks)
         for note_index, (n, clock) in enumerate(zip(page['events'], written_clocks, strict=True)):
             if event_kind(n) == 'PITCHED' and (not isinstance(n['midi'], int) or not 0 <= n['midi'] <= 127):
@@ -646,6 +648,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                                  printed_accidentals.get(note_index))
             events.append(dict(n, start=offset+start, end=offset+(start if is_grace else min(local_start,start+duration)), tie_stop=False, tie_start=False,
                                sourceIdentity=len(events), tremoloPage=page_index, retainedClef=clef_export.retained(page, note_index),
+                               sharedVoiceOrder=shared_sides.get(note_index, 0),
                                retainedPrintedVoiceSide=printed_voice_sides.get(note_index, 0),
                                parallelLowerRest=note_index in parallel_lower_rest,
                                retainedArticulations=articulation_export.retained(page, note_index),
@@ -1199,7 +1202,13 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         releases = {key[-1]: key[1] for key, chord in groups.items()
                     if key[-1] and chord[0]['retainedTremolo']['type'] == 'stop'}
         pair_voices = {}
-        for (start, end, *_, pair), chord in sorted(groups.items()):
+        # For two complete lines, reserve the upstem voice first even when
+        # its chord sustains over shorter downstem notes.
+        def allocation_order(item):
+            key, chord = item
+            return key[0], chord[0]['sharedVoiceOrder'], key
+
+        for (start, end, *_, pair), chord in sorted(groups.items(), key=allocation_order):
             if pair:
                 if chord[0]['retainedTremolo']['type'] == 'stop':
                     for n in chord:

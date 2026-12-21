@@ -22831,14 +22831,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedPrintedTriplets.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedPrintedTriplets.java",
       "license": "Apache-2.0",
-      "source_sha256": "4a2ad83511e69e2b15e57e63bd8616387ddebb17d8a4e3802e834eb56af0ff62",
-      "source_normalized_sha256": "8dcde33148d9078f1bf77038c0ba4d8bf13e98929ad19d49ed0bcfd6dd63e735",
-      "standalone_sha256": "c806bdf2d146945592240e3ed45f99a2fa94c6d4d8639e8147a644352576b7c6",
-      "standalone_normalized_sha256": "3319bcc4571a1765c07a94da7d7da52072e572e16c6b2c3173bce390b298fc0e",
-      "reviewed_app_commit": "9f5c945e1b99d9cc0f51c2a9ec2c3a0aad15332f",
+      "source_sha256": "3cf1acbcd9753e2b31467f9f8b811ea9b954df110f1654f321ae9b405e134ee0",
+      "source_normalized_sha256": "3cf1acbcd9753e2b31467f9f8b811ea9b954df110f1654f321ae9b405e134ee0",
+      "standalone_sha256": "820cdbf373c51dae2e5953461ebf256eeddfeb551b4917d16438370811194d30",
+      "standalone_normalized_sha256": "820cdbf373c51dae2e5953461ebf256eeddfeb551b4917d16438370811194d30",
+      "reviewed_app_commit": "d8ee58f5c28c90fd2c3f3d1b967949731784d0c9",
       "reviewed_source_state": "committed-app-source",
       "paired_printed_tuplet_pickup_review": "Paired isolated bold curled threes and curved caps or literal three-note beams, constrained by independent complete written meter.",
-      "review_note": "Paired isolated bold curled threes and curved caps or literal three-note beams, constrained by independent complete written meter."
+      "review_note": "Require isolated beam, full hooked bracket and curled numeral with independent bar closure over a silent staff.",
+      "bracketed_run_review": "Require isolated beam, full hooked bracket and curled numeral with independent bar closure over a silent staff."
     },
     "OpeningPickupContentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningPickupContentTest.java",
@@ -22857,14 +22858,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedPrintedTripletsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedPrintedTripletsTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "4b6f6d40289267933e4cee0038e848cf34b58d29b1f196ad296b9372537eac4f",
-      "source_normalized_sha256": "ec03e2deb6ff2064fa826f68f4522afe9f67e6da4a5abe626d42726f533e7b18",
-      "standalone_sha256": "8aa12d153b3363c8bd43c01296db51a66180d33ed61bae4c327e3d5b9b119cb9",
-      "standalone_normalized_sha256": "564a36322246132191e724120815fadada84ae266fe2f7523ab118f81d61ca53",
-      "reviewed_app_commit": "9f5c945e1b99d9cc0f51c2a9ec2c3a0aad15332f",
+      "source_sha256": "8006245caf0b97f1c63379e0a1ac9ad3e7c20c63e0e5874b33133cfe8173f98b",
+      "source_normalized_sha256": "8006245caf0b97f1c63379e0a1ac9ad3e7c20c63e0e5874b33133cfe8173f98b",
+      "standalone_sha256": "09fd0fec0a283077bc97ec85324f09e83faef11b3932ca12c95802aa1a54080a",
+      "standalone_normalized_sha256": "09fd0fec0a283077bc97ec85324f09e83faef11b3932ca12c95802aa1a54080a",
+      "reviewed_app_commit": "d8ee58f5c28c90fd2c3f3d1b967949731784d0c9",
       "reviewed_source_state": "committed-app-source",
       "paired_printed_tuplet_pickup_review": "Synthetic serif curled numeral controls and paired metric closure, missing-copy and missing-beam tests.",
-      "review_note": "Synthetic serif curled numeral controls and paired metric closure, missing-copy and missing-beam tests."
+      "review_note": "Synthetic controls for broken hooks, competing numerals, beam extent, conflicting meter and missing meter context.",
+      "bracketed_run_review": "Synthetic controls for broken hooks, competing numerals, beam extent, conflicting meter and missing meter context."
     },
     "DottedOpenChordInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedOpenChordInk.java",
@@ -29897,5 +29899,15 @@
       "tools/native-worker/decoder-sources.txt": "4d336ec75c8d029f80f7936536e087450e1be51849a047b576f9d2a3514d43c4"
     },
     "verification": "86 development replays, 60 standalone and 60 Windows tests, Android focused unit tests and five normalized worker captures."
+  },
+  "opposed_voice_and_bracket_review": {
+    "reviewed_app_commit": "d8ee58f5c28c90fd2c3f3d1b967949731784d0c9",
+    "scope": "An isolated printed triplet above a whole-bar rest uses the shared Java decoder. MusicXML exporters retain independently complete opposing stem lines meeting at a common head. The app also retains isolated opposing pairs.",
+    "app_sources": {
+      "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java": "cdbc93b9b2f14907293027341420d5f57f22278867e43487791917df05918bcb",
+      "app/src/test/java/com/musicsheets/app/pdf/SharedHeadMusicXmlVoiceTest.java": "0e2a89b45bc888c3062ad308339f12fe25bf039415c0cab7ea5db3c3d1989b1e",
+      "tools/native-worker/decoder-sources.txt": "1e5fdd2070ad6dcd73480476c3271baff351be403f65138450abea7101fb806b",
+      "tools/guide-sources/fragments/guide-completion.java.inc": "35015f74d4c7d2da004d1a33e5febe81856f077a610fcb167a202a02fc7c174a"
+    }
   }
 }

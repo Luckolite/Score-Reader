@@ -39,6 +39,77 @@ public class PairedPrintedTripletsTest {
         assertSame(page,PairedPrintedTriplets.apply(page,null,conflicting,conflicting.clone(),W,H,STAFFS));
     }
 
+    @Test public void continuousBracketNeedsBothHooksNumeralBeamAndIndependentMeter() {
+        var page = solo(2);
+        var gray = bracket(THREE);
+        var result = PairedPrintedTriplets.apply(page, null, gray, gray, W, H, STAFFS);
+        assertEquals(List.of(1, 3, 3, 3), result.notes().stream().map(ScoreNoteEvent::tupletDivisor).toList());
+        assertEquals(1, result.rests().size());
+        assertTrue(result.rests().get(0).isFullMeasure());
+        var longer = solo(3);
+        assertSame(longer, PairedPrintedTriplets.apply(longer, null, gray, gray, W, H, STAFFS));
+        for (var digit : new int[][]{TWO, FIVE, EIGHT, new int[0]}) {
+            var other = bracket(digit);
+            assertSame(page, PairedPrintedTriplets.apply(page, null, other, other, W, H, STAFFS));
+        }
+        for (int x : new int[]{146, 266, 178}) {
+            var broken = gray.clone();
+            int top = x == 178 ? 110 : 143;
+            for (int y = top; y < top + 20; y++)
+                Arrays.fill(broken, y * W + x - 7, y * W + x + 7, (byte) 255);
+            assertSame(page, PairedPrintedTriplets.apply(page, null, broken, broken, W, H, STAFFS));
+        }
+        var joined = gray.clone();
+        for (int y = 115; y <= 126; y++) Arrays.fill(joined, y * W + 38, y * W + 147, (byte) 0);
+        assertSame(page, PairedPrintedTriplets.apply(page, null, joined, joined, W, H, STAFFS));
+    }
+
+    @Test public void missingMeterNeedsIndependentAgreementAndCannotOverrideExplicitMeter() {
+        var ink = bracket(THREE);
+        var rows = List.of(new MeasureRegion(0, .04f, .15f, .99f), new MeasureRegion(.05f, .95f, .15f, .99f));
+        for (int duration : new int[]{1, 2}) {
+            var notes = new ArrayList<ScoreNoteEvent>();
+            for (int staff = 0; staff < 2; staff++)
+                notes.add(new ScoreNoteEvent(0, .4f, 2, staff, 2, .3f + staff * .4f,
+                        false, 0, 0, 0, staff == 0 ? 2 : duration).withStemDirection(1));
+            for (int x : new int[]{50, 158, 218, 278})
+                notes.add(new ScoreNoteEvent(1, (x - 20) / 360f, 6, 0, 2, 55f / H,
+                        false, 0, x == 50 ? 0 : 1, 0, x == 50 ? 1 : 0).withStemDirection(-1));
+            var score = new ScorePageInterpretation(rows, notes)
+                    .withRests(List.of(ScoreRestEvent.fullMeasure(1, .5f, .82f, .04f, 1, 2)));
+            var result = PairedPrintedTriplets.apply(score, null, ink, ink, W, H, STAFFS);
+            assertEquals(duration == 2 ? 3 : 0, result.notes().stream().filter(n -> n.tupletDivisor() == 3).count());
+            assertTrue(result.meterChanges().isEmpty());
+            assertSame(score, PairedPrintedTriplets.apply(score, new ScoreMeterChange(0, 3, 4), ink, ink, W, H, STAFFS));
+        }
+    }
+
+    private static ScorePageInterpretation solo(int beats) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int x : new int[]{50, 158, 218, 278}) {
+            notes.add(new ScoreNoteEvent(0, (x - 20) / 360f, 6, 0, 2, 55f / H,
+                    false, 0, x == 50 ? 0 : 1, 0, x == 50 ? 1 : 0).withStemDirection(-1));
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(.05f, .95f, .15f, .99f)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, beats, 4)))
+                .withRests(List.of(ScoreRestEvent.fullMeasure(0, .5f, .82f, .04f, 1, 2)));
+    }
+
+    private static byte[] bracket(int[] digit) {
+        byte[] gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        for (int x : new int[]{38, 146, 206, 266})
+            for (int y = 55; y <= 126; y++) Arrays.fill(gray, y * W + x, y * W + x + 3, (byte) 0);
+        for (int y = 115; y <= 126; y++) Arrays.fill(gray, y * W + 146, y * W + 269, (byte) 0);
+        for (int x : new int[]{146, 266})
+            for (int y = 148; y <= 167; y++) Arrays.fill(gray, y * W + x, y * W + x + 3, (byte) 0);
+        for (int y = 165; y <= 167; y++) Arrays.fill(gray, y * W + 146, y * W + 269, (byte) 0);
+        for (int y = 0; y < digit.length; y++)
+            for (int x = 0; x < 20; x++)
+                if ((digit[y] & (1 << x)) != 0) gray[(134 + y) * W + 196 + x] = 0;
+        return gray;
+    }
+
     private static boolean shape(int[] rows) {
         byte[] raster = new byte[40*40];Arrays.fill(raster,(byte)255);
         for(int y=0;y<rows.length;y++)for(int x=0;x<20;x++)if((rows[y]&(1<<x))!=0)raster[(8+y)*40+8+x]=0;

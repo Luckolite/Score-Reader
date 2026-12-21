@@ -10,6 +10,60 @@ from .musicxml_notation import DIVISIONS, ticks
 from .rest_kinds import rest_kind
 
 
+def shared_head_voices(page, source_notes, clocks, measure_starts):
+    """Keep complete opposing parts separate through a common printed head."""
+    lanes = defaultdict(list)
+    for i, event in enumerate(page['events']):
+        key = event.get('measureIndex'), event.get('staffIndex'), event.get('staffCount')
+        if all(type(v) is int for v in key):
+            lanes[key].append(i)
+    result = {}
+    for (bar, staff, count), indices in lanes.items():
+        if not 0 <= bar < len(measure_starts) - 1 or len(indices) < 4:
+            continue
+        attacks = {1: {}, -1: {}}
+        owners, heads, sides = set(), defaultdict(list), {}
+        for i in indices:
+            event = page['events'][i]
+            owner = event.get('sourceNoteIndex')
+            if type(owner) is not int or not 0 <= owner < len(source_notes) or owner in owners:
+                break
+            owners.add(owner)
+            note = source_notes[owner]
+            start, duration, grace = clocks[i]
+            stem = note.get('stemDirection')
+            x, y = note.get('positionInMeasure'), note.get('pageY')
+            if (grace or duration <= 0 or type(stem) is not int or stem not in attacks
+                    or (note.get('measureIndex'), note.get('staffIndex'), note.get('staffCount')) != (bar, staff, count)
+                    or note.get('kind', 'PITCHED') != 'PITCHED' or type(event.get('midi')) is not int
+                    or type(x) not in (float, int) or type(y) not in (float, int) or not (0 <= x <= 1 and 0 < y <= 1)
+                    or note.get('tupletDivisor', 1) != 1 or note.get('visualSize', 'FULL') != 'FULL'
+                    or event.get('tiedFromPrevious') or note.get('articulations', 0) & (1 << 15 | 7 << 16)
+                    or any(note.get(k) for k in ('crossStaffBeam', 'octaveShift', 'tiedFromPrevious'))
+                    or attacks[stem].setdefault(start, duration) != duration):
+                break
+            heads[start, duration, x, y, event['midi']].append(stem)
+            sides[i] = -stem
+        else:
+            if not any(sorted(pair) == [-1, 1] for pair in heads.values()):
+                continue
+            # A single shared pitch is insufficient to split neighboring chords.
+            # Each stem direction must independently account for the whole bar.
+            def complete(row):
+                cursor = ticks(measure_starts[bar])
+                if len(row) < 2:
+                    return False
+                for at in sorted(row):
+                    if at != cursor:
+                        return False
+                    cursor += row[at]
+                return cursor == ticks(measure_starts[bar + 1])
+
+            if all(complete(row) for row in attacks.values()):
+                result.update(sides)
+    return result
+
+
 def repeated_opposed_quarters(page, source_notes, clocks):
     """Keep repeated simultaneous up- and downstem chords on separate voices."""
     columns = defaultdict(lambda: defaultdict(list))
