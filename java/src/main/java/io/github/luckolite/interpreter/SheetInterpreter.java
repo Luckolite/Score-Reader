@@ -406,6 +406,7 @@ public final class SheetInterpreter {
         measures = PrintedRepeatGlyphs.restoreClippedOpening(measures, labels, gray, annotationGray, width, height);
         measures = PrintedStaffExtent.restoreClippedClosing(measures, labels, gray, annotationGray, width, height);
         measures = ParenthesizedSecondPass.join(measures, words, gray, annotationGray, width, height);
+        measures = GrandStaffBoundaryEvidence.reconcile(measures, labels, gray, annotationGray, width, height);
         recognizedRests.reindexed(measures);
         var numberingAnchors =
                 rejectedAnchorTops.isEmpty()
