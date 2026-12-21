@@ -89,6 +89,13 @@ final class AlignedTupletPulses {
                     var mixed = mixedSixteenths(notes, opposing, lane, protectedDots, (int) span);
                     if (mixed != null) choices.add(mixed);
                 }
+                if (meter != null && meter.denominator() == 4 && !withRests.contains(bar)
+                        && lane.size() >= 4 * span && opposing.size() >= 6) {
+                    for (int stem : new int[]{-1, 1}) {
+                        var pairs = alternatingTripletPairs(notes, lane, opposing, protectedDots, stem, (int) span);
+                        if (pairs != null) choices.add(pairs);
+                    }
+                }
                 var clocks = clocks(score, bar, staff, lane, span);
                 var chords = moving(notes, opposing, protectedDots);
                 if (chords.size() < 6) continue;
@@ -113,9 +120,41 @@ final class AlignedTupletPulses {
             }
             for (var entry : best.placements().entrySet())
                 placements.put(notes.get(entry.getKey()), entry.getValue());
-            for (int i : best.moving()) subdivisions.put(i, best.divisions());
+            for (int i : best.moving())
+                subdivisions.put(i, best.placements().get(i).duration() == 1.0 / 3 ? 3 : 6);
         }
         return new Decision(placements, subdivisions);
+    }
+
+    // Repeated eighth-sixteenth pairs can occupy three triplet slots.
+    // Require a full metered voice and a second staff spelling out at least
+    // three consecutive pairs on that grid, including every intermediate slot.
+    private static Fit alternatingTripletPairs(List<ScoreNoteEvent> notes, List<Integer> lane, List<Integer> other,
+            Set<Integer> protectedDots, int stem, int beats) {
+        var pairs = lane.stream().filter(i -> notes.get(i).stemDirection() == stem)
+                .sorted(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure())).toList();
+        if (pairs.size() != beats * 4 || other.size() > beats * 6 || other.size() < Math.min(12, beats * 6 - 3))
+            return null;
+        double start = notes.get(pairs.get(0)).positionInMeasure();
+        double step = (notes.get(pairs.get(pairs.size() - 1)).positionInMeasure() - start) / (beats * 6 - 1);
+        if (step * beats * 6 < .8 || start > 2 * step || 1 - start - step * (beats * 6 - 1) > 1.8 * step)
+            return null;
+        var placed = new HashMap<Integer, GrandStaffPulseClock.Placement>();
+        var run = new ArrayList<>(other);
+        run.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+        for (int j = 0; j < pairs.size() + run.size(); j++) {
+            boolean pair = j < pairs.size();
+            int slot = pair ? j / 2 * 3 + j % 2 * 2 : j - pairs.size();
+            int i = pair ? pairs.get(j) : run.get(slot);
+            var n = notes.get(i);
+            boolean longer = pair && j % 2 == 0;
+            if (n.beamCount() != (longer ? 1 : 2) || n.augmentationDots() != 0 || protectedDots.contains(i)
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.tupletDivisor() != 1 && !(n.tupletDivisor() == 3 && n.tupletNormalNotes() == 2)
+                    || Math.abs(n.positionInMeasure() - start - slot * step) > step * .18) return null;
+            placed.put(i, new GrandStaffPulseClock.Placement(slot / 6.0, longer ? 1.0 / 3 : 1.0 / 6, beats));
+        }
+        return new Fit(6, placed.size(), 0, 0, placed, placed.keySet());
     }
 
     // A missing final bracket can leave a regular triplet accompaniment

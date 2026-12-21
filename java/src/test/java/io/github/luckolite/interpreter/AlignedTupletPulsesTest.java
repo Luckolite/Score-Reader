@@ -113,4 +113,33 @@ public class AlignedTupletPulsesTest {
         return new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .95f, .1f, .9f)), notes)
                 .withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)));
     }
+
+    @Test public void alternatingPairsNeedARegularOpposingSubdivision() {
+        var page = pairs(false, true);
+        var result = AlignedTupletPulses.reconcile(page, 0, null);
+        var timings = AlignedTupletPulses.placements(result);
+        assertEquals(20, timings.size());
+        for (var n : result.notes()) {
+            assertEquals(3, n.tupletDivisor());
+            assertEquals(n.beamCount() == 1 ? 1.0 / 3 : 1.0 / 6, timings.get(n).duration(), .000001);
+            assertEquals(Math.round((n.positionInMeasure() - .06) / .08) / 6.0, timings.get(n).onset(), .00001);
+        }
+        for (var control : List.of(pairs(true, true), pairs(false, false)))
+            assertSame(control, AlignedTupletPulses.reconcile(control, 0, null));
+    }
+
+    private static ScorePageInterpretation pairs(boolean straight, boolean metered) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int tick = 0; tick < 12; tick++) {
+            float x = .06f + .08f * tick;
+            if (tick % 3 != 1)
+                notes.add(new ScoreNoteEvent(0, x, 3, 0, 2, .3f, false, 0, tick % 3 == 0 ? 1 : 2,
+                        0, 0).withStemDirection(1));
+            if (!straight || tick < 8)
+                notes.add(new ScoreNoteEvent(0, straight ? .06f + .12f * tick : x, 2, 1, 2, .65f,
+                        false, 0, 2, 0, 0).withStemDirection(-1));
+        }
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .95f, .1f, .9f)), notes);
+        return metered ? page.withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4))) : page;
+    }
 }

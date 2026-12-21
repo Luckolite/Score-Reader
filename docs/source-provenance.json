@@ -23158,31 +23158,33 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AlignedTupletPulses.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/AlignedTupletPulses.java",
       "license": "Apache-2.0",
-      "source_sha256": "c563561870de76b1eff80790b946ab28ecb4f0b9b3e40ada55bf540cd49a7cd5",
-      "source_normalized_sha256": "e707b9e664eae8c810bf42e2c27e3900c91f5dd1826fd64b855ab512efce9c07",
-      "standalone_sha256": "3409b518d2e0a12f9ddf6f38bbd47d9273eef31149af9ca0e17e4a5075fb039f",
-      "standalone_normalized_sha256": "ce619ae34188a91755c6952bb2e89953a289146f70ac93385ff3b7618e00aa35",
-      "reviewed_app_commit": "88c53e17e75437ac8d201a481cc0b1e2cee88e1a",
+      "source_sha256": "afe153edb6d96110f910702b46f9902f987f1b252f4726966b7c5b6c2f059b46",
+      "source_normalized_sha256": "2f4e4ab3a1a7445f750f4c5b735af09d31d8b51d3e5f3a01046a5b42a29ae949",
+      "standalone_sha256": "3b6f20383547196cffc9a9d6ecec9e4e525c61d3dee143df2bb10725b5f8bdaf",
+      "standalone_normalized_sha256": "07eb0d52af486f580230f0c47c157190ca811a8240aea480a32e5dcedb4d36af",
+      "reviewed_app_commit": "e9489761f48c3d36508a7093a3db88e74c8dbf33",
       "reviewed_source_state": "committed-app-source",
       "aligned_tuplet_pulses_review": "Complete independent written voice clocks from note and rest anchors, piecewise geometric alignment, repeated three- and six-way subdivisions, literal beam depth and protected source dots. Preserve source note ownership and provide portable precise placements.",
-      "review_note": "Continue triplet chords through the final beat when both staves agree.",
+      "review_note": "Recognize alternating long and short triplets supported by an independent sixteenth triplet run.",
       "pulse24_review": "Bound mixed sixteenth triplets and straight eighths against complete opposing attacks.",
-      "pulse25_review": "Continue triplet chords through the final beat when both staves agree."
+      "pulse25_review": "Continue triplet chords through the final beat when both staves agree.",
+      "pulse26_review": "Recognize alternating long and short triplets supported by an independent sixteenth triplet run."
     },
     "AlignedTupletPulsesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/AlignedTupletPulsesTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AlignedTupletPulsesTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "ce27e91fd65afc6b173fa5f1710d06b2ca16f48b851833916772008780a04b25",
-      "source_normalized_sha256": "5a5308511297b77272e4cc3e5f12070cb06544851207e7315498d1b400c233b6",
-      "standalone_sha256": "737ae4b51432ad46c97c157947d2fc4380ff2b3f3cf1e43a798845790a14d375",
-      "standalone_normalized_sha256": "9c1d299fd44c4acfbb1e62a454fb2e413f84ac173878960ffbfefeb4c5dcb70f",
-      "reviewed_app_commit": "88c53e17e75437ac8d201a481cc0b1e2cee88e1a",
+      "source_sha256": "aa4860b08a0c48efa842b4599f862b0bcab261681e0d1586fa770a968f1c1ee0",
+      "source_normalized_sha256": "8d99b56b2af274371c8d87f5dc4eba505a86518a6a88a8f2db1e443f4cd41dbf",
+      "standalone_sha256": "1689a29f0d8eea5a3999d1254290a2561657dc076ec928c257694b5d50349a1f",
+      "standalone_normalized_sha256": "f8893ed67796de01450a0adaff8084c0ca4ac0f9c5dcfbc93f5731ec1273816b",
+      "reviewed_app_commit": "e9489761f48c3d36508a7093a3db88e74c8dbf33",
       "reviewed_source_state": "committed-app-source",
       "aligned_tuplet_pulses_review": "Positive six-way moving chord pulses over complete note/rest clock and negative incomplete anchor.",
-      "review_note": "Positive and missing-evidence controls. Continue triplet chords through the final beat when both staves agree.",
+      "review_note": "Verify unequal durations, straight opposing rhythm and missing meter.",
       "pulse24_review": "Positive and missing-evidence controls. Bound mixed sixteenth triplets and straight eighths against complete opposing attacks.",
-      "pulse25_review": "Positive and missing-evidence controls. Continue triplet chords through the final beat when both staves agree."
+      "pulse25_review": "Positive and missing-evidence controls. Continue triplet chords through the final beat when both staves agree.",
+      "pulse26_review": "Verify unequal durations, straight opposing rhythm and missing meter."
     },
     "GrandStaffBoundaryEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffBoundaryEvidence.java",
@@ -29823,5 +29825,14 @@
       "tools/native-worker/decoder-sources.txt": "c2b2d0b986b1caa0812dc3b2aae10c53577a7344721d76e4603dc73f8b8d8ab5"
     },
     "verification": "Screened 72 controls, replayed both eligible cases and two controls. 23 standalone and 23 Windows tests, focused Android unit tests and 150 normalized Windows notes agree across two replays."
+  },
+  "pulse26_review": {
+    "scope": "Alternating long and short triplets",
+    "reviewed_app_commit": "e9489761f48c3d36508a7093a3db88e74c8dbf33",
+    "app_dependencies_sha256": {
+      "tools/guide-sources/fragments/guide-completion.java.inc": "35015f74d4c7d2da004d1a33e5febe81856f077a610fcb167a202a02fc7c174a",
+      "tools/native-worker/decoder-sources.txt": "c2b2d0b986b1caa0812dc3b2aae10c53577a7344721d76e4603dc73f8b8d8ab5"
+    },
+    "verification": "Screened 72 controls, replayed one eligible case and two controls. 24 standalone and 24 Windows tests, focused Android unit tests and 53 normalized notes agree on a Windows replay."
   }
 }
