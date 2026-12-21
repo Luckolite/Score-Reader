@@ -18,7 +18,7 @@ final class CompactTrebleClef {
         if (gray == null || labels == null || gap < 12 || gap > 28
                 || left < 0 || right >= width || top < 0 || bottom >= height
                 || w < gap * 1.65f || w > gap * 2.2f || h < gap * 4 || h > gap * 4.65f
-                || top < staffBottom - 3.85f * gap || top > staffBottom - 3.35f * gap
+                || top < staffBottom - 3.85f * gap || top > Math.round(staffBottom - 3.35f * gap)
                 || bottom < staffBottom + .45f * gap || bottom > staffBottom + .95f * gap
                 || !nearbyBarline(gray, width, height, right, staffBottom, gap)) return false;
         var a = reducedClefRules(gray, width, height, left, -1, staffBottom, gap);

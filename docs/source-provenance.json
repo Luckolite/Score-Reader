@@ -16880,17 +16880,18 @@
     "CompactTrebleClef.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CompactTrebleClef.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CompactTrebleClef.java",
-      "source_sha256": "09277de14d9a2efa1b2c2497153fe8a9b63ab347247d94f7c36cd2f197d383b0",
-      "source_normalized_sha256": "09277de14d9a2efa1b2c2497153fe8a9b63ab347247d94f7c36cd2f197d383b0",
-      "standalone_sha256": "5a4390359b7f9603b891b933dc332dcfd73e17205c3b194ca1ef27cc8fece7a4",
-      "standalone_normalized_sha256": "5a4390359b7f9603b891b933dc332dcfd73e17205c3b194ca1ef27cc8fece7a4",
+      "source_sha256": "3aafb5293fa3e1a3748930f673923ebab2460fb7defd2eab2094cd4c3168ecbe",
+      "source_normalized_sha256": "3aafb5293fa3e1a3748930f673923ebab2460fb7defd2eab2094cd4c3168ecbe",
+      "standalone_sha256": "1c0daa438333cac485f598b5fb0aa18de3627c1c65a79284c1bcbeab31eb3614",
+      "standalone_normalized_sha256": "1c0daa438333cac485f598b5fb0aa18de3627c1c65a79284c1bcbeab31eb3614",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "f2310a8edbae84845c9772c88118a53769fc74ab",
+      "reviewed_app_commit": "0ff9eb5df61f31b405ce4edea78a1d60ddb2ecd7",
       "license": "Apache-2.0",
       "benchmark_review_note": "Equivalent after package declaration. Source-backed continuing treble geometry.",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
-      "review_note": "Recognize three printed counters and a labeled low curl when a staff rule clips the crown. Short cues require a nearby barline.",
-      "compact_cue_review": "Recognize three printed counters and a labeled low curl when a staff rule clips the crown. Short cues require a nearby barline."
+      "review_note": "Quantize the short cue crown limit to the nearest label row. Keep printed loops and barline mandatory.",
+      "compact_cue_review": "Recognize three printed counters and a labeled low curl when a staff rule clips the crown. Short cues require a nearby barline.",
+      "cue_rounding_review": "Quantize the short cue crown limit to the nearest label row. Keep printed loops and barline mandatory."
     },
     "CrossStaffSextuplets.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CrossStaffSextuplets.java",
@@ -20767,15 +20768,16 @@
     },
     "CompactTrebleClefTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactTrebleClefTest.java",
-      "source_sha256": "07910f396c9f4152dfdbf83c4259ac6b4c92b2db8f88b05e380de55b3b1e5dcd",
-      "source_normalized_sha256": "07910f396c9f4152dfdbf83c4259ac6b4c92b2db8f88b05e380de55b3b1e5dcd",
+      "source_sha256": "ca174f7f258b48df1c75dd6b324cbf1548b854b46647c6406ad7cf40f1779d85",
+      "source_normalized_sha256": "ca174f7f258b48df1c75dd6b324cbf1548b854b46647c6406ad7cf40f1779d85",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactTrebleClefTest.java",
-      "standalone_sha256": "00accfbf5e81f9c347b013b817ff19233d541f89b1a6ba0e332efeaf2520028a",
-      "standalone_normalized_sha256": "00accfbf5e81f9c347b013b817ff19233d541f89b1a6ba0e332efeaf2520028a",
-      "reviewed_app_commit": "f2310a8edbae84845c9772c88118a53769fc74ab",
-      "review_note": "Include loop gaps, incomplete crowns, absent barlines and conflicting head labels.",
+      "standalone_sha256": "aad56f71999f349a1bd6f9affcdcb06e4dbc456a1ec35e6972583c25c400c669",
+      "standalone_normalized_sha256": "aad56f71999f349a1bd6f9affcdcb06e4dbc456a1ec35e6972583c25c400c669",
+      "reviewed_app_commit": "0ff9eb5df61f31b405ce4edea78a1d60ddb2ecd7",
+      "review_note": "Check fractional staff fit at the last qualifying crown row and one row beyond.",
       "reviewed_source_state": "committed-app-source",
-      "compact_cue_review": "Include loop gaps, incomplete crowns, absent barlines and conflicting head labels."
+      "compact_cue_review": "Include loop gaps, incomplete crowns, absent barlines and conflicting head labels.",
+      "cue_rounding_review": "Check fractional staff fit at the last qualifying crown row and one row beyond."
     },
     "CompleteOpposedWrittenClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompleteOpposedWrittenClockTest.java",

@@ -99,6 +99,11 @@ public final class CompactTrebleClefTest {
         assertFalse(page.small());
         page.ink(148, TOP, 150, BOTTOM, OmrMeasurePostProcessor.STAFF);
         assertTrue(page.small());
+        // The fitted staff position is fractional, the mask bounds are integer pixels.
+        assertTrue(CompactTrebleClef.matches(page.labels, page.gray, W, H,
+                LEFT, 60, RIGHT, 125, BOTTOM - .75f, GAP));
+        assertFalse(CompactTrebleClef.matches(page.labels, page.gray, W, H,
+                LEFT, 61, RIGHT, 125, BOTTOM - .75f, GAP));
         page.paper(121, 65, 122, 66);
         assertTrue(page.small());
         page.paper(121, 64, 122, 69);
