@@ -5411,6 +5411,7 @@ final class OmrScoreInterpreter {
             markClosedGraceTriples(labels, gray, annotationGray, width, height, joined, flags);
             return flags;
         }, labels, gray, annotationGray, width, height);
+        rests = alignedPickupRest(rests, result, measures, restStaffs, labels, gray, annotationGray, width, height);
         rests = recoverOpeningQuarterRest(annotationGray == null ? gray : annotationGray, width, height,
                 measures, restStaffs, result, rests);
         rests = PrintedEighthRestRecovery.recoverAlignedDottedEighths(rests, result, measures, restStaffs,
@@ -64494,6 +64495,103 @@ final class OmrScoreInterpreter {
         return rules >= 2;
     }
     /** A second complete zigzag can carry different segmentation labels from the first. */
+    // A single pickup attack may have a printed rest in the opposite hand.
+    // The narrow first bar only locates the ink. Require the rest's own
+    // labeled contour on both image planes before changing the opening clock.
+    static List<ScoreRestEvent> alignedPickupRest(List<ScoreRestEvent> rests, List<ScoreNoteEvent> notes,
+            List<MeasureRegion> measures, List<SixteenthRestDetector.Staff> staffs, byte[] labels,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (measures.size() < 3 || staffs.size() < 2 || gray == null || raw == null || gray == raw
+                || labels == null || labels.length != (long) width * height
+                || gray.length != labels.length || raw.length != labels.length) return rests;
+        var bar = measures.get(0);
+        float span = bar.right() - bar.left();
+        if (!(span > 0 && span < .6f * (measures.get(1).right() - measures.get(1).left())
+                && span < .6f * (measures.get(2).right() - measures.get(2).left()))) return rests;
+        ScoreNoteEvent attack = null;
+        for (var n : notes) {
+            if (n.measureIndex() != 0) continue;
+            if (attack != null || n.staffCount() != 2 || n.staffIndex() != 0 || n.augmentationDots() != 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor() != 1
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tiedFromPrevious()
+                    || n.positionInMeasure() < .4f || n.positionInMeasure() > .8f
+                    || (n.articulations() & NoteOrnament.GRACE) != 0) return rests;
+            attack = n;
+        }
+        if (attack == null || (attack.beamCount() != 1
+                && !(attack.beamCount() == 0 && attack.unbeamedDurationBeats() == 1))) return rests;
+        for (var r : rests) if (r.measureIndex() == 0) return rests;
+        var upper = staffs.get(0);
+        var lower = staffs.get(1);
+        if (upper.count() != 2 || lower.count() != 2 || upper.index() != 0 || lower.index() != 1
+                || lower.top() <= upper.bottom() || lower.bottom() > bar.bottom() * height
+                || upper.top() < bar.top() * height) return rests;
+        float x = (bar.left() + span * attack.positionInMeasure()) * width;
+        boolean quarter = attack.beamCount() == 0;
+        float center = pickupRestCenter(labels, gray, raw, width, height, lower, x, quarter);
+        if (!Float.isFinite(center) || Math.abs(center - x) > .06f * span * width) return rests;
+        if (quarter) {
+            // A high note above two matching rests belongs to a separate voice.
+            if (attack.pageY() * height >= upper.top() - .35f * upper.gap()) return rests;
+            float other = pickupRestCenter(labels, gray, raw, width, height, upper, x, true);
+            if (!Float.isFinite(other) || Math.abs(center - other) > .2f * lower.gap()) return rests;
+        }
+        var result = new ArrayList<>(rests);
+        result.add(new ScoreRestEvent(0, (center / width - bar.left()) / span,
+                (lower.bottom() - 2 * lower.gap()) / height, (quarter ? 3 : 1.7f) * lower.gap() / height,
+                1, 2, quarter ? 1 : .5));
+        return result;
+    }
+
+    private static float pickupRestCenter(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            SixteenthRestDetector.Staff staff, float x, boolean quarter) {
+        float g = staff.gap(), middle = staff.bottom() - 2 * g;
+        if (!(g >= 10 && g <= 32 && x > 1.5f * g && x < width - 1.5f * g
+                && middle > 2 * g && middle < height - 2 * g)) return Float.NaN;
+        int left = Math.round(x - 1.3f * g), right = Math.round(x + 1.3f * g);
+        int top = Math.round(middle - 1.85f * g), end = Math.round(middle + 1.85f * g);
+        int min = right, max = left, first = end, last = top, headPixels = 0;
+        for (int y = top; y <= end; y++) {
+            for (int col = left; col <= right; col++) {
+                int p = y * width + col;
+                // Allow isolated speckles, but no competing notehead fragment.
+                if (labels[p] == OmrMeasurePostProcessor.NOTEHEAD && ++headPixels >= 4) return Float.NaN;
+                if (labels[p] != OmrMeasurePostProcessor.STEM_OR_REST) continue;
+                min = Math.min(col, min);
+                max = Math.max(col, max);
+                first = Math.min(first, y);
+                last = Math.max(last, y);
+            }
+        }
+        int h = last - first + 1;
+        if (max - min < .78f * g || max - min > 1.32f * g
+                || Math.abs((first + last) * .5f - middle) > .24f * g
+                || Math.abs(h - (quarter ? 3.1f : 1.75f) * g) > .32f * g) return Float.NaN;
+        int[] count = new int[5], sum = new int[5];
+        for (int y = first; y <= last; y++) {
+            int band = (y - first) * 5 / h;
+            for (int col = min; col <= max; col++) {
+                int p = y * width + col;
+                if (labels[p] == OmrMeasurePostProcessor.STEM_OR_REST
+                        && (gray[p] & 255) < 175 && (raw[p] & 255) < 175) {
+                    count[band]++;
+                    sum[band] += col - min;
+                }
+            }
+        }
+        float[] cx = new float[5];
+        for (int i = 0; i < 5; i++) {
+            if (count[i] < .015f * g * h) return Float.NaN;
+            cx[i] = sum[i] / (float) count[i];
+        }
+        if (quarter) {
+            if (cx[1] - cx[0] < .13f * g || cx[1] - cx[4] < .25f * g
+                    || count[1] < 1.7f * count[0] || count[3] < 1.6f * count[4]) return Float.NaN;
+        } else if (count[0] < 1.75f * count[3] || cx[2] - cx[0] < .19f * g
+                || cx[2] - cx[4] < .04f * g || cx[4] < .57f * g) return Float.NaN;
+        return (min + max) * .5f;
+    }
+
     private static List<ScoreRestEvent> recoverOpeningQuarterRest(
             byte[] gray, int width, int height, List<MeasureRegion> measures,
             List<SixteenthRestDetector.Staff> staffs, List<ScoreNoteEvent> notes,

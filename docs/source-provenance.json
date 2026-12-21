@@ -8274,15 +8274,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "0241333e80132b47238d5abf5996becd2fd868626842565c1230cec21c435529",
+      "source_sha256": "68a93e8ceb7900b09394c030973ce83f327c3e414b6dd3514235b3617255f3ea",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Require both parts of a reduced treble clef plus a stemless printed bass curl with two dots before a closing bar.",
-      "source_normalized_sha256": "0241333e80132b47238d5abf5996becd2fd868626842565c1230cec21c435529",
+      "review_note": "Use aligned printed contours to corroborate compact pickups. Paired patch verified across existing adapters.",
+      "source_normalized_sha256": "68a93e8ceb7900b09394c030973ce83f327c3e414b6dd3514235b3617255f3ea",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "9db3e031d39903a4c634966e95b5751dde5916a6d8b7a4539e892e0a48aabf21",
+      "standalone_sha256": "8521a6f9141d46f715925ad53b7ca1ce7740f4696d6fa288311a237cbce515b7",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "872a9c770cc27675c0fd69f39c041c76c730c382",
+      "reviewed_app_commit": "d278c4a1c6ea171c2881c7a1becce12a7059c31a",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8293,7 +8293,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "9db3e031d39903a4c634966e95b5751dde5916a6d8b7a4539e892e0a48aabf21",
+      "standalone_normalized_sha256": "8521a6f9141d46f715925ad53b7ca1ce7740f4696d6fa288311a237cbce515b7",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8474,7 +8474,8 @@
       "terminal_rule_and_full_chord_review": "Reject thick terminal rule aliases before pitch and source ownership assignment using the local printed staff frame.",
       "source_displaced_seconds_and_beam_meter_review": "Recover a too-tall merged adjacent filled pair only when independent local pitch-grid slices, two filled raw/prepared ovals and the common seam shaft agree. Reuse existing chord ownership and accidental resolution.",
       "sequence29_review": "Resolve neighboring staff candidates using calibrated outer-line positions across the page.",
-      "paired_return_review": "Require both parts of a reduced treble clef plus a stemless printed bass curl with two dots before a closing bar."
+      "paired_return_review": "Require both parts of a reduced treble clef plus a stemless printed bass curl with two dots before a closing bar.",
+      "aligned_pickup_review": "Use aligned printed contours to corroborate compact pickups. Paired patch verified across existing adapters."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
