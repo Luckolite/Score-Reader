@@ -54,4 +54,35 @@ public class AlignedTupletPulsesTest {
         return new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .95f, .1f, .9f)), notes)
                 .withRests(rests).withMeterChanges(List.of(new ScoreMeterChange(0, 4, 4)));
     }
+
+    @Test public void mixedTripletRunsNeedBothAnIndependentClockAndPrintedTriplets() {
+        var score = mixed(true, true);
+        var result = AlignedTupletPulses.reconcile(score, 0, null);
+        var placements = AlignedTupletPulses.placements(result);
+        assertEquals(10, placements.size());
+        assertEquals(9, result.notes().stream().filter(n -> n.tupletDivisor() == 3).count());
+        for (var n : result.notes()) {
+            if (n.staffIndex() != 0) continue;
+            assertEquals(n.beamCount() == 1 ? .5 : 1.0 / 6, placements.get(n).duration(), .000001);
+        }
+        for (var ambiguous : List.of(mixed(false, true), mixed(true, false)))
+            assertSame(ambiguous, AlignedTupletPulses.reconcile(ambiguous, 0, null));
+    }
+
+    private static ScorePageInterpretation mixed(boolean aligned, boolean printedTriplet) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int tick = 0; tick < 4; tick++) {
+            float x = .09f + tick * .23f;
+            notes.add(new ScoreNoteEvent(0, !aligned && tick == 1 ? x + .08f : x, 2, 1, 2, .65f,
+                    false, 0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(1));
+            int count = tick == 2 ? 1 : 3;
+            for (int j = 0; j < count; j++) {
+                var n = new ScoreNoteEvent(0, x + j * .07f, j, 0, 2, .3f, false, 0,
+                        count == 1 ? 1 : 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(-1);
+                notes.add(tick == 3 && printedTriplet ? n.withTupletRatio(3, 2) : n);
+            }
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .95f, .1f, .9f)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4)));
+    }
 }

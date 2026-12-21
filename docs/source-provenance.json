@@ -2979,31 +2979,33 @@
     },
     "RecurringPianoPulse.java": {
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecurringPianoPulse.java",
-      "standalone_sha256": "12d421a4b12b3fc298f9b2845260540ea51e92d74ab4785a4c65e506ad137bca",
-      "standalone_normalized_sha256": "52e1809a9a697d952d93b9b4b9f4a75d57bd184194f3705a882b935b889b380e",
+      "standalone_sha256": "bf65d9c1a133967b7a9bcb64a173569b8a612bd3fec1637e1ec3ca7eaff61115",
+      "standalone_normalized_sha256": "6398416fa66563ac26e47361d2c4e2973230891d921ff970959d94f8824e746f",
       "license": "Apache-2.0",
       "development_source": "piano_timing_integration",
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RecurringPianoPulse.java",
-      "source_sha256": "3d009b5ef895c01b085b142f802d94f6f88b7e38b01580eaaa1f79d59259daf6",
-      "source_normalized_sha256": "3d009b5ef895c01b085b142f802d94f6f88b7e38b01580eaaa1f79d59259daf6",
-      "reviewed_app_commit": "f4062ea62410ca52f20ccf59a8dd4fe7309c7b03",
+      "source_sha256": "86f487de346cbce78417ce04984425e53003535d793dd006d0642a9a71e3e1b0",
+      "source_normalized_sha256": "464e81b11e063946c88e0ee9f28458b163dddaac43432cd7e9face30a3789ff5",
+      "reviewed_app_commit": "b568e023b3a1374ee0147c0876aca320844a627b",
       "reviewed_source_state": "committed-app-source",
       "parallel_subdivision_review": "Restored reviewed app source matching historical normalized hash and standalone implementation.",
-      "review_note": "Restored reviewed app source matching historical normalized hash and standalone implementation."
+      "review_note": "Recognize recurring offbeat voices with corroborated pedal duration.",
+      "pulse24_review": "Recognize recurring offbeat voices with corroborated pedal duration."
     },
     "RecurringPianoPulseTest.java": {
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RecurringPianoPulseTest.java",
-      "standalone_sha256": "692cef1b9c16680171784eed37b8b3ed60532d12530edd44dc83453668cd786d",
-      "standalone_normalized_sha256": "072f965e0c5c3b51d4f801d6f8548486ecf15dc140ce876f07628395c84284b3",
+      "standalone_sha256": "67aa71299877a0ebadd72347b1c688193f6c68e4be50edbf744abb19153cf632",
+      "standalone_normalized_sha256": "b41e35ad7d7fd71dd3f0b36a43dea20e506e46a70d8afe49206fbff4eb02a777",
       "license": "Apache-2.0",
       "development_source": "piano_timing_integration",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RecurringPianoPulseTest.java",
-      "source_sha256": "09997c0879d324fb68d34b79868069e7ee0fc350754da68a47bc54fa7fd4b3a2",
-      "source_normalized_sha256": "09997c0879d324fb68d34b79868069e7ee0fc350754da68a47bc54fa7fd4b3a2",
-      "reviewed_app_commit": "f4062ea62410ca52f20ccf59a8dd4fe7309c7b03",
+      "source_sha256": "81fe80ed5fda26ca424310791a3068d3e78eee40fb9728dcca4a3ddc01c74bdc",
+      "source_normalized_sha256": "7681b2464455351d290123c9c779b14e3ba7e09865d56cf764829dd7265ba2c3",
+      "reviewed_app_commit": "b568e023b3a1374ee0147c0876aca320844a627b",
       "reviewed_source_state": "committed-app-source",
       "parallel_subdivision_review": "Restored historical app regression matching normalized review hash.",
-      "review_note": "Restored historical app regression matching normalized review hash."
+      "review_note": "Positive and missing-evidence controls. Recognize recurring offbeat voices with corroborated pedal duration.",
+      "pulse24_review": "Positive and missing-evidence controls. Recognize recurring offbeat voices with corroborated pedal duration."
     },
     "DistantSheet.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DistantSheet.java",
@@ -23154,27 +23156,29 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AlignedTupletPulses.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/AlignedTupletPulses.java",
       "license": "Apache-2.0",
-      "source_sha256": "ed060a2e33e08bc2d6c15b10f6196f41418655cc137aed3f3ba4d557721f3582",
-      "source_normalized_sha256": "ed060a2e33e08bc2d6c15b10f6196f41418655cc137aed3f3ba4d557721f3582",
-      "standalone_sha256": "e47110ad5f9388a3b14fa8b05f4e1eab525d869b9ff0649565d72174954295bd",
-      "standalone_normalized_sha256": "e47110ad5f9388a3b14fa8b05f4e1eab525d869b9ff0649565d72174954295bd",
-      "reviewed_app_commit": "5d2f894f47835d6c7d82958908fe5bcc38c80619",
+      "source_sha256": "9ff0e3024b988a34acd97baf7c5ec6834e317e44063870a91386a6d78224927c",
+      "source_normalized_sha256": "60dced625c57ac225f9b9961f4ca88ab56c8c23d7e068be5ba4ec67048a63b3a",
+      "standalone_sha256": "a59d91cdd7f29904f936e5400b96e63e3e202645a27134ab2dda858e85ba6ced",
+      "standalone_normalized_sha256": "20d0609bd1a962b52f3f46aed8fbb0ca3285763ee3cb56f3606879fecf0ab096",
+      "reviewed_app_commit": "b568e023b3a1374ee0147c0876aca320844a627b",
       "reviewed_source_state": "committed-app-source",
       "aligned_tuplet_pulses_review": "Complete independent written voice clocks from note and rest anchors, piecewise geometric alignment, repeated three- and six-way subdivisions, literal beam depth and protected source dots. Preserve source note ownership and provide portable precise placements.",
-      "review_note": "Complete independent written voice clocks from note and rest anchors, piecewise geometric alignment, repeated three- and six-way subdivisions, literal beam depth and protected source dots. Preserve source note ownership and provide portable precise placements."
+      "review_note": "Bound mixed sixteenth triplets and straight eighths against complete opposing attacks.",
+      "pulse24_review": "Bound mixed sixteenth triplets and straight eighths against complete opposing attacks."
     },
     "AlignedTupletPulsesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/AlignedTupletPulsesTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AlignedTupletPulsesTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "d9b7d3c629b8794c775b52a594b8d89743db7dab10169f55f8a399447e3958dd",
-      "source_normalized_sha256": "d9b7d3c629b8794c775b52a594b8d89743db7dab10169f55f8a399447e3958dd",
-      "standalone_sha256": "ad650d8b7333ba5c3866ed32597a3d1a3f2e3a45f15228738cff26ad22f61e78",
-      "standalone_normalized_sha256": "ad650d8b7333ba5c3866ed32597a3d1a3f2e3a45f15228738cff26ad22f61e78",
-      "reviewed_app_commit": "5d2f894f47835d6c7d82958908fe5bcc38c80619",
+      "source_sha256": "3fced924e7aa46670c122a2bf9db6b4cc013f782dbd3ce7fca1d547c4dacbd23",
+      "source_normalized_sha256": "72e8c3a32f5ad231c2985e5f239024a69bc842b2226bc4f74609fe3d50dd7cd1",
+      "standalone_sha256": "ccd6dc7e709551f7324aff88e344e4949e48bf765d1ae73187cdb825d927e6ff",
+      "standalone_normalized_sha256": "3ee1f1bc131566eedf4a751320c4b2954d58eece3f563f0ddc77e970d7abb975",
+      "reviewed_app_commit": "b568e023b3a1374ee0147c0876aca320844a627b",
       "reviewed_source_state": "committed-app-source",
       "aligned_tuplet_pulses_review": "Positive six-way moving chord pulses over complete note/rest clock and negative incomplete anchor.",
-      "review_note": "Positive six-way moving chord pulses over complete note/rest clock and negative incomplete anchor."
+      "review_note": "Positive and missing-evidence controls. Bound mixed sixteenth triplets and straight eighths against complete opposing attacks.",
+      "pulse24_review": "Positive and missing-evidence controls. Bound mixed sixteenth triplets and straight eighths against complete opposing attacks."
     },
     "GrandStaffBoundaryEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffBoundaryEvidence.java",
@@ -29797,5 +29801,14 @@
       "tools/native-worker/decoder-sources.txt": "c2b2d0b986b1caa0812dc3b2aae10c53577a7344721d76e4603dc73f8b8d8ab5"
     },
     "verification": "Screened 72 controls for two three-column beams per bar. Replayed all three eligible and three additional controls. Development 1323/1757 exact and 42 earlier controls preserved. Standalone and Windows 37 tests each, focused Android unit tests, two Windows captures with 219 normalized notes matching."
+  },
+  "pulse24_review": {
+    "scope": "Syncopated quarters and mixed triplets",
+    "reviewed_app_commit": "b568e023b3a1374ee0147c0876aca320844a627b",
+    "app_dependencies_sha256": {
+      "tools/guide-sources/fragments/guide-completion.java.inc": "35015f74d4c7d2da004d1a33e5febe81856f077a610fcb167a202a02fc7c174a",
+      "tools/native-worker/decoder-sources.txt": "c2b2d0b986b1caa0812dc3b2aae10c53577a7344721d76e4603dc73f8b8d8ab5"
+    },
+    "verification": "72 replays, 1363 exact matches, 42 earlier controls unchanged. Standalone and Windows 40 tests each, focused Android unit tests and 115 normalized notes across two Windows replays."
   }
 }

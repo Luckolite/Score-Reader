@@ -61,6 +61,8 @@ final class AlignedTupletPulses {
             var n = notes.get(i);
             byBar.computeIfAbsent(n.measureIndex(), unused -> new ArrayList<>()).add(i);
         }
+        var withRests = new HashSet<Integer>();
+        for (var rest : score.rests()) withRests.add(rest.measureIndex());
         var protectedDots = new HashSet<Integer>();
         for (var v : score.clockContextSource().printedValues())
             if (v.dots() > 0 && (v.selectedMembers() > 0
@@ -83,6 +85,10 @@ final class AlignedTupletPulses {
             for (int staff = 0; staff < 2; staff++) {
                 var lane = indices(notes, local, staff);
                 var opposing = indices(notes, local, 1 - staff);
+                if (lane.size() + opposing.size() == local.size() && !withRests.contains(bar)) {
+                    var mixed = mixedSixteenths(notes, opposing, lane, protectedDots, (int) span);
+                    if (mixed != null) choices.add(mixed);
+                }
                 var clocks = clocks(score, bar, staff, lane, span);
                 var chords = moving(notes, opposing, protectedDots);
                 if (chords.size() < 6) continue;
@@ -105,6 +111,64 @@ final class AlignedTupletPulses {
             for (int i : best.moving()) subdivisions.put(i, best.divisions());
         }
         return new Decision(placements, subdivisions);
+    }
+
+    /** A complete opposing voice can bound a chain of three sixteenths per
+     * eighth interspersed with ordinary eighths. Every boundary must coincide
+     * with a written attack and the lane must close without stretching. */
+    private static Fit mixedSixteenths(List<ScoreNoteEvent> notes, List<Integer> lane,
+            List<Integer> opposing, Set<Integer> protectedDots, int span) {
+        if (lane.size() < 4 * span || lane.size() >= 6 * span) return null;
+        var moving = new ArrayList<>(lane);
+        moving.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+        var triples = new HashSet<Integer>();
+        var placements = new HashMap<Integer, GrandStaffPulseClock.Placement>();
+        var boundaries = new ArrayList<Double>();
+        int singles = 0, marked = 0;
+        for (int start = 0; start < moving.size();) {
+            var first = notes.get(moving.get(start));
+            boolean single = first.beamCount() == 1 && first.tupletDivisor() == 1;
+            int count = single ? 1 : 3;
+            if (start + count > moving.size()) return null;
+            double time = boundaries.size() * .5;
+            boundaries.add((double) first.positionInMeasure());
+            if (single) singles++;
+            for (int j = 0; j < count; j++) {
+                int index = moving.get(start + j);
+                var n = notes.get(index);
+                if (n.beamCount() < 1 || n.beamCount() > 2 || n.augmentationDots() != 0
+                        || n.stemDirection() == 0 || n.stemDirection() != first.stemDirection()
+                        || protectedDots.contains(index) || n.tupletDivisor() != 1 && n.tupletDivisor() != 3
+                        || !single && n.beamCount() == 1 && n.tupletDivisor() != 3) return null;
+                if (start + j > 0 && n.positionInMeasure()
+                        - notes.get(moving.get(start + j - 1)).positionInMeasure() < .014) return null;
+                if (!single) {
+                    triples.add(index);
+                    if (n.tupletDivisor() == 3 && n.beamCount() == 2) marked++;
+                }
+                placements.put(index, new GrandStaffPulseClock.Placement(time + j / 6.0, .5 / count, span));
+            }
+            if (!single) {
+                double middle = notes.get(moving.get(start + 1)).positionInMeasure();
+                double end = notes.get(moving.get(start + 2)).positionInMeasure();
+                if (Math.abs(2 * middle - first.positionInMeasure() - end) > .22 * (end - first.positionInMeasure()))
+                    return null;
+            }
+            start += count;
+        }
+        if (boundaries.size() != span * 2 || singles < 1 || marked < 3) return null;
+        int tick = 0, anchors = 0;
+        for (var col : columns(notes, opposing)) {
+            if (tick >= boundaries.size() || Math.abs(position(notes, col) - boundaries.get(tick)) > .022) return null;
+            double value = col.stream().map(notes::get).mapToDouble(ScoreNoteTiming::writtenDurationBeats)
+                    .max().orElse(0);
+            if (!(value >= .5) || value * 2 != Math.rint(value * 2)) return null;
+            tick += (int) (value * 2);
+            anchors++;
+        }
+        if (anchors < 3 || tick != span * 2 || boundaries.get(0) > .20
+                || boundaries.get(boundaries.size() - 1) < .74) return null;
+        return new Fit(6, moving.size(), 0, 0, placements, triples);
     }
 
     private static List<Integer> indices(List<ScoreNoteEvent> notes, List<Integer> row, int staff) {
