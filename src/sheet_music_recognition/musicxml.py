@@ -1510,7 +1510,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                 elif edge == 'start' and tuplet_mark == 'UNNUMBERED':
                                     tuplet.set('show-number', 'none')
                                     tuplet.set('bracket', 'no')
-                            if ci == 0 and n.get('tupletActualNotes') != 9 and n['retainedTupletRatio'] and all(head['retainedTupletRatio']
+                            if ci == 0 and (n.get('tupletActualNotes'), n.get('tupletNormalNotes')) != (9, 4) and n['retainedTupletRatio'] and all(head['retainedTupletRatio']
                                                and (head['tupletActualNotes'], head.get('tupletNormalNotes', 1))
                                                == (n['tupletActualNotes'], n.get('tupletNormalNotes', 1))
                                                for head in chord[1:]):

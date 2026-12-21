@@ -87,6 +87,21 @@ class MusicXmlTests(unittest.TestCase):
         control = self.export(events, beats=(4,), notes=notes)
         self.assertIsNone(control.find('.//tuplet[@number="2"]'))
 
+    def test_precise_printed_nine_in_eight_retains_nine_32nd_notes(self):
+        events = [dict(note(60 + i, i / 9, 1 / 9), measureIndex=0,
+                       sourceNoteIndex=i, tupletActualNotes=9, tupletNormalNotes=8) for i in range(9)]
+        notes = [dict(measureIndex=0, staffIndex=0, staffCount=1, positionInMeasure=.05+.09*i,
+                      tupletDivisor=9, tupletNormalNotes=8, beamCount=3) for i in range(9)]
+        root = self.export(events, beats=(1,), notes=notes)
+        written = root.findall('part/measure/note[pitch]')
+        self.assertEqual(9, len(written))
+        self.assertEqual([DIVISIONS // 9] * 9, [int(n.findtext('duration')) for n in written])
+        self.assertEqual(['32nd'] * 9, [n.findtext('type') for n in written])
+        self.assertEqual(['9'] * 9, [n.findtext('time-modification/actual-notes') for n in written])
+        self.assertEqual(['8'] * 9, [n.findtext('time-modification/normal-notes') for n in written])
+        self.assertEqual(['start', 'stop'], [t.get('type') for t in root.findall('.//notations/tuplet')])
+        self.assertFalse(root.findall('.//tie'))
+
     def test_key_meter_tempo_and_triplet(self):
         root=self.export([note(61,0,1/3)],beats=(4,3),keyChanges=[dict(measureIndex=0,fifths=-2)],meterChanges=[dict(measureIndex=1,numerator=3,denominator=4)],tempoChanges=[dict(measureIndex=1,positionInMeasure=.5,bpm=90)])
         self.assertEqual('D',root.findtext('part/measure/note/pitch/step'))

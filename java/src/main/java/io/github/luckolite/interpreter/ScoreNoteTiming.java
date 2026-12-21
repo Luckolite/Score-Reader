@@ -244,6 +244,7 @@ public final class ScoreNoteTiming {
         private final java.util.Map<ScoreNoteEvent, ScoreNoteEvent> tremoloPredecessors;
         private OpeningDupleClock openingDuple;
         private java.util.Map<ScoreNoteEvent, Double> opposedThirtySecondOnsets = java.util.Map.of();
+        private java.util.Map<ScoreNoteEvent, Double> nonupletOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> railChordOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> repeatedTripleRailOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> opposedDottedEighthOnsets = java.util.Map.of();
@@ -284,6 +285,7 @@ public final class ScoreNoteTiming {
             if (previous != null) {
                 commonTimeOpeningOnsets = previous.commonTimeOpeningOnsets;
                 opposedThirtySecondOnsets = previous.opposedThirtySecondOnsets;
+                nonupletOnsets = previous.nonupletOnsets;
                 railChordOnsets = previous.railChordOnsets;
                 repeatedTripleRailOnsets = previous.repeatedTripleRailOnsets;
                 opposedDottedEighthOnsets = previous.opposedDottedEighthOnsets;
@@ -335,6 +337,7 @@ public final class ScoreNoteTiming {
                     ? ScoreWrittenVoiceClocks.openingBassClock(score) : null;
             commonTimeOpeningOnsets = ScoreWrittenVoiceClocks.openingCommonTimeClock(score);
             opposedThirtySecondOnsets = OpposedThirtySecondClock.onsets(score);
+            nonupletOnsets = PrintedNonuplets.onsets(score);
             railChordOnsets = new java.util.IdentityHashMap<>();
             repeatedTripleRailOnsets = RepeatedTripleRailBass.onsets(score, railChordOnsets);
             opposedDottedEighthOnsets = OpposedDottedEighthVoices.onsets(score, repeatedTripleRailOnsets);
@@ -863,6 +866,12 @@ public final class ScoreNoteTiming {
         return Math.abs(time - beats) < .001 ? onset : Double.NaN;
     }
 
+    private static Double nonupletOnset(TimingSession timing, ScoreNoteEvent target, float beatsPerMeasure) {
+        if (timing == null || timing.tremoloAdvances.containsKey(target)) return null;
+        Double onset = timing.nonupletOnsets.get(target);
+        return onset != null && onset + writtenDurationBeats(target) <= beatsPerMeasure + .0001 ? onset : null;
+    }
+
     private static Double sourceThirtySecondOnset(TimingSession timing, ScoreNoteEvent target,
             float beatsPerMeasure) {
         if (timing == null || timing.tremoloAdvances.containsKey(target)) return null;
@@ -942,6 +951,8 @@ public final class ScoreNoteTiming {
             Double anchored = timing.openingBass.beats().get(target);
             if (anchored != null) return anchored;
         }
+        Double nonuplet = nonupletOnset(timing, target, beatsPerMeasure);
+        if (nonuplet != null) return nonuplet;
         Double thirtySecond = sourceThirtySecondOnset(timing, target, beatsPerMeasure);
         if (thirtySecond != null) return thirtySecond;
         if (timing != null && beatsPerMeasure >= RepeatedTripleRailBass.WRITTEN_SPAN) {
@@ -1204,6 +1215,7 @@ public final class ScoreNoteTiming {
             return pairedSession.openingDuple.pickup();
         if (pairedSession != null && beatsPerMeasure >= RestLedEighthChords.SPAN
                 && pairedSession.restLedEighthChordOnsets.containsKey(target)) return .5;
+        if (nonupletOnset(pairedSession, target, beatsPerMeasure) != null) return writtenDurationBeats(target);
         if (sourceThirtySecondOnset(pairedSession, target, beatsPerMeasure) != null)
             return target.crossStaffBeam() ? writtenDurationBeats(target) : .125;
         if (pairedSession != null && beatsPerMeasure >= RepeatedTripleRailBass.WRITTEN_SPAN) {

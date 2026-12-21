@@ -1263,6 +1263,10 @@ public record ScoreNoteEvent(
 
     static final int NESTED_SEXTUPLET_ACTUAL = 9;
     static final int NESTED_SEXTUPLET_NORMAL = 4;
+
+    boolean printedNonuplet() {
+        return tupletDivisor == 9 && tupletNormalNotes == 8;
+    }
     static final int DENSE_TUPLET_ACTUAL = 35;
     static final int DENSE_TUPLET_NORMAL = 4;
 
@@ -1435,7 +1439,7 @@ public record ScoreNoteEvent(
         if (tupletNormalNotes < 1
                 || tupletNormalNotes > 16
                 || tupletDivisor == 1 && tupletNormalNotes != 1
-                || tupletDivisor == NESTED_SEXTUPLET_ACTUAL && tupletNormalNotes != NESTED_SEXTUPLET_NORMAL
+                || tupletDivisor == NESTED_SEXTUPLET_ACTUAL && tupletNormalNotes != NESTED_SEXTUPLET_NORMAL && tupletNormalNotes != 8
                 || tupletDivisor == DENSE_TUPLET_ACTUAL && tupletNormalNotes != DENSE_TUPLET_NORMAL)
             throw new IllegalArgumentException("Invalid tuplet normal count");
         augmentationDots = Math.max(0, Math.min(2, augmentationDots));

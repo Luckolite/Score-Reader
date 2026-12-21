@@ -140,6 +140,11 @@ final class ContinuousTripleBeams {
     }
 
     private static Track provesRun(List<Head> run, float gap, int side, byte[] raw, byte[] prepared, int width, int height) {
+        return provesRun(run, gap, side, raw, prepared, width, height, false);
+    }
+
+    static Track provesRun(List<Head> run, float gap, int side, byte[] raw, byte[] prepared, int width, int height,
+            boolean numeralCorroborated) {
         float middleX = (run.get(0).x() + run.get(run.size() - 1).x()) * .5f - side * .4f * gap;
         float extreme = side > 0 ? Float.NEGATIVE_INFINITY : Float.POSITIVE_INFINITY;
         for (var h : run) extreme = side > 0 ? Math.max(extreme, h.y()) : Math.min(extreme, h.y());
@@ -158,9 +163,12 @@ final class ContinuousTripleBeams {
                 for (int separationStep = 0; separationStep <= 5; separationStep++) {
                     var track = new Track(middleX, y, slope, (.4f + .05f * separationStep) * gap, side);
                     if (!trackBand(track, 1, samples, raw, prepared, width, height)
-                            || !trackBand(track, 2, samples, raw, prepared, width, height)
-                            || !air(track, .5f, samples, raw, prepared, width, height)
-                            || !air(track, 1.5f, samples, raw, prepared, width, height)) continue;
+                            || !trackBand(track, 2, samples, raw, prepared, width, height)) continue;
+                    boolean clearChannels = air(track, .5f, samples, raw, prepared, width, height)
+                            && air(track, 1.5f, samples, raw, prepared, width, height);
+                    if (!clearChannels && (!numeralCorroborated || !faintAir(track, .5f, samples, raw, prepared, width, height)
+                            || !faintAir(track, 1.5f, samples, raw, prepared, width, height)
+                            || !air(track, -.65f, samples, raw, prepared, width, height))) continue;
                     if (trackBand(track, 3, samples, raw, prepared, width, height)
                             && air(track, 2.5f, samples, raw, prepared, width, height)) continue;
                     int weaker = 0;
@@ -395,6 +403,28 @@ final class ContinuousTripleBeams {
         return hits >= samples.size() * .90f;
     }
 
+    private static boolean faintAir(Track track, float level, List<Integer> samples,
+            byte[] raw, byte[] prepared, int width, int height) {
+        int hits = 0, intervalHits = 0;
+        for (int i = 0; i < samples.size(); i++) {
+            int x = samples.get(i), y = Math.round(track.outer(x) - track.side() * level * track.separation());
+            if (x < 1 || x >= width - 1 || y < 3 || y >= height - 3) return false;
+            for (int dy = -2; dy <= 2; dy++) {
+                int at = (y + dy) * width + x;
+                if (Math.min(raw[at] & 255, prepared[at] & 255) > 105) {
+                    hits++;
+                    intervalHits++;
+                    break;
+                }
+            }
+            if (i % 7 == 6) {
+                if (intervalHits < 2) return false;
+                intervalHits = 0;
+            }
+        }
+        return hits >= samples.size() * .65f;
+    }
+
     static float shaft(Head head, Track track, float gap,
             byte[] raw, byte[] prepared, int width, int height) {
         int x0 = Math.round(head.x() - track.side() * .4f * gap);
@@ -424,7 +454,7 @@ final class ContinuousTripleBeams {
         return Math.max(raw[at] & 255, prepared[at] & 255) < 160;
     }
 
-    private static ScoreBeamSource graph(ScoreBeamSource source, List<Head> run) {
+    static ScoreBeamSource graph(ScoreBeamSource source, List<Head> run) {
         var owners = new HashSet<ScoreBeamSource.Anchor>();
         var columns = new ArrayList<ScoreBeamSource.Column>();
         for (var head : run) {
