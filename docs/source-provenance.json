@@ -2735,16 +2735,17 @@
     },
     "GrandStaffPulseClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/GrandStaffPulseClockTest.java",
-      "source_sha256": "78878040f27d87f07e122a558560533a2c93b33c8adca1faf96840cdec9f119e",
-      "source_normalized_sha256": "78878040f27d87f07e122a558560533a2c93b33c8adca1faf96840cdec9f119e",
+      "source_sha256": "eaab184c453b1b13dd410b8e5cc38a4650823dd5c94c288215cc143f062f3cc0",
+      "source_normalized_sha256": "f5b2edd4930eae0488f860752d89ad26c8e0f0efec58a96689a3c5f18e3e39d2",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/GrandStaffPulseClockTest.java",
-      "standalone_sha256": "2329fb74ed1b0ec82acd175fa543cff18c0a8701925491942d3a3078a59e56fa",
-      "standalone_normalized_sha256": "2329fb74ed1b0ec82acd175fa543cff18c0a8701925491942d3a3078a59e56fa",
+      "standalone_sha256": "74c50d9c4b9bbfff3a3d442b159bdc3a50df37c9baa04b042db6236d2133349e",
+      "standalone_normalized_sha256": "b1fa2b2b59da9cc2a02cb397d3d34bc1360615f6acc84be636c0caddad284202",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "2f144bcf98d064775217233e1a1e25ede1a6f9e8",
+      "reviewed_app_commit": "88c53e17e75437ac8d201a481cc0b1e2cee88e1a",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
-      "review_note": "Matched synthetic regression and negative controls in the two readers."
+      "review_note": "Positive and missing-evidence controls. Resolve aligned eighths and opposed quarter stems ending on open half notes.",
+      "pulse25_review": "Positive and missing-evidence controls. Resolve aligned eighths and opposed quarter stems ending on open half notes."
     },
     "DottedBassPulseTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedBassPulseTest.java",
@@ -2787,22 +2788,23 @@
     },
     "GrandStaffPulseClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
-      "source_sha256": "f733f8d4501a9f86e482ead2bae7ae6a54eb566682da4ea163e8d863e2a360bc",
-      "source_normalized_sha256": "f733f8d4501a9f86e482ead2bae7ae6a54eb566682da4ea163e8d863e2a360bc",
+      "source_sha256": "b0ad26adb40ace28859e0ba4c622d69e365658d0a96bd1f6c61b1b166e0652e1",
+      "source_normalized_sha256": "967329198079a0b4fb313019ec47840c256d04764f4ba5101e55d2e98897c9a6",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "79d513c9c4036560bf71b99ad0bb58b54eb9c7ca7336bfaa637f029ebf51dac1",
-      "standalone_normalized_sha256": "79d513c9c4036560bf71b99ad0bb58b54eb9c7ca7336bfaa637f029ebf51dac1",
+      "standalone_sha256": "a2dd285470168cdac2b5d4db5aedd0fa5d08f0946672017946139f4c18c61c2e",
+      "standalone_normalized_sha256": "706299e1c3b47e2f6422a52f97d9f5ca8a7373033ae8af9b483fd933afd03d6b",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "f4062ea62410ca52f20ccf59a8dd4fe7309c7b03",
+      "reviewed_app_commit": "88c53e17e75437ac8d201a481cc0b1e2cee88e1a",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "review_note": "Both targets now resolve the recurring piano and simultaneous subdivision placements.",
+      "review_note": "Resolve aligned eighths and opposed quarter stems ending on open half notes.",
       "regression_review": "Same recognition changes in both readers, verified on Windows and Android.",
       "dense_piano_review": "Identical after translating the package name.",
       "integrated_source_review": "The merged clock keeps disjoint stem runs together, reuses the proved three-against-two groups, and retains the new piano pulse handling. Both implementations match after namespace translation.",
       "standalone_timing_review": "Includes additional standalone changes described in piano_timing_integration.",
       "aligned_tuplet_pulses_review": "Use shared independently aligned tuplets for previously unresolved note placements; retain existing source-clock placements.",
-      "parallel_subdivision_review": "Both targets now resolve the recurring piano and simultaneous subdivision placements."
+      "parallel_subdivision_review": "Both targets now resolve the recurring piano and simultaneous subdivision placements.",
+      "pulse25_review": "Resolve aligned eighths and opposed quarter stems ending on open half notes."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -23156,29 +23158,31 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AlignedTupletPulses.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/AlignedTupletPulses.java",
       "license": "Apache-2.0",
-      "source_sha256": "9ff0e3024b988a34acd97baf7c5ec6834e317e44063870a91386a6d78224927c",
-      "source_normalized_sha256": "60dced625c57ac225f9b9961f4ca88ab56c8c23d7e068be5ba4ec67048a63b3a",
-      "standalone_sha256": "a59d91cdd7f29904f936e5400b96e63e3e202645a27134ab2dda858e85ba6ced",
-      "standalone_normalized_sha256": "20d0609bd1a962b52f3f46aed8fbb0ca3285763ee3cb56f3606879fecf0ab096",
-      "reviewed_app_commit": "b568e023b3a1374ee0147c0876aca320844a627b",
+      "source_sha256": "c563561870de76b1eff80790b946ab28ecb4f0b9b3e40ada55bf540cd49a7cd5",
+      "source_normalized_sha256": "e707b9e664eae8c810bf42e2c27e3900c91f5dd1826fd64b855ab512efce9c07",
+      "standalone_sha256": "3409b518d2e0a12f9ddf6f38bbd47d9273eef31149af9ca0e17e4a5075fb039f",
+      "standalone_normalized_sha256": "ce619ae34188a91755c6952bb2e89953a289146f70ac93385ff3b7618e00aa35",
+      "reviewed_app_commit": "88c53e17e75437ac8d201a481cc0b1e2cee88e1a",
       "reviewed_source_state": "committed-app-source",
       "aligned_tuplet_pulses_review": "Complete independent written voice clocks from note and rest anchors, piecewise geometric alignment, repeated three- and six-way subdivisions, literal beam depth and protected source dots. Preserve source note ownership and provide portable precise placements.",
-      "review_note": "Bound mixed sixteenth triplets and straight eighths against complete opposing attacks.",
-      "pulse24_review": "Bound mixed sixteenth triplets and straight eighths against complete opposing attacks."
+      "review_note": "Continue triplet chords through the final beat when both staves agree.",
+      "pulse24_review": "Bound mixed sixteenth triplets and straight eighths against complete opposing attacks.",
+      "pulse25_review": "Continue triplet chords through the final beat when both staves agree."
     },
     "AlignedTupletPulsesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/AlignedTupletPulsesTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AlignedTupletPulsesTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "3fced924e7aa46670c122a2bf9db6b4cc013f782dbd3ce7fca1d547c4dacbd23",
-      "source_normalized_sha256": "72e8c3a32f5ad231c2985e5f239024a69bc842b2226bc4f74609fe3d50dd7cd1",
-      "standalone_sha256": "ccd6dc7e709551f7324aff88e344e4949e48bf765d1ae73187cdb825d927e6ff",
-      "standalone_normalized_sha256": "3ee1f1bc131566eedf4a751320c4b2954d58eece3f563f0ddc77e970d7abb975",
-      "reviewed_app_commit": "b568e023b3a1374ee0147c0876aca320844a627b",
+      "source_sha256": "ce27e91fd65afc6b173fa5f1710d06b2ca16f48b851833916772008780a04b25",
+      "source_normalized_sha256": "5a5308511297b77272e4cc3e5f12070cb06544851207e7315498d1b400c233b6",
+      "standalone_sha256": "737ae4b51432ad46c97c157947d2fc4380ff2b3f3cf1e43a798845790a14d375",
+      "standalone_normalized_sha256": "9c1d299fd44c4acfbb1e62a454fb2e413f84ac173878960ffbfefeb4c5dcb70f",
+      "reviewed_app_commit": "88c53e17e75437ac8d201a481cc0b1e2cee88e1a",
       "reviewed_source_state": "committed-app-source",
       "aligned_tuplet_pulses_review": "Positive six-way moving chord pulses over complete note/rest clock and negative incomplete anchor.",
-      "review_note": "Positive and missing-evidence controls. Bound mixed sixteenth triplets and straight eighths against complete opposing attacks.",
-      "pulse24_review": "Positive and missing-evidence controls. Bound mixed sixteenth triplets and straight eighths against complete opposing attacks."
+      "review_note": "Positive and missing-evidence controls. Continue triplet chords through the final beat when both staves agree.",
+      "pulse24_review": "Positive and missing-evidence controls. Bound mixed sixteenth triplets and straight eighths against complete opposing attacks.",
+      "pulse25_review": "Positive and missing-evidence controls. Continue triplet chords through the final beat when both staves agree."
     },
     "GrandStaffBoundaryEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffBoundaryEvidence.java",
@@ -29810,5 +29814,14 @@
       "tools/native-worker/decoder-sources.txt": "c2b2d0b986b1caa0812dc3b2aae10c53577a7344721d76e4603dc73f8b8d8ab5"
     },
     "verification": "72 replays, 1363 exact matches, 42 earlier controls unchanged. Standalone and Windows 40 tests each, focused Android unit tests and 115 normalized notes across two Windows replays."
+  },
+  "pulse25_review": {
+    "scope": "Synchronized closing attacks",
+    "reviewed_app_commit": "88c53e17e75437ac8d201a481cc0b1e2cee88e1a",
+    "app_dependencies_sha256": {
+      "tools/guide-sources/fragments/guide-completion.java.inc": "35015f74d4c7d2da004d1a33e5febe81856f077a610fcb167a202a02fc7c174a",
+      "tools/native-worker/decoder-sources.txt": "c2b2d0b986b1caa0812dc3b2aae10c53577a7344721d76e4603dc73f8b8d8ab5"
+    },
+    "verification": "Screened 72 controls, replayed both eligible cases and two controls. 23 standalone and 23 Windows tests, focused Android unit tests and 150 normalized Windows notes agree across two replays."
   }
 }

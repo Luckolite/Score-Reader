@@ -85,4 +85,32 @@ public class AlignedTupletPulsesTest {
         return new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .95f, .1f, .9f)), notes)
                 .withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4)));
     }
+
+    @Test public void finalTripletChordNeedsEarlierRatiosAndEveryOppositeBeat() {
+        var page = repeatedThirds(6, 3);
+        var result = AlignedTupletPulses.reconcile(page, 0, null);
+        var placements = AlignedTupletPulses.placements(result);
+        assertEquals(18, placements.size());
+        for (var note : result.notes()) if (note.staffIndex() == 1) {
+            assertEquals(3, note.tupletDivisor());
+            assertEquals(1.0 / 3, placements.get(note).duration(), .000001);
+        }
+        for (var control : List.of(repeatedThirds(3, 3), repeatedThirds(6, 2)))
+            assertSame(control, AlignedTupletPulses.reconcile(control, 0, null));
+    }
+
+    private static ScorePageInterpretation repeatedThirds(int marked, int anchors) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int slot = 0; slot < 9; slot++) {
+            float x = .08f + slot * .105f;
+            if (slot % 3 == 0 && slot / 3 < anchors)
+                notes.add(new ScoreNoteEvent(0, x, 4, 0, 2, .3f, false, 0, 1, 0, 0));
+            for (int step : new int[]{1, 4}) {
+                var n = new ScoreNoteEvent(0, x, step, 1, 2, .65f, false, 0, 1, 0, 0).withStemDirection(-1);
+                notes.add(slot < marked ? n.withTupletRatio(3, 2) : n);
+            }
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .95f, .1f, .9f)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)));
+    }
 }

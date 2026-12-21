@@ -1184,6 +1184,9 @@ final class GrandStaffPulseClock {
             if (meter == null || !compound(meter)) {
                 if (!rests.containsKey(bar) && (meter == null || meter.numerator() == meter.denominator() && meter.numerator() <= 4)) {
                     if (score.beamSource().groups().isEmpty()) quarterChords(entry.getValue(), result);
+                    if (meter != null && bar < score.measures().size() && bar >= 0
+                            && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                        eighthsToHalf(entry.getValue(), result);
                     halfChords(rows.getOrDefault(bar + 1, List.of()), entry.getValue(), result);
                 }
                 continue;
@@ -1204,6 +1207,53 @@ final class GrandStaffPulseClock {
     // A missing anchor, extra attack, rest or recorded beam makes the clock ambiguous.
     // Adjacent seconds are engraved to either side of a stem. When both staves
     // independently fill the bar with two half-note attacks, keep them together.
+    // Four synchronized eighths resolving to half notes. The open heads
+    // fix the remaining span even if a chord member inherited a stray beam.
+    private static void eighthsToHalf(List<ScoreNoteEvent> row, Map<ScoreNoteEvent, Placement> result) {
+        if (row.size() < 10 || row.size() > 40) return;
+        int held = 0;
+        for (var n : row) {
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1 || n.crossStaffBeam()
+                    || n.tupletDivisor() != 1 || n.augmentationDots() != 0 || n.tiedFromPrevious()
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || result.containsKey(n)
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0) return;
+            if (n.beamCount() == 0 && n.unbeamedDurationBeats() == 2) held |= 1 << n.staffIndex();
+        }
+        if (held != 3) return;
+        var sorted = new ArrayList<>(row);
+        sorted.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        float first = sorted.get(0).positionInMeasure();
+        float step = (sorted.get(sorted.size() - 1).positionInMeasure() - first) / 4;
+        if (step < .14f || step > .21f || first > step) return;
+        int[] hands = new int[5], stems = new int[2];
+        int eighths = 0;
+        for (var n : sorted) {
+            float offset = (n.positionInMeasure() - first) / step;
+            int slot = Math.round(offset), hand = n.staffIndex();
+            if (Math.abs(offset - slot) > .17f) return;
+            hands[slot] |= 1 << hand;
+            if (slot == 4) {
+                if (n.beamCount() != 1 && !(n.beamCount() == 0 && n.unbeamedDurationBeats() == 2)) return;
+            } else {
+                if (n.beamCount() == 0) return;
+                if (n.beamCount() == 1) eighths |= 1 << slot;
+                if (n.stemDirection() != 0)
+                    stems[hand] |= 1 << (slot + (n.stemDirection() > 0 ? 4 : 0));
+            }
+        }
+        for (int mask : hands) if (mask != 3) return;
+        if (eighths != 15) return;
+        for (var n : sorted) {
+            int slot = Math.round((n.positionInMeasure() - first) / step);
+            int mask = stems[n.staffIndex()];
+            // Opposing stems sounding on alternate attacks sustain quarters.
+            boolean quarter = slot % 2 == 0 && (mask == 0x5f && n.stemDirection() > 0
+                    || mask == 0xf5 && n.stemDirection() < 0);
+            result.put(n, new Placement(slot * .5, slot == 4 ? 2 : quarter ? 1 : .5, 4));
+        }
+    }
+
     private static void halfChords(List<ScoreNoteEvent> following, List<ScoreNoteEvent> notes, Map<ScoreNoteEvent, Placement> result) {
         if (notes.size() < 5 || notes.size() > 16) return;
         int occupied = 0;

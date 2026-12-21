@@ -372,4 +372,33 @@ public class GrandStaffPulseClockTest {
         assertEquals(List.of(new ScoreMeterChange(0, 3, 4)),
                 GrandStaffPulseClock.reconcile(page, 0, null).meterChanges());
     }
+
+    @Test public void alignedEighthsNeedOpenHeadsInBothHands() {
+        var page = closingHalf(true);
+        var placed = GrandStaffPulseClock.resolve(page);
+        assertEquals(12, placed.size());
+        for (var n : page.notes()) {
+            var p = placed.get(n);
+            assertEquals(Math.round((n.positionInMeasure() - .08) / .17) * .5, p.onset(), .00001);
+            assertEquals(n.positionInMeasure() > .7 ? 2 : n.staffIndex() == 1 && n.stemDirection() > 0
+                    ? 1 : .5, p.duration(), .00001);
+        }
+        assertTrue(GrandStaffPulseClock.resolve(closingHalf(false)).isEmpty());
+    }
+
+    private static ScorePageInterpretation closingHalf(boolean both) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int slot = 0; slot < 4; slot++) {
+            float x = .08f + slot * .17f;
+            notes.add(attack(0, x, 0, 1));
+            notes.add(attack(0, x, 1, slot == 2 ? 2 : 1));
+            if (slot % 2 == 0)
+                notes.add(new ScoreNoteEvent(0, x, 6, 1, 2, .6f, false, 0, 1, 0, 0).withStemDirection(1));
+        }
+        for (int hand = 0; hand < 2; hand++)
+            notes.add(new ScoreNoteEvent(0, .76f, 3, hand, 2, hand == 0 ? .3f : .7f, false, 0,
+                    0, 0, both || hand == 0 ? 2 : 1));
+        return new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .95f, .1f, .9f)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 4, 4)));
+    }
 }

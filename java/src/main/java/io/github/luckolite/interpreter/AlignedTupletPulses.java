@@ -92,6 +92,11 @@ final class AlignedTupletPulses {
                 var clocks = clocks(score, bar, staff, lane, span);
                 var chords = moving(notes, opposing, protectedDots);
                 if (chords.size() < 6) continue;
+                if (meter != null && meter.denominator() == 4 && span >= 3 && chords.size() == span * 3
+                        && lane.size() + opposing.size() == local.size()) {
+                    var continuation = continuedTriplets(score, opposing, lane, chords, 1 - staff, bar);
+                    if (continuation != null) choices.add(continuation);
+                }
                 for (var clock : clocks) for (int divisions : new int[]{3, 6}) {
                     Fit fit = fit(notes, chords, clock, divisions, (int) span);
                     if (fit != null) choices.add(fit);
@@ -111,6 +116,39 @@ final class AlignedTupletPulses {
             for (int i : best.moving()) subdivisions.put(i, best.divisions());
         }
         return new Decision(placements, subdivisions);
+    }
+
+    // A missing final bracket can leave a regular triplet accompaniment
+    // overfull. Require every preceding beat to carry the same ratio and
+    // a simultaneous attack in the other hand at each beat boundary.
+    private static Fit continuedTriplets(ScorePageInterpretation score, List<Integer> lane,
+            List<Integer> other, List<List<Integer>> chords, int staff, int bar) {
+        if (chords.stream().mapToInt(List::size).sum() != lane.size()) return null;
+        for (var r : score.rests()) if (r.measureIndex() == bar && r.staffIndex() == staff) return null;
+        var notes = score.notes();
+        int count = chords.size(), beats = count / 3;
+        double start = position(notes, chords.get(0));
+        double step = (position(notes, chords.get(count - 1)) - start) / (count - 1);
+        if (step * count < .82 || start > 1.6 * step || 1 - start - step * (count - 1) > 1.6 * step)
+            return null;
+        var placed = new HashMap<Integer, GrandStaffPulseClock.Placement>();
+        double previous = start;
+        for (int slot = 0; slot < count; slot++) {
+            var chord = chords.get(slot);
+            double x = position(notes, chord);
+            if (Math.abs(x - start - slot * step) > .42 * step
+                    || slot > 0 && Math.abs(x - previous - step) > .42 * step) return null;
+            if (slot % 3 == 0 && other.stream().noneMatch(i ->
+                    Math.abs(notes.get(i).positionInMeasure() - x) < .18 * step)) return null;
+            previous = x;
+            for (int i : chord) {
+                var n = notes.get(i);
+                if (n.beamCount() != 1 || n.augmentationDots() != 0 || n.followingRestBeats() != 0
+                        || n.leadingRestBeats() != 0 || slot < count - 3 && n.tupletDivisor() != 3) return null;
+                placed.put(i, new GrandStaffPulseClock.Placement(slot / 3.0, 1.0 / 3, beats));
+            }
+        }
+        return new Fit(3, count, 0, 0, placed, new HashSet<>(lane));
     }
 
     /** A complete opposing voice can bound a chain of three sixteenths per
