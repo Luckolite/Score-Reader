@@ -829,4 +829,70 @@ final class PairedStaffHeader {
         if (notes.size() == original.notes().size()) return original;
         return new MeterChangeDetector.OpeningMeterOwnership(notes, evidence.meter);
     }
+
+    /** Common time can produce apparent silence on both staves. Require paired
+     * glyphs, rests inside their bounds and two aligned attacks after the ink. */
+    static ScorePageInterpretation commonRestAliases(ScorePageInterpretation score, byte[] labels,
+            byte[] gray, int w, int h) {
+        if (score.measures().isEmpty() || score.openingPickup() || score.rests().size() < 2
+                || !score.meterChanges().isEmpty()) return score;
+        var bar = score.measures().get(0);
+        var aliases = new java.util.BitSet();
+        int hands = 0;
+        for (int i = 0; i < score.rests().size(); i++) {
+            var rest = score.rests().get(i);
+            if (rest.measureIndex() != 0) continue;
+            if (rest.staffCount() != 2 || rest.staffIndex() < 0 || rest.staffIndex() > 1
+                    || rest.kind() != ScoreRestEvent.Kind.LITERAL
+                    || rest.positionInMeasure() > .16 || rest.durationBeats() > 1) return score;
+            aliases.set(i);
+            hands |= 1 << rest.staffIndex();
+        }
+        if (hands != 3 || score.clockContextSource().voiceGroups().stream().anyMatch(
+                group -> group.restIndices().stream().anyMatch(aliases::get))) return score;
+        var staffs = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, List.of(bar));
+        if (staffs.size() != 2) return score;
+        int x = Math.round(bar.left() * w);
+        float gap = (staffs.get(0).gap() + staffs.get(1).gap()) * .5f;
+        if (gap < 6) return score;
+        int origin = Math.max(0, x - Math.round(2 * gap));
+        int center = Math.round((x - origin) * 10 / gap) + 8;
+        int left = -1, right = -1;
+        for (var staff : staffs) {
+            var strip = new Strip(labels, gray, w, h, origin, staff.top(), gap);
+            var hit = match(strip.ink, COMMON, center, TOP + 20, 15, 3, 14, 24, 1);
+            if (hit.score < .60f || left >= 0 && (Math.abs(left - hit.left) > 3
+                    || Math.abs(right - hit.right) > 3)) return score;
+            left = hit.left;
+            right = hit.right;
+        }
+        float span = (bar.right() - bar.left()) * w;
+        float end = origin + right * gap / 10 - x;
+        var rests = new ArrayList<ScoreRestEvent>();
+        for (var rest : score.rests()) {
+            if (rest.measureIndex() != 0) rests.add(rest);
+            else {
+                float offset = rest.positionInMeasure() * span;
+                if (offset > end + .25f * gap || offset < origin + left * gap / 10 - x - .4f * gap)
+                    return score;
+            }
+        }
+        var notes = new ArrayList<>(score.notes());
+        float[] first = {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY};
+        int changed = 0;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() != 0) continue;
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
+                    || n.positionInMeasure() * span <= end) return score;
+            first[n.staffIndex()] = Math.min(first[n.staffIndex()], n.positionInMeasure());
+            if (n.leadingRestBeats() == 0) continue;
+            if (n.positionInMeasure() * span > end + 4 * gap) return score;
+            notes.set(i, n.withLeadingRest(0));
+            changed |= 1 << n.staffIndex();
+        }
+        if (changed != 3 || Math.abs(first[0] - first[1]) > .025) return score;
+        return score.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withRests(rests).withClockContextSource(score.clockContextSource().withoutRestAliases(aliases));
+    }
 }

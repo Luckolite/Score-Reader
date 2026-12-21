@@ -2691,20 +2691,21 @@
     },
     "PairedStaffHeader.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedStaffHeader.java",
-      "source_sha256": "7ed78f1d505912af4c1e7bea520836058a00ddf7b0812a51efbd94710914d07e",
-      "source_normalized_sha256": "c6abe40ff7d435d945fda3d266320d475c35050ce0545a730795ae959c0cf871",
+      "source_sha256": "65629ce126aeaaa6f52778d76467660a1f310eb3aede7f8001fb5cfff77e0a4c",
+      "source_normalized_sha256": "8b4be2c6c66759ac42da3f1102104148e3f474fe85b26eb081dd644d60e39777",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedStaffHeader.java",
-      "standalone_sha256": "f341fb4a08065a07e6931194462219041dce7a6144ad5b28c97dae3bfd10de4b",
-      "standalone_normalized_sha256": "06334afb40c25073ad292307476ab860aebabc15bef4aa043d1021fd360ea7d5",
+      "standalone_sha256": "8ff076bba6466fa2df30e88c33b3c835d3fd53610cf1bdf403be59a49d27597d",
+      "standalone_normalized_sha256": "870bc1b72af4f3b7381c40406f1f90ce4e5d0d17487736afd85b0d0152bce888",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "914d849fc2893031c18dccfc641a388c97e05920",
+      "reviewed_app_commit": "757edcab300ce9cd4d4999315e91f943c1c7d778",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both readers register the common and cut time signs against the paired opening staves and preserve claimed notes.",
-      "review_note": "Extend a clipped key only with two additional ordered signs corroborated by both staffs and both rasters.",
+      "review_note": "Clear spurious leading rests only within paired common-time glyphs with aligned first attacks. Retain clock source indices.",
       "fresh_work_meter_review": "Paired raw accidental shapes and clef geometry corroborate a truncated key; paired printed meter wins an impossibly short reading only with independent long-note witnesses.",
       "paired_written_triplets_and_narrow_meter_review": "Two narrow printed 6/8 copies plus independent twelve-column written rhythms corroborate a rest-only opening meter.",
       "paired_printed_tuplet_pickup_review": "Strong repeated short raw signatures before a confirmed stacked meter, permitting a common engraved register displacement.",
-      "paired_key_extension_review": "Extend a clipped key only with two additional ordered signs corroborated by both staffs and both rasters."
+      "paired_key_extension_review": "Extend a clipped key only with two additional ordered signs corroborated by both staffs and both rasters.",
+      "paired_clock_review": "Clear spurious leading rests only within paired common-time glyphs with aligned first attacks. Retain clock source indices."
     },
     "SharedChordEntryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedChordEntryTest.java",
@@ -13122,10 +13123,10 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "62e57ecd7773941a04b246a5db07345e8ad4f5b0100df2d6e569b4b8b1fdc762",
       "source_normalized_sha256": "4caa2e60a68a125a35c16f441c0cd56f03c5b0b97a1565ab62da0f1a20f80740",
-      "standalone_sha256": "7a6b42396e1d066e3b2baec1b939e38c1400e2a02da56d7e57a159bd0c83d406",
+      "standalone_sha256": "b4e68ea14514d2582ccfae2b4d796e1da55925fbc0f1c5ff7ed7dbed8c1a834c",
       "license": "Apache-2.0",
-      "review_note": "Pass the source raster to the same paired header stage as the shared Android and Windows fragment.",
-      "reviewed_app_commit": "914d849fc2893031c18dccfc641a388c97e05920",
+      "review_note": "Apply the same paired common-time rest ownership before source clock resolution as both generated guides.",
+      "reviewed_app_commit": "757edcab300ce9cd4d4999315e91f943c1c7d778",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13137,7 +13138,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "7a6b42396e1d066e3b2baec1b939e38c1400e2a02da56d7e57a159bd0c83d406",
+      "standalone_normalized_sha256": "130e677326602566fee1e338f9b189cd5ec69ff2a592e1ac03eadad3c3e2185d",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13337,7 +13338,8 @@
       "paired_metrical_evidence_review": "Invoke shared paired metrical evidence at completion, after the existing beam-based source meter and before expression timing re-resolution. App guide-completion fragment supplies both generated Android and Windows entry points.",
       "aligned_tuplet_pulses_review": "Run the shared written subdivision proof after final paired metrical reconciliation; generated app and worker entry points use the corresponding completion fragment.",
       "grand_staff_boundary_review": "Run shared final measure-boundary adjudication before reindexing multi-rest origins and before extracting notes. Generated Android and native worker use the shared rest-reindex fragment.",
-      "paired_key_extension_review": "Pass the source raster to the same paired header stage as the shared Android and Windows fragment."
+      "paired_key_extension_review": "Pass the source raster to the same paired header stage as the shared Android and Windows fragment.",
+      "paired_clock_review": "Apply the same paired common-time rest ownership before source clock resolution as both generated guides."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -22840,15 +22842,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedOpenChordInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DottedOpenChordInk.java",
       "license": "Apache-2.0",
-      "source_sha256": "8e5afa671d22960ebec3c0ad0dc8b1bc4d7029d8e745194a07641fc343bc2acb",
-      "source_normalized_sha256": "3c64e64f3bbc1a9ff06eaecdeca8cb878866f902647277a550fc00d42329c23e",
-      "standalone_sha256": "b5eb4e58ec1047098dabefc7ed93843798c2134a67b356dd3271f3b3b78636eb",
-      "standalone_normalized_sha256": "246f6cc7f6861f42e9f31e89b4b03ab3dd785aee4bfa6a29d66779290bb6327d",
-      "reviewed_app_commit": "6a7f8bc189fe50bafdc54ee07f3580f7ba86a1e8",
+      "source_sha256": "b84065c8c9a48a8c8a5457bdc09c17f031a0a2c76d6fb4c5e0b6259abe8530de",
+      "source_normalized_sha256": "144a484b68a5917fedb5ab5020bd3dded880950e509b9f7af698f93cbab88a4e",
+      "standalone_sha256": "dcd2ed2feb21d78af3336b92edbbf7ec4c8eb8dea03463b9a07c75ff5a1e2e37",
+      "standalone_normalized_sha256": "1f65a03c84918c2bef38bfd81d3c0da6bb82a90ad76d441c0c602507e4df8a12",
+      "reviewed_app_commit": "757edcab300ce9cd4d4999315e91f943c1c7d778",
       "reviewed_source_state": "committed-app-source",
       "dotted_chord_and_rest_beam_review": "Independent shared stem and aligned raw compact dot ownership recover a half-note chord; adjacent same-staff chord spacing corroborates an isolated dotted half.",
-      "review_note": "Expose shared continuous shaft verification for independently hollow chord heads.",
-      "open_chord_heads_review": "Expose shared continuous shaft verification for independently hollow chord heads."
+      "review_note": "Allow aligned dots to confirm a dotted half before the first printed change when a parallel voice already establishes the duration.",
+      "open_chord_heads_review": "Expose shared continuous shaft verification for independently hollow chord heads.",
+      "paired_clock_review": "Allow aligned dots to confirm a dotted half before the first printed change when a parallel voice already establishes the duration."
     },
     "DottedOpenChordInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedOpenChordInkTest.java",
@@ -23107,27 +23110,29 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedMetricalEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedMetricalEvidence.java",
       "license": "Apache-2.0",
-      "source_sha256": "a2ad7911c1a459b1c73e7548c088f3467ad91c26195d908bb29f718e4b996dc0",
-      "source_normalized_sha256": "a2ad7911c1a459b1c73e7548c088f3467ad91c26195d908bb29f718e4b996dc0",
-      "standalone_sha256": "529351edbd1894150d2f9cbb41f8e3630ca5a8bca3536c362d2ea3cca69c36e0",
-      "standalone_normalized_sha256": "529351edbd1894150d2f9cbb41f8e3630ca5a8bca3536c362d2ea3cca69c36e0",
-      "reviewed_app_commit": "8a21c7e28cc1cd9731c700f058475fdcec3522d1",
+      "source_sha256": "03e2cb17d1563e4d683c61cc66aa2e77addf42b2fba607f750951cfffd0aa1db",
+      "source_normalized_sha256": "03e50b0531905911203c6205f816b2a280ead50b7819b527a34f5fcf67fbaf38",
+      "standalone_sha256": "7dddbc8fae9139e82302b488f849307918905a994b2210ec57bed644f3dcdc2c",
+      "standalone_normalized_sha256": "13953c65efec732b84d27df01e0c8695cdd9ba8b9ab9d82882c66503367cefb4",
+      "reviewed_app_commit": "757edcab300ce9cd4d4999315e91f943c1c7d778",
       "reviewed_source_state": "committed-app-source",
       "paired_metrical_evidence_review": "Joint recurring staff clocks from literal notes and rests, geometry and confirmed triple beam layouts establish omitted meter and unnumbered triplet chords. Preserve an existing contextual retry for a completely proved prior clock except a separately proved opening pickup.",
-      "review_note": "Joint recurring staff clocks from literal notes and rests, geometry and confirmed triple beam layouts establish omitted meter and unnumbered triplet chords. Preserve an existing contextual retry for a completely proved prior clock except a separately proved opening pickup."
+      "review_note": "Use repeated uncontested staff spans, simultaneous equal values and a paired sustained opening before a change.",
+      "paired_clock_review": "Use repeated uncontested staff spans, simultaneous equal values and a paired sustained opening before a change."
     },
     "PairedMetricalEvidenceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedMetricalEvidenceTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedMetricalEvidenceTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "767ed09f28e4f0faff7404a6a646f75fddc6eaa259beb49dda60165bd654e8bd",
-      "source_normalized_sha256": "767ed09f28e4f0faff7404a6a646f75fddc6eaa259beb49dda60165bd654e8bd",
-      "standalone_sha256": "43b272d3ae7cba421d185d10bad0dddeaf4d0ebcbd39d199813f7b775f73fe0f",
-      "standalone_normalized_sha256": "43b272d3ae7cba421d185d10bad0dddeaf4d0ebcbd39d199813f7b775f73fe0f",
-      "reviewed_app_commit": "8a21c7e28cc1cd9731c700f058475fdcec3522d1",
+      "source_sha256": "59ff9cdcb93d7c8fdd1d433bf8a3c70f9373383c31537a0c1707a3159fdf67d3",
+      "source_normalized_sha256": "256a5d38c2c7376975423bacd97f42a0d256d7bbf79780d7de3afd4eab46d62d",
+      "standalone_sha256": "a4cc5e23c1cafeda863cf1e34bea624372fc1ec8a2f2c038f5c112212578f840",
+      "standalone_normalized_sha256": "d573b563aebc62509351465f001313a3b6b7193cfeecc311a090e6ee3e4a5d4d",
+      "reviewed_app_commit": "757edcab300ce9cd4d4999315e91f943c1c7d778",
       "reviewed_source_state": "committed-app-source",
       "paired_metrical_evidence_review": "Test independent sustained bass with repeated triplet chords, straight compound and existing meter controls, no independent clock and subsequent physical page.",
-      "review_note": "Test independent sustained bass with repeated triplet chords, straight compound and existing meter controls, no independent clock and subsequent physical page."
+      "review_note": "Repeated complete lane, opposing four-beat veto and sustained opening positive and negative controls.",
+      "paired_clock_review": "Repeated complete lane, opposing four-beat veto and sustained opening positive and negative controls."
     },
     "AlignedTupletPulses.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AlignedTupletPulses.java",
@@ -29733,5 +29738,13 @@
       "tools/guide-sources/fragments/note-rhythm.java.inc": "0d4907b924c2d651f3aea5d03626e7172e6a9a12154ecf8ff9f201c3924fb9f6"
     },
     "verification": "72 exports plus all five changed controls replayed after tightening. Development 1156/1757 exact, prior and legacy unchanged. 14 standalone and 14 Windows tests plus Android focused suite passed. Three Windows captures match key and normalized note fields."
+  },
+  "paired_clock_review": {
+    "scope": "Paired meter, opening rests and sustained dot evidence",
+    "reviewed_app_commit": "757edcab300ce9cd4d4999315e91f943c1c7d778",
+    "app_dependencies_sha256": {
+      "tools/guide-sources/fragments/guide-completion.java.inc": "23d9b25e0b51fd6ffa2ae7adbb587ea65061e8801d00ae7a359a65b7ab7ee74c"
+    },
+    "verification": "72 exports, 1262/1757 development exact and 42 earlier controls identical. Standalone and Windows 22 tests each and Android focused suite passed. Six Windows replays match all 306 normalized notes, rests, keys, measures and meters."
   }
 }

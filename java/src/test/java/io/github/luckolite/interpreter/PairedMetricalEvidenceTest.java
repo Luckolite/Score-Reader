@@ -43,6 +43,42 @@ public class PairedMetricalEvidenceTest {
         assertTrue(result.beamSource().groups().stream().allMatch(g -> g.tupletMark() == null));
     }
 
+    @Test public void repeatedClosedStaffCanResolveIncompleteOppositeVoices() {
+        var measures = page(2, true).measures();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int bar = 0; bar < 2; bar++) {
+            for (int beat = 0; beat < 3; beat++) {
+                notes.add(new ScoreNoteEvent(bar, .1f + beat * .3f, 2, 1, 2, .65f, false, 0, 0,
+                        ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withStemDirection(-1));
+            }
+        }
+        var score = new ScorePageInterpretation(measures, List.copyOf(notes));
+        assertEquals(List.of(new ScoreMeterChange(0, 3, 4)),
+                PairedMetricalEvidence.apply(score, 0, 1200, 300).meterChanges());
+        notes.add(new ScoreNoteEvent(2, .1f, 2, 1, 2, .65f, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 4));
+        var conflict = new ScorePageInterpretation(measures, notes);
+        assertSame(conflict, PairedMetricalEvidence.apply(conflict, 0, 1200, 300));
+    }
+
+    @Test public void pairedDottedHalvesPrecedePrintedMeterChange() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 6; i++) {
+            notes.add(new ScoreNoteEvent(0, .08f + i * .15f, i, 0, 2, .3f, false, 0, 1,
+                    ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(-1));
+        }
+        var later = new ScoreMeterChange(1, 4, 4);
+        for (int staff = 0; staff < 2; staff++) {
+            notes.add(new ScoreNoteEvent(0, .08f, 4, staff, 2, .3f + staff * .35f, false, 1, 0,
+                    ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 2).withStemDirection(1));
+            var score = new ScorePageInterpretation(page(2, true).measures(), List.copyOf(notes))
+                    .withMeterChanges(List.of(later));
+            var result = PairedMetricalEvidence.apply(score, 0, 1200, 300);
+            if (staff == 0) assertSame(score, result);
+            else assertEquals(List.of(new ScoreMeterChange(0, 3, 4), later), result.meterChanges());
+        }
+    }
+
     private static ScorePageInterpretation page(int sustained, boolean opposite) {
         var measures = List.of(new MeasureRegion(.01f,.31f,.1f,.9f),
                 new MeasureRegion(.32f,.64f,.1f,.9f),new MeasureRegion(.65f,.99f,.1f,.9f));

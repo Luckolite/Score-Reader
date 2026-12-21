@@ -1401,6 +1401,8 @@ public final class SheetInterpreter {
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
         var beforeSourceClock = complete;
+        if (physicalPage <= 0)
+            complete = PairedStaffHeader.commonRestAliases(complete, labels, annotationGray, width, height);
         complete = FreeTimeCadenza.capture(complete, expressionWords, physicalPage, width, height);
         if (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)
             complete = BeamVoiceMeterEvidence.apply(complete, physicalPage, width, height);

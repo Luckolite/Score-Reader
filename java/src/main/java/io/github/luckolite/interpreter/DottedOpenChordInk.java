@@ -27,7 +27,15 @@ final class DottedOpenChordInk {
         for (int bar = 0; bar < score.measures().size(); bar++) {
             while (next < score.meterChanges().size() && score.meterChanges().get(next).measureIndex() <= bar)
                 meter = score.meterChanges().get(next++);
-            if (meter == null || meter.quarterBeats() < 3 || bar == 0 && score.openingPickup()) continue;
+            if (bar == 0 && score.openingPickup()) continue;
+            // A dotted half on the other voice establishes space for three beats
+            // before the first printed change, even without an inherited meter.
+            if (meter == null) {
+                if (bar != 0 || score.meterChanges().isEmpty() || score.meterChanges().get(0).measureIndex() != 1
+                        || notes.stream().noneMatch(n -> n.measureIndex() == 0 && n.staffCount() == 2
+                                && n.positionInMeasure() <= .16 && n.unbeamedDurationBeats() == 2
+                                && n.augmentationDots() == 1 && n.beamCount() == 0)) continue;
+            } else if (meter.quarterBeats() < 3) continue;
             var region = score.measures().get(bar);
             for (var staff : staffs) {
                 float g = staff.gap();

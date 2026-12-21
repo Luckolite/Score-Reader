@@ -32,14 +32,16 @@ final class PairedMetricalEvidence {
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, int page, int width, int height) {
         int count = score.measures().size();
-        if (page > 0 || height <= 0 || width < 2L * height || count < 3 || count > 24
-                || score.openingPickup() || !score.meterChanges().isEmpty() || !score.multiRestGroups().isEmpty()
+        if (page > 0 || height <= 0 || width < 2L * height || count < 2 || count > 24
+                || score.openingPickup() || !score.multiRestGroups().isEmpty()
                 || score.notes().isEmpty() || score.notes().size() > 4096
                 || score.notes().stream().anyMatch(n -> n.staffCount() != 2)
                 || score.measures().stream().anyMatch(m -> m.cadenceQuarterBeats() != 0)) return score;
         float middle = (score.measures().get(0).top() + score.measures().get(0).bottom()) * .5f;
         if (score.measures().stream().anyMatch(m -> m.top() >= middle || m.bottom() <= middle)) return score;
 
+        if (!score.meterChanges().isEmpty()) return sustainedOpening(score);
+        if (count < 3) return score;
         var grouped = new HashMap<Lane, List<Integer>>();
         var notes = score.notes();
         for (int i = 0; i < notes.size(); i++) {
@@ -72,9 +74,20 @@ final class PairedMetricalEvidence {
         votes.sort(Comparator.comparingInt(Vote::paired).reversed()
                 .thenComparing(Comparator.comparingInt(Vote::bars).reversed()));
         Vote winner = votes.get(0);
-        if (winner.beats() == 4 || winner.bars() * 2 <= count
-                || winner.paired() < 2 && winner.bars() < 3
-                        && !(winner.paired() == 1 && winner.upper() > 0 && winner.lower() > 0)) return score;
+        if (winner.beats() == 4) return score;
+        // Two closed bars can suffice when incomplete voices prevent a majority.
+        // Require a repeated staff and either simultaneous agreement or an
+        // uncontested majority on that staff. Never displace a closed 4/4 lane.
+        boolean majority = winner.bars() * 2 > count;
+        boolean strong = majority && (winner.paired() > 0 || winner.bars() >= 3);
+        if (!strong) {
+            if (Math.max(winner.upper(), winner.lower()) < 2
+                    || !majority && (winner.paired() == 0 || winner.bars() * 3 < count)) return score;
+            for (Vote other : votes.subList(1, votes.size())) {
+                if (other.bars() > 0 && (other.beats() == 4 || winner.paired() == 0
+                        || other.bars() >= winner.bars())) return score;
+            }
+        }
         for (Vote other : votes.subList(1, votes.size())) {
             if (other.paired() >= winner.paired() && other.bars() >= winner.bars()
                     || other.beats() == 4 && other.bars() >= 2) return score;
@@ -111,6 +124,34 @@ final class PairedMetricalEvidence {
         return result.withNotes(edited, IntStream.range(0, edited.size()).boxed().toList())
                 .withBeamSource(new ScoreBeamSource(newGroups, source.detachedColumns(), source.noteOrigins()))
                 .withClockContextSource(score.clockContextSource());
+    }
+
+    /** Two simultaneous sustained voices establish the length before a printed change. */
+    private static ScorePageInterpretation sustainedOpening(ScorePageInterpretation score) {
+        if (score.meterChanges().get(0).measureIndex() != 1
+                || score.rests().stream().anyMatch(r -> r.measureIndex() == 0)) return score;
+        var opening = score.notes().stream().filter(n -> n.measureIndex() == 0).toList();
+        double start = opening.stream().mapToDouble(ScoreNoteEvent::positionInMeasure).min().orElse(1);
+        if (start > .16) return score;
+        int sustained = 0, moving = 0;
+        double last = 0;
+        for (var n : opening) {
+            if (n.staffIndex() < 0 || n.staffIndex() > 1 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()) return score;
+            if (n.positionInMeasure() <= start + .024 && n.unbeamedDurationBeats() == 2
+                    && n.augmentationDots() == 1 && n.beamCount() == 0) {
+                sustained |= 1 << n.staffIndex();
+            } else {
+                if (n.beamCount() < 1) return score;
+                moving++;
+                last = Math.max(last, n.positionInMeasure());
+            }
+        }
+        if (sustained != 3 || moving < 6 || last < .78
+                || score.meterChanges().get(0).quarterBeats() == 3) return score;
+        var changes = new ArrayList<>(score.meterChanges());
+        changes.add(0, meter(3));
+        return score.withMeterChanges(changes);
     }
 
     private static ScoreMeterChange meter(double beats) {
@@ -209,7 +250,7 @@ final class PairedMetricalEvidence {
     }
 
     private static double chordDuration(List<ScoreNoteEvent> notes, List<Integer> col, Set<Integer> owned) {
-        int stem = 0;
+
         double min = Double.POSITIVE_INFINITY, max = 0;
         for (int i : col) {
             var n = notes.get(i);
@@ -221,10 +262,7 @@ final class PairedMetricalEvidence {
             if (!Double.isFinite(d)) return Double.NaN;
             min = Math.min(min, d);
             max = Math.max(max, d);
-            if (n.stemDirection() != 0) {
-                if (stem != 0 && stem != n.stemDirection()) return Double.NaN;
-                stem = n.stemDirection();
-            }
+
         }
         return max - min <= 1.0 / 16 ? max : Double.NaN;
     }
@@ -240,7 +278,7 @@ final class PairedMetricalEvidence {
         if (total <= 0) return null;
         double first = pulses.get(0).position(), last = pulses.get(pulses.size() - 1).position();
         double tail = durations[durations.length - 1], span = last - first;
-        if (first > .25 || span < .16 || last + tail / total < .78 || last + tail / total > 1.30) return null;
+        if (first > .30 || span < .16 || last + tail / total < .78 || last + tail / total > 1.30) return null;
         double scale = span / Math.max(.01, (total - tail) / total);
         double onset = 0, squared = 0;
         for (int i = 0; i < pulses.size(); i++) {
