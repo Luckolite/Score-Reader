@@ -2531,29 +2531,31 @@
     },
     "BeamStripEvidenceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BeamStripEvidenceTest.java",
-      "source_sha256": "bd956d319eb34f323ba546ba97d90b0807a1305cef17a525e290cb97aa288e00",
-      "source_normalized_sha256": "bd956d319eb34f323ba546ba97d90b0807a1305cef17a525e290cb97aa288e00",
+      "source_sha256": "10421eff63706e0a10be3f890e836cbcacbf4e9aedb7c4e5079291f7198f6397",
+      "source_normalized_sha256": "10421eff63706e0a10be3f890e836cbcacbf4e9aedb7c4e5079291f7198f6397",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BeamStripEvidenceTest.java",
-      "standalone_sha256": "8c6d6907885aaf8df91c65d01ce17e40ad14afaa3b14bccf381cf21ecadd9272",
-      "standalone_normalized_sha256": "8c6d6907885aaf8df91c65d01ce17e40ad14afaa3b14bccf381cf21ecadd9272",
+      "standalone_sha256": "0fed5853f0fb7a8bc99db395de2b7e818136967cd27dd6249e81a0ce06380b2b",
+      "standalone_normalized_sha256": "0fed5853f0fb7a8bc99db395de2b7e818136967cd27dd6249e81a0ce06380b2b",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "bd2b25cb52a040f4354f7bf7c5675cf9155182b9",
+      "reviewed_app_commit": "2fc3ec6cb36476e9212270685bcc71ea02ab88e9",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
-      "review_note": "Matched synthetic regression and negative controls in the two readers."
+      "review_note": "Protect filled and hollow heads at line intersections, chords, faint ink and multiple staff scales.",
+      "structural_ink_review": "Protect filled and hollow heads at line intersections, chords, faint ink and multiple staff scales."
     },
     "BeamStripEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamStripEvidence.java",
-      "source_sha256": "fb85e2c24d3311c58e0f9efc637262537bd93a72de649f5db72e8d679ca746a9",
-      "source_normalized_sha256": "fb85e2c24d3311c58e0f9efc637262537bd93a72de649f5db72e8d679ca746a9",
+      "source_sha256": "5e360dc92fc41a0ce26f372c5ccccf1858168a056c29d6dd4215fa1b0b3f49c5",
+      "source_normalized_sha256": "5e360dc92fc41a0ce26f372c5ccccf1858168a056c29d6dd4215fa1b0b3f49c5",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BeamStripEvidence.java",
-      "standalone_sha256": "f0d4a32f2d02c6269bae5ceb509057a043f8ffbc08eae938567fe5bb5738a727",
-      "standalone_normalized_sha256": "f0d4a32f2d02c6269bae5ceb509057a043f8ffbc08eae938567fe5bb5738a727",
+      "standalone_sha256": "795194118f08c65a4a6ab3c3a0d2aafb4d008dd856f0c3210efa4c1ea1933659",
+      "standalone_normalized_sha256": "795194118f08c65a4a6ab3c3a0d2aafb4d008dd856f0c3210efa4c1ea1933659",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "bd2b25cb52a040f4354f7bf7c5675cf9155182b9",
+      "reviewed_app_commit": "2fc3ec6cb36476e9212270685bcc71ea02ab88e9",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Compare identical beam-end and stem evidence on the original and prepared images.",
-      "review_note": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder."
+      "review_note": "Reject candidate heads only when long horizontal or vertical runs account for the ink on both views. Single-raster horizontal proof requires two thresholds.",
+      "structural_ink_review": "Reject candidate heads only when long horizontal or vertical runs account for the ink on both views. Single-raster horizontal proof requires two thresholds."
     },
     "BarlineOctaveRibbonTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BarlineOctaveRibbonTest.java",
@@ -8274,15 +8276,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "68a93e8ceb7900b09394c030973ce83f327c3e414b6dd3514235b3617255f3ea",
+      "source_sha256": "bb7b3e57315e0d7ffd8c458cc03cb76afd6a29a6e699b8b56dfbd6a3f1c77fe4",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Use aligned printed contours to corroborate compact pickups. Paired patch verified across existing adapters.",
-      "source_normalized_sha256": "68a93e8ceb7900b09394c030973ce83f327c3e414b6dd3514235b3617255f3ea",
+      "review_note": "Reject candidate heads only when long horizontal or vertical runs account for the ink on both views. Single-raster horizontal proof requires two thresholds.",
+      "source_normalized_sha256": "bb7b3e57315e0d7ffd8c458cc03cb76afd6a29a6e699b8b56dfbd6a3f1c77fe4",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "8521a6f9141d46f715925ad53b7ca1ce7740f4696d6fa288311a237cbce515b7",
+      "standalone_sha256": "b7e5c54605058caea433788283e599a8310bd032b730912d5eb3c634be8e55f2",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "d278c4a1c6ea171c2881c7a1becce12a7059c31a",
+      "reviewed_app_commit": "2fc3ec6cb36476e9212270685bcc71ea02ab88e9",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8293,7 +8295,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "8521a6f9141d46f715925ad53b7ca1ce7740f4696d6fa288311a237cbce515b7",
+      "standalone_normalized_sha256": "b7e5c54605058caea433788283e599a8310bd032b730912d5eb3c634be8e55f2",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8475,7 +8477,8 @@
       "source_displaced_seconds_and_beam_meter_review": "Recover a too-tall merged adjacent filled pair only when independent local pitch-grid slices, two filled raw/prepared ovals and the common seam shaft agree. Reuse existing chord ownership and accidental resolution.",
       "sequence29_review": "Resolve neighboring staff candidates using calibrated outer-line positions across the page.",
       "paired_return_review": "Require both parts of a reduced treble clef plus a stemless printed bass curl with two dots before a closing bar.",
-      "aligned_pickup_review": "Use aligned printed contours to corroborate compact pickups. Paired patch verified across existing adapters."
+      "aligned_pickup_review": "Use aligned printed contours to corroborate compact pickups. Paired patch verified across existing adapters.",
+      "structural_ink_review": "Reject candidate heads only when long horizontal or vertical runs account for the ink on both views. Single-raster horizontal proof requires two thresholds."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",

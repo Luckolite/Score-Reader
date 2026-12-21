@@ -172,4 +172,81 @@ public final class BeamStripEvidenceTest {
             }
         }
     }
+
+    private static final int SIZE = 320, MID = SIZE / 2;
+
+    private static void stroke(byte[] image, int dx, int dy, int halfWidth, int halfHeight, int intensity) {
+        for (int y = MID + dy - halfHeight; y <= MID + dy + halfHeight; y++) {
+            int index = y * SIZE + MID + dx;
+            Arrays.fill(image, index - halfWidth, index + halfWidth + 1, (byte) intensity);
+        }
+    }
+
+    private static void lobe(byte[] page, int gap, int dx, int dy, boolean hollow) {
+        for (int y = -gap; y <= gap; y++) {
+            for (int x = -gap; x <= gap; x++) {
+                double r = Math.pow(x / (.64 * gap), 2) + Math.pow((y + .25 * x) / (.43 * gap), 2);
+                if (r <= 1 && (!hollow || r > .45)) page[(MID + dy + y) * SIZE + MID + dx + x] = 0;
+            }
+        }
+    }
+
+    private static boolean structural(byte[] a, byte[] b, int gap) {
+        return BeamStripEvidence.structuralOnly(a, b, SIZE, SIZE, MID, MID, gap);
+    }
+
+    @Test public void longStrokesOwnTheirIntersectionsAcrossStaffSizes() {
+        for (int g : new int[]{8, 11, 14, 18, 21, 28, 36}) {
+            for (int shade : new int[]{0, 75, 135}) {
+                var bar = new byte[SIZE * SIZE];
+                Arrays.fill(bar, (byte) 248);
+                stroke(bar, 0, 0, g / 4, 2 * g, shade);
+                for (int rule = -2; rule <= 2; rule++)
+                    stroke(bar, 0, rule * g, 3 * g, g / 16, shade);
+                var beam = new byte[SIZE * SIZE];
+                Arrays.fill(beam, (byte) 248);
+                stroke(beam, 0, 0, 2 * g, g / 4, shade);
+                stroke(beam, 0, -g, g / 16, 2 * g, shade);
+                assertTrue(structural(bar, bar.clone(), g));
+                assertTrue(structural(beam, beam.clone(), g));
+                assertFalse(structural(bar, beam, g));
+                assertFalse(structural(bar, bar, g));
+                assertEquals(shade < 110, structural(beam, beam, g));
+                for (var base : new byte[][]{bar, beam}) {
+                    for (boolean hollow : new boolean[]{false, true}) {
+                        var note = base.clone();
+                        lobe(note, g, 0, 0, hollow);
+                        assertFalse(structural(note, base, g));
+                        assertFalse(structural(base, note, g));
+                        assertFalse(structural(note, note.clone(), g));
+                        assertFalse(structural(note, note, g));
+                    }
+                }
+            }
+        }
+    }
+
+    @Test public void closeChordsAndLedgerLinesRetainTheirHeads() {
+        for (int gap = 8; gap <= 36; gap++) {
+            byte[] page = new byte[SIZE * SIZE];
+            Arrays.fill(page, (byte) 255);
+            stroke(page, 0, 0, 2 * gap, gap / 12, 0);
+            stroke(page, gap / 2, -gap, gap / 16, 2 * gap, 0);
+            lobe(page, gap, 0, 0, false);
+            lobe(page, gap, gap, -gap / 2, false);
+            lobe(page, gap, 0, gap, false);
+            assertFalse(structural(page, page.clone(), gap));
+        }
+    }
+
+    @Test public void cleanScanWithFaintHeadAgainstADarkLineStaysIntact() {
+        var raster = new byte[SIZE * SIZE];
+        Arrays.fill(raster, (byte) 255);
+        lobe(raster, 20, 0, 0, false);
+        for (int i = 0; i < raster.length; i++) if (raster[i] == 0) raster[i] = (byte) 165;
+        stroke(raster, 0, 0, 40, 4, 25);
+        assertFalse(structural(raster, raster, 20));
+        assertFalse(BeamStripEvidence.structuralOnly(raster, null, SIZE, SIZE, MID, MID, 20));
+        assertFalse(BeamStripEvidence.structuralOnly(raster, raster, SIZE, SIZE, 2, MID, 20));
+    }
 }

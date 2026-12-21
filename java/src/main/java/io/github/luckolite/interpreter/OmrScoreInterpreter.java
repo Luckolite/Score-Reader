@@ -1585,7 +1585,9 @@ final class OmrScoreInterpreter {
             int rails = BeamStripEvidence.rails(gray, annotationGray, width, height,
                     head.centerX, head.centerY, local.pitchGap);
             if (rails == 1) rejectedBeamHeads.add(head);
-            return rails > 1;
+            // Keep structural labels for adjoining stems and secondary beams.
+            return rails > 1 || rails == 0 && BeamStripEvidence.structuralOnly(
+                    gray, annotationGray, width, height, head.centerX, head.centerY, local.pitchGap);
         });
         heads.removeAll(rejectedBeamHeads);
         if (gray != null) {
