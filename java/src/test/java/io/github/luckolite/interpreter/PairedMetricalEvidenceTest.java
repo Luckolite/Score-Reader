@@ -156,4 +156,53 @@ public class PairedMetricalEvidenceTest {
         }
         return new ScorePageInterpretation(page(2, true).measures().subList(0, 2), notes);
     }
+    @Test public void pairedChordRestsPoolDurationsWithoutChangingPrintedMeters() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var rests = new ArrayList<ScoreRestEvent>();
+        for (int bar = 0; bar < 2; bar++) {
+            for (int hand = 0; hand < 2; hand++) for (int step = 0; step < 4; step++) {
+                float x = .08f + .14f * (step == 0 ? 0 : step + 1);
+                for (int pitch = 0; pitch < 2; pitch++) {
+                    int beams = bar == 1 && step == 0 && pitch == 0 ? 2 : 1;
+                    notes.add(new ScoreNoteEvent(bar, x, 2 * pitch, hand, 2, .3f + hand * .35f,
+                            false, 0, beams, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0));
+                }
+            }
+            rests.add(new ScoreRestEvent(bar, .22f, .3f, .05f, 0, 2, .5));
+            rests.add(new ScoreRestEvent(bar, .85f, .3f, .05f, 0, 2, .5));
+        }
+        var score = new ScorePageInterpretation(page(2, true).measures(), notes).withRests(rests);
+        var resolved = PairedMetricalEvidence.apply(score, 0, 1200, 300);
+        assertEquals(List.of(new ScoreMeterChange(0, 3, 4)), resolved.meterChanges());
+        var clock = GrandStaffPulseClock.resolve(resolved);
+        assertEquals(notes.size(), clock.size());
+        assertEquals(.5, clock.get(notes.get(16)).duration(), 0);
+        assertEquals(1, clock.get(notes.get(26)).onset(), 0);
+        var printed = score.withMeterChanges(List.of(new ScoreMeterChange(0,4,4)));
+        assertSame(printed, PairedMetricalEvidence.apply(printed, 0, 1200, 300));
+        assertEquals(0, RestClosedPulses.resolve(score.withRests(rests.subList(0,3)), null));
+    }
+
+    @Test public void alignedShortChordsNeedBothInterveningRestsAndAClosingRest() {
+        for (int beats : new int[]{3, 4}) {
+            var notes = new ArrayList<ScoreNoteEvent>();
+            var rests = new ArrayList<ScoreRestEvent>();
+            for (int i = 0; i < beats; i++) for (int h = 0; h < 2; h++) {
+                for (int pitch : new int[]{0, 2}) {
+                    notes.add(new ScoreNoteEvent(0, (i + .2f) / beats, pitch, h, 2, .3f + h * .4f,
+                            false, 0, h == 0 && pitch == 0 ? 2 : 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0));
+                }
+                rests.add(new ScoreRestEvent(0, (i + .7f) / beats, .3f + h * .4f, .05f, h, 2, .5));
+            }
+            var map = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+            rests.remove(rests.size() - 1);
+            RestClosedPulses.separatedChords(notes, rests, beats, map);
+            assertEquals(notes.size(), map.size());
+            assertEquals(beats - 1, map.get(notes.get(notes.size() - 1)).onset(), 0);
+            map.clear();
+            rests.remove(1);
+            RestClosedPulses.separatedChords(notes, rests, beats, map);
+            assertEquals(0, map.size());
+        }
+    }
 }

@@ -38,7 +38,11 @@ final class PairedChordSequence {
     }
 
     static void place(List<ScoreNoteEvent> row, Map<ScoreNoteEvent, Placement> out) {
-        if (row.size() < 18 || row.size() > 72) return;
+        place(row, out, 4);
+    }
+
+    static void place(List<ScoreNoteEvent> row, Map<ScoreNoteEvent, Placement> out, int beats) {
+        if (beats < 2 || beats > 6 || row.size() < beats * 4 || row.size() > 72) return;
         for (var n : row) if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
                 || n.crossStaffBeam() || n.kind() != ScoreNoteEvent.Kind.PITCHED
                 || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tupletDivisor() != 1
@@ -55,7 +59,15 @@ final class PairedChordSequence {
                 lane.add(new Attack(n.positionInMeasure()));
             lane.get(lane.size() - 1).add(n);
         }
-        if (a.size() < 4 || b.size() < 4) return;
+        if (a.size() == beats && b.size() == beats && quarterPulse(a, b)) {
+            for (int beat = 0; beat < beats; beat++) {
+                var pulse = new Placement(beat, 1, beats);
+                for (var n : a.get(beat).notes) out.put(n, pulse);
+                for (var n : b.get(beat).notes) out.put(n, pulse);
+            }
+            return;
+        }
+        if (beats != 4 || row.size() < 18 || a.size() < 4 || b.size() < 4) return;
         if (a.get(0).fragment() && b.get(0).fragment() && a.get(0).aligned(b.get(0))
                 && a.get(1).aligned(b.get(1)) && a.get(1).x() < .23 && a.get(1).x() - a.get(0).x() > .06) {
             a.remove(0);
@@ -67,6 +79,35 @@ final class PairedChordSequence {
         if (a.size() == b.size()) sustained(a, b, out);
         else if (a.size() > b.size()) mixed(a, b, out);
         else mixed(b, a, out);
+    }
+
+    // A stray flag inside a solid chord must not shift both hands.
+    // Require a unanimous hand and independent majorities on every beat.
+    private static boolean quarterPulse(List<Attack> a, List<Attack> b) {
+        int suspect = -1;
+        for (int h = 0; h < 2; h++) {
+            var lane = h == 0 ? a : b;
+            double first = lane.get(0).x();
+            double step = (lane.get(lane.size() - 1).x() - first) / (lane.size() - 1);
+            if (step < .62 / lane.size() || first > 1.65 * step
+                    || 1 - lane.get(lane.size() - 1).x() > 1.3 * step) return false;
+            for (int i = 0; i < lane.size(); i++) {
+                var c = lane.get(i);
+                if (!c.aligned(b.get(i)) || Math.abs(c.x() - first - step * i) > .18 * step
+                        || c.quarters < 2 || c.notes.size() > c.quarters + 1) return false;
+                int stem = 0;
+                for (var n : c.notes) {
+                    if (n.augmentationDots() != 0 || n.beamCount() == 0 && n.unbeamedDurationBeats() != 1
+                            || stem * n.stemDirection() < 0) return false;
+                    if (n.stemDirection() != 0) stem = n.stemDirection();
+                    if (n.beamCount() > 0) {
+                        if (suspect >= 0 && suspect != h) return false;
+                        suspect = h;
+                    }
+                }
+            }
+        }
+        return suspect >= 0;
     }
 
     // A sustained pair of half-note chords in each hand bounds the

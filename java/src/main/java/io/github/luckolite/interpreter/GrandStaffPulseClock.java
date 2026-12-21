@@ -1195,6 +1195,7 @@ final class GrandStaffPulseClock {
         var rests = new HashMap<Integer, List<ScoreRestEvent>>();
         for (var r : score.rests()) rests.computeIfAbsent(r.measureIndex(), k -> new ArrayList<>()).add(r);
         var result = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        if (score.meterChanges().size() == 1) RestClosedPulses.resolve(score, result);
         IdentityHashMap<ScoreNoteEvent, Integer> indices = null;
         for (var entry : rows.entrySet()) {
             int bar = entry.getKey();
@@ -1225,11 +1226,15 @@ final class GrandStaffPulseClock {
                 }
             }
             if (meter != null && meter.denominator() == 4 && rests.containsKey(bar)
-                    && bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                    && bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0) {
+                RestClosedPulses.separatedChords(entry.getValue(), rests.get(bar), meter.numerator(), result);
                 interlockingSixteenths(entry.getValue(), rests.get(bar), meter.numerator(), result);
-            if (span == 4 && !rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()
+            }
+            if ((span == 4 || meter != null && meter.denominator() == 4) && !rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0)
-                PairedChordSequence.place(entry.getValue(), result);
+                PairedChordSequence.place(entry.getValue(), result, (int) span);
+            if (meter != null && meter.denominator() == 4 && rests.containsKey(bar))
+                CrossStaffTupletRun.place(score, entry.getValue(), rests.get(bar), span, result);
             independentVoices(score, entry.getValue(), rests.getOrDefault(bar, List.of()), span, result);
             for (int hand = 0; hand < 2; hand++)
                 repeatedChordLane(entry.getValue(), rests.getOrDefault(bar, List.of()),

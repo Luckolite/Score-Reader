@@ -1,0 +1,176 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+
+/** Reconcile repeated chord rhythms when literal rests separate and close the attacks. */
+final class RestClosedPulses {
+    private RestClosedPulses() {}
+
+    private record Column(double x, double rest, List<ScoreNoteEvent> owners) {}
+    private record Lane(int bar, int hand, List<Column> columns) {}
+
+    static int resolve(ScorePageInterpretation score,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> placements) {
+        int count = score.measures().size();
+        if (count < 2 || count > 4 || score.rests().size() < 4 || score.notes().size() > 256
+                || score.openingPickup() || !score.multiRestGroups().isEmpty()
+                || !score.clockContextSource().meters().isEmpty()
+                || score.meterChanges().size() > 1
+                || score.meterChanges().stream().anyMatch(m -> m.measureIndex() != 0)
+                || score.measures().stream().anyMatch(m -> m.cadenceQuarterBeats() != 0)) return 0;
+        var lanes = new ArrayList<Lane>();
+        for (int bar = 0; bar < count; bar++) for (int hand = 0; hand < 2; hand++) {
+            var lane = lane(score, bar, hand);
+            if (lane != null) lanes.add(lane);
+        }
+        int winner = 0;
+        var clocks = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        for (var a : lanes) for (var b : lanes) {
+            if (a.hand != b.hand || a.bar >= b.bar || a.columns.size() != b.columns.size()) continue;
+            var ticks = new ArrayList<Integer>();
+            int total = 0;
+            for (int i = 0; i < a.columns.size(); i++) {
+                var left = a.columns.get(i);
+                var right = b.columns.get(i);
+                if (Math.abs(left.x - right.x) > .04 || left.rest != right.rest) break;
+                int length = left.rest == 0 ? vote(left, right) : (int) (left.rest * 4);
+                if (length == 0) break;
+                ticks.add(length);
+                total += length;
+            }
+            if (ticks.size() != a.columns.size() || total % 4 != 0 || total < 8 || total > 24) continue;
+            int beats = total / 4;
+            if (beats == 4 || winner != 0 && winner != beats) return 0;
+            winner = beats;
+            for (var lane : List.of(a, b)) {
+                double onset = 0;
+                for (int i = 0; i < ticks.size(); i++) {
+                    double duration = ticks.get(i) / 4.0;
+                    for (var n : lane.columns.get(i).owners) {
+                        var placement = new GrandStaffPulseClock.Placement(onset, duration, beats);
+                        var old = clocks.put(n, placement);
+                        if (old != null && !old.equals(placement)) return 0;
+                    }
+                    onset += duration;
+                }
+            }
+        }
+        if (placements != null && score.meterChanges().size() == 1) {
+            var meter = score.meterChanges().get(0);
+            if (4 * meter.numerator() == winner * meter.denominator())
+                clocks.forEach(placements::putIfAbsent);
+        }
+        return winner;
+    }
+
+    private static int vote(Column a, Column b) {
+        int[] votes = new int[9];
+        int total = 0;
+        for (var column : List.of(a, b)) for (var n : column.owners) {
+            double ticks = ScoreNoteTiming.writtenDurationBeats(n) * 4;
+            if (ticks >= 1 && ticks <= 8 && ticks == (int) ticks) votes[(int) ticks]++;
+            total++;
+        }
+        for (int i = 1; i <= 8; i++) {
+            if (votes[i] * 2 <= total) continue;
+            final double duration = i / 4.0;
+            for (var column : List.of(a, b))
+                if (column.owners.stream().noneMatch(n -> ScoreNoteTiming.writtenDurationBeats(n) == duration))
+                    return 0;
+            return i;
+        }
+        return 0;
+    }
+
+    private static Lane lane(ScorePageInterpretation score, int bar, int hand) {
+        var columns = new ArrayList<Column>();
+        for (var r : score.rests()) if (r.measureIndex() == bar && r.staffIndex() == hand) {
+            if (r.staffCount() != 2 || r.isFullMeasure() || r.durationBeats() < .25
+                    || r.durationBeats() * 4 != Math.rint(r.durationBeats() * 4)) return null;
+            columns.add(new Column(r.positionInMeasure(), r.durationBeats(), List.of()));
+        }
+        if (columns.size() < 2) return null;
+        var notes = score.notes().stream().filter(n -> n.measureIndex() == bar)
+                .sorted(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure)).toList();
+        Column last = null;
+        for (var n : notes) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()
+                    || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return null;
+            if (n.staffIndex() != hand) continue;
+            if (last == null || n.positionInMeasure() - last.x > .035) {
+                last = new Column(n.positionInMeasure(), 0, new ArrayList<>());
+                columns.add(last);
+            }
+            last.owners.add(n);
+        }
+        columns.sort(Comparator.comparingDouble(Column::x));
+        var end = columns.get(columns.size() - 1);
+        if (columns.get(0).x > .16 || columns.get(0).rest != 0 || end.rest == 0 || end.x < .8) return null;
+        int paired = 0;
+        double previous = -1;
+        for (var c : columns) {
+            if (c.x - previous < .06) return null;
+            previous = c.x;
+            if (c.owners.size() < 2) continue;
+            int size = c.owners.size();
+            for (var n : notes) if (n.staffIndex() != hand && Math.abs(n.positionInMeasure() - c.x) < .035)
+                c.owners.add(n);
+            if (c.owners.size() > size) paired++;
+        }
+        return paired >= 3 ? new Lane(bar, hand, columns) : null;
+    }
+
+    // The same intervening rests in both hands isolate each short chord.
+    // Require a closing rest but do not use its length to set the meter.
+    static void separatedChords(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, int beats,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if (beats < 3 || beats > 6 || rests.size() < 2 * beats - 1 || rests.size() > 2 * beats
+                || notes.size() < 3 * beats || notes.size() > 12 * beats) return;
+        var sorted = new ArrayList<>(notes);
+        sorted.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        var columns = new ArrayList<Column>();
+        for (var n : sorted) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()
+                    || n.tupletDivisor() != 1 || n.augmentationDots() != 0 || ScoreNoteTiming.grace(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0 || out.containsKey(n)
+                    || n.beamCount() != 1 && (n.beamCount() != 2 || n.stemDirection() != 0)) return;
+            if (columns.isEmpty() || n.positionInMeasure() - columns.get(columns.size() - 1).x > .035)
+                columns.add(new Column(n.positionInMeasure(), 0, new ArrayList<>()));
+            columns.get(columns.size() - 1).owners.add(n);
+        }
+        if (columns.size() != beats || columns.get(0).x > .18) return;
+        for (int i = 0; i < beats; i++) {
+            var c = columns.get(i);
+            int hands = 0, stray = 0;
+            for (var n : c.owners) {
+                if (n.beamCount() == 1) hands |= 1 << n.staffIndex();
+                else stray++;
+            }
+            if (hands != 3 || stray > 1 || c.owners.size() < 3) return;
+            double next = i + 1 == beats ? 1 : columns.get(i + 1).x;
+            int mask = 0;
+            for (var r : rests) {
+                if (r.staffCount() != 2 || r.isFullMeasure()) return;
+                double fraction = (r.positionInMeasure() - c.x) / (next - c.x);
+                if (fraction < 0 || fraction >= 1) continue;
+                int bit = 1 << r.staffIndex();
+                if ((mask & bit) != 0 || fraction < .25 || fraction > .75
+                        || r.durationBeats() != .5 && (i + 1 < beats || r.durationBeats() != 1)) return;
+                mask |= bit;
+            }
+            if (mask == 0 || i + 1 < beats && mask != 3) return;
+        }
+        for (int i = 0; i < beats; i++) {
+            var pulse = new GrandStaffPulseClock.Placement(i, .5, beats);
+            for (var n : columns.get(i).owners) out.put(n, pulse);
+        }
+    }
+}

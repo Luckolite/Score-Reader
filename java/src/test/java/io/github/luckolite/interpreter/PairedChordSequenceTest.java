@@ -65,4 +65,32 @@ public class PairedChordSequenceTest {
             assertTrue(map.isEmpty());
         }
     }
+
+    @Test public void pairedQuarterMajoritiesNeedOneUnambiguousHand() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int hand = 0; hand < 2; hand++)
+            for (int beat = 0; beat < 3; beat++) chord(notes, hand, beat * 1.4, 1, 1);
+        for (int hand = 0; hand < 2; hand++) {
+            notes.add(new ScoreNoteEvent(0, .08f, 7, hand, 2, .3f, false, 0, 1,
+                    ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(1));
+            var map = new IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+            PairedChordSequence.place(notes, map, 3);
+            if (hand == 0) {
+                assertEquals(notes.size(), map.size());
+                assertEquals(1, map.get(notes.get(2)).onset(), 0);
+                assertEquals(1, map.get(notes.get(12)).duration(), 0);
+            } else assertTrue(map.isEmpty());
+        }
+    }
+
+    @Test public void lateEighthRequiresSpaceAndNoFollowingAttack() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        chord(notes, 0, 3, .5, 1);
+        chord(notes, 0, 3.6, .5, 1);
+        var last = notes.get(2);
+        assertEquals(3.5, ScoreNoteTiming.terminalEighth(last, notes, 4, 3.75), 0);
+        assertEquals(3.25, ScoreNoteTiming.terminalEighth(last, notes, 4, 3.25), 0);
+        chord(notes, 0, 3.95, .5, 1);
+        assertEquals(3.75, ScoreNoteTiming.terminalEighth(last, notes, 4, 3.75), 0);
+    }
 }

@@ -16,6 +16,19 @@ final class MeterOnlyCourtesyTail {
         return first >= 0 && second >= 0 && Math.abs(first - second) <= gap * .40f;
     }
 
+    /** A narrow preview can repeat the stacked meter without a change of key. */
+    static boolean pairedMeterPreview(byte[] labels, byte[] gray, int width, int height,
+            int divider, int left, int right, int[] tops, int[] bottoms, float[] gaps) {
+        int gap = Math.round((gaps[0] + gaps[1]) * .5f);
+        if (right - divider > gap * 6 || !doubleBar(gray, width, divider, tops[0], bottoms[1], gap))
+            return false;
+        for (int i = 0; i < 2; i++) {
+            if (!matchesPairedTerminalSymbols(labels, gray, width, height,
+                    left, right, tops[i], bottoms[i], gaps[i])) return false;
+        }
+        return true;
+    }
+
     private static boolean doubleBar(byte[] gray, int width, int divider, int top, int bottom, int gap) {
         int bands = 0, first = -1, last = -1;
         boolean prior = false;

@@ -1099,7 +1099,34 @@ public final class ScoreNoteTiming {
             }
         }
         double voiceOnset = voiceBeatInMeasure(target, notes, safeBeats);
-        return ScoreCrossStaffAttackClock.alignedCrossStaffOnset(target, notes, safeBeats, voiceOnset);
+        double aligned = ScoreCrossStaffAttackClock.alignedCrossStaffOnset(target, notes, safeBeats, voiceOnset);
+        return terminalEighth(target, notes, safeBeats, aligned);
+    }
+
+    // Spatial quantization can put the last eighth on the final sixteenth.
+    // Only reconsider this fallback when a preceding eighth confirms the grid.
+    static double terminalEighth(ScoreNoteEvent target, List<ScoreNoteEvent> notes, double span, double onset) {
+        if (span < 2 || span > 6 || span != Math.rint(span) || onset != span - .25
+                || target.positionInMeasure() < .80f || target.tiedFromPrevious() || target.boundaryTies() != 0 || !plainEighth(target)) return onset;
+        boolean previous = false;
+        for (var n : measureVoice(target, notes)) {
+            float gap = target.positionInMeasure() - n.positionInMeasure();
+            if (gap < -.026f) return onset;
+            if (gap <= .026f) {
+                if (!plainEighth(n) || target.stemDirection() * n.stemDirection() < 0) return onset;
+            } else if (gap * span >= .32 && gap * span <= .92 && plainEighth(n)) {
+                if (voiceBeatInMeasure(n, notes, span) >= span - .5) return onset;
+                previous = true;
+            } else if (gap * span < .32 && n.stemDirection() != 0) return onset;
+        }
+        return previous ? span - .5 : onset;
+    }
+
+    private static boolean plainEighth(ScoreNoteEvent n) {
+        return n.beamCount() == 1 && n.tupletDivisor() == 1 && n.augmentationDots() == 0
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.followingRestBeats() == 0 && !n.crossStaffBeam() && !grace(n)
+                && NoteOrnament.tremoloBeams(n.articulations()) == 0;
     }
 
 

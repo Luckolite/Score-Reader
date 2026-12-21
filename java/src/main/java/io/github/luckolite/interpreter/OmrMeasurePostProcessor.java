@@ -4413,6 +4413,8 @@ final class OmrMeasurePostProcessor {
         }
         if (MeterOnlyCourtesyTail.matchesPairedCommonTimeAfterKey(labels, gray, width, height,
                 rawLeft, playableLeft, extendedRight, tops, bottoms, gaps)) return true;
+        if (MeterOnlyCourtesyTail.pairedMeterPreview(labels, gray, width, height,
+                rawLeft, playableLeft, extendedRight, tops, bottoms, gaps)) return true;
         if (rawRight - rawLeft > system.gap * 8) return false;
         if (keysOnly || PairedSharpPreview.matches(labels, gray, width, height,
                 rawLeft, extendedRight, tops, bottoms, gaps)) return true;

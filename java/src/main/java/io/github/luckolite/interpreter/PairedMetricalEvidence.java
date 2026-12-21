@@ -186,6 +186,8 @@ final class PairedMetricalEvidence {
         if (!score.clockContextSource().meters().isEmpty()) return null;
         for (var row : readings) for (var reading : row)
             if (reading.matching(4) != null) return null;
+        int closed = RestClosedPulses.resolve(score, null);
+        if (closed != 0) return meter(closed);
         var silent = new HashSet<Lane>();
         for (var rest : score.rests()) silent.add(new Lane(rest.measureIndex(), rest.staffIndex()));
         var sequences = new HashMap<Lane, Sequence>();
