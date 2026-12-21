@@ -2785,20 +2785,21 @@
     },
     "GrandStaffPulseClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
-      "source_sha256": "390f22b1a14c8e8c0e685c648d677fcc072a5e7fe8ed774a7fa87a96dc5ecb7b",
-      "source_normalized_sha256": "390f22b1a14c8e8c0e685c648d677fcc072a5e7fe8ed774a7fa87a96dc5ecb7b",
+      "source_sha256": "635d14b57b54c6fd0253ed1721c073bd1c21fb1bf6ab7c67aca6d2e1f8e825bd",
+      "source_normalized_sha256": "45091ef670c825eca5cb2d3d81efd6935844ad3ec251023234746bf8f3cce74d",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "a2f01c5e0c96083a2e31d9ffc92aac08552af8ecf61c3d9e37ffffc3b219f72e",
-      "standalone_normalized_sha256": "a2f01c5e0c96083a2e31d9ffc92aac08552af8ecf61c3d9e37ffffc3b219f72e",
+      "standalone_sha256": "560b383e87111277fc36bafba68b919cd68b8a85de7250bba9c94edb817e7f2e",
+      "standalone_normalized_sha256": "736b1771f5216e9899c75d75082603baa29982ba065643be5e332e4b54281527",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
+      "reviewed_app_commit": "5d2f894f47835d6c7d82958908fe5bcc38c80619",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "review_note": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
+      "review_note": "Use shared independently aligned tuplets for previously unresolved note placements; retain existing source-clock placements.",
       "regression_review": "Same recognition changes in both readers, verified on Windows and Android.",
       "dense_piano_review": "Identical after translating the package name.",
       "integrated_source_review": "The merged clock keeps disjoint stem runs together, reuses the proved three-against-two groups, and retains the new piano pulse handling. Both implementations match after namespace translation.",
-      "standalone_timing_review": "Includes additional standalone changes described in piano_timing_integration."
+      "standalone_timing_review": "Includes additional standalone changes described in piano_timing_integration.",
+      "aligned_tuplet_pulses_review": "Use shared independently aligned tuplets for previously unresolved note placements; retain existing source-clock placements."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -13120,10 +13121,10 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "62e57ecd7773941a04b246a5db07345e8ad4f5b0100df2d6e569b4b8b1fdc762",
       "source_normalized_sha256": "4caa2e60a68a125a35c16f441c0cd56f03c5b0b97a1565ab62da0f1a20f80740",
-      "standalone_sha256": "d0265229cb82bfadd9980561dd328e4f3b5687a1c58ac1c31d538eecf59d767d",
+      "standalone_sha256": "0e5defd22815328b1da8b9b036cc4d0f68d03780a8c70f85f64d55d56d6059d8",
       "license": "Apache-2.0",
-      "review_note": "Invoke shared paired metrical evidence at completion, after the existing beam-based source meter and before expression timing re-resolution. App guide-completion fragment supplies both generated Android and Windows entry points.",
-      "reviewed_app_commit": "8a21c7e28cc1cd9731c700f058475fdcec3522d1",
+      "review_note": "Run the shared written subdivision proof after final paired metrical reconciliation; generated app and worker entry points use the corresponding completion fragment.",
+      "reviewed_app_commit": "5d2f894f47835d6c7d82958908fe5bcc38c80619",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13135,7 +13136,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "d0265229cb82bfadd9980561dd328e4f3b5687a1c58ac1c31d538eecf59d767d",
+      "standalone_normalized_sha256": "0e5defd22815328b1da8b9b036cc4d0f68d03780a8c70f85f64d55d56d6059d8",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13332,7 +13333,8 @@
       "source_displaced_seconds_and_beam_meter_review": "Apply source-proved complete voice meter after explicit free-time adjudication; resolve expression with final meter.",
       "terminal_deep_rail_head_review": "Supply source semantic mask to the shared late beam stage.",
       "printed_nonuplet_review": "Recognize literal nonuplets after the shared beam completion. Android and current native guide enable the same phase, legacy worker format requests bypass it because they cannot carry 9:8.",
-      "paired_metrical_evidence_review": "Invoke shared paired metrical evidence at completion, after the existing beam-based source meter and before expression timing re-resolution. App guide-completion fragment supplies both generated Android and Windows entry points."
+      "paired_metrical_evidence_review": "Invoke shared paired metrical evidence at completion, after the existing beam-based source meter and before expression timing re-resolution. App guide-completion fragment supplies both generated Android and Windows entry points.",
+      "aligned_tuplet_pulses_review": "Run the shared written subdivision proof after final paired metrical reconciliation; generated app and worker entry points use the corresponding completion fragment."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -23121,6 +23123,32 @@
       "reviewed_source_state": "committed-app-source",
       "paired_metrical_evidence_review": "Test independent sustained bass with repeated triplet chords, straight compound and existing meter controls, no independent clock and subsequent physical page.",
       "review_note": "Test independent sustained bass with repeated triplet chords, straight compound and existing meter controls, no independent clock and subsequent physical page."
+    },
+    "AlignedTupletPulses.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/AlignedTupletPulses.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/AlignedTupletPulses.java",
+      "license": "Apache-2.0",
+      "source_sha256": "ed060a2e33e08bc2d6c15b10f6196f41418655cc137aed3f3ba4d557721f3582",
+      "source_normalized_sha256": "ed060a2e33e08bc2d6c15b10f6196f41418655cc137aed3f3ba4d557721f3582",
+      "standalone_sha256": "e47110ad5f9388a3b14fa8b05f4e1eab525d869b9ff0649565d72174954295bd",
+      "standalone_normalized_sha256": "e47110ad5f9388a3b14fa8b05f4e1eab525d869b9ff0649565d72174954295bd",
+      "reviewed_app_commit": "5d2f894f47835d6c7d82958908fe5bcc38c80619",
+      "reviewed_source_state": "committed-app-source",
+      "aligned_tuplet_pulses_review": "Complete independent written voice clocks from note and rest anchors, piecewise geometric alignment, repeated three- and six-way subdivisions, literal beam depth and protected source dots. Preserve source note ownership and provide portable precise placements.",
+      "review_note": "Complete independent written voice clocks from note and rest anchors, piecewise geometric alignment, repeated three- and six-way subdivisions, literal beam depth and protected source dots. Preserve source note ownership and provide portable precise placements."
+    },
+    "AlignedTupletPulsesTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/AlignedTupletPulsesTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AlignedTupletPulsesTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "d9b7d3c629b8794c775b52a594b8d89743db7dab10169f55f8a399447e3958dd",
+      "source_normalized_sha256": "d9b7d3c629b8794c775b52a594b8d89743db7dab10169f55f8a399447e3958dd",
+      "standalone_sha256": "ad650d8b7333ba5c3866ed32597a3d1a3f2e3a45f15228738cff26ad22f61e78",
+      "standalone_normalized_sha256": "ad650d8b7333ba5c3866ed32597a3d1a3f2e3a45f15228738cff26ad22f61e78",
+      "reviewed_app_commit": "5d2f894f47835d6c7d82958908fe5bcc38c80619",
+      "reviewed_source_state": "committed-app-source",
+      "aligned_tuplet_pulses_review": "Positive six-way moving chord pulses over complete note/rest clock and negative incomplete anchor.",
+      "review_note": "Positive six-way moving chord pulses over complete note/rest clock and negative incomplete anchor."
     }
   },
   "finite_curved_approach_review": {
@@ -29648,5 +29676,14 @@
       "tools/native-worker/decoder-sources.txt": "1719e9cc37616885f3a80846a1f4ecc3f61752c2431b55c34a52a8c9aeba0c81"
     },
     "verification": "72 known development/control exports, latest development 981/1757 exact (54.82% F1), prior 1164/1507 exact and legacy 650 exact unchanged. Final safety guard retested all seven changed inputs, all other first-pass exports unchanged. Six standalone and six Windows Java tests, focused Android unit tests, actual native and standalone source matched 121 notes and 69 triplet notes. No private data used in the regression source."
+  },
+  "aligned_tuplet_pulses_review": {
+    "scope": "Reconstruct repeated triplet and sextuplet timing from independently closed note and rest anchors and chord geometry.",
+    "reviewed_app_commit": "5d2f894f47835d6c7d82958908fe5bcc38c80619",
+    "app_dependencies_sha256": {
+      "tools/guide-sources/fragments/guide-completion.java.inc": "9e1a40dbe42f9843416a62e69434eeaf03791e0edfcab811c94563de40e38cbb",
+      "tools/native-worker/decoder-sources.txt": "b21e387b5b4a5d1f29b0586abdfc480a927ed9d2eb7a4280928b99b663ae903f"
+    },
+    "verification": "72/72 development/control exports; latest development 1073/1757 exact (59.88% F1), prior 1164/1507 and legacy 650 exact unchanged, 42/42 older XML byte-identical. 24 focused standalone and 24 Windows Java tests, focused Android unit tests, native/standalone real page shared 113 recognized notes and 76 triplet notes."
   }
 }
