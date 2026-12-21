@@ -54,10 +54,25 @@ final class ContinuousTripleBeams {
                         first++;
                         continue;
                     }
+                    int begin = first;
                     int end = first + 1;
-                    while (end < row.size() && eligible(row.get(end).note())) end++;
+                    int knownStem = row.get(first).note().stemDirection();
+                    while (end < row.size()) {
+                        var before = row.get(end - 1);
+                        var now = row.get(end);
+                        int direction = now.note().stemDirection();
+                        float separation = now.x() - before.x();
+                        if (!eligible(now.note()) && !interiorHole(row, end)) break;
+                        if (separation < 1.2f * gap || separation > 3.2f * gap
+                                || knownStem != 0 && direction != 0 && knownStem != direction) break;
+                        if (knownStem == 0) knownStem = direction;
+                        end++;
+                    }
                     var run = row.subList(first, end);
                     first = end;
+                    if (begin > 0 && row.get(begin).x() - row.get(begin - 1).x() < gap
+                            || end < row.size() && row.get(end).x() - row.get(end - 1).x() < gap)
+                        continue;
                     if (run.size() < 6 || run.size() > 24
                             || run.stream().filter(h -> h.note().beamCount() == 3).count() < 2) continue;
                     var next = end < row.size() ? row.get(end) : null;
@@ -70,15 +85,6 @@ final class ContinuousTripleBeams {
                     long down = run.stream().filter(h -> h.note().stemDirection() < 0).count();
                     if (up > 0 && down > 0 || Math.max(up, down) < run.size() * .7f) continue;
                     int stem = up > 0 ? 1 : -1;
-                    boolean spaced = true;
-                    for (int i = 1; i < run.size(); i++) {
-                        float dx = run.get(i).x() - run.get(i - 1).x();
-                        if (dx < 1.2f * gap || dx > 3.2f * gap) {
-                            spaced = false;
-                            break;
-                        }
-                    }
-                    if (!spaced) continue;
                     if (score.rests().stream().anyMatch(r -> r.measureIndex() == run.get(0).note().measureIndex()
                             && r.staffIndex() == staff.index()
                             && r.positionInMeasure() > run.get(0).note().positionInMeasure()
@@ -95,7 +101,7 @@ final class ContinuousTripleBeams {
                     }
                     if (edited == null) edited = new ArrayList<>(notes);
                     for (var head : run) {
-                        edited.set(head.owner(), head.note().withBeamAndStem(3, stem)
+                        edited.set(head.owner(), head.note().withBeamAndStem(3, stem, head.note().beamCount() == 0 ? 0 : head.note().unbeamedDurationBeats())
                                 .withArticulations(NoteOrnament.withTremolo(head.note().articulations(), 0)));
                         changed.add(head.owner());
                     }
@@ -116,6 +122,21 @@ final class ContinuousTripleBeams {
                 && note.beamCount() >= 1 && note.beamCount() <= 3 && !note.crossStaffBeam()
                 && note.tupletDivisor() == 1 && note.augmentationDots() == 0 && !ScoreNoteTiming.grace(note)
                 && note.leadingRestBeats() == 0 && note.followingRestBeats() == 0;
+    }
+
+    private static boolean interiorHole(List<Head> row, int i) {
+        if (i < 1 || i + 1 >= row.size()) return false;
+        var n = row.get(i).note();
+        var a = row.get(i - 1).note();
+        var b = row.get(i + 1).note();
+        return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1 && n.augmentationDots() == 0
+                && n.tupletDivisor() == 1 && !n.crossStaffBeam() && !ScoreNoteTiming.grace(n)
+                && n.followingRestBeats() == 0 && n.leadingRestBeats() == 0
+                && eligible(a) && eligible(b) && a.beamCount() >= 2 && b.beamCount() >= 2
+                && Math.max(a.beamCount(), b.beamCount()) >= 3
+                && a.stemDirection() == b.stemDirection() && a.stemDirection() != 0
+                && (n.stemDirection() == 0 || n.stemDirection() == a.stemDirection());
     }
 
     private static Track provesRun(List<Head> run, float gap, int side, byte[] raw, byte[] prepared, int width, int height) {

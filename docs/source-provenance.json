@@ -22888,15 +22888,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousTripleBeams.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ContinuousTripleBeams.java",
       "license": "Apache-2.0",
-      "source_sha256": "253be5b5d50332569064ca6f15825f7aa5cb6c7728f3361f26d98745253c1c50",
-      "source_normalized_sha256": "3aab299bff0a5e51fb10742f48d5f8969319353bd1d343282164acaf6ac154ac",
-      "standalone_sha256": "c06f7af372ff81ed4f76c086841abc85989e89381f6c2627d254f3f6d12724c1",
-      "standalone_normalized_sha256": "d7c0ab548675d42832ed526b73435330cea2befd786d0a3314148e34ed3738b4",
-      "reviewed_app_commit": "2484987094d1b1779cf6b884362e0b91b7a1fca8",
+      "source_sha256": "28d64f865057beb5550be7e7d11ba33d7ad381a038cffcce81cd40366c8b325b",
+      "source_normalized_sha256": "9b5286732fb89d7b1903d920c562e446bd80ed89e8f343c4c1048222809f884e",
+      "standalone_sha256": "aac49b8b6a80620d58d9a618df4dd28c929733e4859c4888f8ea8a6b9e94879d",
+      "standalone_normalized_sha256": "d0f9d00b223b6a60359aa98a4092791f5331d357d1112b69f581fe64362d7f57",
+      "reviewed_app_commit": "2aa8e1ab82ab47ca5acb62b031fb82b1c5222a6b",
       "reviewed_source_state": "committed-app-source",
       "free_time_and_deep_rails_review": "Bound paired raw/processed proof of three continuous thick rails, two clear channels and each independent shaft; recover common depth, stem direction and revoke only contradicted tremolo fragments.",
-      "review_note": "Recover one missing beamed terminal head only in a regular missing slot with partial semantic head labels, paired filled raw body, continuous shaft, three existing rails, actual cut, unique written pitch and bracketed matching local staff rules. Retain and reindex existing source anchors.",
-      "terminal_deep_rail_head_review": "Recover one missing beamed terminal head only in a regular missing slot with partial semantic head labels, paired filled raw body, continuous shaft, three existing rails, actual cut, unique written pitch and bracketed matching local staff rules. Retain and reindex existing source anchors."
+      "review_note": "Allow an isolated unbeamed quarter inside a regular same-direction run only when adjacent model beam evidence and independently continuous three source rails and every shaft corroborate it; clear the stale unbeamed duration.",
+      "terminal_deep_rail_head_review": "Recover one missing beamed terminal head only in a regular missing slot with partial semantic head labels, paired filled raw body, continuous shaft, three existing rails, actual cut, unique written pitch and bracketed matching local staff rules. Retain and reindex existing source anchors.",
+      "interior_deep_rail_review": "Allow an isolated unbeamed quarter inside a regular same-direction run only when adjacent model beam evidence and independently continuous three source rails and every shaft corroborate it; clear the stale unbeamed duration."
     },
     "FreeTimeCadenza.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/FreeTimeCadenza.java",
@@ -22915,15 +22916,16 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ContinuousTripleBeamsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ContinuousTripleBeamsTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "556c9364960201bbe4772981a5d233a509205726790e6cd742253300b2d06eef",
-      "source_normalized_sha256": "556c9364960201bbe4772981a5d233a509205726790e6cd742253300b2d06eef",
-      "standalone_sha256": "05ae3ad6bda09b0c07204be34ad7f11bae95d14da68b57edc224862028dbf259",
-      "standalone_normalized_sha256": "05ae3ad6bda09b0c07204be34ad7f11bae95d14da68b57edc224862028dbf259",
-      "reviewed_app_commit": "2484987094d1b1779cf6b884362e0b91b7a1fca8",
+      "source_sha256": "f7a987f55f59ca7bbf02ecae4e61beb9040a1aa162de9ad5af3e1ea8c0fa590f",
+      "source_normalized_sha256": "df27b0a6adda306c9d7cb789af88836929ce7453a41a124160074767e35ba4a2",
+      "standalone_sha256": "0dd81b3d335cadf10448e97c9c094703fd19155dc9b6045d7024d575ba1a8596",
+      "standalone_normalized_sha256": "5d8711c5c40bad53ebe9f1b1401ecbd5510c71add980f4ed8d57673c22717491",
+      "reviewed_app_commit": "2aa8e1ab82ab47ca5acb62b031fb82b1c5222a6b",
       "reviewed_source_state": "committed-app-source",
       "free_time_and_deep_rails_review": "Positive source triple rails and stems; negative partial rails and absent shaft.",
-      "review_note": "Terminal positive independent body, labels, rails, shaft and pitch; negative missing partial labels or rail continuation, preserved previous triple-rail tests.",
-      "terminal_deep_rail_head_review": "Terminal positive independent body, labels, rails, shaft and pitch; negative missing partial labels or rail continuation, preserved previous triple-rail tests."
+      "review_note": "Positive isolated quarter with independently continuous three rails, negative with two rails; existing terminal and continuity checks retained.",
+      "terminal_deep_rail_head_review": "Terminal positive independent body, labels, rails, shaft and pitch; negative missing partial labels or rail continuation, preserved previous triple-rail tests.",
+      "interior_deep_rail_review": "Positive isolated quarter with independently continuous three rails, negative with two rails; existing terminal and continuity checks retained."
     },
     "FreeTimeCadenzaTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FreeTimeCadenzaTest.java",
@@ -29431,5 +29433,10 @@
     "shared_guide_fragment_normalized_sha256": "1fe26e1a82fe2de22c0ce49d74f0d50e04670653d3c6597c28c999f9754b8772",
     "standalone_guide_normalized_sha256": "af773fa4a33d1cee0bd8970d8a97f4c47f91aafec4b6fb4117a982a7ef33a7b9",
     "verification": "Three focused checks in standalone and app worker; generated Android/Windows source; true Windows replay 12 owned triple-beam heads; full 30 known-work and 12 older controls."
+  },
+  "interior_deep_rail_review": {
+    "scope": "Recover an independently proved isolated missing beam claim without changing other notation.",
+    "reviewed_app_commit": "2aa8e1ab82ab47ca5acb62b031fb82b1c5222a6b",
+    "verification": "Standalone and Windows-worker focused suites 4/4 each; actual Windows source replay; all 30 known-work exports and 12 byte-identical older controls."
   }
 }

@@ -31,6 +31,23 @@ public class ContinuousTripleBeamsTest {
         assertSame(page, ContinuousTripleBeams.apply(page, broken, broken.clone(), W, H, STAFFS));
     }
 
+    @Test public void isolatedUnbeamedQuarterRequiresThreeContinuousRailsAndBothNeighbors() {
+        var original = page();
+        var notes = new ArrayList<>(original.notes());
+        for (int i = 0; i < notes.size(); i++)
+            notes.set(i, notes.get(i).withBeamAndStem(i == 3 ? 0 : 3, -1, i == 3 ? 1 : 0));
+        var page = original.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList());
+        byte[] rails = ink(3, true);
+        var repaired = ContinuousTripleBeams.apply(page, rails, rails.clone(), W, H, STAFFS);
+        assertEquals(3, repaired.notes().get(3).beamCount());
+        assertEquals(0f, repaired.notes().get(3).unbeamedDurationBeats(), 0f);
+        assertEquals(8, repaired.beamSource().groups().get(0).columns().size());
+        byte[] doubleRail = ink(2, true);
+        var rejected = ContinuousTripleBeams.apply(page, doubleRail, doubleRail.clone(), W, H, STAFFS);
+        assertEquals(0, rejected.notes().get(3).beamCount());
+        assertEquals(1f, rejected.notes().get(3).unbeamedDurationBeats(), 0f);
+    }
+
     @Test public void missingTerminalHeadRequiresPartialLabelAndContinuousOwnedRail() {
         var page = tailPage();
         byte[] labels = new byte[W * H];
