@@ -13361,7 +13361,7 @@ final class OmrScoreInterpreter {
         List<DetectedNote> result = new ArrayList<>(notes);
         if (staffs.isEmpty()) return result;
         Staff[] noteStaffs = new Staff[result.size()];
-        java.util.Set<Component> cueFragments = null;
+        var cueFragments = new java.util.HashSet<Component>();
         for (int i = 0; i < result.size(); i++) {
             var note = result.get(i);
             var proved = paleBassOwners.get(note.head);
@@ -13720,11 +13720,9 @@ final class OmrScoreInterpreter {
             addSplitClefChanges(clefs, glyphs, result, noteStaffs, staff,
                     inherited.getOrDefault(staff.count * 16 + staff.index, ScoreNoteEvent.CLEF_UNKNOWN),
                     gray, source, width, height);
+            pairedClefFragments(clefs, glyphs, result, noteStaffs, staff, gray, source, width, height, cueFragments);
             var cue = splitClefPair(staff, glyphs, result, noteStaffs, clefs, labels, gray, width, height);
-            if (cue != null) {
-                if (cueFragments == null) cueFragments = new java.util.HashSet<>();
-                cueFragments.add(cue);
-            }
+            if (cue != null) cueFragments.add(cue);
             var headerRun = sharpHeaders.get(staff);
             if (headerRun == null && !alreadyPrinted && staff == staffs.get(0) && staff.count == 2
                     && firstNoteX < width && sharpHeaders.isEmpty() && staffs.size() >= 4) {
@@ -13760,7 +13758,7 @@ final class OmrScoreInterpreter {
             }
             if (!clefs.isEmpty()) inherited.put(voice, clefs.get(clefs.size() - 1).clef);
         }
-        if (cueFragments != null) {
+        if (!cueFragments.isEmpty()) {
             var consumed = cueFragments;
             result.removeIf(note -> consumed.contains(note.head));
         }
@@ -14005,6 +14003,110 @@ final class OmrScoreInterpreter {
 
     /** Small G and F clefs often alternate, with the staff cutting the mask into fragments.
      * Read changes in print order so each consecutive return sees the new clef. */
+    // Fragmented small clefs: a rule can separate the G crown from its coil,
+    // while the F bulb itself is classified as a note. Require both printed
+    // changes in one bar, with agreement on both image planes.
+    private static void pairedClefFragments(List<ClefGlyph> clefs, List<Component> glyphs,
+            List<DetectedNote> notes, Staff[] owners, Staff staff,
+            byte[] gray, byte[] source, int width, int height, java.util.Set<Component> consumed) {
+        if (staff.count != 2 || staff.index != 1 || gray == null || source == null || source == gray || source.length != gray.length
+                || staff.gap < 10 || staff.gap > 32 || clefs.size() != 1
+                || clefs.get(0).clef != ScoreNoteEvent.CLEF_BASS) return;
+        float g = staff.gap;
+        for (var coil : glyphs) {
+            if (coil.minX <= clefs.get(0).x || coil.maxX - coil.minX < 1.3f * g
+                    || coil.maxX - coil.minX > 2.2f * g || coil.area < 1.5f * g * g
+                    || Math.abs(coil.minY - (staff.bottom - 2 * g)) > .5f * g
+                    || Math.abs(coil.maxY - (staff.bottom + g)) > .5f * g) continue;
+            int center = -1;
+            for (var crown : glyphs) {
+                if (crown.minX <= coil.minX || crown.minX > coil.maxX || crown.maxX < coil.maxX
+                        || crown.maxX > coil.maxX + .9f * g || Math.abs(crown.minY - staff.top) > .45f * g
+                        || crown.maxY >= coil.minY || crown.area < .3f * g * g) continue;
+                int x = (coil.minX + crown.maxX) / 2;
+                if (reducedTrebleInk(gray, width, height, x, staff.bottom, g)
+                        && reducedTrebleInk(source, width, height, x, staff.bottom, g)) {
+                    if (center >= 0) return;
+                    center = x;
+                }
+            }
+            if (center < 0) continue;
+            for (int i = 0; i < notes.size(); i++) {
+                if (owners[i] != staff) continue;
+                var bulb = notes.get(i);
+                int bx = Math.round(bulb.head.centerX);
+                if (bx - center < 6 * g || Math.abs(bulb.head.centerY - staff.top - .8f * g) > .45f * g
+                        || bulb.event.stemDirection() != 0 || bulb.event.tiedFromPrevious()) continue;
+                int end = splitBassBeforeBarline(gray, source, width, height, bx, staff);
+                if (end < 0) continue;
+                boolean follows = false, intervenes = false, conflict = false;
+                for (int j = 0; j < notes.size(); j++) {
+                    if (owners[j] != staff || i == j) continue;
+                    var n = notes.get(j);
+                    float x = n.head.centerX;
+                    if (x > center && x < bx - g) {
+                        if (n.event.measureIndex() != bulb.event.measureIndex()) conflict = true;
+                        intervenes = true;
+                    } else if (x >= bx - g && x <= end) conflict = true;
+                    else if (x > end && n.event.measureIndex() == bulb.event.measureIndex() + 1) follows = true;
+                }
+                if (!intervenes || !follows || conflict) continue;
+                clefs.add(new ClefGlyph(coil.maxX, ScoreNoteEvent.CLEF_TREBLE));
+                clefs.add(new ClefGlyph(end, ScoreNoteEvent.CLEF_BASS));
+                consumed.add(bulb.head);
+                return;
+            }
+        }
+    }
+
+    static int splitBassBeforeBarline(byte[] gray, byte[] source, int width, int height, int x, Staff staff) {
+        float gap = staff.gap, top = staff.top;
+        if (gap < 10 || gap > 32 || x < gap || x + gap * 4.5f >= width
+                || top < gap || top + gap * 4.5f >= height) return -1;
+        int barline = -1;
+        for (int col = x + Math.round(2.7f * gap); col <= x + 4.3f * gap; col++) {
+            int count = 0;
+            for (int y = Math.round(top); y < top + 4 * gap; y++)
+                if ((gray[y * width + col] & 255) < 165 && (source[y * width + col] & 255) < 165) count++;
+            if (count > 3.8f * gap) { barline = col; break; }
+        }
+        if (barline < 0) return -1;
+        int left = x - Math.round(.4f * gap), right = x + Math.round(1.2f * gap);
+        for (float shift : new float[]{0, -.25f, .25f}) {
+            float y = top + shift * gap;
+            // An offset estimate can turn the staff rule itself into a false tail.
+            int from = x + Math.round(2.3f * gap), row = Math.round(y) * width, ink = 0;
+            for (int col = from; col < barline; col++)
+                if ((gray[row + col] & 255) < 165 && (source[row + col] & 255) < 165) ink++;
+            if (ink < .8f * (barline - from)) continue;
+            if (!returningBassCurl(gray, width, height, left, right, y, gap)
+                    || !returningBassCurl(source, width, height, left, right, y, gap)) continue;
+            int halo = Math.round(.32f * gap);
+            // A thick rule can connect both dots to the curl. Require paper
+            // on either side of each dot away from the rule on both planes.
+            for (int col = right + halo; col <= right + gap && col + halo < barline; col++) {
+                if (flankedDot(gray, source, width, col, y + .55f * gap, gap, halo)
+                        && flankedDot(gray, source, width, col, y + 1.55f * gap, gap, halo))
+                    return col + halo;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean flankedDot(byte[] gray, byte[] source, int width, int col,
+            float center, float gap, int halo) {
+        for (int y = Math.round(center - .17f * gap); y <= center + .17f * gap; y++)
+            if (dotWithMargins(gray, width, col, y, halo) && dotWithMargins(source, width, col, y, halo))
+                return true;
+        return false;
+    }
+
+    private static boolean dotWithMargins(byte[] gray, int width, int col, int y, int halo) {
+        return bassDotLuminance(gray, width, col, y) < 9 * 120
+                && bassDotLuminance(gray, width, col - halo, y) > 9 * 155
+                && bassDotLuminance(gray, width, col + halo, y) > 9 * 155;
+    }
+
     private static void addSplitClefChanges(List<ClefGlyph> clefs, List<Component> glyphs,
             List<DetectedNote> notes, Staff[] owners, Staff staff, int inherited,
             byte[] gray, byte[] source, int width, int height) {

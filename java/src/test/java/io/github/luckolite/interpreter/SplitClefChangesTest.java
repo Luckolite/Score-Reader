@@ -47,4 +47,36 @@ public class SplitClefChangesTest {
         assertTrue(OmrScoreInterpreter.reducedBassEnd(ink, ink.clone(), W, H, 70, frame) > 80);
         assertEquals(-1, OmrScoreInterpreter.reducedBassEnd(ink, partial, W, H, 70, frame));
     }
+
+    private static int returnEnd(byte[] ink, byte[] paper) {
+        return OmrScoreInterpreter.splitBassBeforeBarline(ink, paper, W, H, 40,
+                new OmrScoreInterpreter.Staff(30, 110, 20));
+    }
+
+    @Test public void stemlessBulbNeedsCurlBothDotsAndClosingRule() {
+        var ink = staff();
+        fill(ink, 36, 40, 8, 8);
+        fill(ink, 55, 54, 7, 9);
+        fill(ink, 39, 73, 8, 7);
+        fill(ink, 76, 38, 7, 7);
+        fill(ink, 76, 58, 7, 7);
+        assertEquals(-1, returnEnd(ink, ink.clone()));
+        fill(ink, 108, 30, 3, 81);
+        assertTrue(returnEnd(ink, ink.clone()) > 80);
+        for (int y : new int[]{38, 58}) {
+            var missing = ink.clone();
+            for (int row = y; row < y + 7; row++)
+                Arrays.fill(missing, row * W + 76, row * W + 83, (byte) 255);
+            assertEquals(-1, returnEnd(ink, missing));
+            assertEquals(-1, returnEnd(missing, ink));
+        }
+        var stem = ink.clone();
+        fill(stem, 70, 34, 18, 34);
+        assertEquals(-1, returnEnd(ink, stem));
+        var straight = ink.clone();
+        for (int row = 73; row < 80; row++)
+            Arrays.fill(straight, row * W + 39, row * W + 47, (byte) 255);
+        fill(straight, 55, 73, 7, 7);
+        assertEquals(-1, returnEnd(straight, ink));
+    }
 }
