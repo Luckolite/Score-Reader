@@ -12,6 +12,7 @@ public final class NavigationBridge {
     private static final int NAV3 = 0x4e415633;
     private static final int NAV4 = 0x4e415634;
     private static final int NAP1 = 0x4e415031;
+    private static final int NAP2 = 0x4e415032;
     private static final int NAR4 = 0x4e415234;
     private static final int NAR5 = 0x4e415235;
 
@@ -236,10 +237,12 @@ public final class NavigationBridge {
     }
 
     static Object readArrangements(DataInputStream input) throws IOException {
-        if (input.readInt() != NAP1) throw new IOException("Not a NAP1 request");
+        int version = input.readInt();
+        if (version != NAP1 && version != NAP2) throw new IOException("Not a page mapping request");
         int pages = input.readInt();
         if (pages < 0 || pages > 100000) throw new IOException("Invalid source page count");
         int[] counts = new int[pages], starts = new int[pages];
+        var evidence = new ScorePageTimeline.OpeningEvidence[pages];
         long total = 0;
         for (int p = 0; p < pages; p++) {
             counts[p] = input.readInt();
@@ -247,9 +250,26 @@ public final class NavigationBridge {
             total += counts[p];
             if (counts[p] < 0 || total > 100000 || starts[p] < 0)
                 throw new IOException("Invalid source page mapping");
+            if (version == NAP2) {
+                int staves = input.readInt();
+                float top = input.readFloat();
+                double bpm = input.readDouble(), beatUnit = input.readDouble();
+                int numerator = input.readInt(), denominator = input.readInt();
+                if (staves < 0 || staves > 64 || !Float.isFinite(top) || top < 0 || top > 1
+                        || !Double.isFinite(bpm) || bpm < 0 || !Double.isFinite(beatUnit)
+                        || beatUnit < 0 || numerator < 0 || denominator < 0)
+                    throw new IOException("Invalid arrangement opening evidence");
+                try {
+                    var tempo = bpm == 0 ? null : new ScoreTempoChange(0, 0, bpm, beatUnit);
+                    var meter = numerator == 0 ? null : new ScoreMeterChange(0, numerator, denominator);
+                    evidence[p] = new ScorePageTimeline.OpeningEvidence(counts[p], staves, top, tempo, meter);
+                } catch (IllegalArgumentException invalid) {
+                    throw new IOException("Invalid arrangement opening evidence", invalid);
+                }
+            }
         }
         if (input.read() != -1) throw new IOException("Trailing page mapping bytes");
-        return ScorePageTimeline.arrangements(counts, starts);
+        return ScorePageTimeline.arrangements(counts, ScorePageTimeline.arrangementStarts(starts, evidence));
     }
 
     public static void main(String[] args) throws Exception {
@@ -260,7 +280,7 @@ public final class NavigationBridge {
             int magic = input.readInt();
             input.reset();
             result = switch (magic) {
-                case NAP1 -> readArrangements(input);
+                case NAP1, NAP2 -> readArrangements(input);
                 case NAV3, NAV4 -> readDocument(input);
                 case NAR4 -> readRepeatCaptions(input);
                 case NAR5 -> readSameDocumentSegno(input);

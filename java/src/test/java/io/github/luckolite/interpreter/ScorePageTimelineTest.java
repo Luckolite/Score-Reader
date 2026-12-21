@@ -3,11 +3,76 @@
 package io.github.luckolite.interpreter;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertArrayEquals;
 
 import java.util.List;
 import org.junit.Test;
 
 public class ScorePageTimelineTest {
+    private static ScorePageTimeline.OpeningEvidence page(
+            int count, int staves, float top, boolean hasOpening, double tempo) {
+        return new ScorePageTimeline.OpeningEvidence(count, staves, top,
+                hasOpening ? new ScoreTempoChange(0, .2f, tempo, 1.0) : null,
+                hasOpening ? new ScoreMeterChange(0, 4, 4) : null);
+    }
+
+    @Test public void unnumberedEnsembleOpeningRestartsAnEstablishedCombinedScore() {
+        int[] counts = {20, 18, 19, 20, 8, 12, 14};
+        int[] printed = {1, 21, 1, 20, 0, 0, 0};
+        var evidence = new ScorePageTimeline.OpeningEvidence[]{
+                page(20, 1, .12f, true, 96), page(18, 1, .08f, false, 0),
+                page(19, 1, .12f, true, 96), page(20, 1, .08f, false, 0),
+                page(8, 4, .15f, true, 96), page(12, 4, .08f, false, 0),
+                page(14, 4, .08f, false, 0)};
+        int[] starts = ScorePageTimeline.arrangementStarts(printed, evidence);
+        assertArrayEquals(new int[]{1,21,1,20,1,0,0}, starts);
+        assertEquals(java.util.List.of(new ScorePageTimeline.PageRange(0,2),
+                new ScorePageTimeline.PageRange(2,4), new ScorePageTimeline.PageRange(4,7)),
+                ScorePageTimeline.arrangements(counts, starts));
+        assertArrayEquals(new int[]{1,21,1,20,0,0,0}, printed);
+    }
+
+    @Test public void inferredLaterOpeningSurvivesNewEarlierRestart() {
+        int[] counts = {20,18,19,20,8,12,14,20,12,16};
+        int[] printed = {1,21,1,20,0,0,0,0,0,13};
+        var evidence = new ScorePageTimeline.OpeningEvidence[]{
+                page(20,1,.12f,true,96), page(18,1,.08f,false,0),
+                page(19,1,.12f,true,96), page(20,1,.08f,false,0),
+                page(8,4,.15f,true,96), page(12,4,.08f,false,0),
+                page(14,4,.08f,false,0), page(20,4,.08f,false,0),
+                page(12,3,.12f,true,96), page(16,3,.08f,false,0)};
+        assertEquals(java.util.List.of(new ScorePageTimeline.PageRange(0,2),
+                new ScorePageTimeline.PageRange(2,4), new ScorePageTimeline.PageRange(4,8),
+                new ScorePageTimeline.PageRange(8,10)),
+                ScorePageTimeline.arrangements(counts, ScorePageTimeline.arrangementStarts(printed,evidence)));
+    }
+
+    @Test public void hiddenStavesAndMeterChangesDoNotRestartAnOrdinaryScore() {
+        int[] starts = {1, 25, 0, 0};
+        var evidence = new ScorePageTimeline.OpeningEvidence[]{
+                page(24, 3, .14f, true, 96), page(16, 1, .08f, false, 0),
+                page(8, 4, .15f, true, 96), page(12, 4, .08f, false, 0)};
+        assertArrayEquals(starts, ScorePageTimeline.arrangementStarts(starts, evidence));
+    }
+
+    @Test public void alternatePartContinuationDoesNotRestartOnAdditionalStavesAlone() {
+        int[] starts = {1, 21, 1, 20, 0, 0};
+        var evidence = new ScorePageTimeline.OpeningEvidence[]{
+                page(20, 1, .12f, true, 96), page(18, 1, .08f, false, 0),
+                page(19, 1, .12f, true, 96), page(20, 1, .08f, false, 0),
+                page(8, 4, .15f, true, 120), page(12, 4, .08f, false, 0)};
+        assertArrayEquals(starts, ScorePageTimeline.arrangementStarts(starts, evidence));
+        evidence[4] = page(8, 4, .10f, true, 96);
+        assertArrayEquals(starts, ScorePageTimeline.arrangementStarts(starts, evidence));
+        evidence[4] = page(8, 4, .15f, true, 96);
+        evidence[5] = page(12, 2, .08f, false, 0);
+        assertArrayEquals(starts, ScorePageTimeline.arrangementStarts(starts, evidence));
+        evidence[4] = page(8, 0, .15f, true, 96);
+        evidence[5] = page(12, 0, .08f, false, 0);
+        assertArrayEquals(starts, ScorePageTimeline.arrangementStarts(starts, evidence));
+    }
+
+
     @Test
     public void missedMeasureOneKeepsUnknownPageWithRestartedPart() {
         int[] counts = {30, 28, 15, 12, 10, 11};

@@ -28,9 +28,111 @@ public final class ScorePageTimeline {
 
 
     /**
-     * A new title page can restart an unnumbered score. Require a printed main
-     * title, an independent part caption and the opening system's own meter.
+     * Opening information retained by the page decoder. A title-page-like layout alone is
+     * insufficient to restart a score, especially when empty staves are hidden.
      */
+    public record OpeningEvidence(int measures, int staffCount, float top,
+                                  ScoreTempoChange tempo, ScoreMeterChange meter) {}
+
+    public static OpeningEvidence openingEvidence(
+            java.util.List<MeasureRegion> measures,
+            java.util.List<ScoreNoteEvent> notes,
+            java.util.List<ScoreTempoChange> tempos,
+            java.util.List<ScoreMeterChange> meters) {
+        if (measures == null || measures.isEmpty())
+            return new OpeningEvidence(0, 0, 0f, null, null);
+        int staffCount = 0;
+        if (notes != null) {
+            for (var note : notes) staffCount = Math.max(staffCount, note.staffCount());
+        }
+        ScoreTempoChange tempo = null;
+        if (tempos != null) {
+            for (var change : tempos) {
+                if (change.measureIndex() == 0 && change.positionInMeasure() <= .5f) {
+                    tempo = change;
+                    break;
+                }
+            }
+        }
+        ScoreMeterChange meter = null;
+        if (meters != null) {
+            for (var change : meters) {
+                if (change.measureIndex() == 0) {
+                    meter = change;
+                    break;
+                }
+            }
+        }
+        return new OpeningEvidence(measures.size(), staffCount, measures.get(0).top(), tempo, meter);
+    }
+
+    public static int[] arrangementStarts(java.util.List<ScorePageInterpretation> pages) {
+        int[] starts = new int[pages.size()];
+        OpeningEvidence[] evidence = new OpeningEvidence[pages.size()];
+        for (int i = 0; i < pages.size(); i++) {
+            var page = pages.get(i);
+            starts[i] = page.firstMeasureNumber();
+            evidence[i] = openingEvidence(page.measures(), page.notes(), page.tempoChanges(),
+                    page.meterChanges());
+        }
+        return arrangementStarts(starts, evidence);
+    }
+
+    /**
+     * Recover an unnumbered alternate arrangement only when the document already contains
+     * numbered restarts and the new opening repeats that part's printed tempo and meter.
+     */
+    public static int[] arrangementStarts(int[] printedStarts, OpeningEvidence[] evidence) {
+        int[] starts = printedStarts.clone();
+        if (evidence.length != starts.length) return starts;
+        boolean addedOpening = false;
+        int firstNumberedOpening = -1;
+        int previousNumberedOpening = -1;
+        for (int page = 0; page < starts.length - 1; page++) {
+            var current = evidence[page];
+            if (current == null || current.measures() == 0) continue;
+            if (printedStarts[page] == 1) {
+                if (firstNumberedOpening < 0) firstNumberedOpening = page;
+                else previousNumberedOpening = page;
+                continue;
+            }
+            if (printedStarts[page] != 0 || previousNumberedOpening < 0 || page == 0
+                    || printedStarts[page - 1] < 16) continue;
+            var previous = evidence[page - 1];
+            var following = evidence[page + 1];
+            var opening = evidence[previousNumberedOpening];
+            if (previous == null || following == null || opening == null
+                    || previous.staffCount() <= 0 || current.staffCount() <= 0
+                    || following.measures() <= 0
+                    || current.staffCount() != following.staffCount()
+                    || Math.abs(current.staffCount() - previous.staffCount()) < 2
+                    || current.top() - previous.top() < .035f
+                    || current.top() - following.top() < .035f
+                    || !sameOpening(current, opening)) continue;
+            starts[page] = 1;
+            addedOpening = true;
+        }
+        if (addedOpening) {
+            int[] counts = java.util.Arrays.stream(evidence)
+                    .mapToInt(page -> page == null ? 0 : page.measures()).toArray();
+            // A newly inserted opening must preserve previously inferred restarts.
+            for (var range : arrangements(counts, printedStarts)) {
+                if (range.firstPage() > 0 && starts[range.firstPage()] == 0)
+                    starts[range.firstPage()] = 1;
+            }
+        }
+        return starts;
+    }
+
+    private static boolean sameOpening(OpeningEvidence a, OpeningEvidence b) {
+        if (a.tempo() == null || b.tempo() == null || a.meter() == null || b.meter() == null)
+            return false;
+        return a.meter().numerator() == b.meter().numerator()
+                && a.meter().denominator() == b.meter().denominator()
+                && Math.abs(a.tempo().bpm() - b.tempo().bpm()) <= .1
+                && Math.abs(a.tempo().beatUnit() - b.tempo().beatUnit()) < .001;
+    }
+
     /** Physical trailing pages can be excluded without changing the arrangement's final bar. */
     public static int lastEnabledPage(int[] counts, PageRange range) {
         if (counts == null || range == null) return -1;

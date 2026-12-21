@@ -8,6 +8,26 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class NavigationBridgeTest {
+    @Test public void openingEvidenceMappingUsesSameArrangementRule() throws Exception {
+        var bytes = new ByteArrayOutputStream();
+        var out = new DataOutputStream(bytes);
+        out.writeInt(0x4e415032);
+        out.writeInt(6);
+        int[] counts = {20,18,19,20,8,12};
+        int[] starts = {1,21,1,20,0,0};
+        for(int i=0;i<counts.length;i++){
+            out.writeInt(counts[i]);out.writeInt(starts[i]);
+            out.writeInt(i>=4?4:1);out.writeFloat(i==0||i==2||i==4?.15f:.08f);
+            boolean opening=i==0||i==2||i==4;
+            out.writeDouble(opening?96:0);out.writeDouble(opening?1:0);
+            out.writeInt(opening?4:0);out.writeInt(opening?4:0);
+        }
+        assertEquals(Main.json(List.of(new ScorePageTimeline.PageRange(0,2),
+                new ScorePageTimeline.PageRange(2,4),new ScorePageTimeline.PageRange(4,6))),
+                Main.json(NavigationBridge.readArrangements(
+                        new DataInputStream(new ByteArrayInputStream(bytes.toByteArray())))));
+    }
+
     @Test
     public void pageMappingUsesSharedRulesAndRejectsMalformedRequests() throws Exception {
         var bytes = new ByteArrayOutputStream();

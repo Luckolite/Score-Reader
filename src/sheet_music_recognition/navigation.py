@@ -222,11 +222,34 @@ def require_retained_navigation(pages, occurrences):
 
 
 def arrangement_ranges(pages):
-    data = bytearray(struct.pack('>ii', 0x4e415031, len(pages)))
-    for page in pages:
-        data += struct.pack('>ii', len(page['measureBeats']),
-                            page.get('score', {}).get('firstMeasureNumber', 0))
+    data = bytearray(struct.pack('>ii', 0x4e415032, len(pages)))
+    for index, page in enumerate(pages):
+        score = page.get('score', {})
+        measures = score.get('measures', ())
+        staves = max((note.get('staffCount', 0) for note in score.get('notes', ())), default=0)
+        top = measures[0].get('top', 0) if measures else 0
+        tempo = next((mark for mark in score.get('tempoChanges', ())
+                      if mark['measureIndex'] == 0 and mark.get('positionInMeasure', 0) <= .5), {})
+        meter = next((mark for mark in score.get('meterChanges', ())
+                      if mark['measureIndex'] == 0), {})
+        # Missing physical pages cannot prove either side of a new printed opening.
+        if ((index > 0 and not source_pages_adjacent(pages[index-1], page))
+                or (index+1 < len(pages) and not source_pages_adjacent(page, pages[index+1]))):
+            staves = 0
+        data += struct.pack('>iiifddii', len(page['measureBeats']),
+                            score.get('firstMeasureNumber', 0), staves, top,
+                            tempo.get('bpm', 0), tempo.get('beatUnit', 1),
+                            meter.get('numerator', 0), meter.get('denominator', 0))
     return _bridge(data)
+
+
+def _arrangement_starts(pages):
+    starts = [page.get('score', {}).get('firstMeasureNumber', 0) for page in pages]
+    for part in arrangement_ranges(pages)[1:]:
+        index = part['firstPage']
+        if starts[index] == 0:
+            starts[index] = 1
+    return starts
 
 
 def tempo_restart_pages(pages):
@@ -250,12 +273,13 @@ def _caption_navigation(pages):
     if len(pages) < 2 or not any(witnesses(page) for page in pages):
         return pages
     data = bytearray(struct.pack('>ii', 0x4e415234, len(pages)))
+    starts = _arrangement_starts(pages)
     for index, page in enumerate(pages):
         score = page.get('score', {})
         durations = page['measureBeats']
         count = len(durations)
         consecutive = index > 0 and source_pages_adjacent(pages[index-1], page)
-        data.extend(struct.pack('>ii?', count, score.get('firstMeasureNumber', 0), consecutive))
+        data.extend(struct.pack('>ii?', count, starts[index], consecutive))
         bars = [[] for _ in durations]
         for note in score.get('notes', []):
             measure = note['measureIndex']
@@ -296,7 +320,8 @@ def _same_document_segno(pages):
         return pages
 
     data = bytearray(struct.pack('>ii', 0x4e415235, len(pages)))
-    for page in pages:
+    starts = _arrangement_starts(pages)
+    for index, page in enumerate(pages):
         source = score(page)
         origin = source.get('clockContextSource', {}).get('origin', {})
         digest = origin.get('documentSha256', '') if origin.get('rasterSha256') and origin.get('width', 0) > 0 else ''
@@ -304,7 +329,7 @@ def _same_document_segno(pages):
             digest = ''
         digest = digest.encode('ascii')
         durations = page['measureBeats']
-        data.extend(struct.pack('>iiiiH', len(durations), source.get('firstMeasureNumber', 0),
+        data.extend(struct.pack('>iiiiH', len(durations), starts[index],
                                 origin.get('physicalPageIndex', -1), origin.get('physicalPageCount', 0),
                                 len(digest)))
         data.extend(digest)

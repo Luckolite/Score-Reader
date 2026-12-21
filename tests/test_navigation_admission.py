@@ -16,6 +16,26 @@ def unresolved(expressive=False):
 
 
 class NavigationAdmissionTest(unittest.TestCase):
+    def test_opening_evidence_reaches_shared_arrangement_bridge(self):
+        from sheet_music_recognition.navigation import arrangement_ranges
+        def page(count, start, staves, top, opening, source):
+            return dict(sourcePage=source, measureBeats=[4]*count, score=dict(
+                firstMeasureNumber=start, measures=[dict(top=top)]*count,
+                notes=[dict(staffCount=staves)],
+                tempoChanges=[dict(measureIndex=0, positionInMeasure=0,
+                                   bpm=96, beatUnit=1)] if opening else [],
+                meterChanges=[dict(measureIndex=0, numerator=4,
+                                   denominator=4)] if opening else []))
+        pages = [page(20,1,1,.12,True,0), page(18,21,1,.08,False,1),
+                 page(19,1,1,.12,True,2), page(20,20,1,.08,False,3),
+                 page(8,0,4,.15,True,4), page(12,0,4,.08,False,5)]
+        self.assertEqual(arrangement_ranges(pages), [
+            dict(firstPage=0,pageAfterLast=2), dict(firstPage=2,pageAfterLast=4),
+            dict(firstPage=4,pageAfterLast=6)])
+        pages[5]['sourcePage'] = 6
+        self.assertEqual(arrangement_ranges(pages), [
+            dict(firstPage=0,pageAfterLast=2), dict(firstPage=2,pageAfterLast=6)])
+
     def refuses_before_output(self, document):
         with tempfile.TemporaryDirectory() as folder:
             target=Path(folder)/'unresolved.mid'
