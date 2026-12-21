@@ -2735,17 +2735,18 @@
     },
     "GrandStaffPulseClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/GrandStaffPulseClockTest.java",
-      "source_sha256": "eaab184c453b1b13dd410b8e5cc38a4650823dd5c94c288215cc143f062f3cc0",
-      "source_normalized_sha256": "f5b2edd4930eae0488f860752d89ad26c8e0f0efec58a96689a3c5f18e3e39d2",
+      "source_sha256": "027b0ee5c5bcd6b690330f9acee0eb43f57878d912fac7571702c022410cce57",
+      "source_normalized_sha256": "3b11d8be6fcebf8720ea82606aab022e84e817fc50a7c37f3f62517a572d5bee",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/GrandStaffPulseClockTest.java",
-      "standalone_sha256": "74c50d9c4b9bbfff3a3d442b159bdc3a50df37c9baa04b042db6236d2133349e",
-      "standalone_normalized_sha256": "b1fa2b2b59da9cc2a02cb397d3d34bc1360615f6acc84be636c0caddad284202",
+      "standalone_sha256": "0412db16543b61d2a2c9a8e928ae16e438571a77a4dcbf11d4a4225c3337e43a",
+      "standalone_normalized_sha256": "3305bcec6caa3da47521f460521f7d6d5762842c4fceea487eae3ee74bc185ab",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "88c53e17e75437ac8d201a481cc0b1e2cee88e1a",
+      "reviewed_app_commit": "7dc710940a53320b4f06705b1c39f50e9bd0ed75",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
-      "review_note": "Positive and missing-evidence controls. Resolve aligned eighths and opposed quarter stems ending on open half notes.",
-      "pulse25_review": "Positive and missing-evidence controls. Resolve aligned eighths and opposed quarter stems ending on open half notes."
+      "review_note": "Cross-staff interlock, missing rests, opening alias and legal whole-note meter controls.",
+      "pulse25_review": "Positive and missing-evidence controls. Resolve aligned eighths and opposed quarter stems ending on open half notes.",
+      "pulse27_review": "Cross-staff interlock, missing rests, opening alias and legal whole-note meter controls."
     },
     "DottedBassPulseTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedBassPulseTest.java",
@@ -2788,23 +2789,24 @@
     },
     "GrandStaffPulseClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
-      "source_sha256": "b0ad26adb40ace28859e0ba4c622d69e365658d0a96bd1f6c61b1b166e0652e1",
-      "source_normalized_sha256": "967329198079a0b4fb313019ec47840c256d04764f4ba5101e55d2e98897c9a6",
+      "source_sha256": "18f86df3a57212702f44d1769486a76de8a6ffae00b26fc149c7b9d8eedb24cd",
+      "source_normalized_sha256": "29284bfc2eec819d730533c01482ba663831fdb4251f09c3e20a8cd51de04cf3",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "a2dd285470168cdac2b5d4db5aedd0fa5d08f0946672017946139f4c18c61c2e",
-      "standalone_normalized_sha256": "706299e1c3b47e2f6422a52f97d9f5ca8a7373033ae8af9b483fd933afd03d6b",
+      "standalone_sha256": "7ee5f4f437f168bdd23a45293cef25720017f2daf40ed3a32a26dbd74a6c6cb6",
+      "standalone_normalized_sha256": "c9081d779f1b0038da00d14ec179417779860c97b5b02d02b37b006eab925638",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "88c53e17e75437ac8d201a481cc0b1e2cee88e1a",
+      "reviewed_app_commit": "7dc710940a53320b4f06705b1c39f50e9bd0ed75",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "review_note": "Resolve aligned eighths and opposed quarter stems ending on open half notes.",
+      "review_note": "Use complete interleaved attacks with rest support and reject an unsupported overlong opening candidate inside a short rest.",
       "regression_review": "Same recognition changes in both readers, verified on Windows and Android.",
       "dense_piano_review": "Identical after translating the package name.",
       "integrated_source_review": "The merged clock keeps disjoint stem runs together, reuses the proved three-against-two groups, and retains the new piano pulse handling. Both implementations match after namespace translation.",
       "standalone_timing_review": "Includes additional standalone changes described in piano_timing_integration.",
       "aligned_tuplet_pulses_review": "Use shared independently aligned tuplets for previously unresolved note placements; retain existing source-clock placements.",
       "parallel_subdivision_review": "Both targets now resolve the recurring piano and simultaneous subdivision placements.",
-      "pulse25_review": "Resolve aligned eighths and opposed quarter stems ending on open half notes."
+      "pulse25_review": "Resolve aligned eighths and opposed quarter stems ending on open half notes.",
+      "pulse27_review": "Use complete interleaved attacks with rest support and reject an unsupported overlong opening candidate inside a short rest."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -29834,5 +29836,14 @@
       "tools/native-worker/decoder-sources.txt": "c2b2d0b986b1caa0812dc3b2aae10c53577a7344721d76e4603dc73f8b8d8ab5"
     },
     "verification": "Screened 72 controls, replayed one eligible case and two controls. 24 standalone and 24 Windows tests, focused Android unit tests and 53 normalized notes agree on a Windows replay."
+  },
+  "pulse27_review": {
+    "scope": "Rest-supported interlocking sixteenths",
+    "reviewed_app_commit": "7dc710940a53320b4f06705b1c39f50e9bd0ed75",
+    "app_dependencies_sha256": {
+      "tools/guide-sources/fragments/guide-completion.java.inc": "35015f74d4c7d2da004d1a33e5febe81856f077a610fcb167a202a02fc7c174a",
+      "tools/native-worker/decoder-sources.txt": "c2b2d0b986b1caa0812dc3b2aae10c53577a7344721d76e4603dc73f8b8d8ab5"
+    },
+    "verification": "Full 72-work development replay. Standalone and Windows 29 tests each, Android focused unit tests and 39 normalized Windows notes matching."
   }
 }

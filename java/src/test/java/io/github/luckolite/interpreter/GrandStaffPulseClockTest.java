@@ -401,4 +401,38 @@ public class GrandStaffPulseClockTest {
         return new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .95f, .1f, .9f)), notes)
                 .withMeterChanges(List.of(new ScoreMeterChange(0, 4, 4)));
     }
+
+    @Test public void alternatingHandsShareEverySixteenthEvenAcrossBeams() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int slot = 0; slot < 8; slot++)
+            notes.add(attack(0, .07f + slot * .12f, slot % 2, 2).withCrossStaffBeam());
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .95f, .1f, .9f)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4)));
+        var rests = List.of(new ScoreRestEvent(0, .07f, .7f, .04f, 1, 2),
+                new ScoreRestEvent(0, .43f, .3f, .04f, 0, 2));
+        var placed = GrandStaffPulseClock.resolve(page.withRests(rests));
+        for (int slot = 0; slot < 8; slot++)
+            assertEquals(slot * .25, placed.get(notes.get(slot)).onset(), .00001);
+        assertTrue(GrandStaffPulseClock.resolve(page.withRests(rests.subList(0, 1))).isEmpty());
+    }
+
+    @Test public void isolatedOverlongOpeningCandidateRequiresCompleteRestAndRun() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        notes.add(new ScoreNoteEvent(0, .13f, 0, 0, 2, .3f, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 4).withLeadingRest(1));
+        for (int slot = 1; slot < 8; slot++)
+            notes.add(attack(0, .07f + slot * .12f, 0, 2));
+        var rest = new ScoreRestEvent(0, .07f, .3f, .04f, 0, 2, 1);
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .95f, .1f, .9f)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4)))
+                .withRests(List.of(rest, ScoreRestEvent.fullMeasure(0, .5f, .7f, .04f, 1, 2)));
+        var result = GrandStaffPulseClock.reconcile(page, 0, null);
+        assertEquals(7, result.notes().size());
+        assertEquals(.25, result.notes().get(0).leadingRestBeats(), .00001);
+        assertEquals(.25, result.rests().get(0).durationBeats(), .00001);
+        assertTrue(result.rests().get(1).isFullMeasure());
+        assertEquals(8, GrandStaffPulseClock.reconcile(page.withRests(List.of(rest)), 0, null).notes().size());
+        assertEquals(8, GrandStaffPulseClock.reconcile(page.withMeterChanges(
+                List.of(new ScoreMeterChange(0, 4, 4))), 0, null).notes().size());
+    }
 }

@@ -78,7 +78,7 @@ final class GrandStaffPulseClock {
         if (page != 0 || (initial != null && (initial.numerator() != 4 || initial.denominator() != 4)))
             return score;
         var metered = SharedSubdivisionGrid.apply(resolveMeter(score));
-        return AlignedStaffDurations.apply(openingBalance(completeRestTriplets(metered)));
+        return AlignedStaffDurations.apply(openingBalance(completeRestTriplets(openingRun(metered))));
     }
 
     private static ScorePageInterpretation resolveMeter(ScorePageInterpretation score) {
@@ -1137,6 +1137,57 @@ final class GrandStaffPulseClock {
     }
 
 
+    // When the staves interlock, a missing rest must not pull the next
+    // attack backwards. Require every subdivision to be visible in at
+    // least one hand and confirm the pulse against printed rests.
+    private static void interlockingSixteenths(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            int beats, Map<ScoreNoteEvent, Placement> out) {
+        int count = beats * 4;
+        if (beats < 2 || beats > 4 || rests.size() < 2 || row.size() < count || row.size() > count * 4) return;
+        int shortNotes = 0;
+        float first = 1, last = 0;
+        for (var n : row) {
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletDivisor() != 1 || n.augmentationDots() != 0
+                    || n.beamCount() < 1 || n.beamCount() > 2
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0 || ScoreNoteTiming.grace(n)
+                    || n.leadingRestBeats() > .25 || n.followingRestBeats() > .25 || out.containsKey(n)) return;
+            first = Math.min(first, n.positionInMeasure());
+            last = Math.max(last, n.positionInMeasure());
+            if (n.beamCount() == 2) shortNotes++;
+        }
+        float step = (last - first) / (count - 1);
+        if (shortNotes < count - 2 || step * count < .84f || first > step || 1 - last > 1.4f * step) return;
+        int[] hands = new int[count];
+        for (var n : row) {
+            float tick = (n.positionInMeasure() - first) / step;
+            int slot = Math.round(tick);
+            if (Math.abs(tick - slot) > .32 || slot + 2 - n.beamCount() >= count) return;
+            hands[slot] |= 1 << n.staffIndex();
+        }
+        int upper = 0, lower = 0;
+        for (int mask : hands) {
+            if (mask == 0) return;
+            if (mask == 1) upper++;
+            if (mask == 2) lower++;
+        }
+        if (upper < beats || lower < beats) return;
+        int supported = 0;
+        for (var r : rests) {
+            if (r.staffCount() != 2 || r.staffIndex() < 0 || r.staffIndex() > 1 || r.durationBeats() != .25) return;
+            float tick = (r.positionInMeasure() - first) / step;
+            int slot = Math.round(tick);
+            if (slot >= 0 && slot < count && Math.abs(tick - slot) <= .32
+                    && hands[slot] == (1 << (1 - r.staffIndex()))) supported |= 1 << slot;
+        }
+        if (Integer.bitCount(supported) < beats) return;
+        for (var n : row) {
+            int slot = Math.round((n.positionInMeasure() - first) / step);
+            out.put(n, new Placement(slot * .25, n.beamCount() == 1 ? .5 : .25, beats));
+        }
+    }
+
     static Map<ScoreNoteEvent, Placement> resolve(ScorePageInterpretation score) {
         if (score.notes().size() < 5) return Map.of();
         var rows = new HashMap<Integer, List<ScoreNoteEvent>>();
@@ -1173,6 +1224,9 @@ final class GrandStaffPulseClock {
                         result.put(score.notes().get(tail.get(i)), new Placement(1 + i / 3.0, 1.0 / 3, span));
                 }
             }
+            if (meter != null && meter.denominator() == 4 && rests.containsKey(bar)
+                    && bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                interlockingSixteenths(entry.getValue(), rests.get(bar), meter.numerator(), result);
             independentVoices(score, entry.getValue(), rests.getOrDefault(bar, List.of()), span, result);
             for (int hand = 0; hand < 2; hand++)
                 repeatedChordLane(entry.getValue(), rests.getOrDefault(bar, List.of()),
@@ -1721,6 +1775,66 @@ final class GrandStaffPulseClock {
 
     // An opening rest is often confused with part of the header. Confirm
     // its length against a complete rhythm, never by the horizontal gap alone.
+    // A stemless whole-note candidate inside the space of an opening
+    // rest cannot fit a short bar. Require a complete, uniformly spaced
+    // sixteenth run, independent full-bar silence and no owned ink.
+    private static ScorePageInterpretation openingRun(ScorePageInterpretation score) {
+        if (score.openingPickup() || score.measures().isEmpty() || score.measures().get(0).cadenceQuarterBeats() != 0
+                || score.meterChanges().isEmpty() || score.rests().size() < 2) return score;
+        var meter = score.meterChanges().get(0);
+        if (meter.measureIndex() != 0 || meter.denominator() != 4 || meter.numerator() < 2
+                || meter.numerator() > 3) return score;
+        int rest = -1, silent = -1;
+        var context = score.clockContextSource();
+        for (int i = 0; i < score.rests().size(); i++) {
+            var r = score.rests().get(i);
+            if (r.measureIndex() != 0) continue;
+            if (r.staffCount() != 2 || r.staffIndex() < 0 || r.staffIndex() > 1) return score;
+            if (r.isFullMeasure() && silent < 0) silent = r.staffIndex();
+            else if (rest < 0 && r.durationBeats() == 1 && !context.ownsRest(i, 0)) rest = i;
+            else return score;
+        }
+        if (rest < 0 || silent < 0) return score;
+        var r = score.rests().get(rest);
+        if (r.staffIndex() == silent) return score;
+        var notes = score.notes();
+        var ids = new ArrayList<Integer>();
+        for (int i = 0; i < notes.size(); i++) if (notes.get(i).measureIndex() == 0) ids.add(i);
+        if (ids.size() != meter.numerator() * 4) return score;
+        ids.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+        int candidate = ids.get(0);
+        var alias = notes.get(candidate);
+        if (alias.beamCount() != 0 || alias.stemDirection() != 0 || alias.unbeamedDurationBeats() != 4
+                || alias.leadingRestBeats() != 1 || alias.articulations() != 0 || alias.boundaryTies() != 0
+                || alias.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || context.voiceGroups().stream().anyMatch(g -> g.noteIndices().contains(candidate))
+                || context.printedValues().stream().anyMatch(v -> v.noteIndex() == candidate
+                    && (v.selectedMembers() != 0 || v.status() == ScoreClockContextSource.Status.SOURCE_PREMISE)))
+            return score;
+        float step = (notes.get(ids.get(ids.size() - 1)).positionInMeasure() - r.positionInMeasure()) / (ids.size() - 1);
+        float offset = alias.positionInMeasure() - r.positionInMeasure();
+        if (step * ids.size() < .82f || offset < step * .25f || offset > step * .8f
+                || r.positionInMeasure() > step * 1.3f) return score;
+        for (int j = 0; j < ids.size(); j++) {
+            var n = notes.get(ids.get(j));
+            if (n.staffCount() != 2 || n.staffIndex() != r.staffIndex() || n.crossStaffBeam() || n.tiedFromPrevious()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletDivisor() != 1 || n.augmentationDots() != 0 || n.followingRestBeats() != 0
+                    || ScoreNoteTiming.grace(n) || j > 0 && (n.beamCount() != 2 || n.leadingRestBeats() != 0
+                    || Math.abs(n.positionInMeasure() - r.positionInMeasure() - j * step) > step * .16f)) return score;
+        }
+        var updated = new ArrayList<>(notes);
+        updated.set(ids.get(1), notes.get(ids.get(1)).withLeadingRest(.25f));
+        updated.remove(candidate);
+        var owners = java.util.stream.IntStream.range(0, notes.size()).filter(i -> i != candidate).boxed().toList();
+        var removed = new java.util.BitSet();
+        removed.set(candidate);
+        var rests = new ArrayList<>(score.rests());
+        rests.set(rest, new ScoreRestEvent(0, r.positionInMeasure(), r.pageY(), r.pageHeight(), r.staffIndex(), 2, .25));
+        return score.withNotes(updated, owners).withRests(rests)
+                .withClockContextSource(context.withoutUnownedNotes(removed));
+    }
+
     private static ScorePageInterpretation openingBalance(ScorePageInterpretation score) {
         if (score.openingPickup() || score.measures().size() < 2 || score.rests().isEmpty()) return score;
         int at = -1;
