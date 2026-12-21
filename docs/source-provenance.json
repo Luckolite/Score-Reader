@@ -2675,37 +2675,39 @@
     },
     "PairedStaffHeaderTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedStaffHeaderTest.java",
-      "source_sha256": "a6aaa1768e932a503f2caeaa0896734306be6a8a9f2df2fdecdc3e6368e99154",
-      "source_normalized_sha256": "8c21a61b156a3fd866905a4a4e70a4fafba31b552da5107ae08a397199b9469c",
+      "source_sha256": "6557563d5710028084ba86f4c85cefa83747376829be8c587ca4defdc3741348",
+      "source_normalized_sha256": "1f84f7d9f6ae25ff4b6358f3017dcdcb4871684b8b918c3760ae7837b902f2ba",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedStaffHeaderTest.java",
-      "standalone_sha256": "636b9ba44f596c775be06fccb7b3de4b847b34a38819906c8d3d5bbb6172e526",
-      "standalone_normalized_sha256": "821e90d6693a14450ca6bb08a4114eeec8cff9b2c7e2416dfb4f3f8acf79974a",
+      "standalone_sha256": "3815f5b8991b5a62d812938ecd2965c37ee30fcef20945f6e26ea938730e0b1a",
+      "standalone_normalized_sha256": "7ffcffa38d6d431cf8f5e3edb0db0e9edc5a0ef9d6fe6a057f01d75683f99d96",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "9f5c945e1b99d9cc0f51c2a9ec2c3a0aad15332f",
+      "reviewed_app_commit": "0830efe465e2b944f1023e76855eeaf463ac6e2e",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
-      "review_note": "Synthetic short repeated raw key before meter and missing-copy control.",
+      "review_note": "Positive and conflicting evidence controls for PairedStaffHeader.",
       "fresh_work_meter_review": "Paired raw key and contradicted meter regressions with independent negative controls.",
       "paired_written_triplets_and_narrow_meter_review": "Synthetic narrow compound meter and missing rhythm or conflicting copy controls.",
-      "paired_printed_tuplet_pickup_review": "Synthetic short repeated raw key before meter and missing-copy control."
+      "paired_printed_tuplet_pickup_review": "Synthetic short repeated raw key before meter and missing-copy control.",
+      "sequence29_review": "Positive and conflicting evidence controls for PairedStaffHeader."
     },
     "PairedStaffHeader.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedStaffHeader.java",
-      "source_sha256": "65629ce126aeaaa6f52778d76467660a1f310eb3aede7f8001fb5cfff77e0a4c",
-      "source_normalized_sha256": "8b4be2c6c66759ac42da3f1102104148e3f474fe85b26eb081dd644d60e39777",
+      "source_sha256": "180440d42607b60cb03a393bd933f45d64b327bd6ae79f680a884b7ab90a0bdc",
+      "source_normalized_sha256": "65bbef0bbed1a4074a798c02c02a6e578d4eb25fbd1644c8aa53cdcc5139d580",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedStaffHeader.java",
-      "standalone_sha256": "8ff076bba6466fa2df30e88c33b3c835d3fd53610cf1bdf403be59a49d27597d",
-      "standalone_normalized_sha256": "870bc1b72af4f3b7381c40406f1f90ce4e5d0d17487736afd85b0d0152bce888",
+      "standalone_sha256": "382cf0714731ae2836dd2a988d419b2a4d36a29af5b151cbc35692e1f03c5a88",
+      "standalone_normalized_sha256": "eda9ce21d498acd5699df58e108b787ffe127ea8e0a1cfcb7782e0d3f9552d71",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "757edcab300ce9cd4d4999315e91f943c1c7d778",
+      "reviewed_app_commit": "0830efe465e2b944f1023e76855eeaf463ac6e2e",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both readers register the common and cut time signs against the paired opening staves and preserve claimed notes.",
-      "review_note": "Clear spurious leading rests only within paired common-time glyphs with aligned first attacks. Retain clock source indices.",
+      "review_note": "Verify key glyph sequences against both aligned staff images and the following stacked meter.",
       "fresh_work_meter_review": "Paired raw accidental shapes and clef geometry corroborate a truncated key; paired printed meter wins an impossibly short reading only with independent long-note witnesses.",
       "paired_written_triplets_and_narrow_meter_review": "Two narrow printed 6/8 copies plus independent twelve-column written rhythms corroborate a rest-only opening meter.",
       "paired_printed_tuplet_pickup_review": "Strong repeated short raw signatures before a confirmed stacked meter, permitting a common engraved register displacement.",
       "paired_key_extension_review": "Extend a clipped key only with two additional ordered signs corroborated by both staffs and both rasters.",
-      "paired_clock_review": "Clear spurious leading rests only within paired common-time glyphs with aligned first attacks. Retain clock source indices."
+      "paired_clock_review": "Clear spurious leading rests only within paired common-time glyphs with aligned first attacks. Retain clock source indices.",
+      "sequence29_review": "Verify key glyph sequences against both aligned staff images and the following stacked meter."
     },
     "SharedChordEntryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedChordEntryTest.java",
@@ -2735,18 +2737,19 @@
     },
     "GrandStaffPulseClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/GrandStaffPulseClockTest.java",
-      "source_sha256": "027b0ee5c5bcd6b690330f9acee0eb43f57878d912fac7571702c022410cce57",
-      "source_normalized_sha256": "3b11d8be6fcebf8720ea82606aab022e84e817fc50a7c37f3f62517a572d5bee",
+      "source_sha256": "8213febc4ede19a5e37a2492e8f0b701e215eb6b1a744ffd9ae4976ad914a0e1",
+      "source_normalized_sha256": "517c4d99d6e66663324817f6d3b3dd9ebbfd1d1bc4c4e6a5da1981aea0e4cd73",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/GrandStaffPulseClockTest.java",
-      "standalone_sha256": "0412db16543b61d2a2c9a8e928ae16e438571a77a4dcbf11d4a4225c3337e43a",
-      "standalone_normalized_sha256": "3305bcec6caa3da47521f460521f7d6d5762842c4fceea487eae3ee74bc185ab",
+      "standalone_sha256": "83c1d6164d871aa146caf48ae5555b498fb2519e35c7765edf7f3f065d3a0c68",
+      "standalone_normalized_sha256": "bce03bdefed01b9fe7a911809b7ba5bb1a52b66750bd810563ec3133edd38409",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "7dc710940a53320b4f06705b1c39f50e9bd0ed75",
+      "reviewed_app_commit": "0830efe465e2b944f1023e76855eeaf463ac6e2e",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
-      "review_note": "Cross-staff interlock, missing rests, opening alias and legal whole-note meter controls.",
+      "review_note": "Positive and conflicting evidence controls for GrandStaffPulseClock.",
       "pulse25_review": "Positive and missing-evidence controls. Resolve aligned eighths and opposed quarter stems ending on open half notes.",
-      "pulse27_review": "Cross-staff interlock, missing rests, opening alias and legal whole-note meter controls."
+      "pulse27_review": "Cross-staff interlock, missing rests, opening alias and legal whole-note meter controls.",
+      "sequence29_review": "Positive and conflicting evidence controls for GrandStaffPulseClock."
     },
     "DottedBassPulseTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedBassPulseTest.java",
@@ -2776,29 +2779,30 @@
     },
     "CoincidentStaffTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CoincidentStaffTest.java",
-      "source_sha256": "7449a522db312f1a7d134f095cf92c54e4c26eccc9be272bdbf74e5f17f9b740",
-      "source_normalized_sha256": "7449a522db312f1a7d134f095cf92c54e4c26eccc9be272bdbf74e5f17f9b740",
+      "source_sha256": "f19ecf7d266a0d04f29c6f5d856542e52690ca21019c3cda28e9c12cb730c695",
+      "source_normalized_sha256": "840cfcc855bdc1b0120cf3989a3bf1e9c096f5b8f4be9f504f1ff35b1d4ef574",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CoincidentStaffTest.java",
-      "standalone_sha256": "abfc7e37821a188d297b96f293942af43264c1817e5d21512d68ae8e0005d78b",
-      "standalone_normalized_sha256": "abfc7e37821a188d297b96f293942af43264c1817e5d21512d68ae8e0005d78b",
+      "standalone_sha256": "f4263283f6e74447d586cbdc9e42da83ec7c53990ab3ad25bcedbc830d252553",
+      "standalone_normalized_sha256": "e928c71fcca1a74e2669b42a4f9a91d9723d567cd38fc8d3d7556b851aa6aec1",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "04502e3a6f575d8466706bb50a03007f2beccab6",
+      "reviewed_app_commit": "0830efe465e2b944f1023e76855eeaf463ac6e2e",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
-      "review_note": "Matched synthetic regression and negative controls in the two readers."
+      "review_note": "Positive and conflicting evidence controls for CoincidentStaff.",
+      "sequence29_review": "Positive and conflicting evidence controls for CoincidentStaff."
     },
     "GrandStaffPulseClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
-      "source_sha256": "18f86df3a57212702f44d1769486a76de8a6ffae00b26fc149c7b9d8eedb24cd",
-      "source_normalized_sha256": "29284bfc2eec819d730533c01482ba663831fdb4251f09c3e20a8cd51de04cf3",
+      "source_sha256": "f0637a35dc884690c3da06eabda2a4082b5af4c957e43333499b9b90f6845bf1",
+      "source_normalized_sha256": "2860a1ac6176722e84cfcdf1b19c9285226fb59315a4cd62a89f8ee76aafffd4",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "7ee5f4f437f168bdd23a45293cef25720017f2daf40ed3a32a26dbd74a6c6cb6",
-      "standalone_normalized_sha256": "c9081d779f1b0038da00d14ec179417779860c97b5b02d02b37b006eab925638",
+      "standalone_sha256": "ae28dc04f130afbd16bd86f347d37837ccb46889c397bdd93aed72f390d2e054",
+      "standalone_normalized_sha256": "8e662974d5dd515e44729ed596acc4578e6c3098c588edf7895d695291c63204",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "7dc710940a53320b4f06705b1c39f50e9bd0ed75",
+      "reviewed_app_commit": "0830efe465e2b944f1023e76855eeaf463ac6e2e",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "review_note": "Use complete interleaved attacks with rest support and reject an unsupported overlong opening candidate inside a short rest.",
+      "review_note": "Resolve repeated offbeat figures from independent dotted pulse anchors and printed rests.",
       "regression_review": "Same recognition changes in both readers, verified on Windows and Android.",
       "dense_piano_review": "Identical after translating the package name.",
       "integrated_source_review": "The merged clock keeps disjoint stem runs together, reuses the proved three-against-two groups, and retains the new piano pulse handling. Both implementations match after namespace translation.",
@@ -2806,7 +2810,8 @@
       "aligned_tuplet_pulses_review": "Use shared independently aligned tuplets for previously unresolved note placements; retain existing source-clock placements.",
       "parallel_subdivision_review": "Both targets now resolve the recurring piano and simultaneous subdivision placements.",
       "pulse25_review": "Resolve aligned eighths and opposed quarter stems ending on open half notes.",
-      "pulse27_review": "Use complete interleaved attacks with rest support and reject an unsupported overlong opening candidate inside a short rest."
+      "pulse27_review": "Use complete interleaved attacks with rest support and reject an unsupported overlong opening candidate inside a short rest.",
+      "sequence29_review": "Resolve repeated offbeat figures from independent dotted pulse anchors and printed rests."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -8267,15 +8272,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "3ea4be66e4c4cef67bb88a9ded1ae4da2f4c4cb8f42a25362901f27cc89249c7",
+      "source_sha256": "1bfffe0fcc4e7f86bace8e74bd4f4bb7e3289459fd420d54afdf1ed1695538fe",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Recover a too-tall merged adjacent filled pair only when independent local pitch-grid slices, two filled raw/prepared ovals and the common seam shaft agree. Reuse existing chord ownership and accidental resolution.",
-      "source_normalized_sha256": "94dea9445209d553e805b68de91cd58b23e608bdcedb0251f2817b00d1052649",
+      "review_note": "Resolve neighboring staff candidates using calibrated outer-line positions across the page.",
+      "source_normalized_sha256": "28f1c92d7eccaecb66499bc336859f92c1e7bca445fec8165617f76a70b72b36",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "fc4351f2dc58c5646722512dc565c264438d5e54a3e6e66d60113759c1bcab4b",
+      "standalone_sha256": "00d9549a6f3653a2ae3ae8f80ff97595a59a3fc78d34e6ea0ad6671e05f58ab8",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "40d3daf18785a4e7639109a2f48cb13f8d41087e",
+      "reviewed_app_commit": "0830efe465e2b944f1023e76855eeaf463ac6e2e",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8286,7 +8291,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "e3313a20dc864a97fc773349b72bb906f271e4825306b7833f5f45834ad7e798",
+      "standalone_normalized_sha256": "903c536b18b7513ea9abf2946c28fe3db4278463af447dc3c8d665604512b6b1",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8465,7 +8470,8 @@
       "dense_piano_review": "Matching soft-glyph, printed five-line pitch frame, clef and quarter-rest decisions. Android extracts a staff calibration loop to stay within DEX verifier limits and records candidates as lists and tracks inherited accidentals in an identity set. Standalone retains counts, source-proved natural owners and the accidental carry map.",
       "integrated_source_review": "Both retain the artwork exclusion, matching bar-edge tie check, lowerPrintedPitchFrame, split natural heads and paired opening sharps. Android keeps glyph candidates on the score, while standalone resolves ownership through its local map.",
       "terminal_rule_and_full_chord_review": "Reject thick terminal rule aliases before pitch and source ownership assignment using the local printed staff frame.",
-      "source_displaced_seconds_and_beam_meter_review": "Recover a too-tall merged adjacent filled pair only when independent local pitch-grid slices, two filled raw/prepared ovals and the common seam shaft agree. Reuse existing chord ownership and accidental resolution."
+      "source_displaced_seconds_and_beam_meter_review": "Recover a too-tall merged adjacent filled pair only when independent local pitch-grid slices, two filled raw/prepared ovals and the common seam shaft agree. Reuse existing chord ownership and accidental resolution.",
+      "sequence29_review": "Resolve neighboring staff candidates using calibrated outer-line positions across the page."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -23241,6 +23247,32 @@
       "reviewed_source_state": "committed-app-source",
       "parallel_subdivision_review": "Both hands as the anchor, absent and reversed beams, explicit meter and later page controls.",
       "review_note": "Both hands as the anchor, absent and reversed beams, explicit meter and later page controls."
+    },
+    "PairedChordSequence.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedChordSequence.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedChordSequence.java",
+      "license": "Apache-2.0",
+      "source_sha256": "820e726a0d6773f7ea5da15d8a2b697ad538f5ba3237e7c32467ffc7ef55718c",
+      "source_normalized_sha256": "f2b4a47a6ed905ef44ea13d0af53d5eb7e592b4f0fafff972a474332bcb014a6",
+      "standalone_sha256": "12b603ef8806aa998f45a135d7c12dc8779fe678a4218732afaaea07f91af135",
+      "standalone_normalized_sha256": "c05b44d3df207d540fcaac17c07c2e24e9c83a41af57167ab4644fbe0688730b",
+      "reviewed_app_commit": "0830efe465e2b944f1023e76855eeaf463ac6e2e",
+      "reviewed_source_state": "committed-app-source",
+      "sequence29_review": "Use aligned chord sequences and independent stems to resolve mixed subdivisions and sustained replies.",
+      "review_note": "Use aligned chord sequences and independent stems to resolve mixed subdivisions and sustained replies."
+    },
+    "PairedChordSequenceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedChordSequenceTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedChordSequenceTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "a509c82405039b80c4b17606976b1b3c8575535b1c6fd88df6e197b172f38c7a",
+      "source_normalized_sha256": "2918e1c172139ff30d1444d79977bd3e666693d24daf0dcef4baee4c91550259",
+      "standalone_sha256": "bfc5aee506988a16d97c8d2563c3e41bde6c6ff10d179858433dd12f9ecfd803",
+      "standalone_normalized_sha256": "bdb9844a635d5dd933219bff4d93a80d2baae4479396b60dbd0c9295097d75aa",
+      "reviewed_app_commit": "0830efe465e2b944f1023e76855eeaf463ac6e2e",
+      "reviewed_source_state": "committed-app-source",
+      "sequence29_review": "Positive and conflicting evidence controls for PairedChordSequence.",
+      "review_note": "Positive and conflicting evidence controls for PairedChordSequence."
     }
   },
   "finite_curved_approach_review": {
@@ -29856,5 +29888,14 @@
       "tools/native-worker/decoder-sources.txt": "c2b2d0b986b1caa0812dc3b2aae10c53577a7344721d76e4603dc73f8b8d8ab5"
     },
     "verification": "Screened 86 controls. Seven focused replays, five unchanged and two improved. Standalone and Windows 34 tests each, Android focused unit tests and 131 normalized Windows notes matching."
+  },
+  "sequence29_review": {
+    "scope": "Staff geometry, header recognition and paired voice timing",
+    "reviewed_app_commit": "0830efe465e2b944f1023e76855eeaf463ac6e2e",
+    "app_dependencies_sha256": {
+      "tools/guide-sources/fragments/guide-completion.java.inc": "35015f74d4c7d2da004d1a33e5febe81856f077a610fcb167a202a02fc7c174a",
+      "tools/native-worker/decoder-sources.txt": "4d336ec75c8d029f80f7936536e087450e1be51849a047b576f9d2a3514d43c4"
+    },
+    "verification": "86 development replays, 60 standalone and 60 Windows tests, Android focused unit tests and five normalized worker captures."
   }
 }

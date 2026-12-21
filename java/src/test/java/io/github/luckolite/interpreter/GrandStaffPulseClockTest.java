@@ -435,4 +435,38 @@ public class GrandStaffPulseClockTest {
         assertEquals(8, GrandStaffPulseClock.reconcile(page.withMeterChanges(
                 List.of(new ScoreMeterChange(0, 4, 4))), 0, null).notes().size());
     }
+
+    @Test public void repeatedOffbeatFiguresNeedIndependentPulseAndRestEvidence() {
+        for (int pulses = 2; pulses <= 4; pulses++) {
+            for (int count : new int[]{2, 5}) {
+                var notes = new ArrayList<ScoreNoteEvent>();
+                var rests = new ArrayList<ScoreRestEvent>();
+                double unit = 1.5 / (count + 1);
+                for (int beat = 0; beat < pulses; beat++) {
+                    float start = (.12f + beat) / pulses;
+                    notes.add(new ScoreNoteEvent(0, start, 2, 0, 2, .3f, false, 1, 0,
+                            ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withStemDirection(1));
+                    if (beat < 2) rests.add(new ScoreRestEvent(0, start, .7f, .05f, 1, 2, unit));
+                    for (int slot = 1; slot <= count; slot++) {
+                        float x = start + .82f * slot / ((count + 1) * pulses);
+                        notes.add(attack(0, x, 1, count == 2 ? 1 : slot == 2 ? 0 : 2));
+                    }
+                }
+                var page = score(notes, pulses * 3, 8, rests.toArray(ScoreRestEvent[]::new));
+                var clock = GrandStaffPulseClock.resolve(page);
+                assertEquals(notes.size(), clock.size());
+                for (int i = 0; i < notes.size(); i++) {
+                    var slot = clock.get(notes.get(i));
+                    assertEquals(i * unit, slot.onset(), .000001);
+                    assertEquals(i % (count + 1) == 0 ? 1.5 : unit, slot.duration(), .000001);
+                }
+                if (count == 5) {
+                    assertTrue(GrandStaffPulseClock.resolve(page.withRests(List.of(rests.get(0)))).isEmpty());
+                    var moved = new ScoreRestEvent(0, rests.get(1).positionInMeasure() + .4f / pulses,
+                            .7f, .05f, 1, 2, unit);
+                    assertTrue(GrandStaffPulseClock.resolve(page.withRests(List.of(rests.get(0), moved))).isEmpty());
+                }
+            }
+        }
+    }
 }

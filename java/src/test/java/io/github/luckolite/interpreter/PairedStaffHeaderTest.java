@@ -393,4 +393,65 @@ public class PairedStaffHeaderTest {
         }
         for (int y = 40; y <= 180; y++) labels[W*y+40]=1;
     }
+
+    @Test public void pairedFlatRequiresBothGlyphsAndMatchingDenominators() {
+        shortKey(false);
+        for (int y = 0; y < H; y++) {
+            Arrays.fill(gray, W * y + 78, W * y + 138, (byte) 255);
+            Arrays.fill(labels, W * y + 41, W * y + 138, (byte) 0);
+        }
+        for (int top : new int[]{40, 140}) {
+            stamp(82, top + (top == 40 ? 2 : 12), FLAT, 0);
+            stamp(102, top, THREE, 0);
+            stamp(102, top + 20, FOUR, 0);
+            for (int y = top; y <= top + 40; y += 10) {
+                Arrays.fill(gray, W * y + 41, W * y + 138, (byte) 0);
+                Arrays.fill(labels, W * y + 41, W * y + 138, (byte) 4);
+            }
+        }
+        var notes = List.of(event(0, 0, .4f, 0).withClef(ScoreNoteEvent.CLEF_TREBLE),
+                event(0, 1, .4f, 0).withClef(ScoreNoteEvent.CLEF_BASS));
+        var score = new OmrScoreInterpreter.Analysis(notes, List.of(), List.of());
+        var measures = List.of(bar(96));
+        var evidence = PairedStaffHeader.opening(score, measures, labels, gray, W, H);
+        assertNotNull(evidence);
+        assertEquals(-1, evidence.fifths());
+        assertNull(evidence.meter());
+        var damaged = gray.clone();
+        for (int y = 160; y < 180; y++) Arrays.fill(damaged, W * y + 102, W * y + 122, (byte) 255);
+        assertNull(PairedStaffHeader.opening(score, measures, labels, gray, damaged, W, H));
+        for (int y = 150; y < 180; y++) Arrays.fill(gray, W * y + 82, W * y + 92, (byte) 255);
+        assertNull(PairedStaffHeader.opening(score, measures, labels, gray, W, H));
+    }
+
+    @Test public void tightlySpacedSharpNeedsIndependentCopies() {
+        shortKey(false);
+        int[] sharp = {0x80,0x80,0x84,0x84,0x84,0x284,0x3c4,0x3fc,0x3fe,0x1ff,0xff,0x8f,0x87,
+                0x84,0x84,0x384,0x3c4,0x3fc,0x3fe,0xff,0xdf,0x87,0x84,0x84,0x84,0x84,0x4,0x4};
+        for (int y = 0; y < H; y++) {
+            Arrays.fill(gray, W * y + 78, W * y + 138, (byte) 255);
+            Arrays.fill(labels, W * y + 41, W * y + 138, (byte) 0);
+        }
+        for (int top : new int[]{40, 140}) {
+            int shift = top == 40 ? 0 : 10;
+            stamp(83, top - 14 + shift, sharp, 0);
+            stamp(92, top + 1 + shift, sharp, 0);
+            stamp(97, top - 19 + shift, sharp, 0);
+            stamp(108, top - 4 + shift, sharp, 0);
+            for (int y = top; y <= top + 40; y += 10) {
+                Arrays.fill(gray, W * y + 41, W * y + 138, (byte) 0);
+                Arrays.fill(labels, W * y + 41, W * y + 138, (byte) 4);
+            }
+        }
+        var notes = List.of(event(0, 0, .4f, 0).withClef(ScoreNoteEvent.CLEF_TREBLE),
+                event(0, 1, .4f, 0).withClef(ScoreNoteEvent.CLEF_BASS));
+        var score = new OmrScoreInterpreter.Analysis(notes, List.of(new ScoreKeyChange(0, 1)), List.of());
+        var measures = List.of(bar(120));
+        var evidence = PairedStaffHeader.opening(score, measures, labels, gray, W, H);
+        assertNotNull(evidence);
+        assertEquals(4, evidence.fifths());
+        assertNull(evidence.meter());
+        for (int y = 138; y < 178; y++) Arrays.fill(gray, W * y + 108, W * y + 120, (byte) 255);
+        assertNull(PairedStaffHeader.opening(score, measures, labels, gray, W, H));
+    }
 }

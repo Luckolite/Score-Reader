@@ -24069,8 +24069,12 @@ final class OmrScoreInterpreter {
         for (int i = staffs.size() - 2; i >= 0; i--) {
             Staff a = staffs.get(i), b = staffs.get(i + 1);
             float tolerance = Math.min(a.pitchGap, b.pitchGap) * .25f;
-            if (Math.abs(a.top - b.top) > tolerance || Math.abs(a.bottom - b.bottom) > tolerance)
-                continue;
+            // A tilted stripe can split into separate projection peaks.
+            // Allow a half-gap seed offset only when calibrated outer
+            // lines agree to a tighter bound at every sampled position.
+            float offset = Math.max(Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom));
+            if (offset > tolerance * 2) continue;
+            if (offset > tolerance) tolerance *= .6f;
             boolean same = true;
             for (int sample = 0; sample <= 4; sample++) {
                 int x = (width - 1) * sample / 4;

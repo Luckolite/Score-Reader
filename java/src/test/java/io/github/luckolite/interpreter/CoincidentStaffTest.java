@@ -72,4 +72,24 @@ public class CoincidentStaffTest {
         OmrScoreInterpreter.mergeCoincidentStaffs(rows, 1000);
         assertEquals(2, rows.size());
     }
+
+    @Test public void separatedProjectionPeaksConvergeAfterPitchCalibration() {
+        var first = staff(60, -.005f);
+        var second = staff(65, -.006f);
+        second.pitchBottom = first.pitchBottom + .5f;
+        second.printedPhase = true;
+        var other = staff(177, 0);
+        var rows = new ArrayList<>(List.of(first, second, other));
+        OmrScoreInterpreter.mergeCoincidentStaffs(rows, 1000);
+        assertEquals(List.of(second, other), rows);
+    }
+
+    @Test public void separatedPeaksMustAgreeAtBothPageEdges() {
+        var first = staff(60, -.005f);
+        var second = staff(65, 0);
+        second.pitchBottom = first.pitchBottom;
+        var rows = new ArrayList<>(List.of(first, second));
+        OmrScoreInterpreter.mergeCoincidentStaffs(rows, 1000);
+        assertEquals(2, rows.size());
+    }
 }

@@ -1227,6 +1227,9 @@ final class GrandStaffPulseClock {
             if (meter != null && meter.denominator() == 4 && rests.containsKey(bar)
                     && bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
                 interlockingSixteenths(entry.getValue(), rests.get(bar), meter.numerator(), result);
+            if (span == 4 && !rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()
+                    && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                PairedChordSequence.place(entry.getValue(), result);
             independentVoices(score, entry.getValue(), rests.getOrDefault(bar, List.of()), span, result);
             for (int hand = 0; hand < 2; hand++)
                 repeatedChordLane(entry.getValue(), rests.getOrDefault(bar, List.of()),
@@ -1248,6 +1251,9 @@ final class GrandStaffPulseClock {
             var placements = measure(entry.getValue(), rests.getOrDefault(bar, List.of()), meter.numerator() / 3);
             if (placements == null) placements = compoundAccompaniment(
                     score, entry.getValue(), rests.getOrDefault(bar, List.of()), meter.numerator() / 3);
+            if (placements == null && bar >= 0 && bar < score.measures().size()
+                    && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                placements = repeatedOffbeats(entry.getValue(), rests.getOrDefault(bar, List.of()), meter.numerator() / 3);
             if (placements != null) result.putAll(placements);
         }
         SharedSubdivisionGrid.place(score, result);
@@ -1488,6 +1494,72 @@ final class GrandStaffPulseClock {
 
     private static float x(List<ScoreNoteEvent> column) {
         return column.get(0).positionInMeasure();
+    }
+
+    // Repeated offbeat figures can have an incomplete rest reading. Use
+    // independent dotted pulses to segment the moving voice, then compare
+    // the full sequence of attacks inside each pulse before assigning time.
+    private static Map<ScoreNoteEvent, Placement> repeatedOffbeats(
+            List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, int pulses) {
+        if (rests.size() < 2 || rests.size() > pulses || row.size() < 3 * pulses) return null;
+        int moving = rests.get(0).staffIndex();
+        if (moving < 0 || moving > 1) return null;
+        var anchors = new ArrayList<List<ScoreNoteEvent>>();
+        var attacks = new ArrayList<List<ScoreNoteEvent>>();
+        // compoundAccompaniment sorts the row before this fallback runs.
+        for (var n : row) {
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1 || n.crossStaffBeam()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return null;
+            boolean active = n.staffIndex() == moving;
+            if (active ? n.augmentationDots() != 0 : (n.beamCount() != 0
+                    || n.unbeamedDurationBeats() != 1 || n.augmentationDots() > 1)) return null;
+            var columns = active ? attacks : anchors;
+            if (columns.isEmpty() || n.positionInMeasure() - x(columns.get(columns.size() - 1)) > .014f)
+                columns.add(new ArrayList<>());
+            columns.get(columns.size() - 1).add(n);
+        }
+        if (anchors.size() != pulses || attacks.size() % pulses != 0) return null;
+        int perBeat = attacks.size() / pulses;
+        if (perBeat != 2 && perBeat != 5) return null;
+        int depth = perBeat == 2 ? 1 : 2;
+        double duration = 1.5 / (perBeat + 1);
+        float span = pulses * 1.5f;
+        var result = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        int dotted = 0, reliable = 0;
+        for (int beat = 0; beat < pulses; beat++) {
+            var anchor = anchors.get(beat);
+            float start = x(anchor), end = beat + 1 < pulses ? x(anchors.get(beat + 1)) : 1;
+            if (start * pulses > beat + .5 || (end - start) * pulses < .60 || (end - start) * pulses > 1.4)
+                return null;
+            if (anchor.stream().allMatch(n -> n.augmentationDots() == 1)) dotted++;
+            for (var n : anchor) result.put(n, new Placement(beat * 1.5, 1.5, span));
+            double spacing = (x(attacks.get(beat * perBeat + perBeat - 1)) - x(attacks.get(beat * perBeat)))
+                    / (perBeat - 1);
+            if (spacing < .45 * (end - start) / (perBeat + 1) || spacing > 1.6 * (end - start) / (perBeat + 1))
+                return null;
+            int supported = 0;
+            for (int j = 0; j < perBeat; j++) {
+                var column = attacks.get(beat * perBeat + j);
+                double pos = x(column);
+                if (pos <= start || pos >= end || j > 0 && Math.abs(pos - x(attacks.get(beat * perBeat + j - 1))
+                        - spacing) > .60 * spacing) return null;
+                if (column.stream().filter(n -> n.beamCount() == depth).count() * 2 > column.size()) supported++;
+                for (var n : column) result.put(n, new Placement(beat * 1.5 + (j + 1) * duration, duration, span));
+            }
+            if (supported * 2 <= perBeat) return null;
+            reliable += supported;
+        }
+        if (dotted < Math.max(2, pulses - 1) || reliable * 5 < 4 * attacks.size()) return null;
+        int confirmed = 0;
+        for (var rest : rests) {
+            if (rest.staffCount() != 2 || rest.staffIndex() != moving || rest.isFullMeasure()
+                    || rest.durationBeats() != duration && rest.durationBeats() != .5) return null;
+            for (int i = 0; i < pulses; i++)
+                if (Math.abs(rest.positionInMeasure() - x(anchors.get(i))) * pulses < .12f) confirmed |= 1 << i;
+        }
+        return Integer.bitCount(confirmed) == rests.size() ? result : null;
     }
 
     // A slow dotted pulse supports either three moving eighths or a leading

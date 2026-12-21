@@ -621,7 +621,18 @@ final class PairedStaffHeader {
      * and both rasters, with a clef and a bounded first written attack. */
     private static Evidence extendSignature(OmrScoreInterpreter.Analysis score, MeasureRegion bar,
             byte[] labels, byte[] gray, byte[] raw, int w, int h, int existing) {
-        if (existing == 0 || Math.abs(existing) >= 7 || gray.length != raw.length) return null;
+        if (Math.abs(existing) >= 7 || gray.length != raw.length) return null;
+        double attack = Double.POSITIVE_INFINITY;
+        for (var n : score.notes()) {
+            if (n.measureIndex() != 0 || n.stemDirection() == 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL) continue;
+            attack = Math.min(attack, (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w);
+        }
+        if (!Double.isFinite(attack)) return null;
+        // A missing signature followed by a stacked meter requires a clear
+        // lead-in before the first played attack. Skip a second staff scan
+        // when even the numeral cannot fit in that space.
+        if (existing == 0 && attack - bar.left() * w < (bar.bottom() - bar.top()) * h / 12f) return null;
         var staffs = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, List.of(bar));
         if (staffs.size() != 2) return null;
         var upper = staffs.get(0);
@@ -637,13 +648,6 @@ final class PairedStaffHeader {
             if (ink > longest) { longest = ink; origin = col; }
         }
         if (origin < 0 || longest < .55f * (lower.bottom() - upper.top())) return null;
-        double attack = Double.POSITIVE_INFINITY;
-        for (var n : score.notes()) {
-            if (n.measureIndex() != 0 || n.stemDirection() == 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
-                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL) continue;
-            attack = Math.min(attack, (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w);
-        }
-        if (!Double.isFinite(attack)) return null;
         int boundary = Math.round((x - origin) * 10 / gap);
         int limit = Math.min(COLS - 1, Math.min(boundary + 35,
                 (int) Math.round((attack - origin) * 10 / gap) - 4));
@@ -651,12 +655,13 @@ final class PairedStaffHeader {
         RawKeyPair prepared = keyPair(labels, gray, w, h, origin, upper.top(), lower.top(), gap,
                 boundary, limit, upperClef, lowerClef, existing);
         // A single extra glyph can be the leading edge of the meter or a note accidental.
-        if (prepared == null || prepared.count() < Math.abs(existing) + 2) return null;
+        if (prepared == null || existing != 0 && prepared.count() < Math.abs(existing) + 2) return null;
         RawKeyPair source = gray == raw ? prepared : keyPair(labels, raw, w, h, origin,
                 upper.top(), lower.top(), gap, boundary, limit, upperClef, lowerClef, existing);
         if (source == null || source.count() != prepared.count() || source.upper() != prepared.upper()
                 || source.lower() != prepared.lower()) return null;
-        return new Evidence(prepared.upper(), prepared.lower(), Integer.signum(existing) * prepared.count(),
+        int sign = existing > 0 ? 1 : -1;
+        return new Evidence(prepared.upper(), prepared.lower(), sign * prepared.count(),
                 null, x, x);
     }
 
@@ -687,14 +692,25 @@ final class PairedStaffHeader {
         boolean flat = existing < 0;
         for (var a : rawKeyStaffs(labels, gray, w, h, origin, upperTop, gap, upperClef))
             for (var b : rawKeyStaffs(labels, gray, w, h, origin, lowerTop, gap, lowerClef)) {
+                if (existing == 0) {
+                    if (pairedFlatBeforeMeter(a, b, boundary, limit))
+                        candidates.add(new RawKeyPair(a.clef(), b.clef(), 1, 1f));
+                    continue;
+                }
                 int left = a.end(), right = b.end(), previous = -1, count = 0;
+                int compressed = 0;
                 float sum = 0;
                 for (int i = 0; i < 7; i++) {
                     Hit x = keyGlyph(a, flat, i, left), y = keyGlyph(b, flat, i, right);
                     int min = Math.min(x.left, y.left), max = Math.max(x.right, y.right);
                     if (x.score < .46f || y.score < .46f || x.score + y.score < 1f
                             || Math.abs(x.left - y.left) > 7 || max > limit + 2
-                            || i > 0 && min < previous + (flat ? 5 : 7)) break;
+                            || i > 0 && min < previous + 5) break;
+                    // A single narrow interval can be part of an otherwise regular
+                    // chain of sharps. Both staves must delimit independent glyphs.
+                    if (!flat && i > 0 && min < previous + 7) {
+                        if (x.left < left - 2 || y.left < right - 2 || ++compressed > 1) break;
+                    }
                     sum += x.score + y.score;
                     previous = min;
                     left = x.right;
@@ -703,6 +719,7 @@ final class PairedStaffHeader {
                 }
                 int end = Math.max(left, right);
                 if (count <= Math.abs(existing) || count < 3
+                        || compressed > 0 && (count < 4 || sum < 1.24f * count)
                         || sum < (count == 3 ? 1.22f : 1.15f) * count
                         || Math.min(Math.abs(boundary - end), Math.abs(limit - end)) > 35) continue;
                 candidates.add(new RawKeyPair(a.clef(), b.clef(), count, sum / count
@@ -717,6 +734,27 @@ final class PairedStaffHeader {
             if (best.count() == second.count() && best.quality() - second.quality() < .08f) return null;
         }
         return best;
+    }
+
+    // Require the same sequence of clef, isolated flat and stacked meter
+    // on both staves. The denominator is only a boundary witness.
+    private static boolean pairedFlatBeforeMeter(RawKeyStaff a, RawKeyStaff b, int boundary, int limit) {
+        if (a.clef() != ScoreNoteEvent.CLEF_TREBLE || b.clef() != ScoreNoteEvent.CLEF_BASS
+                || a.clefScore() < .46f || b.clefScore() < .46f) return false;
+        Hit x = keyGlyph(a, true, 0, a.end()), y = keyGlyph(b, true, 0, b.end());
+        int end = Math.max(x.right, y.right);
+        if (Math.min(x.score, y.score) < .55f || x.score + y.score < 1.20f
+                || Math.abs(x.left - y.left) > 6 || Math.abs(end - boundary) > 12
+                || keyGlyph(a, false, 0, a.end()).score + keyGlyph(b, false, 0, b.end()).score
+                    > x.score + y.score - .20f) return false;
+        for (int p = end + 4; p <= Math.min(end + 18, limit - 13); p += 2) {
+            Digit upper = a.strip().digit(p, TOP + 30, true);
+            Digit lower = b.strip().digit(p, TOP + 30, true);
+            if (upper.agreed(lower) == 0) continue;
+            if (a.strip().digit(p, TOP + 10, false).score > .4f
+                    && b.strip().digit(p, TOP + 10, false).score > .4f) return true;
+        }
+        return false;
     }
 
     private static Hit keyGlyph(RawKeyStaff staff, boolean flat, int index, int previous) {
@@ -742,7 +780,8 @@ final class PairedStaffHeader {
         int existing = score.keyChanges().stream().filter(k -> k.measureIndex() == 0)
                 .mapToInt(ScoreKeyChange::fifths).findFirst().orElse(0);
         if (existing == 0 && evidence != null) existing = evidence.fifths();
-        var extension = extendSignature(score, first, labels, gray, raw, w, h, existing);
+        var extension = existing == 0 && evidence != null ? null
+                : extendSignature(score, first, labels, gray, raw, w, h, existing);
         if (extension != null && (evidence == null || Math.abs(extension.fifths()) > Math.abs(evidence.fifths()))) {
             evidence = evidence != null && evidence.meter() != null
                     ? new Evidence(extension.upper(), extension.lower(), extension.fifths(), evidence.meter(),
