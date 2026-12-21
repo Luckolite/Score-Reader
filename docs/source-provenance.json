@@ -2787,21 +2787,22 @@
     },
     "GrandStaffPulseClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
-      "source_sha256": "635d14b57b54c6fd0253ed1721c073bd1c21fb1bf6ab7c67aca6d2e1f8e825bd",
-      "source_normalized_sha256": "45091ef670c825eca5cb2d3d81efd6935844ad3ec251023234746bf8f3cce74d",
+      "source_sha256": "f733f8d4501a9f86e482ead2bae7ae6a54eb566682da4ea163e8d863e2a360bc",
+      "source_normalized_sha256": "f733f8d4501a9f86e482ead2bae7ae6a54eb566682da4ea163e8d863e2a360bc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "560b383e87111277fc36bafba68b919cd68b8a85de7250bba9c94edb817e7f2e",
-      "standalone_normalized_sha256": "736b1771f5216e9899c75d75082603baa29982ba065643be5e332e4b54281527",
+      "standalone_sha256": "79d513c9c4036560bf71b99ad0bb58b54eb9c7ca7336bfaa637f029ebf51dac1",
+      "standalone_normalized_sha256": "79d513c9c4036560bf71b99ad0bb58b54eb9c7ca7336bfaa637f029ebf51dac1",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "5d2f894f47835d6c7d82958908fe5bcc38c80619",
+      "reviewed_app_commit": "f4062ea62410ca52f20ccf59a8dd4fe7309c7b03",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "review_note": "Use shared independently aligned tuplets for previously unresolved note placements; retain existing source-clock placements.",
+      "review_note": "Both targets now resolve the recurring piano and simultaneous subdivision placements.",
       "regression_review": "Same recognition changes in both readers, verified on Windows and Android.",
       "dense_piano_review": "Identical after translating the package name.",
       "integrated_source_review": "The merged clock keeps disjoint stem runs together, reuses the proved three-against-two groups, and retains the new piano pulse handling. Both implementations match after namespace translation.",
       "standalone_timing_review": "Includes additional standalone changes described in piano_timing_integration.",
-      "aligned_tuplet_pulses_review": "Use shared independently aligned tuplets for previously unresolved note placements; retain existing source-clock placements."
+      "aligned_tuplet_pulses_review": "Use shared independently aligned tuplets for previously unresolved note placements; retain existing source-clock placements.",
+      "parallel_subdivision_review": "Both targets now resolve the recurring piano and simultaneous subdivision placements."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -2978,17 +2979,31 @@
     },
     "RecurringPianoPulse.java": {
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecurringPianoPulse.java",
-      "standalone_sha256": "52e1809a9a697d952d93b9b4b9f4a75d57bd184194f3705a882b935b889b380e",
+      "standalone_sha256": "12d421a4b12b3fc298f9b2845260540ea51e92d74ab4785a4c65e506ad137bca",
       "standalone_normalized_sha256": "52e1809a9a697d952d93b9b4b9f4a75d57bd184194f3705a882b935b889b380e",
       "license": "Apache-2.0",
-      "development_source": "piano_timing_integration"
+      "development_source": "piano_timing_integration",
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/RecurringPianoPulse.java",
+      "source_sha256": "3d009b5ef895c01b085b142f802d94f6f88b7e38b01580eaaa1f79d59259daf6",
+      "source_normalized_sha256": "3d009b5ef895c01b085b142f802d94f6f88b7e38b01580eaaa1f79d59259daf6",
+      "reviewed_app_commit": "f4062ea62410ca52f20ccf59a8dd4fe7309c7b03",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_subdivision_review": "Restored reviewed app source matching historical normalized hash and standalone implementation.",
+      "review_note": "Restored reviewed app source matching historical normalized hash and standalone implementation."
     },
     "RecurringPianoPulseTest.java": {
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RecurringPianoPulseTest.java",
-      "standalone_sha256": "072f965e0c5c3b51d4f801d6f8548486ecf15dc140ce876f07628395c84284b3",
+      "standalone_sha256": "692cef1b9c16680171784eed37b8b3ed60532d12530edd44dc83453668cd786d",
       "standalone_normalized_sha256": "072f965e0c5c3b51d4f801d6f8548486ecf15dc140ce876f07628395c84284b3",
       "license": "Apache-2.0",
-      "development_source": "piano_timing_integration"
+      "development_source": "piano_timing_integration",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RecurringPianoPulseTest.java",
+      "source_sha256": "09997c0879d324fb68d34b79868069e7ee0fc350754da68a47bc54fa7fd4b3a2",
+      "source_normalized_sha256": "09997c0879d324fb68d34b79868069e7ee0fc350754da68a47bc54fa7fd4b3a2",
+      "reviewed_app_commit": "f4062ea62410ca52f20ccf59a8dd4fe7309c7b03",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_subdivision_review": "Restored historical app regression matching normalized review hash.",
+      "review_note": "Restored historical app regression matching normalized review hash."
     },
     "DistantSheet.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DistantSheet.java",
@@ -13123,10 +13138,10 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "62e57ecd7773941a04b246a5db07345e8ad4f5b0100df2d6e569b4b8b1fdc762",
       "source_normalized_sha256": "4caa2e60a68a125a35c16f441c0cd56f03c5b0b97a1565ab62da0f1a20f80740",
-      "standalone_sha256": "b4e68ea14514d2582ccfae2b4d796e1da55925fbc0f1c5ff7ed7dbed8c1a834c",
+      "standalone_sha256": "475e996121c2fd4586facbd7c28cf93163180cdb9847ca2f20dce93f43abd9f1",
       "license": "Apache-2.0",
-      "review_note": "Apply the same paired common-time rest ownership before source clock resolution as both generated guides.",
-      "reviewed_app_commit": "757edcab300ce9cd4d4999315e91f943c1c7d778",
+      "review_note": "Apply parallel subdivision evidence before aligned tuplet reconciliation in generated guides and standalone.",
+      "reviewed_app_commit": "f4062ea62410ca52f20ccf59a8dd4fe7309c7b03",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13138,7 +13153,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "130e677326602566fee1e338f9b189cd5ec69ff2a592e1ac03eadad3c3e2185d",
+      "standalone_normalized_sha256": "475e996121c2fd4586facbd7c28cf93163180cdb9847ca2f20dce93f43abd9f1",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13339,7 +13354,8 @@
       "aligned_tuplet_pulses_review": "Run the shared written subdivision proof after final paired metrical reconciliation; generated app and worker entry points use the corresponding completion fragment.",
       "grand_staff_boundary_review": "Run shared final measure-boundary adjudication before reindexing multi-rest origins and before extracting notes. Generated Android and native worker use the shared rest-reindex fragment.",
       "paired_key_extension_review": "Pass the source raster to the same paired header stage as the shared Android and Windows fragment.",
-      "paired_clock_review": "Apply the same paired common-time rest ownership before source clock resolution as both generated guides."
+      "paired_clock_review": "Apply the same paired common-time rest ownership before source clock resolution as both generated guides.",
+      "parallel_subdivision_review": "Apply parallel subdivision evidence before aligned tuplet reconciliation in generated guides and standalone."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -23185,6 +23201,32 @@
       "reviewed_source_state": "committed-app-source",
       "grand_staff_boundary_review": "Positive complete divider and beam-owned false stem, genuine narrow pickup and wavy arpeggio negative controls.",
       "review_note": "Positive complete divider and beam-owned false stem, genuine narrow pickup and wavy arpeggio negative controls."
+    },
+    "ParallelSubdivisionClock.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParallelSubdivisionClock.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ParallelSubdivisionClock.java",
+      "license": "Apache-2.0",
+      "source_sha256": "60d5c257c68a2556f2bd2c89ea493b455944ef9a2bed9d0374924ede0224be60",
+      "source_normalized_sha256": "60d5c257c68a2556f2bd2c89ea493b455944ef9a2bed9d0374924ede0224be60",
+      "standalone_sha256": "e19f4cae310ccaec915a867098ad8b98f89065611d584ec62c618443c9ed73d4",
+      "standalone_normalized_sha256": "e19f4cae310ccaec915a867098ad8b98f89065611d584ec62c618443c9ed73d4",
+      "reviewed_app_commit": "f4062ea62410ca52f20ccf59a8dd4fe7309c7b03",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_subdivision_review": "Recognize paired triplet beams inside independently sustained quarter beats with corroborated straight eighths.",
+      "review_note": "Recognize paired triplet beams inside independently sustained quarter beats with corroborated straight eighths."
+    },
+    "ParallelSubdivisionClockTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ParallelSubdivisionClockTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ParallelSubdivisionClockTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "94fb4c67c9b9b6d395116734953e8c05a68a46164cf79a048ca0eabf1b4cc75c",
+      "source_normalized_sha256": "94fb4c67c9b9b6d395116734953e8c05a68a46164cf79a048ca0eabf1b4cc75c",
+      "standalone_sha256": "dc4e178546a4c3c16cd99910f6ccb1b922c29b3d4be847cc83e4372ec522b46b",
+      "standalone_normalized_sha256": "dc4e178546a4c3c16cd99910f6ccb1b922c29b3d4be847cc83e4372ec522b46b",
+      "reviewed_app_commit": "f4062ea62410ca52f20ccf59a8dd4fe7309c7b03",
+      "reviewed_source_state": "committed-app-source",
+      "parallel_subdivision_review": "Both hands as the anchor, absent and reversed beams, explicit meter and later page controls.",
+      "review_note": "Both hands as the anchor, absent and reversed beams, explicit meter and later page controls."
     }
   },
   "finite_curved_approach_review": {
@@ -29746,5 +29788,14 @@
       "tools/guide-sources/fragments/guide-completion.java.inc": "23d9b25e0b51fd6ffa2ae7adbb587ea65061e8801d00ae7a359a65b7ab7ee74c"
     },
     "verification": "72 exports, 1262/1757 development exact and 42 earlier controls identical. Standalone and Windows 22 tests each and Android focused suite passed. Six Windows replays match all 306 normalized notes, rests, keys, measures and meters."
+  },
+  "parallel_subdivision_review": {
+    "scope": "Printed parallel beams with a sustained independent voice",
+    "reviewed_app_commit": "f4062ea62410ca52f20ccf59a8dd4fe7309c7b03",
+    "app_dependencies_sha256": {
+      "tools/guide-sources/fragments/guide-completion.java.inc": "35015f74d4c7d2da004d1a33e5febe81856f077a610fcb167a202a02fc7c174a",
+      "tools/native-worker/decoder-sources.txt": "c2b2d0b986b1caa0812dc3b2aae10c53577a7344721d76e4603dc73f8b8d8ab5"
+    },
+    "verification": "Screened 72 controls for two three-column beams per bar. Replayed all three eligible and three additional controls. Development 1323/1757 exact and 42 earlier controls preserved. Standalone and Windows 37 tests each, focused Android unit tests, two Windows captures with 219 normalized notes matching."
   }
 }

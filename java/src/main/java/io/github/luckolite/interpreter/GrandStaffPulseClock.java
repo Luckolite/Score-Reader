@@ -1196,6 +1196,7 @@ final class GrandStaffPulseClock {
         SharedSubdivisionGrid.place(score, result);
         RecurringPianoPulse.place(rows, rests, result, score.openingPickup());
         AlignedTupletPulses.placements(score).forEach(result::putIfAbsent);
+        ParallelSubdivisionClock.place(score, result);
         return result;
     }
 
