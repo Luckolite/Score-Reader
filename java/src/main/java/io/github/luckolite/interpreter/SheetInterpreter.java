@@ -430,7 +430,7 @@ public final class SheetInterpreter {
         score =
                 RecognizedMultiRestProjection.apply(
                         score, measures, labels, gray, width, height, recognizedRests);
-        var pairedHeader = PairedStaffHeader.opening(score, measures, labels, gray, width, height);
+        var pairedHeader = PairedStaffHeader.opening(score, measures, labels, gray, annotationGray, width, height);
         score = PairedStaffHeader.recover(score, pairedHeader);
         var openingMeter = MeterChangeDetector.captureOpeningMeterAlias(
                 labels, gray, annotationGray, width, height, measures, score.notes(), score.rests());

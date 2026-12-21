@@ -616,14 +616,138 @@ final class PairedStaffHeader {
         return support >= gap * gap * .15f ? cut : left;
     }
 
+    /** A densely printed signature may continue beyond the semantic header mask.
+     * Independently require the same longer ordered sequence on both physical staves
+     * and both rasters, with a clef and a bounded first written attack. */
+    private static Evidence extendSignature(OmrScoreInterpreter.Analysis score, MeasureRegion bar,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h, int existing) {
+        if (existing == 0 || Math.abs(existing) >= 7 || gray.length != raw.length) return null;
+        var staffs = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, List.of(bar));
+        if (staffs.size() != 2) return null;
+        var upper = staffs.get(0);
+        var lower = staffs.get(1);
+        if (upper.index() != 0 || lower.index() != 1 || upper.count() != 2 || lower.count() != 2) return null;
+        float gap = (upper.gap() + lower.gap()) * .5f;
+        if (gap < 6 || Math.abs(upper.gap() - lower.gap()) > gap * .15f) return null;
+        int x = Math.round(bar.left() * w), origin = -1, longest = 0;
+        for (int col = Math.max(0, x - Math.round(12 * gap)); col < x - gap * 3; col++) {
+            int ink = 0;
+            for (int y = Math.round(upper.top()); y < Math.round(lower.bottom()); y++)
+                if (labels[y * w + col] == OmrMeasurePostProcessor.STEM_OR_REST) ink++;
+            if (ink > longest) { longest = ink; origin = col; }
+        }
+        if (origin < 0 || longest < .55f * (lower.bottom() - upper.top())) return null;
+        double attack = Double.POSITIVE_INFINITY;
+        for (var n : score.notes()) {
+            if (n.measureIndex() != 0 || n.stemDirection() == 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL) continue;
+            attack = Math.min(attack, (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w);
+        }
+        if (!Double.isFinite(attack)) return null;
+        int boundary = Math.round((x - origin) * 10 / gap);
+        int limit = Math.min(COLS - 1, Math.min(boundary + 35,
+                (int) Math.round((attack - origin) * 10 / gap) - 4));
+        int upperClef = initialClef(score.notes(), 0), lowerClef = initialClef(score.notes(), 1);
+        RawKeyPair prepared = keyPair(labels, gray, w, h, origin, upper.top(), lower.top(), gap,
+                boundary, limit, upperClef, lowerClef, existing);
+        // A single extra glyph can be the leading edge of the meter or a note accidental.
+        if (prepared == null || prepared.count() < Math.abs(existing) + 2) return null;
+        RawKeyPair source = gray == raw ? prepared : keyPair(labels, raw, w, h, origin,
+                upper.top(), lower.top(), gap, boundary, limit, upperClef, lowerClef, existing);
+        if (source == null || source.count() != prepared.count() || source.upper() != prepared.upper()
+                || source.lower() != prepared.lower()) return null;
+        return new Evidence(prepared.upper(), prepared.lower(), Integer.signum(existing) * prepared.count(),
+                null, x, x);
+    }
+
+    private record RawKeyStaff(Strip strip, int clef, int end, float clefScore) {}
+    private record RawKeyPair(int upper, int lower, int count, float quality) {}
+
+    private static List<RawKeyStaff> rawKeyStaffs(byte[] labels, byte[] gray, int w, int h, int origin,
+            float top, float gap, int known) {
+        var result = new ArrayList<RawKeyStaff>();
+        for (int clef : new int[]{ScoreNoteEvent.CLEF_TREBLE, ScoreNoteEvent.CLEF_BASS}) {
+            if (known >= 0 && known != clef) continue;
+            Strip strip = new Strip(labels, gray, w, h, origin, top, gap, clef);
+            Hit glyph = clef == ScoreNoteEvent.CLEF_TREBLE
+                    ? match(strip.ink, G, 12, TOP + 30, 10, 4, 21, 33, 2)
+                    : match(strip.ink, F, 12, TOP + 10, 10, 4, 23, 35, 2);
+            // The independently recognized clef can bound the search even when the
+            // semantic clef shape is incomplete. Unknown clefs still need raster ink.
+            if (strip.clef != clef && glyph.score < (known == clef ? .27f : .34f)) continue;
+            int end = strip.clef == clef ? strip.end : glyph.right;
+            result.add(new RawKeyStaff(strip, clef, end, glyph.score));
+        }
+        return result;
+    }
+
+    private static RawKeyPair keyPair(byte[] labels, byte[] gray, int w, int h, int origin, float upperTop,
+            float lowerTop, float gap, int boundary, int limit, int upperClef, int lowerClef, int existing) {
+        var candidates = new ArrayList<RawKeyPair>();
+        boolean flat = existing < 0;
+        for (var a : rawKeyStaffs(labels, gray, w, h, origin, upperTop, gap, upperClef))
+            for (var b : rawKeyStaffs(labels, gray, w, h, origin, lowerTop, gap, lowerClef)) {
+                int left = a.end(), right = b.end(), previous = -1, count = 0;
+                float sum = 0;
+                for (int i = 0; i < 7; i++) {
+                    Hit x = keyGlyph(a, flat, i, left), y = keyGlyph(b, flat, i, right);
+                    int min = Math.min(x.left, y.left), max = Math.max(x.right, y.right);
+                    if (x.score < .46f || y.score < .46f || x.score + y.score < 1f
+                            || Math.abs(x.left - y.left) > 7 || max > limit + 2
+                            || i > 0 && min < previous + (flat ? 5 : 7)) break;
+                    sum += x.score + y.score;
+                    previous = min;
+                    left = x.right;
+                    right = y.right;
+                    count++;
+                }
+                int end = Math.max(left, right);
+                if (count <= Math.abs(existing) || count < 3
+                        || sum < (count == 3 ? 1.22f : 1.15f) * count
+                        || Math.min(Math.abs(boundary - end), Math.abs(limit - end)) > 35) continue;
+                candidates.add(new RawKeyPair(a.clef(), b.clef(), count, sum / count
+                        + .15f * (a.clefScore() + b.clefScore())));
+            }
+        candidates.sort(java.util.Comparator.comparingInt(RawKeyPair::count).reversed()
+                .thenComparing(java.util.Comparator.comparingDouble(RawKeyPair::quality).reversed()));
+        if (candidates.isEmpty()) return null;
+        var best = candidates.get(0);
+        if (candidates.size() > 1) {
+            var second = candidates.get(1);
+            if (best.count() == second.count() && best.quality() - second.quality() < .08f) return null;
+        }
+        return best;
+    }
+
+    private static Hit keyGlyph(RawKeyStaff staff, boolean flat, int index, int previous) {
+        int line = (flat ? FLATS : SHARPS)[index] + (staff.clef() == ScoreNoteEvent.CLEF_BASS ? 2 : 0);
+        return match(staff.strip().ink, flat ? FLAT : SHARP, previous + (index == 0 ? 5 : 0),
+                TOP + line * 5, index == 0 ? 12 : 7, 4, 7, 13, 2);
+    }
+
+
     static Evidence opening(OmrScoreInterpreter.Analysis score, List<MeasureRegion> measures,
             byte[] labels, byte[] gray, int w, int h) {
+        return opening(score, measures, labels, gray, gray, w, h);
+    }
+
+    static Evidence opening(OmrScoreInterpreter.Analysis score, List<MeasureRegion> measures,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h) {
         if (measures.isEmpty() || score.notes().isEmpty()) return null;
         var first = measures.get(0);
         float y = (first.top() + first.bottom()) / 2;
         for (var m : measures) if (m.top() >= y || m.bottom() <= y) return null;
         for (var n : score.notes()) if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return null;
         var evidence = read(labels, gray, w, h, first, score.notes());
+        int existing = score.keyChanges().stream().filter(k -> k.measureIndex() == 0)
+                .mapToInt(ScoreKeyChange::fifths).findFirst().orElse(0);
+        if (existing == 0 && evidence != null) existing = evidence.fifths();
+        var extension = extendSignature(score, first, labels, gray, raw, w, h, existing);
+        if (extension != null && (evidence == null || Math.abs(extension.fifths()) > Math.abs(evidence.fifths()))) {
+            evidence = evidence != null && evidence.meter() != null
+                    ? new Evidence(extension.upper(), extension.lower(), extension.fifths(), evidence.meter(),
+                            evidence.left(), evidence.right()) : extension;
+        }
         if (evidence == null) return null;
         for (var key : score.keyChanges()) {
             if (key.measureIndex() != 0) continue;
