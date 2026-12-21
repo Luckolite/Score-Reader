@@ -1816,28 +1816,30 @@
   "files": {
     "PrintedBarlineTiesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBarlineTiesTest.java",
-      "source_sha256": "329e5fb427e1ac9faf7710a2dd43383579e3d84b18a64eb6381576b108025bab",
-      "source_normalized_sha256": "329e5fb427e1ac9faf7710a2dd43383579e3d84b18a64eb6381576b108025bab",
+      "source_sha256": "fac98064f2a259935e04af1d492c07fa768777a4e4cdac5aaca33b935dc6eb2d",
+      "source_normalized_sha256": "fac98064f2a259935e04af1d492c07fa768777a4e4cdac5aaca33b935dc6eb2d",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedBarlineTiesTest.java",
-      "standalone_sha256": "041168343e65b77930a336ed6c2b83904e54cd8420253728168c151d905c4294",
-      "standalone_normalized_sha256": "041168343e65b77930a336ed6c2b83904e54cd8420253728168c151d905c4294",
+      "standalone_sha256": "bc6be8b98bf3270b18b8f37748e62206ec3353ecf2960152ffce9bab0b3a49eb",
+      "standalone_normalized_sha256": "bc6be8b98bf3270b18b8f37748e62206ec3353ecf2960152ffce9bab0b3a49eb",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "9ab0848578127a17061ff8e27f3538180cb26e3b",
+      "reviewed_app_commit": "856767ff10730af2d35b9a16028e95fe0f03a504",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Matched synthetic regression and negative controls in the two readers."
+      "review_note": "Conflicting signatures, reattacks, duplicate owners, missing ink, natural and altered continuations.",
+      "tied_alteration_review": "Conflicting signatures, reattacks, duplicate owners, missing ink, natural and altered continuations."
     },
     "PrintedBarlineTies.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBarlineTies.java",
-      "source_sha256": "4997bb1554d661ad758867d73174ffc6c46614aab713a83292a1c17ad0d317a9",
-      "source_normalized_sha256": "55b31e91ee31fabffc4050c3498f1b4d5e173a06997bfc162b8903b6b9f58b64",
+      "source_sha256": "a3f51c1d6dbdfeeec9ff00f57a63c1af49c167fe69c10263b29fcac9a25a634a",
+      "source_normalized_sha256": "a3f51c1d6dbdfeeec9ff00f57a63c1af49c167fe69c10263b29fcac9a25a634a",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBarlineTies.java",
-      "standalone_sha256": "deabbfe95a06d3c6a6544e957d050648104b3a0fd87cccdd10d0715cca09bad5",
-      "standalone_normalized_sha256": "bfd624b56bcd0efbc8195136578de2b25c3a866bc00cbf6cd3540a40c7520362",
+      "standalone_sha256": "6d5d6ce693bcf04782033a5aa61666884eaafc3466aff16dfc12d921d266e9ea",
+      "standalone_normalized_sha256": "6d5d6ce693bcf04782033a5aa61666884eaafc3466aff16dfc12d921d266e9ea",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "15301081e1ea5c5dbbb70424c4f68e01b4431206",
+      "reviewed_app_commit": "856767ff10730af2d35b9a16028e95fe0f03a504",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Confirm long chord ties with matched adjacent chord ownership, a retained existing tie, continuous isolated paired raw/prepared arcs, and local staff-rule agreement for one adjacent-step correction. Short ties retain their existing evidence gates.",
-      "long_chord_tie_review": "Confirm long chord ties with matched adjacent chord ownership, a retained existing tie, continuous isolated paired raw/prepared arcs, and local staff-rule agreement for one adjacent-step correction. Short ties retain their existing evidence gates."
+      "review_note": "Preserve a closing accidental only with unique matched heads and a returning arc in both source planes. Propagate only through existing ties.",
+      "long_chord_tie_review": "Confirm long chord ties with matched adjacent chord ownership, a retained existing tie, continuous isolated paired raw/prepared arcs, and local staff-rule agreement for one adjacent-step correction. Short ties retain their existing evidence gates.",
+      "tied_alteration_review": "Preserve a closing accidental only with unique matched heads and a returning arc in both source planes. Propagate only through existing ties."
     },
     "OuterStaffAccentsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OuterStaffAccentsTest.java",

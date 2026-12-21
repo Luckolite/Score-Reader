@@ -65,6 +65,39 @@ public class PrintedBarlineTiesTest {
         assertSame(score, apply(score, p, ink(-1)));
     }
 
+    @Test public void carriesAnAlterationAcrossTheArcAndOnlyThroughExistingTies() {
+        for (int sign : new int[]{-1, 0, 1}) {
+            var first = note(0, 4, 0).withWrittenAccidental(sign);
+            var next = note(1, 4, 0);
+            var continuation = note(1, 4, 0, .58f).withIncomingTie(ScoreNoteEvent.ACCIDENTAL_FROM_KEY);
+            var attack = note(1, 4, 0, .85f);
+            var input = score(List.of(first, next, continuation, attack), List.of(), List.of());
+            var out = apply(input, ink(-1), ink(-1));
+            for (int i : List.of(1, 2)) {
+                assertTrue(out.notes().get(i).tiedFromPrevious());
+                assertEquals(sign, out.notes().get(i).writtenAccidental());
+            }
+            assertSame(attack, out.notes().get(3));
+            assertSame(input, apply(input, ink(0), ink(0)));
+            assertSame(input, apply(input, ink(1), ink(0)));
+        }
+    }
+
+    @Test public void rejectsConflictingOrDetachedAlterations() {
+        var sharp = note(0, 4, 0).withWrittenAccidental(1);
+        var opening = note(1, 4, 0);
+        var earlier = note(0, 4, 0, .2f).withWrittenAccidental(-1);
+        for (var notes : List.of(List.of(earlier, sharp, opening),
+                List.of(earlier, note(0, 4, 0), opening),
+                List.of(sharp, opening.withWrittenAccidental(0)),
+                List.of(sharp, opening.withWrittenAccidental(1)),
+                List.of(sharp, note(1, 4, NoteArticulation.STACCATO)),
+                List.of(sharp, sharp, opening), List.of(sharp, opening, opening))) {
+            var example = score(notes, List.of(), List.of());
+            assertSame(example, apply(example, ink(-1), ink(-1)));
+        }
+    }
+
     @Test public void preservesReattacksAmbiguousChordsAndChangesOfKey() {
         var first = note(0, 4, 0);
         var next = note(1, 4, 0);
