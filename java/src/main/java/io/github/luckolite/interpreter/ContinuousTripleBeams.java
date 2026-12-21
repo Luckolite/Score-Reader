@@ -13,9 +13,9 @@ import java.util.stream.IntStream;
 /** Long single-voice runs with three independent, continuous printed beam rails. */
 final class ContinuousTripleBeams {
     private ContinuousTripleBeams() {}
-    private record Head(int owner, ScoreNoteEvent note, float x, float y) {}
+    record Head(int owner, ScoreNoteEvent note, float x, float y) {}
     private record Tail(int prior, ScoreNoteEvent note, String groupId) {}
-    private record Track(float middleX, float middleY, float slope, float separation, int side) {
+    record Track(float middleX, float middleY, float slope, float separation, int side) {
         float outer(float x) { return middleY + (x - middleX) * slope; }
     }
 
@@ -357,7 +357,7 @@ final class ContinuousTripleBeams {
         return score.withNotes(notes, indices).withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), origins));
     }
 
-    private static boolean trackBand(Track track, int level, List<Integer> samples,
+    static boolean trackBand(Track track, int level, List<Integer> samples,
             byte[] raw, byte[] prepared, int width, int height) {
         int hits = 0, intervalHits = 0;
         for (int i = 0; i < samples.size(); i++) {
@@ -395,7 +395,7 @@ final class ContinuousTripleBeams {
         return hits >= samples.size() * .90f;
     }
 
-    private static float shaft(Head head, Track track, float gap,
+    static float shaft(Head head, Track track, float gap,
             byte[] raw, byte[] prepared, int width, int height) {
         int x0 = Math.round(head.x() - track.side() * .4f * gap);
         int reach = Math.round(gap * .25f), start = Math.round(head.y() + track.side() * .22f * gap);
@@ -420,7 +420,7 @@ final class ContinuousTripleBeams {
         return best;
     }
 
-    private static boolean dark(byte[] raw, byte[] prepared, int at) {
+    static boolean dark(byte[] raw, byte[] prepared, int at) {
         return Math.max(raw[at] & 255, prepared[at] & 255) < 160;
     }
 

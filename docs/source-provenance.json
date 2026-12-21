@@ -9094,18 +9094,19 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "129093421b8944fd793bb6e480b65e67a2cc91dca44ba1254bed5cf1e96a020f",
-      "source_normalized_sha256": "b7bdf1b428061616c86707b705019144a52ad99c6ea3614412d4767c1af6377d",
+      "source_sha256": "98eb15599b50616b845b73bf2bfd3f5654c5dd7a4892d445147612edc1df5c51",
+      "source_normalized_sha256": "95fbb84543400d67fa4e652f83dc91ebda3c827ed774eca55278096ecbf13422",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "53772e4964b8b753b166f87682eca008952bdd75212b022358e52122397d6167",
+      "standalone_sha256": "2fc03f874cb912a3a6943b5012fdf60292897e28deddb81a022fdb1c8a12afa6",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "2484987094d1b1779cf6b884362e0b91b7a1fca8",
-      "standalone_normalized_sha256": "3d5cb691f8f978a81769fc0ce7babeae49a6299f232f55de96d634c70b409d58",
+      "reviewed_app_commit": "25d0fa93a0990815d2d8667d92c57bcb7a7ff8ba",
+      "standalone_normalized_sha256": "bc56019f3d0eb77ffd9cd528ba0b1d5efdd66e73928704f4305f8571f37487be",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
-      "review_note": "Provide the actual segmentation mask to the source-proved terminal head recovery.",
+      "review_note": "Apply the paired dotted-quarter proof before completing ordinary beam ownership.",
       "free_time_and_deep_rails_review": "Use the shared continuous triple-rail proof before rebuilding beam ownership.",
-      "terminal_deep_rail_head_review": "Provide the actual segmentation mask to the source-proved terminal head recovery."
+      "terminal_deep_rail_head_review": "Provide the actual segmentation mask to the source-proved terminal head recovery.",
+      "paired_dotted_quarter_beams_review": "Apply the paired dotted-quarter proof before completing ordinary beam ownership."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -22888,16 +22889,17 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousTripleBeams.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ContinuousTripleBeams.java",
       "license": "Apache-2.0",
-      "source_sha256": "28d64f865057beb5550be7e7d11ba33d7ad381a038cffcce81cd40366c8b325b",
-      "source_normalized_sha256": "9b5286732fb89d7b1903d920c562e446bd80ed89e8f343c4c1048222809f884e",
-      "standalone_sha256": "aac49b8b6a80620d58d9a618df4dd28c929733e4859c4888f8ea8a6b9e94879d",
-      "standalone_normalized_sha256": "d0f9d00b223b6a60359aa98a4092791f5331d357d1112b69f581fe64362d7f57",
-      "reviewed_app_commit": "2aa8e1ab82ab47ca5acb62b031fb82b1c5222a6b",
+      "source_sha256": "baa2a5d88a1c858707a71295c1238aa46cabf6ed5e5180c1925a28b3bf3c8631",
+      "source_normalized_sha256": "d96c04785a0503c1bd419b736a15e0c1e05985cb192ff4469d3153d7217bf2eb",
+      "standalone_sha256": "fe6bbe71f58f2953aa90e15a9660e1ce2173800473bcab654300e3ea152d108c",
+      "standalone_normalized_sha256": "00b841d19a524670dd234c01125fc449da6b47eea2362c4edfa1008b2dfad9ed",
+      "reviewed_app_commit": "25d0fa93a0990815d2d8667d92c57bcb7a7ff8ba",
       "reviewed_source_state": "committed-app-source",
       "free_time_and_deep_rails_review": "Bound paired raw/processed proof of three continuous thick rails, two clear channels and each independent shaft; recover common depth, stem direction and revoke only contradicted tremolo fragments.",
-      "review_note": "Allow an isolated unbeamed quarter inside a regular same-direction run only when adjacent model beam evidence and independently continuous three source rails and every shaft corroborate it; clear the stale unbeamed duration.",
+      "review_note": "Share the existing physical head, rail track and shaft continuity measurements; triple-rail semantics unchanged.",
       "terminal_deep_rail_head_review": "Recover one missing beamed terminal head only in a regular missing slot with partial semantic head labels, paired filled raw body, continuous shaft, three existing rails, actual cut, unique written pitch and bracketed matching local staff rules. Retain and reindex existing source anchors.",
-      "interior_deep_rail_review": "Allow an isolated unbeamed quarter inside a regular same-direction run only when adjacent model beam evidence and independently continuous three source rails and every shaft corroborate it; clear the stale unbeamed duration."
+      "interior_deep_rail_review": "Allow an isolated unbeamed quarter inside a regular same-direction run only when adjacent model beam evidence and independently continuous three source rails and every shaft corroborate it; clear the stale unbeamed duration.",
+      "paired_dotted_quarter_beams_review": "Share the existing physical head, rail track and shaft continuity measurements; triple-rail semantics unchanged."
     },
     "FreeTimeCadenza.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/FreeTimeCadenza.java",
@@ -22978,6 +22980,32 @@
       "reviewed_source_state": "committed-app-source",
       "source_displaced_seconds_and_beam_meter_review": "Positive three independent beam clocks across two staves and literal rest; negative insufficient bars, one staff, unwitnessed rest, and later page.",
       "review_note": "Positive three independent beam clocks across two staves and literal rest; negative insufficient bars, one staff, unwitnessed rest, and later page."
+    },
+    "PairedDottedQuarterBeams.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedDottedQuarterBeams.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedDottedQuarterBeams.java",
+      "license": "Apache-2.0",
+      "source_sha256": "4a0e6ff4fd6ef759e763b002201496291e612d058944a97266572c4b9c1774ff",
+      "source_normalized_sha256": "271094fc66df77dc0047f0ff8f88af3c3654ce9598ccab5d432576d4ba7bee0d",
+      "standalone_sha256": "12ab283a0d30daf410241681124eedd9a87e82668317e113977ede2769d50dce",
+      "standalone_normalized_sha256": "fc8c1fcc97bd798f90c4ca7bc6534559997c2d5d3fd139af621ce8a6fb841ffc",
+      "reviewed_app_commit": "25d0fa93a0990815d2d8667d92c57bcb7a7ff8ba",
+      "reviewed_source_state": "committed-app-source",
+      "paired_dotted_quarter_beams_review": "Independent thick printed double rails, pale separator, exterior clearance, all six regular shafts and source-dotted opposed quarter pulses; reject actual upper dots, invalidate only disproved rhythm claims and preserve unrelated source anchors.",
+      "review_note": "Independent thick printed double rails, pale separator, exterior clearance, all six regular shafts and source-dotted opposed quarter pulses; reject actual upper dots, invalidate only disproved rhythm claims and preserve unrelated source anchors."
+    },
+    "PairedDottedQuarterBeamsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedDottedQuarterBeamsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedDottedQuarterBeamsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "9efaf553dc0a55bf1588f86b77d30268e8808fd4c1439b82e4c328837d5bdc15",
+      "source_normalized_sha256": "789b86adfaf4ae29a9230b232e21e968cc7c4cd0006894fbbf181a625c307f7f",
+      "standalone_sha256": "978989c46e91246cc0252c28a82a29e3419d33f4663ebee582a6923f8f29b4ee",
+      "standalone_normalized_sha256": "79e9b1e4010ec89af55f9eeb135bbebcba9837464f2b304667c801410a5dce15",
+      "reviewed_app_commit": "25d0fa93a0990815d2d8667d92c57bcb7a7ff8ba",
+      "reviewed_source_state": "committed-app-source",
+      "paired_dotted_quarter_beams_review": "Positive chord pulse with a tiny speck, negative one missing rail or dotted pulse, uninterrupted rail and actual upper augmentation dot.",
+      "review_note": "Positive chord pulse with a tiny speck, negative one missing rail or dotted pulse, uninterrupted rail and actual upper augmentation dot."
     }
   },
   "finite_curved_approach_review": {
@@ -29438,5 +29466,11 @@
     "scope": "Recover an independently proved isolated missing beam claim without changing other notation.",
     "reviewed_app_commit": "2aa8e1ab82ab47ca5acb62b031fb82b1c5222a6b",
     "verification": "Standalone and Windows-worker focused suites 4/4 each; actual Windows source replay; all 30 known-work exports and 12 byte-identical older controls."
+  },
+  "paired_dotted_quarter_beams_review": {
+    "scope": "Independently prove a regular sixteenth chord pulse against literal two-rail geometry and opposing dotted quarter.",
+    "reviewed_app_commit": "25d0fa93a0990815d2d8667d92c57bcb7a7ff8ba",
+    "worker_source_list_normalized_sha256": "c328f6a76ac5b5c5fd5a8a80fece88c2a383815f1f25e205b16a71d74af00f72",
+    "verification": "Seven focused tests each standalone and Windows worker; actual Windows paired four six-column groups; 30 known-work exports, 1153 exact, 12 older controls byte-identical."
   }
 }
