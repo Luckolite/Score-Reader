@@ -187,6 +187,27 @@ class MusicXmlExpressionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Expression anchor outside MusicXML measure'):
             self.export(doc)
 
+    def test_owned_pickup_text_uses_written_onset_before_validating_cached_anchor(self):
+        mark = expression('UNRESOLVED_DIRECTION', 1.25, scope='SCORE', source='printed-expression-word')
+        mark['qualifierText'] = 'dolce'
+        mark['evidence'][0]['printedText'] = 'dolce'
+        doc = document([mark])
+        page = doc['pages'][0]
+        page.update(measureBeats=[.5], totalBeats=.5)
+        page['events'] = [dict(page['events'][0], durationBeats=.5)]
+        page['score']['notes'] = page['score']['notes'][:1]
+        note = page['score']['notes'][0]
+        bits = struct.unpack('>i', struct.pack('>f', note['positionInMeasure']))[0]
+        mark['targetEventId'] = f'expression-column:0:{note["staffIndex"]}:{note["staffCount"]}:{bits}'
+        root = self.export(doc)
+        measure = root.find('part/measure')
+        direction = next(d for d in measure.findall('direction') if d.findtext('direction-type/words') == 'dolce')
+        self.assertEqual('yes', measure.get('implicit'))
+        self.assertEqual('0', direction.findtext('offset', '0'))
+        page['events'][0]['durationFallback'] = True
+        with self.assertRaisesRegex(ValueError, 'Expression anchor outside MusicXML measure'):
+            self.export(doc)
+
     def test_cross_bar_breath_is_only_on_final_tied_slice(self):
         doc=document([expression('BREATH',6,scope='PART')]);page=doc['pages'][0]
         page['measureBeats']=[4,4];page['totalBeats']=8;page['events']=page['events'][:1]

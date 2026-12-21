@@ -18,10 +18,18 @@ final class PrintedBeamCompletion {
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] prepared, byte[] raw,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        return apply(score, prepared, raw, width, height, staffs, null);
+    }
+
+    static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] prepared, byte[] raw,
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs, byte[] labels) {
         if (width < 1 || height < 1 || raw == null || prepared == null || raw == prepared
                 || prepared.length != (long) width * height || raw.length != prepared.length) return score;
         score = StaffRestSilhouette.recover(score, prepared, raw, width, height, staffs);
+        score = ContinuousTripleBeams.apply(score, raw, prepared, width, height, staffs, labels);
+        score = PairedDottedQuarterBeams.apply(score, raw, prepared, width, height, staffs);
         var planes = new Planes(prepared, raw, width, height);
+        score = restoreFilledChordBeams(score, planes, staffs);
         score = slurredTriplets(score, planes, staffs);
         score = restoreThreeUpperQuartets(score, planes, staffs);
         var source = score.beamSource();
@@ -103,6 +111,140 @@ final class PrintedBeamCompletion {
                 : score.withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), source.noteOrigins()));
         var beamed = ParallelSixteenthBeams.capture(completed, prepared, raw, width, height);
         return PrintedBarlineTies.apply(beamed, prepared, raw, width, height, staffs);
+    }
+
+    /** A source-filled head sharing an eighth-note shaft and its printed rail cannot be a half note. */
+    private static ScorePageInterpretation restoreFilledChordBeams(ScorePageInterpretation score, Planes planes,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs == null || staffs.size() > 128 || score.notes().size() > 4096
+                || score.beamSource().noteOrigins().size() != score.notes().size()) return score;
+        var notes = score.notes();
+        if (notes.stream().noneMatch(n -> n.beamCount() == 0
+                && (n.unbeamedDurationBeats() == 1 || n.unbeamedDurationBeats() == 2))) return score;
+        var edited = new ArrayList<>(notes);
+        var changed = new HashSet<Integer>();
+        var source = score.beamSource();
+        var seen = new HashSet<ScoreBeamSource.Anchor>();
+        var blocked = new HashSet<ScoreBeamSource.Anchor>();
+        for (var origin : source.noteOrigins())
+            if (origin.isPresent() && !seen.add(origin.get())) blocked.add(origin.get());
+        for (var group : source.groups())
+            if (group.tupletMark() != null || !group.hooks().isEmpty())
+                for (var column : group.columns()) blocked.addAll(column.members());
+        for (int bar = 0; bar < score.measures().size(); bar++) {
+            var region = score.measures().get(bar);
+            for (var staff : staffs) {
+                float gap = staff.gap(), center = (staff.top() + staff.bottom()) * .5f / planes.height();
+                if (gap < 10 || gap > 28 || center < region.top() || center > region.bottom()) continue;
+                var order = new ArrayList<Integer>();
+                for (int i = 0; i < notes.size(); i++) {
+                    var n = notes.get(i);
+                    if (n.measureIndex() == bar && n.staffIndex() == staff.index() && n.staffCount() == staff.count())
+                        order.add(i);
+                }
+                order.sort(java.util.Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+                float measureWidth = (region.right() - region.left()) * planes.width();
+                var ranges = new ArrayList<int[]>();
+                for (int i = 0; i < order.size();) {
+                    int next = i + 1;
+                    while (next < order.size() && (notes.get(order.get(next)).positionInMeasure()
+                            - notes.get(order.get(i)).positionInMeasure()) * measureWidth < gap * .65f) next++;
+                    ranges.add(new int[] {i, next});
+                    i = next;
+                }
+                for (int index = 0; index < ranges.size(); index++) {
+                    int[] range = ranges.get(index);
+                    if (range[1] - range[0] < 2 || range[1] - range[0] > 6) continue;
+                    var chord = order.subList(range[0], range[1]);
+                    int direction = filledChordDirection(notes, chord);
+                    if (direction == 0 || !filledChordInk(notes, chord, region, gap, planes)) continue;
+                    for (int owner : chord) edited.set(owner, notes.get(owner).withBeamAndStem(1, direction, 0));
+                    var candidate = beamStem(edited, source, planes, blocked, order, range[0], range[1], gap, region, true);
+                    if (candidate == null || !corroboratedEighth(score, planes, blocked, order, ranges, index, gap, region, candidate)) {
+                        for (int owner : chord) edited.set(owner, notes.get(owner));
+                        continue;
+                    }
+                    for (int owner : chord) if (!edited.get(owner).equals(notes.get(owner))) changed.add(owner);
+                }
+            }
+        }
+        return changed.isEmpty() ? score
+                : score.withNotes(edited, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                        .withClockContextSource(score.clockContextSource().withoutNoteObservations(changed));
+    }
+
+    private static int filledChordDirection(List<ScoreNoteEvent> notes, List<Integer> chord) {
+        int direction = 0;
+        boolean beamed = false, unbeamed = false;
+        for (int owner : chord) {
+            var n = notes.get(owner);
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletDivisor() != 1 || n.augmentationDots() != 0 || n.crossStaffBeam() || grace(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0 || n.leadingRestBeats() != 0
+                    || n.followingRestBeats() != 0) return 0;
+            if (n.stemDirection() != 0) {
+                if (direction != 0 && direction != n.stemDirection()) return 0;
+                direction = n.stemDirection();
+            }
+            if (n.beamCount() == 0) {
+                if (n.unbeamedDurationBeats() != 1 && n.unbeamedDurationBeats() != 2) return 0;
+                unbeamed = true;
+            } else if (n.beamCount() == 1) beamed = true;
+            else return 0;
+        }
+        return beamed && unbeamed ? direction : 0;
+    }
+
+    private static boolean filledChordInk(List<ScoreNoteEvent> notes, List<Integer> chord, MeasureRegion region,
+            float gap, Planes planes) {
+        for (int owner : chord) {
+            var n = notes.get(owner);
+            float x = (region.left() + n.positionInMeasure() * (region.right() - region.left())) * planes.width();
+            float y = n.pageY() * planes.height();
+            if (!FilledSparseBeamHead.matches(planes.raw(), planes.width(), planes.height(), x, y, gap)
+                    || !FilledSparseBeamHead.matches(planes.prepared(), planes.width(), planes.height(), x, y, gap)) return false;
+        }
+        return true;
+    }
+
+    private static boolean corroboratedEighth(ScorePageInterpretation score, Planes planes,
+            Set<ScoreBeamSource.Anchor> blocked, List<Integer> order, List<int[]> ranges, int index,
+            float gap, MeasureRegion region, BeamStem candidate) {
+        for (int side : new int[] {-1, 1}) {
+            int adjacent = index + side;
+            if (adjacent < 0 || adjacent >= ranges.size()) continue;
+            int[] other = ranges.get(adjacent);
+            var neighbor = beamStem(score, planes, blocked, order, other[0], other[1], gap, region, true);
+            if (neighbor == null || neighbor.note().beamCount() != 1) continue;
+            var left = side < 0 ? neighbor : candidate;
+            var right = side < 0 ? candidate : neighbor;
+            if (linked(score, planes, left, right, true)
+                    && thickStripe(planes.raw(), planes, left.raw, right.raw, gap)
+                    && thickStripe(planes.prepared(), planes, left.prepared, right.prepared, gap)) return true;
+        }
+        return false;
+    }
+
+    private static boolean thickStripe(byte[] ink, Planes planes, Tip a, Tip b, float gap) {
+        int dx = b.x - a.x;
+        if (dx < gap * 1.25f || dx > gap * 8 || Math.abs(b.y - a.y) > dx * .45f) return false;
+        int pad = Math.round(gap * .35f), samples = dx - 2 * pad;
+        if (samples < 6) return false;
+        // Reject a thin staff rule that might have biased the shaft-tip estimate.
+        int thickness = Math.max(2, Math.round(gap * .13f));
+        int drift = Math.round(gap * .48f);
+        for (int shift = -drift; shift <= drift; shift++) {
+            int count = 0;
+            for (int x = pad; x < dx - pad; x++) {
+                int y = Math.round(a.y + shift + x * (b.y - a.y) / (float) dx);
+                if (y - thickness < 0 || y + thickness >= planes.height()) continue;
+                int at = y * planes.width() + a.x + x, vertical = thickness * planes.width();
+                if ((ink[at - vertical] & 255) < 160 && (ink[at] & 255) < 160
+                        && (ink[at + vertical] & 255) < 160) count++;
+            }
+            if (count >= samples * .85f) return true;
+        }
+        return false;
     }
 
     /** Some terminal shafts lose the second rail until the complete upper lane is known. */
@@ -611,11 +753,17 @@ final class PrintedBeamCompletion {
     private static BeamStem beamStem(ScorePageInterpretation score, Planes planes,
             Set<ScoreBeamSource.Anchor> occupied, List<Integer> order, int start, int end,
             float gap, MeasureRegion bar, boolean search) {
+        return beamStem(score.notes(), score.beamSource(), planes, occupied, order, start, end, gap, bar, search);
+    }
+
+    private static BeamStem beamStem(List<ScoreNoteEvent> notes, ScoreBeamSource source, Planes planes,
+            Set<ScoreBeamSource.Anchor> occupied, List<Integer> order, int start, int end,
+            float gap, MeasureRegion bar, boolean search) {
         if (end - start > 6) return null;
-        var first = score.notes().get(order.get(start));
+        var first = notes.get(order.get(start));
         int dir = 0;
         for (int k = start; k < end; k++) {
-            var n = score.notes().get(order.get(k));
+            var n = notes.get(order.get(k));
             if (n.stemDirection() == 0) continue;
             if (dir != 0 && n.stemDirection() != dir) return null;
             dir = n.stemDirection();
@@ -625,14 +773,14 @@ final class PrintedBeamCompletion {
         var members = new ArrayList<ScoreBeamSource.Anchor>();
         for (int k = start; k < end; k++) {
             int i = order.get(k);
-            var n = score.notes().get(i);
+            var n = notes.get(i);
             if (n.staffCount() != first.staffCount() || n.beamCount() < 1 || n.beamCount() > 2 || n.beamCount() != first.beamCount()
                     || n.crossStaffBeam()
                     || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                     || n.tupletNormalNotes() != first.tupletNormalNotes()
                     || n.tupletDivisor() != first.tupletDivisor() || n.augmentationDots() != first.augmentationDots() || grace(n)
                     || NoteOrnament.tremoloBeams(n.articulations()) != 0) return null;
-            var owner = column(score.beamSource(), occupied, i);
+            var owner = column(source, occupied, i);
             if (owner == null) return null;
             var anchor = owner.members().get(0);
             if (!members.isEmpty() && members.get(0).pageIndex() != anchor.pageIndex()) return null;

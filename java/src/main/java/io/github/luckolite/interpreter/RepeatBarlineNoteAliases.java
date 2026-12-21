@@ -19,6 +19,72 @@ final class RepeatBarlineNoteAliases {
 
     private RepeatBarlineNoteAliases() {}
 
+    /** An unclaimed mask component wholly inside a paired terminal rule is ink of
+     * that rule. Test before assigning a head a pitch, stem or source owner. */
+    static boolean terminalRuleHead(List<PlayingTechniqueDetector.Staff> staffs,
+            MeasureRegion bar, byte[] prepared, byte[] original, int width, int height,
+            int minX, int maxX, float headX, float headY) {
+        if (prepared == null || original == null || prepared.length != (long) width * height
+                || original.length != prepared.length) return false;
+        int edge = Math.round(bar.right() * width);
+        if (headX < edge - (bar.bottom() - bar.top()) * height * .08f
+                || headX > edge + (bar.bottom() - bar.top()) * height * .12f) return false;
+        var upper = physicalStaff(staffs, bar, 0, height);
+        var lower = physicalStaff(staffs, bar, 1, height);
+        if (upper == null || lower == null
+                || Math.abs(upper.gap() - lower.gap()) > .16f * upper.gap()) return false;
+        PlayingTechniqueDetector.Staff owner = null;
+        for (var staff : List.of(upper, lower)) {
+            if (headY < staff.top() - .45f * staff.gap()
+                    || headY > staff.bottom() + .45f * staff.gap()) continue;
+            if (owner != null) return false;
+            owner = staff;
+        }
+        if (owner == null) return false;
+        var other = owner == upper ? lower : upper;
+        return terminalOwns(prepared, width, height, edge, owner, other, minX, maxX, headX, headY)
+                && terminalOwns(original, width, height, edge, owner, other, minX, maxX, headX, headY);
+    }
+
+    private static boolean terminalOwns(byte[] gray, int width, int height, int edge,
+            PlayingTechniqueDetector.Staff owner, PlayingTechniqueDetector.Staff other,
+            int minX, int maxX, float headX, float headY) {
+        var rule = terminalHeavyRule(gray, width, height, edge, owner);
+        var matching = terminalHeavyRule(gray, width, height, edge, other);
+        float gap = owner.gap();
+        return rule != null && matching != null
+                && Math.abs(rule.left() - matching.left()) <= .28f * gap
+                && Math.abs(rule.right() - matching.right()) <= .28f * gap
+                && headX >= rule.left() && headX <= rule.right()
+                && minX >= rule.left() - .18f * gap && maxX <= rule.right() + .18f * gap
+                && noHeadShoulder(gray, width, owner, rule, headY);
+    }
+
+    private static Rule terminalHeavyRule(byte[] gray, int width, int height, int edge,
+            PlayingTechniqueDetector.Staff staff) {
+        float gap = staff.gap();
+        int top = Math.round(staff.top() + .2f * gap), bottom = Math.round(staff.bottom() - .2f * gap);
+        int left = edge - Math.round(.7f * gap), right = edge + Math.round(1.65f * gap);
+        if (left < 0 || right >= width || top < 0 || bottom >= height || bottom <= top) return null;
+        Rule found = null;
+        for (int x = left; x <= right;) {
+            if (!ruleColumn(gray, width, x, top, bottom)) {
+                x++;
+                continue;
+            }
+            int start = x++;
+            while (x <= right && ruleColumn(gray, width, x, top, bottom)) x++;
+            var rule = new Rule(start, x - 1);
+            if (rule.width() < .46f * gap || rule.width() > 1.45f * gap
+                    || Math.abs(start - edge) > .55f * gap || rule.right() < edge
+                    || start == left || x > right) continue;
+            if (found != null) return null;
+            found = rule;
+        }
+        return found;
+    }
+
+
     static ScorePageInterpretation remove(ScorePageInterpretation score, List<PlayingTechniqueDetector.Staff> staffs,
             byte[] prepared, byte[] original, int width, int height) {
         if (staffs == null || prepared == null || original == null || width < 1 || height < 1

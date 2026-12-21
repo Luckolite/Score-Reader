@@ -500,6 +500,8 @@ public final class Main {
             }
         }
         RepeatSplitRhythm.spans(score, i -> beats[i]).forEach((i, span) -> beats[i] = span.floatValue());
+        FreeTimeCadenza.spans(score).forEach((bar, span) ->
+                beats[bar] = Math.max(beats[bar], span.floatValue()));
         double[] starts = new double[beats.length + 1];
         for (int i = 0; i < beats.length; i++) starts[i + 1] = starts[i] + beats[i];
         var events = new ArrayList<Map<String, Object>>();
@@ -1023,8 +1025,12 @@ public final class Main {
         if (reviewBars.length > 0) result.put("timingReviewMeasures", reviewBars);
         if (initialMeter.quarterBeats() == 4 && (physicalPage == -1 || physicalPage == 0)) {
             var suggestion = CroppedOpeningMeterReview.suggest(score, beats, width, height);
-            if (suggestion != null)
+            if (suggestion != null) {
                 result.put("suggestedOpeningMeter", new int[]{suggestion.numerator(), suggestion.denominator()});
+                if (suggestion.equals(WrittenMeterLaneEvidence.croppedMeter(
+                        score.measures(), score.notes(), width, height)))
+                    result.put("suggestedOpeningMeterWrittenClock", true);
+            }
         }
         result.put("totalBeats", starts[beats.length]);
         return result;

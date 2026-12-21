@@ -128,6 +128,22 @@ public final class ScoreMeterMap {
         return sourceCadenceMeasures.contains(measure);
     }
 
+    /** An explicitly free-time source measure may exceed its prevailing printed meter. */
+    ScoreMeterMap withFreeTimeSpans(java.util.Map<Integer, Double> spans, int measureCount) {
+        if (spans.isEmpty()) return this;
+        var durations = new ArrayList<Double>(measureCount);
+        boolean changed = false;
+        for (int i = 0; i < measureCount; i++) {
+            double nominal = quarterBeatsInMeasure(i);
+            double written = Math.max(nominal, spans.getOrDefault(i, nominal));
+            durations.add(written);
+            changed |= written > nominal;
+        }
+        if (!changed) return this;
+        var frame = exactAnchorMode ? fromExactPerformedDurations(durations) : fromPerformedDurations(durations);
+        return new ScoreMeterMap(frame.performedStarts, frame.exactSpans, sourceCadenceMeasures);
+    }
+
     public double quarterBeatsInMeasure(int measure) {
         if (performedStarts == null) return beatsInMeasure(measure);
         if (performedStarts.length == 1) return 4;

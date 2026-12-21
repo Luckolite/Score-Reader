@@ -54,7 +54,7 @@ def note_type(node, duration, event=None):
     normal = event.get('tupletNormalNotes', 1) if event else 1
     if (type(actual) is not int or type(normal) is not int or actual not in (1,2,3,4,5,6,7,9)
             or not 1 <= normal <= 16 or actual == 1 and normal != 1
-            or actual == 9 and normal != 4):
+            or actual == 9 and normal not in (4, 8)):
         raise ValueError('Unsupported explicit tuplet ratio')
     if actual == 1 and duration >= 8 * DIVISIONS:
         for beats, name in ((8, 'breve'), (16, 'long'), (32, 'maxima')):

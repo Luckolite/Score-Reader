@@ -166,4 +166,25 @@ public class RecurringPianoPulseTest {
         RecurringPianoPulse.place(rows, Map.of(), slots, false);
         assertTrue(slots.isEmpty());
     }
+
+    @Test public void repeatedOffbeatsKeepGraceNotesOutsideThePrincipalClock() {
+        for (int bar : new int[]{0, 2}) {
+            for (int i = 0; i < 8; i++) attack(bar, i, 8, i % 2, i == 7 ? 1 : 0, 3);
+        }
+        var grace = rows.get(2).get(3).withArticulations(NoteOrnament.GRACE);
+        rows.get(2).add(grace);
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertFalse(slots.containsKey(grace));
+        for (int bar : new int[]{0, 2}) {
+            for (int i = 0; i < 8; i++)
+                assertEquals(new GrandStaffPulseClock.Placement(i * .5, i == 7 ? .5 : 1, 4),
+                        slots.get(rows.get(bar).get(i)));
+        }
+    }
+
+    @Test public void isolatedAlternationCannotSupplyAnOpeningRest() {
+        for (int i = 0; i < 8; i++) attack(0, i, 8, i % 2, i == 7 ? 1 : 0, 3);
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertTrue(slots.isEmpty());
+    }
 }

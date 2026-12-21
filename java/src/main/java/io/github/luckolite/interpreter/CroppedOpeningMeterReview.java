@@ -65,7 +65,6 @@ final class CroppedOpeningMeterReview {
                 if (wideAgreement >= 2) return new ScoreMeterChange(0, 6, 4);
             } else wideAgreement = 0;
         }
-        return null;
+        return WrittenMeterLaneEvidence.croppedMeter(score.measures(), score.notes(), width, height);
     }
-
 }

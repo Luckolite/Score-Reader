@@ -1119,11 +1119,11 @@ public final class MeterChangeDetector {
             for (int bar = choice.measureIndex();
                     bar < Math.min(nextChange, choice.measureIndex() + 3);
                     bar++) {
-                java.util.Map<Integer, List<ScoreNoteEvent>> lanes = new java.util.HashMap<>();
+                java.util.Map<ScoreStaffLane, List<ScoreNoteEvent>> lanes = new java.util.HashMap<>();
                 for (var note : notes)
                     if (note.measureIndex() == bar)
                         lanes.computeIfAbsent(
-                                        note.staffCount() * 16 + note.staffIndex(),
+                                        new ScoreStaffLane(note.staffCount(), note.staffIndex()),
                                         ignored -> new ArrayList<>())
                                 .add(note);
                 boolean supported = false;

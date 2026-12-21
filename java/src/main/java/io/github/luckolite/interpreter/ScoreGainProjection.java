@@ -15,7 +15,7 @@ public final class ScoreGainProjection {
             Objects.requireNonNull(id);
             if (id.isBlank()
                     || lane / 16 < 1
-                    || lane / 16 > 8
+                    || lane / 16 > ScoreStaffLane.MAX_PACKED_STAFF_COUNT
                     || lane % 16 >= lane / 16
                     || !Double.isFinite(startBeat)
                     || !Double.isFinite(endBeat)

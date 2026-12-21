@@ -200,16 +200,17 @@ abstract class PrintedMeasureRhythmEvidence {
         var lanes =
                 notes.stream()
                         .filter(n -> n.measureIndex() == measure)
-                        .map(n -> n.staffCount() * 16 + n.staffIndex())
+                        .map(n -> new ScoreStaffLane(n.staffCount(), n.staffIndex()))
                         .distinct()
                         .collect(java.util.stream.Collectors.toList());
-        for (int lane : lanes) {
+        for (var lane : lanes) {
             var voice =
                     notes.stream()
                             .filter(
                                     n ->
                                             n.measureIndex() == measure
-                                                    && n.staffCount() * 16 + n.staffIndex() == lane)
+                                                    && n.staffCount() == lane.staffCount()
+                                                    && n.staffIndex() == lane.staffIndex())
                             .sorted(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure))
                             .collect(java.util.stream.Collectors.toList());
             double beats = 0;

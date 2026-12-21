@@ -286,10 +286,68 @@ final class RecurringPianoPulse {
                 && plan.cols.get(1).sameChord(neighbor.cols.get(2));
     }
 
+    // A quarter pulse on one staff and a line displaced by an eighth on
+    // the other fill the bar if the last offbeat closes with an eighth.
+    private static List<Column> alternatingQuarters(List<ScoreNoteEvent> row) {
+        var attacks = new ArrayList<Column>();
+        for (var n : row) {
+            if (ScoreNoteTiming.grace(n)) continue;
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletDivisor() != 1 || n.crossStaffBeam() || n.augmentationDots() != 0
+                    || n.beamCount() > 1 || NoteOrnament.tremoloBeams(n.articulations()) != 0) return List.of();
+            if (attacks.isEmpty() || n.staffIndex() != attacks.get(attacks.size() - 1).hand()
+                    || n.positionInMeasure() - attacks.get(attacks.size() - 1).x() > .05f)
+                attacks.add(new Column());
+            attacks.get(attacks.size() - 1).add(n);
+        }
+        int count = attacks.size();
+        if (count < 6 || count > 12 || count % 2 != 0 || !attacks.get(count - 1).singles()
+                || attacks.get(count - 1).x() < .8f || attacks.get(0).x() > .3f) return List.of();
+        double step = (attacks.get(count - 1).x() - attacks.get(0).x()) / (count - 1);
+        for (int i = 0; i < count; i++) {
+            var col = attacks.get(i);
+            if (i != count - 1 && !col.quarter()) return List.of();
+            if (i > 0) {
+                var previous = attacks.get(i - 1);
+                double gap = col.x() - previous.x();
+                if (previous.hand() == col.hand() || gap < .38 * step || gap > 1.85 * step) return List.of();
+            }
+        }
+        return attacks;
+    }
+
+    private static void placeAlternating(List<List<Column>> figures,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        record Pattern(int span, int firstStaff) {}
+        var counts = new HashMap<Pattern, Integer>();
+        var held = new java.util.HashSet<Pattern>();
+        for (var cols : figures) {
+            int span = cols.size() / 2;
+            var pattern = new Pattern(span, cols.get(0).hand());
+            counts.merge(pattern, 1, Integer::sum);
+            if (cols.get(0).stream().anyMatch(n -> n.stemDirection() == 0 && n.unbeamedDurationBeats() == span))
+                held.add(pattern);
+        }
+        for (var cols : figures) {
+            int span = cols.size() / 2;
+            var pattern = new Pattern(span, cols.get(0).hand());
+            if (counts.get(pattern) < 2) continue;
+            for (int i = 0; i < cols.size(); i++) {
+                for (var note : cols.get(i)) {
+                    double duration = i == cols.size() - 1 ? .5 : 1;
+                    if (i == 0 && note.stemDirection() == 0 && note.unbeamedDurationBeats() >= 2)
+                        duration = held.contains(pattern) ? span : note.unbeamedDurationBeats();
+                    out.putIfAbsent(note, new GrandStaffPulseClock.Placement(i * .5, duration, span));
+                }
+            }
+        }
+    }
+
     static void place(Map<Integer, List<ScoreNoteEvent>> rows, Map<Integer, List<ScoreRestEvent>> rests,
                       Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out, boolean pickup) {
         var plans = new HashMap<Integer, Plan>();
         var pairs = new HashMap<Integer, Pair>();
+        var alternating = new ArrayList<List<Column>>();
         int triplets = 0;
         for (var e : rows.entrySet()) {
             if (pickup && e.getKey() == 0) continue;
@@ -299,6 +357,10 @@ final class RecurringPianoPulse {
                 continue;
             row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
             var silence = rests.getOrDefault(e.getKey(), List.of());
+            if (silence.isEmpty()) {
+                var figure = alternatingQuarters(row);
+                if (!figure.isEmpty()) alternating.add(figure);
+            }
             var plan = identify(row, silence);
             if (plan != null) plans.put(e.getKey(), plan);
             else {
@@ -312,6 +374,7 @@ final class RecurringPianoPulse {
                 if (pair.pattern == Pattern.TRIPLET) triplets++;
             }
         }
+        placeAlternating(alternating, out);
         for (var e : pairs.entrySet()) {
             int bar = e.getKey();
             var pair = e.getValue();

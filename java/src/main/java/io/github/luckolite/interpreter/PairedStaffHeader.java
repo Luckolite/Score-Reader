@@ -117,6 +117,10 @@ final class PairedStaffHeader {
         final int end;
 
         Strip(byte[] labels, byte[] gray, int w, int h, int x, float top, float gap) {
+            this(labels, gray, w, h, x, top, gap, ScoreNoteEvent.CLEF_UNKNOWN);
+        }
+
+        Strip(byte[] labels, byte[] gray, int w, int h, int x, float top, float gap, int expected) {
             for (int y = 0; y < ROWS; y++) {
                 int py = Math.round(top + (y - TOP) * gap / 10);
                 if (py < 0 || py >= h) continue;
@@ -139,9 +143,18 @@ final class PairedStaffHeader {
             Hit bass = match(symbols, F, 7, TOP + 10, 5, 3, 23, 32, 3);
             Hit treble = match(symbols, G, 7, TOP + 30, 5, 3, 21, 30, 3);
             Hit best = bass.score > treble.score ? bass : treble;
-            clef = best.score < .60f || Math.abs(bass.score - treble.score) < .2f
-                    ? ScoreNoteEvent.CLEF_UNKNOWN
-                    : best == bass ? ScoreNoteEvent.CLEF_BASS : ScoreNoteEvent.CLEF_TREBLE;
+            if (expected == ScoreNoteEvent.CLEF_TREBLE) {
+                best = match(symbols, G, 12, TOP + 30, 10, 4, 21, 33, 3);
+            } else if (expected == ScoreNoteEvent.CLEF_BASS) {
+                best = match(symbols, F, 12, TOP + 10, 10, 4, 23, 35, 3);
+            }
+            if (expected != ScoreNoteEvent.CLEF_UNKNOWN) {
+                clef = best.score >= .55f ? expected : ScoreNoteEvent.CLEF_UNKNOWN;
+            } else {
+                clef = best.score < .60f || Math.abs(bass.score - treble.score) < .2f
+                        ? ScoreNoteEvent.CLEF_UNKNOWN
+                        : best == bass ? ScoreNoteEvent.CLEF_BASS : ScoreNoteEvent.CLEF_TREBLE;
+            }
             end = best.right;
         }
 
@@ -158,6 +171,12 @@ final class PairedStaffHeader {
                 } else second = Math.max(second, score);
             }
             return new Digit(value, best, best - second);
+        }
+
+        Hit rawAccidental(boolean flat, int index, int previous) {
+            int line = (flat ? FLATS : SHARPS)[index] + (clef == ScoreNoteEvent.CLEF_BASS ? 2 : 0);
+            return match(ink, flat ? FLAT : SHARP, previous + (index == 0 ? 5 : 0),
+                    TOP + line * 5, index == 0 ? 12 : 7, 4, 7, 13, 2);
         }
 
         Hit accidental(boolean flat, int index, int previous) {
@@ -287,6 +306,92 @@ final class PairedStaffHeader {
         return count;
     }
 
+    /** Dense historical headers can be cut through the last accidental. Extend only
+     * to independently stemmed opening attacks and match the raw copies in both clefs. */
+    private static Evidence rawKey(byte[] labels, byte[] gray, int w, int h,
+            int origin, float[] lines, float gap, MeasureRegion bar, List<ScoreNoteEvent> notes) {
+        if (notes.isEmpty()) return null;
+        int upperClef = initialClef(notes, 0), lowerClef = initialClef(notes, 1);
+        if ((upperClef != ScoreNoteEvent.CLEF_UNKNOWN && upperClef != ScoreNoteEvent.CLEF_TREBLE)
+                || (lowerClef != ScoreNoteEvent.CLEF_UNKNOWN && lowerClef != ScoreNoteEvent.CLEF_BASS))
+            return null;
+        float x = bar.left() * w;
+        int boundary = Math.min(COLS - 1, Math.round((x - origin) * 10 / gap) + 40);
+        int earliest = COLS;
+        for (var note : notes) {
+            if (note.measureIndex() != 0 || note.stemDirection() == 0
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.visualSize() != ScoreNoteEvent.VisualSize.FULL) continue;
+            float attack = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * w;
+            earliest = Math.min(earliest, Math.round((attack - origin) * 10 / gap) - 4);
+        }
+        if (earliest == COLS) return null;
+        boundary = Math.min(boundary, earliest);
+        var a = new Strip(labels, gray, w, h, origin, lines[0], gap, ScoreNoteEvent.CLEF_TREBLE);
+        var b = new Strip(labels, gray, w, h, origin, lines[5], gap, ScoreNoteEvent.CLEF_BASS);
+        if (a.clef != ScoreNoteEvent.CLEF_TREBLE || b.clef != ScoreNoteEvent.CLEF_BASS) return null;
+        int flats = rawSignature(a, b, boundary, true);
+        int sharps = rawSignature(a, b, boundary, false);
+        if ((flats > 0 && sharps > 0) || Math.max(flats, sharps) < 4) return null;
+        return new Evidence(ScoreNoteEvent.CLEF_TREBLE, ScoreNoteEvent.CLEF_BASS, sharps - flats, null, x, x);
+    }
+
+    private static int initialClef(List<ScoreNoteEvent> notes, int staff) {
+        return notes.stream().filter(n -> n.measureIndex() == 0 && n.staffIndex() == staff
+                        && n.staffCount() == 2 && n.stemDirection() != 0
+                        && n.kind() == ScoreNoteEvent.Kind.PITCHED
+                        && n.visualSize() == ScoreNoteEvent.VisualSize.FULL)
+                .min(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure))
+                .map(ScoreNoteEvent::clefBottomDiatonic).orElse(ScoreNoteEvent.CLEF_UNKNOWN);
+    }
+
+    private static int rawSignature(Strip a, Strip b, int limit, boolean flat) {
+        int left = a.end, right = b.end, previous = -1, count = 0;
+        float sum = 0;
+        for (int i = 0; i < 7; i++) {
+            var x = a.rawAccidental(flat, i, left);
+            var y = b.rawAccidental(flat, i, right);
+            if (x.score < .46f || y.score < .46f || x.score + y.score < 1f
+                    || Math.abs(x.left - y.left) > 7 || Math.max(x.right, y.right) > limit + 2
+                    || i > 0 && Math.min(x.left, y.left) < previous + (flat ? 5 : 7)) break;
+            sum += x.score + y.score;
+            previous = Math.min(x.left, y.left);
+            left = x.right;
+            right = y.right;
+            count++;
+        }
+        if (count < 4 || sum < 1.15f * count || limit - Math.max(left, right) > 35) return 0;
+        return count;
+    }
+
+    /** A confirmed stacked meter gives a right boundary for a short repeated key.
+     * The two physical copies must share both ordered glyphs. A single vertical
+     * displacement for the lower copy accommodates an alternate engraved register. */
+    private static int shortKeyBeforeMeter(Strip upper, Strip lower, int limit, boolean flat) {
+        int best = 0;
+        var shape = flat ? FLAT : SHARP;
+        var positions = flat ? FLATS : SHARPS;
+        for (int displacement = -10; displacement <= 10; displacement += 2) {
+            int left = upper.end, right = lower.end, count = 0;
+            float sum = 0;
+            for (int i = 0; i < positions.length; i++) {
+                var a = upper.rawAccidental(flat, i, left);
+                var b = match(lower.ink, shape, a.left + 1,
+                        TOP + (positions[i] + 2) * 5 + displacement, 5, 2, 7, 13, 2);
+                if (a.score < .58f || b.score < .58f || a.score + b.score < 1.20f
+                        || Math.abs(a.left - b.left) > 5 || Math.max(a.right, b.right) > limit + 1
+                        || a.left < left - 2 || b.left < right - 2) break;
+                left = a.right;
+                right = b.right;
+                sum += a.score + b.score;
+                count++;
+            }
+            if (count >= 2 && sum >= 1.32f * count && limit - Math.max(left, right) <= 12)
+                best = Math.max(best, count);
+        }
+        return best;
+    }
+
     record Evidence(int upper, int lower, int fifths, ScoreMeterChange meter, float left, float right) {}
 
     // Segmentation can lose one line under a beam. Require a unique row
@@ -364,7 +469,11 @@ final class PairedStaffHeader {
         if (origin < 0 || longest < .55f * (lines[9] - lines[0])) return null;
         Strip a = new Strip(labels, gray, w, h, origin, lines[0], gap);
         Strip b = new Strip(labels, gray, w, h, origin, lines[5], gap);
-        if (a.clef < 0 && b.clef < 0) return null;
+        var narrow = narrowOpeningCompound(a, b, origin, gap,
+                Math.round((x - origin) * 10 / gap), notes);
+        if (narrow != null) return narrow;
+        if (a.clef < 0 && b.clef < 0)
+            return rawKey(labels, gray, w, h, origin, lines, gap, bar, notes);
         boolean complete = a.clef >= 0 && b.clef >= 0;
         int limit = Math.min(COLS - 1, Math.round((x - origin) * 10 / gap) + 24);
         int from = Math.max(a.end, b.end), right = -1;
@@ -387,16 +496,104 @@ final class PairedStaffHeader {
                 int flats = complete ? signature(a, b, from, true) : 0;
                 int sharps = complete ? signature(a, b, from, false) : 0;
                 int key = flats != 0 && sharps != 0 ? 0 : sharps - flats;
+                if (key == 0 && flats == 0 && sharps == 0 && !notes.isEmpty()
+                        && initialClef(notes, 0) == ScoreNoteEvent.CLEF_TREBLE
+                        && initialClef(notes, 1) == ScoreNoteEvent.CLEF_BASS) {
+                    var upper = new Strip(labels, gray, w, h, origin, lines[0], gap, ScoreNoteEvent.CLEF_TREBLE);
+                    var lower = new Strip(labels, gray, w, h, origin, lines[5], gap, ScoreNoteEvent.CLEF_BASS);
+                    if (upper.clef == ScoreNoteEvent.CLEF_TREBLE && lower.clef == ScoreNoteEvent.CLEF_BASS) {
+                        int rawFlats = shortKeyBeforeMeter(upper, lower, from, true);
+                        int rawSharps = shortKeyBeforeMeter(upper, lower, from, false);
+                        if (rawFlats == 0 || rawSharps == 0) key = rawSharps - rawFlats;
+                    }
+                }
                 return new Evidence(a.clef, b.clef, key, new ScoreMeterChange(0, num, den),
                         origin + from * gap / 10, origin + (from + size + 1) * gap / 10);
             }
         }
         // Interior systems normally repeat the key without repeating the meter.
-        if (!complete) return null;
+        if (!complete) return rawKey(labels, gray, w, h, origin, lines, gap, bar, notes);
         int boundary = Math.round((x - origin) * 10 / gap);
         int flats = signature(a, b, boundary, true), sharps = signature(a, b, boundary, false);
-        if ((flats > 0 && sharps > 0) || Math.max(flats, sharps) < 2) return null;
+        if ((flats > 0 && sharps > 0) || Math.max(flats, sharps) < 2)
+            return rawKey(labels, gray, w, h, origin, lines, gap, bar, notes);
         return new Evidence(a.clef, b.clef, sharps - flats, null, x, x);
+    }
+
+    /** Narrow historical numerals can lie outside the font template's width range.
+     * A paired 6/8 with a rest-only opening is usable when two later sixteenth lanes
+     * independently establish twelve evenly spaced attacks. */
+    private static Evidence narrowOpeningCompound(Strip a, Strip b, int origin, float gap,
+            int boundary, List<ScoreNoteEvent> notes) {
+        if (notes.isEmpty() || notes.stream().anyMatch(n -> n.measureIndex() == 0)
+                || !sixteenthClock(notes, 1) || !sixteenthClock(notes, 2)) return null;
+        int start = -1, end = -1;
+        for (int x = Math.max(a.end, b.end); x <= Math.min(COLS - 1, boundary + 35); x++) {
+            if (Math.min(a.density[x], b.density[x]) >= 3) {
+                if (start < 0) start = x;
+                end = x;
+            } else if (start >= 0 && x - end > 3) {
+                if (end - start >= 8 && end - start <= 20
+                        && start >= boundary - 12 && start <= boundary + 20
+                        && narrowSixEight(a, start, end) && narrowSixEight(b, start, end))
+                    return new Evidence(-1, -1, 0, new ScoreMeterChange(0, 6, 8),
+                            origin + (start - 2) * gap / 10, origin + (end + 3) * gap / 10);
+                start = -1;
+            }
+        }
+        return null;
+    }
+
+    private static boolean sixteenthClock(List<ScoreNoteEvent> notes, int measure) {
+        boolean[][] attacks = new boolean[2][12];
+        int[] sixteenths = new int[2];
+        for (var n : notes) {
+            if (n.measureIndex() != measure) continue;
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || ScoreNoteTiming.grace(n) || n.tupletDivisor() != 1) return false;
+            double position = 12 * n.positionInMeasure() - .5;
+            int slot = (int) Math.round(position);
+            if (slot < 0 || slot >= 12 || Math.abs(slot - position) > .24) return false;
+            int staff = n.staffIndex();
+            if (n.beamCount() == 2 && !attacks[staff][slot]) sixteenths[staff]++;
+            attacks[staff][slot] = true;
+        }
+        int[] counts = new int[2];
+        for (int slot = 0; slot < 12; slot++) {
+            if (!attacks[0][slot] && !attacks[1][slot]) return false;
+            for (int staff = 0; staff < 2; staff++) if (attacks[staff][slot]) counts[staff]++;
+        }
+        return counts[0] >= 10 && counts[1] >= 10 && sixteenths[0] >= 8 && sixteenths[1] >= 8;
+    }
+
+    private static boolean narrowSixEight(Strip strip, int left, int right) {
+        int from = Math.max(0, left - 4), to = Math.min(COLS - 1, right + 4);
+        int lowerBowls = 0, upperLeft = 0, upperRight = 0;
+        int center = (left + right) / 2;
+        for (int y = 12; y <= 18; y++) {
+            int first = -1, last = -1;
+            for (int x = from; x <= to; x++) if ((strip.ink[x][TOP + y] & 1) != 0) {
+                if (first < 0) first = x;
+                last = x;
+            }
+            if (first < 0 || last - first < 7 || first >= center || last <= center) continue;
+            int white = 0;
+            for (int x = first + 1; x < last; x++) if ((strip.ink[x][TOP + y] & 1) == 0) white++;
+            if (white >= 3) lowerBowls++;
+        }
+        for (int y = 5; y <= 8; y++) {
+            boolean onLeft = false, onRight = false;
+            for (int x = from; x <= center - 2; x++) onLeft |= (strip.ink[x][TOP + y] & 1) != 0;
+            for (int x = center + 2; x <= to; x++) onRight |= (strip.ink[x][TOP + y] & 1) != 0;
+            if (onLeft) upperLeft++;
+            if (onRight) upperRight++;
+        }
+        if (lowerBowls < 5 || upperLeft < 3 || upperRight > 2) return false;
+        float eight = match(strip.ink, N8, left, TOP + 30, 3, 2, 8, 20, 1).score;
+        float two = match(strip.ink, N2, left, TOP + 30, 3, 2, 8, 20, 1).score;
+        float four = match(strip.ink, N4, left, TOP + 30, 3, 2, 8, 20, 1).score;
+        return eight >= .55f && eight - Math.max(two, four) >= .08f;
     }
 
     // Header classification sometimes absorbs the first musical symbol.
@@ -419,14 +616,177 @@ final class PairedStaffHeader {
         return support >= gap * gap * .15f ? cut : left;
     }
 
+    /** A densely printed signature may continue beyond the semantic header mask.
+     * Independently require the same longer ordered sequence on both physical staves
+     * and both rasters, with a clef and a bounded first written attack. */
+    private static Evidence extendSignature(OmrScoreInterpreter.Analysis score, MeasureRegion bar,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h, int existing) {
+        if (Math.abs(existing) >= 7 || gray.length != raw.length) return null;
+        double attack = Double.POSITIVE_INFINITY;
+        for (var n : score.notes()) {
+            if (n.measureIndex() != 0 || n.stemDirection() == 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL) continue;
+            attack = Math.min(attack, (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w);
+        }
+        if (!Double.isFinite(attack)) return null;
+        // A missing signature followed by a stacked meter requires a clear
+        // lead-in before the first played attack. Skip a second staff scan
+        // when even the numeral cannot fit in that space.
+        if (existing == 0 && attack - bar.left() * w < (bar.bottom() - bar.top()) * h / 12f) return null;
+        var staffs = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, List.of(bar));
+        if (staffs.size() != 2) return null;
+        var upper = staffs.get(0);
+        var lower = staffs.get(1);
+        if (upper.index() != 0 || lower.index() != 1 || upper.count() != 2 || lower.count() != 2) return null;
+        float gap = (upper.gap() + lower.gap()) * .5f;
+        if (gap < 6 || Math.abs(upper.gap() - lower.gap()) > gap * .15f) return null;
+        int x = Math.round(bar.left() * w), origin = -1, longest = 0;
+        for (int col = Math.max(0, x - Math.round(12 * gap)); col < x - gap * 3; col++) {
+            int ink = 0;
+            for (int y = Math.round(upper.top()); y < Math.round(lower.bottom()); y++)
+                if (labels[y * w + col] == OmrMeasurePostProcessor.STEM_OR_REST) ink++;
+            if (ink > longest) { longest = ink; origin = col; }
+        }
+        if (origin < 0 || longest < .55f * (lower.bottom() - upper.top())) return null;
+        int boundary = Math.round((x - origin) * 10 / gap);
+        int limit = Math.min(COLS - 1, Math.min(boundary + 35,
+                (int) Math.round((attack - origin) * 10 / gap) - 4));
+        int upperClef = initialClef(score.notes(), 0), lowerClef = initialClef(score.notes(), 1);
+        RawKeyPair prepared = keyPair(labels, gray, w, h, origin, upper.top(), lower.top(), gap,
+                boundary, limit, upperClef, lowerClef, existing);
+        // A single extra glyph can be the leading edge of the meter or a note accidental.
+        if (prepared == null || existing != 0 && prepared.count() < Math.abs(existing) + 2) return null;
+        RawKeyPair source = gray == raw ? prepared : keyPair(labels, raw, w, h, origin,
+                upper.top(), lower.top(), gap, boundary, limit, upperClef, lowerClef, existing);
+        if (source == null || source.count() != prepared.count() || source.upper() != prepared.upper()
+                || source.lower() != prepared.lower()) return null;
+        int sign = existing > 0 ? 1 : -1;
+        return new Evidence(prepared.upper(), prepared.lower(), sign * prepared.count(),
+                null, x, x);
+    }
+
+    private record RawKeyStaff(Strip strip, int clef, int end, float clefScore) {}
+    private record RawKeyPair(int upper, int lower, int count, float quality) {}
+
+    private static List<RawKeyStaff> rawKeyStaffs(byte[] labels, byte[] gray, int w, int h, int origin,
+            float top, float gap, int known) {
+        var result = new ArrayList<RawKeyStaff>();
+        for (int clef : new int[]{ScoreNoteEvent.CLEF_TREBLE, ScoreNoteEvent.CLEF_BASS}) {
+            if (known >= 0 && known != clef) continue;
+            Strip strip = new Strip(labels, gray, w, h, origin, top, gap, clef);
+            Hit glyph = clef == ScoreNoteEvent.CLEF_TREBLE
+                    ? match(strip.ink, G, 12, TOP + 30, 10, 4, 21, 33, 2)
+                    : match(strip.ink, F, 12, TOP + 10, 10, 4, 23, 35, 2);
+            // The independently recognized clef can bound the search even when the
+            // semantic clef shape is incomplete. Unknown clefs still need raster ink.
+            if (strip.clef != clef && glyph.score < (known == clef ? .27f : .34f)) continue;
+            int end = strip.clef == clef ? strip.end : glyph.right;
+            result.add(new RawKeyStaff(strip, clef, end, glyph.score));
+        }
+        return result;
+    }
+
+    private static RawKeyPair keyPair(byte[] labels, byte[] gray, int w, int h, int origin, float upperTop,
+            float lowerTop, float gap, int boundary, int limit, int upperClef, int lowerClef, int existing) {
+        var candidates = new ArrayList<RawKeyPair>();
+        boolean flat = existing < 0;
+        for (var a : rawKeyStaffs(labels, gray, w, h, origin, upperTop, gap, upperClef))
+            for (var b : rawKeyStaffs(labels, gray, w, h, origin, lowerTop, gap, lowerClef)) {
+                if (existing == 0) {
+                    if (pairedFlatBeforeMeter(a, b, boundary, limit))
+                        candidates.add(new RawKeyPair(a.clef(), b.clef(), 1, 1f));
+                    continue;
+                }
+                int left = a.end(), right = b.end(), previous = -1, count = 0;
+                int compressed = 0;
+                float sum = 0;
+                for (int i = 0; i < 7; i++) {
+                    Hit x = keyGlyph(a, flat, i, left), y = keyGlyph(b, flat, i, right);
+                    int min = Math.min(x.left, y.left), max = Math.max(x.right, y.right);
+                    if (x.score < .46f || y.score < .46f || x.score + y.score < 1f
+                            || Math.abs(x.left - y.left) > 7 || max > limit + 2
+                            || i > 0 && min < previous + 5) break;
+                    // A single narrow interval can be part of an otherwise regular
+                    // chain of sharps. Both staves must delimit independent glyphs.
+                    if (!flat && i > 0 && min < previous + 7) {
+                        if (x.left < left - 2 || y.left < right - 2 || ++compressed > 1) break;
+                    }
+                    sum += x.score + y.score;
+                    previous = min;
+                    left = x.right;
+                    right = y.right;
+                    count++;
+                }
+                int end = Math.max(left, right);
+                if (count <= Math.abs(existing) || count < 3
+                        || compressed > 0 && (count < 4 || sum < 1.24f * count)
+                        || sum < (count == 3 ? 1.22f : 1.15f) * count
+                        || Math.min(Math.abs(boundary - end), Math.abs(limit - end)) > 35) continue;
+                candidates.add(new RawKeyPair(a.clef(), b.clef(), count, sum / count
+                        + .15f * (a.clefScore() + b.clefScore())));
+            }
+        candidates.sort(java.util.Comparator.comparingInt(RawKeyPair::count).reversed()
+                .thenComparing(java.util.Comparator.comparingDouble(RawKeyPair::quality).reversed()));
+        if (candidates.isEmpty()) return null;
+        var best = candidates.get(0);
+        if (candidates.size() > 1) {
+            var second = candidates.get(1);
+            if (best.count() == second.count() && best.quality() - second.quality() < .08f) return null;
+        }
+        return best;
+    }
+
+    // Require the same sequence of clef, isolated flat and stacked meter
+    // on both staves. The denominator is only a boundary witness.
+    private static boolean pairedFlatBeforeMeter(RawKeyStaff a, RawKeyStaff b, int boundary, int limit) {
+        if (a.clef() != ScoreNoteEvent.CLEF_TREBLE || b.clef() != ScoreNoteEvent.CLEF_BASS
+                || a.clefScore() < .46f || b.clefScore() < .46f) return false;
+        Hit x = keyGlyph(a, true, 0, a.end()), y = keyGlyph(b, true, 0, b.end());
+        int end = Math.max(x.right, y.right);
+        if (Math.min(x.score, y.score) < .55f || x.score + y.score < 1.20f
+                || Math.abs(x.left - y.left) > 6 || Math.abs(end - boundary) > 12
+                || keyGlyph(a, false, 0, a.end()).score + keyGlyph(b, false, 0, b.end()).score
+                    > x.score + y.score - .20f) return false;
+        for (int p = end + 4; p <= Math.min(end + 18, limit - 13); p += 2) {
+            Digit upper = a.strip().digit(p, TOP + 30, true);
+            Digit lower = b.strip().digit(p, TOP + 30, true);
+            if (upper.agreed(lower) == 0) continue;
+            if (a.strip().digit(p, TOP + 10, false).score > .4f
+                    && b.strip().digit(p, TOP + 10, false).score > .4f) return true;
+        }
+        return false;
+    }
+
+    private static Hit keyGlyph(RawKeyStaff staff, boolean flat, int index, int previous) {
+        int line = (flat ? FLATS : SHARPS)[index] + (staff.clef() == ScoreNoteEvent.CLEF_BASS ? 2 : 0);
+        return match(staff.strip().ink, flat ? FLAT : SHARP, previous + (index == 0 ? 5 : 0),
+                TOP + line * 5, index == 0 ? 12 : 7, 4, 7, 13, 2);
+    }
+
+
     static Evidence opening(OmrScoreInterpreter.Analysis score, List<MeasureRegion> measures,
             byte[] labels, byte[] gray, int w, int h) {
+        return opening(score, measures, labels, gray, gray, w, h);
+    }
+
+    static Evidence opening(OmrScoreInterpreter.Analysis score, List<MeasureRegion> measures,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h) {
         if (measures.isEmpty() || score.notes().isEmpty()) return null;
         var first = measures.get(0);
         float y = (first.top() + first.bottom()) / 2;
         for (var m : measures) if (m.top() >= y || m.bottom() <= y) return null;
         for (var n : score.notes()) if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return null;
         var evidence = read(labels, gray, w, h, first, score.notes());
+        int existing = score.keyChanges().stream().filter(k -> k.measureIndex() == 0)
+                .mapToInt(ScoreKeyChange::fifths).findFirst().orElse(0);
+        if (existing == 0 && evidence != null) existing = evidence.fifths();
+        var extension = existing == 0 && evidence != null ? null
+                : extendSignature(score, first, labels, gray, raw, w, h, existing);
+        if (extension != null && (evidence == null || Math.abs(extension.fifths()) > Math.abs(evidence.fifths()))) {
+            evidence = evidence != null && evidence.meter() != null
+                    ? new Evidence(extension.upper(), extension.lower(), extension.fifths(), evidence.meter(),
+                            evidence.left(), evidence.right()) : extension;
+        }
         if (evidence == null) return null;
         for (var key : score.keyChanges()) {
             if (key.measureIndex() != 0) continue;
@@ -468,6 +828,34 @@ final class PairedStaffHeader {
                 score.clockProducerSource(), score.clockContextSource());
     }
 
+
+    /** Two matching printed copies can disprove a tiny reading that cannot contain
+     * independently recognized notes in consecutive bars. Preserve other conflicts. */
+    static List<ScoreMeterChange> repairContradictedShortMeter(
+            List<ScoreMeterChange> meters, Evidence evidence, List<ScoreNoteEvent> notes) {
+        if (evidence == null || evidence.meter == null || evidence.meter.quarterBeats() < 2)
+            return meters;
+        var candidate = meters.stream().filter(m -> m.measureIndex() == 0).findFirst().orElse(null);
+        if (candidate == null || candidate.numerator() != 1 || candidate.quarterBeats() > 1)
+            return meters;
+        int limit = meters.stream().mapToInt(ScoreMeterChange::measureIndex)
+                .filter(m -> m > 0).min().orElse(3);
+        var witnesses = new java.util.HashSet<Integer>();
+        for (var note : notes) {
+            if (note.measureIndex() >= Math.min(limit, 3) || note.crossStaffBeam()
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || ScoreNoteTiming.grace(note) || note.beamCount() != 0
+                    || note.unbeamedDurationBeats() <= candidate.quarterBeats()
+                    || note.unbeamedDurationBeats() > evidence.meter.quarterBeats()) continue;
+            witnesses.add(note.measureIndex());
+        }
+        if (witnesses.size() < 2) return meters;
+        var result = new ArrayList<>(meters);
+        result.set(result.indexOf(candidate), evidence.meter);
+        return result;
+    }
+
     static MeterChangeDetector.OpeningMeterOwnership own(
             MeterChangeDetector.OpeningMeterOwnership original, Evidence evidence, MeasureRegion bar, int w) {
         if (evidence == null || evidence.meter == null || original.meter() != null) return original;
@@ -479,5 +867,71 @@ final class PairedStaffHeader {
         // A clean header is only a fallback. Give independent printed readings priority.
         if (notes.size() == original.notes().size()) return original;
         return new MeterChangeDetector.OpeningMeterOwnership(notes, evidence.meter);
+    }
+
+    /** Common time can produce apparent silence on both staves. Require paired
+     * glyphs, rests inside their bounds and two aligned attacks after the ink. */
+    static ScorePageInterpretation commonRestAliases(ScorePageInterpretation score, byte[] labels,
+            byte[] gray, int w, int h) {
+        if (score.measures().isEmpty() || score.openingPickup() || score.rests().size() < 2
+                || !score.meterChanges().isEmpty()) return score;
+        var bar = score.measures().get(0);
+        var aliases = new java.util.BitSet();
+        int hands = 0;
+        for (int i = 0; i < score.rests().size(); i++) {
+            var rest = score.rests().get(i);
+            if (rest.measureIndex() != 0) continue;
+            if (rest.staffCount() != 2 || rest.staffIndex() < 0 || rest.staffIndex() > 1
+                    || rest.kind() != ScoreRestEvent.Kind.LITERAL
+                    || rest.positionInMeasure() > .16 || rest.durationBeats() > 1) return score;
+            aliases.set(i);
+            hands |= 1 << rest.staffIndex();
+        }
+        if (hands != 3 || score.clockContextSource().voiceGroups().stream().anyMatch(
+                group -> group.restIndices().stream().anyMatch(aliases::get))) return score;
+        var staffs = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, List.of(bar));
+        if (staffs.size() != 2) return score;
+        int x = Math.round(bar.left() * w);
+        float gap = (staffs.get(0).gap() + staffs.get(1).gap()) * .5f;
+        if (gap < 6) return score;
+        int origin = Math.max(0, x - Math.round(2 * gap));
+        int center = Math.round((x - origin) * 10 / gap) + 8;
+        int left = -1, right = -1;
+        for (var staff : staffs) {
+            var strip = new Strip(labels, gray, w, h, origin, staff.top(), gap);
+            var hit = match(strip.ink, COMMON, center, TOP + 20, 15, 3, 14, 24, 1);
+            if (hit.score < .60f || left >= 0 && (Math.abs(left - hit.left) > 3
+                    || Math.abs(right - hit.right) > 3)) return score;
+            left = hit.left;
+            right = hit.right;
+        }
+        float span = (bar.right() - bar.left()) * w;
+        float end = origin + right * gap / 10 - x;
+        var rests = new ArrayList<ScoreRestEvent>();
+        for (var rest : score.rests()) {
+            if (rest.measureIndex() != 0) rests.add(rest);
+            else {
+                float offset = rest.positionInMeasure() * span;
+                if (offset > end + .25f * gap || offset < origin + left * gap / 10 - x - .4f * gap)
+                    return score;
+            }
+        }
+        var notes = new ArrayList<>(score.notes());
+        float[] first = {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY};
+        int changed = 0;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() != 0) continue;
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
+                    || n.positionInMeasure() * span <= end) return score;
+            first[n.staffIndex()] = Math.min(first[n.staffIndex()], n.positionInMeasure());
+            if (n.leadingRestBeats() == 0) continue;
+            if (n.positionInMeasure() * span > end + 4 * gap) return score;
+            notes.set(i, n.withLeadingRest(0));
+            changed |= 1 << n.staffIndex();
+        }
+        if (changed != 3 || Math.abs(first[0] - first[1]) > .025) return score;
+        return score.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withRests(rests).withClockContextSource(score.clockContextSource().withoutRestAliases(aliases));
     }
 }

@@ -52,6 +52,48 @@ public final class PrintedBeamCompletionTest {
         assertSame(score, PrintedBeamCompletion.apply(score, ink, erased, WIDTH, HEIGHT, STAFFS));
     }
 
+    @Test public void filledChordHeadRequiresSharedShaftAndThickPrintedEighthRail() {
+        var score = filledChord();
+        byte[] intact = filledChordRaster(true, false);
+        var recovered = PrintedBeamCompletion.apply(score, intact, intact.clone(), WIDTH, HEIGHT, STAFFS);
+        assertEquals(1, recovered.notes().get(0).beamCount());
+        assertEquals(0f, recovered.notes().get(0).unbeamedDurationBeats(), 0f);
+        byte[] hollow = filledChordRaster(true, true);
+        var rejected = PrintedBeamCompletion.apply(score, intact, hollow, WIDTH, HEIGHT, STAFFS);
+        assertEquals(2f, rejected.notes().get(0).unbeamedDurationBeats(), 0f);
+        byte[] thin = filledChordRaster(false, false);
+        assertEquals(0, PrintedBeamCompletion.apply(score, thin, thin.clone(), WIDTH, HEIGHT, STAFFS)
+                .notes().get(0).beamCount());
+    }
+
+    private static ScorePageInterpretation filledChord() {
+        var bar = new MeasureRegion(15f / WIDTH, 232f / WIDTH, 16f / HEIGHT, 147f / HEIGHT);
+        var notes = List.of(filledHead(39, 75, 0, 2), filledHead(39, 103, 1, 0), filledHead(90, 96, 1, 0));
+        return new ScorePageInterpretation(List.of(bar), notes)
+                .withBeamSource(ScoreBeamSource.capture(0, notes.size(), List.of(), List.of()));
+    }
+
+    private static ScoreNoteEvent filledHead(int x, int y, int beams, float duration) {
+        return new ScoreNoteEvent(0, (x - 15f) / 217, (113 - y) / 8, 0, 1, y / (float) HEIGHT,
+                false, 0, beams, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, duration).withStemDirection(1);
+    }
+
+    private static byte[] filledChordRaster(boolean thick, boolean hollow) {
+        byte[] ink = new byte[WIDTH * HEIGHT];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = thick ? 28 : 31; y <= (thick ? 35 : 31); y++)
+            for (int x = 47; x <= 98; x++) ink[y * WIDTH + x] = 0;
+        for (int[] head : new int[][] {{39, 75}, {39, 103}, {90, 96}}) {
+            for (int dy = -10; dy <= 10; dy++) for (int dx = -12; dx <= 12; dx++) {
+                double ellipse = dx * dx / 121. + (dy + .4 * dx) * (dy + .4 * dx) / 41.;
+                if (ellipse <= 1 && (!hollow || head[1] != 75 || ellipse >= .65))
+                    ink[(head[1] + dy) * WIDTH + head[0] + dx] = 0;
+            }
+            for (int y = 31; y <= head[1]; y++) ink[y * WIDTH + head[0] + 8] = 0;
+        }
+        return ink;
+    }
+
     private static ScorePageInterpretation mixedTriplet() {
         var base = incompleteQuartet();
         var notes = new ArrayList<ScoreNoteEvent>(base.notes());

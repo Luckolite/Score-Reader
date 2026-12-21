@@ -64,6 +64,59 @@ final class OpeningPickupContent {
     }
 
 
+    /** A short first bar containing one aligned unaccompanied attack in each
+     * staff is an anacrusis when the printed meter and two following bars
+     * establish a longer written clock. */
+    static boolean provesPairedAttackPickup(ScorePageInterpretation score, int physicalPage) {
+        if (physicalPage != 0 || score.firstMeasureNumber() > 1 || score.measures().size() < 3
+                || score.meterChanges().isEmpty() || score.meterChanges().get(0).measureIndex() != 0
+                || score.rests().stream().anyMatch(rest -> rest.measureIndex() == 0)) return false;
+        var meter = score.meterChanges().get(0);
+        if (meter.quarterBeats() < 2 || score.meterChanges().stream().anyMatch(m ->
+                m.measureIndex() > 0 && m.measureIndex() <= 2)) return false;
+        var opening = score.notes().stream().filter(note -> note.measureIndex() == 0).toList();
+        if (opening.size() != 2) return false;
+        var a = opening.get(0);
+        var b = opening.get(1);
+        if (a.staffCount() != 2 || b.staffCount() != 2 || a.staffIndex() == b.staffIndex()
+                || a.staffIndex() < 0 || b.staffIndex() < 0 || a.staffIndex() > 1 || b.staffIndex() > 1
+                || !isolatedEighth(a) || !isolatedEighth(b) || a.beamCount() != b.beamCount()
+                || Math.abs(a.positionInMeasure() - b.positionInMeasure()) > .035f) return false;
+        var first = score.measures().get(0);
+        float span = first.right() - first.left(), height = first.bottom() - first.top();
+        if (!(span > 0 && height > 0) || first.cadenceQuarterBeats() != 0) return false;
+        for (int measure = 1; measure <= 2; measure++) {
+            var region = score.measures().get(measure);
+            if (span > .60f * (region.right() - region.left()) || region.cadenceQuarterBeats() != 0
+                    || region.left() <= score.measures().get(measure - 1).right()
+                    || Math.abs(region.top() - first.top()) > height * .15f
+                    || Math.abs(region.bottom() - first.bottom()) > height * .15f) return false;
+            final int bar = measure;
+            for (int staff = 0; staff < 2; staff++) {
+                final int lane = staff;
+                var row = score.notes().stream().filter(n -> n.measureIndex() == bar && n.staffIndex() == lane
+                        && n.staffCount() == 2 && n.kind() == ScoreNoteEvent.Kind.PITCHED
+                        && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && !ScoreNoteTiming.grace(n))
+                        .map(ScoreNoteEvent::positionInMeasure).sorted().toList();
+                if (row.size() < 3 || row.get(0) > .25f || row.get(row.size() - 1) < .65f) return false;
+                int attacks = 1;
+                float last = row.get(0);
+                for (float column : row) if (column - last > .04f) { attacks++; last = column; }
+                if (attacks < 3) return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isolatedEighth(ScoreNoteEvent n) {
+        return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.stemDirection() != 0 && !n.crossStaffBeam() && n.beamCount() == 1
+                && n.unbeamedDurationBeats() == 0 && n.augmentationDots() == 0 && n.tupletDivisor() == 1
+                && !n.tiedFromPrevious() && n.boundaryTies() == 0 && !ScoreNoteTiming.grace(n)
+                && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
+                && n.positionInMeasure() >= .35f && n.positionInMeasure() <= .85f;
+    }
+
     private static boolean completeEighthBar(ScorePageInterpretation score, int bar) {
         // Count onset columns once even when both hands play together.
         var columns = new java.util.TreeSet<Float>();

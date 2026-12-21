@@ -934,4 +934,33 @@ public class OpeningPickupContentTest {
                                         ScoreRestEvent.Kind.LITERAL)),
                         List.of(new ScoreMeterChange(0, 4, 4))));
     }
+
+    @Test public void pairedSingleEighthInNarrowOpeningProvesPickup() {
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int staff = 0; staff < 2; staff++) {
+            notes.add(pickupNote(0, staff, .61f));
+            for (int bar = 1; bar <= 2; bar++) for (float x : new float[]{.1f, .35f, .60f, .85f})
+                notes.add(pickupNote(bar, staff, x));
+        }
+        var meter = new ScoreMeterChange(0, 2, 4);
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .23f, .1f, .8f),
+                new MeasureRegion(.24f, .58f, .1f, .8f), new MeasureRegion(.59f, .94f, .1f, .8f)), notes)
+                .withMeterChanges(List.of(meter));
+        assertTrue(OpeningPickupContent.provesPairedAttackPickup(page, 0));
+        assertFalse(OpeningPickupContent.provesPairedAttackPickup(page, 1));
+        assertFalse(OpeningPickupContent.provesPairedAttackPickup(page.withMeterChanges(List.of()), 0));
+        assertFalse(OpeningPickupContent.provesPairedAttackPickup(page.withRests(List.of(
+                new ScoreRestEvent(0, .1f, .3f, .02f, 0, 2, 1))), 0));
+        var discordant = new java.util.ArrayList<>(notes);
+        int second = 0;
+        while (discordant.get(second).measureIndex() != 0 || discordant.get(second).staffIndex() != 1) second++;
+        discordant.set(second, pickupNote(0, 1, .76f));
+        assertFalse(OpeningPickupContent.provesPairedAttackPickup(
+                new ScorePageInterpretation(page.measures(), discordant).withMeterChanges(List.of(meter)), 0));
+    }
+
+    private static ScoreNoteEvent pickupNote(int bar, int staff, float x) {
+        return new ScoreNoteEvent(bar, x, 2, staff, 2, staff == 0 ? .3f : .6f,
+                false, 0, 1, 0, 0).withStemDirection(staff == 0 ? 1 : -1);
+    }
 }
