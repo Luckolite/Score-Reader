@@ -16879,16 +16879,17 @@
     "CompactTrebleClef.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CompactTrebleClef.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CompactTrebleClef.java",
-      "source_sha256": "9fd4be97d07b82aa60d078d26bd8c3fbcb0a19d9d7c572ffd4ff7949a89bd55b",
-      "source_normalized_sha256": "9fd4be97d07b82aa60d078d26bd8c3fbcb0a19d9d7c572ffd4ff7949a89bd55b",
-      "standalone_sha256": "54a9a4853f512df4979de692ea6f0de694e25c3da836599ae722546109227d5c",
-      "standalone_normalized_sha256": "54a9a4853f512df4979de692ea6f0de694e25c3da836599ae722546109227d5c",
+      "source_sha256": "09277de14d9a2efa1b2c2497153fe8a9b63ab347247d94f7c36cd2f197d383b0",
+      "source_normalized_sha256": "09277de14d9a2efa1b2c2497153fe8a9b63ab347247d94f7c36cd2f197d383b0",
+      "standalone_sha256": "5a4390359b7f9603b891b933dc332dcfd73e17205c3b194ca1ef27cc8fece7a4",
+      "standalone_normalized_sha256": "5a4390359b7f9603b891b933dc332dcfd73e17205c3b194ca1ef27cc8fece7a4",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
+      "reviewed_app_commit": "f2310a8edbae84845c9772c88118a53769fc74ab",
       "license": "Apache-2.0",
       "benchmark_review_note": "Equivalent after package declaration. Source-backed continuing treble geometry.",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
-      "review_note": "Verified identical after package and line-ending normalization."
+      "review_note": "Recognize three printed counters and a labeled low curl when a staff rule clips the crown. Short cues require a nearby barline.",
+      "compact_cue_review": "Recognize three printed counters and a labeled low curl when a staff rule clips the crown. Short cues require a nearby barline."
     },
     "CrossStaffSextuplets.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CrossStaffSextuplets.java",
@@ -20765,13 +20766,15 @@
     },
     "CompactTrebleClefTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactTrebleClefTest.java",
-      "source_sha256": "dcfecd51e8d4a4b9526007c01df2ed5f351018790d5f45ed60c2e16e93cfb69b",
-      "source_normalized_sha256": "dcfecd51e8d4a4b9526007c01df2ed5f351018790d5f45ed60c2e16e93cfb69b",
+      "source_sha256": "07910f396c9f4152dfdbf83c4259ac6b4c92b2db8f88b05e380de55b3b1e5dcd",
+      "source_normalized_sha256": "07910f396c9f4152dfdbf83c4259ac6b4c92b2db8f88b05e380de55b3b1e5dcd",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactTrebleClefTest.java",
-      "standalone_sha256": "64aa38cc4b0d057edac89418c33d2b8fd05136728d6bda3e99e8156d658e77fc",
-      "standalone_normalized_sha256": "64aa38cc4b0d057edac89418c33d2b8fd05136728d6bda3e99e8156d658e77fc",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
-      "review_note": "Verified identical after package and line-ending normalization."
+      "standalone_sha256": "00accfbf5e81f9c347b013b817ff19233d541f89b1a6ba0e332efeaf2520028a",
+      "standalone_normalized_sha256": "00accfbf5e81f9c347b013b817ff19233d541f89b1a6ba0e332efeaf2520028a",
+      "reviewed_app_commit": "f2310a8edbae84845c9772c88118a53769fc74ab",
+      "review_note": "Include loop gaps, incomplete crowns, absent barlines and conflicting head labels.",
+      "reviewed_source_state": "committed-app-source",
+      "compact_cue_review": "Include loop gaps, incomplete crowns, absent barlines and conflicting head labels."
     },
     "CompleteOpposedWrittenClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompleteOpposedWrittenClockTest.java",

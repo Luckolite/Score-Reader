@@ -8,7 +8,25 @@ final class CompactTrebleClef {
 
     static boolean matches(byte[] labels, byte[] gray, int width, int height,
             int left, int top, int right, int bottom, float staffBottom, float gap) {
-        return matches(labels, gray, width, height, left, top, right, bottom, staffBottom, gap, false);
+        return matches(labels, gray, width, height, left, top, right, bottom, staffBottom, gap, false)
+                || shortBarlineCue(labels, gray, width, height, left, top, right, bottom, staffBottom, gap);
+    }
+
+    private static boolean shortBarlineCue(byte[] labels, byte[] gray, int width, int height,
+            int left, int top, int right, int bottom, float staffBottom, float gap) {
+        int w = right - left + 1, h = bottom - top + 1;
+        if (gray == null || labels == null || gap < 12 || gap > 28
+                || left < 0 || right >= width || top < 0 || bottom >= height
+                || w < gap * 1.65f || w > gap * 2.2f || h < gap * 4 || h > gap * 4.65f
+                || top < staffBottom - 3.85f * gap || top > staffBottom - 3.35f * gap
+                || bottom < staffBottom + .45f * gap || bottom > staffBottom + .95f * gap
+                || !nearbyBarline(gray, width, height, right, staffBottom, gap)) return false;
+        var a = reducedClefRules(gray, width, height, left, -1, staffBottom, gap);
+        var b = reducedClefRules(gray, width, height, right, 1, staffBottom, gap);
+        return a != null && b != null && Math.abs(a[0] - b[0]) <= gap * .22f
+                && Math.abs(a[1] - b[1]) <= gap * .08f
+                && closedTrebleLoops(labels, gray, width, height, left, right,
+                        (a[0] + b[0]) * .5f, (a[1] + b[1]) * .5f, true);
     }
 
     static boolean matchesReturnCue(byte[] labels, byte[] gray, int width, int height,
@@ -65,6 +83,11 @@ final class CompactTrebleClef {
             if (row >= gap * .15f) filledRows++;
         }
         if (dark < gap * gap * .085f || filledRows < gap * .32f) return false;
+        return nearbyBarline(gray, width, height, right, staffBottom, gap);
+    }
+
+    private static boolean nearbyBarline(byte[] gray, int width, int height,
+            int right, float staffBottom, float gap) {
         int fromY = Math.max(0, Math.round(staffBottom - 3.8f * gap));
         int throughY = Math.min(height - 1, Math.round(staffBottom - .2f * gap));
         int fromX = Math.round(right + gap * .28f);
@@ -118,15 +141,20 @@ final class CompactTrebleClef {
             int left, int top, int right, int bottom, float staffBottom, float gap) {
         int w = right - left + 1, h = bottom - top + 1;
         if (gap < 12 || gap > 28 || left < 0 || right >= width || top < 0 || bottom >= height
-                || w < gap * 1.65f || w > gap * 2.15f || h < gap * 4.9f || h > gap * 5.65f
-                || Math.abs(top - (staffBottom - gap * 4)) > gap * .32f
-                || bottom - staffBottom < gap || bottom - staffBottom > gap * 1.45f) return false;
+                || w < gap * 1.65f || w > gap * 2.2f || h < gap * 4.9f || h > gap * 5.8f
+                || Math.abs(top - (staffBottom - gap * 4)) > gap * .45f
+                || bottom - staffBottom < gap || bottom - staffBottom > gap * 1.55f) return false;
+        boolean originalBounds = w <= gap * 2.15f && h <= gap * 5.65f
+                && Math.abs(top - (staffBottom - gap * 4)) <= gap * .32f
+                && bottom - staffBottom <= gap * 1.45f;
         var before = reducedClefRules(gray, width, height, left, -1, staffBottom, gap);
         var after = reducedClefRules(gray, width, height, right, 1, staffBottom, gap);
         if (before == null || after == null || Math.abs(before[0] - after[0]) > gap * .22f
                 || Math.abs(before[1] - after[1]) > gap * .08f) return false;
         float localBottom = (before[0] + after[0]) * .5f;
         float localGap = (before[1] + after[1]) * .5f;
+        if (closedTrebleLoops(labels, gray, width, height, left, right, localBottom, localGap, false)) return true;
+        if (!originalBounds) return false;
         for (int threshold : new int[] {175, 190}) {
             boolean[] clefInk = new boolean[w * h], paperInk = new boolean[w * h];
             int mask = 0;
@@ -201,6 +229,44 @@ final class CompactTrebleClef {
             }
         return body >= localGap * localGap * 2.35f && tail >= localGap * localGap * .10f
                 && clefCounterEyes(seen, w, h, top, localBottom, localGap, true, true) == 3;
+    }
+
+    // When a staff line cuts through the crown, its upper arc may be outside
+    // the symbol mask. Require all three enclosed spaces in the printed ink,
+    // plus the labeled curl below the staff. Short cues also need a barline.
+    private static boolean closedTrebleLoops(byte[] labels, byte[] gray, int width, int height,
+            int left, int right, float bottom, float gap, boolean shortCue) {
+        int top = Math.round(bottom - (shortCue ? 3.75f : 4.45f) * gap), foot = Math.round(bottom + 1.6f * gap);
+        int pad = Math.round(.35f * gap);
+        if (top < 0 || foot >= height || left < pad || right + pad >= width) return false;
+        int w = right - left + 1 + 2 * pad, h = foot - top + 1;
+        boolean[] filled = new boolean[w * h];
+        int mask = 0, curl = 0;
+        for (int y = top; y <= foot; y++) {
+            for (int x = left - pad; x <= right + pad; x++) {
+                int p = y * width + x;
+                if ((gray[p] & 255) >= 215) continue;
+                filled[(y - top) * w + x - left + pad] = true;
+                if (x < left || x > right) continue;
+                if (labels[p] == OmrMeasurePostProcessor.NOTEHEAD) return false;
+                if (labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY && (gray[p] & 255) < 175) {
+                    mask++;
+                    if (x < (left + right) / 2 && y > bottom + .42f * gap) curl++;
+                }
+            }
+        }
+        if (shortCue) {
+            // A broken stroke at the narrow crown can leave a one- or
+            // two-pixel gap. Do not bridge the lower loops or staff lines.
+            int limit = Math.round(1.9f * gap) * w;
+            for (int i = w; i < limit; i++) {
+                if (filled[i] || !filled[i - w]) continue;
+                if (filled[i + w]) filled[i] = true;
+                else if (filled[i + 2 * w]) filled[i] = filled[i + w] = true;
+            }
+        }
+        return mask >= gap * gap * 2.4f && curl >= gap * gap * .12f
+                && clefCounterEyes(filled, w, h, top, bottom, gap, true) == 7;
     }
 
     private static int clefCounterEyes(boolean[] seen, int w, int h, int top, float staffBottom,

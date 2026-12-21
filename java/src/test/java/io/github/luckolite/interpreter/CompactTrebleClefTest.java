@@ -67,6 +67,44 @@ public final class CompactTrebleClefTest {
         assertFalse(page.reduced());
     }
 
+    @Test public void staffCutCrownNeedsPrintedLoopsTailAndClearOwners() {
+        var page = new Scene();
+        int clef = OmrMeasurePostProcessor.CLEF_OR_KEY;
+        page.ink(112, 122, 123, 136, clef);
+        page.ink(123, 117, 126, 135, clef);
+        page.ink(110, 84, 114, 109, clef);
+        page.ink(121, 56, 124, 82, clef);
+        assertTrue(page.clipped());
+        page.paper(127, 54, 130, 55);
+        assertFalse(page.clipped());
+        page.ink(127, 54, 130, 55, clef);
+        page.ink(120, 88, 122, 91, OmrMeasurePostProcessor.NOTEHEAD);
+        assertFalse(page.clipped());
+        page.paper(120, 88, 122, 91);
+        page.paper(106, 121, 136, 138);
+        assertFalse(page.clipped());
+    }
+
+    @Test public void smallChangeInsideTheStaffNeedsBothLoopsAndBarline() {
+        var page = new Scene();
+        int clef = OmrMeasurePostProcessor.CLEF_OR_KEY;
+        page.paper(LEFT, TOP_OF_GLYPH, RIGHT, 136);
+        page.frame(121, 61, 133, 75, clef);
+        page.frame(108, 86, 123, 108, clef);
+        page.frame(124, 94, 135, 108, clef);
+        page.ink(120, 75, 123, 123, clef);
+        page.ink(106, 86, 112, 108, clef);
+        page.ink(115, 77, 125, 85, clef);
+        page.ink(112, 119, 123, 126, clef);
+        assertFalse(page.small());
+        page.ink(148, TOP, 150, BOTTOM, OmrMeasurePostProcessor.STAFF);
+        assertTrue(page.small());
+        page.paper(121, 65, 122, 66);
+        assertTrue(page.small());
+        page.paper(121, 64, 122, 69);
+        assertFalse(page.small());
+    }
+
     private static final class Scene {
         final byte[] gray = new byte[W * H], labels = new byte[W * H];
 
@@ -86,6 +124,16 @@ public final class CompactTrebleClefTest {
         boolean matches() {
             return CompactTrebleClef.matches(
                     labels, gray, W, H, LEFT, TOP_OF_GLYPH, RIGHT, FOOT, BOTTOM, GAP);
+        }
+
+        boolean small() {
+            return CompactTrebleClef.matches(
+                    labels, gray, W, H, LEFT, 58, RIGHT, 125, BOTTOM, GAP);
+        }
+
+        boolean clipped() {
+            return CompactTrebleClef.matchesRuleClosedReduced(
+                    labels, gray, W, H, LEFT, 56, RIGHT, 137, BOTTOM, GAP);
         }
 
         boolean reduced() {
