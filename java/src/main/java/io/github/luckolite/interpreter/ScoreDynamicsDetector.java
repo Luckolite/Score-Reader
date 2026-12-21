@@ -26,7 +26,7 @@ final class ScoreDynamicsDetector {
         // Staff geometry is immutable; reuse each note's distances without picking one tie owner.
         float[] centers = new float[staffs.size()], reach = new float[staffs.size()];
         int[] closest = new int[staffs.size()];
-        List<Map<Integer, Integer>> allVotes = new ArrayList<>();
+        List<Map<ScoreStaffLane, Integer>> allVotes = new ArrayList<>();
         int index = 0;
         for (var staff : staffs) {
             centers[index] = (staff.top() + staff.bottom()) * .5f;
@@ -35,7 +35,7 @@ final class ScoreDynamicsDetector {
         }
         for (var note : notes) {
             float y = note.pageY() * height, nearest = Float.POSITIVE_INFINITY;
-            int lane = note.staffCount() * 16 + note.staffIndex();
+            var lane = new ScoreStaffLane(note.staffCount(), note.staffIndex());
             int count = 0;
             for (int s = 0; s < centers.length; s++) {
                 float distance = Math.abs(y - centers[s]);
@@ -53,8 +53,9 @@ final class ScoreDynamicsDetector {
         }
         index = 0;
         for (var staff : staffs) {
-            Map<Integer, Integer> votes = allVotes.get(index++);
-            int lane = staff.count() * 16 + staff.index(), best = 0;
+            Map<ScoreStaffLane, Integer> votes = allVotes.get(index++);
+            var lane = new ScoreStaffLane(staff.count(), staff.index());
+            int best = 0;
             for (var vote : votes.entrySet())
                 if (vote.getValue() > best) {
                     best = vote.getValue();
@@ -62,7 +63,7 @@ final class ScoreDynamicsDetector {
                 }
             result.add(
                     new PlayingTechniqueDetector.Staff(
-                            staff.top(), staff.bottom(), staff.gap(), lane % 16, lane / 16));
+                            staff.top(), staff.bottom(), staff.gap(), lane.staffIndex(), lane.staffCount()));
         }
         return result;
     }

@@ -7025,16 +7025,16 @@
         "standalone_lf_sha256": "47f66703935a1da16c1195c672a2a359ce7b28403490ca80e23022fdf85b597b",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "d3e44e8cdce37eefbaaca98f6fe24e5d4a64dd9288749a699eeb8d2cca85aefe",
-      "review_note": "Require paired sharp and stacked glyph evidence for opening duple meter.",
-      "source_normalized_sha256": "2b3c1234f1c63678d265cffdef3194f7b2bfb5e48c02a6ae5946b64704ec8839",
-      "standalone_sha256": "c1f398972ed1235ba8fb4ad701c111b1ef078cbed40987418d9eb3d1b6e99277",
-      "reviewed_app_commit": "b558c3795c44b6a1b4129502f168bce95b720e27",
+      "source_sha256": "284fa1e66b174f36c48816c6f2ce038fbb5192c6ff1c9c11e61ff8fa5bd420a9",
+      "review_note": "Use the existing staff count and index separately for meter lane evidence, preventing collisions in large systems.",
+      "source_normalized_sha256": "ea7548bf430185a93bd93abd3cbb2b2d574f472a44f3b23d45aeb546abda94c0",
+      "standalone_sha256": "7ecf8d661e0e26537f0fb02cb2796a537a543914cede414e79906f3f4eedd325",
+      "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeterChangeDetector.java",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "reviewed_app_state": "Reviewed recognition95 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_normalized_sha256": "27842132a2a8ab1d6145ef59e4fc28cf71055f6fdbf19fae40d8926251a3333a",
+      "standalone_normalized_sha256": "7ecf8d661e0e26537f0fb02cb2796a537a543914cede414e79906f3f4eedd325",
       "current_source_review": "Shared OCR-only half-note meter admissibility and written-bar contradiction. Standalone uses equivalent read-only stream results and its own package, retaining the same raster and note authority.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -7088,7 +7088,8 @@
       "parallel_interpreter_review": "Direct counter proof calls retargeted to the shared ink owner with unchanged arguments.",
       "reviewed_source_state": "committed-app-source",
       "historical_piano_meter_and_beam_review": "Uses the same paired opening proof for high-crossbar two-four engraving.",
-      "historical_piano_key_glyph_review": "Exact shared Java source. The same registered two-over-four bounds separate its preceding key glyphs from subsequent local accidentals."
+      "historical_piano_key_glyph_review": "Exact shared Java source. The same registered two-over-four bounds separate its preceding key glyphs from subsequent local accidentals.",
+      "large_staff_and_filled_chord_review": "Use the existing staff count and index separately for meter lane evidence, preventing collisions in large systems."
     },
     "MeterComponentSeeds.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeterComponentSeeds.java",
@@ -9094,19 +9095,20 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "98eb15599b50616b845b73bf2bfd3f5654c5dd7a4892d445147612edc1df5c51",
-      "source_normalized_sha256": "95fbb84543400d67fa4e652f83dc91ebda3c827ed774eca55278096ecbf13422",
+      "source_sha256": "fc691a474deb897444a086b0f0317f446725881fb3a22730b256eeaa03a4c8d3",
+      "source_normalized_sha256": "fc691a474deb897444a086b0f0317f446725881fb3a22730b256eeaa03a4c8d3",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "2fc03f874cb912a3a6943b5012fdf60292897e28deddb81a022fdb1c8a12afa6",
+      "standalone_sha256": "c62cbb5f824ba9469eb62ac37ec242f5f41b714e6bb4e91567fc7b4ab0860800",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "25d0fa93a0990815d2d8667d92c57bcb7a7ff8ba",
-      "standalone_normalized_sha256": "bc56019f3d0eb77ffd9cd528ba0b1d5efdd66e73928704f4305f8571f37487be",
+      "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
+      "standalone_normalized_sha256": "c62cbb5f824ba9469eb62ac37ec242f5f41b714e6bb4e91567fc7b4ab0860800",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
-      "review_note": "Apply the paired dotted-quarter proof before completing ordinary beam ownership.",
+      "review_note": "Restore an ordinary eighth-note chord head only if both rasters prove filled bodies, one common physical shaft and a thick eighth rail linked to an independent neighboring stem. Do not reuse ambiguous or protected literal source anchors.",
       "free_time_and_deep_rails_review": "Use the shared continuous triple-rail proof before rebuilding beam ownership.",
       "terminal_deep_rail_head_review": "Provide the actual segmentation mask to the source-proved terminal head recovery.",
-      "paired_dotted_quarter_beams_review": "Apply the paired dotted-quarter proof before completing ordinary beam ownership."
+      "paired_dotted_quarter_beams_review": "Apply the paired dotted-quarter proof before completing ordinary beam ownership.",
+      "large_staff_and_filled_chord_review": "Restore an ordinary eighth-note chord head only if both rasters prove filled bodies, one common physical shaft and a thick eighth rail linked to an independent neighboring stem. Do not reuse ambiguous or protected literal source anchors."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -9119,16 +9121,17 @@
     },
     "PrintedBeamCompletionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBeamCompletionTest.java",
-      "source_sha256": "02bf95dd1edc21fc1b4263efcf466abbb1219ae88e524e49d7524dfaba553868",
-      "source_normalized_sha256": "02bf95dd1edc21fc1b4263efcf466abbb1219ae88e524e49d7524dfaba553868",
+      "source_sha256": "72880e3c93ceec89410569cb1f940bd9066144e1ec9f47b2b32c4560ae6cd275",
+      "source_normalized_sha256": "72880e3c93ceec89410569cb1f940bd9066144e1ec9f47b2b32c4560ae6cd275",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedBeamCompletionTest.java",
-      "standalone_sha256": "b1a760a23f2921572ce3e7b29e3d2b4e6861ca951a9505e41c905fc23d2f875a",
+      "standalone_sha256": "28c66cf09e261609c922672df8a44ccd768155d7283e716c262e3b80c363a015",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "2bf6738fe2fbc2a39e830e1d56f2ff973b0138fe",
-      "standalone_normalized_sha256": "b1a760a23f2921572ce3e7b29e3d2b4e6861ca951a9505e41c905fc23d2f875a",
+      "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
+      "standalone_normalized_sha256": "28c66cf09e261609c922672df8a44ccd768155d7283e716c262e3b80c363a015",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
-      "review_note": "Matched synthetic regression and negative controls in the two readers."
+      "review_note": "Positive common filled chord restoration and rejection of a hollow body or a thin rule masquerading as a beam.",
+      "large_staff_and_filled_chord_review": "Positive common filled chord restoration and rejection of a hollow body or a thin rule masquerading as a beam."
     },
     "PrintedBeamContrastWitness.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamContrastWitness.java",
@@ -11584,14 +11587,18 @@
     },
     "ScoreDynamicChange.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreDynamicChange.java",
-      "source_sha256": "bf3cadf73bfea11744600b6e5728ad0d49243d3f88d1ced507b8d8bbff4d7e6e",
-      "reviewed_app_commit": "3a15702dfd3fac1521d3efda1ee173cbcfe46494",
-      "source_normalized_sha256": "34fe6e2cecbc9ea7bb032351abd3b0ca0bb4577c5142dbaaaf04815f9918ed61",
+      "source_sha256": "6688659fb8aa458ae7d3d69ec5aab32f556f371f98f68d33a906a905be0eeacc",
+      "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
+      "source_normalized_sha256": "6688659fb8aa458ae7d3d69ec5aab32f556f371f98f68d33a906a905be0eeacc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreDynamicChange.java",
-      "standalone_sha256": "8868589d7bd6865958c5dc27d385519eb3b81dfcc3e8272686b6d85f9d634162",
+      "standalone_sha256": "b3b23bbb74dd395400dc08a4cf71f0abcdc6effee4855d6a7b8229d1c4a12787",
       "license": "Apache-2.0",
       "recognition98_review_note": "Complete observed hairpin aperture fallback with BAR extent containment and exact half-open score-geometry overlap; app conversion policy stays app-only. Complete-line Sweetly literal joins existing neutral character grammar. No inferred sound/model/wire/audio change. The existing character lexicon also feeds text-ink admission and neutral-mode qualifiers; cached stage/export proofs do not constitute fresh end-to-end recognition evaluation.",
-      "reviewed_app_state": "Reviewed recognition98 source committed; cumulative matched rollout deferred during active goal."
+      "reviewed_app_state": "Reviewed recognition98 source committed; cumulative matched rollout deferred during active goal.",
+      "standalone_normalized_sha256": "b3b23bbb74dd395400dc08a4cf71f0abcdc6effee4855d6a7b8229d1c4a12787",
+      "reviewed_source_state": "committed-app-source",
+      "large_staff_and_filled_chord_review": "Remove the unrelated maximum of eight staves from source dynamics; validate the actual positive count and owned index as for other staff-local source directions.",
+      "review_note": "Remove the unrelated maximum of eight staves from source dynamics; validate the actual positive count and owned index as for other staff-local source directions."
     },
     "ScoreDynamicClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreDynamicClock.java",
@@ -11637,17 +11644,17 @@
     },
     "ScoreDynamicsDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreDynamicsDetector.java",
-      "source_sha256": "165b64ecdd3a9bdf6ec81f835fc26e338e6f401240cb56d864467ca5a3a23b69",
-      "source_normalized_sha256": "165b64ecdd3a9bdf6ec81f835fc26e338e6f401240cb56d864467ca5a3a23b69",
-      "review_note": "Reject a cropped piano alias when a separate heavy forte follows printed modifier strokes on both rasters. Use the first sounding attack.",
+      "source_sha256": "2647dd7f7d8d2055b30b29a2eca8b23d2631f21dc3cbb3427b7975acad109ec4",
+      "source_normalized_sha256": "2647dd7f7d8d2055b30b29a2eca8b23d2631f21dc3cbb3427b7975acad109ec4",
+      "review_note": "Align each physical staff to exact count/index votes rather than decoding a potentially aliased packed key. Preserve existing valid small-system vote ordering.",
       "reviewed_app_base_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
       "reviewed_app_state": "Reviewed recognition108 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_sha256": "9d123918f209f71066c3efbbe8d33b51c537c020361f1ef2d966d5750330ca18",
-      "reviewed_app_commit": "04502e3a6f575d8466706bb50a03007f2beccab6",
+      "standalone_sha256": "742ed9ef2456907d163aae5cde3d9fcc3f5f74c60aae653ecd058107d716e4fc",
+      "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreDynamicsDetector.java",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
-      "standalone_normalized_sha256": "9d123918f209f71066c3efbbe8d33b51c537c020361f1ef2d966d5750330ca18",
+      "standalone_normalized_sha256": "742ed9ef2456907d163aae5cde3d9fcc3f5f74c60aae653ecd058107d716e4fc",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "complete_opposed_hairpin_review": "Complete short pairs use independently accepted ordinary long-wedge, literal two-rail, same-staff, common-axis, paper-gap and unique-neighbor proof. Optional publication follows all legacy recovery/scoping/events/normalization and retains the original claim window. Original procedural controls and bounded atomic refusal.",
       "complete_faint_arms_review": "An original dark fragment seeds complete connected literal locally contrasted arms. Existing enclosing-section, ordinary-long geometry and owner/arrival laws remain. Same-staff membership reuse includes gap/phase. Input-linear optional work and fixed storage prepay; complete-set refusal. Every old route and claim retains priority; original procedural regressions only.",
@@ -11663,7 +11670,8 @@
       "split_crescendo_review": "Verified identical logic after package and line-ending normalization. Shared split-arm detection requires both rasters. Skip repeated detection on unchanged paper normalization.",
       "piano_caption_review": "Verified identical implementation after namespace and line-ending normalization. Paired JVM checks cover piano text ownership and qualified dynamic captions. No new guide fields.",
       "shared_diminuendo_review": "Verified identical implementation after namespace and line-ending normalization. Paired JVM checks cover shared diminuendo ownership, converging arms and staff contact. No new guide fields.",
-      "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder."
+      "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
+      "large_staff_and_filled_chord_review": "Align each physical staff to exact count/index votes rather than decoding a potentially aliased packed key. Preserve existing valid small-system vote ordering."
     },
     "ScoreExpressionDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreExpressionDetector.java",
@@ -11774,18 +11782,21 @@
     },
     "ScoreGainProjection.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreGainProjection.java",
-      "source_sha256": "35b3112cfa7db685a2a0b5d9b05f0a1b116c5decadb70d67f88ea3a9c4c435d1",
-      "source_normalized_sha256": "28d4a7488b6a838b3b4c650a2d403dbe50e20e82abf34f69b4834e0891f16b4e",
-      "reviewed_app_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
-      "reviewed_source_state": "Isolated source gain successor to frozen Music Sheets 1.18.401",
-      "review_note": "Package-only JDK source gain projection port. Authoritative source meter and active tempo are explicit inputs; original synthetic partial-bar/repeat/tempo/rejection tests. No model or dependency changes. Global gain pieces retain endpoint seconds already computed during the existing validation loop. Piece interpolation reuses those exact values while raw Curve.db, ordering and the precision guard remain unchanged. Original complete-curve and endpoint procedural regressions; no dependency, model or record-layout change.",
-      "standalone_sha256": "68fad39b21538a978546aa3f8670e7f3483353612961bc8d41f2237bbdbd05a7",
+      "source_sha256": "198b3288d80b82bf16d4d885f1ae01ed21ca1c8db34bfd63064fd3c14d5c7fec",
+      "source_normalized_sha256": "198b3288d80b82bf16d4d885f1ae01ed21ca1c8db34bfd63064fd3c14d5c7fec",
+      "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Validate gain curves through the existing sixteen-wide playback lane encoding rather than rejecting valid lanes above eight.",
+      "standalone_sha256": "170015066e81c353bed28bbb6710d93963621fbe5bb3ed7f1e772c5fafd72bfb",
       "navigation_performance_admission_review": {
         "documentation": "docs/notation/navigation-performance-admission.md",
         "reviewed_app_base_commit": "7686b5630f35e029c1e94ca4ecfd6345d2e0219a",
         "scope": "Terminated diagnostic routes remain inspectable but cannot perform; shared constant-time complete and empty-diagnostic gate; no wire or limit change.",
         "reviewed_app_commit": "da1fd953b71cf1b539052c0d16f3b26eb615ac53"
-      }
+      },
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreGainProjection.java",
+      "standalone_normalized_sha256": "170015066e81c353bed28bbb6710d93963621fbe5bb3ed7f1e772c5fafd72bfb",
+      "large_staff_and_filled_chord_review": "Validate gain curves through the existing sixteen-wide playback lane encoding rather than rejecting valid lanes above eight."
     },
     "ScoreHairpinClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreHairpinClock.java",
@@ -14566,11 +14577,11 @@
     },
     "guide_writer.py": {
       "source_path": "tools/native-worker/guide_writer.py",
-      "source_sha256": "e520e4689f5058b113309296fc5a23a7c6b85d86bd9bd25ff16d88d156498d88",
-      "source_normalized_sha256": "e520e4689f5058b113309296fc5a23a7c6b85d86bd9bd25ff16d88d156498d88",
-      "review_note": "App binary guide adds 9:8 only from 321 and retains 9:4 from 316. Standalone binary writer is limited to its explicitly historical formats and rejects unsupported nine-note ratios; standalone JSON and MusicXML retain 9:8.",
+      "source_sha256": "7ff6e8dc4d64ae8287fc580efa8194a9910065bed306786641bfedf3528a9ae1",
+      "source_normalized_sha256": "7ff6e8dc4d64ae8287fc580efa8194a9910065bed306786641bfedf3528a9ae1",
+      "review_note": "App guide321 permits the existing sixteen-staff packed representation and proportional dynamic record budget. Retained older app guides remain limited to eight; standalone legacy binary format policy remains unchanged.",
       "standalone_sha256": "6d489d321b5d792c7e57a07fc4d42bc202d05b980367de3b1d5f443ee949817d",
-      "reviewed_app_commit": "016332105314816fbe2a57a68e99a6bb9074602b",
+      "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
       "license": "Apache-2.0",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "reviewed_app_base_commit": "e2831dddac0e6063be1b5b29316e48f9f0bb61bd",
@@ -14624,7 +14635,8 @@
         "scope": "Recognition epoch advances without changing the guide record layout."
       },
       "parallel_interpreter_review": "Identical reconciled guide writer. Released camera and written-span records round-trip with the existing per-distribution version policy.",
-      "printed_nonuplet_review": "App binary guide adds 9:8 only from 321 and retains 9:4 from 316. Standalone binary writer is limited to its explicitly historical formats and rejects unsupported nine-note ratios; standalone JSON and MusicXML retain 9:8."
+      "printed_nonuplet_review": "App binary guide adds 9:8 only from 321 and retains 9:4 from 316. Standalone binary writer is limited to its explicitly historical formats and rejects unsupported nine-note ratios; standalone JSON and MusicXML retain 9:8.",
+      "large_staff_and_filled_chord_review": "App guide321 permits the existing sixteen-staff packed representation and proportional dynamic record budget. Retained older app guides remain limited to eight; standalone legacy binary format policy remains unchanged."
     },
     "hairpin-export.js": {
       "source_path": "app/src/youtube/assets/musescore/hairpin-export.js",
@@ -17626,17 +17638,18 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/WrittenMeterLaneEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/WrittenMeterLaneEvidence.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "7cdb39f5ed9c6010ae1f0cab4a3f29d952d3eea4",
+      "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
       "reviewed_source_state": "committed-app-source",
       "shared_notation_review": "Shared written-lane duration and tolerance proofs for meter corroboration.",
-      "source_sha256": "d6fc072b50ed6728cdbac54e4988e9b8e503df3a415769ed5ff5313c5e103b62",
-      "source_normalized_sha256": "c42078117d31dc5ff99a227c24ff4516961c17c9d892b6dbf6164065d8e5835b",
-      "standalone_sha256": "4276f68145449420e096a9bf3ec90b530f5a3f7331a4b4e5d2c0a5c001f64a7a",
-      "standalone_normalized_sha256": "31e01c22bb40373127acd46ed7438c25b1ad1215a697b39df996af1a6f59d2c2",
+      "source_sha256": "77e58e5e5421467e42322e4452f9aaea03e961b12db1bf42da107b193b601ea8",
+      "source_normalized_sha256": "77e58e5e5421467e42322e4452f9aaea03e961b12db1bf42da107b193b601ea8",
+      "standalone_sha256": "ce6b527507fe9a322e4ab014b3375a2bd762ed6b70834fb47623b2d7b020f547",
+      "standalone_normalized_sha256": "ce6b527507fe9a322e4ab014b3375a2bd762ed6b70834fb47623b2d7b020f547",
       "parallel_interpreter_review": "Shared rhythmic meter corroboration, preserving each buildÃ¢â‚¬â„¢s independent reading-list contract.",
       "fresh_work_meter_review": "A repeated complete written staff clock supplies a cropped opening meter while independently stemmed voices and contrary complete clocks veto inference.",
-      "review_note": "Reuse the existing complete written-lane check for independent surrounding measure clocks.",
-      "free_time_and_deep_rails_review": "Reuse the existing complete written-lane check for independent surrounding measure clocks."
+      "review_note": "Use exact staff topology identity so unrelated large-system lanes cannot share a written clock.",
+      "free_time_and_deep_rails_review": "Reuse the existing complete written-lane check for independent surrounding measure clocks.",
+      "large_staff_and_filled_chord_review": "Use exact staff topology identity so unrelated large-system lanes cannot share a written clock."
     },
     "ArticulationGlyphFlood.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ArticulationGlyphFlood.java",
@@ -18037,14 +18050,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedMeasureRhythmEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedMeasureRhythmEvidence.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
+      "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared row rejection with compile-time standalone rejected-anchor bookkeeping.",
-      "source_sha256": "f0008e40016afa55de01f6af9a97d20ef1c606501982b5e27da9db294b382c2f",
-      "source_normalized_sha256": "f0008e40016afa55de01f6af9a97d20ef1c606501982b5e27da9db294b382c2f",
-      "standalone_sha256": "a4c25e23de7a30e1a6839576140b225121674962d6a29d32e3f4ceadb83c74ea",
-      "standalone_normalized_sha256": "a4c25e23de7a30e1a6839576140b225121674962d6a29d32e3f4ceadb83c74ea",
-      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace."
+      "source_sha256": "a27c2d6909a8d89d4ae069e8abbb2253b1052886f6ef544b79f5e6008d01ac9a",
+      "source_normalized_sha256": "a27c2d6909a8d89d4ae069e8abbb2253b1052886f6ef544b79f5e6008d01ac9a",
+      "standalone_sha256": "530cc78953a57557d360409c311d5008ffc5cdb0eacce1d74aa22ec68f4d5732",
+      "standalone_normalized_sha256": "530cc78953a57557d360409c311d5008ffc5cdb0eacce1d74aa22ec68f4d5732",
+      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
+      "large_staff_and_filled_chord_review": "Use exact staff topology identity for lane grouping and duration evidence.",
+      "review_note": "Use exact staff topology identity for lane grouping and duration evidence."
     },
     "CaptionedRepeatCountOcr.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CaptionedRepeatCountOcr.java",
@@ -19043,26 +19058,27 @@
       "source_path": "tools/native-worker/guide_writer_policy.py",
       "standalone_path": "src/sheet_music_recognition/guide_writer_policy.py",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "016332105314816fbe2a57a68e99a6bb9074602b",
+      "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Retains Windows worker Guide 315 revision 176 and existing standalone Guide 302 revision 197 defaults.",
-      "source_sha256": "d285e07eaa93e7f6a8331c3e93a732608fb90711c25d041ad23a05ed86b0eaf7",
+      "source_sha256": "57f499719c7fcb14ac5ab2884c82f2650f2c7b3e64c20c187a91ff2a5e069841",
       "terminal_beam_review": "Reviewed app 181244783. App and worker recognition 232, portable recognition 274.",
       "ensemble_photo_review": "Reviewed app 5e1780250. App and worker recognition 231, portable recognition 273.",
-      "source_normalized_sha256": "723a51d111f551473106371116dbbb1f39e991e7bded3deb0f5cd982dcf444fc",
+      "source_normalized_sha256": "3e7fce7bdcb1d0db59079a3c35df5fc8238159ae59cca4038d7818e0f396ec1c",
       "standalone_sha256": "afe43787a6b63887f3c6491fa16286f76b600212671d18023b72cc9f5b5d52fa",
       "standalone_normalized_sha256": "339dd10056c890cfe0a7a45524046c959dad1554fded71b6dbfaaad03090b6e6",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
       "current_source_review": "Standalone increments its independent recognition cache epoch to 224 and retains existing wire versions.",
       "niente_and_arrival_review": "Paired app and worker recognition 184 and independent standalone 227 preserve their existing record layouts.",
-      "review_note": "App current guide321 and retained 260–320 compatibility use unchanged note layout; standalone historical guide302/260–308 policy retained.",
+      "review_note": "App wire topology limit derives from the existing packed lane width and Guide321 capability; older guides retain their previous eight-staff bounds.",
       "distant_sheet_review": "Advance the matching worker cache epochs, retaining independent guide layout support.",
       "photo_recognition_review": "Worker cache epochs follow their respective Java readers.",
       "piano_octave_review": "Recognition cache follows the matching reader.",
       "piano_voice_review": "Cache version follows the corresponding Java reader.",
       "integrated_source_review": "The Windows writer uses recognition 230 and supports guides through 320. Standalone uses recognition 272 and writes through 308. Both define cancellation at 319 and paired Roman placements and same-head touches at 320.",
       "optical_pedal_review": "Optical pedal geometry, five glyph templates and cache invalidation reviewed together. Standalone captures after glyphs as in tools/guide-sources/fragments/pedal-glyphs.java.inc. Independent recognition revisions 276 and 234.",
-      "printed_nonuplet_review": "App current guide321 and retained 260–320 compatibility use unchanged note layout; standalone historical guide302/260–308 policy retained."
+      "printed_nonuplet_review": "App current guide321 and retained 260–320 compatibility use unchanged note layout; standalone historical guide302/260–308 policy retained.",
+      "large_staff_and_filled_chord_review": "App wire topology limit derives from the existing packed lane width and Guide321 capability; older guides retain their previous eight-staff bounds."
     },
     "ParenthesizedSecondPass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParenthesizedSecondPass.java",
@@ -23038,6 +23054,32 @@
       "reviewed_source_state": "committed-app-source",
       "printed_nonuplet_review": "Original synthetic printed nine and sixteenth-to-thirty-second source rails, exact covered pulses, absent numeral and missing countergroup rejection, and unchanged 9:4 semantics.",
       "review_note": "Original synthetic printed nine and sixteenth-to-thirty-second source rails, exact covered pulses, absent numeral and missing countergroup rejection, and unchanged 9:4 semantics."
+    },
+    "ScoreStaffLane.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreStaffLane.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreStaffLane.java",
+      "license": "Apache-2.0",
+      "source_sha256": "df22f2c2c12186de4bd3046713849d30e86d810464af5e62fd505c28a7ad165a",
+      "source_normalized_sha256": "df22f2c2c12186de4bd3046713849d30e86d810464af5e62fd505c28a7ad165a",
+      "standalone_sha256": "350828e94b5e07aa76e1fc310c76816f2a3a42c5ccb2fe4691cec03db7f3bc32",
+      "standalone_normalized_sha256": "350828e94b5e07aa76e1fc310c76816f2a3a42c5ccb2fe4691cec03db7f3bc32",
+      "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
+      "reviewed_source_state": "committed-app-source",
+      "large_staff_and_filled_chord_review": "Keep count and index as distinct staff identity; stable small-system hash retains existing vote ordering. App guide321 extends the historical compatible packed playback range to sixteen staves.",
+      "review_note": "Keep count and index as distinct staff identity; stable small-system hash retains existing vote ordering. App guide321 extends the historical compatible packed playback range to sixteen staves."
+    },
+    "ScoreStaffLaneTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScoreStaffLaneTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreStaffLaneTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "4913b1575a4ce377720845b5e32c94a47d814cb4d1289a257e2e2c8efac0b8fc",
+      "source_normalized_sha256": "4913b1575a4ce377720845b5e32c94a47d814cb4d1289a257e2e2c8efac0b8fc",
+      "standalone_sha256": "ae6a23a8a944cd8affe222c688491597b5e017f1dfbe448277793d2c7afc5380",
+      "standalone_normalized_sha256": "ae6a23a8a944cd8affe222c688491597b5e017f1dfbe448277793d2c7afc5380",
+      "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
+      "reviewed_source_state": "committed-app-source",
+      "large_staff_and_filled_chord_review": "Positive large-staff dynamics and gain curves, invalid staff index and unsupported playback lane checks, exact separation of formerly colliding source topologies.",
+      "review_note": "Positive large-staff dynamics and gain curves, invalid staff index and unsupported playback lane checks, exact separation of formerly colliding source topologies."
     }
   },
   "finite_curved_approach_review": {
@@ -29533,5 +29575,24 @@
       "tests/test_musicxml.py": "fab19faf065314f3e327684cfd72f8cc08a1a7b1c83d34f022ed8149fe7c028b"
     },
     "verification": "14 standalone Java, 233 standalone MusicXML, 10 Windows-worker Java and 16 Android tests; 40 writer guide tests; actual Windows 320 yields no 9:8 and 321 yields all nine with retained rails; 30 known-work exports and 12 byte-identical controls. Local Hub/decoder/audio build and self-tests passed."
+  },
+  "large_staff_and_filled_chord_review": {
+    "scope": "Correct shared filled-eighth-chord claims from independent source rails, preserve exact large-system staff topology throughout recognition, retain guide321 and packed gain compatibility through sixteen staves.",
+    "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
+    "app_dependencies_sha256": {
+      "app/src/main/java/com/musicsheets/app/pdf/PdfPageRenderCache.java": "985b0d739594cdec3cfb77079e922669adcc9e6788990b54119ca8fda2dc14f0",
+      "app/src/test/java/com/musicsheets/app/pdf/LargeStaffGuideTest.java": "44cbd262df5422d38e0f3b1bc1dff6d4b1476c3f2fdfcc0957b38f0a454a46c6",
+      "tools/native-worker/decoder-sources.txt": "f2c271fbd99c03f2dc0cadadcdcab500f22eb1584799c846c9e95fdf59b153ee",
+      "tools/native-worker/check_processing_contract.py": "f323d75eebe8ce2c256fe54d3d99fa72f14931d14a756598a72b95a407136b9d",
+      "tools/native-worker/audit_guide_sections.py": "59396ab3fb63efb5bee3d70fc516aea5f376bb851bcf4d7edb653fa33deb08f3",
+      "tools/native-worker/build_guide_fixture.py": "b62290a052560121a9c3e997d323d51b7f2617f39c104bf7e5b7100a11045dce",
+      "tools/native-worker/tests/test_guide315_written_spans.py": "41e1bb66bba65df668959269f842e63e0da6e9d35bf796fc22310b5decd07c55",
+      "windows-sync-hub/NativeGuideArtifact.cs": "8119c87dc1df0313a80fd6d6de51ca77f7e614bf46215e581a47efd8e94661c3",
+      "windows-sync-hub/CompoundGuideTests.cs": "9c3594dc342af050a0a23306dee725061c986f78c84f84f8cd93fbd09065749e",
+      "windows-sync-hub/SelfTests.cs": "21ed51a6398f52f06ecce204f9fe8c53de729676dbfa330aaacf5b9e345249d2",
+      "windows-sync-hub/MusicSheetsSyncHub.csproj": "19ccfbd1785c8848d417f5d09716cbeaff6fa652749a14b33a43e01234b46c0c",
+      "windows-sync-hub/fixtures/native-guide-321-large-staff.bin": "9b7327039831f059fb9fdc27f6de4bedb8c994e2ed808e44266ff52f9c27dac1"
+    },
+    "verification": "39 standalone focused Java tests, Android focused suites, 41 worker guide tests, local Hub and packaged runtime build and self-tests. 30 known-work exports, 1157 exact and 12 byte-identical older controls. Private large-staff source replays independently retained; no private source or diagnostic included."
   }
 }

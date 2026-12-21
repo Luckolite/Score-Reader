@@ -10,11 +10,11 @@ final class WrittenMeterLaneEvidence {
     private WrittenMeterLaneEvidence() {}
 
     static List<Double> reliableLaneTotals(List<ScoreNoteEvent> notes, int bar) {
-        java.util.Map<Integer, List<ScoreNoteEvent>> lanes = new java.util.HashMap<>();
+        java.util.Map<ScoreStaffLane, List<ScoreNoteEvent>> lanes = new java.util.HashMap<>();
         for (var note : notes)
             if (note.measureIndex() == bar)
                 lanes.computeIfAbsent(
-                                note.staffCount() * 16 + note.staffIndex(),
+                                new ScoreStaffLane(note.staffCount(), note.staffIndex()),
                                 ignored -> new ArrayList<>())
                         .add(note);
         var totals = new ArrayList<Double>();

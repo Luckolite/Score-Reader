@@ -91,7 +91,6 @@ public record ScoreDynamicChange(
         if (measureIndex < 0
                 || endMeasureIndex < measureIndex
                 || staffCount < 1
-                || staffCount > 8
                 || staffIndex < 0
                 || staffIndex >= staffCount
                 || !Float.isFinite(positionInMeasure)
