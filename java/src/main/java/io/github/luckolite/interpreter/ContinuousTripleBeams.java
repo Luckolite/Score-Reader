@@ -347,7 +347,8 @@ final class ContinuousTripleBeams {
         var group = groups.get(groupIndex);
         var columns = new ArrayList<>(group.columns());
         var last = columns.get(columns.size() - 1).members().get(0);
-        if (source.noteOrigins().get(tail.prior()).filter(last::equals).isEmpty()) return score;
+        var priorOrigin = source.noteOrigins().get(tail.prior());
+        if (priorOrigin.isEmpty() || !last.equals(priorOrigin.get())) return score;
         int unique = source.noteOrigins().stream().flatMap(Optional::stream)
                 .filter(a -> a.pageIndex() == last.pageIndex()).mapToInt(ScoreBeamSource.Anchor::noteIndex)
                 .max().orElse(0) + 1;
