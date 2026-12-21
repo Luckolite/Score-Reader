@@ -1403,6 +1403,8 @@ public final class SheetInterpreter {
         complete = FreeTimeCadenza.capture(complete, expressionWords, physicalPage, width, height);
         if (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)
             complete = BeamVoiceMeterEvidence.apply(complete, physicalPage, width, height);
+        if (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)
+            complete = PairedMetricalEvidence.apply(complete, physicalPage, width, height);
         if (complete != beforeSourceClock)
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
