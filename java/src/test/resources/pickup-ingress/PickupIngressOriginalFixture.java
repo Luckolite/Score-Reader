@@ -9,11 +9,11 @@ public final class PickupIngressOriginalFixture {
     private record Scenario(String id, List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
             List<ScoreMeterChange> meters, List<MeasureNumberReconciler.NumberToken> numbers,
             boolean numberProof, boolean expected, List<MeasureRegion> regions,
-            ScoreMeterChange ownedOpening, int physicalPage) {
+            ScoreMeterChange ownedOpening, int physicalPage, ScoreMeterChange pairedOpening) {
         Scenario(String id, List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
                 List<ScoreMeterChange> meters, List<MeasureNumberReconciler.NumberToken> numbers,
                 boolean numberProof, boolean expected) {
-            this(id, notes, rests, meters, numbers, numberProof, expected, measures(), null, 0);
+            this(id, notes, rests, meters, numbers, numberProof, expected, measures(), null, 0, null);
         }
     }
 
@@ -69,7 +69,9 @@ public final class PickupIngressOriginalFixture {
             new Scenario("contradictory_numbering",List.of(),full,four,List.of(number(3,1),number(7,2),number(12,3)),false,false),
             silentOpening("paired_eighth_rests_on_first_page", true, 0, true),
             silentOpening("paired_eighth_rests_on_continuation_page", true, 1, false),
-            silentOpening("paired_eighth_rests_without_owned_meter", false, 0, false));
+            silentOpening("paired_eighth_rests_without_owned_meter", false, 0, false),
+            pairedHeaderOpening("paired_header_eighth_rests",0,true),
+            pairedHeaderOpening("paired_header_eighth_rests_continuation",1,false));
     }
 
     private static Scenario silentOpening(String id, boolean owned, int page, boolean expected) {
@@ -83,7 +85,14 @@ public final class PickupIngressOriginalFixture {
         var rests = List.of(new ScoreRestEvent(0, .78f, .28f, .06f, 0, 2, .5),
                 new ScoreRestEvent(0, .79f, .68f, .06f, 1, 2, .5));
         return new Scenario(id, notes, rests, List.of(meter), List.of(), false, expected,
-                regions, owned ? meter : null, page);
+                regions, owned ? meter : null, page, null);
+    }
+
+    private static Scenario pairedHeaderOpening(String id, int page, boolean expected) {
+        var base = silentOpening(id, false, page, expected);
+        return new Scenario(id, base.notes(), base.rests(), base.meters(), base.numbers(),
+                base.numberProof(), expected, base.regions(), null, page,
+                new ScoreMeterChange(0,6,8));
     }
 
     public static void main(String[] args) {
@@ -101,10 +110,12 @@ public final class PickupIngressOriginalFixture {
             var openingMeter = new MeterChangeDetector.OpeningMeterOwnership(
                     score.notes(), fixture.ownedOpening());
             int page = fixture.physicalPage();
+            var pairedHeader = fixture.pairedOpening() == null ? null
+                    : new PairedStaffHeader.Evidence(0,1,0,fixture.pairedOpening(),.04f,.30f);
             var result = switch (entry) {
-                case "android" -> PickupIngressActualSlices.android(score,first,numbers,numbers,numbers,openingMeter,page);
-                case "native" -> PickupIngressActualSlices.nativeEntry(score,first,numbers,numbers,numbers,openingMeter,page);
-                case "public" -> PickupIngressActualSlices.publicEntry(score,first,numbers,numbers,numbers,openingMeter,page);
+                case "android" -> PickupIngressActualSlices.android(score,first,numbers,numbers,numbers,openingMeter,page,pairedHeader);
+                case "native" -> PickupIngressActualSlices.nativeEntry(score,first,numbers,numbers,numbers,openingMeter,page,pairedHeader);
+                case "public" -> PickupIngressActualSlices.publicEntry(score,first,numbers,numbers,numbers,openingMeter,page,pairedHeader);
                 default -> throw new IllegalArgumentException("Unknown entry "+entry);
             };
             if (!score.withOpeningPickup(false).equals(result.withOpeningPickup(false)))

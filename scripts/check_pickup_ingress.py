@@ -15,7 +15,7 @@ import re
 import subprocess
 import sys
 
-FIXTURE_COUNT = 18
+FIXTURE_COUNT = 20
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -64,7 +64,7 @@ def adapter_method(entry, body):
         'int firstMeasureNumber, List<MeasureNumberReconciler.NumberToken> numberTokens, '
         'List<MeasureNumberReconciler.NumberToken> measureNumbers, '
         'List<MeasureNumberReconciler.NumberToken> numbers, '
-        f'MeterChangeDetector.OpeningMeterOwnership openingMeter, int {page}) {{\n{body}\n}}'
+        f'MeterChangeDetector.OpeningMeterOwnership openingMeter, int {page}, PairedStaffHeader.Evidence pairedHeader) {{\n{body}\n}}'
     )
 
 
@@ -87,12 +87,22 @@ def main():
     package='com.musicsheets.app.pdf' if args.app else 'io.github.luckolite.interpreter'
     core=(args.app/'app/src/main/java/com/musicsheets/app/pdf' if args.app else
             args.public/'java/src/main/java/io/github/luckolite/interpreter')
+    args.out.mkdir(parents=True,exist_ok=False)
     paths={}
     if args.app:
-        paths.update(android=core/'OmrMeasureAnalyzer.java',
-                native=args.app/'tools/native-worker/NativePageGuide.java')
+        guide=args.app/'tools/guide-sources'
+        generated=args.out/'generated-guides'
+        generated.mkdir()
+        for entry, target, filename in (
+                ('android', 'android', 'OmrMeasureAnalyzer.java'),
+                ('native', 'windows', 'NativePageGuide.java')):
+            path=generated/filename
+            result=run([args.java,guide/'GenerateGuideSources.java',target,
+                        guide/'templates'/(filename+'.in'),guide/'fragments',path],args.out)
+            if result.returncode:
+                raise RuntimeError(result.stderr)
+            paths[entry]=path
     paths['public']=args.public/'java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java'
-    args.out.mkdir(parents=True,exist_ok=False)
     source=args.out/'sources';source.mkdir();classes=args.out/'classes';classes.mkdir()
     slices={};methods=[]
     for entry,path in paths.items():
