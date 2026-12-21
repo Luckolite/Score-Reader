@@ -164,15 +164,45 @@ final class StaffRestSilhouette {
             x = bar.left() * w + width * pos;
             if (!(x > 3.1f * gap && x < w - 3.1f * gap)) continue;
             int type = classify(prepared, w, x, middle, gap);
-            if (type == 0 || classify(raw, w, x, middle, gap) != type) continue;
+            if (type == 0 || classify(raw, w, x, middle, gap) != type) {
+                var provedX = openingSixteenth(n, bars.get(n.measureIndex()), bar, x, middle, gap, prepared, raw, w, h);
+                if (provedX == null) continue;
+                type = 4;
+                pos = (provedX - bar.left() * w) / width;
+                if (pos < 0 || pos > 1) continue;
+            }
             boolean present = false;
             for (var r : rests)
                 if (r.measureIndex() == n.measureIndex() && r.staffIndex() == n.staffIndex()
                         && Math.abs(r.positionInMeasure() - pos) * width < gap) present = true;
             if (!present) claims.add(new Claim(new ScoreRestEvent(n.measureIndex(), pos, middle / h,
-                    (type == 1 ? 2.5f : 1.7f) * gap / h, n.staffIndex(), 2, 1.0 / type), aliases));
+                    (type == 1 ? 2.5f : type == 4 ? 2.8f : 1.7f) * gap / h, n.staffIndex(), 2, 1.0 / type), aliases));
         }
         return claims;
+    }
+
+    /** The two rounded bulbs and descending tail are independent of the model's stemless head alias. */
+    private static Float openingSixteenth(ScoreNoteEvent alias, List<ScoreNoteEvent> barNotes,
+            MeasureRegion region, float x, float middle, float gap, byte[] prepared, byte[] raw, int width, int height) {
+        if (alias.beamCount() > 1 || alias.positionInMeasure() > .25f) return null;
+        float barWidth = (region.right() - region.left()) * width;
+        if (barNotes.stream().anyMatch(n -> n.staffIndex() == alias.staffIndex()
+                && n.positionInMeasure() < alias.positionInMeasure() - gap / barWidth)) return null;
+        var next = barNotes.stream().filter(n -> n.staffIndex() == alias.staffIndex()
+                && n.positionInMeasure() > alias.positionInMeasure() + gap / barWidth)
+                .min(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure)).orElse(null);
+        if (next == null || next.beamCount() != 2 || next.tupletDivisor() != 1 || next.crossStaffBeam()) return null;
+        float nextX = region.left() * width + barWidth * next.positionInMeasure();
+        for (int dy = -2; dy <= 2; dy++) {
+            for (int sample = 0; sample < 5; sample++) {
+                int dx = sample % 2 == 0 ? sample / 2 : -(sample + 1) / 2;
+                float cx = x + dx * gap * .25f, cy = middle + dy * gap * .25f;
+                if (nextX - cx < gap * 1.6f || nextX - cx > gap * 3.05f) continue;
+                if (RawBeamedTwoBulbRests.twoBulbsAndDescendingTail(prepared, width, height, cx, cy, gap)
+                        && RawBeamedTwoBulbRests.twoBulbsAndDescendingTail(raw, width, height, cx, cy, gap)) return cx;
+            }
+        }
+        return null;
     }
 
     private static boolean candidate(ScoreNoteEvent n) {

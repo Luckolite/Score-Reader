@@ -2633,16 +2633,17 @@
     },
     "StaffRestSilhouette.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffRestSilhouette.java",
-      "source_sha256": "1bc9e5ba38e51dc6f795fd3351e52344f26a6dd36b76e871e17c310fea4b0c15",
-      "source_normalized_sha256": "1bc9e5ba38e51dc6f795fd3351e52344f26a6dd36b76e871e17c310fea4b0c15",
+      "source_sha256": "b881ff9025557c499f5aa12e72281f7fe042c36e258703454b20917c4cb77996",
+      "source_normalized_sha256": "b881ff9025557c499f5aa12e72281f7fe042c36e258703454b20917c4cb77996",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffRestSilhouette.java",
-      "standalone_sha256": "7f5829d986f77f97a287595e2ffba481c063c8aa6d6644ad6700f9d4895c80d3",
-      "standalone_normalized_sha256": "7f5829d986f77f97a287595e2ffba481c063c8aa6d6644ad6700f9d4895c80d3",
+      "standalone_sha256": "3eb4ca031fc12b865000d49cac6753cbbf59f6621215f9de03a3b1741d006a97",
+      "standalone_normalized_sha256": "3eb4ca031fc12b865000d49cac6753cbbf59f6621215f9de03a3b1741d006a97",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "f94dd5bd4fd8c477b56128a67ceccc33ee666565",
+      "reviewed_app_commit": "d879aab78db5bc3addf140bb8503b8a95abef7b0",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both readers require two rasters, preserved rest owners and a closed duration before accepting missing rests.",
-      "review_note": "Shared isolated rest templates sampled from the bundled Bravura typeface. Both rasters must agree on duration."
+      "review_note": "Recognize an opening sixteenth-rest stemless-note alias only when two raw and prepared rounded bulbs with descending tail are supported by the next independent double-beamed event. Validate the recovered position.",
+      "opening_sixteenth_rest_review": "Recognize an opening sixteenth-rest stemless-note alias only when two raw and prepared rounded bulbs with descending tail are supported by the next independent double-beamed event. Validate the recovered position."
     },
     "ArpeggioBarline.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ArpeggioBarline.java",
@@ -23080,6 +23081,19 @@
       "reviewed_source_state": "committed-app-source",
       "large_staff_and_filled_chord_review": "Positive large-staff dynamics and gain curves, invalid staff index and unsupported playback lane checks, exact separation of formerly colliding source topologies.",
       "review_note": "Positive large-staff dynamics and gain curves, invalid staff index and unsupported playback lane checks, exact separation of formerly colliding source topologies."
+    },
+    "StaffRestSilhouetteTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffRestSilhouetteTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaffRestSilhouetteTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "ab076447baccfe7436702b2491b3fac05ee9fa09f51caab6925f2bb511d6ce3c",
+      "source_normalized_sha256": "ab076447baccfe7436702b2491b3fac05ee9fa09f51caab6925f2bb511d6ce3c",
+      "standalone_sha256": "4c9ae520c75c873b3c55f10623127dcf0ff8d6c093895888624b7fe38c55e224",
+      "standalone_normalized_sha256": "4c9ae520c75c873b3c55f10623127dcf0ff8d6c093895888624b7fe38c55e224",
+      "reviewed_app_commit": "d879aab78db5bc3addf140bb8503b8a95abef7b0",
+      "reviewed_source_state": "committed-app-source",
+      "opening_sixteenth_rest_review": "Positive printed opening sixteenth-rest recovery and rejection when the two independent raster silhouettes disagree.",
+      "review_note": "Positive printed opening sixteenth-rest recovery and rejection when the two independent raster silhouettes disagree."
     }
   },
   "finite_curved_approach_review": {
@@ -29594,5 +29608,9 @@
       "windows-sync-hub/fixtures/native-guide-321-large-staff.bin": "9b7327039831f059fb9fdc27f6de4bedb8c994e2ed808e44266ff52f9c27dac1"
     },
     "verification": "39 standalone focused Java tests, Android focused suites, 41 worker guide tests, local Hub and packaged runtime build and self-tests. 30 known-work exports, 1157 exact and 12 byte-identical older controls. Private large-staff source replays independently retained; no private source or diagnostic included."
+  },
+  "opening_sixteenth_rest_review": {
+    "reviewed_app_commit": "d879aab78db5bc3addf140bb8503b8a95abef7b0",
+    "verification": "46 focused standalone and 46 shared worker Java tests, native worker source replay proving .25 opening rest; 30 known-work exports 1164 exact of 1507 and 12 byte-identical older controls."
   }
 }
