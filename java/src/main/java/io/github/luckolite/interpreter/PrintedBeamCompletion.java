@@ -18,10 +18,15 @@ final class PrintedBeamCompletion {
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] prepared, byte[] raw,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        return apply(score, prepared, raw, width, height, staffs, null);
+    }
+
+    static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] prepared, byte[] raw,
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs, byte[] labels) {
         if (width < 1 || height < 1 || raw == null || prepared == null || raw == prepared
                 || prepared.length != (long) width * height || raw.length != prepared.length) return score;
         score = StaffRestSilhouette.recover(score, prepared, raw, width, height, staffs);
-        score = ContinuousTripleBeams.apply(score, raw, prepared, width, height, staffs);
+        score = ContinuousTripleBeams.apply(score, raw, prepared, width, height, staffs, labels);
         var planes = new Planes(prepared, raw, width, height);
         score = slurredTriplets(score, planes, staffs);
         score = restoreThreeUpperQuartets(score, planes, staffs);

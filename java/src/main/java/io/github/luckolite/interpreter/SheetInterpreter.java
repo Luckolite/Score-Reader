@@ -1377,7 +1377,7 @@ public final class SheetInterpreter {
                 TerminalCutTime.apply(continued, gray, width, height), words);
         complete = OverlappingTripletChordClock.restore(
                 complete, inheritedMeter, gray, annotationGray, width, height);
-        complete = PrintedBeamCompletion.apply(complete, gray, annotationGray, width, height, staffs);
+        complete = PrintedBeamCompletion.apply(complete, gray, annotationGray, width, height, staffs, labels);
         complete = ClosedDottedSixteenths.restoreProvedDottedQuartets(complete, inheritedMeter,
                 gray, annotationGray, width, height, physicalPage);
         complete = ClosingDottedPairSlurs.capture(complete, annotationGray, gray, labels, width, height);

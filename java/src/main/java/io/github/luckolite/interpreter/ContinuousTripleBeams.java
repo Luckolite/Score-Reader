@@ -7,18 +7,25 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 /** Long single-voice runs with three independent, continuous printed beam rails. */
 final class ContinuousTripleBeams {
     private ContinuousTripleBeams() {}
     private record Head(int owner, ScoreNoteEvent note, float x, float y) {}
+    private record Tail(int prior, ScoreNoteEvent note, String groupId) {}
     private record Track(float middleX, float middleY, float slope, float separation, int side) {
         float outer(float x) { return middleY + (x - middleX) * slope; }
     }
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] raw, byte[] prepared,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        return apply(score, raw, prepared, width, height, staffs, null);
+    }
+
+    static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] raw, byte[] prepared,
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs, byte[] labels) {
         if (raw == null || prepared == null || raw == prepared || raw.length != (long) width * height
                 || prepared.length != raw.length || score.notes().size() > 4096 || staffs == null
                 || staffs.size() > 128 || score.beamSource().noteOrigins().size() != score.notes().size())
@@ -27,6 +34,7 @@ final class ContinuousTripleBeams {
         var source = score.beamSource();
         List<ScoreNoteEvent> edited = null;
         var changed = new HashSet<Integer>();
+        var tails = new ArrayList<Tail>();
         for (int bar = 0; bar < score.measures().size(); bar++) {
             var region = score.measures().get(bar);
             for (var staff : staffs) {
@@ -51,9 +59,12 @@ final class ContinuousTripleBeams {
                     var run = row.subList(first, end);
                     first = end;
                     if (run.size() < 6 || run.size() > 24
-                            || run.stream().filter(h -> h.note().beamCount() == 3).count() < 2
-                            || run.stream().allMatch(h -> h.note().beamCount() == 3 && h.note().stemDirection() != 0
-                                    && NoteOrnament.tremoloBeams(h.note().articulations()) == 0))
+                            || run.stream().filter(h -> h.note().beamCount() == 3).count() < 2) continue;
+                    var next = end < row.size() ? row.get(end) : null;
+                    boolean missingTail = labels != null && labels.length == raw.length && next != null
+                            && plausibleTailGap(run, next, score, staff);
+                    if (!missingTail && run.stream().allMatch(h -> h.note().beamCount() == 3
+                            && h.note().stemDirection() != 0 && NoteOrnament.tremoloBeams(h.note().articulations()) == 0))
                         continue;
                     long up = run.stream().filter(h -> h.note().stemDirection() > 0).count();
                     long down = run.stream().filter(h -> h.note().stemDirection() < 0).count();
@@ -72,10 +83,16 @@ final class ContinuousTripleBeams {
                             && r.staffIndex() == staff.index()
                             && r.positionInMeasure() > run.get(0).note().positionInMeasure()
                             && r.positionInMeasure() < run.get(run.size() - 1).note().positionInMeasure())) continue;
-                    if (!provesRun(run, gap, -stem, raw, prepared, width, height)) continue;
+                    var track = provesRun(run, gap, -stem, raw, prepared, width, height);
+                    if (track == null) continue;
                     var rebuilt = graph(source, run);
                     if (rebuilt == source) continue;
                     source = rebuilt;
+                    if (missingTail) {
+                        var tail = findTail(run, next, region, staff, track, raw, prepared, labels, width, height);
+                        if (tail != null) tails.add(new Tail(run.get(run.size() - 1).owner(), tail,
+                                source.groups().get(source.groups().size() - 1).id()));
+                    }
                     if (edited == null) edited = new ArrayList<>(notes);
                     for (var head : run) {
                         edited.set(head.owner(), head.note().withBeamAndStem(3, stem)
@@ -85,8 +102,13 @@ final class ContinuousTripleBeams {
                 }
             }
         }
-        return edited == null ? score : score.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
+        if (edited == null) return score;
+        var result = score.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
                 .withBeamSource(source).withClockContextSource(score.clockContextSource().withoutNoteObservations(changed));
+        // Descending original owners keep every insertion's old indexes valid.
+        tails.sort(Comparator.comparingInt(Tail::prior).reversed());
+        for (var tail : tails) result = insertTail(result, tail);
+        return result;
     }
 
     private static boolean eligible(ScoreNoteEvent note) {
@@ -96,7 +118,7 @@ final class ContinuousTripleBeams {
                 && note.leadingRestBeats() == 0 && note.followingRestBeats() == 0;
     }
 
-    private static boolean provesRun(List<Head> run, float gap, int side, byte[] raw, byte[] prepared, int width, int height) {
+    private static Track provesRun(List<Head> run, float gap, int side, byte[] raw, byte[] prepared, int width, int height) {
         float middleX = (run.get(0).x() + run.get(run.size() - 1).x()) * .5f - side * .4f * gap;
         float extreme = side > 0 ? Float.NEGATIVE_INFINITY : Float.POSITIVE_INFINITY;
         for (var h : run) extreme = side > 0 ? Math.max(extreme, h.y()) : Math.min(extreme, h.y());
@@ -129,11 +151,189 @@ final class ContinuousTripleBeams {
                         }
                         if (quality < .83f) weaker++;
                     }
-                    if (weaker <= Math.max(1, run.size() / 5)) return true;
+                    if (weaker <= Math.max(1, run.size() / 5)) return track;
                 }
             }
         }
-        return false;
+        return null;
+    }
+
+    private static boolean plausibleTailGap(List<Head> run, Head next, ScorePageInterpretation score,
+            PlayingTechniqueDetector.Staff staff) {
+        var last = run.get(run.size() - 1);
+        var old = last.note();
+        if (next.note().beamCount() != 0 || next.note().kind() != ScoreNoteEvent.Kind.PITCHED
+                || next.note().crossStaffBeam() || ScoreNoteTiming.grace(next.note())
+                || old.octaveShift() != next.note().octaveShift()
+                || old.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN
+                || old.clefBottomDiatonic() != next.note().clefBottomDiatonic()) return false;
+        float spacing = (last.x() - run.get(run.size() - 4).x()) / 3;
+        float opening = next.x() - last.x();
+        if (opening < 1.7f * spacing || opening > 2.3f * spacing) return false;
+        return score.rests().stream().noneMatch(rest -> rest.measureIndex() == old.measureIndex()
+                && rest.staffIndex() == staff.index() && rest.positionInMeasure() > old.positionInMeasure()
+                && rest.positionInMeasure() < next.note().positionInMeasure());
+    }
+
+    /** At a missing terminal slot, require source head fragments, a filled body, one shaft,
+     * the independently proved three rails and a definite gap beyond their endpoint. */
+    private static ScoreNoteEvent findTail(List<Head> run, Head next, MeasureRegion region,
+            PlayingTechniqueDetector.Staff staff, Track track, byte[] raw, byte[] prepared, byte[] labels,
+            int width, int height) {
+        var last = run.get(run.size() - 1);
+        var old = last.note();
+        float gap = staff.gap(), expected = (last.x() + next.x()) * .5f;
+        var rules = tailRules(raw, prepared, width, height, expected, staff.bottom(), gap);
+        if (rules == null) return null;
+        float bottom = rules[0], pitchGap = rules[1];
+        Head best = null;
+        float bestInk = 0;
+        var supportedSteps = new HashSet<Integer>();
+        int reachX = Math.round(gap * .45f), reachY = Math.round(gap * .13f);
+        for (int step = old.staffStep() - 3; step <= old.staffStep() + 3; step++) {
+            float y = bottom - step * .5f * pitchGap;
+            for (int dx = -reachX; dx <= reachX; dx++) {
+                int x = Math.round(expected) + dx;
+                for (int dy = -reachY; dy <= reachY; dy++) {
+                    int yy = Math.round(y) + dy;
+                    float ink = partialFilledBody(labels, raw, prepared, width, height, x, yy, gap);
+                    if (ink < .81f) continue;
+                    float position = (x / (float) width - region.left()) / (region.right() - region.left());
+                    if (position <= old.positionInMeasure() || position >= next.note().positionInMeasure()) continue;
+                    var note = new ScoreNoteEvent(old.measureIndex(), position, step, old.staffIndex(),
+                            old.staffCount(), yy / (float) height, false, 0, 3, ScoreNoteEvent.ACCIDENTAL_FROM_KEY,
+                            0, 1, 0, 0, old.clefBottomDiatonic(), false, 0, false, old.octaveShift(), 0, 1,
+                            -track.side());
+                    var head = new Head(-1, note, x, yy);
+                    if (shaft(head, track, gap, raw, prepared, width, height) < .82f) continue;
+                    supportedSteps.add(step);
+                    if (ink > bestInk) {
+                        best = head;
+                        bestInk = ink;
+                    }
+                }
+            }
+        }
+        if (best == null || supportedSteps.size() != 1) return null;
+
+        var bridge = new ArrayList<Integer>(7);
+        float left = last.x() - track.side() * .4f * gap + .42f * gap;
+        float right = best.x() - track.side() * .4f * gap - .42f * gap;
+        for (int i = 0; i < 7; i++) bridge.add(Math.round(left + (right - left) * i / 6));
+        for (int i = 0; i < 3; i++)
+            if (!trackBand(track, i, bridge, raw, prepared, width, height)) return null;
+        if (!air(track, .5f, bridge, raw, prepared, width, height)
+                || !air(track, 1.5f, bridge, raw, prepared, width, height)) return null;
+
+        var gapSamples = new ArrayList<Integer>(7);
+        float tailStem = best.x() - track.side() * .4f * gap;
+        float from = tailStem + gap * .60f, to = Math.min(tailStem + gap * 1.50f, next.x() - gap * .75f);
+        if (to - from < gap * .35f) return null;
+        for (int i = 0; i < 7; i++) gapSamples.add(Math.round(from + (to - from) * i / 6));
+        int continued = 0;
+        for (int i = 0; i < 3; i++)
+            if (trackBand(track, i, gapSamples, raw, prepared, width, height)) continued++;
+        return continued <= 1 ? best.note() : null;
+    }
+
+    /** Beam ink may obscure the central staff rules; interpolate only between agreeing
+     * bilateral raw/processed staff observations that bracket the proposed note. */
+    private static float[] tailRules(byte[] raw, byte[] prepared, int width, int height,
+            float x, float bottom, float gap) {
+        var direct = pairedRules(raw, prepared, width, height, x, bottom, gap);
+        if (direct != null) return direct;
+        float leftX = 0, rightX = 0;
+        float[] left = null, right = null;
+        for (int i = 1; i <= 4; i++) {
+            float shift = gap * .75f * i;
+            if (left == null) {
+                leftX = x - shift;
+                left = pairedRules(raw, prepared, width, height, leftX, bottom, gap);
+            }
+            if (right == null) {
+                rightX = x + shift;
+                right = pairedRules(raw, prepared, width, height, rightX, bottom, gap);
+            }
+        }
+        if (left == null || right == null || Math.abs(left[0] - right[0]) > gap * .3f
+                || Math.abs(left[1] - right[1]) > gap * .08f) return null;
+        float t = (x - leftX) / (rightX - leftX);
+        return new float[]{left[0] + (right[0] - left[0]) * t, left[1] + (right[1] - left[1]) * t};
+    }
+
+    private static float[] pairedRules(byte[] raw, byte[] prepared, int width, int height,
+            float x, float bottom, float gap) {
+        var a = PrintedDirectionStaff.printedRules(raw, width, height, x, bottom, gap);
+        var b = PrintedDirectionStaff.printedRules(prepared, width, height, x, bottom, gap);
+        if (a == null || b == null || Math.abs(a[0] - b[0]) > gap * .15f
+                || Math.abs(a[1] - b[1]) > gap * .08f) return null;
+        return new float[]{(a[0] + b[0]) * .5f, (a[1] + b[1]) * .5f};
+    }
+
+    private static float partialFilledBody(byte[] labels, byte[] raw, byte[] prepared, int width, int height,
+            int x, int y, float gap) {
+        float rx = gap * .44f, ry = gap * .34f;
+        int reachX = Math.round(rx * 1.5f), reachY = Math.round(ry);
+        if (x - reachX < 0 || x + reachX >= width || y - reachY < 0 || y + reachY >= height
+                || x - gap * 1.25f < 0) return 0;
+        int ink = 0, total = 0, parts = 0;
+        for (int dy = -reachY; dy <= reachY; dy++) {
+            for (int dx = -reachX; dx <= reachX; dx++) {
+                if (dx * dx / (rx * rx) + dy * dy / (ry * ry) > 1) continue;
+                int at = (y + dy) * width + x + dx;
+                total++;
+                if (dark(raw, prepared, at)) ink++;
+                if (labels[at] == OmrMeasurePostProcessor.NOTEHEAD) parts++;
+            }
+        }
+        int clear = 0, shoulders = 0, shoulderReach = Math.round(gap * .18f);
+        for (int side : new int[]{-1, 1}) {
+            for (int dy = -shoulderReach; dy <= shoulderReach; dy++) {
+                if (dy == 0) continue;
+                int at = (y + dy) * width + x + side * reachX;
+                shoulders++;
+                if ((raw[at] & 255) > 175 && (prepared[at] & 255) > 175) clear++;
+            }
+        }
+        int symbols = 0;
+        for (int yy = y - reachY; yy <= y + reachY; yy++)
+            for (int xx = x - Math.round(1.25f * gap); xx < x - Math.round(.5f * gap); xx++) {
+                byte label = labels[yy * width + xx];
+                if (label == OmrMeasurePostProcessor.SYMBOL || label == OmrMeasurePostProcessor.CLEF_OR_KEY)
+                    symbols++;
+            }
+        if (parts < gap * gap * .045f || parts > gap * gap * .4f || clear < shoulders * .75f
+                || symbols > gap * gap * .12f) return 0;
+        return ink / (float) total;
+    }
+
+    private static ScorePageInterpretation insertTail(ScorePageInterpretation score, Tail tail) {
+        int at = tail.prior() + 1;
+        var source = score.beamSource();
+        var groups = new ArrayList<>(source.groups());
+        int groupIndex = -1;
+        for (int i = 0; i < groups.size(); i++)
+            if (groups.get(i).id().equals(tail.groupId())) groupIndex = i;
+        if (groupIndex < 0) return score;
+        var group = groups.get(groupIndex);
+        var columns = new ArrayList<>(group.columns());
+        var last = columns.get(columns.size() - 1).members().get(0);
+        if (source.noteOrigins().get(tail.prior()).filter(last::equals).isEmpty()) return score;
+        int unique = source.noteOrigins().stream().flatMap(Optional::stream)
+                .filter(a -> a.pageIndex() == last.pageIndex()).mapToInt(ScoreBeamSource.Anchor::noteIndex)
+                .max().orElse(0) + 1;
+        var anchor = new ScoreBeamSource.Anchor(last.pageIndex(), unique);
+        columns.add(new ScoreBeamSource.Column(List.of(anchor)));
+        var bridges = new ArrayList<>(group.bridges());
+        bridges.add(7);
+        groups.set(groupIndex, new ScoreBeamSource.Group(group.id(), columns, bridges, List.of()));
+        var notes = new ArrayList<>(score.notes());
+        notes.add(at, tail.note());
+        var indices = new ArrayList<>(IntStream.range(0, score.notes().size()).boxed().toList());
+        indices.add(at, -1);
+        var origins = new ArrayList<>(source.noteOrigins());
+        origins.add(at, Optional.of(anchor));
+        return score.withNotes(notes, indices).withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), origins));
     }
 
     private static boolean trackBand(Track track, int level, List<Integer> samples,

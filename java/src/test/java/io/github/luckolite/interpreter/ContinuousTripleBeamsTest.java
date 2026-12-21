@@ -31,6 +31,61 @@ public class ContinuousTripleBeamsTest {
         assertSame(page, ContinuousTripleBeams.apply(page, broken, broken.clone(), W, H, STAFFS));
     }
 
+    @Test public void missingTerminalHeadRequiresPartialLabelAndContinuousOwnedRail() {
+        var page = tailPage();
+        byte[] labels = new byte[W * H];
+        for (int y = 118; y <= 122; y++)
+            for (int x = 422; x <= 426; x++) labels[y * W + x] = OmrMeasurePostProcessor.NOTEHEAD;
+        byte[] raw = terminalInk(true);
+        var result = ContinuousTripleBeams.apply(page, raw, raw.clone(), W, H, STAFFS, labels);
+        assertEquals(10, result.notes().size());
+        assertEquals(4, result.notes().get(8).staffStep());
+        assertEquals(3, result.notes().get(8).beamCount());
+        assertEquals(424 / (float)W, result.notes().get(8).positionInMeasure(), .007f);
+        assertEquals(9, result.beamSource().groups().get(0).columns().size());
+        assertEquals(10, result.beamSource().noteOrigins().stream().distinct().count());
+
+        var noLabel = ContinuousTripleBeams.apply(page, raw, raw.clone(), W, H, STAFFS, new byte[labels.length]);
+        assertEquals(9, noLabel.notes().size());
+        byte[] interrupted = terminalInk(false);
+        var noBridge = ContinuousTripleBeams.apply(page, interrupted, interrupted.clone(), W, H, STAFFS, labels);
+        assertEquals(9, noBridge.notes().size());
+    }
+
+    private static ScorePageInterpretation tailPage() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 8; i++) {
+            int x = 80 + 43 * i, y = 110 - 3 * i;
+            notes.add(new ScoreNoteEvent(0, x / (float)W, 5, 0, 1, y / (float)H, false, 0,
+                    i < 2 || i == 7 ? 3 : 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0, 1, 0, 0,
+                    30, false, 0, false, 0, 0, 1, -1));
+        }
+        notes.add(new ScoreNoteEvent(0, 467 / (float)W, 3, 0, 1, 130 / (float)H, false, 0,
+                0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1, 1, 0, 0, 30, false, 0, false, 0, 0, 1, -1));
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0,1,.1f,.9f)), notes)
+                .withBeamSource(ScoreBeamSource.capture(0, notes.size(), List.of(), List.of()));
+    }
+
+    private static byte[] terminalInk(boolean bridge) {
+        byte[] gray = new byte[W * H];
+        Arrays.fill(gray, (byte)255);
+        for (int y = 80; y <= 160; y += 20) Arrays.fill(gray, y * W, (y + 1) * W, (byte)0);
+        for (int i = 0; i < 3; i++) {
+            int rail = 187 - i * 11;
+            for (int x = 72; x <= (bridge ? 416 : 373); x++)
+                for (int dy = -2; dy <= 2; dy++) gray[(rail + dy) * W + x] = 0;
+        }
+        for (int i = 0; i < 8; i++) {
+            int x = 72 + 43 * i;
+            for (int y = 110 - 3 * i; y <= 187; y++) gray[y * W + x] = 0;
+        }
+        for (int dy = -7; dy <= 7; dy++)
+            for (int dx = -10; dx <= 10; dx++)
+                if (dx * dx / 100.0 + dy * dy / 49.0 <= 1)
+                    gray[(120 + dy) * W + 424 + dx] = 0;
+        for (int y = 120; y <= 187; y++) gray[y * W + 416] = 0;
+        return gray;
+    }
     private static ScorePageInterpretation page() {
         var notes = new ArrayList<ScoreNoteEvent>();
         for (int i = 0; i < 8; i++) {
