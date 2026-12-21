@@ -1010,6 +1010,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     element(misc, 'miscellaneous-field', 'Concert-pitch reconstruction; recognition and estimated timing require review.', name='interpretation')
     part_list = element(root, 'part-list')
     beamed_owners = {owner for columns, _, _ in printed_beams for column in columns for owner in column}
+    crossed_heads = set()
     rendered_beam_columns = {}
     bar_starts = [bar['start'] for bar in bars]
     bar_ends = [bar['start'] + bar['length'] for bar in bars]
@@ -1489,6 +1490,12 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                       slide_stop=fragment_start==n['start'] and 'slide_stop' in n,
                                       fragment_end=fragment_end, articulation_flags=articulation_flags[ci],
                                       attack_fragment=fragment_start==n['start'], bow_direction=bow_directions[ci])
+                            if (n.get('crossedSixteenth') and fragment_start == start and fragment_end == end
+                                    and n.get('retainedVisualSize') != 'CUE'
+                                    and all(h['retainedStemDirection'] == (-1 if n['staffIndex'] == 0 else 1)
+                                            for h in chord)
+                                    and start == n['start'] and end == n['end']):
+                                crossed_heads.add(emitted)
                             if ci == 0 and fragment_start in nested:
                                 nested_tuplet_mark(emitted, 2, 'start', (6, 4), '16th')
                             if ci == 0 and fragment_end in nested_releases:
@@ -1588,6 +1595,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     octave_shift_export.apply(root, octave_owned, octave_measure_pages, octave_staff_spans,
                               system_starts=octave_system_starts)
     grand_staff_export.join(root, document['pages'], bars, DIVISIONS, labels)
+    beam_export.finish_crossed_beams(root, crossed_heads, DIVISIONS)
     first_score = document['pages'][0].get('score', {})
     known_meter = 'initialMeter' in document or any(
         c.get('measureIndex') == 0 for c in first_score.get('meterChanges', []))

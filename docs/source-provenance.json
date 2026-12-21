@@ -29920,5 +29920,14 @@
       "tools/native-worker/decoder-sources.txt": "1e5fdd2070ad6dcd73480476c3271baff351be403f65138450abea7101fb806b",
       "tools/guide-sources/fragments/guide-completion.java.inc": "35015f74d4c7d2da004d1a33e5febe81856f077a610fcb167a202a02fc7c174a"
     }
+  },
+  "crossed_beam_voice_review": {
+    "reviewed_app_commit": "51a4f1acb2de1b32ee08418e862134c6badec721",
+    "scope": "Retain one written voice across a double beam ending in an adjacent staff. Require marked source attacks, opposing stems, two rails and compatible gaps. The Android writer also carries the corrected voice into the layout map.",
+    "app_sources": {
+      "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java": "c2deabcbdc5902da8df547220c5b51dfa435f657a423ee3f91db1dad4e129780",
+      "app/src/main/java/com/musicsheets/app/pdf/MusicXmlBeams.java": "e21b169d3ac51136fdae684bf9ab5524b42496b0d8aeea475fa46f9ce3ec0226",
+      "app/src/test/java/com/musicsheets/app/pdf/CrossedBeamMusicXmlTest.java": "1c43a00ad3a185b7ec3d0a8fae32dcfd66b3be0c880a39433bd6877cbba0f11f"
+    }
   }
 }
