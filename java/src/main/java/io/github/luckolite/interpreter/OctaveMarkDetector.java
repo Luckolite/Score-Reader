@@ -1849,7 +1849,7 @@ final class OctaveMarkDetector {
                     if (!below && !closedEight && isComponent && paleCounterShape(gray, width, height, box, gap)) {
                         paleSystem = fullSystemDottedEnd(gray, width, height, box, staff);
                         float shortEnd = OctaveDashInk.dashEnd(gray, width, height, box.right + 1, box.top, box.bottom, gap, 8);
-                        closedEight = paleSystem != null || shortEnd - box.right >= gap * 8
+                        closedEight = paleSystem != null || shortEnd - box.right >= gap * 7
                                 && shortEnd - box.right <= gap * 24
                                 && OctaveDashInk.hookDirection(gray, width, height, shortEnd, box.top, box.bottom, gap) == 1;
                     }

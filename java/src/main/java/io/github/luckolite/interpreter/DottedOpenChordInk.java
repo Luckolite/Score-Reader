@@ -120,7 +120,7 @@ final class DottedOpenChordInk {
         return (bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()) * width;
     }
 
-    private static float prove(List<Integer> chord, List<ScoreNoteEvent> notes, MeasureRegion bar, float gap,
+    static float prove(List<Integer> chord, List<ScoreNoteEvent> notes, MeasureRegion bar, float gap,
             byte[] prepared, byte[] source, int width, int height) {
         float minX = Float.POSITIVE_INFINITY, maxX = Float.NEGATIVE_INFINITY, minY = minX, maxY = maxX;
         var distances = new HashSet<Integer>();

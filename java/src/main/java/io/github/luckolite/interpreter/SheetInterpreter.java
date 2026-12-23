@@ -1399,6 +1399,7 @@ public final class SheetInterpreter {
         complete = PairedChordHeads.apply(complete, gray, width, height, staffs);
         var beforeFinalRhythm = complete;
         complete = HollowStemPairs.restore(complete, gray, annotationGray, width, height, staffs);
+        complete = HeldBassRest.apply(complete, annotationGray, width, height, staffs);
         complete = WholeStackGaps.apply(complete, annotationGray, width, height, staffs);
         complete = OpenChordHeads.apply(complete, gray, annotationGray, width, height, staffs);
         complete = DottedOpenChordInk.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
@@ -1418,6 +1419,9 @@ public final class SheetInterpreter {
         complete = ParallelSubdivisionClock.apply(complete, physicalPage, inheritedMeter);
         complete = AlignedTupletPulses.reconcile(complete, physicalPage, inheritedMeter);
         if (physicalPage == 0) complete = BeamSubdivisionConsensus.apply(complete);
+        complete = DottedHalfDyads.apply(complete, gray, annotationGray, width, height, staffs);
+        complete = ClosedHalfStack.apply(complete, annotationGray, width, height, staffs);
+        complete = PairedChordHeads.repeatedQuarters(complete, width, staffs);
         if (complete != beforeSourceClock)
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());

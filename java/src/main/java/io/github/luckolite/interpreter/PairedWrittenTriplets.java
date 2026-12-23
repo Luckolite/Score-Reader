@@ -21,6 +21,7 @@ final class PairedWrittenTriplets {
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange inherited) {
         score = RepeatedTripletOpening.apply(score, inherited);
+        score = handoff(score, inherited);
         var bars = prove(score, false, inherited);
         if (bars.isEmpty()) return score;
         var notes = new ArrayList<>(score.notes());
@@ -39,6 +40,91 @@ final class PairedWrittenTriplets {
         }
         return score.withNotes(notes, IntStream.range(0, notes.size()).boxed().toList())
                 .withRests(rests).withClockContextSource(score.clockContextSource());
+    }
+
+    /** A continuous sixteenth run can pass between staves into a single
+     * eighth triplet. Require independent beams and a closed rest prefix. */
+    private static ScorePageInterpretation handoff(ScorePageInterpretation score, ScoreMeterChange inherited) {
+        var source = score.beamSource();
+        if (score.rests().size() < 2 || source.noteOrigins().size() != score.notes().size()
+                || !tripleMeter(inherited) && score.meterChanges().stream().noneMatch(PairedWrittenTriplets::tripleMeter))
+            return score;
+        var heads = new HashMap<ScoreBeamSource.Anchor, ScoreBeamSource.Group>();
+        for (var g : source.groups()) {
+            if (g.columns().size() < 3 || g.columns().size() > 4 || !g.hooks().isEmpty()
+                    || g.columns().stream().anyMatch(c -> c.members().size() != 1)) continue;
+            heads.put(g.columns().get(0).members().get(0), g);
+        }
+        if (heads.size() < 2) return score;
+        var rows = new HashMap<Integer, List<Integer>>();
+        for (int i = 0; i < score.notes().size(); i++)
+            rows.computeIfAbsent(score.notes().get(i).measureIndex(), k -> new ArrayList<>()).add(i);
+        var meter = inherited;
+        int next = 0;
+        for (int m = 0; m < score.measures().size(); m++) {
+            while (next < score.meterChanges().size() && score.meterChanges().get(next).measureIndex() <= m)
+                meter = score.meterChanges().get(next++);
+            var row = rows.getOrDefault(m, List.of());
+            if (row.size() != 8 || !tripleMeter(meter) || m == 0 && score.openingPickup()
+                    || score.measures().get(m).cadenceQuarterBeats() != 0) continue;
+            var notes = score.notes();
+            row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            if (!run(notes, row, source, heads)) continue;
+            var rests = new ArrayList<Integer>();
+            for (int i = 0; i < score.rests().size(); i++)
+                if (score.rests().get(i).measureIndex() == m) rests.add(i);
+            if (rests.size() != 2) continue;
+            var a = score.rests().get(rests.get(0));
+            var b = score.rests().get(rests.get(1));
+            var start = notes.get(row.get(0));
+            if (a.kind() != ScoreRestEvent.Kind.LITERAL || b.kind() != ScoreRestEvent.Kind.LITERAL
+                    || a.staffIndex() != start.staffIndex() || b.staffIndex() != start.staffIndex()
+                    || a.durationBeats() != .5 || b.durationBeats() != .5 && b.durationBeats() != .25
+                    || a.positionInMeasure() >= b.positionInMeasure() || b.positionInMeasure() >= start.positionInMeasure()
+                    || b.positionInMeasure() - a.positionInMeasure()
+                    < 1.3 * (start.positionInMeasure() - b.positionInMeasure())) continue;
+            var changed = new ArrayList<>(notes);
+            for (int j = 0; j < row.size(); j++) {
+                int i = row.get(j);
+                var n = notes.get(i);
+                changed.set(i, j < 5 ? n.withBeamCount(2).withLeadingRest(j == 0 ? .75f : 0)
+                        : n.withTupletRatio(3, 2));
+            }
+            var silence = new ArrayList<>(score.rests());
+            silence.set(rests.get(1), new ScoreRestEvent(m, b.positionInMeasure(), b.pageY(), b.pageHeight(),
+                    b.staffIndex(), b.staffCount(), .25));
+            score = score.withNotes(changed, IntStream.range(0, notes.size()).boxed().toList())
+                    .withRests(silence).withClockContextSource(score.clockContextSource());
+        }
+        return score;
+    }
+
+    private static boolean run(List<ScoreNoteEvent> notes, List<Integer> row, ScoreBeamSource source,
+            Map<ScoreBeamSource.Anchor, ScoreBeamSource.Group> heads) {
+        var first = notes.get(row.get(0));
+        float step = (notes.get(row.get(7)).positionInMeasure() - first.positionInMeasure()) / 7;
+        if (step < .05f || first.leadingRestBeats() < .75 || first.leadingRestBeats() > 1) return false;
+        int doubles = 0;
+        for (int j = 0; j < row.size(); j++) {
+            var n = notes.get(row.get(j));
+            if (!eighth(n, false) || n.staffIndex() != (j < 5 ? first.staffIndex() : 1 - first.staffIndex())
+                    || n.followingRestBeats() != 0 || j != 0 && n.leadingRestBeats() != 0
+                    || j >= 5 && n.beamCount() != 1
+                    || Math.abs(n.positionInMeasure() - first.positionInMeasure() - j * step) > .32 * step)
+                return false;
+            if (n.beamCount() == 2) doubles++;
+        }
+        if (doubles < 3) return false;
+        for (int start : new int[]{1, 5}) {
+            var g = heads.get(source.noteOrigins().get(row.get(start)).orElse(null));
+            if (g == null || g.columns().size() != (start == 1 ? 4 : 3)
+                    || g.bridges().contains(3) != (start == 1)
+                    || g.bridges().stream().anyMatch(mask -> mask != 1 && mask != 3)) return false;
+            for (int k = 0; k < g.columns().size(); k++)
+                if (!g.columns().get(k).members().get(0).equals(
+                        source.noteOrigins().get(row.get(start + k)).orElse(null))) return false;
+        }
+        return true;
     }
 
     static Map<ScoreNoteEvent, Double> onsets(ScorePageInterpretation score) {

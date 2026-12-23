@@ -9,7 +9,7 @@ import java.util.List;
 final class HollowStemPairs {
     private HollowStemPairs() {}
     private record Head(int staff, int step, int y) {}
-    private record Grid(float bottom, float gap) {}
+    record Grid(float bottom, float gap) {}
 
     static ScorePageInterpretation restore(ScorePageInterpretation score, byte[] gray, byte[] source,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
@@ -138,6 +138,10 @@ final class HollowStemPairs {
     }
 
     private static Grid locate(byte[] g, int w, int h, int x, PlayingTechniqueDetector.Staff staff) {
+        return locate(g, w, h, x, staff, 2.3f);
+    }
+
+    static Grid locate(byte[] g, int w, int h, int x, PlayingTechniqueDetector.Staff staff, float support) {
         // Refit the local line grid. A displaced staff changes every note in a stack.
         float gap = staff.gap();
         var lines = new ArrayList<Float>();
@@ -149,7 +153,7 @@ final class HollowStemPairs {
                 if ((g[y * w + x + i] & 255) < 155) ink++;
                 if ((g[y * w + x - i] & 255) < 155) ink++;
             }
-            if (ink > 2.3f * gap) {
+            if (ink > support * gap) {
                 if (first < 0) first = y;
             } else if (first >= 0) {
                 lines.add((first + y - 1) * .5f);
@@ -164,7 +168,7 @@ final class HollowStemPairs {
         return new Grid(lines.get(4), spacing);
     }
 
-    private static boolean shaft(byte[] g, int w, int x, float gap, int sign, int start, int end) {
+    static boolean shaft(byte[] g, int w, int x, float gap, int sign, int start, int end) {
         if (end - start < 2 * gap) return false;
         for (int d = Math.round(.4f * gap); d <= gap * .77f; d++) {
             int ink = 0;
@@ -177,7 +181,7 @@ final class HollowStemPairs {
         return false;
     }
 
-    private static int open(byte[] g, int w, int x, int y, float gap) {
+    static int open(byte[] g, int w, int x, int y, float gap) {
         // Compare the two oblique rims against the open center. Allow both
         // near-parallel and rounded outlines and a small registration error.
         int best = 0;

@@ -90,6 +90,82 @@ final class PairedChordHeads {
         return score.withNotes(restored, owners).withClockContextSource(score.clockContextSource().afterNoteInsertions(owners));
     }
 
+    // One isolated flag without a stem cannot establish an independent
+    // eighth voice in a bar of repeated synchronous quarter-note chords.
+    static ScorePageInterpretation repeatedQuarters(ScorePageInterpretation score, int width,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = score.notes();
+        if (staffs.size() != 2 || score.openingPickup() || score.meterChanges().isEmpty()
+                || notes.size() < 15 || notes.size() > 1024) return score;
+        var candidates = new java.util.BitSet();
+        for (var n : notes) {
+            if (n.staffCount() != 2 || n.measureIndex() < 0 || n.measureIndex() >= score.measures().size())
+                return score;
+            if (n.beamCount() == 1 && n.stemDirection() == 0) candidates.set(n.measureIndex());
+        }
+        if (candidates.isEmpty()) return score;
+        for (var rest : score.rests()) candidates.clear(rest.measureIndex());
+        ArrayList<ScoreNoteEvent> edited = null;
+        for (int m = candidates.nextSetBit(0); m >= 0; m = candidates.nextSetBit(m + 1)) {
+            var bar = score.measures().get(m);
+            if (bar.cadenceQuarterBeats() != 0) continue;
+            ScoreMeterChange meter = null;
+            for (var change : score.meterChanges())
+                if (change.measureIndex() <= m && (meter == null || change.measureIndex() > meter.measureIndex()))
+                    meter = change;
+            if (meter == null || meter.denominator() != 4 || meter.numerator() < 3 || meter.numerator() > 6)
+                continue;
+            var upper = new ArrayList<Integer>();
+            var lower = new ArrayList<Integer>();
+            for (int i = 0; i < notes.size(); i++) {
+                var n = notes.get(i);
+                if (n.measureIndex() == m) (n.staffIndex() == 0 ? upper : lower).add(i);
+            }
+            float gap = Math.min(staffs.get(0).gap(), staffs.get(1).gap());
+            var a = columns(notes, upper, bar, width, gap);
+            var b = columns(notes, lower, bar, width, gap);
+            if (a.size() != meter.numerator() || b.size() != a.size()) continue;
+            int isolated = loneFlag(notes, a, b, gap);
+            if (isolated < 0) continue;
+            if (edited == null) edited = new ArrayList<>(notes);
+            edited.set(isolated, notes.get(isolated).withBeamAndStem(0, 0, 1f));
+        }
+        return edited == null ? score : score.withNotes(edited,
+                java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
+    }
+
+    private static int loneFlag(List<ScoreNoteEvent> notes, List<Column> a, List<Column> b, float gap) {
+        for (int i = 0; i < a.size(); i++)
+            if (Math.abs(a.get(i).x - b.get(i).x) > .75f * gap) return -1;
+        int flag = -1;
+        for (var hand : List.of(a, b)) {
+            var shape = new java.util.HashSet<Integer>();
+            int direction = 0;
+            for (var col : hand) {
+                if (col != hand.get(0) && col.ids.size() != shape.size()) return -1;
+                var steps = new java.util.HashSet<Integer>();
+                for (int id : col.ids) {
+                    var n = notes.get(id);
+                    if (!steps.add(n.staffStep()) || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                            || n.tiedFromPrevious() || n.boundaryTies() != 0) return -1;
+                    if (n.beamCount() == 1) {
+                        if (flag >= 0 || col.ids.size() < 3 || n.stemDirection() != 0) return -1;
+                        flag = id;
+                    } else if (n.stemDirection() != 0) {
+                        if (direction != 0 && direction != n.stemDirection()) return -1;
+                        direction = n.stemDirection();
+                    }
+                }
+                if (shape.isEmpty()) shape = steps;
+                else if (!shape.equals(steps)) return -1;
+            }
+            if (direction == 0) return -1;
+        }
+        return flag;
+    }
+
+
     private static List<Column> columns(List<ScoreNoteEvent> notes, List<Integer> ids, MeasureRegion bar,
             int width, float gap) {
         ids.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));

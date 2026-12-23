@@ -561,6 +561,163 @@ final class RecurringPianoPulse {
         }
     }
 
+    // A terminal sixteenth rest in one hand anchors the dotted pair in the other.
+    private static void dottedClose(List<ScoreNoteEvent> row, ScoreRestEvent rest,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .25
+                || rest.staffCount() != 2 || rest.positionInMeasure() < .70f) return;
+        var anchor = columns(row, rest.staffIndex(), true);
+        int span = anchor.size();
+        if (span < 2 || span > 4) return;
+        var reply = columns(row, 1 - rest.staffIndex(), true);
+        if (reply.size() != span + 1) return;
+        for (var n : row)
+            if (n.tiedFromPrevious() || n.leadingRestBeats() != 0 || out.containsKey(n)) return;
+        for (int i = 0; i < span; i++) {
+            var a = anchor.get(i);
+            var b = reply.get(i);
+            if (Math.abs(a.x() - b.x()) > .024f) return;
+            if (i == span - 1) break;
+            for (var col : List.of(a, b))
+                for (var n : col)
+                    if (n.unbeamedDurationBeats() != 1 || n.beamCount() != 0
+                            || n.augmentationDots() != 0 || n.followingRestBeats() != 0) return;
+        }
+        var dotted = anchor.get(span - 1);
+        var start = reply.get(span - 1);
+        var end = reply.get(span);
+        if (Math.abs(end.x() - rest.positionInMeasure()) > .024f || end.x() - start.x() < .08f
+                || dotted.size() < 2 || start.size() < 2 || end.size() < 2
+                || !dotted.singles() || !start.singles() || !end.singles()) return;
+        for (var n : dotted)
+            if (n.augmentationDots() != 1 || n.followingRestBeats() != .25) return;
+        for (var col : List.of(start, end))
+            for (var n : col)
+                if (n.augmentationDots() != 0 || n.followingRestBeats() != 0) return;
+        assign(start, span - 1, .75, span, out);
+        assign(end, span - .25, .25, span, out);
+    }
+
+    // Matched rests and chord positions give a duration witness from the
+    // opposite hand. A missing beam or false dot may lengthen one hand,
+    // but only borrow shorter values when they exactly close the other.
+    private static void parallelChords(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        var a = rests.get(0);
+        var b = rests.get(1);
+        if (a.staffCount() != 2 || b.staffCount() != 2 || a.staffIndex() == b.staffIndex()
+                || a.isFullMeasure() || b.isFullMeasure() || a.durationBeats() != b.durationBeats()
+                || Math.abs(a.positionInMeasure() - b.positionInMeasure()) > .025f
+                || row.stream().noneMatch(n -> n.beamCount() >= 3)) return;
+        var upper = columns(row, 0, true);
+        var lower = columns(row, 1, true);
+        if (upper.size() < 3 || upper.size() != lower.size() || upper.get(0).x() > .25f) return;
+        double[] span = {a.durationBeats(), a.durationBeats()};
+        var parts = List.of(upper, lower);
+        int longer = -1;
+        for (int i = 0; i < upper.size(); i++) {
+            if (Math.abs(upper.get(i).x() - lower.get(i).x()) > .025f) return;
+            for (int hand = 0; hand < 2; hand++) {
+                var chord = parts.get(hand).get(i);
+                if (chord.size() < 2 || Math.abs(chord.x() - a.positionInMeasure()) < .04f) return;
+                var first = chord.get(0);
+                double length = ScoreNoteTiming.writtenDurationBeats(first);
+                int stem = 0;
+                for (var n : chord) {
+                    if (ScoreNoteTiming.writtenDurationBeats(n) != length || n.tiedFromPrevious()
+                            || n.leadingRestBeats() != 0 || out.containsKey(n)) return;
+                    if (n.stemDirection() != 0) {
+                        if (stem != 0 && stem != n.stemDirection()) return;
+                        stem = n.stemDirection();
+                    }
+                    if (n.followingRestBeats() > 0 && (n.followingRestBeats() != a.durationBeats()
+                            || a.positionInMeasure() < chord.x()
+                            || i + 1 < upper.size() && upper.get(i + 1).x() < a.positionInMeasure())) return;
+                }
+                span[hand] += length;
+            }
+            double difference = ScoreNoteTiming.writtenDurationBeats(upper.get(i).get(0))
+                    - ScoreNoteTiming.writtenDurationBeats(lower.get(i).get(0));
+            if (difference == 0) continue;
+            int hand = difference > 0 ? 0 : 1;
+            if (longer >= 0 && longer != hand || Math.abs(difference) != .125) return;
+            longer = hand;
+        }
+        if (longer < 0 || Math.min(span[0], span[1]) != 2) return;
+        double beat = 0;
+        boolean pending = true;
+        for (int i = 0; i < upper.size(); i++) {
+            var chord = parts.get(1 - longer).get(i);
+            if (pending && a.positionInMeasure() < chord.x()) {
+                beat += a.durationBeats();
+                pending = false;
+            }
+            double duration = ScoreNoteTiming.writtenDurationBeats(chord.get(0));
+            assign(parts.get(longer).get(i), beat, duration, 2, out);
+            beat += duration;
+        }
+    }
+
+    // A held voice can outlast the moving notes on its staff. Use the other
+    // hand's complete eighths as anchors only when each stem direction forms
+    // an uninterrupted voice from its entry through the end of the bar.
+    private static void movingVoices(List<ScoreNoteEvent> row,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if (row.stream().noneMatch(n -> n.beamCount() == 2)
+                || row.stream().noneMatch(n -> n.beamCount() == 0)
+                || row.stream().anyMatch(n -> n.crossStaffBeam() || n.augmentationDots() > 0
+                || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || n.beamCount() > 2)) return;
+        var a = columns(row, 0);
+        var b = columns(row, 1);
+        if (a.isEmpty() || b.isEmpty()) return;
+        var guide = a.stream().allMatch(Column::singles) ? a : b;
+        var voices = guide == a ? b : a;
+        int beats = guide.size() / 2;
+        if (beats < 2 || beats > 4 || !regular(guide, beats * 2)
+                || !guide.stream().allMatch(Column::singles)) return;
+        for (int j = 0; j < guide.size(); j++) for (var n : guide.get(j)) {
+            var prior = out.get(n);
+            if (prior != null && (prior.onset() != j * .5 || prior.duration() != .5 || prior.span() != beats)) return;
+        }
+        int[] next = {beats * 4, beats * 4};
+        int previous = next[0];
+        boolean divided = false, held = false;
+        var plan = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        for (int i = voices.size() - 1; i >= 0; i--) {
+            var col = voices.get(i);
+            int tick = -1;
+            for (int j = 0; j < guide.size(); j++) {
+                float x = guide.get(j).x();
+                if (Math.abs(col.x() - x) < .024f) {
+                    tick = j * 2;
+                    break;
+                }
+                if (j > 0 && Math.abs((x - col.x()) / (x - guide.get(j - 1).x()) - .5f) < .14f)
+                    tick = j * 2 - 1;
+            }
+            if (tick < 0 || tick >= previous) return;
+            int directions = 0;
+            for (var n : col) {
+                if (n.stemDirection() == 0 || out.containsKey(n)) return;
+                int voice = n.stemDirection() > 0 ? 1 : 0;
+                directions |= 1 << voice;
+                int length = next[voice] - tick;
+                if (n.beamCount() == 0) {
+                    if (n.unbeamedDurationBeats() != 1 || length != 4 && length != 6) return;
+                    if (next[voice] > previous) held = true;
+                } else if (length != (n.beamCount() == 2 ? 1 : 2)) return;
+                plan.put(n, new GrandStaffPulseClock.Placement(tick * .25, length * .25, beats));
+            }
+            if (directions == 3) divided = true;
+            for (int v = 0; v < 2; v++) if ((directions & (1 << v)) != 0) next[v] = tick;
+            previous = tick;
+        }
+        if (previous == 0 && held && divided) out.putAll(plan);
+    }
+
+
+
+
     static void place(Map<Integer, List<ScoreNoteEvent>> rows, Map<Integer, List<ScoreRestEvent>> rests,
                       Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out, boolean pickup) {
         var plans = new HashMap<Integer, Plan>();
@@ -575,10 +732,17 @@ final class RecurringPianoPulse {
                 continue;
             row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
             var silence = rests.getOrDefault(e.getKey(), List.of());
-            if (silence.size() == 1) sustainedChords(row, silence.get(0), out);
+            if (silence.size() == 2) parallelChords(row, silence, out);
+            if (silence.size() == 1) {
+                sustainedChords(row, silence.get(0), out);
+                dottedClose(row, silence.get(0), out);
+            }
             if (silence.size() >= 3)
                 for (int hand = 0; hand < 2; hand++) alternatingRests(row, silence, hand, out);
-            if (silence.isEmpty()) SharedSubdivisionGrid.alignedSixteenths(row, out);
+            if (silence.isEmpty()) {
+                movingVoices(row, out);
+                SharedSubdivisionGrid.alignedSixteenths(row, out);
+            }
             if (silence.isEmpty() && row.size() >= 16 && row.stream().anyMatch(n -> n.tupletDivisor() == 3)) {
                 dottedTripletReplies(row, 0, out);
                 dottedTripletReplies(row, 1, out);

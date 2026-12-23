@@ -39,7 +39,7 @@ final class RepeatedLedgerPitch {
             }
             for (var entry : groups.entrySet()) {
                 var votes = entry.getValue();
-                if (votes.size() < 2) continue;
+                if (votes.size() < 2 && !repeatedFigure(score, votes.get(0), width, height, gap)) continue;
                 int step = entry.getKey();
                 if (changed == null) changed = new ArrayList<>(notes);
                 for (int i : votes)
@@ -50,6 +50,48 @@ final class RepeatedLedgerPitch {
         return score.withNotes(changed, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
     }
+
+    /** A single displaced ledger can also be confirmed by two copies of a monophonic
+     * figure. The calculated step must match both the visible ledger and the vertical
+     * shift of all the other attacks. */
+    private static boolean repeatedFigure(ScorePageInterpretation score, int index, int width, int height, float gap) {
+        var notes = score.notes();
+        var target = notes.get(index);
+        if (target.beamCount() < 1 || target.stemDirection() == 0 || target.tiedFromPrevious()
+                || target.boundaryTies() != 0 || target.harmonicSemitones() != 0) return false;
+        var bar = score.measures().get(target.measureIndex());
+        var row = new ArrayList<ScoreNoteEvent>();
+        for (var n : notes) {
+            if (n.measureIndex() != target.measureIndex() || n.staffIndex() != target.staffIndex()) continue;
+            if (n.beamCount() != target.beamCount() || n.stemDirection() != target.stemDirection()
+                    || n.augmentationDots() != 0 || n.tupletDivisor() != 1 || n.crossStaffBeam()
+                    || n.clefBottomDiatonic() != target.clefBottomDiatonic()
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.octaveShift() != 0
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(n)) return false;
+            row.add(n);
+        }
+        if (row.size() < 6 || row.size() % 2 != 0) return false;
+        row.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        float span = (bar.right() - bar.left()) * width;
+        for (int i = 1; i < row.size(); i++) {
+            float delta = row.get(i).positionInMeasure() - row.get(i - 1).positionInMeasure();
+            if (delta * span < 1.25f * gap) return false;
+        }
+        int half = row.size() / 2;
+        int corrected = target.staffStep() + (target.staffStep() < 0 ? 1 : -1);
+        float low = Float.POSITIVE_INFINITY, high = Float.NEGATIVE_INFINITY;
+        for (int i = 0; i < half; i++) {
+            var a = row.get(i);
+            var b = row.get(i + half);
+            if ((a == target ? corrected : a.staffStep()) != (b == target ? corrected : b.staffStep())) return false;
+            float drift = (b.pageY() - a.pageY()) * height;
+            low = Math.min(low, drift);
+            high = Math.max(high, drift);
+        }
+        return high - low < .22f * gap;
+    }
+
 
     private static boolean supports(byte[] gray, int width, int height, float x, float y, float gap, int step) {
         int radius = Math.round(1.7f * gap), cx = Math.round(x), inward = step < 0 ? -1 : 1;

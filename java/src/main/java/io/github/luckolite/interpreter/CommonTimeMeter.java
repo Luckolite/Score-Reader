@@ -95,6 +95,7 @@ final class CommonTimeMeter {
                 if (cutSharesRepeatInk(repeatColumns, left, last, gap)) continue;
             }
             int localTop = firstLine + Math.round(slope * ((left + last) * .5f - width * .5f));
+            if (meter == 4 && descendingFlag(labels, gray, width, height, left, last, localTop, gap)) continue;
             int pad = Math.max(2, Math.round(gap * .2f));
             found.add(
                     new Reading(
@@ -823,5 +824,27 @@ final class CommonTimeMeter {
     private static boolean ink(byte[] gray, int width, int height, int x, int y, float slope) {
         int yy = y + Math.round(slope * (x - width * .5f));
         return x >= 0 && x < width && inkAt(gray, width, height, x, yy);
+    }
+    /** A descending flag can draw an open C when the head is above the staff. */
+    private static boolean descendingFlag(byte[] labels, byte[] gray, int width, int height,
+            int left, int right, int top, float gap) {
+        int start = Math.max(0, Math.round(top - 2.5f * gap));
+        int end = Math.round(top - .6f * gap);
+        int base = Math.round(top + .8f * gap);
+        if (end <= start || base >= height) return false;
+        int heads = 0;
+        for (int y = start; y < end; y++)
+            for (int i = y * width + left; i <= y * width + right; i++)
+                if (labels[i] == OmrMeasurePostProcessor.NOTEHEAD && (gray[i] & 255) < 155) heads++;
+        if (heads < .45f * gap * gap) return false;
+        for (int x = left; x <= (left + right) / 2; x++) {
+            int stem = 0;
+            for (int y = end; y <= base; y++) {
+                int i = y * width + x;
+                if (labels[i] == OmrMeasurePostProcessor.STEM_OR_REST && (gray[i] & 255) < 155) stem++;
+            }
+            if (stem >= gap) return true;
+        }
+        return false;
     }
 }

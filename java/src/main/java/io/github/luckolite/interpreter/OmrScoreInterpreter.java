@@ -5845,6 +5845,7 @@ final class OmrScoreInterpreter {
         markIsolatedDownstemGraces(gray, annotationGray, width, height, joined, withRests);
         retainPrintedGraceSlashes(gray, annotationGray, width, height, joined, withRests);
         retainCompactGraceLedgerPitches(gray, annotationGray, width, height, staffs, joined, withRests);
+        restoreHollowLedgerThirds(gray, annotationGray, width, height, joined, withRests);
         retainPrintedGraceWrittenTypes(gray, annotationGray, width, height, joined, withRests);
         List<CrossStaffBeamDetector.Head> beamHeads = new ArrayList<>();
         var locallyBeamed = new java.util.BitSet(joined.size());
@@ -37259,6 +37260,34 @@ final class OmrScoreInterpreter {
             return true;
         }
         return false;
+    }
+
+    private static void restoreHollowLedgerThirds(byte[] gray, byte[] annotationGray, int width, int height,
+            List<DetectedNote> joined, List<ScoreNoteEvent> withRests) {
+        for (int i = 0; i < withRests.size(); i++) {
+            var low = withRests.get(i);
+            if (low.staffStep() != -4 || low.tiedFromPrevious() || low.crossStaffBeam()
+                    || low.kind() != ScoreNoteEvent.Kind.PITCHED || low.stemDirection() != 0 || low.beamCount() != 0
+                    || low.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_WHOLE) continue;
+            var lower = joined.get(i);
+            float gap = lower.staffGap;
+            for (int j = 0; j < withRests.size(); j++) {
+                var high = withRests.get(j);
+                var upper = joined.get(j);
+                if (high.kind() != ScoreNoteEvent.Kind.PITCHED || high.crossStaffBeam()
+                        || high.staffStep() != -1 || high.beamCount() != 1 || high.stemDirection() < 0
+                        || !sameGraceVoice(lower, upper) || low.augmentationDots() != 0 || high.augmentationDots() != 0
+                        || ScoreNoteTiming.grace(high) || low.tupletDivisor() != 1 || high.tupletDivisor() != 1
+                        || Math.abs(upper.head.centerX - lower.head.centerX) > .25f * gap) continue;
+                float x = (upper.head.centerX + lower.head.centerX) / 2;
+                float y = (upper.head.centerY + lower.head.centerY) / 2;
+                if (!WholeHeadPocketEvidence.ledgerThird(gray, width, height, x, y, gap)
+                        || !WholeHeadPocketEvidence.ledgerThird(annotationGray, width, height, x, y, gap)) continue;
+                withRests.set(i, low.withStaffStep(-3).withBeamAndStem(0, 1, ScoreNoteEvent.DURATION_HALF));
+                withRests.set(j, high.withBeamAndStem(0, 1, ScoreNoteEvent.DURATION_HALF));
+                break;
+            }
+        }
     }
 
     private static void retainPrintedGraceWrittenTypes(byte[] gray, byte[] source, int width, int height,
