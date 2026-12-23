@@ -127,10 +127,72 @@ final class RestClosedPulses {
         return paired >= 3 ? new Lane(bar, hand, columns) : null;
     }
 
+    /** An opening rest and an independent bass attack bound two matching chord trains. */
+    private static void parallelAfterRest(List<ScoreNoteEvent> notes, ScoreRestEvent rest, int beats,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        int pulses = beats * 2 - 1;
+        if (beats < 3 || beats > 6 || rest.kind() != ScoreRestEvent.Kind.LITERAL
+                || rest.staffCount() != 2 || rest.durationBeats() != .5 || rest.positionInMeasure() > .2
+                || notes.size() < pulses * 4 + 1 || notes.size() > pulses * 12 + 1) return;
+        var sorted = new ArrayList<>(notes);
+        sorted.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        var opening = sorted.get(0);
+        if (opening.staffIndex() == rest.staffIndex() || opening.beamCount() != 0
+                || opening.unbeamedDurationBeats() < 1 || Math.abs(opening.positionInMeasure() - rest.positionInMeasure()) > .035)
+            return;
+        var columns = new ArrayList<Column>();
+        double interval = 1.0 / (pulses + 1), previous = opening.positionInMeasure();
+        for (var n : sorted) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()
+                    || n.tupletDivisor() != 1 || n.augmentationDots() != 0 || ScoreNoteTiming.grace(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0 || out.containsKey(n)
+                    || n.followingRestBeats() != 0) return;
+            if (n == opening) continue;
+            double x = n.positionInMeasure();
+            if (columns.isEmpty() || x - previous > Math.min(.038, .28 * interval)) {
+                if (x - previous < interval * .55 || x - previous > interval * 1.55) return;
+                columns.add(new Column(x, 0, new ArrayList<>()));
+                previous = x;
+            }
+            if (n.leadingRestBeats() != 0 && (columns.size() != 1 || n.staffIndex() != rest.staffIndex()
+                    || n.leadingRestBeats() != .5)) return;
+            columns.get(columns.size() - 1).owners.add(n);
+        }
+        if (columns.size() != pulses || previous < 1 - 1.45 * interval) return;
+        for (int hand = 0; hand < 2; hand++) {
+            var repeated = new java.util.HashSet<Integer>();
+            int stem = 0;
+            for (int i = 0; i < pulses; i++) {
+                var steps = new java.util.HashSet<Integer>();
+                int beamed = 0;
+                for (var n : columns.get(i).owners) if (n.staffIndex() == hand) {
+                    if (!steps.add(n.staffStep())) return;
+                    if (n.beamCount() == 1) beamed++;
+                    else if (n.beamCount() != 0 || n.unbeamedDurationBeats() != 1) return;
+                    if (n.stemDirection() != 0) {
+                        if (stem != 0 && stem != n.stemDirection()) return;
+                        stem = n.stemDirection();
+                    }
+                }
+                if (beamed == 0 || beamed < steps.size() - 1) return;
+                if (i == 0) repeated.addAll(steps);
+                else repeated.retainAll(steps);
+                if (repeated.size() < 2) return;
+            }
+            if (stem == 0 || hand == opening.staffIndex() && stem == opening.stemDirection()) return;
+        }
+        for (int i = 0; i < pulses; i++) {
+            var p = new GrandStaffPulseClock.Placement((i + 1) * .5, .5, beats);
+            for (var n : columns.get(i).owners) out.put(n, p);
+        }
+    }
+
     // The same intervening rests in both hands isolate each short chord.
     // Require a closing rest but do not use its length to set the meter.
     static void separatedChords(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, int beats,
             Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if (rests.size() == 1) parallelAfterRest(notes, rests.get(0), beats, out);
         if (beats < 3 || beats > 6 || rests.size() < 2 * beats - 1 || rests.size() > 2 * beats
                 || notes.size() < 3 * beats || notes.size() > 12 * beats) return;
         var sorted = new ArrayList<>(notes);

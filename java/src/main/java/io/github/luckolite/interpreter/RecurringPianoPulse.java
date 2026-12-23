@@ -343,6 +343,106 @@ final class RecurringPianoPulse {
         }
     }
 
+    // A dense chord can split into two near-simultaneous columns. Require four
+    // independent quarter anchors and eight regular beamed chords before merging.
+    private static void eighthChords(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if (rests.size() > 1) return;
+        for (var n : row) if (n.crossStaffBeam() || n.augmentationDots() != 0 || n.tupletDivisor() != 1
+                || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || n.tiedFromPrevious()
+                || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0) return;
+        var chords = new ArrayList<Column>();
+        var anchors = new ArrayList<Column>();
+        for (var n : row) {
+            var cols = n.beamCount() == 1 ? chords : anchors;
+            if (cols == anchors && (n.beamCount() != 0 || n.unbeamedDurationBeats() != 1)) return;
+            if (cols.isEmpty() || n.positionInMeasure() - cols.get(cols.size() - 1).x() > .035)
+                cols.add(new Column());
+            var c = cols.get(cols.size() - 1);
+            if (!c.isEmpty() && c.hand() != n.staffIndex() || c.stream().anyMatch(q -> q.staffStep() == n.staffStep())) return;
+            c.add(n);
+        }
+        if (!regular(chords, 8) || !regular(anchors, 4)) return;
+        int hand = chords.get(0).hand(), pairs = 0;
+        for (var r : rests) if (r.staffIndex() != hand || r.kind() != ScoreRestEvent.Kind.LITERAL
+                || Math.abs(r.positionInMeasure() - chords.get(0).x()) > .035) return;
+        for (int i = 0; i < 4; i++) {
+            var a = anchors.get(i);
+            var c = chords.get(i * 2);
+            var d = chords.get(i * 2 + 1);
+            if (a.hand() == hand || c.hand() != hand || d.hand() != hand || c.size() < 2 || d.size() < 2
+                    || Math.abs(a.x() - c.x()) > .025) return;
+            if (c.sameChord(d)) pairs++;
+        }
+        if (pairs < 3) return;
+        for (int i = 0; i < 8; i++) for (var n : chords.get(i)) {
+            var old = out.get(n);
+            if (old != null && (old.onset() != i * .5 || old.duration() != .5)) return;
+        }
+        for (int i = 0; i < 8; i++) {
+            var placement = new GrandStaffPulseClock.Placement(i * .5, .5, 4);
+            for (var n : chords.get(i)) out.put(n, placement);
+        }
+    }
+
+
+
+    // Five mirrored dyads after each silent subdivision. A separate short
+    // bass chord and its following eighth rest anchor every beat.
+    private static void offbeatSixths(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if (rests.size() < 2 || rests.size() > 6) return;
+        int hand = rests.get(0).staffIndex(), beats = rests.size();
+        var midpoints = new ArrayList<Float>();
+        for (var r : rests) {
+            if (r.staffIndex() != hand || r.kind() != ScoreRestEvent.Kind.LITERAL || r.durationBeats() != .5) return;
+            midpoints.add(r.positionInMeasure());
+        }
+        midpoints.sort(Float::compare);
+        var bass = new ArrayList<Column>();
+        var moving = new ArrayList<Column>();
+        for (var n : row) {
+            if (ScoreNoteTiming.grace(n)) continue;
+            if (n.crossStaffBeam() || n.augmentationDots() != 0 || n.tiedFromPrevious()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return;
+            if (n.beamCount() == 0) continue;
+            var cols = n.staffIndex() == hand ? bass : moving;
+            if (cols.isEmpty() || n.positionInMeasure() - cols.get(cols.size() - 1).x() > .005)
+                cols.add(new Column());
+            cols.get(cols.size() - 1).add(n);
+        }
+        moving.removeIf(c -> c.size() == 1 && c.get(0).tupletDivisor() == 1);
+        if (bass.size() != beats || moving.size() != 5 * beats) return;
+        for (int beat = 0; beat < beats; beat++) {
+            var anchor = bass.get(beat);
+            var run = moving.subList(beat * 5, beat * 5 + 5);
+            if (anchor.size() < 2 || !anchor.singles() || !anchor.sameChord(bass.get(0))
+                    || anchor.x() >= run.get(0).x() || beat > 0 && anchor.x() <= moving.get(beat * 5 - 1).x()
+                    || Math.abs(run.get(2).x() - midpoints.get(beat)) > .025
+                    || !run.get(0).sameChord(run.get(4)) || !run.get(1).sameChord(run.get(3))) return;
+            int triples = 0;
+            for (int i = 0; i < 5; i++) {
+                var c = run.get(i);
+                if (c.size() != 2 || c.get(0).staffStep() == c.get(1).staffStep()) return;
+                if (i > 0) {
+                    double step = (c.x() - run.get(i - 1).x()) * beats;
+                    if (step < .075 || step > .24) return;
+                }
+                for (var n : c) {
+                    if (n.beamCount() == 2 && n.tupletDivisor() == 3) triples++;
+                    else if (n.beamCount() != 1 || n.tupletDivisor() != 1 || i != 0 && i != 4) return;
+                }
+            }
+            if (triples < 8) return;
+        }
+        for (int i = 0; i < moving.size(); i++) {
+            var p = new GrandStaffPulseClock.Placement(i / 5 + (i % 5 + 1) / 6.0, 1.0 / 6, beats);
+            for (var n : moving.get(i)) out.putIfAbsent(n, p);
+        }
+    }
+
     static void place(Map<Integer, List<ScoreNoteEvent>> rows, Map<Integer, List<ScoreRestEvent>> rests,
                       Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out, boolean pickup) {
         var plans = new HashMap<Integer, Plan>();
@@ -351,12 +451,17 @@ final class RecurringPianoPulse {
         int triplets = 0;
         for (var e : rows.entrySet()) {
             if (pickup && e.getKey() == 0) continue;
-            if (e.getValue().size() < 6 || e.getValue().size() > 24) continue;
+            if (e.getValue().size() < 6 || e.getValue().size() > 80) continue;
             var row = new ArrayList<>(e.getValue());
             if (row.stream().anyMatch(n -> n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1))
                 continue;
             row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
             var silence = rests.getOrDefault(e.getKey(), List.of());
+            if (row.size() > 24) {
+                if (silence.size() > 1) offbeatSixths(row, silence, out);
+                else eighthChords(row, silence, out);
+                continue;
+            }
             if (silence.isEmpty()) {
                 var figure = alternatingQuarters(row);
                 if (!figure.isEmpty()) alternating.add(figure);

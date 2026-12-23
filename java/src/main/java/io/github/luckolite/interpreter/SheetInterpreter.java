@@ -1392,6 +1392,8 @@ public final class SheetInterpreter {
                 complete, gray, annotationGray, width, height, staffs);
         complete = SlashedGraceFlagInk.restoreCompactUpstems(
                 complete, gray, annotationGray, width, height, staffs);
+        complete = RepeatedLedgerPitch.apply(complete, gray, width, height, staffs);
+        complete = RepeatedThirdHeads.apply(complete, gray, width, height, staffs);
         var beforeFinalRhythm = complete;
         complete = OpenChordHeads.apply(complete, gray, annotationGray, width, height, staffs);
         complete = DottedOpenChordInk.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
@@ -1410,6 +1412,7 @@ public final class SheetInterpreter {
             complete = PairedMetricalEvidence.apply(complete, physicalPage, width, height);
         complete = ParallelSubdivisionClock.apply(complete, physicalPage, inheritedMeter);
         complete = AlignedTupletPulses.reconcile(complete, physicalPage, inheritedMeter);
+        if (physicalPage == 0) complete = BeamSubdivisionConsensus.apply(complete);
         if (complete != beforeSourceClock)
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());

@@ -1242,6 +1242,9 @@ final class GrandStaffPulseClock {
             if (!rests.containsKey(bar)) {
                 pairedBeamVoices(entry.getValue(), meter == null ? 0 : span, result);
                 sharedBeatAnchors(entry.getValue(), span, result);
+                if ((meter == null || meter.denominator() == 4) && bar >= 0 && bar < score.measures().size()
+                        && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                    AlignedEighthVoice.place(entry.getValue(), span, result);
             }
             if (meter == null || !compound(meter)) {
                 if (!rests.containsKey(bar) && (meter == null || meter.numerator() == meter.denominator() && meter.numerator() <= 4)) {

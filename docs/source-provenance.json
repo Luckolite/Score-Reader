@@ -2793,16 +2793,16 @@
     },
     "GrandStaffPulseClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
-      "source_sha256": "3eff25b7e5bb3d1059ff6d75d2f8ce9456a3e76f7c548f18e997fcf6c1d2e5d4",
-      "source_normalized_sha256": "b5373d105243a21dde9da113efd58d7a18dd736ea4e1111f8f1a1677f516023c",
+      "source_sha256": "eaf6309e85715c9f40a001e4496dcebcb9f3daaa485cceacd393f93715040742",
+      "source_normalized_sha256": "05a91ac879f2973bdaf00fe706221e810b28d9fa2fdba718cc2c3f68ff83572b",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "91bb3d05d3d1dc98e31856e1d2c93ca6a960a7cd659e26bdcd7217c728e8ca5c",
-      "standalone_normalized_sha256": "41e26767b91c18c7d3be07a0151e6cb1c4d4afe80958a0e34922c53713cb1bc4",
+      "standalone_sha256": "f6165d2406c1b97add508546a7d4a5307d5a73c78dac727551f73fc98e10c1c6",
+      "standalone_normalized_sha256": "406193e37afd83b55d86e89b4a95eb8b357f03098b2800a77a95cb84db7f28b9",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "16e24926214e82954136e593b85fa4622ad71aff",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "review_note": "Route supported cross-staff and rest-delimited rhythms.",
+      "review_note": "Use the aligned eighth-note voice clock only when no rests or cadence length compete.",
       "regression_review": "Same recognition changes in both readers, verified on Windows and Android.",
       "dense_piano_review": "Identical after translating the package name.",
       "integrated_source_review": "The merged clock keeps disjoint stem runs together, reuses the proved three-against-two groups, and retains the new piano pulse handling. Both implementations match after namespace translation.",
@@ -2812,7 +2812,8 @@
       "pulse25_review": "Resolve aligned eighths and opposed quarter stems ending on open half notes.",
       "pulse27_review": "Use complete interleaved attacks with rest support and reject an unsupported overlong opening candidate inside a short rest.",
       "sequence29_review": "Resolve repeated offbeat figures from independent dotted pulse anchors and printed rests.",
-      "sequence30_review": "Route supported cross-staff and rest-delimited rhythms."
+      "sequence30_review": "Route supported cross-staff and rest-delimited rhythms.",
+      "sequence31_review": "Use the aligned eighth-note voice clock only when no rests or cadence length compete."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -2989,33 +2990,35 @@
     },
     "RecurringPianoPulse.java": {
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecurringPianoPulse.java",
-      "standalone_sha256": "bf65d9c1a133967b7a9bcb64a173569b8a612bd3fec1637e1ec3ca7eaff61115",
-      "standalone_normalized_sha256": "6398416fa66563ac26e47361d2c4e2973230891d921ff970959d94f8824e746f",
+      "standalone_sha256": "52745966985798739d3194b677143b3370993032208bfa0bf9fdfdee87a08cd3",
+      "standalone_normalized_sha256": "154044ef4d585eb463d669e353b57461c63ccfd526a95d943db626dfe608a86a",
       "license": "Apache-2.0",
       "development_source": "piano_timing_integration",
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RecurringPianoPulse.java",
-      "source_sha256": "86f487de346cbce78417ce04984425e53003535d793dd006d0642a9a71e3e1b0",
-      "source_normalized_sha256": "464e81b11e063946c88e0ee9f28458b163dddaac43432cd7e9face30a3789ff5",
-      "reviewed_app_commit": "b568e023b3a1374ee0147c0876aca320844a627b",
+      "source_sha256": "06351244111ca5d9e379aac1b839643a70b64c2158e0bb4c70c5b0f6dd6c8539",
+      "source_normalized_sha256": "5b1c8fd1948c54a38d7ce98218de1eaed3b43f454e847d2e65aaaf0a0dea8b52",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
       "reviewed_source_state": "committed-app-source",
       "parallel_subdivision_review": "Restored reviewed app source matching historical normalized hash and standalone implementation.",
-      "review_note": "Recognize recurring offbeat voices with corroborated pedal duration.",
-      "pulse24_review": "Recognize recurring offbeat voices with corroborated pedal duration."
+      "review_note": "Reconcile dense eighth chords and rest-led sixths with repeated quarter anchors.",
+      "pulse24_review": "Recognize recurring offbeat voices with corroborated pedal duration.",
+      "sequence31_review": "Reconcile dense eighth chords and rest-led sixths with repeated quarter anchors."
     },
     "RecurringPianoPulseTest.java": {
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RecurringPianoPulseTest.java",
-      "standalone_sha256": "67aa71299877a0ebadd72347b1c688193f6c68e4be50edbf744abb19153cf632",
-      "standalone_normalized_sha256": "b41e35ad7d7fd71dd3f0b36a43dea20e506e46a70d8afe49206fbff4eb02a777",
+      "standalone_sha256": "e4c195a8eb8a8fd499046dd6e05604c6af9b5b5fadab75b14f4320bc4aab9a7c",
+      "standalone_normalized_sha256": "af237ebcc43c34acf0df1908a350dc732433d298b274b3aa7df15edbf6c40bcd",
       "license": "Apache-2.0",
       "development_source": "piano_timing_integration",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RecurringPianoPulseTest.java",
-      "source_sha256": "81fe80ed5fda26ca424310791a3068d3e78eee40fb9728dcca4a3ddc01c74bdc",
-      "source_normalized_sha256": "7681b2464455351d290123c9c779b14e3ba7e09865d56cf764829dd7265ba2c3",
-      "reviewed_app_commit": "b568e023b3a1374ee0147c0876aca320844a627b",
+      "source_sha256": "579860648be187711598210993b12c490c4dbc087faef4f40d428e33bae39fe2",
+      "source_normalized_sha256": "7e31427533c764a275f67508fb85b6d49f485ae6dafb99a4c8190dcf13abc5c8",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
       "reviewed_source_state": "committed-app-source",
       "parallel_subdivision_review": "Restored historical app regression matching normalized review hash.",
-      "review_note": "Positive and missing-evidence controls. Recognize recurring offbeat voices with corroborated pedal duration.",
-      "pulse24_review": "Positive and missing-evidence controls. Recognize recurring offbeat voices with corroborated pedal duration."
+      "review_note": "Synthetic controls for RecurringPianoPulse.",
+      "pulse24_review": "Positive and missing-evidence controls. Recognize recurring offbeat voices with corroborated pedal duration.",
+      "sequence31_review": "Synthetic controls for RecurringPianoPulse."
     },
     "DistantSheet.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DistantSheet.java",
@@ -13154,10 +13157,10 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "200cbf5d404fd3c1782d2d752f2f7f302a541e6d120db131cd629216e8304356",
       "source_normalized_sha256": "ca1d415ef06854a6162adb5baf6fb9e950efb095b5ee237aacd812882d7e78b4",
-      "standalone_sha256": "475e996121c2fd4586facbd7c28cf93163180cdb9847ca2f20dce93f43abd9f1",
+      "standalone_sha256": "a10a5a5a1ba49f4e8decafad52634e8f9bfcd1d3dbecc166031ff6b877291605",
       "license": "Apache-2.0",
-      "review_note": "Native guide consults the existing standalone MeterFontMatcher.standaloneReadings optical path before estimating a missing cropped meter. Standalone already consumes this reading. Verified 6/8 on both.",
-      "reviewed_app_commit": "16e24926214e82954136e593b85fa4622ad71aff",
+      "review_note": "Apply the same repeated pitch and chord evidence before final rhythm and reconcile beam subdivisions after tuplet placement in both guide routes.",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13169,7 +13172,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "475e996121c2fd4586facbd7c28cf93163180cdb9847ca2f20dce93f43abd9f1",
+      "standalone_normalized_sha256": "dbdf8f83311f5dd9e1cdf34ca0a37d88cdfdd72d78c4c17b18ec8767416c6f84",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13372,7 +13375,8 @@
       "paired_key_extension_review": "Pass the source raster to the same paired header stage as the shared Android and Windows fragment.",
       "paired_clock_review": "Apply the same paired common-time rest ownership before source clock resolution as both generated guides.",
       "parallel_subdivision_review": "Apply parallel subdivision evidence before aligned tuplet reconciliation in generated guides and standalone.",
-      "sequence30_review": "Native guide consults the existing standalone MeterFontMatcher.standaloneReadings optical path before estimating a missing cropped meter. Standalone already consumes this reading. Verified 6/8 on both."
+      "sequence30_review": "Native guide consults the existing standalone MeterFontMatcher.standaloneReadings optical path before estimating a missing cropped meter. Standalone already consumes this reading. Verified 6/8 on both.",
+      "sequence31_review": "Apply the same repeated pitch and chord evidence before final rhythm and reconcile beam subdivisions after tuplet placement in both guide routes."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -22836,14 +22840,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedPrintedTriplets.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedPrintedTriplets.java",
       "license": "Apache-2.0",
-      "source_sha256": "4a2ad83511e69e2b15e57e63bd8616387ddebb17d8a4e3802e834eb56af0ff62",
-      "source_normalized_sha256": "8dcde33148d9078f1bf77038c0ba4d8bf13e98929ad19d49ed0bcfd6dd63e735",
-      "standalone_sha256": "c806bdf2d146945592240e3ed45f99a2fa94c6d4d8639e8147a644352576b7c6",
-      "standalone_normalized_sha256": "3319bcc4571a1765c07a94da7d7da52072e572e16c6b2c3173bce390b298fc0e",
-      "reviewed_app_commit": "9f5c945e1b99d9cc0f51c2a9ec2c3a0aad15332f",
+      "source_sha256": "bd902bd7eeb1669b7ee911007423c15a461c565789371f4ed5c5e4c391547f04",
+      "source_normalized_sha256": "3cf1acbcd9753e2b31467f9f8b811ea9b954df110f1654f321ae9b405e134ee0",
+      "standalone_sha256": "67ad5ccc7d91d902b1ced4111548a4650123198422aa59414b8d2f38bad5042c",
+      "standalone_normalized_sha256": "820cdbf373c51dae2e5953461ebf256eeddfeb551b4917d16438370811194d30",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
       "reviewed_source_state": "committed-app-source",
       "paired_printed_tuplet_pickup_review": "Paired isolated bold curled threes and curved caps or literal three-note beams, constrained by independent complete written meter.",
-      "review_note": "Paired isolated bold curled threes and curved caps or literal three-note beams, constrained by independent complete written meter."
+      "review_note": "Preserve the integrated isolated hook and printed numeral proof over a resting staff.",
+      "bracketed_run_review": "Require isolated beam, full hooked bracket and curled numeral with independent bar closure over a silent staff.",
+      "sequence31_review": "Preserve the integrated isolated hook and printed numeral proof over a resting staff."
     },
     "OpeningPickupContentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningPickupContentTest.java",
@@ -22862,14 +22868,16 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedPrintedTripletsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedPrintedTripletsTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "4b6f6d40289267933e4cee0038e848cf34b58d29b1f196ad296b9372537eac4f",
-      "source_normalized_sha256": "ec03e2deb6ff2064fa826f68f4522afe9f67e6da4a5abe626d42726f533e7b18",
-      "standalone_sha256": "8aa12d153b3363c8bd43c01296db51a66180d33ed61bae4c327e3d5b9b119cb9",
-      "standalone_normalized_sha256": "564a36322246132191e724120815fadada84ae266fe2f7523ab118f81d61ca53",
-      "reviewed_app_commit": "9f5c945e1b99d9cc0f51c2a9ec2c3a0aad15332f",
+      "source_sha256": "01af689b5079f3ef3f237e449f8a23e8d3153df2b6901038aa9e90912ca05278",
+      "source_normalized_sha256": "8006245caf0b97f1c63379e0a1ac9ad3e7c20c63e0e5874b33133cfe8173f98b",
+      "standalone_sha256": "09f662257b2f5103d81bffb098cf9c3d1c8042ed82c99cbaba122c950d44d2cc",
+      "standalone_normalized_sha256": "09fd0fec0a283077bc97ec85324f09e83faef11b3932ca12c95802aa1a54080a",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
       "reviewed_source_state": "committed-app-source",
       "paired_printed_tuplet_pickup_review": "Synthetic serif curled numeral controls and paired metric closure, missing-copy and missing-beam tests.",
-      "review_note": "Synthetic serif curled numeral controls and paired metric closure, missing-copy and missing-beam tests."
+      "review_note": "Synthetic controls for PairedPrintedTriplets.",
+      "bracketed_run_review": "Synthetic controls for broken hooks, competing numerals, beam extent, conflicting meter and missing meter context.",
+      "sequence31_review": "Synthetic controls for PairedPrintedTriplets."
     },
     "DottedOpenChordInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedOpenChordInk.java",
@@ -23273,28 +23281,30 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedChordSequenceTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedChordSequenceTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "fe5c745d8df27dfb0d19aad5ef61d56f79f871d41952814d85fd9d6895e10c7d",
-      "source_normalized_sha256": "a8aa747cb1cb09faf669225b25cb458d1cd6b65ec93044822ff93d8dc2c7335a",
-      "standalone_sha256": "a6c2e6726c1692040772131bbcd3a8f84843ac5045a75f7110a17a2acb32a2b6",
-      "standalone_normalized_sha256": "a35b33b00254e638c47a905ea12ed779395b837a1eeaf3fab5917a2f193b555f",
-      "reviewed_app_commit": "16e24926214e82954136e593b85fa4622ad71aff",
+      "source_sha256": "2af2abbbbd7b95763e4102742460e6819bff7cb2755c14b0364508515b895cb2",
+      "source_normalized_sha256": "4c8352924ab52518262a2a664eeec2084dc5b8d2a12414ff9a60786b003242e0",
+      "standalone_sha256": "8d2f7433524eb74e8202881add32c3e3e4033e93c0c6bee4dcc7eaa9d6bd6519",
+      "standalone_normalized_sha256": "697b5fe6522aeed588f937924c6692d47c1c5c124c4b6dbea4c7b1260d668cd9",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
       "reviewed_source_state": "committed-app-source",
       "sequence29_review": "Positive and conflicting evidence controls for PairedChordSequence.",
-      "review_note": "Synthetic evidence and rejection cases for PairedChordSequence.",
-      "sequence30_review": "Synthetic evidence and rejection cases for PairedChordSequence."
+      "review_note": "Synthetic controls for PairedChordSequence.",
+      "sequence30_review": "Synthetic evidence and rejection cases for PairedChordSequence.",
+      "sequence31_review": "Synthetic controls for PairedChordSequence."
     },
     "RestClosedPulses.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RestClosedPulses.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RestClosedPulses.java",
       "license": "Apache-2.0",
-      "source_sha256": "4b31a0abce31234bb8cccfdc729025552181286e113410fdeb58a90045b0ffef",
-      "source_normalized_sha256": "b6f1343a61db539130c741ccb5b358b8882b7314cacae51f79e8df5ed51ddec8",
-      "standalone_sha256": "9f9b9586db5f5beb3d4d1be3721dd7d00af8e577ee0e8e7422cf22452bbbd17a",
-      "standalone_normalized_sha256": "5b85e9410bffafc2a0bdb739cb526efbb4812583b3a01696badad2b8f59fc1b4",
-      "reviewed_app_commit": "16e24926214e82954136e593b85fa4622ad71aff",
+      "source_sha256": "7a0ef9919664b7ec806c547f833705619e5667271b92c2fe7ea0fd3060b9f220",
+      "source_normalized_sha256": "a3390103a4b502aefde6d904fb91b2f6e147d6b8b08041ec5ac8c6012694c3e4",
+      "standalone_sha256": "2ddc0c70000a24019a283646f50d619bb6b7f4ebb84856c8266e7175ab3c7ace",
+      "standalone_normalized_sha256": "4b3f6c1e768318ff174f4b043e9abd932b5e06f1767e9b2f3a4837f68e24f5b3",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
       "reviewed_source_state": "committed-app-source",
       "sequence30_review": "Use paired attacks and synchronized rests as independent rhythm evidence.",
-      "review_note": "Use paired attacks and synchronized rests as independent rhythm evidence."
+      "review_note": "Keep parallel chord sequences after an opening rest aligned to independent bass and repeated stem evidence.",
+      "sequence31_review": "Keep parallel chord sequences after an opening rest aligned to independent bass and repeated stem evidence."
     },
     "CrossStaffTupletRun.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CrossStaffTupletRun.java",
@@ -23334,6 +23344,110 @@
       "reviewed_source_state": "committed-app-source",
       "sequence30_review": "Synthetic evidence and rejection cases for PairedCommonTimeCourtesyTail.",
       "review_note": "Synthetic evidence and rejection cases for PairedCommonTimeCourtesyTail."
+    },
+    "RepeatedLedgerPitch.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedLedgerPitch.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatedLedgerPitch.java",
+      "license": "Apache-2.0",
+      "source_sha256": "c99fa24a5450f8552f3d719c19354d59d3d0b7f712cbd34a444048b3bc7146f3",
+      "source_normalized_sha256": "a27bd459ff5a5445780bfd14cd2b5f64cdde3bc56e8da2d58fbdaed3450082d1",
+      "standalone_sha256": "93966b034b2b6f1b6b2a3a63ff7a3a3a235bb6e2d03131f3e058f954d79a2d6e",
+      "standalone_normalized_sha256": "f6ca5cd0c6fcc4009827db1ec215947dd534943baa147e4f5b448f31df196835",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
+      "reviewed_source_state": "committed-app-source",
+      "sequence31_review": "Use repeated horizontal ledger extensions under two independent staff scale estimates.",
+      "review_note": "Use repeated horizontal ledger extensions under two independent staff scale estimates."
+    },
+    "RepeatedThirdHeads.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedThirdHeads.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatedThirdHeads.java",
+      "license": "Apache-2.0",
+      "source_sha256": "aee3a1c36df7714fe6423f31ad29d1a14a050565655c5ad488f7ccd0b571b338",
+      "source_normalized_sha256": "8d73b1460630fe6a079e481b432795247ca96a88ba1633be282f488dd67af66d",
+      "standalone_sha256": "3e8866a45d6165ed9f2038087038fd0a1a61ee610c7bd84aad60f9ee4de930e6",
+      "standalone_normalized_sha256": "ef65b655c60d6b36711b21180df959a82a613ebb6c3549ff52d46d05631cb86f",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
+      "reviewed_source_state": "committed-app-source",
+      "sequence31_review": "Compare locally complete chord templates to fused heads and preserve original clock ownership.",
+      "review_note": "Compare locally complete chord templates to fused heads and preserve original clock ownership."
+    },
+    "BeamSubdivisionConsensus.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamSubdivisionConsensus.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BeamSubdivisionConsensus.java",
+      "license": "Apache-2.0",
+      "source_sha256": "0315f2ff8831fc0b5d169ae8eea5ee96e19f1a29a5de1f3550cece5d92bfb4b8",
+      "source_normalized_sha256": "602330d1523d1d7366a628baab546b36ec7033ef27fdca37e135ea9853a82fa7",
+      "standalone_sha256": "34bb0038b752164428680d2425db4613bdd28a6df8d9391de995ec89865d1431",
+      "standalone_normalized_sha256": "cbc2ca42a0b75ea497f1ff5a595c8e8dc37f74657a752db05fb225ca6d5ce2bc",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
+      "reviewed_source_state": "committed-app-source",
+      "sequence31_review": "Require uninterrupted primary beam ownership and independent rhythmic closure before changing conflicting durations.",
+      "review_note": "Require uninterrupted primary beam ownership and independent rhythmic closure before changing conflicting durations."
+    },
+    "AlignedEighthVoice.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/AlignedEighthVoice.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/AlignedEighthVoice.java",
+      "license": "Apache-2.0",
+      "source_sha256": "a8e3ce26c7909649cc36a99ffd557abad678bbd857ee87764ab6f48dec8ffb51",
+      "source_normalized_sha256": "482e4a835fa9fee6bb4fe4206959ea898020bc2c235a601e0bb473b7d91c4b56",
+      "standalone_sha256": "8a1412c9ba8f7e3e2903eefee71544d4dc1b7fe6f697d0d1a675c24186984a51",
+      "standalone_normalized_sha256": "6732dc26a5a4d5c6aee9863060fc15463bc44bea408c32e1f87d64c21dcc8ab5",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
+      "reviewed_source_state": "committed-app-source",
+      "sequence31_review": "Place complete beamed eighth-note lines with opposite-hand anchors and no competing stem evidence.",
+      "review_note": "Place complete beamed eighth-note lines with opposite-hand anchors and no competing stem evidence."
+    },
+    "RepeatedLedgerPitchTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatedLedgerPitchTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RepeatedLedgerPitchTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "36058c65b633252e2d2995b183abcfabe0ee2e109bd005b53366114c90b8529c",
+      "source_normalized_sha256": "36e2ca9956123576eda42f35c4bf16b72649248bf4f2b9c95fe8b5c6d963cf71",
+      "standalone_sha256": "a47e600d82cf81c91b884eccc33371951ad7a981cebf657ed76bfa582632be7c",
+      "standalone_normalized_sha256": "4c80e7432c17bdf594338c60fcd04dfc48fa54073d1d36521f1390c6df0ae181",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
+      "reviewed_source_state": "committed-app-source",
+      "sequence31_review": "Synthetic controls for RepeatedLedgerPitch.",
+      "review_note": "Synthetic controls for RepeatedLedgerPitch."
+    },
+    "RepeatedThirdHeadsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatedThirdHeadsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RepeatedThirdHeadsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "9d97bf154a64acbe795ac4d62e2f4a328dc3e07f822caec8b82c031b6d95f175",
+      "source_normalized_sha256": "fd41ed69182ce9a169174ab46014a51adf99df4acc9e9551215e01abeb7c1414",
+      "standalone_sha256": "ca5ef1e39b46fa3b8877bc15c555fa55b3261aac4e8ac19120ad50fab3b01186",
+      "standalone_normalized_sha256": "0b929c74393747b4714b1345ed856924ef0de85d4dcc1519e16a81dbbff833bb",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
+      "reviewed_source_state": "committed-app-source",
+      "sequence31_review": "Synthetic controls for RepeatedThirdHeads.",
+      "review_note": "Synthetic controls for RepeatedThirdHeads."
+    },
+    "BeamSubdivisionConsensusTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BeamSubdivisionConsensusTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BeamSubdivisionConsensusTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "5f6d4c0c51afa3b47a6a3ec7c9803705023894cf147b73f25cef05d1c9f5c137",
+      "source_normalized_sha256": "e4c042422bf4a6db2e87ef5fbd3e418b858d60f60b658ae1ba551aa01156c8fc",
+      "standalone_sha256": "4d169e86c73e00a455b46b83efebf887db256af3c7d537dd863d0f5495c04ad8",
+      "standalone_normalized_sha256": "1ba9c1982ffeb52efe674f89b59ae80b3940b5886f2084ecb87910346f90f2c5",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
+      "reviewed_source_state": "committed-app-source",
+      "sequence31_review": "Synthetic controls for BeamSubdivisionConsensus.",
+      "review_note": "Synthetic controls for BeamSubdivisionConsensus."
+    },
+    "AlignedEighthVoiceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/AlignedEighthVoiceTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AlignedEighthVoiceTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "52cb77fd5bf983f589c5bad9bf5777ff72903a15033f67b86efb693ace297a2e",
+      "source_normalized_sha256": "81b6a09862987ffe6d1bbaf18158c7d98a663e45c851316c10de70c02012bae1",
+      "standalone_sha256": "754e2e9f1771fc2ce8d79389cd72ca5ed4773efe1d9fa6344bd212ab030fc6f9",
+      "standalone_normalized_sha256": "626741cedf6ffac8155cfd3057427e1e9344be6cbacce64143ccbbfd85d7bd88",
+      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
+      "reviewed_source_state": "committed-app-source",
+      "sequence31_review": "Synthetic controls for AlignedEighthVoice.",
+      "review_note": "Synthetic controls for AlignedEighthVoice."
     }
   },
   "finite_curved_approach_review": {
@@ -29968,5 +30082,31 @@
       "tools/native-worker/decoder-sources.txt": "f5042ae10c0fbf858de097353e97ed42bb7f8d3b58e1a518fcf49dc62de1f160"
     },
     "verification": "86-work structural audit, focused development replays, 50 standalone and 50 Windows tests and focused Android unit tests. Windows uses optical 6/8 evidence before cropped duration inference when OCR is absent."
+  },
+  "opposed_voice_and_bracket_review": {
+    "reviewed_app_commit": "d8ee58f5c28c90fd2c3f3d1b967949731784d0c9",
+    "scope": "An isolated printed triplet above a whole-bar rest uses the shared Java decoder. MusicXML exporters retain independently complete opposing stem lines meeting at a common head. The app also retains isolated opposing pairs.",
+    "app_sources": {
+      "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java": "cdbc93b9b2f14907293027341420d5f57f22278867e43487791917df05918bcb",
+      "app/src/test/java/com/musicsheets/app/pdf/SharedHeadMusicXmlVoiceTest.java": "0e2a89b45bc888c3062ad308339f12fe25bf039415c0cab7ea5db3c3d1989b1e",
+      "tools/native-worker/decoder-sources.txt": "1e5fdd2070ad6dcd73480476c3271baff351be403f65138450abea7101fb806b",
+      "tools/guide-sources/fragments/guide-completion.java.inc": "35015f74d4c7d2da004d1a33e5febe81856f077a610fcb167a202a02fc7c174a"
+    }
+  },
+  "sequence31_review": {
+    "scope": "Repeated ledger and chord geometry, beam evidence and independent voices",
+    "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
+    "app_dependencies_sha256": {
+      "tools/guide-sources/templates/NativePageGuide.java.in": "200cbf5d404fd3c1782d2d752f2f7f302a541e6d120db131cd629216e8304356",
+      "tools/guide-sources/fragments/guide-completion.java.inc": "db005be481f08aee29610e88bf01bcf32dff8885fe13e8eedcf156cf504687bf",
+      "tools/native-worker/decoder-sources.txt": "aa7e3b4185447baef2a23e7b98dea175e77d689a3aa67470e82c7ba62f8d10dd",
+      "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java": "cdbc93b9b2f14907293027341420d5f57f22278867e43487791917df05918bcb",
+      "app/src/test/java/com/musicsheets/app/pdf/SharedHeadMusicXmlVoiceTest.java": "4f25b14ec8312a5a76b2748bfd97e915c9cf2e833940dacb85916c69f8225609"
+    },
+    "standalone_exports_sha256": {
+      "src/sheet_music_recognition/musicxml.py": "1ec5cdbd40e939dc7789c10c08009e1ccbbd814c7a27df3555bde22de8825ed6",
+      "src/sheet_music_recognition/_musicxml_voice_evidence.py": "f276245f2d30b988cbac855a0a1f24a3c0440c80bce547fc4dd08b4ca2a75c22",
+      "tests/test_musicxml_shared_head_voices.py": "550f5ffe42923092f0577fb0939ed77d9df8ed3195cfd878a1bd856622850cc4"
+    }
   }
 }
