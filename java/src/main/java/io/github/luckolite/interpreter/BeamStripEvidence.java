@@ -293,4 +293,106 @@ final class BeamStripEvidence {
                 && (gray[at + r] & 255) < 155 && (raw[at + r] & 255) < 155;
     }
 
+
+    // If removing the long horizontal and vertical runs leaves no head-sized
+    // ink, a thick line intersection cannot independently own a note.
+    static boolean structuralOnly(byte[] gray, byte[] raw, int width, int height,
+            float cx, float cy, float gap) {
+        if (!(gap >= 8 && gap <= 36) || gray == null || raw == null
+                || gray.length != (long) width * height || raw.length != gray.length) return false;
+        int x = Math.round(cx), y = Math.round(cy);
+        int rx = Math.round(.82f * gap), ry = Math.round(.68f * gap);
+        int across = Math.round(2.4f * gap), along = Math.round(3.2f * gap);
+        if (x < rx + across || y < ry + along || x >= width - rx - across
+                || y >= height - ry - along) return false;
+        int center = y * width + x;
+        // A clean scan can have just one raster. Require the same stroke axis
+        // at two ink thresholds instead of counting that raster twice.
+        int low = gray == raw ? 110 : 150, high = gray == raw ? 190 : 150;
+        if ((gray[center] & 255) >= low || (raw[center] & 255) >= high) return false;
+        if (solidRail(gray, raw, width, x, y, gap, low, high)) return true;
+        int band = Math.max(3, Math.round(.38f * gap));
+        if (!(broadRun(gray, center, 1, width, across, band, low)
+                    && broadRun(raw, center, 1, width, across, band, high))
+                // A single view of a vertical stroke can split a chord column and
+                // change the inferred meter. Require the corrected view as well.
+                && !(gray != raw && broadRun(gray, center, width, 1, along, band, low)
+                    && broadRun(raw, center, width, 1, along, band, high))) return false;
+        int budget = (int) (.04f * gap * gap);
+        return onlyLines(gray, center, width, rx, ry, across, along, budget, low)
+                && onlyLines(raw, center, width, rx, ry, across, along, budget, high);
+    }
+
+    // Adjacent beams can print as one solid rectangle. A notehead at
+    // either end still needs ink outside this unbroken structural band.
+    static boolean solidRail(byte[] gray, byte[] raw, int width, int x, int y, float gap,
+            int low, int high) {
+        int half = Math.round(.4f * gap), span = Math.round(3.6f * gap);
+        for (int side = -1; side <= 1; side += 2) {
+            int end = x + side * span;
+            if (end < 0 || end >= width) continue;
+            int left = Math.min(end, x - side * half), right = Math.max(end, x - side * half);
+            boolean full = true;
+            for (int row = y - half; full && row <= y + half; row++) {
+                for (int at = row * width + left; at <= row * width + right; at++) {
+                    if ((gray[at] & 255) >= low || (raw[at] & 255) >= high) {
+                        full = false;
+                        break;
+                    }
+                }
+            }
+            if (full && exposedEdges(gray, width, left, right, y, gap, low)
+                    && exposedEdges(raw, width, left, right, y, gap, high)) return true;
+        }
+        return false;
+    }
+
+    private static boolean exposedEdges(byte[] image, int width, int left, int right, int y, float gap, int cut) {
+        for (int sign = -1; sign <= 1; sign += 2) {
+            boolean exposed = false;
+            for (int d = Math.round(.55f * gap); d <= gap; d++) {
+                int row = (y + sign * d) * width, clear = 0;
+                for (int x = left; x <= right; x++) if ((image[row + x] & 255) >= cut) clear++;
+                if (clear >= .8f * (right - left + 1)) {
+                    exposed = true;
+                    break;
+                }
+            }
+            if (!exposed) return false;
+        }
+        return true;
+    }
+
+    private static boolean broadRun(byte[] image, int center, int step, int offset, int span, int band, int cut) {
+        if (!spans(image, center, step, span, cut)) return false;
+        int count = 1;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            int p = center + sign * offset;
+            while (count < band && spans(image, p, step, span, cut)) {
+                count++;
+                p += sign * offset;
+            }
+        }
+        return count == band;
+    }
+
+    private static boolean spans(byte[] image, int index, int step, int span, int cut) {
+        if ((image[index] & 255) >= cut) return false;
+        int length = 1;
+        while (length < span && (image[index - length * step] & 255) < cut) length++;
+        while (length < span && (image[index += step] & 255) < cut) length++;
+        return length == span;
+    }
+
+    private static boolean onlyLines(byte[] image, int center, int width,
+            int rx, int ry, int across, int along, int budget, int cut) {
+        for (int dy = -ry; dy <= ry; dy++) {
+            int row = center + dy * width;
+            for (int i = row - rx; i <= row + rx; i++) {
+                if ((image[i] & 255) < cut && !spans(image, i, 1, across, cut)
+                        && !spans(image, i, width, along, cut) && --budget < 0) return false;
+            }
+        }
+        return true;
+    }
 }

@@ -94,4 +94,60 @@ public class SharedSubdivisionGridTest {
         var uneven = regular(true);
         assertSame(uneven, SharedSubdivisionGrid.apply(uneven));
     }
+
+    private static List<ScoreNoteEvent> pairedRun(int columns) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int col = 0; col < columns; col++) for (int hand = 0; hand < 2; hand++) {
+            if (col == 3 && hand == 1) continue;
+            float x = (col + .5f + hand * .04f) / columns;
+            int depth = col == 3 ? 0 : col == columns - 2 ? 1 : 2;
+            int dots = col == 5 && hand == 0 ? 1 : 0;
+            notes.add(new ScoreNoteEvent(0, x, col % 7, hand, 2, hand == 0 ? .3f : .7f,
+                    false, dots, depth, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, depth == 0 ? 1 : 0)
+                    .withStemDirection(hand == 0 ? 1 : -1));
+        }
+        return notes;
+    }
+
+    @Test public void opposingRunsKeepTimeAcrossOneMissingAttack() {
+        for (int columns : new int[]{8, 12, 16}) {
+            var notes = pairedRun(columns);
+            var map = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+            SharedSubdivisionGrid.alignedSixteenths(notes, map);
+            assertEquals(notes.size(), map.size());
+            for (var n : notes) {
+                assertEquals((int) (n.positionInMeasure() * columns) * .25, map.get(n).onset(), .0001);
+                assertEquals(.25, map.get(n).duration(), .0001);
+            }
+            map.clear();
+            notes.add(0, notes.get(0));
+            SharedSubdivisionGrid.alignedSixteenths(notes, map);
+            assertTrue(map.isEmpty());
+            notes = pairedRun(columns);
+            notes.set(0, notes.get(0).withStemDirection(-1));
+            SharedSubdivisionGrid.alignedSixteenths(notes, map);
+            assertTrue(map.isEmpty());
+        }
+    }
+
+    @Test public void sharedTurnPreservesOtherVoicesAndRequiresBothMirrors() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 12; i++) {
+            float x = (i + .5f) / 12;
+            if (i == 0) notes.add(attack(0, x, 0, 9, 1).withBeamDotsAndStem(0, 0, 1, 1));
+            int d = Math.abs(i - 9);
+            notes.add(attack(0, x, 0, d, 1).withBeamDotsAndStem(d == 0 ? 0 : 2, 0, 1, d == 0 ? 1 : 0));
+            if (d != 0) notes.add(attack(0, x, 1, 7 - d, -1).withBeamDotsAndStem(2, 0, -1, 0));
+        }
+        var slots = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        SharedSubdivisionGrid.alignedSixteenths(notes, slots);
+        assertEquals(1, slots.size());
+        var turn = slots.get(notes.get(notes.size() - 5));
+        assertEquals(2.25, turn.onset(), 0);
+        assertEquals(.25, turn.duration(), 0);
+        slots.clear();
+        notes.set(notes.size() - 1, attack(0, 11.5f / 12, 1, 4, -1).withBeamDotsAndStem(2, 0, -1, 0));
+        SharedSubdivisionGrid.alignedSixteenths(notes, slots);
+        assertTrue(slots.isEmpty());
+    }
 }

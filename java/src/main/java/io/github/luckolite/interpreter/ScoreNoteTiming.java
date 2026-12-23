@@ -205,6 +205,7 @@ public final class ScoreNoteTiming {
 
     /** Bounded, thread-confined reuse while the caller resolves an unchanged score snapshot. */
     public static final class TimingSession implements AutoCloseable {
+        private ScorePageInterpretation meteredScore;
         private final TimingSession previous = SESSION.get();
         private final java.util.IdentityHashMap<
                         List<ScoreNoteEvent>, java.util.Map<TimingKey, Double>>
@@ -367,6 +368,7 @@ public final class ScoreNoteTiming {
             mixedDupleOnsets = ShortSixteenthMeasure.mixedDupleOnsets(score);
             restPulses = AlternatingRestLedTriplets.restPulses(score);
             alternatingTripletOnsets = AlternatingRestLedTriplets.onsets(score);
+            meteredScore = score;
         }
 
         private Double get(List<ScoreNoteEvent> notes, TimingKey key) {
@@ -830,6 +832,10 @@ public final class ScoreNoteTiming {
 
     private static double metricalBeatAfterGrace(ScoreNoteEvent target,
             List<ScoreNoteEvent> notes, List<ScoreNoteEvent> metrical, float beats) {
+        if (notes != metrical && beats == 4.5f) {
+            double placed = RepeatedGraceFigure.dottedBeat(target, notes, beats);
+            if (Double.isFinite(placed)) return placed;
+        }
         if (target.staffCount() == 1 && notes != metrical) {
             var voice = measureVoice(target, notes);
             if (!voice.isEmpty() && grace(voice.get(0)) && voice.get(0).leadingRestBeats() > 0) {
@@ -1100,7 +1106,9 @@ public final class ScoreNoteTiming {
         }
         double voiceOnset = voiceBeatInMeasure(target, notes, safeBeats);
         double aligned = ScoreCrossStaffAttackClock.alignedCrossStaffOnset(target, notes, safeBeats, voiceOnset);
-        return terminalEighth(target, notes, safeBeats, aligned);
+        double terminal = terminalEighth(target, notes, safeBeats, aligned);
+        if (terminal != aligned || timing == null || timing.tremoloAdvances.containsKey(target)) return terminal;
+        return ClosingAttack.align(timing.meteredScore, target, notes, safeBeats, terminal);
     }
 
     // Spatial quantization can put the last eighth on the final sixteenth.

@@ -20,6 +20,7 @@ final class PairedWrittenTriplets {
     private PairedWrittenTriplets() {}
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange inherited) {
+        score = RepeatedTripletOpening.apply(score, inherited);
         var bars = prove(score, false, inherited);
         if (bars.isEmpty()) return score;
         var notes = new ArrayList<>(score.notes());

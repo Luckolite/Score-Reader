@@ -77,4 +77,65 @@ public final class LocallyFramedEighthRestTest {
         gray[index] = 0;
         labels[index] = OmrMeasurePostProcessor.STEM_OR_REST;
     }
+
+    @Test public void pickupNeedsInkInBothPlanesAndNoCompetingHead() {
+        int LOWER_MIDDLE = 210, GAP = 20;
+        byte[] labels = new byte[WIDTH * HEIGHT], gray = new byte[labels.length];
+        Arrays.fill(gray, (byte) 255);
+        int[] from = {-9, -6, 4, 3, 2}, to = {10, 10, 8, 7, 6};
+        for (int y = 0; y < 35; y++) {
+            int band = y / 7;
+            for (int x = from[band]; x <= to[band]; x++) {
+                int p = (LOWER_MIDDLE - 17 + y) * WIDTH + 72 + x;
+                labels[p] = OmrMeasurePostProcessor.STEM_OR_REST;
+                gray[p] = 0;
+            }
+        }
+        var staffs = List.of(
+                new SixteenthRestDetector.Staff(70, 150, GAP, 0, 2),
+                new SixteenthRestDetector.Staff(170, 250, GAP, 1, 2));
+        var bars = List.of(new MeasureRegion(0, .25f, .1f, .95f),
+                new MeasureRegion(.25f, .75f, .1f, .95f), new MeasureRegion(0, .5f, .1f, .95f));
+        var n = new ScoreNoteEvent(0, .6f, 2, 0, 2, .3f, false, 0, 1, 0, 0);
+        var raw = gray.clone();
+        var actual = OmrScoreInterpreter.alignedPickupRest(List.of(), List.of(n), bars,
+                staffs, labels, gray, raw, WIDTH, HEIGHT);
+        assertEquals(1, actual.size());
+        assertEquals(.5, actual.get(0).durationBeats(), 0);
+        assertEquals(1, actual.get(0).staffIndex());
+        assertTrue(OmrScoreInterpreter.alignedPickupRest(List.of(), List.of(n, n), bars,
+                staffs, labels, gray, raw, WIDTH, HEIGHT).isEmpty());
+        Arrays.fill(labels, LOWER_MIDDLE * WIDTH + 72, LOWER_MIDDLE * WIDTH + 76, (byte) OmrMeasurePostProcessor.NOTEHEAD);
+        assertTrue(OmrScoreInterpreter.alignedPickupRest(List.of(), List.of(n), bars,
+                staffs, labels, gray, raw, WIDTH, HEIGHT).isEmpty());
+        Arrays.fill(labels, LOWER_MIDDLE * WIDTH + 72, LOWER_MIDDLE * WIDTH + 76, (byte) 0);
+        Arrays.fill(raw, (byte) 255);
+        assertTrue(OmrScoreInterpreter.alignedPickupRest(List.of(), List.of(n), bars,
+                staffs, labels, gray, raw, WIDTH, HEIGHT).isEmpty());
+    }
+
+    @Test public void quarterPickupRequiresTwoMatchingRestContoursBelowTheAttack() {
+        byte[] mask = new byte[WIDTH * HEIGHT], ink = new byte[mask.length];
+        Arrays.fill(ink, (byte) 255);
+        var staffs = List.of(new SixteenthRestDetector.Staff(70, 150, 20, 0, 2),
+                new SixteenthRestDetector.Staff(170, 250, 20, 1, 2));
+        var bars = List.of(new MeasureRegion(0, .25f, .1f, .95f),
+                new MeasureRegion(.25f, .75f, .1f, .95f), new MeasureRegion(0, .5f, .1f, .95f));
+        var attack = new ScoreNoteEvent(0, .6f, 10, 0, 2, .18f, false, 0, 0, 0, 1);
+        int[] from = {-4, -1, -6, -10, -7}, to = {-2, 10, 5, 7, -4};
+        for (int middle : new int[]{210, 110}) {
+            for (int row = 0; row < 60; row++) {
+                int band = row / 12;
+                for (int x = from[band]; x <= to[band]; x++) {
+                    int p = (middle - 30 + row) * WIDTH + 72 + x;
+                    mask[p] = OmrMeasurePostProcessor.STEM_OR_REST;
+                    ink[p] = 0;
+                }
+            }
+            var rests = OmrScoreInterpreter.alignedPickupRest(List.of(), List.of(attack), bars,
+                    staffs, mask, ink, ink.clone(), WIDTH, HEIGHT);
+            if (middle == 210) assertTrue(rests.isEmpty());
+            else assertEquals(1, rests.get(0).durationBeats(), 0);
+        }
+    }
 }

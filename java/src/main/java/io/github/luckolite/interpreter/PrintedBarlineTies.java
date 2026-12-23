@@ -58,22 +58,36 @@ final class PrintedBarlineTies {
                 float tolerance = longChord ? .035f : .02f;
                 for (int j : after) {
                     var to = notes.get(j);
-                    if (to.positionInMeasure() - start > tolerance || !eligible(to) || to.tiedFromPrevious()
+                    if (to.positionInMeasure() - start > tolerance || !ordinaryHead(to)
+                            || to.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || to.tiedFromPrevious()
                             || to.leadingRestBeats() != 0) continue;
                     ScoreNoteEvent from = null;
                     boolean conflict = false;
+                    int sign = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
                     for (int i : before) {
                         var n = notes.get(i);
                         if (n.staffStep() != to.staffStep()
                                 && (!longChord || Math.abs(n.staffStep() - to.staffStep()) != 1)) continue;
-                        if (n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) conflict = true;
+                        if (n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) {
+                            if (sign != ScoreNoteEvent.ACCIDENTAL_FROM_KEY && sign != n.writtenAccidental())
+                                conflict = true;
+                            sign = n.writtenAccidental();
+                        }
                         if (end - n.positionInMeasure() > tolerance) continue;
                         if (from != null) conflict = true;
                         from = n;
                     }
-                    if (conflict || from == null || !eligible(from) || from.followingRestBeats() != 0
+                    if (conflict || from == null || !ordinaryHead(from) || from.articulations() != 0
+                            || from.followingRestBeats() != 0
                             || from.clefBottomDiatonic() != to.clefBottomDiatonic()
                             || from.staffCount() != to.staffCount()) continue;
+                    // Never infer a sign from earlier notes alone. The closing head
+                    // must itself carry the resolved alteration at this pitch.
+                    boolean carry = sign != ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+                    if (carry && (longChord || from.staffStep() != to.staffStep()
+                            || sign != from.writtenAccidental() || Math.abs(sign) > 1)) continue;
+                    if (to.articulations() != 0 && (!carry
+                            || NoteOrnament.withTremolo(to.articulations(), 0) != 0)) continue;
                     for (int k : after) {
                         var n = notes.get(k);
                         if (j != k && n.positionInMeasure() - start <= tolerance && n.staffStep() == to.staffStep())
@@ -101,12 +115,34 @@ final class PrintedBarlineTies {
                             : !trace(x1, y1, x2, y2, gap, 1, raw, gray, width)
                                     && !trace(x1, y1, x2, y2, gap, -1, raw, gray, width)) continue;
                     if (out == null) out = new ArrayList<>(notes);
-                    out.set(j, to.withStaffStep(from.staffStep()).withIncomingTie(to.writtenAccidental()));
+                    out.set(j, to.withStaffStep(from.staffStep()).withIncomingTie(sign));
+                    if (carry) carryThroughTies(out, after, to, sign);
                 }
             }
         }
         return out == null ? score : score.withNotes(out, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
+    }
+
+    // A barline tie does not set the accidental for a later reattack.
+    // Only follow already recognized links on the same pitch and staff.
+    private static void carryThroughTies(List<ScoreNoteEvent> notes, List<Integer> row,
+            ScoreNoteEvent opening, int sign) {
+        var chain = row.stream().filter(i -> notes.get(i).staffStep() == opening.staffStep()
+                && notes.get(i).positionInMeasure() > opening.positionInMeasure())
+                .sorted(java.util.Comparator.comparingDouble(i -> notes.get(i).positionInMeasure())).toList();
+        for (int i = 0; i < chain.size(); i++) {
+            int id = chain.get(i);
+            var n = notes.get(id);
+            if (!n.tiedFromPrevious() || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || n.clefBottomDiatonic() != opening.clefBottomDiatonic()
+                    || n.staffCount() != opening.staffCount() || n.octaveShift() != 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam()
+                    || n.harmonicSemitones() != 0 || n.leadingRestBeats() != 0
+                    || i + 1 < chain.size() && notes.get(chain.get(i + 1)).positionInMeasure()
+                            - n.positionInMeasure() <= .02f) break;
+            notes.set(id, n.withWrittenAccidental(sign));
+        }
     }
 
     private static boolean longChord(List<ScoreNoteEvent> notes, List<Integer> before,
@@ -202,12 +238,16 @@ final class PrintedBarlineTies {
     }
 
     private static boolean eligible(ScoreNoteEvent n) {
+        return ordinaryHead(n) && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && n.articulations() == 0;
+    }
+
+    private static boolean ordinaryHead(ScoreNoteEvent n) {
         return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
                 && !n.crossStaffBeam() && n.boundaryTies() == 0 && n.octaveShift() == 0
                 && n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN
-                && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                 && n.tupletDivisor() == 1 && n.stemDirection() != 0
-                && n.harmonicSemitones() == 0 && n.articulations() == 0;
+                && n.harmonicSemitones() == 0;
     }
 
     // Sample both images along the same arc. The apex must return to clear paper

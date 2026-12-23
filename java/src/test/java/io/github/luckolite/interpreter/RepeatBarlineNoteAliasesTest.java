@@ -106,4 +106,39 @@ public final class RepeatBarlineNoteAliasesTest {
         org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.terminalRuleHead(
                 STAVES, bar, gray, gray, W, H, 298, 313, 306, 52));
     }
+
+    @Test public void pairedHeavyStrokeAtNextBarOwnsOnlyInteriorFragments() {
+        var gray = repeat();
+        var bar = new MeasureRegion(320f / W, 352f / W, .05f, .92f);
+        org.junit.Assert.assertTrue(RepeatBarlineNoteAliases.pairedRuleHead(
+                STAVES, bar, gray, gray.clone(), W, H, 317, 326, 321, 52, EDGE));
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                STAVES, bar, gray, gray.clone(), W, H, 317, 340, 321, 52, EDGE));
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.terminalRuleHead(
+                STAVES, bar, gray, gray.clone(), W, H, 317, 326, 321, 52));
+        for (int y = 94; y < 154; y++)
+            Arrays.fill(gray, y * W + 316, y * W + 327, (byte) 50);
+        org.junit.Assert.assertTrue(RepeatBarlineNoteAliases.terminalRuleHead(
+                STAVES, bar, gray, gray.clone(), W, H, 317, 326, 321, 52));
+        var shoulder = gray.clone();
+        for (int y = 48; y <= 56; y++)
+            Arrays.fill(shoulder, y * W + 326, y * W + 338, (byte) 50);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.terminalRuleHead(
+                STAVES, bar, gray, shoulder, W, H, 317, 326, 321, 52));
+    }
+
+    @Test public void outgoingSideOfInternalRepeatOwnsOnlyPairedRuleInk() {
+        var gray = repeat();
+        var prev = new MeasureRegion(.1f, 316f / W, .05f, .92f);
+        var next = new MeasureRegion(334f / W, 352f / W, .05f, .92f);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                STAVES, next, gray, gray, W, H, 319, 327, 323, 208, 334));
+        org.junit.Assert.assertTrue(RepeatBarlineNoteAliases.pairedRuleHead(
+                STAVES, prev, gray, gray, W, H, 319, 327, 323, 208, 316));
+        var partial = gray.clone();
+        for (int y = 30; y < 94; y++)
+            Arrays.fill(partial, y * W + 316, y * W + 327, (byte) 255);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                STAVES, prev, gray, partial, W, H, 319, 327, 323, 208, 316));
+    }
 }

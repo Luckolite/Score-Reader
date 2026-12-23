@@ -163,11 +163,13 @@ final class MeterNumeralWholeNoteAlias {
                 opening[staff] = note;
         }
         boolean firstAlias = opening[0] != null && opening[0].positionInMeasure() >= 0
-                && opening[0].positionInMeasure() <= .13f && headerNumeralHead(opening[0]);
+                && opening[0].positionInMeasure() <= .13f && pairedHead(opening[0]);
         boolean secondAlias = opening[1] != null && opening[1].positionInMeasure() >= 0
-                && opening[1].positionInMeasure() <= .13f && headerNumeralHead(opening[1]);
+                && opening[1].positionInMeasure() <= .13f && pairedHead(opening[1]);
+        if ((!firstAlias || opening[0].stemDirection() != 0)
+                && (!secondAlias || opening[1].stemDirection() != 0)) return null;
         if (!firstAlias || !secondAlias) {
-            if (opening[0] == null || opening[1] == null || firstAlias == secondAlias) return null;
+            if (opening[0] == null || opening[1] == null) return null;
             return pairedSingleAlias(notes, measures, labels, gray, source, width, height,
                     opening[firstAlias ? 0 : 1]);
         }
@@ -199,7 +201,7 @@ final class MeterNumeralWholeNoteAlias {
             if (!MeterSignatureGeometry.noteheadInk(labels, gray, width, crop, x, y)) return null;
             var detected = MeterFontMatcher.readCrop(gray, width, height, crop);
             var original = MeterFontMatcher.readCrop(source, width, height, crop);
-            if (!clearPairedReading(detected) || !clearPairedReading(original)
+            if (!supportedReading(detected, note) || !supportedReading(original, note)
                     || !detected.text().equals(original.text())
                     || reading != null && !reading.equals(detected.text())) return null;
             reading = detected.text();
@@ -219,7 +221,7 @@ final class MeterNumeralWholeNoteAlias {
                 entries[i] = Math.min(entries[i], note.positionInMeasure());
                 continue;
             }
-            if (y < crop.top() || y >= crop.bottom() || !headerNumeralHead(note)
+            if (y < crop.top() || y >= crop.bottom() || (note != opening[i] && !headerNumeralHead(note))
                     || !MeterSignatureGeometry.noteheadInk(labels, gray, width, crop, x, y)) return null;
             removed.add(note);
             openingRests[i] = Math.max(openingRests[i], note.leadingRestBeats() + note.followingRestBeats());
@@ -356,12 +358,24 @@ final class MeterNumeralWholeNoteAlias {
     }
 
     private static boolean headerNumeralHead(ScoreNoteEvent note) {
+        return note.stemDirection() == 0 && pairedHead(note);
+    }
+
+    private static boolean pairedHead(ScoreNoteEvent note) {
         return note.kind() == ScoreNoteEvent.Kind.PITCHED && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
-                && note.stemDirection() == 0 && note.beamCount() == 0 && note.augmentationDots() == 0
+                && (note.stemDirection() == 0 || note.unbeamedDurationBeats() == 1)
+                && note.beamCount() == 0 && note.augmentationDots() == 0
                 && (note.unbeamedDurationBeats() == 1 || note.unbeamedDurationBeats() == 4)
                 && note.tupletDivisor() == 1 && !note.crossStaffBeam() && !note.tiedFromPrevious()
                 // A ruled numeral can leave an unconfirmed incoming cue at the bar edge.
                 && (note.boundaryTies() & 0b1100) == 0;
+    }
+
+    // A ruled digit can acquire a spurious stem. Require a strong numerator on
+    // both rasters and an independently confirmed stemless partner.
+    private static boolean supportedReading(MeterFontMatcher.Reading reading, ScoreNoteEvent note) {
+        if (note.stemDirection() == 0) return clearPairedReading(reading);
+        return reading.topScore() >= .90f && proved(reading);
     }
 
     private static boolean clearPairedReading(MeterFontMatcher.Reading reading) {

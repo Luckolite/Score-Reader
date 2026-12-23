@@ -17,6 +17,41 @@ public final class PairedOpeningMeterAliasTest {
     private static final int WIDTH = 480, HEIGHT = 270, LEFT = 48, RIGHT = 440, GAP = 16;
     private static final int UPPER = 31, LOWER = 149, CENTER = 75;
 
+    @Test public void widePairedAliasesLeaveOnePickupAttackPerHand() throws Exception {
+        var a = alias(0, UPPER, 0).withPositionInMeasure(.27f);
+        var b = alias(1, LOWER, 0).withPositionInMeasure(.27f);
+        var notes = List.of(a, b, notes().get(2).withPositionInMeasure(.72f).withStemDirection(-1),
+                notes().get(3).withPositionInMeasure(.74f).withStemDirection(1));
+        var score = new ScorePageInterpretation(List.of(
+                new MeasureRegion(.1f, .308333f, .05f, .9f),
+                new MeasureRegion(.32f, .64f, .05f, .9f),
+                new MeasureRegion(.65f, .98f, .05f, .9f)), notes);
+        byte[] labels = new byte[WIDTH * HEIGHT];
+        var fixed = PairedStaffHeader.pairedPickup(score, labels, page('7', '8'), WIDTH, HEIGHT);
+        assertEquals(notes.subList(2, 4), fixed.notes());
+        assertEquals(true, fixed.openingPickup());
+        assertEquals(score, PairedStaffHeader.pairedPickup(score, labels, page('3', '4'), WIDTH, HEIGHT));
+    }
+
+    @Test
+    public void oneFalseStemRequiresAnIndependentStemlessCopy() throws Exception {
+        var gray = page('7', '8');
+        var original = notes();
+        var lower = ruledDigit(1, LOWER);
+        var mixed = List.of(original.get(0), lower, original.get(2), original.get(3));
+        assertEquals(List.of(original.get(2).withLeadingRest(.5f), original.get(3)),
+                capture(gray, gray, mixed).notes());
+        assertEquals(mixed, capture(gray, page('3', '4'), mixed).notes());
+        var twoStems = List.of(ruledDigit(0, UPPER), lower, original.get(2), original.get(3));
+        assertEquals(twoStems, capture(gray, gray, twoStems).notes());
+    }
+
+    private static ScoreNoteEvent ruledDigit(int staff, int firstLine) {
+        return new ScoreNoteEvent(0, (CENTER - LEFT) / (float) (RIGHT - LEFT),
+                1, staff, 2, (firstLine + 3.5f * GAP) / HEIGHT, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1f).withStemDirection(-1);
+    }
+
     @Test
     public void agreeingStaffCopiesOwnTheirAliasedHeadsAndPreserveTheOpeningRests() throws Exception {
         byte[] sevenEight = page('7', '8');

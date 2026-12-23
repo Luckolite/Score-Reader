@@ -1394,7 +1394,12 @@ public final class SheetInterpreter {
                 complete, gray, annotationGray, width, height, staffs);
         complete = RepeatedLedgerPitch.apply(complete, gray, width, height, staffs);
         complete = RepeatedThirdHeads.apply(complete, gray, width, height, staffs);
+        complete = RepeatedBarEntrance.apply(complete, gray, width, height, staffs);
+        complete = StackedSharpOwners.apply(complete, gray, annotationGray, width, height, staffs);
+        complete = PairedChordHeads.apply(complete, gray, width, height, staffs);
         var beforeFinalRhythm = complete;
+        complete = HollowStemPairs.restore(complete, gray, annotationGray, width, height, staffs);
+        complete = WholeStackGaps.apply(complete, annotationGray, width, height, staffs);
         complete = OpenChordHeads.apply(complete, gray, annotationGray, width, height, staffs);
         complete = DottedOpenChordInk.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
         complete = PairedPrintedTriplets.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);

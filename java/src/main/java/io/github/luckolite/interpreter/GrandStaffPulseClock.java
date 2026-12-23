@@ -422,10 +422,14 @@ final class GrandStaffPulseClock {
             if (n.stemDirection() > 0) up |= 1 << n.staffIndex();
             if (n.stemDirection() < 0) down |= 1 << n.staffIndex();
         }
-        // Rests in the opposite hand do not interrupt this voice.
+        // An aligned rest may belong to the moving voice while the
+        // opposing stem sustains the full bar. Check it against that pulse.
+        int checked = 0;
         for (var rest : rests) {
             if (rest.staffCount() != 2 || rest.staffIndex() < 0 || rest.staffIndex() > 1) return;
-            up &= ~(1 << rest.staffIndex());
+            int bit = 1 << rest.staffIndex();
+            if (span != 1.5f || (checked & bit) != 0 || rest.kind() != ScoreRestEvent.Kind.LITERAL) up &= ~bit;
+            checked |= bit;
         }
         if ((up & down) == 0) return;
         row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
@@ -447,6 +451,15 @@ final class GrandStaffPulseClock {
             var shape = heldPattern(lane, row);
             if (shape == null || shape.span() != span || lane.attacks.get(0).length != span
                     || lane.attacks.subList(1, shape.divisions).stream().anyMatch(a -> a.length != shape.step)) continue;
+            if ((checked & (1 << staff)) != 0) {
+                var first = lane.attacks.get(0);
+                float tolerance = .16f * (lane.attacks.get(1).x - first.x);
+                boolean aligned = false;
+                for (var rest : rests)
+                    if (rest.staffIndex() == staff && rest.durationBeats() == shape.step
+                            && Math.abs(rest.positionInMeasure() - first.x) <= tolerance) aligned = true;
+                if (!aligned) continue;
+            }
             for (int i = 0; i < shape.divisions; i++) {
                 var a = lane.attacks.get(i);
                 for (int owner : a.owners) result.put(row.get(owner), new Placement(i * shape.step, a.length, span));
@@ -692,6 +705,8 @@ final class GrandStaffPulseClock {
                 parallelVoice(score, row, upper, staff, 1, span, result);
             if (!placeClosed(row, lower, span, result, false) && rests.isEmpty())
                 parallelVoice(score, row, lower, staff, -1, span, result);
+            alignedDottedPulses(row, upper, lower, span, result);
+            alignedDottedPulses(row, lower, upper, span, result);
             alignedPulses(score, row, upper, lower, span, result);
             alignedPulses(score, row, lower, upper, span, result);
             displacedUnison(score, row, ids, span, result);
@@ -883,6 +898,31 @@ final class GrandStaffPulseClock {
             var n = row.get(id);
             if (n.stemDirection() == 0) out.put(n, new Placement(0, span, span));
         }
+    }
+
+    // A slower compound voice has fewer attacks than quarter beats. Only
+    // synchronize it when every dotted pulse shares an independently timed attack.
+    private static void alignedDottedPulses(List<ScoreNoteEvent> row, Lane pulse, Lane moving,
+            float span, Map<ScoreNoteEvent, Placement> out) {
+        if (!pulse.valid || !moving.valid || pulse.span != span || moving.span != span
+                || pulse.attacks.size() < 2 || pulse.attacks.size() * 1.5 != span
+                || moving.attacks.size() <= pulse.attacks.size()) return;
+        int next = 0;
+        for (int i = 0; i < pulse.attacks.size(); i++) {
+            var a = pulse.attacks.get(i);
+            if (a.length != 1.5) return;
+            for (int index : a.owners) {
+                var n = row.get(index);
+                if (n.augmentationDots() != 1 || n.beamCount() != 0 || silentGap(n) || out.containsKey(n)) return;
+            }
+            while (next < moving.attacks.size() && moving.attacks.get(next).x < a.x - .018f) next++;
+            if (next == moving.attacks.size()) return;
+            var aligned = moving.attacks.get(next++);
+            var clock = out.get(row.get(aligned.owners.get(0)));
+            if (Math.abs(aligned.x - a.x) > .018f || clock == null || clock.onset() != 1.5 * i) return;
+        }
+        for (int i = 0; i < pulse.attacks.size(); i++)
+            for (int index : pulse.attacks.get(i).owners) out.put(row.get(index), new Placement(1.5 * i, 1.5, span));
     }
 
     private static boolean placeClosed(List<ScoreNoteEvent> row, Lane lane, float span,
@@ -1236,10 +1276,17 @@ final class GrandStaffPulseClock {
             if (meter != null && meter.denominator() == 4 && rests.containsKey(bar))
                 CrossStaffTupletRun.place(score, entry.getValue(), rests.get(bar), span, result);
             independentVoices(score, entry.getValue(), rests.getOrDefault(bar, List.of()), span, result);
+            if ((meter == null || meter.numerator() == 4 && meter.denominator() == 4)
+                    && bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                BridgedSixteenthRun.place(entry.getValue(), result);
             for (int hand = 0; hand < 2; hand++)
                 repeatedChordLane(entry.getValue(), rests.getOrDefault(bar, List.of()),
                         hand, meter == null ? 0 : span, result);
             if (!rests.containsKey(bar)) {
+                if ((meter == null || meter.numerator() == 3 && meter.denominator() == 8)
+                        && bar >= 0 && bar < score.measures().size()
+                        && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                    DividedEighthDyads.place(entry.getValue(), result);
                 pairedBeamVoices(entry.getValue(), meter == null ? 0 : span, result);
                 sharedBeatAnchors(entry.getValue(), span, result);
                 if ((meter == null || meter.denominator() == 4) && bar >= 0 && bar < score.measures().size()
@@ -1262,8 +1309,12 @@ final class GrandStaffPulseClock {
             if (placements == null && bar >= 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0)
                 placements = repeatedOffbeats(entry.getValue(), rests.getOrDefault(bar, List.of()), meter.numerator() / 3);
+            if (placements == null && meter.numerator() == 6 && bar >= 0 && bar < score.measures().size()
+                    && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                placements = OffbeatChordPulse.resolve(entry.getValue(), rests.getOrDefault(bar, List.of()));
             if (placements != null) result.putAll(placements);
         }
+        SplitOffbeatChords.place(score, rows, rests, result);
         SharedSubdivisionGrid.place(score, result);
         RecurringPianoPulse.place(rows, rests, result, score.openingPickup());
         AlignedTupletPulses.placements(score).forEach(result::putIfAbsent);

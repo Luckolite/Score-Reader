@@ -16,6 +16,7 @@ final class RestClosedPulses {
 
     static int resolve(ScorePageInterpretation score,
             Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> placements) {
+        if (placements != null) repeatedOpening(score, placements);
         int count = score.measures().size();
         if (count < 2 || count > 4 || score.rests().size() < 4 || score.notes().size() > 256
                 || score.openingPickup() || !score.multiRestGroups().isEmpty()
@@ -234,5 +235,93 @@ final class RestClosedPulses {
             var pulse = new GrandStaffPulseClock.Placement(i, .5, beats);
             for (var n : columns.get(i).owners) out.put(n, pulse);
         }
+    }
+
+    private record Attack(double x, double duration, List<ScoreNoteEvent> owners) {}
+
+    /** The same rest-led opening may lose a beam on the chord in one copy.
+     * Require both pitches and the following attack to repeat, and the
+     * remaining written values to close the bar with the recovered pair. */
+    private static void repeatedOpening(ScorePageInterpretation score,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> result) {
+        if (score.meterChanges().size() != 1 || score.rests().size() < 2 || score.openingPickup()) return;
+        var meter = score.meterChanges().get(0);
+        if (meter.measureIndex() != 0 || meter.denominator() != 4
+                || score.rests().stream().filter(r -> !r.isFullMeasure() && r.durationBeats() == .5)
+                        .limit(2).count() < 2) return;
+        var parts = new java.util.HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var n : score.notes()) {
+            if (n.staffCount() != 2) return;
+            parts.computeIfAbsent(n.measureIndex() * 2 + n.staffIndex(), k -> new ArrayList<>()).add(n);
+        }
+        var starts = new java.util.HashMap<Integer, ScoreRestEvent>();
+        var blocked = new java.util.BitSet();
+        for (var r : score.rests()) {
+            if (r.staffCount() != 2) return;
+            int key = 2 * r.measureIndex() + r.staffIndex();
+            if (r.isFullMeasure() || r.durationBeats() != .5 || starts.put(key, r) != null) blocked.set(key);
+        }
+        var copies = new java.util.HashSet<List<Integer>>();
+        var damaged = new ArrayList<List<Attack>>();
+        for (var entry : starts.entrySet()) {
+            int key = entry.getKey();
+            if (blocked.get(key) || !parts.containsKey(key) || key / 2 >= score.measures().size()
+                    || score.measures().get(key / 2).cadenceQuarterBeats() != 0) continue;
+            var row = parts.get(key);
+            row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            var columns = openingAttacks(row);
+            if (columns == null || columns.get(0).x <= entry.getValue().positionInMeasure()) continue;
+            double length = 1;
+            for (int i = 2; i < columns.size(); i++) length += columns.get(i).duration;
+            if (length != meter.numerator()) continue;
+            var first = columns.get(0).owners;
+            if (first.stream().allMatch(n -> n.beamCount() == 2)) copies.add(openingSteps(columns));
+            else if (first.stream().allMatch(n -> n.beamCount() == 1)) damaged.add(columns);
+        }
+        for (var columns : damaged) {
+            if (!copies.contains(openingSteps(columns))
+                    || columns.stream().anyMatch(c -> c.owners.stream().anyMatch(result::containsKey))) continue;
+            double t = .5;
+            for (int i = 0; i < columns.size(); i++) {
+                var c = columns.get(i);
+                double d = i < 2 ? .25 : c.duration;
+                for (var n : c.owners) result.put(n, new GrandStaffPulseClock.Placement(t, d, meter.numerator()));
+                t += d;
+            }
+        }
+    }
+
+    private static List<Integer> openingSteps(List<Attack> columns) {
+        var first = columns.get(0).owners;
+        var steps = new ArrayList<Integer>();
+        steps.add(first.get(0).staffIndex());
+        steps.add(first.get(0).stemDirection());
+        first.stream().map(ScoreNoteEvent::staffStep).sorted().forEach(steps::add);
+        steps.add(columns.get(1).owners.get(0).staffStep());
+        return steps;
+    }
+
+    private static List<Attack> openingAttacks(List<ScoreNoteEvent> row) {
+        if (row.size() < 4 || row.get(0).stemDirection() == 0) return null;
+        var columns = new ArrayList<Attack>();
+        Attack last = null;
+        for (var n : row) {
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.stemDirection() != row.get(0).stemDirection() || n.tupletDivisor() != 1
+                    || n.crossStaffBeam() || n.tiedFromPrevious() || n.followingRestBeats() != 0
+                    || n.augmentationDots() != 0 || ScoreNoteTiming.grace(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return null;
+            double d = ScoreNoteTiming.writtenDurationBeats(n);
+            if (last == null || n.positionInMeasure() - last.x > .03) {
+                last = new Attack(n.positionInMeasure(), d, new ArrayList<>());
+                columns.add(last);
+            }
+            if (d <= 0 || last.duration != d || n.leadingRestBeats() != (columns.size() == 1 ? .5 : 0)) return null;
+            last.owners.add(n);
+        }
+        if (columns.size() < 3 || columns.get(0).owners.size() < 2 || columns.get(1).owners.size() != 1
+                || columns.get(1).owners.get(0).beamCount() != 2) return null;
+        double gap = columns.get(1).x - columns.get(0).x;
+        return Math.abs(columns.get(2).x - columns.get(1).x - gap) < .3 * gap ? columns : null;
     }
 }

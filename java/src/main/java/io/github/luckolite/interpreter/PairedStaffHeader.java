@@ -652,6 +652,13 @@ final class PairedStaffHeader {
         int limit = Math.min(COLS - 1, Math.min(boundary + 35,
                 (int) Math.round((attack - origin) * 10 / gap) - 4));
         int upperClef = initialClef(score.notes(), 0), lowerClef = initialClef(score.notes(), 1);
+        if (existing <= -2 && upperClef == ScoreNoteEvent.CLEF_TREBLE
+                && (lowerClef == ScoreNoteEvent.CLEF_BASS || lowerClef == ScoreNoteEvent.CLEF_UNKNOWN)) {
+            int count = compressedFlats(raw, w, h, x, gap, upper.top(), lower.top(), -existing);
+            if (count > -existing && (raw == gray
+                    || count == compressedFlats(gray, w, h, x, gap, upper.top(), lower.top(), -existing)))
+                return new Evidence(upperClef, lowerClef, -count, null, x, x);
+        }
         RawKeyPair prepared = keyPair(labels, gray, w, h, origin, upper.top(), lower.top(), gap,
                 boundary, limit, upperClef, lowerClef, existing);
         // A single extra glyph can be the leading edge of the meter or a note accidental.
@@ -664,6 +671,79 @@ final class PairedStaffHeader {
         return new Evidence(prepared.upper(), prepared.lower(), sign * prepared.count(),
                 null, x, x);
     }
+
+    private record FlatStroke(int x, int bottom, int length) {}
+
+    /** Narrow engraved flats can overlap the next bowl. Use their distinct vertical
+     * strokes and the alternating staff positions to verify the full signature. */
+    static int compressedFlats(byte[] gray, int w, int h, int edge, float gap,
+            float upper, float lower, int known) {
+        if (gap < 10 || gap > 36 || known < 2 || known > 6) return 0;
+        var a = flatStrokes(gray, w, h, edge, gap, upper, known);
+        var b = flatStrokes(gray, w, h, edge, gap, lower + gap, known);
+        if (a.size() <= known || a.size() != b.size()) return 0;
+        for (int i = 0; i < a.size(); i++) {
+            var first = a.get(i);
+            var second = b.get(i);
+            if (Math.abs(first.x - second.x) > .45f * gap
+                    || Math.abs(first.length - second.length) > .35f * gap) return 0;
+        }
+        return a.size();
+    }
+
+    private static List<FlatStroke> flatStrokes(byte[] gray, int w, int h, int edge, float gap,
+            float top, int known) {
+        int y0 = Math.round(top - gap * 2), y1 = Math.round(top + gap * 5);
+        if (y0 < 0 || y1 >= h || edge < 0 || edge >= w) return List.of();
+        var strokes = new ArrayList<FlatStroke>();
+        int start = Math.max(0, edge - Math.round((known + 2.5f) * gap));
+        for (int x = start; x < edge - .55f * gap; x++) {
+            int length = 0;
+            for (int y = y0; y <= y1; y++) {
+                if ((gray[y * w + x] & 255) < 155) {
+                    length++;
+                    continue;
+                }
+                if (length >= 2 * gap && length <= 2.8f * gap) {
+                    var stroke = new FlatStroke(x, y - 1, length);
+                    int last = strokes.size() - 1;
+                    if (last >= 0 && x - strokes.get(last).x < .33f * gap) {
+                        if (strokes.get(last).length < length) strokes.set(last, stroke);
+                    } else strokes.add(stroke);
+                }
+                length = 0;
+            }
+        }
+        for (int i = 0; i < strokes.size(); i++) {
+            int count = strokes.size() - i;
+            if (count <= known || count > FLATS.length) continue;
+            var first = strokes.get(i);
+            float delta = first.bottom - top - (FLATS[0] * .5f + .7f) * gap;
+            if (Math.abs(delta) > gap) continue;
+            boolean match = true;
+            for (int j = 1; j < count; j++) {
+                var current = strokes.get(i + j);
+                float interval = current.x - strokes.get(i + j - 1).x;
+                float expected = first.bottom + .5f * gap * (FLATS[j] - FLATS[0]);
+                if (interval < .4f * gap || interval > .95f * gap
+                        || Math.abs(current.bottom - expected) > .3f * gap) match = false;
+            }
+            var last = strokes.get(strokes.size() - 1);
+            if (!match || edge - last.x > 2.3f * gap || last.x + gap >= w) continue;
+            int lower = 0, upper = 0, total = 0;
+            for (int dx = Math.round(.35f * gap); dx < .8f * gap; dx++) {
+                for (int dy = Math.round(.22f * gap); dy < gap; dy++) {
+                    int at = (last.bottom - dy) * w + last.x + dx;
+                    if ((gray[at] & 255) < 155) lower++;
+                    if ((gray[at - Math.round(gap) * w] & 255) < 155) upper++;
+                    total++;
+                }
+            }
+            if (lower >= .48f * total && upper < .36f * total) return strokes.subList(i, strokes.size());
+        }
+        return List.of();
+    }
+
 
     private record RawKeyStaff(Strip strip, int clef, int end, float clefScore) {}
     private record RawKeyPair(int upper, int lower, int count, float quality) {}
@@ -869,10 +949,85 @@ final class PairedStaffHeader {
         return new MeterChangeDetector.OpeningMeterOwnership(notes, evidence.meter);
     }
 
+    private record CommonBounds(float start, float end, float gap, float span) {}
+
+    private static CommonBounds pairedCommon(MeasureRegion bar, byte[] labels, byte[] gray, int w, int h) {
+        var staffs = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, List.of(bar));
+        if (staffs.size() != 2) return null;
+        int x = Math.round(bar.left() * w);
+        float gap = (staffs.get(0).gap() + staffs.get(1).gap()) * .5f;
+        if (gap < 6) return null;
+        int origin = Math.max(0, x - Math.round(2 * gap));
+        int center = Math.round((x - origin) * 10 / gap) + 8;
+        int left = -1, right = -1;
+        for (var staff : staffs) {
+            var strip = new Strip(labels, gray, w, h, origin, staff.top(), gap);
+            var hit = match(strip.ink, COMMON, center, TOP + 20, 15, 3, 14, 24, 1);
+            if (hit.score < .60f || left >= 0 && (Math.abs(left - hit.left) > 3
+                    || Math.abs(right - hit.right) > 3)) return null;
+            left = hit.left;
+            right = hit.right;
+        }
+        float span = (bar.right() - bar.left()) * w;
+        float end = origin + right * gap / 10 - x;
+        return new CommonBounds(origin + left * gap / 10 - x, end, gap, span);
+    }
+
+    // A segmented C can yield both a head and a flagged fragment. Require two
+    // matched glyphs, then a clear gap before the music on both staves.
+    static ScorePageInterpretation commonNoteAliases(ScorePageInterpretation score, byte[] labels,
+            byte[] gray, int w, int h) {
+        if (score.measures().isEmpty() || score.openingPickup() || !score.meterChanges().isEmpty()) return score;
+        var bar = score.measures().get(0);
+        var aliases = new java.util.BitSet();
+        int hands = 0;
+        int music = 0;
+        for (int i = 0; i < score.notes().size(); i++) {
+            var n = score.notes().get(i);
+            if (n.measureIndex() != 0) continue;
+            if (n.staffCount() != 2) return score;
+            if (n.positionInMeasure() > .075f) {
+                if (n.stemDirection() != 0) music |= 1 << n.staffIndex();
+                continue;
+            }
+            if (n.stemDirection() != 0 || n.staffStep() < 3 || n.staffStep() > 5
+                    || n.augmentationDots() != 0 || n.unbeamedDurationBeats() > 1 || n.tiedFromPrevious()) return score;
+            aliases.set(i);
+            hands |= 1 << n.staffIndex();
+        }
+        if (hands != 3 || music != 3 || aliases.cardinality() > 4 || score.clockContextSource().voiceGroups().stream().anyMatch(
+                group -> group.noteIndices().stream().anyMatch(aliases::get))) return score;
+        var bounds = pairedCommon(bar, labels, gray, w, h);
+        if (bounds == null) return score;
+        float span = bounds.span, end = bounds.end, gap = bounds.gap;
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var owners = new ArrayList<Integer>();
+        for (int i = 0; i < score.notes().size(); i++) {
+            var note = score.notes().get(i);
+            if (note.measureIndex() == 0) {
+                float offset = note.positionInMeasure() * span;
+                if (aliases.get(i)) {
+                    if (offset > end + .25f * gap || offset < bounds.start - .25f * gap)
+                        return score;
+                    continue;
+                }
+                if (offset < end + gap) return score;
+            }
+            notes.add(note);
+            owners.add(i);
+        }
+        return score.withNotes(notes, owners).withClockContextSource(
+                score.clockContextSource().withoutUnownedNotes(aliases));
+    }
+
     /** Common time can produce apparent silence on both staves. Require paired
      * glyphs, rests inside their bounds and two aligned attacks after the ink. */
     static ScorePageInterpretation commonRestAliases(ScorePageInterpretation score, byte[] labels,
             byte[] gray, int w, int h) {
+        score = pairedPickup(score, labels, gray, w, h);
+        var compound = localCompound(score, labels, gray, w, h);
+        if (compound != score) return RepeatedGraceFigure.apply(compound);
+        score = commonNoteAliases(score, labels, gray, w, h);
         if (score.measures().isEmpty() || score.openingPickup() || score.rests().size() < 2
                 || !score.meterChanges().isEmpty()) return score;
         var bar = score.measures().get(0);
@@ -889,30 +1044,15 @@ final class PairedStaffHeader {
         }
         if (hands != 3 || score.clockContextSource().voiceGroups().stream().anyMatch(
                 group -> group.restIndices().stream().anyMatch(aliases::get))) return score;
-        var staffs = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, List.of(bar));
-        if (staffs.size() != 2) return score;
-        int x = Math.round(bar.left() * w);
-        float gap = (staffs.get(0).gap() + staffs.get(1).gap()) * .5f;
-        if (gap < 6) return score;
-        int origin = Math.max(0, x - Math.round(2 * gap));
-        int center = Math.round((x - origin) * 10 / gap) + 8;
-        int left = -1, right = -1;
-        for (var staff : staffs) {
-            var strip = new Strip(labels, gray, w, h, origin, staff.top(), gap);
-            var hit = match(strip.ink, COMMON, center, TOP + 20, 15, 3, 14, 24, 1);
-            if (hit.score < .60f || left >= 0 && (Math.abs(left - hit.left) > 3
-                    || Math.abs(right - hit.right) > 3)) return score;
-            left = hit.left;
-            right = hit.right;
-        }
-        float span = (bar.right() - bar.left()) * w;
-        float end = origin + right * gap / 10 - x;
+        var bounds = pairedCommon(bar, labels, gray, w, h);
+        if (bounds == null) return score;
+        float span = bounds.span, end = bounds.end, gap = bounds.gap;
         var rests = new ArrayList<ScoreRestEvent>();
         for (var rest : score.rests()) {
             if (rest.measureIndex() != 0) rests.add(rest);
             else {
                 float offset = rest.positionInMeasure() * span;
-                if (offset > end + .25f * gap || offset < origin + left * gap / 10 - x - .4f * gap)
+                if (offset > end + .25f * gap || offset < bounds.start - .4f * gap)
                     return score;
             }
         }
@@ -934,4 +1074,133 @@ final class PairedStaffHeader {
         return score.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
                 .withRests(rests).withClockContextSource(score.clockContextSource().withoutRestAliases(aliases));
     }
+
+    // On a sloping system the average staff height can be more than half
+    // a space away at the header. Align all five rails at the numeral.
+    private static Strip localStrip(byte[] labels, byte[] gray, int w, int h, int x,
+            PlayingTechniqueDetector.Staff staff) {
+        float gap = staff.gap();
+        int left = Math.round(x - 2 * gap), right = x + Math.round(3 * gap);
+        if (gap < 6 || left < 0 || right > w) return null;
+        int best = 0, offset = 0;
+        int window = Math.round(.85f * gap);
+        for (int shift = -window; shift <= window; shift++) {
+            int dark = 0;
+            for (int line = 0; line < 5; line++) {
+                int y = Math.round(staff.top() + line * gap) + shift;
+                if (y < 0 || y >= h) return null;
+                for (int i = left; i < right; i++) if ((gray[y * w + i] & 255) < 150) dark++;
+            }
+            if (dark > best) {
+                best = dark;
+                offset = shift;
+            }
+        }
+        return best < 3 * (right - left) ? null
+                : new Strip(labels, gray, w, h, left, staff.top() + offset, gap);
+    }
+
+    static ScorePageInterpretation localCompound(ScorePageInterpretation score, byte[] labels,
+            byte[] gray, int w, int h) {
+        if (!score.meterChanges().isEmpty() || score.openingPickup() || score.measures().size() < 2
+                || score.firstMeasureNumber() != 0 || labels == null || gray == null
+                || labels.length != (long) w * h || gray.length != labels.length) return score;
+        int[] dotted = new int[2];
+        for (var n : score.notes()) {
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return score;
+            if (n.measureIndex() == 0 && n.positionInMeasure() < .10) return score;
+            if (n.augmentationDots() == 1 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1
+                    && n.kind() == ScoreNoteEvent.Kind.PITCHED && !ScoreNoteTiming.grace(n))
+                dotted[n.staffIndex()]++;
+        }
+        if (Math.min(dotted[0], dotted[1]) < 2) return score;
+        var first = score.measures().get(0);
+        var staffs = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, List.of(first));
+        if (staffs.size() != 2) return score;
+        int edge = Math.round(first.left() * w);
+        var upper = localStrip(labels, gray, w, h, edge, staffs.get(0));
+        var lower = localStrip(labels, gray, w, h, edge, staffs.get(1));
+        if (upper == null || lower == null) return score;
+        for (int x = 16; x <= 24; x += 2) {
+            int beats = upper.digit(x, TOP + 10, false).agreed(lower.digit(x, TOP + 10, false));
+            if (beats != 6 && beats != 9) continue;
+            if (upper.digit(x, TOP + 30, true).agreed(lower.digit(x, TOP + 30, true)) == 8)
+                return score.withMeterChanges(List.of(new ScoreMeterChange(0, beats, 8)));
+        }
+        return score;
+    }
+    // In a short anacrusis the denominator can occupy a large fraction of
+    // the bar. Distinguish two matching numerals from a genuine first chord.
+    static ScorePageInterpretation pairedPickup(ScorePageInterpretation score, byte[] labels,
+            byte[] gray, int w, int h) {
+        if (score.measures().size() < 3 || score.openingPickup() || labels == null || gray == null
+                || labels.length != (long) w * h || gray.length != labels.length
+                || score.rests().stream().anyMatch(r -> r.measureIndex() == 0)
+                || score.meterChanges().stream().anyMatch(m -> m.measureIndex() == 0)) return score;
+        var bar = score.measures().get(0);
+        var next = score.measures().get(1);
+        if (next.left() <= bar.right() || bar.right() - bar.left() > .8f * (next.right() - next.left())) return score;
+        var aliases = new java.util.BitSet();
+        int heads = 0, hands = 0;
+        float center = 0, first = 1, last = 0;
+        float[] attack = {-1, -1};
+        for (int i = 0; i < score.notes().size(); i++) {
+            var n = score.notes().get(i);
+            if (n.measureIndex() != 0) continue;
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tupletDivisor() != 1
+                    || n.crossStaffBeam() || n.tiedFromPrevious() || n.augmentationDots() != 0
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0) return score;
+            int bit = 1 << n.staffIndex();
+            float x = n.positionInMeasure();
+            if (x < .4f) {
+                if ((heads & bit) != 0 || n.stemDirection() != 0 || n.beamCount() != 0
+                        || n.unbeamedDurationBeats() != 4 || n.staffStep() < 1 || n.staffStep() > 3
+                        || heads != 0 && Math.abs(center - x) > .025f) return score;
+                center = x;
+                heads |= bit;
+                aliases.set(i);
+            } else {
+                if (n.beamCount() != 1 || n.stemDirection() == 0) return score;
+                int hand = n.staffIndex();
+                if (attack[hand] < 0) attack[hand] = x;
+                else if (Math.abs(attack[hand] - x) > .012f) return score;
+                first = Math.min(first, x);
+                last = Math.max(last, x);
+                hands |= bit;
+            }
+        }
+        if (hands != 3 || heads != 3 || last - first > .12f || first - center < .25f
+                || score.clockContextSource().voiceGroups().stream().anyMatch(
+                        group -> group.noteIndices().stream().anyMatch(aliases::get))) return score;
+        var staffs = RawStaffLineDetector.detect(gray, w, h);
+        int start = Math.round((bar.left() + center * (bar.right() - bar.left())) * w);
+        Digit top = null;
+        int count = 0;
+        for (var staff : staffs) {
+            if (staff.top() < bar.top() * h || staff.bottom() > bar.bottom() * h) continue;
+            if (staff.gap() < 8 || start < staff.gap() * 2) return score;
+            var strip = new Strip(labels, gray, w, h, start - Math.round(staff.gap() * 2), staff.top(), staff.gap());
+            var a = strip.digit(14, TOP + 10, false);
+            var b = strip.digit(14, TOP + 30, true);
+            if (b.value() != 8 || b.score() < .5f || b.margin() < .08f
+                    || top != null && a.agreed(top) == 0) return score;
+            top = a;
+            count++;
+        }
+        if (count != 2) return score;
+        var owners = new ArrayList<Integer>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < score.notes().size(); i++) if (!aliases.get(i)) {
+            var n = score.notes().get(i);
+            // Preserve each chord as one attack in the pickup duration calculation.
+            notes.add(n.measureIndex() == 0 ? n.withPositionInMeasure(attack[n.staffIndex()]) : n);
+            owners.add(i);
+        }
+        return score.withNotes(notes, owners).withClockContextSource(
+                score.clockContextSource().withoutUnownedNotes(aliases)).withOpeningPickup(true);
+    }
+
+
 }

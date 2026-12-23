@@ -24,10 +24,16 @@ final class RepeatBarlineNoteAliases {
     static boolean terminalRuleHead(List<PlayingTechniqueDetector.Staff> staffs,
             MeasureRegion bar, byte[] prepared, byte[] original, int width, int height,
             int minX, int maxX, float headX, float headY) {
+        return pairedRuleHead(staffs, bar, prepared, original, width, height,
+                minX, maxX, headX, headY, Math.round(bar.right() * width));
+    }
+
+    static boolean pairedRuleHead(List<PlayingTechniqueDetector.Staff> staffs,
+            MeasureRegion bar, byte[] prepared, byte[] original, int width, int height,
+            int minX, int maxX, float headX, float headY, int edge) {
         if (prepared == null || original == null || prepared.length != (long) width * height
                 || original.length != prepared.length) return false;
-        int edge = Math.round(bar.right() * width);
-        if (headX < edge - (bar.bottom() - bar.top()) * height * .08f
+        if (headX < edge - (bar.bottom() - bar.top()) * height * .20f
                 || headX > edge + (bar.bottom() - bar.top()) * height * .12f) return false;
         var upper = physicalStaff(staffs, bar, 0, height);
         var lower = physicalStaff(staffs, bar, 1, height);
@@ -42,6 +48,17 @@ final class RepeatBarlineNoteAliases {
         }
         if (owner == null) return false;
         var other = owner == upper ? lower : upper;
+        // A crop can extend beyond the end of the staff. Resolve a displaced
+        // edge only if a continuous dark rule also joins the two staves.
+        if (headX < edge - owner.gap()) {
+            if (edge != Math.round(bar.right() * width) || edge - headX > owner.gap() * 2.5f) return false;
+            int x = Math.round(headX - .20f * owner.gap());
+            int from = Math.round(upper.bottom()), to = Math.round(lower.top());
+            if (x < 0 || x >= width || from < 0 || to >= height || to - from < 2 * owner.gap()
+                    || !ruleColumn(prepared, width, x, from, to) || !ruleColumn(original, width, x, from, to))
+                return false;
+            edge = x;
+        }
         return terminalOwns(prepared, width, height, edge, owner, other, minX, maxX, headX, headY)
                 && terminalOwns(original, width, height, edge, owner, other, minX, maxX, headX, headY);
     }

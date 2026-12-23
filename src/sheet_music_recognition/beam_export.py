@@ -6,7 +6,7 @@ from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from dataclasses import dataclass
 from itertools import accumulate
-from xml.etree.ElementTree import Element
+from xml.etree.ElementTree import Element, SubElement
 
 from .musicxml_notation import note_type
 from .typed_events import unique_event_indexes
@@ -155,3 +155,94 @@ def write(groups, rendered_columns):
                     beam.text = value
                     node.insert(insertion, beam)
                     insertion += 1
+
+
+def _crossed_columns(nodes, marked):
+    """Index marked attacks in written time, keeping all chord heads on one stem."""
+    result = defaultdict(set)
+    cursor = 0
+    anchor = None
+    for i, n in enumerate(nodes):
+        if n.tag in ('backup', 'forward'):
+            cursor += int(n.findtext('duration')) * (1 if n.tag == 'forward' else -1)
+            anchor = None
+        elif n.tag == 'note':
+            if n.find('chord') is None:
+                anchor, onset = i, cursor
+                cursor += int(n.findtext('duration', '0'))
+            if n in marked and anchor is not None:
+                result[onset].add(anchor)
+    return result
+
+
+def _plain_gap(n, owner, step, allow_eighth):
+    if (n.attrib or n.findtext('voice') != owner.findtext('voice')
+            or n.findtext('staff') != owner.findtext('staff')):
+        return False
+    if n.tag == 'forward' and allow_eighth:
+        return len(n) == 3 and n.findtext('duration') == str(step)
+    if (n.tag != 'note' or [c.tag for c in n] != ['rest', 'duration', 'voice', 'type', 'staff']
+            or len(n[0]) or n[0].attrib):
+        return False
+    return ((n.findtext('type') == '16th' and n.findtext('duration') == str(step))
+            or (allow_eighth and n.findtext('type') == 'eighth' and n.findtext('duration') == str(2 * step)))
+
+
+def _beam_exit(nodes, a, b, step):
+    source, target = nodes[a], nodes[b]
+    if (source.findtext('staff') != '1' or target.findtext('staff') != '2'
+            or source.findtext('stem') != 'down' or target.findtext('stem') != 'up'
+            or any(n.findtext('type') != '16th' or n.findtext('duration') != str(step)
+                   or n.find('time-modification') is not None for n in (source, target))
+            or target.find('beam') is not None or target.find('chord') is not None
+            or b + 1 < len(nodes) and nodes[b + 1].find('chord') is not None):
+        return None
+    if [(r.get('number'), r.text) for r in source.findall('beam')] != [('1', 'end'), ('2', 'end')]:
+        return None
+    gap = a + 1
+    while gap < b and nodes[gap].find('chord') is not None:
+        gap += 1
+    if (gap < b and _plain_gap(nodes[gap], source, step, True)
+            and _plain_gap(nodes[b - 1], target, step, False)):
+        return gap
+    return None
+
+
+def finish_crossed_beams(root, marked, divisions):
+    """Continue a printed double beam through a staff change without moving pitches."""
+    if not marked:
+        return
+    step = divisions // 4
+    for measure in root.iter('measure'):
+        if not any(n in marked for n in measure):
+            continue
+        nodes = list(measure)
+        columns = _crossed_columns(nodes, marked)
+        replacements = {}
+        for start, sources in columns.items():
+            targets = columns.get(start + step, ())
+            if len(sources) != 1 or len(targets) != 1:
+                continue
+            a, b = next(iter(sources)), next(iter(targets))
+            gap = _beam_exit(nodes, a, b, step)
+            if gap is None:
+                continue
+            source, target, rest = nodes[a], nodes[b], nodes[gap]
+            padding = Element('note', {'print-object': 'no'})
+            for child in nodes[b - 1]:
+                SubElement(padding, child.tag).text = child.text
+            replacements[b] = [padding]
+            replacements[gap] = [target]
+            if rest.findtext('type') == 'eighth':
+                rest.find('duration').text = str(step)
+                rest.find('type').text = '16th'
+                replacements[gap].append(rest)
+            target.find('voice').text = source.findtext('voice')
+            after_staff = list(target).index(target.find('staff')) + 1
+            for i, rail in enumerate(source.findall('beam')):
+                rail.text = 'continue'
+                end = Element('beam', {'number': rail.get('number')})
+                end.text = 'end'
+                target.insert(after_staff + i, end)
+        if replacements:
+            measure[:] = [n for i, original in enumerate(nodes) for n in replacements.get(i, (original,))]
