@@ -30,7 +30,11 @@ final class PrintedPageEvidence {
                     || ((letterboxed || fullFrame || PrintedPageArtworkPolicy.isLandscapeArtwork(sourceGray, width, height))
                             && RawStaffLineDetector.detect(sourceGray, width, height).isEmpty()
                             && (letterboxed || sourceGray == gray
-                                    || RawStaffLineDetector.detect(gray, width, height).isEmpty())))
+                                    || RawStaffLineDetector.detect(gray, width, height).isEmpty())
+                            // Resampling can move a thin staff rule between adjacent rows.
+                            // Only relax the landscape texture test for complete five-line evidence.
+                            && (letterboxed || fullFrame || score.notes().size() < 5
+                                    || RawStaffLineDetector.detectDeskewed(sourceGray, width, height).isEmpty())))
                 return new ScorePageInterpretation(List.of(), List.of());
         } else if (isLetterboxedArtwork(sourceGray, width, height)
                 && RawStaffLineDetector.detect(sourceGray, width, height).isEmpty()) {

@@ -718,6 +718,127 @@ final class RecurringPianoPulse {
 
 
 
+    // The rests above an alternating accompaniment mark the attacks below
+    // them. They distinguish an early chord from a genuine dotted rhythm.
+    private static void onbeatChords(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        int hand = rests.get(0).staffIndex();
+        for (var r : rests) if (r.staffIndex() != hand || r.durationBeats() != .5
+                || r.kind() != ScoreRestEvent.Kind.LITERAL) return;
+        var on = columns(row, 1 - hand, true);
+        var off = columns(row, hand);
+        int beats = on.size();
+        if (beats < 3 || beats > 6 || off.size() != beats || rests.size() > beats
+                || rests.size() < beats - 1) return;
+        int missing = 0, shortBeat = -1, dotted = -1;
+        for (int i = 0; i < beats; i++) {
+            var a = on.get(i);
+            var b = off.get(i);
+            if (a.size() < 2 || b.size() < 2 || !b.singles()
+                    || b.stream().anyMatch(ScoreNoteEvent::crossStaffBeam)
+                    || b.stream().allMatch(ScoreNoteEvent::tiedFromPrevious)) return;
+            float end = i + 1 == beats ? 1 : on.get(i + 1).x();
+            float step = end - a.x();
+            if (step * beats < .67 || step * beats > 1.35 || a.x() > (i + .55) / beats
+                    || Math.abs(b.x() - a.x() - .5 * step) > .16 * step) return;
+            if (rests.stream().noneMatch(r -> Math.abs(r.positionInMeasure() - a.x()) < .03f)) missing++;
+            int dots = a.get(0).augmentationDots();
+            if (a.stream().anyMatch(n -> n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.tiedFromPrevious() || n.augmentationDots() != dots || out.containsKey(n))) return;
+            if (a.singles()) {
+                if (shortBeat >= 0 || dots != 0) return;
+                shortBeat = i;
+            } else if (a.stream().anyMatch(n -> n.unbeamedDurationBeats() != 1 || n.beamCount() != 0)) return;
+            else if (dots != 0) {
+                if (dotted >= 0) return;
+                dotted = i;
+            }
+        }
+        if (shortBeat < 0 || beats - missing != rests.size() || dotted >= 0
+                && (shortBeat != dotted + 1 || missing != 0)) return;
+        for (int i = 0; i < beats; i++) assign(on.get(i), i, 1, beats, out);
+    }
+
+
+
+    // A voice can enter after the downbeat and pass between staves without
+    // changing stem direction. Back-count from a final eighth only if a
+    // sustained half note or a second interlocking voice confirms the clock.
+    private record ClosingColumn(Column chord, double onset, double duration) {}
+
+    private static List<ClosingColumn> closingLine(List<ScoreNoteEvent> row, int stem) {
+        var active = new ArrayList<ScoreNoteEvent>();
+        for (var n : row) {
+            if (n.stemDirection() != stem || n.unbeamedDurationBeats() > 1) continue;
+            if (n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.beamCount() == 0 && n.unbeamedDurationBeats() != 1) return List.of();
+            active.add(n);
+        }
+        var line = columns(active, -1, true);
+        if (line.size() < 3 || line.get(0).x() < .20f || line.get(line.size() - 1).x() < .75f)
+            return List.of();
+        var result = new ArrayList<ClosingColumn>();
+        double t = 4;
+        for (int i = line.size() - 1; i >= 0; i--) {
+            var c = line.get(i);
+            if (c.stream().anyMatch(n -> n.beamCount() != c.get(0).beamCount())) return List.of();
+            double duration = c.singles() ? .5 : 1;
+            if (i + 1 < line.size()) {
+                double ratio = (line.get(i + 1).x() - c.x()) * 4 / duration;
+                if (ratio < .50 || ratio > 1.45) return List.of();
+            }
+            t -= duration;
+            result.add(new ClosingColumn(c, t, duration));
+        }
+        return t >= .5 && Math.abs(t / 4 - line.get(0).x()) <= .21 ? result : List.of();
+    }
+
+    private static void closingVoices(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if (rests.size() > 1 || row.size() > 24 || row.get(row.size() - 1).positionInMeasure() < .82f
+                || row.get(row.size() - 1).beamCount() != 1) return;
+        for (var r : rests)
+            if (r.kind() != ScoreRestEvent.Kind.LITERAL || r.positionInMeasure() >= .20f) return;
+        for (var n : row)
+            if (n.tiedFromPrevious() || n.boundaryTies() != 0 || n.crossStaffBeam() || n.beamCount() > 1
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || NoteOrnament.tremoloBeams(n.articulations()) != 0
+                    || n.augmentationDots() != 0 && n.unbeamedDurationBeats() < 4) return;
+        var up = closingLine(row, 1);
+        var down = closingLine(row, -1);
+        if (up.isEmpty() && down.isEmpty()) return;
+        var attacks = new ArrayList<>(up);
+        attacks.addAll(down);
+        attacks.sort(Comparator.comparingDouble(a -> a.chord.x()));
+        if (attacks.get(attacks.size() - 1).onset != 3.5) return;
+        boolean interlocked = !up.isEmpty() && !down.isEmpty();
+        var held = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < attacks.size(); i++) {
+            var a = attacks.get(i);
+            if (i > 0) {
+                var b = attacks.get(i - 1);
+                double gap = a.onset - b.onset;
+                if (gap < 0 || gap == 0 && a.chord.x() - b.chord.x() > .025f) return;
+                if (gap != .5 || a.chord.get(0).stemDirection() == b.chord.get(0).stemDirection())
+                    interlocked = false;
+            }
+            if (a.onset == 2 && a.duration == 1)
+                for (var n : row)
+                    if (n.unbeamedDurationBeats() == 2 && n.beamCount() == 0 && n.followingRestBeats() == 0
+                            && Math.abs(n.positionInMeasure() - a.chord.x()) < .04f && !held.contains(n)) held.add(n);
+        }
+        if (!interlocked && held.isEmpty()) return;
+        for (var a : attacks) {
+            if (a.duration == 1)
+                for (var n : row)
+                    if (n.stemDirection() == 0 && n.unbeamedDurationBeats() == 1 && n.beamCount() == 0
+                            && n.staffIndex() == a.chord.hand() && Math.abs(n.positionInMeasure() - a.chord.x()) < .012f)
+                        a.chord.add(n);
+            assign(a.chord, a.onset, a.duration, 4, out);
+        }
+        for (var n : held) out.putIfAbsent(n, new GrandStaffPulseClock.Placement(2, 2, 4));
+    }
+
     static void place(Map<Integer, List<ScoreNoteEvent>> rows, Map<Integer, List<ScoreRestEvent>> rests,
                       Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out, boolean pickup) {
         var plans = new HashMap<Integer, Plan>();
@@ -732,13 +853,16 @@ final class RecurringPianoPulse {
                 continue;
             row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
             var silence = rests.getOrDefault(e.getKey(), List.of());
+            closingVoices(row, silence, out);
             if (silence.size() == 2) parallelChords(row, silence, out);
             if (silence.size() == 1) {
                 sustainedChords(row, silence.get(0), out);
                 dottedClose(row, silence.get(0), out);
             }
-            if (silence.size() >= 3)
+            if (silence.size() >= 3) {
+                onbeatChords(row, silence, out);
                 for (int hand = 0; hand < 2; hand++) alternatingRests(row, silence, hand, out);
+            }
             if (silence.isEmpty()) {
                 movingVoices(row, out);
                 SharedSubdivisionGrid.alignedSixteenths(row, out);

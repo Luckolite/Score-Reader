@@ -1409,6 +1409,9 @@ public final class SheetInterpreter {
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
         var beforeSourceClock = complete;
+        complete = TwinHeaderInk.apply(complete, annotationGray, width, height, staffs);
+        complete = ScaleAccidental.apply(complete, annotationGray, width, height, staffs);
+        complete = OverlaidThirds.apply(complete, annotationGray, width, height, staffs);
         if (physicalPage <= 0)
             complete = PairedStaffHeader.commonRestAliases(complete, labels, annotationGray, width, height);
         complete = FreeTimeCadenza.capture(complete, expressionWords, physicalPage, width, height);

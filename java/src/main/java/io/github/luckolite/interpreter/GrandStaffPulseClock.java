@@ -1345,6 +1345,9 @@ final class GrandStaffPulseClock {
                 placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
             }
             float span = meter == null ? 4f : 4f * meter.numerator() / meter.denominator();
+            if (meter != null && rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()
+                    && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                IndependentStemLines.place(entry.getValue(), rests.get(bar), span, result);
             if (bar > 0 && bar == score.measures().size() - 1 && !rests.containsKey(bar)
                     && score.measures().get(bar).cadenceQuarterBeats() == 0)
                 partialEnding(entry.getValue(), span, result);
@@ -1403,7 +1406,8 @@ final class GrandStaffPulseClock {
                 }
                 continue;
             }
-            var placements = measure(entry.getValue(), rests.getOrDefault(bar, List.of()), meter.numerator() / 3);
+            var placements = compoundVoiceGrid(entry.getValue(), rests.getOrDefault(bar, List.of()), meter.numerator() / 3);
+            if (placements == null) placements = measure(entry.getValue(), rests.getOrDefault(bar, List.of()), meter.numerator() / 3);
             if (placements == null) placements = compoundAccompaniment(
                     score, entry.getValue(), rests.getOrDefault(bar, List.of()), meter.numerator() / 3);
             if (placements == null && bar >= 0 && bar < score.measures().size()
@@ -1719,6 +1723,75 @@ final class GrandStaffPulseClock {
                 if (Math.abs(rest.positionInMeasure() - x(anchors.get(i))) * pulses < .12f) confirmed |= 1 << i;
         }
         return Integer.bitCount(confirmed) == rests.size() ? result : null;
+    }
+
+    // In compound meter a printed rest can belong to a different voice
+    // from the note beneath it. Use the complete other staff as the clock.
+    private static Map<ScoreNoteEvent, Placement> compoundVoiceGrid(
+            List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, int pulses) {
+        if (pulses < 2 || pulses > 4 || rests.isEmpty() || rests.size() > 4 * pulses || notes.size() < 6 || notes.size() > 12 * pulses)
+            return null;
+        for (var r : rests)
+            if (r.staffCount() != 2 || r.kind() != ScoreRestEvent.Kind.LITERAL) return null;
+        for (var n : notes)
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1 || n.beamCount() > 1
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletDivisor() != 1 || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.crossStaffBeam()
+                    || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0) return null;
+        record Tick(float x, double length) {}
+        float span = pulses * 1.5f;
+        hands: for (int hand = 0; hand < 2; hand++) {
+            var guide = new ArrayList<Tick>();
+            var active = new ArrayList<ScoreNoteEvent>();
+            int stems = 0;
+            for (var n : notes) {
+                if (n.staffIndex() == hand) guide.add(new Tick(n.positionInMeasure(), ScoreNoteTiming.writtenDurationBeats(n)));
+                else {
+                    if (n.stemDirection() == 0) continue hands;
+                    stems |= n.stemDirection() > 0 ? 1 : 2;
+                    active.add(n);
+                }
+            }
+            if (stems != 3) continue;
+            for (var r : rests)
+                if (r.staffIndex() == hand) guide.add(new Tick(r.positionInMeasure(), r.durationBeats()));
+            if (guide.size() < 4) continue;
+            guide.sort(Comparator.comparingDouble(Tick::x));
+            active.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            double onset = 0;
+            float previous = -1;
+            for (var tick : guide) {
+                if (tick.x - previous < .04f || tick.length != .5 && tick.length != 1 && tick.length != 1.5)
+                    continue hands;
+                previous = tick.x;
+                onset += tick.length;
+            }
+            if (onset != span) continue;
+            var plan = new IdentityHashMap<ScoreNoteEvent, Placement>();
+            boolean overlap = false;
+            int index = guide.size();
+            double up = span, down = span;
+            for (int i = active.size() - 1; i >= 0; i--) {
+                var n = active.get(i);
+                while (index > 0 && (index == guide.size() || guide.get(index).x > n.positionInMeasure() + .018f))
+                    onset -= guide.get(--index).length;
+                if (Math.abs(guide.get(index).x - n.positionInMeasure()) > .018f) continue hands;
+                double limit = n.stemDirection() > 0 ? up : down;
+                double length = ScoreNoteTiming.writtenDurationBeats(n);
+                for (var r : rests) {
+                    if (r.staffIndex() == hand || Math.abs(n.positionInMeasure() - r.positionInMeasure()) > .018f)
+                        continue;
+                    overlap = true;
+                    if (r.durationBeats() == 1.5 && length == .75 && limit - onset == 1.5) length = 1.5;
+                }
+                if (length != .5 && length != 1 && length != 1.5 || onset + length > limit) continue hands;
+                plan.put(n, new Placement(onset, length, span));
+                if (n.stemDirection() > 0) up = onset;
+                else down = onset;
+            }
+            if (overlap) return plan;
+        }
+        return null;
     }
 
     // A slow dotted pulse supports either three moving eighths or a leading
