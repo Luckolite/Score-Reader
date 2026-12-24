@@ -495,4 +495,42 @@ public class PairedStaffHeaderTest {
         for (int y = 140; y < 180; y++) Arrays.fill(gray, W * y + 116, W * y + 127, (byte) 255);
         assertEquals(3, PairedStaffHeader.read(labels, gray, W, H, bar(120)).fifths());
     }
+
+    private OmrScoreInterpreter.Analysis fadedPair() {
+        Arrays.fill(gray, (byte) 255);
+        for (int top : new int[]{40, 140}) {
+            stamp(47, top - 1, BASS, 3);
+            stamp(83, top + 12, FLAT, 3);
+            stamp(94, top - 3, FLAT, 3);
+            for (int y = top; y <= top + 40; y += 10)
+                Arrays.fill(gray, W * y + 40, W * (y + 1), (byte) 0);
+        }
+        for (int y = 40; y <= 180; y++) labels[W * y + 40] = 1;
+        return new OmrScoreInterpreter.Analysis(
+                List.of(event(0, 0, .4f, 0), event(0, 1, .4f, 0)), List.of(), List.of());
+    }
+
+    @Test public void missingRailLabelsAllowTwoCompletePrintedStaves() {
+        var score = fadedPair();
+        var bars = List.of(bar(112));
+        var read = PairedStaffHeader.opening(score, bars, labels, gray, W, H);
+        assertNotNull(read);
+        assertEquals(-2, read.fifths());
+        assertEquals(ScoreNoteEvent.CLEF_BASS, read.upper());
+        assertEquals(ScoreNoteEvent.CLEF_BASS, read.lower());
+        Arrays.fill(gray, 180 * W + 40, 181 * W, (byte) 255);
+        assertNull(PairedStaffHeader.opening(score, bars, labels, gray, W, H));
+    }
+
+    @Test public void fadedPairNeedsBothPrintedCopiesAndNoConflictingClef() {
+        var score = fadedPair();
+        var bars = List.of(bar(112));
+        var conflict = new OmrScoreInterpreter.Analysis(
+                List.of(score.notes().get(0).withClef(ScoreNoteEvent.CLEF_TREBLE), score.notes().get(1)),
+                List.of(), List.of());
+        assertNull(PairedStaffHeader.opening(conflict, bars, labels, gray, W, H));
+        for (int y = 136; y < 164; y++) if (y % 10 != 0)
+            Arrays.fill(gray, y * W + 94, y * W + 104, (byte) 255);
+        assertNull(PairedStaffHeader.opening(score, bars, labels, gray, W, H));
+    }
 }

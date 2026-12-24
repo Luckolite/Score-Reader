@@ -949,11 +949,85 @@ final class RecurringPianoPulse {
         }
     }
 
+    // Opposed octave and recurring answering chord. One fully legible bar
+    // must independently confirm all four written values before transfer.
+    private static boolean octaveAnswer(List<Column> c) {
+        if (c.size() != 4 || c.get(0).size() != 2 || c.get(1).size() < 2
+                || c.get(2).size() != 1 || !c.get(1).sameChord(c.get(3))) return false;
+        var start = c.get(0);
+        if (Math.abs(start.get(0).staffStep() - start.get(1).staffStep()) != 7
+                || start.stream().anyMatch(n -> n.stemDirection() != -1 || n.unbeamedDurationBeats() != 1)
+                || start.x() > .22 || c.get(3).x() < .68) return false;
+        double unit = (c.get(3).x() - start.x()) / 4;
+        for (int i = 0; i < c.size(); i++) {
+            var col = c.get(i);
+            if (i > 0 && (Math.abs((col.x() - start.x()) / unit - (i + 1)) > .24
+                    || col.stream().noneMatch(n -> n.stemDirection() > 0))) return false;
+            for (var n : col) if (n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.augmentationDots() != 0 || n.beamCount() > 2 || n.unbeamedDurationBeats() > 1
+                    || i > 0 && n.stemDirection() < 0) return false;
+        }
+        return true;
+    }
+
+
+    // A sustained bass can sound through a short ascending figure. Its notes
+    // anticipate the next chord, rather than following the bass in one voice.
+    private static void risingAnticipation(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if (rests.isEmpty() || row.size() < 9) return;
+        var cols = columns(row, 1);
+        int runs = cols.size() - 3;
+        if (runs < 2 || runs > 3 || cols.get(0).size() != 1) return;
+        var bass = cols.get(0).get(0);
+        var chord = cols.get(runs + 1);
+        var echo = cols.get(runs + 2);
+        if (bass.stemDirection() != -1 || bass.beamCount() > 1 || bass.positionInMeasure() > .18
+                || chord.size() != 3 || !chord.sameChord(echo) || chord.x() < .37 || chord.x() > .58
+                || echo.x() - chord.x() < .18 || echo.x() - chord.x() > .37) return;
+        boolean eighth = false, shortRest = false;
+        for (var rest : rests) {
+            if (rest.staffIndex() != 1) continue;
+            float x = rest.positionInMeasure();
+            if (rest.durationBeats() == .5 && Math.abs(x - bass.positionInMeasure()) < .035 && !eighth)
+                eighth = true;
+            else if (rest.durationBeats() == .125 && x > bass.positionInMeasure() && x < cols.get(1).x()
+                    && !shortRest) shortRest = true;
+            else return;
+        }
+        if (!eighth || runs == 2 && !shortRest) return;
+        int low = chord.stream().mapToInt(ScoreNoteEvent::staffStep).min().orElseThrow();
+        if (low - bass.staffStep() < 7) return;
+        for (var n : chord)
+            if (n.beamCount() != 0 || n.unbeamedDurationBeats() != 1
+                    || (n.staffStep() == low ? n.stemDirection() >= 0 : n.stemDirection() < 0)) return;
+        for (var n : echo)
+            if (n.staffStep() == low ? n.stemDirection() >= 0 || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1
+                    : n.stemDirection() < 0 || n.beamCount() != 1) return;
+        int prev = bass.staffStep();
+        for (int i = 1; i <= runs; i++) {
+            var col = cols.get(i);
+            var n = col.get(0);
+            float space = cols.get(i + 1).x() - col.x();
+            if (col.size() != 1 || n.beamCount() != 3 || n.stemDirection() <= 0 || n.staffStep() <= prev
+                    || n.augmentationDots() != 0 || n.crossStaffBeam() || space < .035 || space > .19
+                    || chord.stream().noneMatch(o -> o.staffStep() == n.staffStep())) return;
+            prev = n.staffStep();
+        }
+        assign(cols.get(0), 0, 1, 3, out);
+        for (int i = 1; i <= runs; i++) assign(cols.get(i), .5 + .125 * i, .125, 3, out);
+        assign(chord, 1, 1, 3, out);
+        for (var n : echo)
+            out.put(n, new GrandStaffPulseClock.Placement(2, n.staffStep() == low ? 1 : .5, 3));
+    }
+
     static void place(Map<Integer, List<ScoreNoteEvent>> rows, Map<Integer, List<ScoreRestEvent>> rests,
                       Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out, boolean pickup) {
         var plans = new HashMap<Integer, Plan>();
         var pairs = new HashMap<Integer, Pair>();
         var alternating = new ArrayList<List<Column>>();
+        var answers = new ArrayList<List<Column>>();
+        boolean writtenAnswer = false;
         int triplets = 0;
         for (var e : rows.entrySet()) {
             if (pickup && e.getKey() == 0) continue;
@@ -963,6 +1037,16 @@ final class RecurringPianoPulse {
                 continue;
             row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
             var silence = rests.getOrDefault(e.getKey(), List.of());
+            if (silence.isEmpty()) {
+                var answer = columns(row, 1, true);
+                if (octaveAnswer(answer)) {
+                    answers.add(answer);
+                    if (answer.get(1).singles() && answer.get(2).singles()
+                            && answer.get(3).stream().allMatch(n -> n.unbeamedDurationBeats() == 1))
+                        writtenAnswer = true;
+                }
+            }
+            risingAnticipation(row, silence, out);
             offbeatReplies(row, silence, out);
             subdividedPulse(row, silence, out);
             closingVoices(row, silence, out);
@@ -1044,6 +1128,13 @@ final class RecurringPianoPulse {
                 beat += span - 1;
             }
         });
+        if (writtenAnswer && answers.size() >= 2) for (var c : answers) {
+            if (c.stream().flatMap(List::stream).anyMatch(out::containsKey)) continue;
+            assign(c.get(0), 0, 1, 3, out);
+            assign(c.get(1), 1, .5, 3, out);
+            assign(c.get(2), 1.5, .5, 3, out);
+            assign(c.get(3), 2, 1, 3, out);
+        }
     }
     // A beamed figure can return to a sustained melody above moving chords.
     // Require both staves to agree on the chord attacks and the final release.

@@ -16,7 +16,7 @@ final class RestClosedPulses {
 
     // Repeated outer eighths enclose two literal rest slots. Require both
     // slots to survive together in a single hand before filling either gap.
-    private static boolean enclosedRests(ScorePageInterpretation score,
+    static boolean enclosedRests(ScorePageInterpretation score,
             Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> placements) {
         int bars = score.measures().size();
         if (bars < 3 || bars > 24 || score.rests().size() < 4 || score.notes().size() > 1024

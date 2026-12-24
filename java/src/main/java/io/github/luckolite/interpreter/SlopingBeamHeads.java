@@ -19,6 +19,7 @@ final class SlopingBeamHeads {
         var drop=new BitSet();
         var fixed=new ArrayList<>(notes);
         singleRails(notes, bars, ink, w, h, gap, drop);
+        lowerRails(notes, bars, ink, w, h, gap, drop, fixed);
         for (int i=0;i<notes.size();i++) {
             var a=notes.get(i);
             if (drop.get(i) || !plain(a) || a.stemDirection()!=1 || a.measureIndex()<0 || a.measureIndex()>=bars.size()) continue;
@@ -123,7 +124,8 @@ final class SlopingBeamHeads {
     static boolean singleRail(byte[] ink, int w, int h, float gap, int ax, int ay, int bx, int by, int x, int y, int x2, int y2) {
         int inset = Math.round(.35f * gap);
         int left = ax + Math.round(.55f * gap), right = bx + Math.round(.55f * gap);
-        if (x2 < x + .6f * gap || x2 > right + .12f * gap || left < gap || right + gap >= w || y < 3 * gap || Math.max(ay, by) >= h
+        if (x2 >= 0 && (x2 < x + .6f * gap || x2 > right + .12f * gap)) return false;
+        if (left < gap || right + gap >= w || y < 3 * gap || Math.max(ay, by) >= h
                 || Math.min(ay, by) < y + 1.65f * gap || Math.max(ay, by) > y + 5.8f * gap
                 || x < left - .18f * gap || x > right + .15f * gap) return false;
         int edge = Math.round(.65f * gap), half = Math.round(.19f * gap);
@@ -133,7 +135,8 @@ final class SlopingBeamHeads {
             if (Math.abs(slope) < 2) continue;
             for (int d = -2; d <= 2; d++) {
                 var line = new Rail(x, y + d * gap * .10f, slope * .1f);
-                if (Math.abs(line.at(x2) - y2) > .2f * gap || line.at(left) < 0 || line.at(right) < 0) continue;
+                if (x2 >= 0 && Math.abs(line.at(x2) - y2) > .2f * gap
+                        || line.at(left) < 0 || line.at(right) < 0) continue;
                 int upper = 0, lower = 0, dark = 0;
                 for (int col = first; col <= last; col++) {
                     int center = line.at(col);
@@ -190,6 +193,40 @@ final class SlopingBeamHeads {
                     drop.set(candidate);
                     drop.set(k);
                     break;
+                }
+            }
+        }
+    }
+
+    private static void lowerRails(List<ScoreNoteEvent> notes, List<MeasureRegion> bars,
+            byte[] ink, int w, int h, float gap, BitSet drop, List<ScoreNoteEvent> fixed) {
+        for (int i = 0; i < notes.size(); i++) {
+            var a = notes.get(i);
+            if (a.staffIndex()!=1 || !regular(a) || a.stemDirection() != 1 || a.beamCount() != 1 || a.measureIndex() < 0
+                    || a.measureIndex() >= bars.size() || drop.get(i)) continue;
+            var bar = bars.get(a.measureIndex());
+            float span = (bar.right() - bar.left()) * w;
+            int ax = Math.round(bar.left() * w + a.positionInMeasure() * span);
+            for (int j = i + 1; j < notes.size() && j <= i + 8; j++) {
+                var b = notes.get(j);
+                if (b.measureIndex() != a.measureIndex()) break;
+                if (b.staffIndex() != a.staffIndex() || drop.get(j)) continue;
+                int bx = Math.round(bar.left() * w + b.positionInMeasure() * span);
+                if (bx - ax > 3.25f * gap) break;
+                if (!regular(b) || b.stemDirection() != 1 || b.beamCount() > 2
+                        || bx - ax < 1.8f * gap) continue;
+                for (int k = i + 1; k < j; k++) {
+                    var n = notes.get(k);
+                    if (!regular(n) || n.staffIndex() != a.staffIndex() || n.stemDirection() > 0
+                            || b.beamCount() == 0 && (n.stemDirection() != 0 || n.beamCount() < 2)
+                            || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                            || n.boundaryTies() != 0 || n.followingRestBeats() != 0 || n.articulations() != 0
+                            || n.harmonicSemitones() != 0 || n.openStringTouch() != null || n.octaveShift() != 0) continue;
+                    int x = Math.round(bar.left() * w + n.positionInMeasure() * span);
+                    if (!singleRail(ink, w, h, gap, ax, Math.round(a.pageY() * h),
+                            bx, Math.round(b.pageY() * h), x, Math.round(n.pageY() * h), -1, -1)) continue;
+                    drop.set(k);
+                    fixed.set(j, b.withBeamCount(1));
                 }
             }
         }

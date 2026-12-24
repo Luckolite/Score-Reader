@@ -130,6 +130,32 @@ final class InteriorTrebleClef {
             }
         }
         if (changes.isEmpty()) return score;
+        // After repeated returns to bass, the final courtesy clef can straddle the barline.
+        // Require the same bulb and descending tail, and two unowned stemless fragments.
+        int last = score.measures().size() - 1;
+        var end = score.measures().get(last);
+        int center = bassCurl(gray, w, Math.round(end.right() * w), Math.round(staff.top() + 1.4f * g), g);
+        if (center > 0) {
+            int first = -1, second = -1;
+            for (int j = notes.size() - 1; j >= 0; j--) {
+                var n = notes.get(j);
+                if (n.measureIndex() != last) break;
+                if (n.staffIndex() != 1) continue;
+                float x = w * (end.left() + n.positionInMeasure() * (end.right() - end.left()));
+                if (Math.abs(x - center) > .65f * g || n.stemDirection() != 0 || n.tiedFromPrevious()
+                        || n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_TREBLE || clock.ownsNote(j)
+                        || n.beamCount() != 0 || n.staffStep() < 5 || n.staffStep() > 8) break;
+                if (second < 0) second = j;
+                else {
+                    first = j;
+                    break;
+                }
+            }
+            if (first >= 0 && Math.abs(notes.get(first).staffStep() - notes.get(second).staffStep()) == 1) {
+                removed.set(first);
+                removed.set(second);
+            }
+        }
         var edited = new ArrayList<ScoreNoteEvent>(notes.size());
         var owners = new ArrayList<Integer>(notes.size());
         for (int i = 0; i < notes.size(); i++) {
