@@ -509,6 +509,23 @@ final class PairedStaffHeader {
     }
 
 
+    // The staves are independently registered. Require all four digits to
+    // win by a clear margin, including the upper copy when only bass plays.
+    private static ScoreMeterChange fadedCompound(Strip a, Strip b, int edge) {
+        for (int x = edge - 2; x <= edge + 6; x += 2) {
+            if (!clearDigit(a.digit(x, TOP + 10, false), 6)
+                    || !clearDigit(b.digit(x, TOP + 10, false), 6)
+                    || !clearDigit(a.digit(x, TOP + 30, true), 8)
+                    || !clearDigit(b.digit(x, TOP + 30, true), 8)) continue;
+            return new ScoreMeterChange(0, 6, 8);
+        }
+        return null;
+    }
+
+    private static boolean clearDigit(Digit glyph, int value) {
+        return glyph.value == value && glyph.score >= .50f && glyph.margin >= .035f;
+    }
+
     private static Evidence read(byte[] labels, byte[] gray, int w, int h, MeasureRegion bar,
             List<ScoreNoteEvent> notes, boolean missingKey) {
         int x = Math.round(bar.left() * w);
@@ -571,7 +588,14 @@ final class PairedStaffHeader {
             if (edge >= COLS) return null;
             int flats = fadedSignature(a, b, edge, true), sharps = fadedSignature(a, b, edge, false);
             if ((flats > 0) == (sharps > 0)) return null;
-            return new Evidence(a.clef, b.clef, sharps - flats, null, x, x);
+            var meter = fadedCompound(a, b, edge);
+            if (meter != null) for (var note : notes) {
+                if (note.measureIndex() == 0 && note.positionInMeasure() * (bar.right() - bar.left()) * w < 2.5f * gap) {
+                    meter = null;
+                    break;
+                }
+            }
+            return new Evidence(a.clef, b.clef, sharps - flats, meter, x, x);
         }
         var narrow = narrowOpeningCompound(a, b, origin, gap,
                 Math.round((x - origin) * 10 / gap), notes);
@@ -1119,7 +1143,7 @@ final class PairedStaffHeader {
         return new MeterChangeDetector.OpeningMeterOwnership(notes, evidence.meter);
     }
 
-    private record CommonBounds(float start, float end, float gap, float span) {}
+    private record CommonBounds(float start, float end, float gap, float span, boolean cut) {}
 
     private static CommonBounds pairedCommon(MeasureRegion bar, byte[] labels, byte[] gray, int w, int h) {
         var staffs = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, List.of(bar));
@@ -1130,45 +1154,60 @@ final class PairedStaffHeader {
         int origin = Math.max(0, x - Math.round(2 * gap));
         int center = Math.round((x - origin) * 10 / gap) + 8;
         int left = -1, right = -1;
+        boolean cut = true;
         for (var staff : staffs) {
             var strip = new Strip(labels, gray, w, h, origin, staff.top(), gap);
             var hit = match(strip.ink, COMMON, center, TOP + 20, 15, 3, 14, 24, 1);
             if (hit.score < .60f || left >= 0 && (Math.abs(left - hit.left) > 3
                     || Math.abs(right - hit.right) > 3)) return null;
+            cut &= barred(strip, hit.left, hit.right);
             left = hit.left;
             right = hit.right;
         }
         float span = (bar.right() - bar.left()) * w;
         float end = origin + right * gap / 10 - x;
-        return new CommonBounds(origin + left * gap / 10 - x, end, gap, span);
+        return new CommonBounds(origin + left * gap / 10 - x, end, gap, span, cut);
     }
 
     // A segmented C can yield both a head and a flagged fragment. Require two
     // matched glyphs, then a clear gap before the music on both staves.
     static ScorePageInterpretation commonNoteAliases(ScorePageInterpretation score, byte[] labels,
             byte[] gray, int w, int h) {
-        if (score.measures().isEmpty() || score.openingPickup() || !score.meterChanges().isEmpty()) return score;
+        if (score.measures().isEmpty() || score.openingPickup()) return score;
+        // A cut-time stroke can be mistaken for a stem on a single staff.
+        // Require both printed slashes and an explicit opening meter.
+        boolean cut = !score.meterChanges().isEmpty();
+        if (cut && !score.meterChanges().get(0).equals(new ScoreMeterChange(0, 2, 2))) return score;
         var bar = score.measures().get(0);
         var aliases = new java.util.BitSet();
         int hands = 0;
         int music = 0;
+        int stemless = 0;
         for (int i = 0; i < score.notes().size(); i++) {
             var n = score.notes().get(i);
             if (n.measureIndex() != 0) continue;
             if (n.staffCount() != 2) return score;
-            if (n.positionInMeasure() > .075f) {
+            if (n.positionInMeasure() > (cut ? .16f : .075f)) {
                 if (n.stemDirection() != 0) music |= 1 << n.staffIndex();
                 continue;
             }
-            if (n.stemDirection() != 0 || n.staffStep() < 3 || n.staffStep() > 5
+            if (cut && (n.beamCount() != 0 || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || n.articulations() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY)) return score;
+            if (n.stemDirection() == 0) stemless++;
+            if (!cut && n.stemDirection() != 0 || n.staffStep() < 3 || n.staffStep() > 5
                     || n.augmentationDots() != 0 || n.unbeamedDurationBeats() > 1 || n.tiedFromPrevious()) return score;
             aliases.set(i);
             hands |= 1 << n.staffIndex();
         }
-        if (hands != 3 || music != 3 || aliases.cardinality() > 4 || score.clockContextSource().voiceGroups().stream().anyMatch(
+        if (cut) {
+            if (stemless == 0 || aliases.cardinality() != 2 || (hands & music) != 0 || (hands | music) != 3)
+                return score;
+        } else if (hands != 3 || music != 3 || aliases.cardinality() > 4) return score;
+        if (score.clockContextSource().voiceGroups().stream().anyMatch(
                 group -> group.noteIndices().stream().anyMatch(aliases::get))) return score;
         var bounds = pairedCommon(bar, labels, gray, w, h);
-        if (bounds == null) return score;
+        if (bounds == null || cut && !bounds.cut) return score;
         float span = bounds.span, end = bounds.end, gap = bounds.gap;
         var notes = new ArrayList<ScoreNoteEvent>();
         var owners = new ArrayList<Integer>();

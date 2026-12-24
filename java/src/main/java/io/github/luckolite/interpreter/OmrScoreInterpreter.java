@@ -1522,6 +1522,7 @@ final class OmrScoreInterpreter {
                                                         head.minY, head.maxX, head.maxY));
                     });
         }
+        registerBeamHeads(labels, annotationGray, width, height, heads, staffs);
         List<Component> rejectedBeamHeads =
                 beamJunctionHeads(gray, labels, width, height, heads, staffs);
         var splitNaturals = splitNaturalHeads(labels, gray, annotationGray, width, height,
@@ -34462,6 +34463,156 @@ final class OmrScoreInterpreter {
     }
 
     /** A complete single beam can own a wider partial mask at its tip. */
+    // A line or a heavy beam can cut the lower edge of a filled mask.
+    // Require a full oval-sized raster run and both shafts of the printed beam.
+    private static void registerBeamHeads(byte[] labels, byte[] gray, int w, int h, List<Component> heads, List<Staff> staffs) {
+        if (gray == null || gray.length != (long) w * h || labels == null || labels.length != gray.length
+                || heads.size() > 512 || staffs.size() != 2) return;
+        // Bound the search when a noisy mask breaks into many partial heads.
+        int probes = 0;
+        var add = new ArrayList<Component>();
+        var aliases = new ArrayList<Component>();
+        nextHead: for (int i = 0; i < heads.size(); i++) {
+            var head = heads.get(i);
+            var staff = nearestHeadStaff(staffs, head.centerY);
+            if (staff == null) continue;
+            float gap = staff.gap;
+            int width = head.maxX - head.minX + 1, height = head.maxY - head.minY + 1;
+            if (!(gap >= 12 && gap <= 32) || width < .65f * gap || width > 1.5f * gap
+                    || height < .52f * gap || height > .87f * gap || head.area > .72f * gap * gap) continue;
+            int x = Math.round(head.centerX), y = Math.round(head.centerY);
+            if (x < gap || x + gap >= w || y < gap || y + 2 * gap >= h) continue;
+            float center = fullHeadRow(gray, w, h, x, y, gap);
+            if (center > head.centerY + .15f * gap && center < head.centerY + .45f * gap) {
+                for (var other : heads) {
+                    float dx = head.centerX - other.centerX;
+                    // A larger interval can hide a third head classified as a sign.
+                    // Require both class remnants, a centered ink mass and a shaft
+                    // reaching each of the two independently registered beam spans.
+                    if (dx < -3.5f * gap && dx > -5.8f * gap && other.area > .8f * gap * gap
+                            && Math.abs(other.centerY - center) < 1.2f * gap) {
+                        if (++probes > 64) break nextHead;
+                        int mx = Math.round((head.centerX + other.centerX) / 2);
+                        int my = Math.round((center + other.centerY - gap) / 2);
+                        if (heads.stream().anyMatch(c -> Math.abs(c.centerX - mx) < .8f * gap
+                                && Math.abs(c.centerY - my) < 2.5f * gap)) continue;
+                        float mid = fullHeadRow(gray, w, h, mx, my, gap);
+                        if (mid < 0 || Math.abs(mid - my) > .6f * gap) continue;
+                        int radius = Math.round(.55f * gap), midY = Math.round(mid);
+                        if (midY < radius || midY + radius >= h || mx < radius || mx + radius >= w) continue;
+                        int key = 0, mask = 0, ink = 0, moment = 0;
+                        for (int row = midY - radius; row <= midY + radius; row++) {
+                            for (int col = mx - radius; col <= mx + radius; col++) {
+                                int at = row*w+col;
+                                if (labels[at] == OmrMeasurePostProcessor.NOTEHEAD) mask++;
+                                if (labels[at] == OmrMeasurePostProcessor.CLEF_OR_KEY) key++;
+                                if ((gray[at] & 255) < 165) { ink++; moment += col - mx; }
+                            }
+                        }
+                        if (mask < .03f * gap * gap || key < .2f * gap * gap || ink < .85f * gap * gap) continue;
+                        float centerX = mx + (float) moment / ink;
+                        if (Math.abs(centerX - mx) > .12f * gap
+                                || add.stream().anyMatch(c -> Math.abs(c.centerX - centerX) < gap)) continue;
+                        int l = downBeamLine(gray, w, h, x, Math.round(center), mx, midY, gap);
+                        int r = downBeamLine(gray, w, h, mx, midY, Math.round(other.centerX),
+                                Math.round(other.centerY), gap);
+                        if (l < 0 || r < 0 || Math.abs(l-r) > .45f * gap) continue;
+                        add.add(new Component(ink, mx - radius, mx + radius, midY - radius, midY + radius, centerX, mid));
+                        heads.set(i, new Component(head.area, head.minX, head.maxX, head.minY,
+                                Math.round(2 * center - head.minY), head.centerX, center));
+                        break;
+                    }
+                    if (dx < 1.7f * gap || dx > 3.1f * gap || other.area < .75f * gap * gap
+                            || Math.abs(other.centerY - center) > 1.4f * gap) continue;
+                    if (++probes > 64) break nextHead;
+                    int line = downBeamLine(gray, w, h, Math.round(other.centerX), Math.round(other.centerY),
+                            x, Math.round(center), gap);
+                    if (line < 0) continue;
+                    heads.set(i, new Component(head.area, head.minX, head.maxX, head.minY,
+                            Math.round(2 * center - head.minY), head.centerX, center));
+                    break;
+                }
+            } else if (width >= 1.6f * height && center < 0) {
+                for (var a : heads) {
+                    if (x - a.centerX < .75f * gap || x - a.centerX > 2 * gap
+                            || y - a.centerY < 2.3f * gap || y - a.centerY > 4.6f * gap
+                            || a.area < .85f * gap * gap) continue;
+                    for (var b : heads) {
+                        if (b.centerX - x < .85f * gap || b.centerX - x > 2 * gap
+                                || Math.abs(a.centerY - b.centerY) > 1.1f * gap || b.area < .85f * gap * gap)
+                            continue;
+                        if (++probes > 64) break nextHead;
+                        int line = downBeamLine(gray, w, h, Math.round(a.centerX), Math.round(a.centerY),
+                                Math.round(b.centerX), Math.round(b.centerY), gap);
+                        if (line >= 0 && Math.abs(y - line) < .3f * gap) {
+                            aliases.add(head);
+                            continue nextHead;
+                        }
+                    }
+                }
+            }
+        }
+        if (!aliases.isEmpty()) heads.removeAll(aliases);
+        heads.addAll(add);
+    }
+
+    static float fullHeadRow(byte[] gray, int w, int h, int x, int y, float gap) {
+        int half = Math.round(.52f * gap), first = y - Math.round(gap), last = y + Math.round(1.2f * gap);
+        if (first < 0 || last >= h || x < half || x + half >= w) return -1;
+        int start = first;
+        float center = -1;
+        for (int row = first; row <= last; row++) {
+            int ink = 0;
+            for (int col = x - half; col < x + half; col++) if ((gray[row*w+col] & 255) < 150) ink++;
+            if (ink >= .68f * gap) continue;
+            if (row - start >= .72f * gap) {
+                if (center >= 0 || row - start > 1.24f * gap || start == first) return -1;
+                center = (start + row - 1) * .5f;
+            }
+            start = row + 1;
+        }
+        return last - start >= .5f * gap ? -1 : center;
+    }
+
+    static int downBeamLine(byte[] gray, int w, int h, int ax, int ay, int bx, int by, float gap) {
+        int left = ax - Math.round(.55f * gap), right = bx - Math.round(.55f * gap);
+        if (left < gap || right + gap >= w || right - left < 1.65f * gap || right - left > 3.3f * gap
+                || Math.min(ay,by) < 0 || Math.max(ay,by) + 5 * gap >= h) return -1;
+        int inset = Math.round(.33f * gap), half = Math.round(.17f * gap), edge = Math.round(.68f * gap);
+        int start = left + inset, end = right - inset, mid = (left + right) / 2;
+        for (int y = Math.max(ay, by) + Math.round(2.25f * gap); y < Math.min(ay, by) + 4.8f * gap; y++) {
+            if ((gray[y*w+mid] & 255) >= 160) continue;
+            for (int slope = -4; slope <= 4; slope++) {
+                int dark = 0, top = 0, bottom = 0;
+                for (int x = start; x <= end; x++) {
+                    int p = (y + Math.round((x - mid) * slope * .1f)) * w + x;
+                    if ((gray[p] & 255) < 165 && (gray[p-half*w] & 255) < 165
+                            && (gray[p+half*w] & 255) < 165) dark++;
+                    if ((gray[p-edge*w] & 255) > 185) top++;
+                    if ((gray[p+edge*w] & 255) > 185) bottom++;
+                }
+                int length = end - start + 1;
+                if (dark >= .9f * length && Math.min(top, bottom) >= .53f * length
+                        && downPost(gray, w, left, ay, y + Math.round((left - mid) * slope * .1f), gap)
+                        && downPost(gray, w, right, by, y + Math.round((right - mid) * slope * .1f), gap))
+                    return y;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean downPost(byte[] gray, int w, int x, int start, int end, float gap) {
+        for (int col = x - Math.round(.2f * gap); col <= x + .2f * gap; col++) {
+            int paper = 0;
+            for (int y = start; y <= end; y++) {
+                int i = y * w + col;
+                if ((gray[i] & 255) > 165 && (gray[i-1] & 255) > 165 && (gray[i+1] & 255) > 165) paper++;
+            }
+            if (paper <= .11f * (end - start + 1)) return true;
+        }
+        return false;
+    }
+
     private static List<Component> wideSingleBeamTipHeads(
             byte[] gray, int width, int height, List<Component> heads, List<Staff> staffs) {
         List<Component> rejected = new ArrayList<>();

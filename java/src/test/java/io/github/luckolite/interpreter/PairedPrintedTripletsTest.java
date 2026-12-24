@@ -150,4 +150,31 @@ public class PairedPrintedTripletsTest {
         }
         return gray;
     }
+
+    @Test public void aNumberedRestAndRegularBeamBreaksOwnTheWholeLine() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        byte[] ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 255);
+        for (int j = 1; j <= 8; j++) {
+            int x = 40 + j * 40;
+            notes.add(new ScoreNoteEvent(0, x / (float) W, 6, 0, 2, 76f / H, false, 0, 1, 0, 0)
+                    .withStemDirection(-1).withLeadingRest(j == 1 ? .5f : 0));
+            for (int y = 76; y <= 146; y++) Arrays.fill(ink, y * W + x - 12, y * W + x - 9, (byte) 0);
+            if (j == 1 || j == 3 || j == 4 || j == 6 || j == 7)
+                for (int y = 135; y <= 146; y++) Arrays.fill(ink, y * W + x - 12, y * W + x + 30, (byte) 0);
+        }
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, .14f, .99f)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)))
+                .withRests(List.of(ScoreRestEvent.fullMeasure(0, .5f, .82f, .04f, 1, 2),
+                        new ScoreRestEvent(0, .1f, .32f, .08f, 0, 2, .5)));
+        assertSame(page, PairedPrintedTriplets.apply(page, null, ink, ink, W, H, STAFFS));
+        for (int y = 0; y < THREE.length; y++) for (int x = 0; x < 20; x++)
+            if ((THREE[y] & (1 << x)) != 0) ink[(20 + y) * W + 70 + x] = 0;
+        var result = PairedPrintedTriplets.apply(page, null, ink, ink, W, H, STAFFS);
+        assertEquals(8, result.notes().stream().filter(n -> n.tupletDivisor() == 3).count());
+        assertEquals(1.0 / 3, result.rests().get(1).durationBeats(), 1e-5);
+        assertEquals(1.0 / 3, result.notes().get(0).leadingRestBeats(), 1e-5);
+        for (int y = 135; y <= 146; y++) Arrays.fill(ink, y * W + 108, y * W + 151, (byte) 0);
+        assertSame(page, PairedPrintedTriplets.apply(page, null, ink, ink, W, H, STAFFS));
+    }
 }

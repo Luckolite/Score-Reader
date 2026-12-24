@@ -19,6 +19,7 @@ final class PairedPrintedTriplets {
             byte[] prepared, byte[] source, int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
         if (prepared == null || source == null || prepared.length != (long) width * height
                 || source.length != prepared.length || score.measures().isEmpty()) return score;
+        score = restLed(score, inherited, source, width, height, staffs);
         var old = score.notes();
         List<ScoreNoteEvent> changed = null;
         var silentBars = new java.util.BitSet();
@@ -92,6 +93,109 @@ final class PairedPrintedTriplets {
         return changed == null ? score : score.withNotes(changed,
                 IntStream.range(0, old.size()).boxed().toList()).withClockContextSource(score.clockContextSource());
     }
+
+    // A leading eighth rest participates in the first triplet. The later
+    // beam breaks must repeat at the same phase as the numbered opening.
+    private static ScorePageInterpretation restLed(ScorePageInterpretation score, ScoreMeterChange inherited,
+            byte[] ink, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs.size() != 2 || score.openingPickup() || score.rests().size() < 2
+                || score.rests().size() > 128 || score.notes().size() > 2048
+                || score.rests().stream().noneMatch(ScoreRestEvent::isFullMeasure)
+                || score.meterChanges().size() > 1) return score;
+        var meter = score.meterChanges().isEmpty() ? inherited : score.meterChanges().get(0);
+        if (meter != null && (meter.measureIndex() != 0 || meter.denominator() != 4)) return score;
+        int beats = meter == null ? 4 : meter.numerator();
+        if (beats < 3 || beats > 6) return score;
+        var old = score.notes();
+        var rests = new ArrayList<>(score.rests());
+        var lines = new ArrayList<List<Integer>>();
+        var lead = new ArrayList<Integer>();
+        var marked = new java.util.BitSet();
+        next: for (int k = 0; k < rests.size(); k++) {
+            var r = rests.get(k);
+            int m = r.measureIndex(), hand = r.staffIndex();
+            if (r.staffCount() != 2 || hand < 0 || hand > 1 || r.durationBeats() != .5 || r.isFullMeasure()
+                    || r.positionInMeasure() > .18f || m < 0 || m >= score.measures().size()) continue;
+            var bar = score.measures().get(m);
+            if (bar.cadenceQuarterBeats() != 0) continue;
+            int silent = 0;
+            for (var other : rests) if (other != r && other.measureIndex() == m) {
+                if (!other.isFullMeasure() || other.staffCount() != 2 || other.staffIndex() != 1 - hand) continue next;
+                silent++;
+            }
+            if (silent != 1) continue;
+            var ids = new ArrayList<Integer>();
+            for (int i = 0; i < old.size(); i++) {
+                var n = old.get(i);
+                if (n.measureIndex() != m) continue;
+                if (n.staffIndex() != hand || n.staffCount() != 2 || n.crossStaffBeam()
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.tupletDivisor() != 1 || n.beamCount() != 1 || n.followingRestBeats() != 0
+                        || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0) continue next;
+                ids.add(i);
+            }
+            if (ids.size() != 3 * beats - 1) continue;
+            ids.sort(Comparator.comparingDouble(i -> old.get(i).positionInMeasure()));
+            float gap = staffs.get(hand).gap();
+            if (!(gap >= 6 && gap <= 36)) continue;
+            var first = old.get(ids.get(0));
+            var last = old.get(ids.get(ids.size() - 1));
+            float step = (last.positionInMeasure() - r.positionInMeasure()) / ids.size();
+            if (first.leadingRestBeats() != .5 || last.positionInMeasure() < .8 || first.stemDirection() != -1) continue;
+            int dots = 0, links = 0;
+            for (int j = 0; j < ids.size(); j++) {
+                var n = old.get(ids.get(j));
+                dots += n.augmentationDots();
+                if (n.stemDirection() > 0 || j > 0 && n.leadingRestBeats() != 0
+                        || Math.abs(n.positionInMeasure() - r.positionInMeasure() - step * (j + 1)) > .28 * step
+                        || dots > 1) continue next;
+                if (j == 0) continue;
+                var prev = old.get(ids.get(j - 1));
+                if (PrintedTupletBeamOwner.connectedHeads(ink, w, h, x(bar, prev, w), prev.pageY() * h,
+                        x(bar, n, w), n.pageY() * h, gap, -1)) {
+                    if ((j + 1) % 3 == 0) continue next;
+                    links++;
+                }
+            }
+            if (links < beats) continue;
+            if (numeral(ink, w, h, x(bar, first, w), first.pageY() * h, gap, false) != null)
+                marked.set(lines.size());
+            lines.add(ids);
+            lead.add(k);
+        }
+        if (marked.isEmpty()) return score;
+        var notes = new ArrayList<>(old);
+        for (int i = 0; i < lines.size(); i++) {
+            var line = lines.get(i);
+            if (!marked.get(i)) {
+                // A damaged numeral may borrow only from an independently
+                // numbered copy with the same pitches, spacing and beam phase.
+                boolean match = false;
+                for (int j = marked.nextSetBit(0); j >= 0 && !match; j = marked.nextSetBit(j + 1)) {
+                    match = true;
+                    for (int k = 0; k < line.size(); k++) {
+                        var a = old.get(line.get(k));
+                        var b = old.get(lines.get(j).get(k));
+                        if (a.staffIndex() != b.staffIndex() || a.staffStep() != b.staffStep()
+                                || Math.abs(a.positionInMeasure() - b.positionInMeasure()) > .025f) {
+                            match = false;
+                            break;
+                        }
+                    }
+                }
+                if (!match) continue;
+            }
+            int k = lead.get(i);
+            var r = rests.get(k);
+            rests.set(k, new ScoreRestEvent(r.measureIndex(), r.positionInMeasure(), r.pageY(),
+                    r.pageHeight(), r.staffIndex(), 2, 1.0 / 3));
+            for (int id : line) notes.set(id, old.get(id).withoutAugmentationDots().withTupletRatio(3, 2)
+                    .withLeadingRest(id == line.get(0) ? 1f / 3 : 0));
+        }
+        return score.withNotes(notes, IntStream.range(0, notes.size()).boxed().toList())
+                .withRests(rests).withClockContextSource(score.clockContextSource());
+    }
+
 
     // One active staff can carry a numbered beam over a whole-measure rest.
     // Meter alone cannot distinguish a triplet from an overlapping voice.

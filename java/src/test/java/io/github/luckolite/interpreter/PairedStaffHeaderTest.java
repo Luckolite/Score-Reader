@@ -533,4 +533,38 @@ public class PairedStaffHeaderTest {
             Arrays.fill(gray, y * W + 94, y * W + 104, (byte) 255);
         assertNull(PairedStaffHeader.opening(score, bars, labels, gray, W, H));
     }
+
+    @Test public void onlyTwoConfirmedCutSignsCanOwnAOneSidedStem() {
+        var row = List.of(event(0, 1, .025f, 0).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY).withStemDirection(0),
+                event(0, 1, .055f, 0).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY).withStemDirection(-1), event(0, 0, .3f, 1));
+        var page = new ScorePageInterpretation(List.of(bar(82)), row)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 2, 2)));
+        common(true, false);
+        assertSame(page, PairedStaffHeader.commonNoteAliases(page, labels, gray, W, H));
+        common(true, true);
+        assertEquals(List.of(row.get(2)), PairedStaffHeader.commonNoteAliases(page, labels, gray, W, H).notes());
+    }
+
+    @Test public void fadedCompoundNeedsAllFourDigits() {
+        var score = fadedPair();
+        var bars = List.of(bar(112));
+        for (int top : new int[]{140, 40}) {
+            stamp(116, top, new int[] {
+                    0x1f80, 0x38e0, 0x7c70, 0x7c78, 0x7c7c, 0x7c7c, 0x183e, 0x3e,
+                    0x1f3e, 0x3ffe, 0x7cfe, 0xf87e, 0xf87e, 0x1f87e, 0x1f87c, 0xf87c,
+                    0xf878, 0x7c78, 0x3cf0, 0x1fc0,
+            }, 5);
+            stamp(116, top + 19, new int[] {
+                    0x0, 0xfe0, 0x3878, 0x701c, 0xe01e, 0xe01e, 0xe03e, 0xe07e,
+                    0x73fe, 0x3ffc, 0x3ffc, 0x7ff0, 0xfff8, 0x1ff9c, 0x1fc0e, 0x1f806,
+                    0x1f006, 0xf006, 0xf00e, 0x781c, 0x3ef8, 0xfe0,
+            }, 5);
+            for (int y = top; y <= top + 40; y += 10)
+                Arrays.fill(gray, W * y + 40, W * (y + 1), (byte) 0);
+            var header = PairedStaffHeader.opening(score, bars, labels, gray, W, H);
+            assertNotNull(header);
+            if (top == 140) assertNull(header.meter());
+            else assertEquals(new ScoreMeterChange(0, 6, 8), header.meter());
+        }
+    }
 }
