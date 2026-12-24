@@ -152,4 +152,29 @@ public class SquareAltoClefTest {
         assertNull(SquareAltoClef.localRules(g,W,H,185,243,20));
         assertNull(SquareAltoClef.localRules(g,W,H,30,243,20));
     }
+
+    @Test public void clippedBracketNeedsContinuousFullHeightInk() {
+        oldStyle(236);
+        for (int y = 0; y < H; y++) System.arraycopy(g, y * W + 15, g, y * W + 23, 63);
+        ink(0, 80, 12, 280);
+        assertEquals(ScoreNoteEvent.CLEF_ALTO, SquareAltoClef.historical(g, W, H, 41, 236, 20, null));
+        for (int y = 80; y < 360; y++) Arrays.fill(g, y * W + 3, y * W + 11, (byte) 255);
+        assertEquals(ScoreNoteEvent.CLEF_UNKNOWN, SquareAltoClef.historical(g, W, H, 41, 236, 20, null));
+    }
+
+    @Test public void onlyTheGrayFringeMayDisagreeBetweenRepeatedLoops() {
+        int[][] rectangles = {{39,-61,7,124}, {31,-55,4,40}, {31,-57,15,6}, {27,-12,5,38},
+                {27,23,27,6}, {49,1,4,26}, {34,-4,20,7}, {32,54,13,6}};
+        for (int shade : new int[]{138, 80}) {
+            Arrays.fill(g, (byte) 255);
+            ink(11, 40, 4, 370);
+            for (var b : rectangles)
+                for (int y = 78 + b[1]; y < 82 + b[1] + b[3]; y++)
+                    Arrays.fill(g, y * W + b[0] - 2, y * W + b[0] + b[2] + 2, (byte) shade);
+            for (int mid : new int[]{80, 236})
+                for (var b : rectangles) ink(b[0], mid + b[1], b[2], b[3]);
+            assertEquals(shade == 138 ? ScoreNoteEvent.CLEF_TREBLE : ScoreNoteEvent.CLEF_UNKNOWN,
+                    SquareAltoClef.historical(g, W, H, 150, 236, 20, STAFFS.get(0)));
+        }
+    }
 }

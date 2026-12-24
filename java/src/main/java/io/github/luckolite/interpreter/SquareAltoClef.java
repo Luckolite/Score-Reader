@@ -125,6 +125,22 @@ final class SquareAltoClef {
             if (n >= 27) { bar = x; break; }
         }
         if (bar < 0) return ScoreNoteEvent.CLEF_UNKNOWN;
+        int result = fromOpeningRule(g, w, h, bar, mid, gap, above, 140);
+        if (result != ScoreNoteEvent.CLEF_UNKNOWN || bar != stop) return result;
+        // The estimated playable edge can cut through a bracket. Follow the
+        // adjoining full-height strokes to its inner edge, never a loose stem.
+        int edge = bar, last = Math.min(w - Math.round(4.3f * gap), Math.round(left - .75f * gap));
+        for (int x = bar + 1; x <= last && x - edge <= .32f * gap; x++) {
+            int hits = 0;
+            for (int j = -14; j <= 14; j++)
+                if ((g[Math.round(mid + j * .25f * gap) * w + x] & 255) < 145) hits++;
+            if (hits >= 27) edge = x;
+        }
+        return edge - bar >= .5f * gap ? fromOpeningRule(g, w, h, edge, mid, gap, above, 130) : result;
+    }
+
+    private static int fromOpeningRule(byte[] g, int w, int h, int bar, float mid, float gap,
+            PlayingTechniqueDetector.Staff above, int core) {
         if (above != null && repeatedTreble(g, w, bar, mid, gap, above)) return ScoreNoteEvent.CLEF_TREBLE;
         float local = localMiddle(g, w, bar, mid, gap);
         if (local > 3.7f * gap && local + 3.7f * gap < h) mid = local;
@@ -135,22 +151,22 @@ final class SquareAltoClef {
                 for (int j = -7; j <= 7; j++) {
                     if (j % 4 == 0) continue;
                     int p = Math.round(y + j * .25f * gap) * w + x;
-                    if ((g[p] & 255) < 140 && (g[p - Math.round(.11f * gap)] & 255) < 140
-                            && (g[p + Math.round(.11f * gap)] & 255) < 140) spine++;
+                    if ((g[p] & 255) < core && (g[p - Math.round(.11f * gap)] & 255) < core
+                            && (g[p + Math.round(.11f * gap)] & 255) < core) spine++;
                 }
                 if (spine < 10) continue;
                 boolean ok = true;
                 for (int sign = -1; sign <= 1; sign += 2) {
                     for (int j = -2; j <= 15; j++) {
                         int p = Math.round(y + sign * 2.36f * gap) * w + x + Math.round(j * .1f * gap);
-                        if ((g[p] & 255) < 140) outside++;
+                        if ((g[p] & 255) < core) outside++;
                     }
                     int tips = 0, throat = 0, hollow = 0;
                     for (int j = 4; j <= 17; j++) {
                         int u = x + Math.round(.1f * j * gap);
-                        if ((g[Math.round(y + sign * 1.49f * gap) * w + u] & 255) < 150) tips++;
-                        if ((g[Math.round(y + sign * .5f * gap) * w + u] & 255) < 150) throat++;
-                        if ((g[Math.round(y + sign * .74f * gap) * w + u] & 255) > 160) hollow++;
+                        if ((g[Math.round(y + sign * 1.49f * gap) * w + u] & 255) < core + 10) tips++;
+                        if ((g[Math.round(y + sign * .5f * gap) * w + u] & 255) < core + 10) throat++;
+                        if ((g[Math.round(y + sign * .74f * gap) * w + u] & 255) > core + 20) hollow++;
                     }
                     if (tips < 3 || throat < 5 || hollow < 3) ok = false;
                 }
@@ -172,12 +188,12 @@ final class SquareAltoClef {
         if (bar < reach) return false;
         for (int dx = -reach; dx <= reach; dx++)
             for (int dy = -reach; dy <= reach; dy++)
-                if (sameTreble(g, w, bar, mid, gap, other + dy, above.gap(), dx)) return true;
+                if (sameTreble(g, w, bar, mid, gap, other + dy, above.gap(), dx, 145)) return true;
         return false;
     }
 
     private static boolean sameTreble(byte[] g, int w, int bar, float mid, float gap,
-            float other, float priorGap, int shift) {
+            float other, float priorGap, int shift, int threshold) {
         int both = 0, either = 0, upper = 0, lower = 0, near = 0;
         for (int j = -31; j <= 33; j++) {
             if (Math.abs(j) <= 21 && Math.abs(j - 10 * Math.round(j / 10f)) <= 1) continue;
@@ -185,14 +201,14 @@ final class SquareAltoClef {
             int b = Math.round(other + j * .1f * priorGap) * w + bar + shift;
             for (int x = 5; x <= 29; x++) {
                 int dx = Math.round(.1f * x * gap);
-                boolean row = (g[a + dx] & 255) < 145, prior = (g[b + dx] & 255) < 145;
+                boolean row = (g[a + dx] & 255) < threshold, prior = (g[b + dx] & 255) < threshold;
                 if (row || prior) either++;
                 if (row != prior) {
                     int p = (row ? b : a) + dx;
-                    if ((g[p - 1] & 255) < 145 || (g[p + 1] & 255) < 145
-                            || (g[p - w] & 255) < 145 || (g[p + w] & 255) < 145
-                            || (g[p - w - 1] & 255) < 145 || (g[p - w + 1] & 255) < 145
-                            || (g[p + w - 1] & 255) < 145 || (g[p + w + 1] & 255) < 145) near++;
+                    if ((g[p - 1] & 255) < threshold || (g[p + 1] & 255) < threshold
+                            || (g[p - w] & 255) < threshold || (g[p + w] & 255) < threshold
+                            || (g[p - w - 1] & 255) < threshold || (g[p - w + 1] & 255) < threshold
+                            || (g[p + w - 1] & 255) < threshold || (g[p + w + 1] & 255) < threshold) near++;
                 }
                 if (row && prior) {
                     both++;
@@ -201,9 +217,14 @@ final class SquareAltoClef {
                 }
             }
         }
-        return lower >= 20 && both >= 230 && either < 1050
+        boolean match = lower >= 20 && both >= 230 && either < 1050
                 && ((upper >= 20 && both * 4 >= either * 3)
                 || (upper >= 12 && both * 5 >= either * 3 && (both + near) * 20 >= either * 17));
+        // A gray fringe can enlarge the union of two otherwise identical loops.
+        // Require both projections and close registration before testing darker ink.
+        return match || threshold == 145 && upper >= 12 && lower >= 20 && both >= 230
+                && (upper + lower) * 4 < both && both * 2 >= either && (both + near) * 20 >= either * 17
+                && sameTreble(g, w, bar, mid, gap, other, priorGap, shift, 130);
     }
 
     // The page-wide staff fit can drift at the margin of a skewed scan.

@@ -896,6 +896,88 @@ final class ScoreDynamicsDetector {
                 ownershipGray, paperProposals, null);
     }
 
+    // A staff crop and a glyph box may clip opposite edges of one italic piano.
+    // Only an actual attack through that same connected body can displace a floating level.
+    private static void reconcilePianoBoxes(
+            List<ScoreDynamicChange> result, List<PrintedHairpinArrival.Level> levels,
+            List<ScoreExpressiveEvent> floating, List<MeasureRegion> measures,
+            byte[] gray, int width, int height) {
+        if (levels.size() > 512) return;
+        for (int i = levels.size() - 1; i >= 0; --i) {
+            var loose = levels.get(i);
+            var staff = loose.owner();
+            if (loose.actualColumn() || staff.count() < 3
+                    || !loose.word().text().equals("p")) continue;
+            for (var bound : levels) {
+                var owner = bound.owner();
+                if (!bound.actualColumn() || bound.measure() != loose.measure()
+                        || staff.count() != owner.count()
+                        || !(staff.index() == owner.index() || staff.index() == owner.index() + 1)
+                        || !bound.word().text().equals("p")) continue;
+                var bar = measures.get(bound.measure());
+                float x = width * (bar.left() + bound.position() * (bar.right() - bar.left()));
+                if (!samePianoBody(loose.word(), bound.word(), owner, staff, x, gray, width, height))
+                    continue;
+                var event = ScoreDynamicContinuation.floatingLevelEvidence(
+                        loose.word(), staff, loose.measure(), loose.position());
+                if (!floating.contains(event)) break;
+                var level = new ScoreDynamicChange(loose.measure(), loose.position(), staff.index(),
+                        staff.count(), loose.measure(), loose.position(), level("p"), 0, false);
+                if (result.remove(level)) {
+                    floating.remove(event);
+                    levels.remove(i);
+                }
+                break;
+            }
+        }
+    }
+
+    private static boolean samePianoBody(
+            PlayingTechniqueDetector.Word a, PlayingTechniqueDetector.Word b,
+            PlayingTechniqueDetector.Staff owner, PlayingTechniqueDetector.Staff staff,
+            float x, byte[] gray, int width, int height) {
+        if (!(a.left() >= 0 && b.left() >= 0 && a.top() >= 0 && b.top() >= 0
+                && a.right() <= 1 && b.right() <= 1 && a.bottom() <= 1 && b.bottom() <= 1
+                && a.left() < b.right() && b.left() < a.right()
+                && a.top() < b.bottom() && b.top() < a.bottom())) return false;
+        int left = Math.round(Math.min(a.left(), b.left()) * width) - 2;
+        int top = Math.round(Math.min(a.top(), b.top()) * height) - 2;
+        int right = Math.round(Math.max(a.right(), b.right()) * width) + 2;
+        int bottom = Math.round(Math.max(a.bottom(), b.bottom()) * height) + 2;
+        int w = right - left, h = bottom - top;
+        if (left < 0 || top < 0 || right > width || bottom > height
+                || w <= 0 || h <= 0 || w > 192 || h > 192) return false;
+        byte[] crop = new byte[w * h];
+        for (int y = 0; y < h; ++y)
+            System.arraycopy(gray, (top + y) * width + left, crop, y * w, w);
+        var ink = new PackedInkFlood(crop, w, h, 145, 1, 0);
+        boolean found = false;
+        while (ink.next() != 0) {
+            int span = ink.right - ink.left + 1, size = ink.bottom - ink.top + 1;
+            if (size < owner.gap() * 1.5f || size > owner.gap() * 3
+                    || span < .55f * size || span > 1.25f * size) continue;
+            if (found || ink.left == 0 || ink.top == 0 || ink.right == w - 1 || ink.bottom == h - 1)
+                return false;
+            int l = left + ink.left, t = top + ink.top;
+            found = x >= l && x < l + span && t > owner.bottom() && t < owner.bottom() + owner.gap() * 2
+                    && (staff.index() == owner.index() || t + size < staff.top() - staff.gap() * 2)
+                    && coversPiano(a, l, t, span, size, width, height)
+                    && coversPiano(b, l, t, span, size, width, height);
+            if (!found) return false;
+        }
+        return found;
+    }
+
+    private static boolean coversPiano(PlayingTechniqueDetector.Word word,
+            int x, int y, int w, int h, int width, int height) {
+        float l = word.left() * width, r = word.right() * width;
+        float t = word.top() * height, b = word.bottom() * height;
+        return r - l <= w * 2 && b - t <= h * 1.6f
+                && Math.min(x + w, r) - Math.max(x, l) >= w * .75f
+                && Math.min(y + h, b) - Math.max(y, t) >= h * .75f;
+    }
+
+
     private static Detection detectDirectionCore(
             List<PlayingTechniqueDetector.Word> words,
             List<PlayingTechniqueDetector.Staff> staffs,
@@ -1034,6 +1116,8 @@ final class ScoreDynamicsDetector {
         }
         if (gray != null && gray.length == width * height) {
             boolean originalRaster = gray == ownershipGray;
+            if (originalRaster && !floatingLevels.isEmpty() && arrivalLevels.size() > 1)
+                reconcilePianoBoxes(result, arrivalLevels, floatingLevels, measures, gray, width, height);
             int firstInk = nextDirectionInk(gray, 0);
             var components = new PackedInkFlood(gray, width, height, 145, 2, firstInk);
             int[] queue = components.queue;

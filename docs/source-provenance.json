@@ -1816,32 +1816,34 @@
   "files": {
     "PrintedBarlineTiesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBarlineTiesTest.java",
-      "source_sha256": "e6e9bcf46749914640e4d3909c16fd0ca922754d7ff8cc312754489deeb490fc",
-      "source_normalized_sha256": "fac98064f2a259935e04af1d492c07fa768777a4e4cdac5aaca33b935dc6eb2d",
+      "source_sha256": "9f97b61de331fd5f0d08188fba7c8c51a0588125bded6ae875c9f3e986ed1627",
+      "source_normalized_sha256": "b80e0d24cfdfab2cee7022a5a015a95dd77da5375407c6166ac48f3435e9dbbc",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedBarlineTiesTest.java",
-      "standalone_sha256": "9496b25c963029a1c8aba8ffac274bc8d3180a74490a456582efcc465daac699",
-      "standalone_normalized_sha256": "bc6be8b98bf3270b18b8f37748e62206ec3353ecf2960152ffce9bab0b3a49eb",
+      "standalone_sha256": "29848c64ec9ca87b6740b058c1deb837eb9c28c5b8711f9ec3fd43ee5546c2bc",
+      "standalone_normalized_sha256": "22cbfdf5c73f98d1c8b430c90ee14869612def757607329925d4d2a75566473e",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "47180d9a0205d05650a5338b24574db12ae5a2da",
+      "reviewed_app_commit": "0cca108aabf6f1406f76e97b022b638a3dad49c3",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Procedural paired controls for PrintedBarlineTies.",
-      "sequence34_review": "Procedural paired controls for PrintedBarlineTies."
+      "sequence34_review": "Procedural paired controls for PrintedBarlineTies.",
+      "sequence84_review": "Procedural paired controls for PrintedBarlineTies."
     },
     "PrintedBarlineTies.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBarlineTies.java",
-      "source_sha256": "89fd84c932c66f19d949f72f852fc8f0eb145898ee0a854098c9ec9546ac7a5a",
-      "source_normalized_sha256": "edb8cfbdd5764518f5b806b5c935f5933d95057de6ab2c9411797b8d39d17661",
+      "source_sha256": "34737dc85439103af0da534ffddec5f784c29ea1a974691d66025c35b01921cd",
+      "source_normalized_sha256": "f219c6c6dcfd90a10d1c0a66f7393083d246d85c83918eca04724f615899a320",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBarlineTies.java",
-      "standalone_sha256": "f2786e2a001a59da3d6fe21628abd7a03e20357c562eb5bfcf222523184ceefb",
-      "standalone_normalized_sha256": "bb67ab21e2c75b9b322fb4fd8b75f60d670c9d3f03e859059622a9fb12506e6a",
+      "standalone_sha256": "746f427aa7b1641d306b38a72e7e83cdf3046d053bc60c58e3f9ad1ee2f1b2f2",
+      "standalone_normalized_sha256": "bde55ed88a225b3f60afd056fa46b58ce4403b4ec5ed9ab91543d7b44d927018",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "9c4aeb4e1175707e9f2737d28e5e36af507b9571",
+      "reviewed_app_commit": "0cca108aabf6f1406f76e97b022b638a3dad49c3",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBarlineTies.",
       "long_chord_tie_review": "Confirm long chord ties with matched adjacent chord ownership, a retained existing tie, continuous isolated paired raw/prepared arcs, and local staff-rule agreement for one adjacent-step correction. Short ties retain their existing evidence gates.",
       "sequence34_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBarlineTies.",
       "sequence49_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBarlineTies.",
-      "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBarlineTies."
+      "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBarlineTies.",
+      "sequence84_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBarlineTies."
     },
     "OuterStaffAccentsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OuterStaffAccentsTest.java",
@@ -11780,17 +11782,17 @@
     },
     "ScoreDynamicsDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreDynamicsDetector.java",
-      "source_sha256": "3cc405f0672f9d5ba0fb16c61a1d15fe6169e65d135d0f900c25a51d44122c83",
-      "source_normalized_sha256": "3cc405f0672f9d5ba0fb16c61a1d15fe6169e65d135d0f900c25a51d44122c83",
+      "source_sha256": "885fb097b67dfa1ed00764b01f6692a060620f190342f16cc399af79ada8be83",
+      "source_normalized_sha256": "885fb097b67dfa1ed00764b01f6692a060620f190342f16cc399af79ada8be83",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of ScoreDynamicsDetector.",
       "reviewed_app_base_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
       "reviewed_app_state": "Reviewed recognition108 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_sha256": "b83633aafb544622f948f50c53fa37c16e40a981540c7af494b902205d5cabcb",
-      "reviewed_app_commit": "2fa39a2302cacbb040f8790061fa50ab867b73f9",
+      "standalone_sha256": "928cf6af5c7903e11c93c3a9439d36a5b6424d0f82f6a2104394e5a12a19c1a3",
+      "reviewed_app_commit": "0cca108aabf6f1406f76e97b022b638a3dad49c3",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreDynamicsDetector.java",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
-      "standalone_normalized_sha256": "b83633aafb544622f948f50c53fa37c16e40a981540c7af494b902205d5cabcb",
+      "standalone_normalized_sha256": "928cf6af5c7903e11c93c3a9439d36a5b6424d0f82f6a2104394e5a12a19c1a3",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "complete_opposed_hairpin_review": "Complete short pairs use independently accepted ordinary long-wedge, literal two-rail, same-staff, common-axis, paper-gap and unique-neighbor proof. Optional publication follows all legacy recovery/scoping/events/normalization and retains the original claim window. Original procedural controls and bounded atomic refusal.",
       "complete_faint_arms_review": "An original dark fragment seeds complete connected literal locally contrasted arms. Existing enclosing-section, ordinary-long geometry and owner/arrival laws remain. Same-staff membership reuse includes gap/phase. Input-linear optional work and fixed storage prepay; complete-set refusal. Every old route and claim retains priority; original procedural regressions only.",
@@ -11808,7 +11810,8 @@
       "shared_diminuendo_review": "Verified identical implementation after namespace and line-ending normalization. Paired JVM checks cover shared diminuendo ownership, converging arms and staff contact. No new guide fields.",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "large_staff_and_filled_chord_review": "Align each physical staff to exact count/index votes rather than decoding a potentially aliased packed key. Preserve existing valid small-system vote ordering.",
-      "sequence81_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreDynamicsDetector."
+      "sequence81_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreDynamicsDetector.",
+      "sequence84_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreDynamicsDetector."
     },
     "ScoreExpressionDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreExpressionDetector.java",
@@ -25796,33 +25799,35 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SquareAltoClef.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SquareAltoClef.java",
       "license": "Apache-2.0",
-      "source_sha256": "aeb1f8cd0639b1cdf21fae57d25622e0101057cc709a3766a2e13ebb82049269",
-      "source_normalized_sha256": "aeb1f8cd0639b1cdf21fae57d25622e0101057cc709a3766a2e13ebb82049269",
-      "standalone_sha256": "2ff5194ed91149c7f2827e07a98ad6f9bf5aa8fdd1a855ab86b341406bfbc6bc",
-      "standalone_normalized_sha256": "2ff5194ed91149c7f2827e07a98ad6f9bf5aa8fdd1a855ab86b341406bfbc6bc",
-      "reviewed_app_commit": "d1a317481edd9feaa0300f84208de0b059ef4011",
+      "source_sha256": "699591bb7a6ca5aae791e4e74c14ad0bd1a515ebe365a513bc9119243a7182a2",
+      "source_normalized_sha256": "699591bb7a6ca5aae791e4e74c14ad0bd1a515ebe365a513bc9119243a7182a2",
+      "standalone_sha256": "268bec97d034a56fa7bd3e50fccfea5eb220203c48a50dd363a284a216491d4d",
+      "standalone_normalized_sha256": "268bec97d034a56fa7bd3e50fccfea5eb220203c48a50dd363a284a216491d4d",
+      "reviewed_app_commit": "0cca108aabf6f1406f76e97b022b638a3dad49c3",
       "reviewed_source_state": "committed-app-source",
       "sequence42_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
       "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
       "sequence45_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
-      "sequence52_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef."
+      "sequence52_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
+      "sequence84_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef."
     },
     "SquareAltoClefTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SquareAltoClefTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SquareAltoClefTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "87642026636c7fd3635362ebee01f237b2fadc302b98d7119a2d40701772eba1",
-      "source_normalized_sha256": "87642026636c7fd3635362ebee01f237b2fadc302b98d7119a2d40701772eba1",
-      "standalone_sha256": "f672c32017c2a7f298ff0e688a7e9dfb09e2608405db787e5c765ce50364915b",
-      "standalone_normalized_sha256": "f672c32017c2a7f298ff0e688a7e9dfb09e2608405db787e5c765ce50364915b",
-      "reviewed_app_commit": "d1a317481edd9feaa0300f84208de0b059ef4011",
+      "source_sha256": "f5025af622539dd1d80c75ba4415e85b1e07c51ea304a97fea89eee5781f2e97",
+      "source_normalized_sha256": "f5025af622539dd1d80c75ba4415e85b1e07c51ea304a97fea89eee5781f2e97",
+      "standalone_sha256": "1bb83f2b7b7820760d6a2ae8607199f9c8ab81a864e3179d463a525239561a4c",
+      "standalone_normalized_sha256": "1bb83f2b7b7820760d6a2ae8607199f9c8ab81a864e3179d463a525239561a4c",
+      "reviewed_app_commit": "0cca108aabf6f1406f76e97b022b638a3dad49c3",
       "reviewed_source_state": "committed-app-source",
       "sequence42_review": "Procedural paired controls for SquareAltoClef.",
       "review_note": "Procedural paired controls for SquareAltoClef.",
       "sequence44_review": "Procedural paired controls for SquareAltoClef.",
       "sequence45_review": "Procedural paired controls for SquareAltoClef.",
-      "sequence52_review": "Procedural paired controls for SquareAltoClef."
+      "sequence52_review": "Procedural paired controls for SquareAltoClef.",
+      "sequence84_review": "Procedural paired controls for SquareAltoClef."
     },
     "StackedLyricOctaveTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StackedLyricOctaveTest.java",
@@ -29317,6 +29322,19 @@
       "reviewed_source_state": "committed-app-source",
       "sequence83_review": "Procedural paired controls for TechniqueBarline.",
       "review_note": "Procedural paired controls for TechniqueBarline."
+    },
+    "OverlappingPianoTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OverlappingPianoTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OverlappingPianoTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "fc9278424f45d2bad2a371f98bd5cfdd6428b87f87822c5ddac6c40a2ccd4d90",
+      "source_normalized_sha256": "fc9278424f45d2bad2a371f98bd5cfdd6428b87f87822c5ddac6c40a2ccd4d90",
+      "standalone_sha256": "15a40c3cc141c98279c16b2823376285626c131b9b4edff23f36c105ea96cc11",
+      "standalone_normalized_sha256": "15a40c3cc141c98279c16b2823376285626c131b9b4edff23f36c105ea96cc11",
+      "reviewed_app_commit": "0cca108aabf6f1406f76e97b022b638a3dad49c3",
+      "reviewed_source_state": "committed-app-source",
+      "sequence84_review": "Procedural paired controls for OverlappingPiano.",
+      "review_note": "Procedural paired controls for OverlappingPiano."
     }
   },
   "finite_curved_approach_review": {
@@ -36385,6 +36403,12 @@
   "sequence83_review": {
     "scope": "Match repeated ensemble technique labels to the covered onset across a printed barline and verify damaged arco text with flanking labels.",
     "reviewed_app_commit": "c2e04adaa0a3a8512c72c996330a56781bc6cab0",
+    "app_dependencies_sha256": {},
+    "standalone_exports_sha256": {}
+  },
+  "sequence84_review": {
+    "scope": "Trace clipped bracket edges and repeated clef ink, match independent short ties within paired chords, and reject overlapping dynamic claims.",
+    "reviewed_app_commit": "0cca108aabf6f1406f76e97b022b638a3dad49c3",
     "app_dependencies_sha256": {},
     "standalone_exports_sha256": {}
   }

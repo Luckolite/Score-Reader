@@ -45,6 +45,36 @@ public class PrintedBarlineTiesTest {
         return PrintedBarlineTies.apply(input, a, b, W, H, STAFFS);
     }
 
+    @Test public void chordMemberNeedsItsOwnReturningStrokeAndAnIndependentTiedNeighbor() {
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(80, 160, 20, 0, 2),
+                new PlayingTechniqueDetector.Staff(184, 224, 10, 1, 2));
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int x : new int[]{34, 166}) for (int step : new int[]{8, 6}) {
+            notes.add(new ScoreNoteEvent(0, x / 198f, step, 0, 2, (160 - step * 10f) / H,
+                    x == 166 && step == 8, 0, x == 166 ? 1 : 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY,
+                    x == 166 ? 0 : 1).withClef(30).withStemDirection(1));
+        }
+        var score = score(notes, List.of(), List.of());
+        var ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 255);
+        for (int x = 58; x <= 150; x++) {
+            float t = (x - 58) / 92f;
+            int y = Math.round(100 + 20 * (.18f + .58f * 4 * t * (1 - t)));
+            for (int row = y - 1; row <= y + 1; row++) ink[row * W + x] = 0;
+        }
+        var linked = PrintedBarlineTies.apply(score, ink, ink.clone(), W, H, staffs);
+        assertTrue(linked.notes().get(3).tiedFromPrevious());
+        assertEquals(notes.subList(0, 3), linked.notes().subList(0, 3));
+        assertSame(linked, PrintedBarlineTies.apply(linked, ink, ink.clone(), W, H, staffs));
+        var rule = new byte[W * H];
+        Arrays.fill(rule, (byte) 255);
+        Arrays.fill(rule, 115 * W, 116 * W, (byte) 0);
+        assertSame(score, PrintedBarlineTies.apply(score, ink, rule, W, H, staffs));
+        assertSame(score, PrintedBarlineTies.apply(score, rule, rule.clone(), W, H, staffs));
+        var single = score(List.of(notes.get(1), notes.get(3)), List.of(), List.of());
+        assertSame(single, PrintedBarlineTies.apply(single, ink, ink.clone(), W, H, staffs));
+    }
+
     @Test public void followsReturningInkOnEitherSideAcrossABarline() {
         var score = score(List.of(note(0, 4, 0), note(1, 4, 0)), List.of(), List.of());
         for (int side : new int[] {-1, 1}) {

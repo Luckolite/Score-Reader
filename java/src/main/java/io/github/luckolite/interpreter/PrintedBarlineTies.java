@@ -138,8 +138,126 @@ final class PrintedBarlineTies {
                 }
             }
         }
+        if (count == 2 && staffs.size() == 2)
+            out = chordMembers(score, lanes, out, staffs, gray, raw, width, height);
         return out == null ? score : score.withNotes(out, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
+    }
+
+    // A tie on a neighboring pitch locates the two chord columns, but each
+    // head still needs its own arch. No additional tie can seed another one.
+    private static List<ScoreNoteEvent> chordMembers(ScorePageInterpretation score,
+            List<List<Integer>> lanes, List<ScoreNoteEvent> out,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] gray, byte[] raw, int width, int height) {
+        var notes = score.notes();
+        int budget = 32;
+        for (var row : lanes) {
+            if (row.size() < 4 || row.size() > 64
+                    || row.stream().noneMatch(i -> notes.get(i).tiedFromPrevious())) continue;
+            var bar = score.measures().get(notes.get(row.get(0)).measureIndex());
+            float span = (bar.right() - bar.left()) * width;
+            for (int id : row) {
+                var end = notes.get(id);
+                if (end.staffCount() != 2 || end.tiedFromPrevious() || end.beamCount() != 1
+                        || end.leadingRestBeats() != 0 || end.articulations() != 0 || !simpleMember(end)) continue;
+                float gap = staffGap(end, staffs, height);
+                if (!(gap >= 8 && gap <= 30 && span > 4 * gap)) continue;
+                ScoreNoteEvent start = null;
+                for (int other : row) {
+                    var n = notes.get(other);
+                    if (other == id || n.staffStep() != end.staffStep()) continue;
+                    float distance = (end.positionInMeasure() - n.positionInMeasure()) * span;
+                    if (distance < -.5f * gap) continue;
+                    if (distance < 4 * gap) { start = null; break; }
+                    if (distance > 10 * gap) continue;
+                    if (start != null) { start = null; break; }
+                    start = n;
+                }
+                if (start == null || !simpleMember(start) || start.staffCount() != end.staffCount()
+                        || start.clefBottomDiatonic() != end.clefBottomDiatonic() || start.followingRestBeats() != 0
+                        || start.beamCount() != 0 || start.unbeamedDurationBeats() != 1
+                        || Math.abs(start.pageY() - end.pageY()) * height > gap * .4f) continue;
+                boolean paired = false;
+                int sides = 3;
+                for (int j : row) {
+                    var b = notes.get(j);
+                    if (b.staffStep() == end.staffStep() || !b.tiedFromPrevious() || b.staffCount() != 2
+                            || Math.abs(b.positionInMeasure() - end.positionInMeasure()) * span > .4f * gap) continue;
+                    if (Math.abs(b.staffStep() - end.staffStep()) <= 2)
+                        sides &= b.staffStep() > end.staffStep() ? 2 : 1;
+                    for (int i : row) {
+                        var a = notes.get(i);
+                        if (a.staffStep() == b.staffStep() && a.staffCount() == 2
+                                && a.clefBottomDiatonic() == b.clefBottomDiatonic()
+                                && Math.abs(a.positionInMeasure() - start.positionInMeasure()) * span <= .4f * gap)
+                            paired = true;
+                    }
+                }
+                if (!paired || sides == 0) continue;
+                if (--budget < 0) return out;
+                float x1 = bar.left() * width + start.positionInMeasure() * span;
+                float x2 = bar.left() * width + end.positionInMeasure() * span;
+                float y1 = start.pageY() * height, y2 = end.pageY() * height;
+                if (x1 < 0 || x2 >= width || Math.min(y1, y2) < 2 * gap || Math.max(y1, y2) >= height - 2 * gap)
+                    continue;
+                if (!shortArc(gray, raw, width, x1, y1, x2, y2, gap, sides)) continue;
+                if (out == null) out = new ArrayList<>(notes);
+                out.set(id, end.withIncomingTie(end.writtenAccidental()));
+            }
+        }
+        return out;
+    }
+
+    private static boolean simpleMember(ScoreNoteEvent n) {
+        return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && n.tupletDivisor() == 1
+                && n.augmentationDots() == 0 && !n.crossStaffBeam() && n.boundaryTies() == 0
+                && n.harmonicSemitones() == 0 && n.octaveShift() == 0
+                && n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN;
+    }
+
+    // A second or an accidental may shorten either shoulder independently.
+    // Require a thin curved stroke with white gaps on both sides of its apex.
+    private static boolean shortArc(byte[] gray, byte[] raw, int width, float x1, float y1,
+            float x2, float y2, float gap, int sides) {
+        int radius = Math.max(1, Math.round(.075f * gap)), edge = Math.round(.22f * gap) * width;
+        for (int a = 2; a <= 5; a++) for (int b = 2; b <= 5; b++) {
+            float left = x1 + .4f * a * gap, span = x2 - .4f * b * gap - left;
+            if (span < 2.75f * gap) continue;
+            for (int side = -1; side <= 1; side += 2) for (int base = 0; base <= 8; base++) {
+                if ((sides & (side < 0 ? 1 : 2)) == 0) continue;
+                float offset = -.12f + .1f * base;
+                for (int bend = 0; bend <= 5; bend++) {
+                    float rise = .42f + .08f * bend;
+                    int misses = 0, isolated = 0, leftClear = 0, rightClear = 0;
+                    for (int i = 0; i <= 20; i++) {
+                        float t = .03f + .047f * i;
+                        int x = Math.round(left + t * span);
+                        float y = y1 + (y2 - y1) * (x - x1) / (x2 - x1);
+                        if (i < 4 || i > 16) {
+                            int peak = Math.round(y + side * gap * (offset + rise)) * width + x;
+                            if ((gray[peak] & 255) > 180 && (raw[peak] & 255) > 180) {
+                                if (i < 4) leftClear++;
+                                else rightClear++;
+                            }
+                            if (i == 3 && leftClear < 3) break;
+                        }
+                        int center = Math.round(y + side * gap * (offset + rise * 4 * t * (1 - t))) * width + x;
+                        int tone = 255;
+                        for (int j = -radius; j <= radius; j++) {
+                            int p = center + j * width;
+                            tone = Math.min(tone, Math.max(raw[p] & 255, gray[p] & 255));
+                        }
+                        if (tone >= 175) {
+                            if (++misses > 2) break;
+                        } else if ((gray[center - edge] & 255) > tone + 75
+                                && (gray[center + edge] & 255) > tone + 75) isolated++;
+                    }
+                    if (misses <= 2 && isolated >= 16 && leftClear >= 3 && rightClear >= 3) return true;
+                }
+            }
+        }
+        return false;
     }
 
     // A barline tie does not set the accidental for a later reattack.
