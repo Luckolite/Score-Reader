@@ -37,7 +37,7 @@ final class OrphanStemHeads {
             int length = end - start;
             budget -= length;
             if (budget < 0 || result.size() > 256) return List.of();
-            if (length < 16 || length >= 160 || 2 * votes < length) continue;
+            if (length < 16 || length >= 160 || 3 * votes < length) continue;
             int span = 20, center = -1;
             // Sample several interior rows. Any one row may lie on a rule.
             for (int row = start + length / 3; row < start + 2 * length / 3;
@@ -57,29 +57,43 @@ final class OrphanStemHeads {
                 for (var staff : staffs) {
                     float g = staff.gap;
                     if (!(g >= 8 && g <= 26) || length < 2 * g || length > 6 * g
-                            || span > .36f * g
-                            || tip < staff.top - 1.2f * g || tip > staff.bottom + 1.2f * g) continue;
+                            || span > .42f * g
+                            || tip < staff.top - 1.6f * g || tip > staff.bottom + 1.6f * g) continue;
                     int cx = Math.round(x - dir * .55f * g), cy = Math.round(tip - dir * .10f * g);
                     int margin = Math.round(g * 2);
                     if (x < margin || x >= width - margin || start < margin || end + margin > height)
                         continue;
-                    // A sloped beam endpoint can look just like a tilted head. A labelled
-                    // head at the opposite end of that shaft owns it, even across staves.
-                    if (occupied(labels, width, x, far, Math.round(1.35f * g), Math.round(.95f * g)))
-                        continue;
+                    // A broad, soft endpoint just beyond the first ledger may
+                    // enter the page-template check, never the direct oval path.
+                    boolean ledger = tip < staff.top - 1.2f * g || tip > staff.bottom + 1.2f * g;
+                    if (ledger ? (dir < 0 ? staff.top - tip : tip - staff.bottom) < 1.2f * g
+                            : span > .36f * g) continue;
+                    // Watch for beam pixels misclassified as a tiny opposing head.
+                    // Neither weak shafts nor ambiguous ends may seed the template set.
+                    boolean sparse = 2 * votes < length;
+                    boolean opposed = occupied(labels, width, x, far, Math.round(1.35f * g), Math.round(.95f * g));
+                    boolean strong = !ledger && !sparse && !opposed;
                     if (occupied(labels, width, cx, cy, Math.round(g), Math.round(.8f * g))) {
-                        if (exemplars.size() < 160 && labels[cy * width + cx] == OmrMeasurePostProcessor.NOTEHEAD
+                        if (strong && exemplars.size() < 160
+                                && labels[cy * width + cx] == OmrMeasurePostProcessor.NOTEHEAD
                                 && fill(ink, width, cx, cy, dir * g, -.30f, .30f, -.22f, .22f) >= .82f)
                             addExemplar(labels, width, cx, cy, dir, g, exemplars);
                         continue;
                     }
-                    if (oval(ink, width, cx, cy, dir * g)) {
-                        var head = new Head(cx, cy, g);
-                        if (!near(result, cx, cy, g)) result.add(head);
-                    } else if (unresolved.size() < 48
-                            && fill(ink, width, cx, cy, dir * g, -.30f, .30f, -.20f, .20f) >= .72f) {
-                        unresolved.add(new Endpoint(cx, cy, dir, g));
+                    if (strong && oval(ink, width, cx, cy, dir * g)) {
+                        if (!near(result, cx, cy, g)) result.add(new Head(cx, cy, g));
+                        continue;
                     }
+                    if (unresolved.size() >= 48
+                            || fill(ink, width, cx, cy, dir * g, -.30f, .30f, -.20f, .20f) < .72f
+                            || ((opposed || sparse) && !beamAt(labels, ink, width, x, far, dir, g))) continue;
+                    // A wide beam can obscure where a shaft starts. At its free
+                    // end, check the outward shoulder as well as the shaft tip.
+                    int headX = cx - Math.round(.12f * dir * g);
+                    int headY = cy + Math.round(.20f * dir * g);
+                    if (opposed && !sparse && !ledger && oval(ink, width, headX, headY, dir * g)) {
+                        if (!near(result, headX, headY, g)) result.add(new Head(headX, headY, g));
+                    } else unresolved.add(new Endpoint(cx, cy, dir, g));
                 }
             }
         }
@@ -250,7 +264,7 @@ final class OrphanStemHeads {
             int votes = 0;
             for (int y = first; y <= last; y++)
                 if (labels[y * width + x] == OmrMeasurePostProcessor.STEM_OR_REST) votes++;
-            if (2 * votes < length) continue;
+            if (3 * votes < length) continue;
             for (int dir = -1; dir <= 1; dir += 2) {
                 int tip = dir < 0 ? first : last;
                 int cx = Math.round(x - dir * .55f * gap), cy = Math.round(tip - dir * .10f * gap);
@@ -325,6 +339,43 @@ final class OrphanStemHeads {
             if (count >= (bottom - top + 1) * .70f) return false;
         }
         return true;
+    }
+
+    // A beam can fragment into small spurious head labels. Confirm an
+    // uninterrupted thick bar attached to the shaft, not merely a flag.
+    private static boolean beamAt(byte[] labels, byte[] ink, int width, int x, int y, int dir, float g) {
+        int dx = Math.round(g * 1.35f), dy = Math.round(g);
+        int taps = 0;
+        for (int row = y - dy; row <= y + dy; row++) {
+            for (int p = row * width + x - dx; p <= row * width + x + dx; p++) {
+                if (labels[p] == OmrMeasurePostProcessor.NOTEHEAD
+                        || labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY) {
+                    if (++taps > .10f * g * g) return false;
+                }
+            }
+        }
+        int span = Math.round(g * 1.8f);
+        for (int side = -1; side <= 1; side += 2) {
+            if (x + side * span < 0 || x + side * span >= width) continue;
+            for (int slope = -2; slope <= 2; slope++) {
+                int good = 0;
+                for (int offset = 0; offset <= span; offset++) {
+                    if (good + span - offset + 1 <= .78f * span) break;
+                    int row = y + dir * Math.round(.25f * g) + Math.round(offset * slope * .1f);
+                    int cx = x + side * offset;
+                    int symbols = 0, dark = 0;
+                    int radius = Math.round(.29f * g);
+                    for (int sy = row - radius; sy <= row + radius; sy++) {
+                        int p = sy * width + cx;
+                        if ((ink[p] & 255) < 155) dark++;
+                        if (labels[p] == OmrMeasurePostProcessor.SYMBOL) symbols++;
+                    }
+                    if (dark > .32f * g && symbols > .24f * g) good++;
+                }
+                if (good > .78f * span) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean oval(byte[] ink, int width, int x, int y, float unit) {

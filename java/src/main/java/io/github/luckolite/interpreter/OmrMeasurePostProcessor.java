@@ -714,6 +714,13 @@ final class OmrMeasurePostProcessor {
     }
 
     record StaffSystems(List<SystemRun> systems, byte[] gray, int width, int height) {
+        float typicalGap() {
+            if (systems.isEmpty()) return 0;
+            float[] gaps = new float[systems.size()];
+            for (int i = 0; i < gaps.length; i++) gaps[i] = systems.get(i).gap;
+            Arrays.sort(gaps);
+            return gaps[gaps.length / 2];
+        }
         List<MeasureRegion> measures(byte[] headerLabels, SelectedMeasureOrigins origins) {
             return measures(headerLabels, origins, null);
         }

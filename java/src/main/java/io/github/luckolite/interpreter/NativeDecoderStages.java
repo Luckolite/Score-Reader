@@ -57,6 +57,11 @@ public final class NativeDecoderStages {
             SelectedMeasureOrigins origins, Consumer<MeasureRegion> onProvisionalMeasure) {
         gray = geometryRaster(labels, gray, source, width, height);
         var systems = OmrMeasurePostProcessor.detectSystems(labels, gray, source, width, height, origins);
+        byte[] recovered = PageHeadConsensus.recover(labels, source, width, height, systems.typicalGap());
+        if (recovered != labels) {
+            labels = recovered;
+            systems = OmrMeasurePostProcessor.detectSystems(labels, gray, source, width, height, origins);
+        }
         boolean incompleteStaffs = origins != null && origins.incomplete();
         var raw = systems.measures(labels, origins, onProvisionalMeasure);
         byte[] prepared =

@@ -1,0 +1,156 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.List;
+
+/** Restore dropped segmentation islands only where the page repeatedly supplies
+ * the same printed head shape. Keep the input and every non-background label intact. */
+final class PageHeadConsensus {
+    private PageHeadConsensus() {}
+
+    private record Sample(int center, byte[] tone) {}
+    private record Match(int center, int source, int error) {}
+
+    static byte[] recover(byte[] labels, byte[] ink, int w, int h, float gap) {
+        if (!(gap >= 8 && gap <= 26) || labels == null || ink == null
+                || labels.length != (long) w * h || ink.length != labels.length
+                || w < 4 * gap || h < 4 * gap) return labels;
+        if (!repeatedCores(labels, ink, w, h, gap)) return labels;
+        int m = (int) Math.ceil(gap);
+        int[] offsets = new int[169];
+        int n = 0;
+        for (int y = -6; y <= 6; y++)
+            for (int x = -6; x <= 6; x++)
+                offsets[n++] = Math.round(y * .14f * gap) * w + Math.round(x * .14f * gap);
+        List<Sample> samples = samples(labels, ink, w, h, gap, offsets);
+        if (samples.size() < 6) return labels;
+        var matches = new ArrayList<Match>();
+        int near = Math.round(.6f * gap), side = Math.round(.26f * gap);
+        int skew = Math.round(.08f * gap) * w, rise = Math.round(.27f * gap) * w;
+        int diagonal = Math.round(.23f * gap) - Math.round(.22f * gap) * w;
+        int budget = 500000;
+        byte[] patch = new byte[n];
+        for (int y = m; y < h - m; y++) {
+            for (int p = y * w + m; p < y * w + w - m; p++) {
+                if (labels[p] != 0 || (ink[p] & 255) >= 135
+                        || (ink[p + side + skew] & 255) >= 155 || (ink[p - side - skew] & 255) >= 155
+                        || (ink[p + diagonal] & 255) >= 155 || (ink[p - diagonal] & 255) >= 155
+                        || (ink[p + rise] & 255) >= 155 || (ink[p - rise] & 255) >= 155) continue;
+                if ((budget -= samples.size()) < 0) return labels;
+                if (claimed(labels, p, w, near)) continue;
+                for (int j = 0; j < n; j++) patch[j] = ink[p + offsets[j]];
+                int first = 22 * n, second = first, source = -1;
+                for (var sample : samples) {
+                    int error = 0;
+                    for (int j = 0; j < n && error < second; j++)
+                        error += Math.abs((patch[j] & 255) - (sample.tone[j] & 255));
+                    if (error < first) {
+                        second = first;
+                        first = error;
+                        source = sample.center;
+                    } else if (error < second) second = error;
+                }
+                if (second >= 22 * n) continue;
+                int j = matches.size() - 1;
+                for (; j >= 0; j--) {
+                    int q = matches.get(j).center;
+                    if (Math.abs(q / w - y) < gap && Math.abs(q % w - p % w) < gap) break;
+                }
+                if (j < 0) matches.add(new Match(p, source, second));
+                else if (second < matches.get(j).error) matches.set(j, new Match(p, source, second));
+                if (matches.size() > 128) return labels;
+            }
+        }
+        if (matches.size() < 3) return labels;
+        byte[] out = labels.clone();
+        int r = Math.round(.74f * gap);
+        for (var match : matches) {
+            for (int dy = -r; dy <= r; dy++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    int offset = dy * w + dx;
+                    int p = match.center + offset;
+                    if (labels[match.source + offset] == OmrMeasurePostProcessor.NOTEHEAD
+                            && labels[p] == 0 && (ink[p] & 255) < 165)
+                        out[p] = OmrMeasurePostProcessor.NOTEHEAD;
+                }
+            }
+        }
+        return out;
+    }
+
+    // Look for multiple unlabelled, solid cores on a coarse grid before
+    // allocating a page atlas. A single gap is handled by the stem checks.
+    private static boolean repeatedCores(byte[] labels, byte[] ink, int w, int h, float gap) {
+        int step = Math.max(2, Math.round(.30f * gap));
+        int u = Math.round(.22f * gap), v = u * w;
+        int first = -1, second = -1;
+        for (int y = u; y < h - u; y += step) {
+            for (int x = u; x < w - u; x += step) {
+                int p = y * w + x;
+                if (labels[p] != 0 || (ink[p] & 255) >= 135
+                        || labels[p - u] != 0 || labels[p + u] != 0
+                        || labels[p - v] != 0 || labels[p + v] != 0
+                        || (ink[p - u] & 255) >= 155 || (ink[p + u] & 255) >= 155
+                        || (ink[p - v] & 255) >= 155 || (ink[p + v] & 255) >= 155) continue;
+                if (first < 0) first = p;
+                else if (Math.abs(first % w - x) >= gap || Math.abs(first / w - y) >= gap) {
+                    if (second < 0) second = p;
+                    else if (Math.abs(second % w - x) >= gap || Math.abs(second / w - y) >= gap)
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+
+
+    private static boolean claimed(byte[] labels, int center, int width, int radius) {
+        for (int y = -radius; y <= radius; y++)
+            for (int x = -radius; x <= radius; x++)
+                if (labels[center + y * width + x] == OmrMeasurePostProcessor.NOTEHEAD) return true;
+        return false;
+    }
+
+    private static List<Sample> samples(byte[] labels, byte[] ink, int w, int h, float gap, int[] offsets) {
+        var found = new ArrayList<Sample>();
+        var seen = new BitSet(labels.length);
+        int[] queue = new int[2048];
+        for (int p = 0; p < labels.length && found.size() < 160; p++) {
+            if (labels[p] != OmrMeasurePostProcessor.NOTEHEAD || seen.get(p)) continue;
+            int count = 1, left = w, right = 0, top = h, bottom = 0;
+            long sx = 0, sy = 0;
+            queue[0] = p;
+            seen.set(p);
+            for (int j = 0; j < count; j++) {
+                int q = queue[j], x = q % w, y = q / w;
+                sx += x;
+                sy += y;
+                left = Math.min(left, x);
+                right = Math.max(right, x);
+                top = Math.min(top, y);
+                bottom = Math.max(bottom, y);
+                if (x == 0 || x == w - 1 || y == 0 || y == h - 1) continue;
+                for (int dy = -1; dy <= 1; dy++) for (int r = q + dy * w - 1; r <= q + dy * w + 1; r++) {
+                    if (labels[r] != OmrMeasurePostProcessor.NOTEHEAD || seen.get(r)) continue;
+                    if (count == queue.length) return List.of();
+                    queue[count++] = r;
+                    seen.set(r);
+                }
+            }
+            if (count < .55f * gap * gap || count > 1.55f * gap * gap
+                    || right - left + 1 <= .75f * gap || right - left + 1 >= 1.7f * gap
+                    || bottom - top + 1 <= .65f * gap || bottom - top + 1 >= 1.4f * gap) continue;
+            int x = Math.round((float) sx / count), y = Math.round((float) sy / count);
+            if (x <= gap || y <= gap || x >= w - gap || y >= h - gap) continue;
+            int center = y * w + x;
+            if (labels[center] != OmrMeasurePostProcessor.NOTEHEAD || (ink[center] & 255) >= 135) continue;
+            byte[] tone = new byte[offsets.length];
+            for (int j = 0; j < tone.length; j++) tone[j] = ink[center + offsets[j]];
+            found.add(new Sample(center, tone));
+        }
+        return found;
+    }
+}

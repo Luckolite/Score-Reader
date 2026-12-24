@@ -928,7 +928,13 @@ final class ScoreDynamicsDetector {
                         continue;
                     var displaced = new ScoreDynamicChange(bound.measure(), bound.position(), owner.index(),
                             owner.count(), bound.measure(), bound.position(), level("p"), 0, false);
-                    if (result.remove(displaced)) {
+                    // Several detector boxes can resolve to one exported level. A
+                    // separate printed mark still owns it after removing this box.
+                    boolean retained = levels.stream().anyMatch(other -> other != bound
+                            && other.actualColumn() && other.owner().equals(owner)
+                            && other.measure() == bound.measure() && other.position() == bound.position()
+                            && other.word().text().equals("p") && other.word().top() >= box.bottom());
+                    if (retained || result.remove(displaced)) {
                         levels.remove(j);
                         if (j < i) i--;
                     }
@@ -958,39 +964,55 @@ final class ScoreDynamicsDetector {
                 && a.right() <= 1 && b.right() <= 1 && a.bottom() <= 1 && b.bottom() <= 1
                 && a.left() < b.right() && b.left() < a.right()
                 && a.top() < b.bottom() && b.top() < a.bottom())) return false;
-        int left = Math.round(Math.min(a.left(), b.left()) * width) - 2;
+        // Scale the horizontal margin with the staff spacing.
+        int margin = Math.max(2, (int) (owner.gap() * .25f));
+        int left = Math.round(Math.min(a.left(), b.left()) * width) - margin;
         int top = Math.round(Math.min(a.top(), b.top()) * height) - 2;
-        int right = Math.round(Math.max(a.right(), b.right()) * width) + 2;
-        int bottom = Math.round(Math.max(a.bottom(), b.bottom()) * height) + 2;
+        int right = Math.round(Math.max(a.right(), b.right()) * width) + margin;
+        // Leave a visible margin even when a tight OCR box trims the descender.
+        int bottom = Math.round(Math.max(a.bottom(), b.bottom()) * height)
+                + Math.max(2, Math.round(owner.gap() * .25f));
         int w = right - left, h = bottom - top;
         if (left < 0 || top < 0 || right > width || bottom > height
                 || w <= 0 || h <= 0 || w > 192 || h > 192) return false;
         byte[] crop = new byte[w * h];
         for (int y = 0; y < h; ++y)
             System.arraycopy(gray, (top + y) * width + left, crop, y * w, w);
-        var ink = new PackedInkFlood(crop, w, h, 145, 1, 0);
-        boolean found = false;
-        while (ink.next() != 0) {
-            int span = ink.right - ink.left + 1, size = ink.bottom - ink.top + 1;
-            if (size < owner.gap() * 1.5f || size > owner.gap() * 3
-                    || span < .55f * size || span > 1.25f * size) continue;
-            if (found || ink.left == 0 || ink.top == 0 || ink.right == w - 1 || ink.bottom == h - 1)
-                return false;
-            int l = left + ink.left, t = top + ink.top;
-            found = x >= l && x < l + span && t > owner.bottom() && t < owner.bottom() + owner.gap() * 2
-                    && (staff.index() == owner.index() || t + size < staff.top() - staff.gap() * 2)
-                    && coversPiano(a, l, t, span, size, width, height)
-                    && coversPiano(b, l, t, span, size, width, height);
-            if (!found) return false;
+        // Recheck a glyph joined by gray fringe to a full-width staff rule.
+        for (int pass = 0; pass < 2; pass++) {
+            int threshold = pass == 0 ? 145 : 132;
+            var ink = new PackedInkFlood(crop, w, h, threshold, 1, 0);
+            boolean found = false, joinedRule = false;
+            while (ink.next() != 0) {
+                int span = ink.right - ink.left + 1, size = ink.bottom - ink.top + 1;
+                if (ink.left == 0 && ink.right == w - 1
+                        && Math.abs(top + ink.top - owner.bottom()) <= owner.gap() * .35f
+                        && size >= owner.gap() * 1.5f && span > 1.25f * size) {
+                    joinedRule = true;
+                    continue;
+                }
+                if (size < owner.gap() * 1.5f || size > owner.gap() * 3
+                        || span < .55f * size || span > 1.25f * size) continue;
+                if (found || ink.left == 0 || ink.top == 0 || ink.right == w - 1 || ink.bottom == h - 1)
+                    return false;
+                int l = left + ink.left, t = top + ink.top;
+                found = x >= l && x < l + span && t > owner.bottom() && t < owner.bottom() + owner.gap() * 2
+                        && (staff.index() == owner.index() || t + size < staff.top() - staff.gap() * 2)
+                        && coversPiano(a, l, t, span, size, width, height)
+                        && coversPiano(b, l, t, span, size, width, height);
+                if (!found) return false;
+            }
+            if (found || !joinedRule) return found && !joinedRule;
         }
-        return found;
+        return false;
     }
 
     private static boolean coversPiano(PlayingTechniqueDetector.Word word,
             int x, int y, int w, int h, int width, int height) {
         float l = word.left() * width, r = word.right() * width;
         float t = word.top() * height, b = word.bottom() * height;
-        return r - l <= w * 2 && b - t <= h * 1.6f
+        // A scaled OCR rectangle can straddle a pair of fractional boundary pixels.
+        return r - l < w * 2 + 1 && b - t <= h * 1.6f
                 && Math.min(x + w, r) - Math.max(x, l) >= w * .75f
                 && Math.min(y + h, b) - Math.max(y, t) >= h * .75f;
     }
