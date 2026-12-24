@@ -3314,6 +3314,84 @@ final class OmrMeasurePostProcessor {
     }
 
 
+    /** Aligned bars below a detached row prove the piano pair, not the row above it. */
+    private static boolean detachedUpperMembership(byte[] gray, int width, int height,
+            StaffRun upper, StaffRun lower, float gap) {
+        if (gray == null) return false;
+        int top = Math.max(0, Math.round(upper.bottom + gap * .6f));
+        int bottom = Math.min(height, Math.round(lower.top - gap * .6f));
+        int left = Math.max(0, Math.round(Math.max(upper.left, lower.left) + gap * 1.5f));
+        int right = Math.min(width, Math.round(Math.min(upper.right, lower.right) - gap));
+        if (bottom - top < gap || right - left < gap * 12) return false;
+
+        // On a normal complete page, a pair of interrupted shared bar columns
+        // can still establish the link even when lyrics cut through their middle.
+        int joined = 0, previous = -width;
+        for (int i = 1; i + 1 < upper.boundaries.size(); i++) {
+            int x = upper.boundaries.get(i);
+            if (x - previous < gap * 4 || lower.boundaries.stream().noneMatch(y -> Math.abs(y - x) <= gap * .55f))
+                continue;
+            if (interruptedUpperConnector(gray, width, height, upper, lower, x, gap)) {
+                if (++joined >= 2) return true;
+                previous = x;
+            }
+        }
+
+        // Printed words in the gap can explain the missing upper connector.
+        // A cropped system can also have a short tempo line before its first vocal attack.
+        boolean cropped = Math.max(upper.left, lower.left) <= gap * 2.5f
+                && width - Math.min(upper.right, lower.right) <= gap * 3f;
+        record Glyph(int left, int right, int baseline, boolean narrow) {}
+        var glyphs = new ArrayList<Glyph>();
+        int maximumGlyphs = Math.max(32, Math.round((right - left) * 12 / gap));
+        boolean complete = new PrintedInkComponents().scan(gray, width, left, top, right, bottom, 155,
+                (l, t, r, b, count) -> {
+                    int w = r - l, h = b - t;
+                    if (t > top && b < bottom && w >= gap * .18f && w <= gap * 4
+                            && h >= gap * .45f && h <= gap * 1.8f && count >= gap * gap * .055f)
+                        glyphs.add(new Glyph(l, r, b, w <= h * .85f));
+                    return glyphs.size() <= maximumGlyphs;
+                });
+        if (!complete || glyphs.size() < 9) return false;
+        float minimumSpan = (right - left) * (cropped ? .22f : .55f);
+        for (var seed : glyphs) {
+            if (!cropped && seed.baseline > upper.bottom + gap * 5) continue;
+            int count = 0, narrow = 0, first = right, last = left;
+            for (var glyph : glyphs) {
+                if (Math.abs(glyph.baseline - seed.baseline) > gap * .28f) continue;
+                count++;
+                if (glyph.narrow) narrow++;
+                first = Math.min(first, glyph.left);
+                last = Math.max(last, glyph.right);
+            }
+            if (count >= (cropped ? 9 : 13) && narrow >= (cropped ? 5 : 8)
+                    && last - first >= Math.max(gap * 10, minimumSpan)) return true;
+        }
+        return false;
+    }
+
+    private static boolean interruptedUpperConnector(byte[] gray, int width, int height,
+            StaffRun upper, StaffRun lower, int x, float gap) {
+        int top = Math.max(0, Math.round(upper.bottom + gap * .15f));
+        int bottom = Math.min(height - 1, Math.round(lower.top - gap * .15f));
+        int edge = Math.round(gap * 1.3f);
+        if (bottom - top < edge * 3) return false;
+        int radius = Math.max(1, Math.round(gap * .45f));
+        for (int column = Math.max(0, x - radius); column <= Math.min(width - 1, x + radius); column++) {
+            int first = 0, last = 0, middle = 0;
+            for (int y = top; y <= bottom; y++) {
+                if ((gray[y * width + column] & 255) >= RAW_BARLINE_DARK) continue;
+                if (y < top + edge) first++;
+                else if (y > bottom - edge) last++;
+                else middle++;
+            }
+            if (first >= edge * .8f && last >= edge * .8f
+                    && middle >= gap * .6f && first + last + middle >= (bottom - top + 1) * .45f)
+                return true;
+        }
+        return false;
+    }
+
     private static void addClippedStaff(List<StaffRun> staffs, byte[] gray, int width, int height) {
         if (staffs.isEmpty()) return;
         int index = staffs.size() - 1;
@@ -3426,7 +3504,8 @@ final class OmrMeasurePostProcessor {
                             && Math.abs(previous.lastStaff.gap - staff.gap) <= gap * .12f
                             && Math.abs(previous.lastStaff.left - staff.left) <= gap * 2.5f
                             && Math.abs(previous.lastStaff.right - staff.right) <= gap * 2.5f
-                            && alignedUpperPart(previous.boundaries, staff.boundaries, gray, width, height, staff.bottom, gap)) {
+                            && alignedUpperPart(previous.boundaries, staff.boundaries, gray, width, height, staff.bottom, gap)
+                            && detachedUpperMembership(gray, width, height, previous.lastStaff, staff, gap)) {
                     List<Integer> upperBoundaries = previous.boundaries,
                             lowerBoundaries = staff.boundaries;
                     if (gray != null) {

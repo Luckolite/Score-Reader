@@ -8168,13 +8168,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "e2d73554488c307500c576288f7e57ef09fd56b9c53cbd54ef1e9abeee226a5c",
+      "source_sha256": "02cdae53307798a1a66b1ab25c7915d70bc879d044636d7ea0716a5196418d32",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "473ad9e91b7223e5e81735cda1912a83806a55487ebebb260e4f43f89b76fec1",
+      "source_normalized_sha256": "02cdae53307798a1a66b1ab25c7915d70bc879d044636d7ea0716a5196418d32",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
-      "standalone_sha256": "6f0a941320fe87ca1824471214efba26747f1358ea87e423dfc7dadbfbf7f413",
-      "reviewed_app_commit": "d0b4405406afd9bb8c28799110be6780173c72a0",
+      "standalone_sha256": "f19a0072d8a957a331bf62b053a63694c3b31c675e82543892b1e90dc15570f3",
+      "reviewed_app_commit": "7995478d53c4659d91574bc3e989d18642b01ab8",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -8193,7 +8193,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "39f980cf37c856782c9fa032885094df1828694c6f48322a775b53cf657c29bb",
+      "standalone_normalized_sha256": "f19a0072d8a957a331bf62b053a63694c3b31c675e82543892b1e90dc15570f3",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8222,7 +8222,8 @@
       "paired_source_review": "Both reject aligned chord shafts, unshared beam cuts, disconnected feet and inset connectors, preserve finite tie-crossed boundaries, and select verified original geometry after whitening. Standalone keeps StaffEndpointInk, word scans and cached printed-rule coverage. App uses its portable endpoint and raster routines.",
       "integrated_source_review": "Both use PairedSharpPreview at the extended key boundary. The app and standalone keep their respective measure ownership and optical frame checks.",
       "sequence30_review": "Check paired meter evidence before requiring a key change in a narrow preview.",
-      "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor."
+      "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
+      "detached_staff_grouping_review": "Both measure processors require the same independent upper-staff evidence before attaching a detached row to the connected piano staves. They accept repeated interrupted barline ink or bounded printed text-row evidence appropriate to complete or cropped systems. The existing shared bar-grid and lower-connector proof remains required."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -25453,6 +25454,17 @@
       "reviewed_app_commit": "aa172d8a8164f9d30e32d9f7a8f5996103364074",
       "license": "Apache-2.0",
       "local_staff_assignment_review": "Both portable decoders choose staff ownership and ledger phases from the same bounded verified local frame, preserve independently printed phase and distant-head admission, quantize written staff steps before counting intervening ledger rules, and require the complete lower ledger series and attached shaft beyond the proximity band. The existing standalone-only high-solo ledger route is retained."
+    },
+    "MixedStaffGroupingOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MixedStaffGroupingOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MixedStaffGroupingOwnershipTest.java",
+      "source_sha256": "55a0c2d03788d27c653610bf8db4cca09536591771662f5203fc3eabdadfff84",
+      "source_normalized_sha256": "55a0c2d03788d27c653610bf8db4cca09536591771662f5203fc3eabdadfff84",
+      "standalone_sha256": "4220f62b8bf7f50006071a15413dcf2cb1300ff0b5138b11a8309bb1d5bc1125",
+      "standalone_normalized_sha256": "4220f62b8bf7f50006071a15413dcf2cb1300ff0b5138b11a8309bb1d5bc1125",
+      "reviewed_app_commit": "7995478d53c4659d91574bc3e989d18642b01ab8",
+      "license": "Apache-2.0",
+      "detached_staff_grouping_review": "Both measure processors require the same independent upper-staff evidence before attaching a detached row to the connected piano staves. They accept repeated interrupted barline ink or bounded printed text-row evidence appropriate to complete or cropped systems. The existing shared bar-grid and lower-connector proof remains required."
     }
   },
   "finite_curved_approach_review": {
