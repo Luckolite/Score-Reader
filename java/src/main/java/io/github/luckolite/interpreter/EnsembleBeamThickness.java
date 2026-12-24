@@ -105,7 +105,7 @@ final class EnsembleBeamThickness {
                 }
             }
         }
-        if (removed.isEmpty() && corrected.isEmpty()) return page;
+        if (removed.isEmpty() && corrected.isEmpty()) return parallelDurations(page, rows, g, w, h, staffs);
         var fixed = new ArrayList<ScoreNoteEvent>();
         var owners = new ArrayList<Integer>();
         for (int i = 0; i < notes.size(); i++) if (!removed.get(i)) {
@@ -114,6 +114,115 @@ final class EnsembleBeamThickness {
             owners.add(i);
         }
         return page.withNotes(fixed, owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(removed));
+    }
+
+    // A single broken shaft or missing dot may shorten an otherwise identical
+    // row. Require full-bar agreement from two independent parts and local ink.
+    private static ScorePageInterpretation parallelDurations(ScorePageInterpretation page,
+            TreeMap<Integer, List<Integer>> rows, byte[] g, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = page.notes();
+        ArrayList<ScoreNoteEvent> fixed = null;
+        for (var row : rows.values()) {
+            if (row.size() < 3 || row.size() > 12) continue;
+            var first = notes.get(row.get(0));
+            int m = first.measureIndex();
+            if (m < 0 || m >= page.measures().size()) continue;
+            var bar = page.measures().get(m);
+            float gap = staffs.get(first.staffIndex()).gap(), span = (bar.right()-bar.left())*w;
+            if (!(gap >= 10 && gap <= 30) || bar.cadenceQuarterBeats() != 0) continue;
+            double meter = 0;
+            for (var change : page.meterChanges())
+                if (change.measureIndex() <= m) meter = change.quarterBeats();
+            if (meter < 2 || meter > 6 || rowBeats(page,row,span,gap) != meter-.5) continue;
+            int support = 0, target = -1;
+            for (int staff = 0; staff < staffs.size(); staff++) {
+                if (staff == first.staffIndex()) continue;
+                var other = rows.get(m*8 + staff);
+                if (other == null || other.size() != row.size() || rowBeats(page,other,span,gap) != meter)
+                    continue;
+                int diff = -1;
+                for (int j = 0; j < row.size(); j++) {
+                    var a = notes.get(row.get(j));
+                    var b = notes.get(other.get(j));
+                    if (Math.abs(a.positionInMeasure()-b.positionInMeasure())*span > gap*.48f) {
+                        diff = -1;
+                        break;
+                    }
+                    if (ScoreNoteTiming.writtenDurationBeats(a) == ScoreNoteTiming.writtenDurationBeats(b)) continue;
+                    if (diff >= 0 || a.augmentationDots() != 0 || b.beamCount() != 0 || b.unbeamedDurationBeats() != 1
+                            || !(a.beamCount() == 1 && b.augmentationDots() == 0
+                            || a.beamCount() == 0 && a.unbeamedDurationBeats() == 1 && b.augmentationDots() == 1)) {
+                        diff = -1;
+                        break;
+                    }
+                    diff = row.get(j);
+                }
+                if (diff < 0) continue;
+                if (target >= 0 && target != diff) {
+                    support = 0;
+                    break;
+                }
+                support++;
+                target = diff;
+            }
+            if (support < 2 || page.clockContextSource().ownsNote(target)) continue;
+            var n = notes.get(target);
+            int x = Math.round(bar.left()*w+n.positionInMeasure()*span), y = Math.round(n.pageY()*h);
+            boolean dot = n.beamCount() == 0;
+            if (dot ? !raisedDot(g,w,h,x,y,gap) : n.stemDirection() != -1 || !bareStem(g,w,h,x,y,gap)) continue;
+            if (fixed == null) fixed = new ArrayList<>(notes);
+            fixed.set(target, n.withBeamDotsAndStem(0, dot ? 1 : 0, n.stemDirection(), 1));
+        }
+        return fixed == null ? page : page.withNotes(fixed, java.util.stream.IntStream.range(0,notes.size())
+                .boxed().toList()).withClockContextSource(page.clockContextSource());
+    }
+
+    private static double rowBeats(ScorePageInterpretation page, List<Integer> row, float span, float gap) {
+        var first = page.notes().get(row.get(0));
+        for (var r : page.rests())
+            if (r.measureIndex() == first.measureIndex() && r.staffIndex() == first.staffIndex()) return -1;
+        float last = -1;
+        double total = 0;
+        for (int i : row) {
+            var n = page.notes().get(i);
+            if (n.crossStaffBeam() || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor() != 1
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(n)
+                    || (n.positionInMeasure()-last)*span < gap) return -1;
+            last = n.positionInMeasure();
+            total += ScoreNoteTiming.writtenDurationBeats(n);
+        }
+        return total;
+    }
+
+    static boolean bareStem(byte[] ink, int w, int h, int x, int y, float gap) {
+        if (x < 2*gap || x+2*gap >= w || y < 0 || y+5*gap >= h) return false;
+        int stem = 0, side = 0;
+        for (int j = Math.round(gap*1.4f); j <= gap*4; j++) {
+            int row = (y+j)*w+x;
+            if ((ink[row-Math.round(gap)]&255)<160 && (ink[row+Math.round(gap)]&255)<160) continue;
+            int left = 0, right = 0;
+            for (int dx = -Math.round(gap*.8f); dx <= -.3f*gap; dx++) if ((ink[row+dx]&255)<160) left++;
+            for (int dx = 0; dx <= gap; dx++) if ((ink[row+dx]&255)<160) right++;
+            if (left > 0 && left <= .32f*gap) stem++;
+            if (right > 0) side++;
+        }
+        return stem >= .95f*gap && side <= .15f*gap;
+    }
+
+    static boolean raisedDot(byte[] ink, int w, int h, int x, int y, float gap) {
+        if (x < 0 || x+2*gap >= w || y < gap || y >= h) return false;
+        int rows = 0, area = 0;
+        for (int j = -Math.round(.78f*gap); j <= -.23f*gap; j++) {
+            int dark = 0;
+            for (int i = Math.round(.92f*gap); i <= 1.65f*gap; i++)
+                if ((ink[(y+j)*w+x+i]&255)<160) dark++;
+            if (dark > .55f*gap) return false;
+            if (dark > 0) rows++;
+            area += dark;
+        }
+        return rows >= .24f*gap && rows <= .5f*gap && area >= .06f*gap*gap;
     }
 
     private static boolean shaft(byte[] g, int w, int x, int y, float gap, int dir) {

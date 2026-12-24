@@ -46,6 +46,85 @@ final class PairedWrittenTriplets {
                 .withRests(rests).withClockContextSource(score.clockContextSource());
     }
 
+    // The last eighth-rest-eighth can sit on three columns of a repeated
+    // triplet accompaniment. Require the preceding music to leave one
+    // beat and every rest and attack to line up independently.
+    static ScorePageInterpretation closingRest(ScorePageInterpretation score, ScoreMeterChange inherited) {
+        if (score.rests().isEmpty() || score.notes().size() < 8 || score.notes().get(0).staffCount() != 2)
+            return score;
+        var notes = new ArrayList<>(score.notes());
+        var rests = new ArrayList<>(score.rests());
+        boolean changed = false;
+        bars: for (int i = 0; i < rests.size(); i++) {
+            var r = rests.get(i);
+            int m = r.measureIndex();
+            if (r.staffCount() != 2 || r.durationBeats() != .5 || r.positionInMeasure() < .65
+                    || m < 0 || m >= score.measures().size() || m == 0 && score.openingPickup()
+                    || score.measures().get(m).cadenceQuarterBeats() != 0) continue;
+            var meter = inherited;
+            for (var change : score.meterChanges()) if (change.measureIndex() <= m) meter = change;
+            if (meter == null || meter.denominator() != 4 || meter.numerator() < 2 || meter.numerator() > 6) continue;
+            for (var rest : rests) if (rest != r && rest.measureIndex() == m) continue bars;
+            int beats = meter.numerator();
+            var line = new ArrayList<Integer>();
+            var chords = new ArrayList<Integer>();
+            for (int j = 0; j < notes.size(); j++) {
+                var n = notes.get(j);
+                if (n.measureIndex() != m) continue;
+                if (n.staffCount() != 2 || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.crossStaffBeam()
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.leadingRestBeats() != 0 || ScoreNoteTiming.grace(n)
+                        || NoteOrnament.tremoloBeams(n.articulations()) != 0) continue bars;
+                (n.staffIndex() == r.staffIndex() ? line : chords).add(j);
+            }
+            if (line.size() < 3 || chords.size() < beats * 3 || chords.size() > beats * 24) continue;
+            line.sort(Comparator.comparingDouble(j -> notes.get(j).positionInMeasure()));
+            chords.sort(Comparator.comparingDouble(j -> notes.get(j).positionInMeasure()));
+            int a = line.get(line.size() - 2), b = line.get(line.size() - 1);
+            var left = notes.get(a);
+            var right = notes.get(b);
+            if (score.clockContextSource().ownsNote(a) || score.clockContextSource().ownsNote(b)) continue;
+            if (left.beamCount() != 1 || right.beamCount() != 1 || left.followingRestBeats() != .5
+                    || right.followingRestBeats() != 0 || left.augmentationDots() != 0 || right.augmentationDots() != 0
+                    || left.tupletDivisor() != 1 || right.tupletDivisor() != 1) continue;
+            double before = 0;
+            float previous = -1;
+            for (int j : line.subList(0, line.size() - 2)) {
+                var n = notes.get(j);
+                if (n.followingRestBeats() != 0 || n.positionInMeasure() < previous + .025) continue bars;
+                previous = n.positionInMeasure();
+                before += ScoreNoteTiming.writtenDurationBeats(n);
+            }
+            if (Math.abs(before - (beats - 1)) > .001 || left.positionInMeasure() < previous + .025) continue;
+            var xs = new ArrayList<Float>();
+            int marked = 0;
+            for (int j : chords) {
+                var n = notes.get(j);
+                if (n.beamCount() != 1 || n.augmentationDots() != 0 || n.followingRestBeats() != 0
+                        || n.tupletDivisor() == 1 && score.clockContextSource().ownsNote(j)
+                        || n.tupletDivisor() != 1 && n.tupletDivisor() != 3) continue bars;
+                if (xs.isEmpty() || n.positionInMeasure() - xs.get(xs.size() - 1) > .025) {
+                    xs.add(n.positionInMeasure());
+                    if (n.tupletDivisor() == 3 && n.tupletNormalNotes() == 2) marked++;
+                }
+            }
+            int tail = 3 * (beats - 1);
+            if (xs.size() != tail + 3 || marked < tail
+                    || Math.abs(left.positionInMeasure() - xs.get(tail)) > .015
+                    || Math.abs(r.positionInMeasure() - xs.get(tail + 1)) > .015
+                    || Math.abs(right.positionInMeasure() - xs.get(tail + 2)) > .015) continue;
+            notes.set(a, left.withTupletRatio(3, 2).withFollowingRest(1f / 3));
+            notes.set(b, right.withTupletRatio(3, 2));
+            for (int j : chords) notes.set(j, notes.get(j).withTupletRatio(3, 2));
+            rests.set(i, new ScoreRestEvent(m, r.positionInMeasure(), r.pageY(), r.pageHeight(),
+                    r.staffIndex(), r.staffCount(), 1.0 / 3));
+            changed = true;
+        }
+        return !changed ? score : score.withNotes(notes, IntStream.range(0, notes.size()).boxed().toList())
+                .withRests(rests).withClockContextSource(score.clockContextSource());
+    }
+
+
     /** A continuous sixteenth run can pass between staves into a single
      * eighth triplet. Require independent beams and a closed rest prefix. */
     private static ScorePageInterpretation handoff(ScorePageInterpretation score, ScoreMeterChange inherited) {

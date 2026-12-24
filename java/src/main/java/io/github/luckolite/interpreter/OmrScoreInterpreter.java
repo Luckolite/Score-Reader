@@ -17229,6 +17229,20 @@ final class OmrScoreInterpreter {
                     bestFifths = vote.getKey();
                     bestVotes = vote.getValue();
                 }
+            if (bestFifths == 2 && measureIndex == 0 && staffs.size() >= 4
+                    && staffs.get(0).count == staffs.size() && courtesy == null) {
+                int start = Math.round(measure.left()*width);
+                int witnesses = 0, first = -1;
+                for (var line : staffs) {
+                    var local = headerPrintedFrame(line, start - 3*line.gap);
+                    int center = PairedSharpHeader.ensembleThird(labels, gray, width, height, start,
+                            local.top, local.gap, line.index == 0);
+                    if (line.index == 0) first = center;
+                    if (first < 0) break;
+                    if (center >= 0 && Math.abs(center-first) < .4f*line.gap) witnesses++;
+                }
+                if (witnesses >= 3 && witnesses*4 >= 3*staffs.size()) bestFifths = 3;
+            }
             // A damaged repeated header on one stave must not outvote the intact matching
             // header on another. Preserve the established key when support is tied.
             if (!result.isEmpty()) {
@@ -21009,6 +21023,21 @@ final class OmrScoreInterpreter {
         if (index >= 0) counts[index]++;
     }
 
+    static boolean compactOpenHead(byte[] gray, int width, int height, float x, float y,
+            float span, float size, float gap) {
+        if (!(gap >= 10 && gap <= 32) || size >= 1.62f*gap || span < gap || span > 1.55f*gap
+                || !HollowLedgerCenter.straddles(gray, width, height, x, y, gap)) return false;
+        int cx = Math.round(x), cy = Math.round(y), wing = Math.round(gap*1.18f);
+        if (cx < wing || cx+wing >= width) return false;
+        for (int row = cy-1; row <= cy+1; row++) {
+            int count = 0;
+            for (int i = cx-wing; i <= cx+wing; i++)
+                if ((gray[row*width+i]&255) < 165) count++;
+            if (count >= .9f*(2*wing+1)) return true;
+        }
+        return false;
+    }
+
     /**
      * The mask can join the two vertically aligned ovals of a printed dyad into one NOTEHEAD
      * component. Split only an abnormally tall component with two strong ink lobes and a real
@@ -21303,6 +21332,11 @@ final class OmrScoreInterpreter {
                     twoLobes = true;
                 }
             }
+            // A staff rule through a tilted half note can split its mask into
+            // two peaks. Retain a compact parent with one enclosed diagonal.
+            if (twoLobes && staff.count >= 3 && compactOpenHead(gray, width, height, component.centerX,
+                    component.centerY, component.maxX-component.minX+1, componentHeight, staff.gap))
+                twoLobes = false;
             if (twoLobes) {
                 if (lineage != null) lineage.commit(List.of(upper, lower));
                 // A three-head parent can leave two ovals in one otherwise plausible lobe.

@@ -19,6 +19,10 @@ final class EnsembleSharpInk {
         var marks = new BitSet();
         var context = page.clockContextSource();
         for (int i = 0; i < notes.size(); i++) {
+            if (flatAtBar(page,i,labels,gray,w,h,staffs)) {
+                rejected.set(i);
+                continue;
+            }
             var target = notes.get(i);
             if (!plain(target, staffs.size()) || target.beamCount() == 0 || target.stemDirection() == 0
                     || ScoreNoteTiming.grace(target) || target.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
@@ -90,6 +94,41 @@ final class EnsembleSharpInk {
             owners.add(i);
         }
         return page.withNotes(fixed, owners).withClockContextSource(context.withoutUnownedNotes(rejected));
+    }
+
+    // A barline touching a flat can be mistaken for a downstem, giving a
+    // duplicate half on the same step before the actual hollow head.
+    private static boolean flatAtBar(ScorePageInterpretation page, int index, byte[] labels, byte[] gray,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var n = page.notes().get(index);
+        if (n.positionInMeasure() != 0 || n.measureIndex() < 1 || n.measureIndex() >= page.measures().size()
+                || !plain(n, staffs.size()) || n.stemDirection() != -1 || n.beamCount() != 0
+                || n.unbeamedDurationBeats() != 2 || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || n.articulations() != 0 || page.clockContextSource().ownsNote(index)) return false;
+        var bar = page.measures().get(n.measureIndex());
+        float gap = staffs.get(n.staffIndex()).gap(), span = (bar.right()-bar.left())*w;
+        if (!(gap >= 10 && gap <= 26)) return false;
+        for (var p : page.notes()) {
+            if (p.measureIndex() != n.measureIndex() || p.staffIndex() != n.staffIndex() || p == n) continue;
+            if (!plain(p, staffs.size()) || p.staffStep() != n.staffStep() || p.stemDirection() != 1
+                    || p.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT || p.beamCount() != 0
+                    || p.unbeamedDurationBeats() != 2 || Math.abs(n.pageY()-p.pageY())*h > .23f*gap
+                    || p.positionInMeasure()*span < 1.2f*gap || p.positionInMeasure()*span > 2.2f*gap) continue;
+            int x = Math.round(bar.left()*w), y = Math.round(p.pageY()*h);
+            return flatFragment(labels,gray,w,h,x,y,gap);
+        }
+        return false;
+    }
+
+    static boolean flatFragment(byte[] labels, byte[] gray, int w, int h, int x, int y, float gap) {
+        int left = x-Math.round(.35f*gap), right = x+Math.round(.78f*gap);
+        int top = y-Math.round(2*gap), bottom = y+Math.round(.7f*gap);
+        if (left < 0 || right >= w || top < 0 || bottom >= h) return false;
+        int heads = 0;
+        for (int v = top; v <= bottom; v++)
+            for (int u = left; u <= right; u++)
+                if (labels[v*w+u] == OmrMeasurePostProcessor.NOTEHEAD) heads++;
+        return heads < gap*gap*.12f && PrintedFlatGlyph.matches(gray,w,h,left,top,right,bottom,gap);
     }
 
     private static boolean clear(byte[] labels, byte[] g, int w, int h, int x, int y, float gap) {

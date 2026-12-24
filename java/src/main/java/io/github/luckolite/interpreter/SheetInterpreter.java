@@ -373,7 +373,9 @@ public final class SheetInterpreter {
         measures = ClosingDyadBarlines.join(measures, labels, gray, annotationGray, width, height);
         measures = ArpeggioBarline.join(measures, gray, annotationGray, width, height);
         measures = FingeringGuideBarlines.recover(measures, gray, annotationGray, width, height);
+        var proposedHeader = measures;
         measures = HeaderMeterBoundary.recover(measures, labels, gray, width, height);
+        boolean headerRemoved = proposedHeader != measures;
         measures = PairedBeamDivider.join(measures, labels, gray, annotationGray, width, height);
         measures = ContinuousBeamDivider.join(measures, labels, gray, annotationGray, width, height);
         var beforeHarmonicJoin = measures;
@@ -583,6 +585,15 @@ public final class SheetInterpreter {
             for (var meter : meters) occupiedMeasures.add(meter.measureIndex());
             for (var meter : inferredMeters)
                 if (occupiedMeasures.add(meter.measureIndex())) meters.add(meter);
+        }
+        if (headerRemoved && firstMeasureNumber == 0 && meters.stream().noneMatch(m -> m.measureIndex() == 0)) {
+            int edge = EnsembleDupleHeader.end(labels, gray, width, height, measures, physicalStaffs);
+            if (edge > 0) {
+                meters.add(new ScoreMeterChange(0, 6, 8));
+                var firstBar = measures.get(0);
+                float cutoff = (edge / (float) width - firstBar.left()) / (firstBar.right() - firstBar.left());
+                notes = notes.stream().filter(n -> n.measureIndex() != 0 || n.positionInMeasure() > cutoff).toList();
+            }
         }
         if (firstMeasureNumber == 0 && meters.stream().noneMatch(m -> m.measureIndex() == 0)) {
             var titled = OpeningPartTempo.titledMeter(
@@ -1409,6 +1420,7 @@ public final class SheetInterpreter {
         complete = DottedOpenChordInk.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
         complete = PairedPrintedTriplets.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
         complete = PairedWrittenTriplets.apply(complete, inheritedMeter);
+        complete = OppositeStemSlur.apply(complete, annotationGray, width, height);
         complete = ParallelClosingInk.apply(complete, labels, gray, annotationGray, width, height, staffs);
         if (complete != beforeFinalRhythm || complete.openingPickup())
             complete = ScoreExpressionDetector.resolve(complete,
@@ -1416,6 +1428,7 @@ public final class SheetInterpreter {
         var beforeSourceClock = complete;
         complete = SquareAltoClef.apply(complete, annotationGray, width, height, staffs);
         complete = InteriorTrebleClef.apply(complete, labels, annotationGray, width, height, staffs);
+        complete = PrintedBarlineTies.ensemble(complete, gray, annotationGray, width, height, staffs);
         complete = RestBeforeEntrance.apply(complete, inheritedMeter, annotationGray, width, height, staffs);
         complete = CroppedDyadInk.apply(complete, inheritedMeter, annotationGray, width, height, staffs);
         complete = OutsideQuarterRest.apply(complete, annotationGray, width, height, staffs);
@@ -1443,6 +1456,8 @@ public final class SheetInterpreter {
         complete = ParallelSubdivisionClock.apply(complete, physicalPage, inheritedMeter);
         complete = AlignedTupletPulses.reconcile(complete, physicalPage, inheritedMeter);
         if (physicalPage == 0) complete = BeamSubdivisionConsensus.apply(complete);
+        complete = PairedWrittenTriplets.closingRest(complete, inheritedMeter);
+        complete = LedgerTupletInk.apply(complete, labels, gray, width, height, staffs);
         complete = RepeatedGraceFigure.betweenBeams(complete, labels, width, height);
         complete = ParallelBarValues.apply(complete, labels, gray, width, height);
         complete = DottedHalfDyads.apply(complete, gray, annotationGray, width, height, staffs);
@@ -1470,6 +1485,19 @@ public final class SheetInterpreter {
         complete = OpenThirds.apply(complete, annotationGray, width, height, staffs);
         complete = OverlappingWholeSeconds.apply(complete, annotationGray, width, height, staffs);
         complete = OpeningPickupContent.pairedChord(complete, physicalPage, gray, annotationGray, width, height, staffs);
+        complete = RepeatedDenseThirds.apply(complete, labels, annotationGray, width, height, staffs);
+        complete = InterruptedCompoundBeam.apply(complete, gray, width, height, staffs);
+        complete = RepeatedLedgerDyad.apply(complete, labels, annotationGray, width, height, staffs);
+        complete = StaffDirectionInk.apply(complete, annotationGray, width, height, staffs);
+        if (inheritedMeter == null || inheritedMeter.numerator() == 4 && inheritedMeter.denominator() == 4)
+            complete = RepeatedRestBlocks.apply(complete, gray, width, height, staffs);
+        complete = EnsembleDirectionLetters.apply(complete, gray, width, height, staffs);
+        complete = EnsembleLedgerInk.apply(complete, gray, width, height, staffs);
+        if (inheritedMeter == null || inheritedMeter.numerator() == 4 && inheritedMeter.denominator() == 4)
+            complete = BracketedRestPulse.apply(complete, width, staffs);
+        complete = EnsembleAccidentalShapes.apply(complete, labels, gray, width, height, staffs);
+        complete = EnsembleSilence.apply(complete, gray, width, height, staffs);
+        complete = UnsupportedStaffMarks.apply(complete, labels, gray, width, height, staffs);
         if (complete != beforeSourceClock)
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());

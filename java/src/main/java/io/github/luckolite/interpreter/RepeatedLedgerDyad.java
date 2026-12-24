@@ -1,0 +1,126 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Recover a missing inner dyad obscured by ledger lines at the end of a repeating figure. */
+final class RepeatedLedgerDyad {
+    private RepeatedLedgerDyad() {}
+
+    static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] labels, byte[] g,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = page.notes();
+        if (staffs.size()!=2 || notes.size()>512 || g==null || labels==null || w<1 || h<1
+                || g.length!=(long)w*h || g.length!=labels.length) return page;
+        var additions = new ArrayList<ScoreNoteEvent>();
+        for (int i=0; i<notes.size(); i++) {
+            var end=notes.get(i);
+            if (end.staffCount()!=2 || end.staffStep()>-3 || end.stemDirection()!=1 || end.beamCount()!=1
+                    || !eligible(end) || page.clockContextSource().ownsNote(i)) continue;
+            var bar=page.measures().get(end.measureIndex());
+            float gap=staffs.get(end.staffIndex()).gap(), span=(bar.right()-bar.left())*w;
+            if (!(gap>=10 && gap<=36 && span>6*gap)) continue;
+            int before=-1;
+            boolean busy=false;
+            for (int j=0; j<notes.size(); j++) {
+                var n=notes.get(j);
+                if (i==j || !same(n,end)) continue;
+                float dx=(end.positionInMeasure()-n.positionInMeasure())*span;
+                if (Math.abs(dx)<.9f*gap) busy=true;
+                if (dx>0 && (before<0 || notes.get(before).positionInMeasure()<n.positionInMeasure()
+                        || (Math.abs(notes.get(before).positionInMeasure()-n.positionInMeasure())*span<.35f*gap
+                            && n.staffStep()==end.staffStep()))) before=j;
+            }
+            if (busy || before<0 || page.clockContextSource().ownsNote(before)) continue;
+            var first=notes.get(before);
+            float spacing=(end.positionInMeasure()-first.positionInMeasure())*span;
+            if (first.staffStep()!=end.staffStep() || first.stemDirection()!=1 || first.beamCount()!=0
+                    || first.unbeamedDurationBeats()!=1 || spacing<3*gap || spacing>9*gap || !eligible(first)) continue;
+            int x=Math.round(bar.left()*w+end.positionInMeasure()*span);
+            int y=Math.round(end.pageY()*h);
+            int px=Math.round(bar.left()*w+first.positionInMeasure()*span);
+            int py=Math.round(first.pageY()*h);
+            int priorCount=additions.size();
+            for (var lower:notes) {
+                if (!same(lower,first) || lower.beamCount()!=end.beamCount() || lower.stemDirection()!=1
+                        || lower.staffStep()<=first.staffStep()+1 || lower.staffStep()>=0
+                        || (first.positionInMeasure()-lower.positionInMeasure())*span<gap || !eligible(lower)) continue;
+                for (var upper:notes) {
+                    if (!same(upper,lower) || !eligible(upper) || upper.staffStep()!=lower.staffStep()+2
+                            || upper.stemDirection()!=1 || upper.beamCount()!=lower.beamCount()
+                            || Math.abs(upper.positionInMeasure()-lower.positionInMeasure())*span>.4f*gap) continue;
+                    int dy=Math.round(.5f*(upper.staffStep()-first.staffStep())*gap);
+                    int nextY=y-dy, priorY=py-dy, lowY=Math.round(nextY+gap);
+                    if (!clearPrefix(labels,w,h,x,nextY,lowY,gap)
+                            || !head(labels,g,w,h,x,nextY,gap) || !head(labels,g,w,h,x,lowY,gap)
+                            || !head(labels,g,w,h,px,priorY,gap)) continue;
+                    boolean clear=true, neighbor=false;
+                    for (var p:notes) {
+                        if (!same(first,p) || p.positionInMeasure()<=lower.positionInMeasure()) continue;
+                        if (p.staffStep()==upper.staffStep() || p.staffStep()==lower.staffStep()) clear=false;
+                        if (p.staffStep()==upper.staffStep()+2 && Math.abs(p.positionInMeasure()-first.positionInMeasure())*span<.5f*gap)
+                            neighbor=true;
+                    }
+                    if (!clear || !neighbor) continue;
+                    additions.add(note(first,upper,priorY,h));
+                    additions.add(note(end,upper,nextY,h));
+                    additions.add(note(end,lower,lowY,h));
+                    break;
+                }
+                if (additions.size()>priorCount) break;
+            }
+        }
+        if (additions.isEmpty()) return page;
+        var fixed=new ArrayList<>(notes);
+        var owners=new ArrayList<Integer>();
+        for (int i=0; i<notes.size(); i++) owners.add(i);
+        for (var n:additions) {
+            int i=0;
+            while (i<fixed.size() && (fixed.get(i).measureIndex()<n.measureIndex()
+                    || fixed.get(i).measureIndex()==n.measureIndex() && fixed.get(i).positionInMeasure()<=n.positionInMeasure())) i++;
+            owners.add(i,-1);
+            fixed.add(i,n);
+        }
+        return page.withNotes(fixed,owners).withClockContextSource(page.clockContextSource().afterNoteInsertions(owners));
+    }
+
+    private static boolean same(ScoreNoteEvent n,ScoreNoteEvent p) {
+        return n.measureIndex()==p.measureIndex() && n.staffIndex()==p.staffIndex() && n.staffCount()==p.staffCount()
+                && n.clefBottomDiatonic()==p.clefBottomDiatonic();
+    }
+
+    private static boolean eligible(ScoreNoteEvent n) {
+        return n.kind()==ScoreNoteEvent.Kind.PITCHED && n.visualSize()==ScoreNoteEvent.VisualSize.FULL
+                && n.augmentationDots()==0 && n.tupletDivisor()==1 && n.boundaryTies()==0;
+    }
+
+    private static ScoreNoteEvent note(ScoreNoteEvent source,ScoreNoteEvent pitch,int y,int h) {
+        return new ScoreNoteEvent(source.measureIndex(),source.positionInMeasure(),pitch.staffStep(),
+                source.staffIndex(),source.staffCount(),y/(float)h,false,0,source.beamCount(),
+                pitch.writtenAccidental(),source.unbeamedDurationBeats()).withStemDirection(1).withClef(source.clefBottomDiatonic());
+    }
+
+    private static boolean clearPrefix(byte[] labels,int w,int h,int x,int y1,int y2,float gap) {
+        if (x<3*gap || x>=w || y1<gap || y2+gap>=h) return false;
+        int marks=0;
+        for (int v=y1-Math.round(gap);v<=y2+.7f*gap;v++)
+            for (int u=x-Math.round(2.4f*gap);u<x-.8f*gap;u++)
+                if (labels[v*w+u]==OmrMeasurePostProcessor.CLEF_OR_KEY) marks++;
+        return marks<.12f*gap*gap;
+    }
+
+    private static boolean head(byte[] labels,byte[] g,int w,int h,int x,int y,float gap) {
+        int r=Math.round(gap*.35f);
+        if (x<r || y<r || x+r>=w || y+r>=h) return false;
+        int dark=0, support=0;
+        for (int v=y-r;v<=y+r;v++) for (int u=x-r;u<=x+r;u++) {
+            int k=v*w+u;
+            if ((g[k]&255)<155) dark++;
+            if (labels[k]==OmrMeasurePostProcessor.NOTEHEAD || labels[k]==OmrMeasurePostProcessor.SYMBOL) support++;
+        }
+        int area=(2*r+1)*(2*r+1);
+        return dark>.89f*area && support>.60f*area;
+    }
+}

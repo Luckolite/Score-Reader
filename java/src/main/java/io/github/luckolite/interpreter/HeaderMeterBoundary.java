@@ -15,16 +15,25 @@ final class HeaderMeterBoundary {
         var pickup = bars.get(1);
         var next = bars.get(2);
         float span = next.right() - next.left();
+        boolean longBar = pickup.right() - pickup.left() >= .65f * span;
+        boolean clipped = lead.right() - lead.left() < .30f * span;
         if (span <= 0 || lead.cadenceQuarterBeats() != 0
                 || lead.right() - lead.left() >= .65f * span
-                || pickup.right() - pickup.left() >= .65f * span
+                || (longBar && lead.right() - lead.left() > .5f * span)
                 || lead.right() > pickup.left() || pickup.right() > next.left()
                 || Math.abs(lead.top() - next.top()) > .02f || Math.abs(lead.bottom() - next.bottom()) > .02f
                 || Math.abs(lead.top() - pickup.top()) > .02f || Math.abs(lead.bottom() - pickup.bottom()) > .02f)
             return bars;
         int l = Math.round(lead.left() * w), r = Math.round(pickup.left() * w);
         int top = Math.round(lead.top() * h), bottom = Math.round(lead.bottom() * h);
-        if (!headerOnly(labels, w, h, l, r, top, bottom)) return bars;
+        // A connected system may start inside a proposed bar of instrument names.
+        if (longBar && printedStart(labels, gray, w, h, l, r, top, bottom))
+            return List.copyOf(bars.subList(1, bars.size()));
+        if (!clipped && longBar) return bars;
+        // Some region proposals start after the clef and end inside the digits.
+        // Inspect the adjacent clef as well, without crossing a stem or a note.
+        boolean partial = !headerOnly(labels, w, h, l, r, top, bottom);
+        if (partial && (!clipped || !clippedHeader(labels, w, h, l, r, top, bottom))) return bars;
 
         float seam = (lead.right() + pickup.left()) * w / 2;
         String meter = null;
@@ -32,6 +41,8 @@ final class HeaderMeterBoundary {
         boolean repeated = false;
         for (var crop : MeterChangeDetector.candidates(labels, gray, w, h)) {
             float gap = crop.gap();
+            if ((partial || longBar)
+                    && (crop.left() > lead.right() * w || crop.right() < lead.right() * w)) continue;
             if (!(gap >= 6 && gap <= 48) || crop.top() < top || crop.bottom() > bottom
                     || Math.abs((crop.left() + crop.right()) / 2f - seam) > gap
                     || crop.left() < l + gap || crop.right() > pickup.right() * w - 2 * gap) continue;
@@ -45,6 +56,43 @@ final class HeaderMeterBoundary {
         }
         // Rebuild source ownership from the remaining regions, before assigning indices.
         return repeated ? List.copyOf(bars.subList(1, bars.size())) : bars;
+    }
+
+    static boolean printedStart(byte[] labels, byte[] gray, int w, int h,
+            int l, int r, int top, int bottom) {
+        int height = bottom - top, span = r - l;
+        if (height < 120 || top < 0 || bottom > h || span < 32 || span > height / 2
+                || l < 0 || l > w / 4 || r > w - span / 3) return false;
+        int start = l + span / 2, end = r - span / 8;
+        int rule = 0, heads = 0, clef = 0;
+        for (int y = top; y < bottom; y++) {
+            int row = y * w;
+            for (int x = l; x < start; x++) {
+                byte v = labels[row + x];
+                if (v == OmrMeasurePostProcessor.NOTEHEAD) heads++;
+                if (v == OmrMeasurePostProcessor.STAFF) rule++;
+            }
+            for (int x = end; x < r + span / 3; x++)
+                if (labels[row + x] == OmrMeasurePostProcessor.CLEF_OR_KEY) clef++;
+        }
+        if (heads > 0 || rule > height / 4 || clef < 3 * height) return false;
+        int thick = 0;
+        for (int x = start; x < end; x++) {
+            int ink = 0, stems = 0;
+            for (int i = top * w + x; i < bottom * w; i += w) {
+                if ((gray[i] & 255) < 155) ink++;
+                if (labels[i] == OmrMeasurePostProcessor.STEM_OR_REST) stems++;
+            }
+            if (ink * 5 >= height * 4 && stems * 2 >= height) {
+                if (++thick >= 2) return true;
+            } else thick = 0;
+        }
+        return false;
+    }
+
+    static boolean clippedHeader(byte[] labels, int w, int h, int l, int r, int top, int bottom) {
+        int width = r - l;
+        return width > 0 && headerOnly(labels, w, h, Math.max(0, l - width / 2), r, top, bottom);
     }
 
     static boolean headerOnly(byte[] labels, int w, int h, int l, int r, int top, int bottom) {

@@ -46,4 +46,33 @@ public class HeaderMeterBoundaryTest {
         for (int i = 0; i < labels.length; i++) if (labels[i] == OmrMeasurePostProcessor.CLEF_OR_KEY) labels[i] = 0;
         assertFalse(header());
     }
+
+    @Test public void clippedPrefixCanUseAnAdjacentClefButCannotCrossAnAttack() {
+        assertFalse(HeaderMeterBoundary.headerOnly(labels, W, H, 28, 70, 10, 290));
+        assertTrue(HeaderMeterBoundary.clippedHeader(labels, W, H, 28, 70, 10, 290));
+        labels[W * 55 + 24] = OmrMeasurePostProcessor.NOTEHEAD;
+        assertFalse(HeaderMeterBoundary.clippedHeader(labels, W, H, 28, 70, 10, 290));
+    }
+
+    @Test public void distantClefCannotJustifyDiscardingTheOpening() {
+        assertFalse(HeaderMeterBoundary.clippedHeader(labels, W, H, 46, 70, 10, 290));
+    }
+
+    @Test public void systemBracketNeedsEmptyMarginAndClefInk() {
+        int w = 240, h = 300;
+        byte[] mask = new byte[w*h], gray = new byte[w*h];
+        Arrays.fill(gray, (byte)255);
+        for (int y = 20; y < 280; y++) {
+            for (int x = 78; x < 81; x++) {
+                mask[y*w+x] = OmrMeasurePostProcessor.STEM_OR_REST;
+                gray[y*w+x] = 0;
+            }
+        }
+        assertFalse(HeaderMeterBoundary.printedStart(mask, gray, w, h, 20, 104, 10, 290));
+        for (int y = 35; y < 265; y++)
+            Arrays.fill(mask, y*w+99, y*w+109, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        assertTrue(HeaderMeterBoundary.printedStart(mask, gray, w, h, 20, 104, 10, 290));
+        mask[w*90+40] = OmrMeasurePostProcessor.NOTEHEAD;
+        assertFalse(HeaderMeterBoundary.printedStart(mask, gray, w, h, 20, 104, 10, 290));
+    }
 }

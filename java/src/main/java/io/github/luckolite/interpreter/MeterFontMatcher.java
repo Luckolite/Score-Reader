@@ -231,14 +231,18 @@ public final class MeterFontMatcher {
     }
 
     static boolean provesPairedDuple(byte[] gray, int width, int height, MeterChangeDetector.Crop crop) {
+        return "2/4".equals(dupleVote(gray, width, crop));
+    }
+
+    static String dupleVote(byte[] gray, int width, MeterChangeDetector.Crop crop) {
         var bundled = Bundled.MATCHER;
-        if (bundled == null) return false;
+        if (bundled == null) return "";
         int cw = crop.right() - crop.left(), ch = crop.bottom() - crop.top();
         int[] pixels = MeterCropRaster.copyGray(gray, width, crop.left(), crop.top(), cw, ch);
         MeterCropRaster.prepare(pixels, cw, ch, crop.top(), crop.firstLine(), crop.gap(), false);
-        return "2/4".equals(bundled.matcher.readPairedDuple(pixels, cw, ch,
+        return bundled.matcher.readPairedDuple(pixels, cw, ch,
                 Math.round(crop.firstLine() + 2 * crop.gap()) - crop.top(),
-                crop.firstLine() - crop.top(), crop.gap()).text());
+                crop.firstLine() - crop.top(), crop.gap()).text();
     }
 
     static Reading readCrop(byte[] gray, int width, int height, MeterChangeDetector.Crop crop) {

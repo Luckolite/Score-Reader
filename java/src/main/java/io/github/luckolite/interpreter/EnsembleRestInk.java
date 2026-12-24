@@ -22,6 +22,7 @@ final class EnsembleRestInk {
         score = dividedCommon(score, gray, w, h, lines);
         score = ledgerFlags(score, gray, w, h, lines);
         score = cutTime(score, gray, w, h, lines);
+        score = RecurringEnsembleRhythm.apply(score, gray, w, h, lines);
         score = ParallelRestFigures.recover(score, labels, w, h, lines);
         int[] marks = new int[lines.size()];
         var image = new Raster(gray, w, h);
@@ -36,6 +37,8 @@ final class EnsembleRestInk {
         boolean pickup = support == lines.size() && commonPickup(score, marks, lines, w, h, rejects);
         var removedRests = new BitSet();
         var context = score.clockContextSource();
+        var quarters = new ArrayList<ScoreRestEvent>();
+        var beforeQuarter = new BitSet();
         int[] opening = new int[3];
         for (int m = 0; m < score.measures().size(); m++) {
             var region = score.measures().get(m);
@@ -99,6 +102,18 @@ final class EnsembleRestInk {
             var staff = lines.get(n.staffIndex());
             if (n.beamCount() == 0) {
                 if (repeatedWholeRest(score, i, staff, image)) rejects.set(i);
+                else if (closingQuarter(score, n, labels, image, staff.gap())) {
+                    rejects.set(i);
+                    for (int j = i-1; j >= 0; j--) {
+                        var prev = score.notes().get(j);
+                        if (prev.measureIndex() == n.measureIndex() && prev.staffIndex() == n.staffIndex()) {
+                            beforeQuarter.set(j);
+                            break;
+                        }
+                    }
+                    quarters.add(new ScoreRestEvent(n.measureIndex(), n.positionInMeasure(),
+                            n.pageY() - staff.gap()/h, 3*staff.gap()/h, n.staffIndex(), n.staffCount(), 1));
+                }
                 continue;
             }
             if (n.staffStep() > -2) continue;
@@ -118,13 +133,50 @@ final class EnsembleRestInk {
             var notes = new ArrayList<ScoreNoteEvent>();
             var owners = new ArrayList<Integer>();
             for (int i = 0; i < score.notes().size(); i++) if (!rejects.get(i)) {
-                notes.add(score.notes().get(i));
+                var n = score.notes().get(i);
+                notes.add(beforeQuarter.get(i) ? n.withFollowingRest(1) : n);
                 owners.add(i);
             }
             score = score.withNotes(notes, owners);
         }
+        if (!quarters.isEmpty()) {
+            var rests = new ArrayList<>(score.rests());
+            rests.addAll(quarters);
+            score = score.withRests(rests);
+        }
         if (pickup) score = score.withOpeningPickup(true);
-        return score.withClockContextSource(context.withoutUnownedNotes(rejects).withoutRestAliases(removedRests));
+        return score.withClockContextSource(context.withoutUnownedNotes(rejects).withoutRestAliases(removedRests)
+                .withRestCount(score.rests().size()));
+    }
+
+    // The short lower hook of a quarter rest can be segmented as a hollow
+    // head, leaving an impossible final half. Require both lobes and their
+    // narrow waist before replacing the excess value with a rest.
+    private static boolean closingQuarter(ScorePageInterpretation page, ScoreNoteEvent n,
+            byte[] labels, Raster image, float gap) {
+        if (n.unbeamedDurationBeats() != 2 || n.staffStep() < 1 || n.staffStep() > 4
+                || n.augmentationDots() != 0 || n.articulations() != 0 || n.tupletDivisor() != 1
+                || n.crossStaffBeam() || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || n.kind() != ScoreNoteEvent.Kind.PITCHED || page.meterChanges().size() != 1) return false;
+        var meter = page.meterChanges().get(0);
+        if (meter.measureIndex() != 0 || meter.numerator() != 4 || meter.denominator() != 4) return false;
+        var region = page.measures().get(n.measureIndex());
+        float span = (region.right() - region.left()) * image.w;
+        float total = 0, last = -1;
+        for (var p : page.notes()) {
+            if (p == n || p.measureIndex() != n.measureIndex() || p.staffIndex() != n.staffIndex()) continue;
+            if (p.tupletDivisor() != 1 || p.augmentationDots() != 0 || p.leadingRestBeats() != 0
+                    || p.followingRestBeats() != 0 || p.beamCount() > 2 || p.stemDirection() == 0
+                    || (p.positionInMeasure()-last)*span < gap || (n.positionInMeasure()-p.positionInMeasure())*span < 2*gap)
+                return false;
+            last = p.positionInMeasure();
+            total += p.beamCount() == 0 ? p.unbeamedDurationBeats() : 1f/(1 << p.beamCount());
+        }
+        if (total != 3) return false;
+        for (var r : page.rests())
+            if (r.measureIndex() == n.measureIndex() && r.staffIndex() == n.staffIndex()) return false;
+        return image.quarterHook(labels, Math.round(region.left()*image.w + n.positionInMeasure()*span),
+                Math.round(n.pageY()*image.h), Math.round(gap));
     }
 
     // A short, centered fragment between two empty bars can be another
@@ -576,6 +628,26 @@ final class EnsembleRestInk {
                 if (open >= .85f*r && root >= .25f*r) return true;
             }
             return false;
+        }
+
+        boolean quarterHook(byte[] labels, int x, int y, int r) {
+            if (x < r || x+r >= w || y < 3*r || y+r >= h) return false;
+            int heads = 0, upper = 0, waist = 0, lower = 0, hook = 0;
+            for (int j = -2*r; j <= r/2; j++) {
+                int body = 0;
+                for (int i = -3*r/4; i <= 3*r/4; i++) {
+                    int label = labels[(y+j)*w+x+i];
+                    if (label == OmrMeasurePostProcessor.NOTEHEAD) heads++;
+                    if (label == OmrMeasurePostProcessor.STEM_OR_REST) body++;
+                }
+                if (j < -r && body >= .55f*r) upper++;
+                if (j >= -r && j <= -3*r/4 && body <= .38f*r) waist++;
+                if (j > -3*r/4 && j < 0 && body >= .5f*r) lower++;
+                if (j >= -r/3 && j <= r/3 && ink(x-r/3,y+j) && !ink(x,y+j)
+                        && !ink(x+r/4,y+j) && ink(x+r/2,y+j)) hook++;
+            }
+            return heads > 0 && heads < .42f*r*r && upper >= .28f*r && waist >= .15f*r
+                    && lower >= .24f*r && hook >= .12f*r;
         }
 
         int whole(int x0, int middle, float gap) {

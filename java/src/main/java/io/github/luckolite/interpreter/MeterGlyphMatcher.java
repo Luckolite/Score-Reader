@@ -141,7 +141,13 @@ public final class MeterGlyphMatcher {
                 && Math.min(top.score(), bottom.score()) >= .82f
                 && top.score() - upper.runnerScore() >= .065f
                 && bottom.score() - lower.runnerScore() >= .12f;
-        return new Reading(proved ? "2/4" : "", top.score(), bottom.score());
+        if (proved) return new Reading("2/4", top.score(), bottom.score());
+        // A compound duple vote is only consumed with matching copies in a printed header.
+        boolean compound = top.value() == 6 && bottom.value() == 8
+                && top.score() >= .80f && bottom.score() >= .71f
+                && top.score() - upper.runnerScore() >= .03f
+                && bottom.score() - lower.runnerScore() >= .045f;
+        return new Reading(compound ? "6/8" : "", top.score(), bottom.score());
     }
 
     /** Keep font confidence and require independent printed counters for the narrow six/eight tie. */

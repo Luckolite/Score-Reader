@@ -12,6 +12,19 @@ final class PrintedBarlineTies {
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] gray, byte[] raw,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        return capture(score, gray, raw, width, height, staffs, 2);
+    }
+
+    // Ensemble clefs are resolved after beam completion. Carry a printed
+    // alteration only after the lane clef and the returning arc agree.
+    static ScorePageInterpretation ensemble(ScorePageInterpretation score, byte[] gray, byte[] raw,
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs.size() < 3 || staffs.size() > 8 || staffs.get(0).count() != staffs.size()) return score;
+        return capture(score, gray, raw, width, height, staffs, staffs.size());
+    }
+
+    private static ScorePageInterpretation capture(ScorePageInterpretation score, byte[] gray, byte[] raw,
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs, int count) {
         if (gray == null || raw == null || gray == raw || width < 1 || height < 1
                 || gray.length != (long) width * height || raw.length != gray.length
                 || staffs == null || staffs.isEmpty() || staffs.size() > 256) return score;
@@ -19,13 +32,13 @@ final class PrintedBarlineTies {
         var notes = score.notes();
         if (bars.size() < 2 || bars.size() > 1024 || notes.size() > 4096 || score.rests().size() > 4096)
             return score;
-        var lanes = new ArrayList<List<Integer>>(2 * bars.size());
-        for (int i = 0; i < 2 * bars.size(); i++) lanes.add(new ArrayList<>());
+        var lanes = new ArrayList<List<Integer>>(count * bars.size());
+        for (int i = 0; i < count * bars.size(); i++) lanes.add(new ArrayList<>());
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
-            if (n.measureIndex() >= 0 && n.measureIndex() < bars.size() && n.staffCount() <= 2
+            if (n.measureIndex() >= 0 && n.measureIndex() < bars.size() && (count == 2 ? n.staffCount() <= 2 : n.staffCount() == count)
                     && n.staffIndex() >= 0 && n.staffIndex() < n.staffCount())
-                lanes.get(2 * n.measureIndex() + n.staffIndex()).add(i);
+                lanes.get(count * n.measureIndex() + n.staffIndex()).add(i);
         }
         List<ScoreNoteEvent> out = null;
         for (int m = 1; m < bars.size(); m++) {
@@ -34,8 +47,8 @@ final class PrintedBarlineTies {
             if (!WrittenThreeBeatSpans.sameRow(left, right)) continue;
             int measure = m;
             if (score.keyChanges().stream().anyMatch(k -> k.measureIndex() == measure)) continue;
-            for (int lane = 2 * m; lane < 2 * m + 2; lane++) {
-                var before = lanes.get(lane - 2);
+            for (int lane = count * m; lane < count * (m + 1); lane++) {
+                var before = lanes.get(lane - count);
                 var after = lanes.get(lane);
                 if (before.isEmpty() || after.isEmpty() || before.size() > 96 || after.size() > 96) continue;
                 float end = 0, start = 1;
@@ -48,7 +61,7 @@ final class PrintedBarlineTies {
                         openingIndex = i;
                     }
                 }
-                if (restBetween(score, m, lane % 2, end, start)) continue;
+                if (restBetween(score, m, lane % count, end, start)) continue;
                 var firstNote = notes.get(openingIndex);
                 float openingGap = staffGap(firstNote, staffs, height);
                 float span = (right.left() + start * (right.right() - right.left())
@@ -84,6 +97,7 @@ final class PrintedBarlineTies {
                     // Never infer a sign from earlier notes alone. The closing head
                     // must itself carry the resolved alteration at this pitch.
                     boolean carry = sign != ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+                    if (from.staffCount() > 2 && !carry) continue;
                     if (carry && (longChord || from.staffStep() != to.staffStep()
                             || sign != from.writtenAccidental() || Math.abs(sign) > 1)) continue;
                     if (to.articulations() != 0 && (!carry

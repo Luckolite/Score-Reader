@@ -56,6 +56,47 @@ final class PairedSharpHeader {
         return -1;
     }
 
+    // A third sharp lies above the top rule in treble and its crossbars
+    // can be split by that rule. Compare an evenly spaced F-C-G sequence.
+    static int ensembleThird(byte[] labels, byte[] ink, int w, int h, int start, float top, float gap, boolean upper) {
+        if (labels == null || ink == null || ink.length != (long)w*h || labels.length != ink.length
+                || !(gap >= 10 && gap <= 32) || top < 2*gap || top+5*gap >= h
+                || start < 12*gap || start >= w) return -1;
+        int best = 0, center = -1;
+        for (int x = start - Math.round(4.2f*gap); x < start - 2.5f*gap; x++) {
+            // A first sharp in a shorter signature has another sign a space to its right.
+            // The end of the signature instead has white space before the meter.
+            int clear = 0;
+            for (int col=x+Math.round(.72f*gap); col <= x+1.30f*gap; col++) {
+                int count = 0;
+                for (int row = Math.round(top); row < top+3*gap; row++)
+                    if ((ink[row*w+col]&255)<165) count++;
+                if (count < gap*.82f) clear++;
+            }
+            if (clear < gap*.29f) continue;
+            for (int row = -1; row <= 5; row++) {
+                float y = top + row*.25f*gap;
+                int third = crossbars(labels, ink, w, x, y-.5f*gap, gap);
+                if (third < 55) continue;
+                for (int dx = Math.round(1.1f*gap); dx <= 1.65f*gap; dx++) {
+                    int second = crossbars(labels, ink, w, x-dx, y+1.5f*gap, gap);
+                    int first = crossbars(labels, ink, w, x-2*dx, y, gap);
+                    if (first < 50 || second < 50 || first+second+third <= best) continue;
+                    if (upper) {
+                        int clef = 0;
+                        for (int i=x-2*dx-Math.round(4*gap); i<x-2*dx-1.65f*gap; i++)
+                            for (int j=Math.round(top-gap); j<top+4.8f*gap; j++)
+                                if (labels[j*w+i] == OmrMeasurePostProcessor.CLEF_OR_KEY) clef++;
+                        if (clef < 3.2f*gap*gap) continue;
+                    }
+                    best = first + second + third;
+                    center = x;
+                }
+            }
+        }
+        return center;
+    }
+
     static Run read(byte[] labels, byte[] gray, int width, int height, float top, float gap) {
         if (gray == null || labels == null || gray.length != (long) width * height
                 || labels.length != gray.length || !(gap >= 8 && gap <= 36)

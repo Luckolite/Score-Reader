@@ -24,6 +24,7 @@ final class BeamSubdivisionConsensus {
                     || group.source().bridges().stream().anyMatch(mask -> mask != 1)) continue;
             check(score, group, changes);
         }
+        repeatedDyads(score, source.groups(), changes);
         if (changes.isEmpty()) return score;
         var clock = score.clockContextSource();
         for (var v : clock.printedValues())
@@ -38,6 +39,87 @@ final class BeamSubdivisionConsensus {
         changes.forEach(revised::set);
         return score.withNotes(revised, owners).withClockContextSource(clock.withoutNoteObservations(changes.keySet()));
     }
+
+    // A full primary beam can establish which half of an opposed opening
+    // dyad belongs to a repeated accompaniment. Require the other three
+    // stem owners and the return chord to agree on the following beats.
+    private record Pattern(int measure, int staff, int direction, List<Integer> steps) {}
+
+    private static void repeatedDyads(ScorePageInterpretation score, List<ScoreBeamSource.ResolvedGroup> groups,
+            Map<Integer, ScoreNoteEvent> changes) {
+        if (groups.size() < 2 || score.notes().size() > 512
+                || score.meterChanges().stream().anyMatch(m -> m.quarterBeats() != 2)) return;
+        var complete = new ArrayList<Pattern>();
+        var candidates = new HashMap<Pattern, Integer>();
+        var notes = score.notes();
+        beams: for (var g : groups) {
+            int size = g.columns().size();
+            if ((size != 3 && size != 4) || !g.source().hooks().isEmpty()
+                    || g.source().bridges().stream().anyMatch(mask -> mask != 1)) continue;
+            var ids = new ArrayList<Integer>();
+            for (var c : g.columns()) {
+                if (!c.usable() || c.owners().size() != 1 || c.source().members().size() != 1) continue beams;
+                ids.add(c.owners().get(0));
+            }
+            var ref = notes.get(ids.get(0));
+            int bar = ref.measureIndex(), staff = ref.staffIndex(), stem = ref.stemDirection();
+            if (bar < 0 || bar >= score.measures().size() || stem == 0 || bar == 0 && score.openingPickup()
+                    || score.measures().get(bar).cadenceQuarterBeats() != 0) continue;
+            for (var r : score.rests()) if (r.measureIndex() == bar && r.staffIndex() == staff) continue beams;
+            var moving = new ArrayList<Integer>();
+            var held = new ArrayList<Integer>();
+            for (int i = 0; i < notes.size(); i++) {
+                var n = notes.get(i);
+                if (n.measureIndex() != bar || n.staffIndex() != staff) continue;
+                if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.tupletDivisor() != 1
+                        || n.crossStaffBeam() || n.stemDirection() == 0 || n.augmentationDots() != 0
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || n.beamCount() != 1 && !(n.beamCount() == 0 && n.unbeamedDurationBeats() == 1)
+                        || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0) continue beams;
+                (n.stemDirection() == stem ? moving : held).add(i);
+            }
+            if (moving.size() != 4 || held.size() != 2) continue;
+            var order = java.util.Comparator.comparingDouble((Integer i) -> notes.get(i).positionInMeasure());
+            moving.sort(order);
+            held.sort(order);
+            if (!moving.subList(4 - size, 4).equals(ids) || notes.get(held.get(1)).beamCount() != 0) continue;
+            var steps = new ArrayList<Integer>();
+            float previous = -1;
+            int origin = notes.get(moving.get(1)).staffStep();
+            for (int i = 0; i < 4; i++) {
+                var n = notes.get(moving.get(i));
+                if (n.positionInMeasure() - previous < .08 || i > 0 && n.beamCount() != 1) continue beams;
+                previous = n.positionInMeasure();
+                if (i > 0) steps.add(n.staffStep() - origin);
+                if (i % 2 == 0) {
+                    var high = notes.get(held.get(i / 2));
+                    if (Math.abs(n.positionInMeasure() - high.positionInMeasure()) > .02
+                            || (n.staffStep() - high.staffStep()) * stem < 1) continue beams;
+                    steps.add(high.staffStep() - n.staffStep());
+                }
+            }
+            var pattern = new Pattern(bar, staff, stem, steps);
+            int slow = held.get(0), fast = moving.get(0);
+            if (size == 4 && notes.get(fast).beamCount() == 1 && notes.get(slow).beamCount() == 0)
+                complete.add(pattern);
+            else if (size == 3 && notes.get(fast).beamCount() == notes.get(slow).beamCount())
+                candidates.put(pattern, notes.get(fast).beamCount() == 1 ? slow : fast);
+        }
+        for (var entry : candidates.entrySet()) {
+            var a = entry.getKey();
+            for (var b : complete) {
+                if (a.measure == b.measure || a.staff != b.staff || a.direction != b.direction
+                        || !a.steps.equals(b.steps)) continue;
+                int id = entry.getValue();
+                var n = notes.get(id);
+                boolean fast = n.stemDirection() == a.direction;
+                changes.put(id, n.withBeamAndStem(fast ? 1 : 0, n.stemDirection(), fast ? 0 : 1));
+                break;
+            }
+        }
+    }
+
 
     // A secondary bridge joins both ends. If only its last head inherited
     // the bridge, check the longer spacing of the preceding eighth too.
