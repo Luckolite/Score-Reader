@@ -9076,19 +9076,20 @@
     },
     "PlayingTechniqueDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PlayingTechniqueDetector.java",
-      "source_sha256": "5b0fcd4137ce5d03cb6fa8d6c7ca1b877836d74ae938efe44f1ce19a6779f287",
-      "source_normalized_sha256": "49092dd8c7021183f7ba056f5da4027365c151eec9da221c3c1642fc820545b3",
-      "reviewed_source_state": "Reviewed working-tree bow291/recognition85 delta; final grouped source publication and packaged rollout pending",
-      "review_note": "Preserve process-local visually qualified fp admission; recognize a physical arco/pizzicato mode followed by one complete existing character qualifier without consuming expressive text. Prose, negation, unknown qualifiers and a second technique remain excluded.",
-      "standalone_sha256": "0050ae437c9fff58013b81a12874cc20922bbf945406e7674450c54e6adbade0",
-      "reviewed_app_commit": "eced414bd5f908a31b0e0642773a36374a8de824",
+      "source_sha256": "ea058c14266a644cf4c0658eaba58ed9fcf23939240fa733edf87df4416837c3",
+      "source_normalized_sha256": "b13852b4eea436a3c32729996eb3c8dd4f5cd383960b0dfbff687546156ef70d",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of PlayingTechniqueDetector.",
+      "standalone_sha256": "fda817a6b7823dd32b5372567d37517732d9b09854bc1b024e961ef03756743a",
+      "reviewed_app_commit": "c2e04adaa0a3a8512c72c996330a56781bc6cab0",
       "license": "Apache-2.0",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "bow291_review_note": "Add attack-local bow detection after unchanged word technique acquisition; do not interpret bow directions as persistent character or instrument modes.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PlayingTechniqueDetector.java",
       "shared_detector_review": "Namespace-equivalent technique parsing and attachment. TechniqueOwnershipPolicy preserves the existing deduplication of raised cantabile. ASCII single tokens avoid regular-expression work while multiword and Unicode text retain the original parser.",
-      "standalone_normalized_sha256": "90aa3c52fcefef63ed6f50a9124a303f230f12725af3e8c434f56f97ba175ff9",
-      "current_source_review": "The portable and app readers share the expanded upper pizzicato band, requiring a small printed label, unique staff and nearby written attack."
+      "standalone_normalized_sha256": "fadd177650ec5b5a118979cd8655b50aba5dddd408a5d66900f728213eacaf06",
+      "current_source_review": "The portable and app readers share the expanded upper pizzicato band, requiring a small printed label, unique staff and nearby written attack.",
+      "sequence83_review": "Reviewed corresponding optical and timing changes in both implementations of PlayingTechniqueDetector."
     },
     "PolyphonicHalfRests.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PolyphonicHalfRests.java",
@@ -29277,6 +29278,45 @@
       "reviewed_source_state": "committed-app-source",
       "sequence82_review": "Procedural paired controls for OpeningTempoInk.",
       "review_note": "Procedural paired controls for OpeningTempoInk."
+    },
+    "FlankedArcoTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FlankedArcoTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FlankedArcoTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "2bec6c8504d9320d3acb00105cec787caa1aa2994adef15ff03f29c66e3300b2",
+      "source_normalized_sha256": "2bec6c8504d9320d3acb00105cec787caa1aa2994adef15ff03f29c66e3300b2",
+      "standalone_sha256": "03fa638cd88b1cc1e906cd726f41c4baf419230538bb40f13be54490a148ea0f",
+      "standalone_normalized_sha256": "03fa638cd88b1cc1e906cd726f41c4baf419230538bb40f13be54490a148ea0f",
+      "reviewed_app_commit": "c2e04adaa0a3a8512c72c996330a56781bc6cab0",
+      "reviewed_source_state": "committed-app-source",
+      "sequence83_review": "Procedural paired controls for FlankedArco.",
+      "review_note": "Procedural paired controls for FlankedArco."
+    },
+    "PrintedArcoWord.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedArcoWord.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedArcoWord.java",
+      "license": "Apache-2.0",
+      "source_sha256": "d1b58b50a41bdcecba9345ace1b46088b2d0705abb00029f3e570a7a8d20bd96",
+      "source_normalized_sha256": "ce56d2e71170291fe8ae68cbcd0c818eb15e5c9cbfabbbcc7ab521f73772c67b",
+      "standalone_sha256": "858432912d05d1fea0f37a24155330316616a3795a4f7d86629a9135a23ff09e",
+      "standalone_normalized_sha256": "4502318cd75212cd6385c98adfe21b8785746a8b1f660a29b00997e6d9f8ac89",
+      "reviewed_app_commit": "c2e04adaa0a3a8512c72c996330a56781bc6cab0",
+      "reviewed_source_state": "committed-app-source",
+      "sequence83_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedArcoWord.",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedArcoWord."
+    },
+    "TechniqueBarlineTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/TechniqueBarlineTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TechniqueBarlineTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "4f6262629913dc55c255e1858c420289538c36192780416cd0f080fe5d555433",
+      "source_normalized_sha256": "4f6262629913dc55c255e1858c420289538c36192780416cd0f080fe5d555433",
+      "standalone_sha256": "3c9f216d4d998d06bb3a9a6931cc670f01890d48cdd142863d3bf715f53ad08c",
+      "standalone_normalized_sha256": "3c9f216d4d998d06bb3a9a6931cc670f01890d48cdd142863d3bf715f53ad08c",
+      "reviewed_app_commit": "c2e04adaa0a3a8512c72c996330a56781bc6cab0",
+      "reviewed_source_state": "committed-app-source",
+      "sequence83_review": "Procedural paired controls for TechniqueBarline.",
+      "review_note": "Procedural paired controls for TechniqueBarline."
     }
   },
   "finite_curved_approach_review": {
@@ -36341,5 +36381,11 @@
       "src/sheet_music_recognition/_musicxml_voice_evidence.py": "cea0cd353dafcc78d04bbe63216c8b96ea57071caee29f6ef551321fa394ed84",
       "tests/test_musicxml_tied_voices.py": "f2eed2e23b17c1b7e9df9af496a693bcf7e1df62efb5ba70f28b01fb9b2500cb"
     }
+  },
+  "sequence83_review": {
+    "scope": "Match repeated ensemble technique labels to the covered onset across a printed barline and verify damaged arco text with flanking labels.",
+    "reviewed_app_commit": "c2e04adaa0a3a8512c72c996330a56781bc6cab0",
+    "app_dependencies_sha256": {},
+    "standalone_exports_sha256": {}
   }
 }
