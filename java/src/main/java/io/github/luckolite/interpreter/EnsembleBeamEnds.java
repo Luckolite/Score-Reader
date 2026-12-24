@@ -19,6 +19,7 @@ final class EnsembleBeamEnds {
             var s = staffs.get(i);
             if (s.index() != i || s.count() != count || !(s.gap() >= 10 && s.gap() <= 26)) return page;
         }
+        page = accidentalHook(page, g, w, h, staffs);
         page = isolated(page,g,w,h,staffs);
         var remove = new BitSet();
         var fixed = new ArrayList<>(page.notes());
@@ -81,6 +82,64 @@ final class EnsembleBeamEnds {
             owners.add(i);
         }
         return page.withNotes(result,owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(remove));
+    }
+
+    // An accidental between two upstems can look like a second beam.
+    // Only accept a proved single bridge with clear ink below its right end.
+    private static ScorePageInterpretation accidentalHook(ScorePageInterpretation page, byte[] gray,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = page.notes();
+        if (page.beamSource().noteOrigins().size() != notes.size() || notes.stream().noneMatch(n -> n.beamCount() == 2 && n.stemDirection() == 1
+                && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FLAT)) return page;
+        ArrayList<ScoreNoteEvent> fixed = null;
+        for (var group : page.beamSource().resolve().groups()) {
+            var columns = group.columns();
+            if (columns.size() != 2 || columns.get(0).source().members().size() != 1
+                    || columns.get(1).source().members().size() != 1 || group.bridgeMask(0) != 1 || !group.source().hooks().isEmpty()
+                    || group.source().tupletMark() != null || columns.get(0).owners().size() != 1
+                    || columns.get(1).owners().size() != 1) continue;
+            int i = columns.get(0).owners().get(0), j = columns.get(1).owners().get(0);
+            var a = notes.get(i);
+            var b = notes.get(j);
+            if (a.beamCount() != 1 || b.beamCount() != 2 || a.stemDirection() != 1 || b.stemDirection() != 1
+                    || a.measureIndex() != b.measureIndex() || a.staffIndex() != b.staffIndex()
+                    || b.staffCount() != staffs.size() || a.staffCount() != staffs.size()
+                    || a.augmentationDots() != 0 || b.augmentationDots() != 0 || a.tupletDivisor() != 1
+                    || b.tupletDivisor() != 1 || b.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT
+                    || a.crossStaffBeam() || b.crossStaffBeam() || ScoreNoteTiming.grace(a) || ScoreNoteTiming.grace(b)
+                    || page.clockContextSource().ownsNote(j)) continue;
+            float gap = staffs.get(b.staffIndex()).gap();
+            var bar = page.measures().get(b.measureIndex());
+            float span = w * (bar.right() - bar.left());
+            float spacing = (b.positionInMeasure() - a.positionInMeasure()) * span;
+            if (spacing < 2 * gap || spacing > 5 * gap) continue;
+            int x = Math.round(w * bar.left() + span * b.positionInMeasure()), y = Math.round(h * b.pageY());
+            if (!singleEnd(gray, w, h, x, y, gap)) continue;
+            if (fixed == null) fixed = new ArrayList<>(notes);
+            fixed.set(j, b.withBeamCount(1));
+        }
+        return fixed == null ? page : page.withNotes(fixed,
+                java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(page.clockContextSource());
+    }
+
+    static boolean singleEnd(byte[] gray, int w, int h, int x, int y, float s) {
+        if (x < s || x + s >= w || y < 5*s || y >= h) return false;
+        int left = x - Math.round(.55f*s), right = x + Math.round(.12f*s);
+        int run = 0, primary = 0;
+        for (int v = y - Math.round(4.6f*s); v <= y - 1.3f*s; v++) {
+            int ink = 0;
+            for (int u = left; u <= right; u++) if ((gray[v*w+u]&255) < 150) ink++;
+            if (ink >= .8f*(right-left+1)) {
+                run++;
+                if (run > .83f*s) return false;
+                if (run >= .35f*s) {
+                    if (primary > 0 && primary != v-1) return false;
+                    primary = v;
+                }
+            } else run = 0;
+        }
+        return primary != 0 && y - primary >= 2.3f*s && y - primary <= 3.5f*s;
     }
 
     private static boolean counter(byte[] g, int w, int h, int x, int y, float gap) {

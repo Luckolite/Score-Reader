@@ -1469,7 +1469,7 @@ public final class SheetInterpreter {
         complete = PairedChordHeads.repeatedQuarters(complete, width, staffs);
         complete = JoinedTremoloStrokes.ensemble(complete, gray, annotationGray, width, height, staffs);
         complete = EnsembleRestInk.apply(complete, labels, gray, width, height, staffs);
-        complete = EnsembleMeterMargins.apply(complete, gray, width, height, staffs);
+        complete = EnsembleMeterMargins.apply(complete, labels, gray, annotationGray, width, height, staffs);
         complete = EnsembleRestColumns.apply(complete, gray, width, height, staffs);
         complete = EnsembleBeamEnds.apply(complete, gray, width, height, staffs);
         complete = EnsembleSharpInk.apply(complete, labels, gray, width, height, staffs);
@@ -1486,6 +1486,7 @@ public final class SheetInterpreter {
         complete = OpenChordHeads.pairedDyads(complete, gray, annotationGray, width, height, staffs, physicalPage);
         complete = OpenThirds.apply(complete, annotationGray, width, height, staffs);
         complete = OverlappingWholeSeconds.apply(complete, annotationGray, width, height, staffs);
+        complete = OpposedTiedSeconds.apply(complete, labels, gray, width, height, staffs);
         complete = OpeningPickupContent.pairedChord(complete, physicalPage, gray, annotationGray, width, height, staffs);
         complete = RepeatedDenseThirds.apply(complete, labels, annotationGray, width, height, staffs);
         complete = EnsembleDupleHeader.suppressRests(complete, dupleHeaderEnd, width);
@@ -1498,10 +1499,11 @@ public final class SheetInterpreter {
         complete = EnsembleDirectionLetters.apply(complete, gray, width, height, staffs);
         complete = EnsembleLedgerInk.apply(complete, gray, width, height, staffs);
         if (inheritedMeter == null || inheritedMeter.numerator() == 4 && inheritedMeter.denominator() == 4)
-            complete = BracketedRestPulse.apply(complete, width, staffs);
+            complete = BracketedRestPulse.apply(complete, width, staffs, gray, height);
         complete = EnsembleAccidentalShapes.apply(complete, labels, gray, width, height, staffs);
         complete = EnsembleSilence.apply(complete, gray, width, height, staffs);
         complete = ShaftBeamInk.apply(complete, labels, gray, width, height, staffs);
+        complete = RepeatedRestTail.apply(complete, gray, width, height, staffs);
         complete = UnsupportedStaffMarks.apply(complete, labels, gray, width, height, staffs);
         if (complete != beforeSourceClock)
             complete = ScoreExpressionDetector.resolve(complete,

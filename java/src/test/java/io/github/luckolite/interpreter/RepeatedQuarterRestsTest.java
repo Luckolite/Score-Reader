@@ -17,12 +17,16 @@ public class RepeatedQuarterRestsTest {
     }
 
     private void rest(int x) {
+        rest(x, Y);
+    }
+
+    private void rest(int x, int middle) {
         int[][] bands = {{-26,-2,2},{-21,1,4},{-12,2,6},{-6,-2,6},{5,-2,5},
                 {9,-4,8},{21,-6,3}};
         for (int[] b : bands)
             for (int v = b[0]-3; v <= b[0]+3; v++)
                 for (int u = b[1]-b[2]; u <= b[1]+b[2]; u++)
-                    g[(Y + v) * W + x + u] = 0;
+                    g[(middle + v) * W + x + u] = 0;
     }
 
     private static ScoreNoteEvent note(int step, int x) {
@@ -75,5 +79,29 @@ public class RepeatedQuarterRestsTest {
         assertEquals(5, p.notes().get(1).staffStep());
         assertEquals(60f/W, p.notes().get(1).positionInMeasure(), 0);
         assertEquals(4, p.clockContextSource().noteCount());
+    }
+
+    @Test public void everyPartNeedsAVisibleClosingQuarter() {
+        var lines = new java.util.ArrayList<PlayingTechniqueDetector.Staff>();
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 3; i++) {
+            int middle = 100 + 140 * i;
+            lines.add(new PlayingTechniqueDetector.Staff(middle - 32, middle + 32, S, i, 3));
+            notes.add(new ScoreNoteEvent(0, .1f, 4, i, 3, (float) middle / H, false, 0, 0, 2, 2));
+            notes.add(new ScoreNoteEvent(0, .6f, 4, i, 3, (float) middle / H, false, 0, 0, 2, 1)
+                    .withFollowingRest(i == 0 ? .25f : 0));
+            if (i != 2) rest(544, middle);
+        }
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 2, 2)))
+                .withRests(List.of(new ScoreRestEvent(0, .85f, .2f, .1f, 0, 3, .25)));
+        assertSame(page, RepeatedQuarterRests.apply(page, labels, g, W, H, lines));
+        rest(544, Y);
+        var result = RepeatedQuarterRests.apply(page, labels, g, W, H, lines);
+        assertEquals(3, result.rests().size());
+        assertEquals(3, result.clockContextSource().restCount());
+        for (var r : result.rests()) assertEquals(1, r.durationBeats(), 0);
+        for (int i = 1; i < 6; i += 2) assertEquals(1, result.notes().get(i).followingRestBeats(), 0);
+        assertSame(result, RepeatedQuarterRests.apply(result, labels, g, W, H, lines));
     }
 }

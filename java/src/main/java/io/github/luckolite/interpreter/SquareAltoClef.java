@@ -40,6 +40,12 @@ final class SquareAltoClef {
                         || (i == 1 && assigned[i - 1] == ScoreNoteEvent.CLEF_UNKNOWN));
                 result = historical(gray, w, h, left, staff.bottom() - 2 * staff.gap(), staff.gap(),
                         compare ? above : null);
+                if (result == ScoreNoteEvent.CLEF_UNKNOWN) {
+                    float mid = staff.bottom() - 2 * staff.gap();
+                    float[] rules = localRules(gray, w, h, left, mid, staff.gap());
+                    if (rules != null)
+                        result = historical(gray, w, h, left, rules[0], rules[1], null);
+                }
             }
             if (result == ScoreNoteEvent.CLEF_UNKNOWN && clef == ScoreNoteEvent.CLEF_UNKNOWN
                     && marked(gray, w, h, left, staff.bottom(), staff.gap())) result = ScoreNoteEvent.CLEF_ALTO;
@@ -202,6 +208,33 @@ final class SquareAltoClef {
 
     // The page-wide staff fit can drift at the margin of a skewed scan.
     // Require ink across all five parallel rules before moving the clef frame.
+    // A tilted staff can move almost a space between the clef and the first attack.
+    // Refit only when all five narrow, equally spaced rules cross the header.
+    static float[] localRules(byte[] g, int w, int h, float left, float mid, float gap) {
+        if (!(gap >= 10 && gap <= 40 && mid > 3.7f*gap && mid + 3.7f*gap < h)) return null;
+        int l = Math.round(left - 8*gap), r = Math.round(left - gap);
+        if (l < 0 || r > w) return null;
+        float[] rows = new float[5];
+        int start = -1, count = 0;
+        for (int y = Math.round(mid - 3.25f*gap); y <= Math.round(mid + 3.25f*gap); y++) {
+            int hits = 0;
+            for (int x = l; x < r; x++) if ((g[y*w+x] & 255) < 160) hits++;
+            if (hits >= .78f*(r-l)) {
+                if (start < 0) start = y;
+            } else if (start >= 0) {
+                if (count >= 5 || y-start > .38f*gap) return null;
+                rows[count++] = (start+y-1)*.5f;
+                start = -1;
+            }
+        }
+        if (count != 5 || start >= 0 || Math.abs(rows[2]-mid) > .8f*gap) return null;
+        float spacing = (rows[4]-rows[0])*.25f;
+        if (Math.abs(spacing-gap) > .10f*gap) return null;
+        for (int i=1; i<5; i++)
+            if (Math.abs(rows[i]-rows[i-1]-spacing) > .1f*spacing) return null;
+        return new float[]{rows[2], spacing};
+    }
+
     private static float localMiddle(byte[] g, int w, int bar, float mid, float gap) {
         int span = Math.round(3.5f * gap), reach = Math.round(.75f * gap);
         int best = 0;

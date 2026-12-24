@@ -143,4 +143,13 @@ public class SquareAltoClefTest {
         assertEquals(ScoreNoteEvent.CLEF_UNKNOWN,
                 SquareAltoClef.historical(g, W, H, 150, 236, 20, null));
     }
+
+    @Test public void refitNeedsFiveEvenlySpacedLocalRules() {
+        Arrays.fill(g, (byte)255);
+        for (int i=-2;i<=2;i++) ink(20,231+i*21,155,3);
+        assertArrayEquals(new float[]{232,21}, SquareAltoClef.localRules(g,W,H,185,243,20),0);
+        ink(20,199,155,2);
+        assertNull(SquareAltoClef.localRules(g,W,H,185,243,20));
+        assertNull(SquareAltoClef.localRules(g,W,H,30,243,20));
+    }
 }

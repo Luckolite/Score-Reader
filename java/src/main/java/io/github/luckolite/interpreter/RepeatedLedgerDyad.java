@@ -14,6 +14,8 @@ final class RepeatedLedgerDyad {
         var notes = page.notes();
         if (staffs.size()!=2 || notes.size()>512 || g==null || labels==null || w<1 || h<1
                 || g.length!=(long)w*h || g.length!=labels.length) return page;
+        page = flatUnderSecond(page, labels, g, w, h, staffs);
+        notes = page.notes();
         var additions = new ArrayList<ScoreNoteEvent>();
         for (int i=0; i<notes.size(); i++) {
             var end=notes.get(i);
@@ -84,6 +86,75 @@ final class RepeatedLedgerDyad {
             fixed.add(i,n);
         }
         return page.withNotes(fixed,owners).withClockContextSource(page.clockContextSource().afterNoteInsertions(owners));
+    }
+
+    // A lower head can merge with the displaced second above it. Require
+    // the complete chord on the next stem and a printed flat on this one.
+    private static ScorePageInterpretation flatUnderSecond(ScorePageInterpretation page, byte[] labels, byte[] ink,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = page.notes();
+        var raster = new EnsembleRestInk.Raster(ink, w, h);
+        candidates: for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (!eligible(n) || n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
+                    || n.stemDirection() != 1 || n.beamCount() != 1 || n.measureIndex() < 0
+                    || n.measureIndex() >= page.measures().size()) continue;
+            var bar = page.measures().get(n.measureIndex());
+            float gap = staffs.get(n.staffIndex()).gap(), span = (bar.right() - bar.left()) * w;
+            if (!(gap >= 12 && gap <= 30 && span >= 6 * gap)) continue;
+            float next = 0;
+            int low = -1, mask = 0;
+            for (int j = 0; j < notes.size(); j++) {
+                var p = notes.get(j);
+                if (!same(n, p)) continue;
+                float dx = span * (p.positionInMeasure() - n.positionInMeasure());
+                if (dx < -.35f * gap) continue;
+                boolean second = dx > .35f * gap;
+                if (second && next == 0) next = dx;
+                if (second && dx > next + .35f * gap) break;
+                if (!eligible(p) || p.beamCount() != 1 || p.tiedFromPrevious() || p.crossStaffBeam() || p.harmonicSemitones() != 0 || p.openStringTouch() != null
+                        || p.leadingRestBeats() != 0 || p.followingRestBeats() != 0 || p.articulations() != 0
+                        || p.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || page.clockContextSource().ownsNote(j)) continue candidates;
+                int step = p.staffStep() - n.staffStep();
+                int bit;
+                if (step == 0 && p.stemDirection() != 1) continue candidates;
+                if (step == 0 || step == 1) bit = 1 << (step + (second ? 2 : 0));
+                else if (second && step == -2 && p.stemDirection() == 1) {
+                    bit = 16;
+                    low = j;
+                } else continue candidates;
+                if ((mask & bit) != 0) continue candidates;
+                mask |= bit;
+            }
+            if (mask != 31 || next < 1.9f * gap || next > 5 * gap) continue;
+            var lower = notes.get(low);
+            int y = Math.round(n.pageY() * h + gap);
+            int x = Math.round(bar.left() * w + n.positionInMeasure() * span - .57f * gap);
+            int repeat = Math.round(x + next + .57f * gap);
+            if (x < 3 * gap || y < 2 * gap || y + gap >= h || x + next + gap >= w
+                    || Math.abs(y - lower.pageY() * h) > .32f * gap
+                    || !head(labels, ink, w, h, x, y, gap)
+                    || !head(labels, ink, w, h, repeat, y, gap)
+                    || !clearPrefix(labels, w, h, repeat, y, y, gap)) continue;
+            int signs = 0;
+            for (int v = y - Math.round(.6f * gap); v <= y + .45f * gap; v++)
+                for (int u = x - Math.round(1.65f * gap); u <= x - .82f * gap; u++)
+                    if (labels[v*w + u] == OmrMeasurePostProcessor.CLEF_OR_KEY) signs++;
+            int center = x - Math.round(1.35f * gap);
+            if (signs < .11f * gap * gap || !(raster.flat(center, y, gap)
+                    || raster.flat(center, y, 1.14f * gap))) continue;
+            var fixed = new ArrayList<>(notes);
+            var owners = new ArrayList<Integer>();
+            for (int j = 0; j < notes.size(); j++) owners.add(j);
+            // Earlier bar accidental resolution has already run. Carry the flat to the repeated head.
+            fixed.set(low, lower.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FLAT));
+            fixed.add(i, fixed.get(low).withPositionInMeasure(n.positionInMeasure()));
+            owners.add(i, -1);
+            return page.withNotes(fixed, owners).withClockContextSource(
+                    page.clockContextSource().afterNoteInsertions(owners));
+        }
+        return page;
     }
 
     private static boolean same(ScoreNoteEvent n,ScoreNoteEvent p) {

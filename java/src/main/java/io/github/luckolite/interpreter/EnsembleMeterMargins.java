@@ -12,6 +12,11 @@ final class EnsembleMeterMargins {
 
     static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] g, int w, int h,
             List<PlayingTechniqueDetector.Staff> staffs) {
+        return apply(page, null, g, null, w, h, staffs);
+    }
+
+    static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] labels, byte[] g, byte[] original, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs) {
         int count = staffs.size();
         if (count < 4 || count > 8 || page.notes().size() > 1024 || page.measures().isEmpty()
                 || g == null || w < 1 || h < 1 || g.length != (long) w*h) return page;
@@ -59,7 +64,7 @@ final class EnsembleMeterMargins {
             for (int i = 0; i < notes.size(); i++) {
                 var n = notes.get(i);
                 if (page.clockContextSource().ownsNote(i) || n.boundaryTies() != 0 || n.staffCount() != count || n.measureIndex() != 0 || n.stemDirection() != -1
-                        || n.augmentationDots() != 1 || n.beamCount() != 1 || n.tiedFromPrevious()) continue;
+                        || n.augmentationDots() > 1 || n.beamCount() != 1 || n.tiedFromPrevious()) continue;
                 float s = staffs.get(n.staffIndex()).gap();
                 int peers = 0;
                 for (var p : notes)
@@ -67,8 +72,11 @@ final class EnsembleMeterMargins {
                             && p.unbeamedDurationBeats() == 2 && p.beamCount() == 0
                             && Math.abs(p.positionInMeasure()-n.positionInMeasure())*width < .5f*s)
                         peers |= 1 << p.staffIndex();
-                if (Integer.bitCount(peers) >= 2 && open(g,w,h,Math.round(left+n.positionInMeasure()*width),
-                        Math.round(n.pageY()*h),s)) replace.set(i);
+                int x = Math.round(left+n.positionInMeasure()*width), y = Math.round(n.pageY()*h);
+                if (Integer.bitCount(peers) >= 2 && (open(g,w,h,x,y,s) || open(g,w,h,x,y,s+2)
+                        || original != null && original.length == g.length && open(original,w,h,x,y,s))
+                        && (n.augmentationDots() == 1 || EnsembleSilence.dot(g,w,h,x,
+                                y - ((n.staffStep() & 1) == 0 ? .65f*s : 0),s))) replace.set(i);
             }
         }
         int last = page.measures().size()-1;
@@ -86,12 +94,25 @@ final class EnsembleMeterMargins {
                 if ((1 - n.positionInMeasure())*(bar.right()-bar.left())*w < .24f*gap) remove.set(i);
             }
         }
+        if (labels != null && labels.length == g.length && top >= 0 && bottom < h
+                && right >= 0 && right < w && bottom-top > 16*staffs.get(0).gap()) {
+            int pillar = courtesyPillar(labels, g, w, right, top, bottom, staffs);
+            if (pillar >= 0) for (int i=0; i<notes.size(); i++) {
+                var n=notes.get(i);
+                if (n.measureIndex()!=last || n.staffCount()!=count || !safe(page,i)) continue;
+                float x=w*(bar.left()+n.positionInMeasure()*(bar.right()-bar.left()));
+                float gap=staffs.get(n.staffIndex()).gap();
+                if (x>=pillar && x<=pillar+3.5f*gap && (n.beamCount()>=2
+                        || x>=pillar+gap && n.beamCount()==0 && n.unbeamedDurationBeats()==1))
+                    remove.set(i);
+            }
+        }
         if (remove.isEmpty()) return page;
         var fixed = new ArrayList<ScoreNoteEvent>();
         var owners = new ArrayList<Integer>();
         for (int i = 0; i < notes.size(); i++) if (!remove.get(i)) {
             var n = notes.get(i);
-            fixed.add(replace.get(i) ? n.withBeamAndStem(0,-1,2) : n);
+            fixed.add(replace.get(i) ? n.withBeamDotsAndStem(0,1,-1,2) : n);
             owners.add(i);
         }
         return page.withNotes(fixed,owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(remove));
@@ -112,5 +133,35 @@ final class EnsembleMeterMargins {
             if ((g[row - Math.round(.25f*s)] & 255) < 155 || (g[row + Math.round(.25f*s)] & 255) > 155) return false;
         }
         return true;
+    }
+
+    // The projected right edge can land on the courtesy digits just beyond a double rule.
+    static int courtesyPillar(byte[] labels, byte[] gray, int w, int right, int top, int bottom,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        float gap = staffs.get(0).gap();
+        int first=-1, previous=-1;
+        for (int x=Math.max(0,right-Math.round(3*gap)); x<=Math.min(w-1,right+Math.round(gap)); x++) {
+            int hits=0;
+            for (int y=top; y<=bottom; y++) if ((gray[y*w+x]&255)<155) hits++;
+            if (hits < .84f*(bottom-top)) continue;
+            if (first<0 || x-first>gap) first=x;
+            if (previous>=0 && x-previous>=2 && x-first>=.25f*gap && x-first<=gap) {
+                int copies=0;
+                for (var staff:staffs) {
+                    int l=x+Math.round(.7f*staff.gap()), r=x+Math.round(2.7f*staff.gap());
+                    int t=Math.round(staff.top()), b=Math.round(staff.bottom());
+                    if (r>w || t<0 || b>=gray.length/w || t>=b) continue;
+                    int above=0, below=0;
+                    for (int row=t;row<=b;row++) for (int col=l;col<r;col++) {
+                        if (labels[row*w+col]!=OmrMeasurePostProcessor.SYMBOL) continue;
+                        if (row<(t+b)/2) above++; else below++;
+                    }
+                    if (Math.min(above,below)>=staff.gap()*staff.gap()) copies++;
+                }
+                if (copies>=3) return first;
+            }
+            previous=x;
+        }
+        return -1;
     }
 }

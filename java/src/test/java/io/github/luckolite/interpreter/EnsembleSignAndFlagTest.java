@@ -37,4 +37,19 @@ public class EnsembleSignAndFlagTest {
         for (int y = 67; y <= 73; y++) Arrays.fill(ink, 160*y+73, 160*y+84, (byte) 0);
         assertFalse(a.ledgerFlag(80, 24, 12));
     }
+
+    @Test public void keyFlatRequiresAnOpenBowlOnTheLongShaft() {
+        byte[] ink = new byte[160*160];
+        Arrays.fill(ink, (byte) 255);
+        var raster = new EnsembleRestInk.Raster(ink, 160, 160);
+        for (int y = 54; y <= 91; y++) ink[160*y+70] = 0;
+        assertFalse(raster.flat(75, 76, 16));
+        for (int y = 72; y <= 84; y++)
+            for (int x = 70; x <= 78; x++)
+                if (y == 72 || y == 84 || x == 78) ink[160*y+x] = 0;
+        assertTrue(raster.flat(75, 76, 16));
+        for (int y = 72; y <= 84; y++) Arrays.fill(ink, y*160+70, y*160+79, (byte) 0);
+        assertFalse(raster.flat(75, 76, 16));
+        assertFalse(raster.flat(0, 0, 16));
+    }
 }

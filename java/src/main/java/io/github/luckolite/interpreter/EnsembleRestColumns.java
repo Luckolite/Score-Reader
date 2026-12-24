@@ -32,7 +32,7 @@ final class EnsembleRestColumns {
             int x = Math.round((bar.left() + n.positionInMeasure()*(bar.right()-bar.left()))*w);
             int y = Math.round(n.pageY()*h);
             int r = Math.round(s.gap());
-            if (n.beamCount() == 1 && n.staffStep() < 0 && n.staffStep() >= -4
+            if ((n.beamCount() == 1 || n.beamCount() == 2) && n.staffStep() < 0 && n.staffStep() >= -4
                     && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && repeatedP(raster,x,y,r,Math.round(bar.left()*w))) {
                 remove.set(i);
                 continue;
@@ -42,6 +42,7 @@ final class EnsembleRestColumns {
                     || n.positionInMeasure() > .85f) continue;
             for (int side = -1; side <= 1; side+=2) {
                 int block = rest(raster,x,y,r,side);
+                if (block < 0 && side < 0) block = rest(raster,x,y,r+1,side);
                 if (block < 0 || bar.right() <= bar.left()) continue;
                 int peers = 0;
                 for (var other : staffs) {
@@ -51,13 +52,15 @@ final class EnsembleRestColumns {
                     if (found >= 0 && Math.abs(found-block) < .65f*r) peers++;
                 }
                 float pos = (block/(float)w-bar.left())/(bar.right()-bar.left());
-                boolean confirmed = false, existing = false;
+                int confirmed = 0;
+                boolean existing = false;
                 for (var rest : rests) if (rest.measureIndex()==n.measureIndex()
                         && Math.abs(rest.positionInMeasure()-pos)*(bar.right()-bar.left())*w < r) {
                     if (rest.staffIndex()==n.staffIndex()) existing=true;
-                    else if (side<0 && rest.durationBeats()==2) confirmed=true;
+                    else if (side<0 && rest.durationBeats()==2 && rest.staffCount()==count
+                            && !rest.isFullMeasure()) confirmed |= 1 << rest.staffIndex();
                 }
-                if (peers >= 2 || (peers == 1 && confirmed)) {
+                if (peers >= 2 || (peers == 1 && confirmed != 0) || Integer.bitCount(confirmed) >= 2) {
                     if (!existing && pos>0 && pos<1) rests.add(side<0
                             ? new ScoreRestEvent(n.measureIndex(),pos,n.pageY(),.6f*r/h,n.staffIndex(),count,2)
                             : ScoreRestEvent.fullMeasure(n.measureIndex(),pos,n.pageY(),.6f*r/h,n.staffIndex(),count));

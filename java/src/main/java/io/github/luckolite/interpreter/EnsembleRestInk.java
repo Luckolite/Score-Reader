@@ -274,7 +274,7 @@ final class EnsembleRestInk {
         var bar = page.measures().get(0);
         float left = w * bar.left(), span = w * (bar.right() - bar.left()), gap = lines.get(0).gap();
         var context = page.clockContextSource();
-        int head = -1, mark = -1;
+        int head = -1, mark = -1, flat = -1;
         for (int i = 0; i < page.notes().size(); i++) {
             var n = page.notes().get(i);
             if (n.measureIndex() != 0 || n.positionInMeasure()*span > 4*gap) continue;
@@ -288,6 +288,15 @@ final class EnsembleRestInk {
         for (int i = 0; i < page.rests().size(); i++) {
             var r = page.rests().get(i);
             if (r.measureIndex() != 0 || r.positionInMeasure()*span > 4*gap) continue;
+            if (flat < 0 && r.staffCount() == lines.size() && r.staffIndex() >= 0 && r.staffIndex() < lines.size()
+                    && r.durationBeats() == 1 && !context.ownsRest(i, 0)
+                    && (alias.positionInMeasure() - r.positionInMeasure()) * span > 1.3f * gap
+                    && page.keyChanges().stream().anyMatch(k -> k.measureIndex() == 0 && k.fifths() < 0)
+                    && new Raster(gray, w, h).flat(Math.round(left + r.positionInMeasure() * span),
+                            Math.round(r.pageY() * h), lines.get(r.staffIndex()).gap())) {
+                flat = i;
+                continue;
+            }
             if (mark >= 0 || r.staffCount() != lines.size() || r.staffIndex() == alias.staffIndex()
                     || r.durationBeats() != .5f || r.pageHeight()*h < 1.7f*gap || context.ownsRest(i, 0)
                     || Math.abs(r.positionInMeasure()-alias.positionInMeasure())*span > gap) return page;
@@ -295,6 +304,7 @@ final class EnsembleRestInk {
         }
         if (mark < 0) return page;
         var rest = page.rests().get(mark);
+        if (flat >= 0 && page.rests().get(flat).staffIndex() != rest.staffIndex()) return page;
         int center = Math.round(left + (alias.positionInMeasure()+rest.positionInMeasure())*.5f*span);
         for (var line : lines)
             if (!meterSign(gray, w, h, center, Math.round(line.top()), line.gap(), 4)) return page;
@@ -305,7 +315,9 @@ final class EnsembleRestInk {
             if (i == head) continue;
             var n = page.notes().get(i);
             if (first && n.measureIndex() == 0 && n.staffIndex() == rest.staffIndex()) {
-                if (n.leadingRestBeats() == .5f) n = n.withLeadingRest(0);
+                if (flat >= 0 && context.ownsNote(i)) return page;
+                if (n.leadingRestBeats() == (flat < 0 ? .5f : 1.5f)) n = n.withLeadingRest(0);
+                else if (flat >= 0) return page;
                 if (n.leadingRestBeats() == 0 && matchingHalf(page.notes(), page.notes().get(i), gap, span)
                         && OpenChordHeads.splitPocket(gray, w, h, Math.round(left + n.positionInMeasure()*span),
                                 Math.round(n.pageY()*h), gap))
@@ -315,12 +327,15 @@ final class EnsembleRestInk {
             notes.add(n);
             owners.add(i);
         }
-        var rests = new ArrayList<>(page.rests());
-        rests.remove(mark);
+        if (flat >= 0 && first) return page;
+        var rests = new ArrayList<ScoreRestEvent>();
+        for (int i = 0; i < page.rests().size(); i++)
+            if (i != mark && i != flat) rests.add(page.rests().get(i));
         var removedHead = new BitSet();
         var removedRest = new BitSet();
         removedHead.set(head);
         removedRest.set(mark);
+        if (flat >= 0) removedRest.set(flat);
         return page.withNotes(notes, owners).withRests(rests).withMeterChanges(List.of(new ScoreMeterChange(0, 4, 4)))
                 .withClockContextSource(context.withoutUnownedNotes(removedHead).withoutRestAliases(removedRest));
     }
@@ -548,6 +563,23 @@ final class EnsembleRestInk {
     record Raster(byte[] g, int w, int h) {
         boolean ink(int x, int y) {
             return x >= 0 && x < w && y >= 0 && y < h && (g[y * w + x] & 255) < 165;
+        }
+
+        // A flat preceding common time has a long left shaft and an open
+        // pocket against the lower bowl, unlike a quarter rest.
+        boolean flat(int x, int y, float gap) {
+            int radius = Math.round(.5f * gap);
+            for (int u = x - radius; u <= x; u++) {
+                int shaft = 0;
+                for (int j = Math.round(-1.2f * gap); j <= .7f * gap; j++)
+                    if (ink(u, y + j)) shaft++;
+                if (shaft < 1.6f * gap) continue;
+                for (int v = y - radius / 2; v <= y + radius / 2; v++)
+                    if (!ink(u + radius / 2, v) && ink(u + radius, v)
+                            && ink(u + radius / 2, v - radius / 2) && ink(u + radius / 2, v + radius)
+                            && !ink(u + radius, v - 2 * radius)) return true;
+            }
+            return false;
         }
 
         int header(int reference, int middle, float gap) {

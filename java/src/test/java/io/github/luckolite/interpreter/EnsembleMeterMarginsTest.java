@@ -64,4 +64,19 @@ public class EnsembleMeterMarginsTest {
         notes.add(new ScoreNoteEvent(0,.96f,5,1,4,.38f,false,0,3,2,0).withStemDirection(-1));
         assertEquals(5,run().notes().size());
     }
+
+    @Test public void courtesyRequiresSeparatedRulesAndThreeIndependentSymbols() {
+        byte[] labels = new byte[W*H];
+        for (int i=0; i<3; i++) {
+            int y=60+120*i;
+            for (int row=y-20;row<y+20;row++)
+                Arrays.fill(labels,row*W+360,row*W+378,OmrMeasurePostProcessor.SYMBOL);
+        }
+        for (int row=28;row<=452;row++) gray[row*W+332]=0;
+        assertEquals(-1, EnsembleMeterMargins.courtesyPillar(labels,gray,W,360,28,452,staves));
+        for (int row=28;row<=452;row++) gray[row*W+342]=0;
+        assertEquals(332, EnsembleMeterMargins.courtesyPillar(labels,gray,W,360,28,452,staves));
+        Arrays.fill(labels,300*W,320*W,(byte)0);
+        assertEquals(-1, EnsembleMeterMargins.courtesyPillar(labels,gray,W,360,28,452,staves));
+    }
 }

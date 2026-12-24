@@ -11,6 +11,11 @@ public final class ScoreOpeningDuration {
 
     /** All source consumers share the same independently proved opening clock. */
     public static double provedQuarterBeats(ScorePageInterpretation source, float nominal) {
+        return provedQuarterBeats(source, nominal, -1);
+    }
+
+    /** Replay pages can have a known physical index before document binding. */
+    static double provedQuarterBeats(ScorePageInterpretation source, float nominal, int physicalPage) {
         if (source == null) return Double.NaN;
         double paired = SharedSubdivisionGrid.pickup(source, nominal);
         if (Double.isFinite(paired)) return paired;
@@ -28,7 +33,7 @@ public final class ScoreOpeningDuration {
                             source.measures(),
                             nominal,
                             source.firstMeasureNumber(),
-                            source.openingPickup(), true, startsDocument(source));
+                            source.openingPickup(), true, startsDocument(source, physicalPage));
         }
     }
 
@@ -138,9 +143,9 @@ public final class ScoreOpeningDuration {
                 numberedPickup || rhythmProvesPickup || alignedRest, startsDocument);
     }
 
-    private static boolean startsDocument(ScorePageInterpretation source) {
+    private static boolean startsDocument(ScorePageInterpretation source, int physicalPage) {
         var origin = source.clockContextSource().origin();
-        return origin.boundDocument() && origin.physicalPageIndex() == 0;
+        return origin.boundDocument() ? origin.physicalPageIndex() == 0 : physicalPage == 0;
     }
 
     private static boolean corroboratedAlignedOpeningRest(

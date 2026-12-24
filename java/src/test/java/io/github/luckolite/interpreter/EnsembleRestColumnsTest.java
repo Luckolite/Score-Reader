@@ -69,5 +69,19 @@ public class EnsembleRestColumnsTest {
         assertEquals(1,run(n).notes().size());
         for (int i=115;i<124;i++) Arrays.fill(gray,i*W+204,i*W+213,(byte)0);
         assertTrue(run(n).notes().isEmpty());
+        assertTrue(run(n.withBeamAndStem(2,0,0)).notes().isEmpty());
+        assertEquals(1,run(n.withBeamAndStem(2,1,0)).notes().size());
+    }
+
+    @Test public void recoveredBlockNeedsIndependentPartSupport() {
+        block(0,-1);
+        var first = new ScoreRestEvent(0,.5f,.4f,.02f,1,4,2);
+        var second = new ScoreRestEvent(0,.5f,.6f,.02f,2,4,2);
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)),List.of(prior,alias));
+        var duplicate = page.withRests(List.of(first, first));
+        assertSame(duplicate, EnsembleRestColumns.apply(duplicate,gray,W,H,staves));
+        var result = EnsembleRestColumns.apply(page.withRests(List.of(first,second)),gray,W,H,staves);
+        assertEquals(1,result.notes().size());
+        assertEquals(3,result.rests().size());
     }
 }

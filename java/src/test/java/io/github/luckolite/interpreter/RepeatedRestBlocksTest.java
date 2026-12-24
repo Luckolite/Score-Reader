@@ -70,4 +70,11 @@ public class RepeatedRestBlocksTest {
         var p=score();
         assertSame(p,run(p));
     }
+
+    @Test public void isolatedSingleFlagBendAndIndependentStem() {
+        notes.set(1,notes.get(1).withStemDirection(1).withBeamCount(1));
+        assertEquals(6,run(score()).notes().size());
+        for (int y=45;y<=80;y++) gray[y*W+129]=0;
+        assertTrue(run(score()).notes().contains(notes.get(1)));
+    }
 }

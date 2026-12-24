@@ -66,8 +66,9 @@ final class RepeatedRestBlocks {
             boolean consensus=Integer.bitCount(hands)>=2;
 
             boolean alias=false;
-            for (var n:page.notes()) if (weak(n) && n.staffIndex()==mark.hand && n.measureIndex()==mark.m
-                    && Math.abs(bar.left()*w+n.positionInMeasure()*width-mark.x)<.68f*mark.gap) alias=true;
+            for (var n:page.notes()) if (n.staffIndex()==mark.hand && n.measureIndex()==mark.m
+                    && Math.abs(bar.left()*w+n.positionInMeasure()*width-mark.x)<.68f*mark.gap
+                    && (weak(n) || shortBend(n,g,w,h,mark))) alias=true;
             if (!alias && !consensus) continue;
             boolean conflict=false;
             var found=new BitSet();
@@ -149,6 +150,20 @@ final class RepeatedRestBlocks {
         }
         return page.withNotes(fixed,owners).withRests(rests).withClockContextSource(
                 page.clockContextSource().withoutUnownedNotes(drop).withoutRestAliases(omit).withRestCount(rests.size()));
+    }
+
+    // A bend can carry a spurious single flag. A real ascending shaft reaches above the rest.
+    private static boolean shortBend(ScoreNoteEvent n, byte[] g, int w, int h, Mark mark) {
+        if (n.staffStep()!=2 || n.stemDirection()!=1 || n.beamCount()!=1 || !safe(n)
+                || n.crossStaffBeam() || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0) return false;
+        int from=Math.round(mark.y-2*mark.gap), to=Math.round(mark.y-.6f*mark.gap);
+        if (from<0 || to>=h) return false;
+        for (int x=mark.x; x<=mark.x+mark.gap && x<w; x++) {
+            int dark=0;
+            for (int y=from; y<to; y++) if ((g[y*w+x]&255)<165) dark++;
+            if (dark>.8f*(to-from)) return false;
+        }
+        return true;
     }
 
     private static boolean weak(ScoreNoteEvent n) {

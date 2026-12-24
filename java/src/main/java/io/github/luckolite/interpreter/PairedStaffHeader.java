@@ -1048,6 +1048,7 @@ final class PairedStaffHeader {
      * glyphs, rests inside their bounds and two aligned attacks after the ink. */
     static ScorePageInterpretation commonRestAliases(ScorePageInterpretation score, byte[] labels,
             byte[] gray, int w, int h) {
+        score = delayedClef(score, labels, gray, w, h);
         score = restPickup(score, labels, gray, w, h);
         score = pairedPickup(score, labels, gray, w, h);
         var compound = localCompound(score, labels, gray, w, h);
@@ -1323,6 +1324,84 @@ final class PairedStaffHeader {
         return page.withNotes(page.notes().subList(1, page.notes().size()), owners)
                 .withClockContextSource(page.clockContextSource().withoutUnownedNotes(alias))
                 .withMeterChanges(meters).withOpeningPickup(true);
+    }
+
+    // A cue-sized clef inside the bar applies to the following attack only. The
+    // first bass attack after a silent pickup can otherwise inherit it too early.
+    static ScorePageInterpretation delayedClef(ScorePageInterpretation page, byte[] labels,
+            byte[] gray, int w, int h) {
+        var notes = page.notes();
+        if (page.measures().size() < 2 || notes.size() < 3 || notes.size() > 512
+                || gray == null || labels == null || gray.length != (long) w * h || labels.length != gray.length)
+            return page;
+        int first = -1, next = -1;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != 2 || n.measureIndex() > 1) break;
+            if (n.staffIndex() != 1) continue;
+            if (n.measureIndex() != 1 || n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_TREBLE) return page;
+            if (first < 0) first = i;
+            else { next = i; break; }
+        }
+        if (next < 0) return page;
+        var n = notes.get(first);
+        if (n.staffStep() >= 0 || n.staffStep() < -4 || n.stemDirection() != 1 || n.beamCount() != 0
+                || n.unbeamedDurationBeats() != 2 || n.augmentationDots() != 1 || n.crossStaffBeam()
+                || n.octaveShift() != 0 || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.tupletDivisor() != 1
+                || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.openStringTouch() != null
+                || n.harmonicSemitones() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || page.rests().stream().noneMatch(r -> r.measureIndex() == 0 && r.staffIndex() == 1)) return page;
+        var opening = page.measures().get(0);
+        var bar = page.measures().get(1);
+        if (bar.left() <= opening.right()) return page;
+        var header = read(labels, gray, w, h, opening);
+        if (header == null || header.lower != ScoreNoteEvent.CLEF_BASS) return page;
+        var staffs = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, List.of(opening));
+        if (staffs.size() != 2) return page;
+        var staff = staffs.get(1);
+        float s = staff.gap();
+        int x = Math.round((bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w);
+        int y = Math.round(n.pageY() * h);
+        int end = Math.round((bar.left() + notes.get(next).positionInMeasure() * (bar.right() - bar.left())) * w);
+        if (!(s >= 12 && s <= 34) || end - x < 7 * s || x < 0 || end >= w) return page;
+        var change = new Strip(labels, gray, w, h, Math.round(end - 4.5f * s),
+                staff.top() + .75f * s, .75f * s);
+        if (match(change.symbols, G, 12, TOP + 30, 11, 5, 20, 30, 2).score < .67f) return page;
+        int step = n.staffStep() - 7;
+        int cy = LedgerOctaveHeads.detect(gray, w, h, x, y, s, step, true);
+        if (cy < 0 || !ledgerDots(gray, w, h, x, y, cy, s, step)) return page;
+        var fixed = new ArrayList<>(notes);
+        var owners = new ArrayList<Integer>(notes.size() + 1);
+        for (int i = 0; i < notes.size(); i++) owners.add(i);
+        fixed.set(first, n.withClef(ScoreNoteEvent.CLEF_BASS));
+        fixed.add(first + 1, new ScoreNoteEvent(1, n.positionInMeasure(), step, 1, 2, (float) cy / h,
+                false, 1, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 2)
+                .withClef(ScoreNoteEvent.CLEF_BASS).withStemDirection(1));
+        owners.add(first + 1, -1);
+        return page.withNotes(fixed, owners)
+                .withClockContextSource(page.clockContextSource().afterNoteInsertions(owners));
+    }
+
+    static boolean ledgerDots(byte[] gray, int w, int h, int x, int y, int cy, float s, int step) {
+        if (!(s >= 12 && s <= 34) || x < 0 || x + 3 * s >= w || y < 2 * s || cy <= y || cy + s >= h)
+            return false;
+        int upper = y - (step % 2 != 0 ? Math.round(.5f * s) : 0);
+        int lower = cy - (step % 2 == 0 ? Math.round(.5f * s) : 0);
+        for (int u = Math.round(x + 1.5f * s); u <= x + 2.25f * s; u++)
+            if (dot(gray, w, u, upper, s) && dot(gray, w, u, lower, s)) return true;
+        return false;
+    }
+
+    private static boolean dot(byte[] gray, int w, int x, int y, float s) {
+        for (int v = y - Math.round(.2f * s); v <= y + .2f * s; v++) {
+            int p = v * w + x, r = Math.round(.12f * s), b = Math.round(.38f * s);
+            if ((gray[p] & 255) < 145 && (gray[p-r] & 255) < 145 && (gray[p+r] & 255) < 145
+                    && (gray[p-w*r] & 255) < 145 && (gray[p+w*r] & 255) < 145
+                    && (gray[p-b] & 255) > 170 && (gray[p+b] & 255) > 170
+                    && (gray[p-b*w] & 255) > 170 && (gray[p+b*w] & 255) > 170) return true;
+        }
+        return false;
     }
 
     // In a short anacrusis the denominator can occupy a large fraction of
