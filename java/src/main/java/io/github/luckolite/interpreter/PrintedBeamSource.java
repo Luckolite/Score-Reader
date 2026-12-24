@@ -101,6 +101,7 @@ public final class PrintedBeamSource {
                 contacts = new IdentityHashMap<>();
         private final List<PrintedBeamGeometry.Primary> primaries = new ArrayList<>();
         private List<NoteArticulationDetector.Anchor> anchors = List.of();
+        private List<Integer> singleRailOwners = List.of();
         private List<HeadBeam>[] owners;
         private int[] additions;
         private long legacyStorageQuota;
@@ -682,7 +683,7 @@ public final class PrintedBeamSource {
                         physicalPage,
                         closed,
                         heads);
-        return closed.project(completed);
+        return BeamSubdivisionConsensus.applyConfirmedSingles(closed.project(completed), evidence.singleRailOwners);
     }
 
     static boolean denseUnclaimedPage(ScorePageInterpretation score) {
@@ -968,6 +969,85 @@ public final class PrintedBeamSource {
             if (hooks.size() != group.hooks().size())
                 groups.set(i, new PrintedBeamGeometry.Group(group.columns(), bridges, hooks));
         }
+    }
+
+    /** Reuse the selected primary's exact footprint to check beside each marcato shaft. */
+    private static List<Integer> clearSingleRailOwners(List<PrintedBeamGeometry.Group> groups,
+            List<PrintedBeamGeometry.Column> columns, Map<Integer, Node> nodes, List<ScoreNoteEvent> notes,
+            List<PrintedBeamGeometry.Primary> primaries, byte[] ink, int width, int height) {
+        var shafts = new HashMap<Integer, PrintedBeamGeometry.Column>();
+        for (var column : columns) shafts.put(column.id(), column);
+        var links = new HashMap<Long, PrintedBeamGeometry.Primary>();
+        for (var proof : primaries) links.put(beamPairKey(proof.a, proof.b), proof);
+        var confirmed = new ArrayList<Integer>();
+        var work = new Work(2_000_000);
+        try {
+            for (var group : groups) {
+                var ids = group.columns();
+                if (ids.size() < 3 || group.bridges().stream().anyMatch(mask -> mask != 1)
+                        || !group.hooks().isEmpty()) continue;
+                for (int i = 0; i < ids.size(); i++) {
+                    var column = shafts.get(ids.get(i));
+                    var node = nodes.get(column.id());
+                    if (node.rival || node.owners.size() != 1 || column.maximumRails() != 2
+                            || !ordinaryBeamColumn(column, nodes, notes)) continue;
+                    int owner = node.owners.get(0);
+                    if ((notes.get(owner).articulations() & NoteArticulation.MARCATO) == 0) continue;
+                    var left = i == 0
+                            ? links.get(beamPairKey(column, shafts.get(ids.get(i + 1))))
+                            : links.get(beamPairKey(shafts.get(ids.get(i - 1)), column));
+                    var right = i == ids.size() - 1 ? left
+                            : links.get(beamPairKey(column, shafts.get(ids.get(i + 1))));
+                    if (clearSecondarySlot(left, column, -1, ink, width, height, work)
+                            && clearSecondarySlot(right, column, 1, ink, width, height, work)) confirmed.add(owner);
+                }
+            }
+        } catch (Limit exhausted) {
+            return List.copyOf(confirmed);
+        }
+        return List.copyOf(confirmed);
+    }
+
+    private static long beamPairKey(PrintedBeamGeometry.Column a, PrintedBeamGeometry.Column b) {
+        return (long) a.id() << 32 | b.id();
+    }
+
+    private static boolean clearSecondarySlot(PrintedBeamGeometry.Primary primary,
+            PrintedBeamGeometry.Column root, int side, byte[] ink, int width, int height, Work work) {
+        if (primary == null) return false;
+        var a = primary.a;
+        var b = primary.b;
+        double gap = (a.gap() + b.gap()) * .5;
+        if (gap < 8 || gap > 26 || primary.strip.thickness() < gap * .28
+                || b.left() - a.right() < gap * 1.3 || a.direction() != b.direction()) return false;
+        int boundary = side < 0 ? root.left() : root.right();
+        int from = Math.max(2, (int) Math.round(gap * .19)), to = (int) Math.round(gap * 1.10);
+        int minimum = Math.max(2, (int) Math.ceil(gap * .18));
+        int first = a.right() + 2;
+        var tops = primary.strip.rasterTops();
+        for (int distance = from; distance <= to; distance++) {
+            int x = boundary + side * distance;
+            if (x < 0 || x >= width) return false;
+            int cap = (int) Math.round(a.cap()
+                    + (x - a.right()) * (b.cap() - a.cap()) / (double) (b.left() - a.right()));
+            int index = x - first;
+            var primaryTop = index >= 0 && index < tops.size() ? tops.get(index) : null;
+            if (primaryTop != null && primaryTop.high() - primaryTop.low() > 1) return false;
+            int contiguous = 0;
+            for (int depth = (int) Math.floor(gap * .42); depth <= Math.ceil(gap * 1.58); depth++) {
+                int y = cap - depth * root.direction();
+                if (y < 0 || y >= height) return false;
+                work.take(1);
+                if (primaryTop != null && y >= primaryTop.low()
+                        && y <= primaryTop.high() + primary.strip.thickness() - 1) {
+                    contiguous = 0;
+                } else if ((ink[y * width + x] & 255) >= 165
+                        && !PrintedBeamRawContrast.faint(ink, width, height, x, y, gap, false, work::take)) {
+                    contiguous = 0;
+                } else if (++contiguous >= minimum) return false;
+            }
+        }
+        return true;
     }
 
     private static boolean ordinaryBeamColumn(PrintedBeamGeometry.Column column,
@@ -1610,6 +1690,9 @@ public final class PrintedBeamSource {
             var unlinkedIds = new HashSet<>(result.unlinkedColumns());
             var beamGroups = retainStraightBeamExtensions(
                     result.groups(), unlinkedIds, columns, byId, score.notes(), gray, width, height);
+            if (evidence != null && !evidence.failed && !evidence.primaries.isEmpty())
+                evidence.singleRailOwners = clearSingleRailOwners(
+                        beamGroups, columns, byId, score.notes(), evidence.primaries, gray, width, height);
             var diagnosticBudget = new Work(128_000_000);
             for (var column : columns) {
                 var node = byId.get(column.id());

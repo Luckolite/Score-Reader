@@ -5,6 +5,7 @@ package io.github.luckolite.interpreter;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -15,7 +16,6 @@ final class BeamSubdivisionConsensus {
     static ScorePageInterpretation apply(ScorePageInterpretation score, boolean openingPage) {
         if (score.beamSource().groups().isEmpty()) return score;
         var source = score.beamSource().resolve();
-        var notes = score.notes();
         var changes = new HashMap<Integer, ScoreNoteEvent>();
         for (var group : source.groups()) {
             secondaryBridge(score, group, changes);
@@ -25,7 +25,33 @@ final class BeamSubdivisionConsensus {
                     || group.source().bridges().stream().anyMatch(mask -> mask != 1)) continue;
             check(score, group, changes);
         }
+        return applyChanges(score, changes);
+    }
+
+    static ScorePageInterpretation applyConfirmedSingles(ScorePageInterpretation score, List<Integer> owners) {
+        if (owners.isEmpty()) return score;
+        var confirmed = new HashSet<>(owners);
+        var changes = new HashMap<Integer, ScoreNoteEvent>();
+        for (var group : score.beamSource().resolve().groups()) {
+            if (group.columns().size() < 3 || !group.source().hooks().isEmpty()
+                    || group.source().tupletMark() != null
+                    || group.source().bridges().stream().anyMatch(mask -> mask != 1)) continue;
+            for (var column : group.columns()) {
+                if (!column.usable() || column.owners().size() != 1 || column.source().members().size() != 1) continue;
+                int owner = column.owners().get(0);
+                if (!confirmed.contains(owner)) continue;
+                var note = score.notes().get(owner);
+                if (ordinary(note) && note.beamCount() == 2 && note.tupletDivisor() == 1)
+                    changes.put(owner, note.withBeamCount(1));
+            }
+        }
+        return applyChanges(score, changes);
+    }
+
+    private static ScorePageInterpretation applyChanges(
+            ScorePageInterpretation score, Map<Integer, ScoreNoteEvent> changes) {
         if (changes.isEmpty()) return score;
+        var notes = score.notes();
         var clock = score.clockContextSource();
         for (var v : clock.printedValues())
             if (changes.containsKey(v.noteIndex()) && v.status() == ScoreClockContextSource.Status.SOURCE_PREMISE)

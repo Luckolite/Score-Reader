@@ -208,4 +208,41 @@ public final class PrintedBeamIntakeTest {
     private static ScoreBeamSource.Group group(String id, int a, int b) {
         return new ScoreBeamSource.Group(id, List.of(column(a), column(b)), List.of(1), List.of());
     }
+
+    @org.junit.Test
+    public void secondaryClearancePreservesAVisibleHook() {
+        int width = 240, height = 128;
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(40, 88, 12, 0, 1));
+        var notes = new ArrayList<ScoreNoteEvent>();
+        byte[] ink = new byte[width * height];
+        Arrays.fill(ink, (byte) 255);
+        for (int row = 40; row <= 88; row += 12)
+            for (int x = 4; x < width - 4; x++) pixel(ink, width, x, row);
+        for (int head : new int[] {38, 103, 168}) {
+            boolean middle = head == 103;
+            var note = new ScoreNoteEvent(0, head / (float) width, 0, 0, 1, 88 / 128f,
+                    false, 0, middle ? 2 : 1).withStemDirection(1);
+            if (middle) note = note.withArticulations(NoteArticulation.MARCATO);
+            notes.add(note);
+            for (int y = 82; y <= 94; y++)
+                for (int x = head - 8; x <= head + 8; x++)
+                    if ((x - head) * (x - head) / 51f + (y - 88) * (y - 88) / 23f <= 1)
+                        pixel(ink, width, x, y);
+            for (int y = 18; y <= 88; y++) {
+                pixel(ink, width, head + 7, y);
+                pixel(ink, width, head + 8, y);
+            }
+        }
+        for (int y = 18; y <= 22; y++)
+            for (int x = 45; x <= 176; x++) pixel(ink, width, x, y);
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes);
+        var plain = PrintedBeamSource.apply(score, new byte[ink.length], ink, width, height, staffs, 0);
+        org.junit.Assert.assertEquals(1, plain.notes().get(1).beamCount());
+
+        var hook = ink.clone();
+        for (int y = 27; y <= 30; y++)
+            for (int x = 110; x <= 121; x++) pixel(hook, width, x, y);
+        var withHook = PrintedBeamSource.apply(score, new byte[hook.length], hook, width, height, staffs, 0);
+        org.junit.Assert.assertEquals(2, withHook.notes().get(1).beamCount());
+    }
 }
