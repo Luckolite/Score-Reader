@@ -17,12 +17,19 @@ final class PairedSharpHeader {
         if (gray == null || gray.length != (long)w*h || !(gap >= 10 && gap <= 32)
                 || start < 6*gap || start > w-2*gap || top < 2*gap || top+5*gap >= h) return -1;
         int cut = start - Math.round(.5f*gap);
-        boolean meter = false;
-        for (int row = Math.round(top-.15f*gap); row <= top+.15f*gap; row++) {
-            if (OmrMeasurePostProcessor.stackedBowls(gray,w,h,cut,row,gap)) {
-                meter = true;
-                break;
-            }
+        boolean meter = precedingMeter(gray, w, h, cut, top, gap);
+        // A sloped staff may put the page-wide top line through the meter.
+        // Recover only its local phase, retaining the measured staff spacing.
+        if (!meter && offset > 0) {
+            float[] rules = PrintedDirectionStaff.printedRules(gray, w, h, start, top + 4 * gap, gap);
+            if (rules == null)
+                rules = PrintedDirectionStaff.printedRules(gray, w, h, start + 3 * gap, top + 4 * gap, gap);
+            if (rules == null || Math.abs(rules[1] - gap) > gap * .05f) return -1;
+            int localTop = Math.round(rules[0] - 4 * rules[1]);
+            if (Math.abs(localTop - top) > gap * .8f || localTop < 2 * gap || localTop + 5 * gap >= h)
+                return -1;
+            top = localTop;
+            meter = precedingMeter(gray, w, h, cut, top, gap);
         }
         if (!meter) return -1;
         int wing = Math.round(.29f*gap);
@@ -54,6 +61,12 @@ final class PairedSharpHeader {
             }
         }
         return -1;
+    }
+
+    private static boolean precedingMeter(byte[] gray, int w, int h, int cut, float top, float gap) {
+        for (int row = Math.round(top - .15f * gap); row <= top + .15f * gap; row++)
+            if (OmrMeasurePostProcessor.stackedBowls(gray, w, h, cut, row, gap)) return true;
+        return false;
     }
 
     // A third sharp lies above the top rule in treble and its crossbars

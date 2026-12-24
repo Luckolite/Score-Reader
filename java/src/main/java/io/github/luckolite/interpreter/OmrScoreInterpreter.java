@@ -10502,7 +10502,11 @@ final class OmrScoreInterpreter {
             int reference = Math.round(opening.left() * width);
             var mark = openingCommonTime(gray, source, width, height, reference, staff);
             if (mark == null) {
-                var local = openingCommonTime(gray, source, width, height, reference, headerPrintedFrame(staff, reference));
+                var frame = headerPrintedFrame(staff, reference);
+                var local = openingCommonTime(gray, source, width, height, reference, frame);
+                if (local == null && staff.count >= 3 && source != null) {
+                    local = adjacentOpeningSign(gray, source, width, height, reference, frame);
+                }
                 if (local != null) mark = new OpeningCommonTime(staff, local.left, local.right);
             }
             if (mark != null)
@@ -10547,6 +10551,21 @@ final class OmrScoreInterpreter {
         int[] stem = attachedRawStem(gray, width, height, head, local.gap);
         return stem != null && (stem[1] < local.top - local.gap * .25f
                 || stem[1] > local.bottom + local.gap * .25f);
+    }
+
+    // A subpixel fit may put one printed rule just outside the exclusion band.
+    // Keep the fitted spacing and require both rasters and the usual aligned companion.
+    private static OpeningCommonTime adjacentOpeningSign(byte[] gray, byte[] source, int width,
+            int height, int reference, Staff frame) {
+        float low = (float) Math.floor(frame.top);
+        if (low == frame.top) return null;
+        for (int i = 0; i < 2; i++) {
+            float top = low + i;
+            var snapped = new Staff(top, top + 4 * frame.gap, frame.gap);
+            var sign = openingCommonTime(gray, source, width, height, reference, snapped);
+            if (sign != null) return sign;
+        }
+        return null;
     }
 
     private static OpeningCommonTime openingCommonTimeAlongside(byte[] gray, byte[] source, int width,

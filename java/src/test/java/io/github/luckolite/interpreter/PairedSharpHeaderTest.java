@@ -140,4 +140,27 @@ public class PairedSharpHeaderTest {
         for (int y=100;y<=150;y++) Arrays.fill(image,y*WIDTH+147,y*WIDTH+164,(byte)0);
         assertEquals(-1,PairedSharpHeader.ensembleSingle(image,WIDTH,HEIGHT,200,100,20,0));
     }
+    @Test public void shiftedLowerStaffRequiresCompleteRulesAndMeter() {
+        byte[] image = new byte[WIDTH * HEIGHT];
+        Arrays.fill(image, (byte) 255);
+        for (int y = 95; y <= 145; y++) {
+            Arrays.fill(image, y * WIDTH + 123, y * WIDTH + 127, (byte) 0);
+            Arrays.fill(image, y * WIDTH + 135, y * WIDTH + 139, (byte) 0);
+        }
+        for (int j : new int[]{110, 130}) for (int y = j - 4; y <= j + 4; y++)
+            Arrays.fill(image, y * WIDTH + 119, y * WIDTH + 143, (byte) 0);
+        for (int j : new int[]{110, 130, 150, 170}) for (int y = j - 6; y <= j + 6; y++) {
+            Arrays.fill(image, y * WIDTH + 177, y * WIDTH + 186, (byte) 0);
+            Arrays.fill(image, y * WIDTH + 195, y * WIDTH + 204, (byte) 0);
+        }
+        assertEquals(-1, PairedSharpHeader.ensembleSingle(image, WIDTH, HEIGHT, 200, 90, 20, 1));
+        for (int y = 100; y <= 180; y += 20)
+            Arrays.fill(image, y * WIDTH + 100, y * WIDTH + 400, (byte) 0);
+        assertTrue(PairedSharpHeader.ensembleSingle(image, WIDTH, HEIGHT, 200, 90, 20, 1) > 0);
+        for (int y = 162; y < 179; ++y)
+            Arrays.fill(image, y * WIDTH + 176, y * WIDTH + 205, (byte) 255);
+        assertEquals(-1, PairedSharpHeader.ensembleSingle(image, WIDTH, HEIGHT, 200, 90, 20, 1));
+    }
+
+
 }

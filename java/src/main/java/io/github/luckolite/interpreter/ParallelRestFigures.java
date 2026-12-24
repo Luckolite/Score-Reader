@@ -28,6 +28,26 @@ final class ParallelRestFigures {
             restBars.computeIfAbsent(rest.measureIndex(), k -> new ArrayList<>()).add(rest);
         var rows = new TreeMap<Integer, List<List<Integer>>>();
         var notes = page.notes();
+        // A segmented rest can be missing from every decoded part. Only propose
+        // a replacement from a stemless fragment and independent two-bulb masks.
+        var inferred = new HashMap<Integer, Integer>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            int m = n.measureIndex();
+            if (m <= 0 || m >= page.measures().size() || restBars.containsKey(m)
+                    || n.staffCount() != count || n.staffIndex() < 0 || n.staffIndex() >= count
+                    || n.stemDirection() != 0 || n.beamCount() != 3 || !plain(n)) continue;
+            var bar = page.measures().get(m);
+            float span = (bar.right() - bar.left()) * w;
+            var owner = staffs.get(n.staffIndex());
+            if (!(span > 0)) continue;
+            float pos = n.positionInMeasure() + .6f * owner.gap() / span;
+            float x = bar.left() * w + pos * span;
+            if (pos >= 1 || !pairedBulbs(labels, w, h, x, staffs)) continue;
+            restBars.put(m, List.of(new ScoreRestEvent(m, pos, (owner.top() + owner.bottom()) * .5f / h,
+                    2.5f * owner.gap() / h, owner.index(), count, .25)));
+            inferred.put(m, i);
+        }
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
             if (n.staffCount() != count || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size())
@@ -106,6 +126,10 @@ final class ParallelRestFigures {
                 if (!dotted) clean++;
             }
             if (!valid || clean == 0 || remove.isEmpty()) continue;
+            Integer candidate = inferred.get(m);
+            if (candidate != null && (clean < 2 || remove.cardinality() != 1 || !remove.get(candidate)
+                    || page.beamSource().resolve().groups().stream().anyMatch(group ->
+                            group.columns().stream().anyMatch(column -> column.owners().contains(candidate))))) continue;
             // With one undotted part, require a separate printed-rest witness.
             // The same attacks and rest must fill the bar on every staff.
             if (clean == 1 && (opening || parts.get(local.get(0).staffIndex()).stream()
@@ -123,7 +147,7 @@ final class ParallelRestFigures {
                     var a = notes.get(witness.get(j));
                     var b = notes.get(witness.get(j + 1));
                     if (a.positionInMeasure() < rest.positionInMeasure() && b.positionInMeasure() > rest.positionInMeasure()
-                            && a.followingRestBeats() == .25f) before = j;
+                            && (candidate != null || a.followingRestBeats() == .25f)) before = j;
                 }
                 if (before < 0) continue;
                 // Only transfer a rest into a matching, independently
@@ -145,6 +169,7 @@ final class ParallelRestFigures {
                         valid = false;
                 }
                 if (!valid) continue;
+                if (candidate != null) rests.add(rest);
                 for (var part : parts) {
                     for (int j = 0; j < attacks; j++) {
                         int index = part.get(j);
@@ -173,6 +198,38 @@ final class ParallelRestFigures {
         var result = page.withNotes(kept, owners).withRests(rests);
         if (pickup) result = result.withOpeningPickup(true);
         return result.withClockContextSource(clock);
+    }
+
+    private static boolean pairedBulbs(byte[] labels, int w, int h, float x,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        int pairs = 0;
+        for (var line : staffs) {
+            float mid = (line.top() + line.bottom()) * .5f, g = line.gap();
+            if (!(x >= 1.2f * g && x + g < w && mid >= g && mid + 2 * g < h)) return false;
+            for (int y = Math.round(mid + 1.25f * g); y < mid + 1.7f * g; y++) {
+                int stem = 0;
+                for (int u = Math.round(x - .65f * g); u <= x + .65f * g; u++)
+                    if (labels[y * w + u] == OmrMeasurePostProcessor.STEM_OR_REST) stem++;
+                if (stem < .12f * g || stem > .45f * g) return false;
+            }
+            int clear = 0;
+            for (int u = Math.round(x - 1.1f * g); u < x - .28f * g; u++) {
+                byte v = labels[Math.round(mid) * w + u];
+                if (v == 0 || v == OmrMeasurePostProcessor.STAFF) clear++;
+            }
+            if (clear < .15f * g) continue;
+            int upper = 0, lower = 0;
+            for (int d = Math.round(.25f * g); d <= .8f * g; d++) {
+                for (int u = Math.round(x - 1.1f * g); u < x - .28f * g; u++) {
+                    byte a = labels[(Math.round(mid) - d) * w + u];
+                    byte b = labels[(Math.round(mid) + d) * w + u];
+                    if (a == OmrMeasurePostProcessor.SYMBOL || a == OmrMeasurePostProcessor.STEM_OR_REST) upper++;
+                    if (b == OmrMeasurePostProcessor.SYMBOL || b == OmrMeasurePostProcessor.STEM_OR_REST) lower++;
+                }
+            }
+            if (Math.min(upper, lower) > .15f * g * g) pairs++;
+        }
+        return pairs >= 3;
     }
 
     private static boolean plain(ScoreNoteEvent n) {

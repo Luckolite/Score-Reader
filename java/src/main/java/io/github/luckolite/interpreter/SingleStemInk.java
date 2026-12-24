@@ -31,14 +31,23 @@ final class SingleStemInk {
         int dx = Math.round(.35f * gap);
         for (int dir = -1; dir <= 1; dir += 2) {
             for (int col = dx; col <= .77f * gap; col++) {
-                int stem = 0, narrow = 0;
+                int stem = 0, narrow = 0, drift = 0;
                 for (int dy = 0; dy <= 2.65f * gap; dy++) {
                     int row = y - dir * dy;
                     if (row < 0 || row >= h) break;
-                    int p = row * w + x + dir * col;
+                    int p = row * w + x + dir * col + drift;
                     if ((ink[p] & 255) >= 170) {
                         if (contact && dy <= .15f * gap && (ink[p] & 255) < 205) continue;
-                        break;
+                        // A lightly skewed stem can cross one pixel column.
+                        // Follow it only through a fully inked corner with
+                        // a labelled continuation, never across a white gap.
+                        if (contact || drift != 0 || stem < .48f * gap || narrow < .20f * gap) break;
+                        boolean left = continues(labels, ink, p - 1, dir * w);
+                        boolean right = continues(labels, ink, p + 1, dir * w);
+                        if (left == right) break;
+                        drift = left ? -1 : 1;
+                        p += drift;
+                        if (p % w < dx || p % w + dx >= w) break;
                     }
                     if (labels[p] == OmrMeasurePostProcessor.STEM_OR_REST) {
                         stem++;
@@ -50,6 +59,12 @@ final class SingleStemInk {
             }
         }
         return false;
+    }
+
+    private static boolean continues(byte[] labels, byte[] ink, int p, int previous) {
+        return labels[p] == OmrMeasurePostProcessor.STEM_OR_REST
+                && labels[p + previous] == OmrMeasurePostProcessor.STEM_OR_REST
+                && (ink[p] & 255) < 150 && (ink[p + previous] & 255) < 150;
     }
 
     // A beam tip at the opposite end of a labelled head is not another head.

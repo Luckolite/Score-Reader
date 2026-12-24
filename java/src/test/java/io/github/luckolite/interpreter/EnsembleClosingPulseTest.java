@@ -39,4 +39,26 @@ public class EnsembleClosingPulseTest {
         EnsemblePhrasePulse.compound(row, rests, 4, out);
         assertTrue(out.isEmpty());
     }
+
+    @Test public void aSingleCompleteVoiceRequiresThreePrintedRestEndings() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var rests = new ArrayList<ScoreRestEvent>();
+        for (int i = 0; i < 3; i++) {
+            notes.add(head(i, .05f, 0, 1, 1));
+            notes.add(head(i, .35f, 0, 2, 1));
+            notes.add(head(i, .81f, i == 0 ? 0 : 1, i == 0 ? 1 : 0, 0).withFollowingRest(.5f));
+            rests.add(new ScoreRestEvent(0, .94f, .2f * (i + 1), .04f, i, 4, .5));
+        }
+        var out = new HashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        EnsemblePhrasePulse.compound(notes, rests, 4, out);
+        assertEquals(2, out.size());
+        assertEquals(new GrandStaffPulseClock.Placement(4.5, 1, 6), out.get(notes.get(5)));
+        out.clear();
+        rests.set(2, new ScoreRestEvent(0, .88f, .6f, .04f, 2, 4, .5));
+        EnsemblePhrasePulse.compound(notes, rests, 4, out);
+        assertTrue(out.isEmpty());
+        rests.remove(2);
+        EnsemblePhrasePulse.compound(notes, rests, 4, out);
+        assertTrue(out.isEmpty());
+    }
 }

@@ -125,6 +125,16 @@ public class DottedOpeningBeamHooksTest {
         assertEquals(3, result.notes().get(1).beamCount());
         assertEquals(3, result.notes().get(2).beamCount());
         assertSame(score, DottedOpeningBeamHooks.apply(score, raw, two, WIDTH, HEIGHT));
+        var altered = new java.util.ArrayList<>(notes);
+        altered.set(1, notes.get(1).withStemDirection(0));
+        var uncertain = new ScorePageInterpretation(score.measures(), altered).withBeamSource(beams);
+        var restored = DottedOpeningBeamHooks.apply(uncertain, raw, raw, WIDTH, HEIGHT);
+        assertEquals(3, restored.notes().get(1).beamCount());
+        assertEquals(-1, restored.notes().get(1).stemDirection());
+        assertSame(uncertain, DottedOpeningBeamHooks.apply(uncertain, raw, two, WIDTH, HEIGHT));
+        altered.set(2, notes.get(2).withStemDirection(1));
+        var opposed = new ScorePageInterpretation(score.measures(), altered).withBeamSource(beams);
+        assertSame(opposed, DottedOpeningBeamHooks.apply(opposed, raw, raw, WIDTH, HEIGHT));
         var shorter = score.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)));
         assertSame(shorter, DottedOpeningBeamHooks.apply(shorter, raw, raw, WIDTH, HEIGHT));
     }

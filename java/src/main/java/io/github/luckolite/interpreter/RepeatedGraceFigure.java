@@ -12,6 +12,22 @@ import java.util.stream.IntStream;
 final class RepeatedGraceFigure {
     private RepeatedGraceFigure() {}
 
+    // A primary bridge linking adjacent attacks supports the repeated eighths.
+    // Leave hooks, extra levels, chord owners and incomplete source maps alone.
+    private static boolean primaryRun(ScoreBeamSource.ResolvedGroup group, List<Integer> row) {
+        if (row == null || group.columns().size() > 3 || !group.source().hooks().isEmpty()
+                || group.source().tupletMark() != null) return false;
+        int prior = -1;
+        for (var column : group.columns()) {
+            if (!column.usable() || column.source().members().size() != 1) return false;
+            int position = row.indexOf(column.owners().get(0));
+            if (position < row.size() - 3 || prior >= 0 && position != prior + 1) return false;
+            prior = position;
+        }
+        for (int mask : group.source().bridges()) if (mask != 1) return false;
+        return true;
+    }
+
     private record Figure(List<Integer> run, ScoreNoteEvent principal) {}
 
     // In a repeated eighth-note line the principal attacks retain their
@@ -67,7 +83,7 @@ final class RepeatedGraceFigure {
             else if (repairs == 1) damaged.add(row);
         }
         // Match the entire contour on the same staff. Only one printed value
-        // may be in doubt, and an actual beam owner vetoes the change.
+        // may be in doubt, and any conflicting printed beam vetoes the change.
         for (var row : damaged) {
             boolean match = false;
             candidates: for (var other : clean) {
@@ -102,8 +118,14 @@ final class RepeatedGraceFigure {
             }
         }
         if (edits.isEmpty()) return score;
-        for (var g : score.beamSource().resolve().groups()) for (var c : g.columns())
-            for (int i : c.owners()) edits.remove(i);
+        for (var group : score.beamSource().resolve().groups()) {
+            for (var column : group.columns()) for (int i : column.owners()) {
+                if (!edits.containsKey(i)) continue;
+                var n = notes.get(i);
+                if (n.beamCount() != 2 || !primaryRun(group, rows.get(new Part(n.measureIndex(), n.staffIndex()))))
+                    edits.remove(i);
+            }
+        }
         if (edits.isEmpty()) return score;
         var revised = new ArrayList<>(notes);
         edits.forEach(revised::set);

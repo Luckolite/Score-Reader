@@ -18,9 +18,8 @@ final class PageHeadConsensus {
         if (!(gap >= 8 && gap <= 26) || labels == null || ink == null
                 || labels.length != (long) w * h || ink.length != labels.length
                 || w < 4 * gap || h < 4 * gap) return labels;
-        int focus = coreRegion(labels, ink, w, h, gap);
-        if (focus == 0) return labels;
-        int m = (int) Math.ceil(gap);
+        int[] regions = coreRegion(labels, ink, w, h, gap);
+        if (regions == null) return labels;
         int[] offsets = new int[169];
         int n = 0;
         for (int y = -6; y <= 6; y++)
@@ -29,12 +28,51 @@ final class PageHeadConsensus {
         List<Sample> samples = samples(labels, ink, w, h, gap, offsets);
         if (samples.size() < 6) return labels;
         var matches = new ArrayList<Match>();
+        for (int focus : regions) {
+            if (!search(labels, ink, w, h, gap, focus, offsets, samples, matches)) return labels;
+        }
+        if (regions[0] < 0) {
+            // A slur or accidental can obscure a head rim. A shaft can confirm a
+            // partial match, but such contacts cannot establish their own consensus.
+            int strong = 0;
+            for (var item : matches) if (item.error < 22 * n) strong++;
+            if (strong < 3) return labels;
+        } else {
+            if (matches.size() > regions.length) return labels;
+            matches.removeIf(v -> !SingleStemInk.supports(labels, ink, w, h, v.center, gap)
+                    || !unclaimedOrFragment(labels, v, w, gap));
+            // A rim interrupted by another symbol can match less closely.
+            // Accept such a contact only alongside an independently supported
+            // strong match, never as the evidence for itself.
+            boolean strong = false;
+            for (var item : matches) if (item.error < 24 * n) strong = true;
+            if (!strong) return labels;
+        }
+        byte[] out = labels.clone();
+        int r = Math.round(.74f * gap);
+        for (var match : matches) {
+            for (int dy = -r; dy <= r; dy++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    int offset = dy * w + dx;
+                    int p = match.center + offset;
+                    if (labels[match.source + offset] == OmrMeasurePostProcessor.NOTEHEAD
+                            && labels[p] == 0 && (ink[p] & 255) < 165)
+                        out[p] = OmrMeasurePostProcessor.NOTEHEAD;
+                }
+            }
+        }
+        return out;
+    }
+
+    private static boolean search(byte[] labels, byte[] ink, int w, int h, float gap, int focus,
+            int[] offsets, List<Sample> samples, List<Match> matches) {
+        int m = (int) Math.ceil(gap), n = offsets.length;
         int near = Math.round(.6f * gap), side = Math.round(.26f * gap);
         int skew = Math.round(.08f * gap) * w, rise = Math.round(.27f * gap) * w;
         int diagonal = Math.round(.23f * gap) - Math.round(.22f * gap) * w;
         int budget = 500000;
         byte[] patch = new byte[n];
-        // With only one isolated core, scan a local window and verify its
+        // For isolated cores, scan only the local window. Verify each
         // shaft independently before recovering even a very close match.
         int radius = Math.round(.6f * gap);
         int top = focus < 0 ? m : Math.max(m, focus / w - radius);
@@ -47,11 +85,11 @@ final class PageHeadConsensus {
                         || (ink[p + side + skew] & 255) >= 155 || (ink[p - side - skew] & 255) >= 155
                         || (ink[p + diagonal] & 255) >= 155 || (ink[p - diagonal] & 255) >= 155
                         || (ink[p + rise] & 255) >= 155 || (ink[p - rise] & 255) >= 155) continue;
-                if ((budget -= samples.size()) < 0) return labels;
-                if (claimed(labels, p, w, near)) continue;
+                if ((budget -= samples.size()) < 0) return false;
+                if (focus < 0 && claimed(labels, p, w, near)) continue;
                 for (int j = 0; j < n; j++) patch[j] = ink[p + offsets[j]];
-                int limit = focus >= 0 ? 24 * n :
-                        SingleStemInk.supportsContact(labels, ink, w, h, p, gap) ? 35 * n : 22 * n;
+                int limit = SingleStemInk.supportsContact(labels, ink, w, h, p, gap)
+                        ? 35 * n : (focus >= 0 ? 24 : 22) * n;
                 int first = limit, second = first, source = -1;
                 for (var sample : samples) {
                     int error = 0;
@@ -71,35 +109,37 @@ final class PageHeadConsensus {
                 }
                 if (j < 0) matches.add(new Match(p, source, second));
                 else if (second < matches.get(j).error) matches.set(j, new Match(p, source, second));
-                if (matches.size() > 128) return labels;
+                if (matches.size() > 128) return false;
             }
         }
-        if (focus < 0) {
-            // A slur or accidental can obscure a head rim. A shaft can confirm a
-            // partial match, but such contacts cannot establish their own consensus.
-            int strong = 0;
-            for (var item : matches) if (item.error < 22 * n) strong++;
-            if (strong < 3) return labels;
-        } else if (matches.size() != 1
-                || !SingleStemInk.supports(labels, ink, w, h, matches.get(0).center, gap)) return labels;
-        byte[] out = labels.clone();
-        int r = Math.round(.74f * gap);
-        for (var match : matches) {
-            for (int dy = -r; dy <= r; dy++) {
-                for (int dx = -r; dx <= r; dx++) {
-                    int offset = dy * w + dx;
-                    int p = match.center + offset;
-                    if (labels[match.source + offset] == OmrMeasurePostProcessor.NOTEHEAD
-                            && labels[p] == 0 && (ink[p] & 255) < 165)
-                        out[p] = OmrMeasurePostProcessor.NOTEHEAD;
-                }
-            }
-        }
-        return out;
+        return true;
     }
 
-    // Return -1 for a page search, 0 for no work, or a single supported core.
-    private static int coreRegion(byte[] labels, byte[] ink, int w, int h, float gap) {
+    // A lost side of a head can leave a small labelled rim. Require it to sit
+    // inside the template footprint and leave every labelled pixel untouched.
+    private static boolean unclaimedOrFragment(byte[] labels, Match match, int w, float gap) {
+        int r = Math.round(.84f * gap), count = 0, aligned = 0, adjacent = 0;
+        for (int y = -r; y <= r; y++) {
+            for (int x = -r; x <= r; x++) {
+                int offset = y * w + x;
+                if (labels[match.center + offset] != OmrMeasurePostProcessor.NOTEHEAD) continue;
+                if (++count > .36f * gap * gap) return false;
+                int p = match.source + offset;
+                if (labels[p] == OmrMeasurePostProcessor.NOTEHEAD) aligned++;
+                else if (labels[p - 1] == OmrMeasurePostProcessor.NOTEHEAD
+                        || labels[p + 1] == OmrMeasurePostProcessor.NOTEHEAD
+                        || labels[p - w] == OmrMeasurePostProcessor.NOTEHEAD
+                        || labels[p + w] == OmrMeasurePostProcessor.NOTEHEAD) adjacent++;
+            }
+        }
+        // Separate raster rounding can move a thin rim by one pixel. Always
+        // require direct overlap too, so a neighboring glyph cannot qualify.
+        return count == 0 || aligned >= .25f * count && aligned + adjacent >= .55f * count;
+    }
+
+    // A negative position requests a page search. Isolated cores always require
+    // their own matching print and stem, regardless of how many were detected.
+    private static int[] coreRegion(byte[] labels, byte[] ink, int w, int h, float gap) {
         int step = Math.max(2, Math.round(.30f * gap));
         int u = Math.round(.22f * gap), v = u * w;
         int first = -1, second = -1;
@@ -115,11 +155,12 @@ final class PageHeadConsensus {
                 else if (Math.abs(first % w - x) >= gap || Math.abs(first / w - y) >= gap) {
                     if (second < 0) second = p;
                     else if (Math.abs(second % w - x) >= gap || Math.abs(second / w - y) >= gap)
-                        return -1;
+                        return new int[] {-1};
                 }
             }
         }
-        return second < 0 ? Math.max(0, first) : 0;
+        if (first < 0) return null;
+        return second < 0 ? new int[] {first} : new int[] {first, second};
     }
 
     private static boolean claimed(byte[] labels, int center, int width, int radius) {

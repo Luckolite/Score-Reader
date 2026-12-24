@@ -91,14 +91,16 @@ final class DottedOpeningBeamHooks {
 
     // A dotted eighth followed by two short attacks closes one beat
     // only if the short pair carries a third bridge. Thick staff lines
-    // can merge the observed strokes, so prove all three in both rasters.
+    // can merge the observed strokes. Permit a missing direction only on
+    // a short attack whose shaft and all three rails survive in both rasters.
     private static boolean thirdBridge(ScorePageInterpretation score, Head a, Head b, Head c,
             List<Head> row, byte[] gray, byte[] raw, int w, int h) {
         if (a == null || b == null || c == null || a.index < 0 || b.index < 0 || c.index < 0
                 || a.note.beamCount() != 1 || a.note.augmentationDots() != 1
                 || b.note.beamCount() != 2 || c.note.beamCount() != 2
                 || b.note.augmentationDots() != 0 || c.note.augmentationDots() != 0
-                || a.note.stemDirection() != -1 || b.note.stemDirection() != -1 || c.note.stemDirection() != -1
+                || a.note.stemDirection() != -1 || b.note.stemDirection() > 0 || c.note.stemDirection() > 0
+                || b.note.stemDirection() == 0 && c.note.stemDirection() == 0
                 || a.note.staffIndex() != b.note.staffIndex() || a.note.staffIndex() != c.note.staffIndex()
                 || a.note.measureIndex() != b.note.measureIndex() || a.note.measureIndex() != c.note.measureIndex())
             return false;
@@ -113,7 +115,8 @@ final class DottedOpeningBeamHooks {
             if (n.staffIndex() != a.note.staffIndex()) continue;
             if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                     || n.tupletDivisor() != 1 || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
-                    || n.stemDirection() == 0 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.stemDirection() == 0 && head != b && head != c
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
                     || n.positionInMeasure() - last < .018f || head == a && beats % 1 != 0) return false;
             last = n.positionInMeasure();
             beats += ScoreNoteTiming.writtenDurationBeats(n);

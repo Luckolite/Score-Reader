@@ -360,10 +360,33 @@ final class EnsemblePhrasePulse {
                     && duration(prior) == 3) anchors.add(last);
             if (tail == .5 && clock == span - .5 || tail == 0 && clock == span + .25) clocks.put(last.staffIndex(), clock);
         }
-        if (anchors.size() < 2) return;
+        if (anchors.isEmpty()) return;
         var anchor = anchors.get(0);
         var lead = parts.get(anchor.staffIndex());
         var hold = lead.get(lead.size() - 2);
+        // Three matching printed rests can fix the end of the pulse even
+        // if only one of the preceding quarters has a clear stem tip.
+        if (anchors.size() == 1) {
+            float end = -1;
+            int copies = 0;
+            for (var rest : rests) {
+                var line = parts.get(rest.staffIndex());
+                if (line == null || line.size() < 2 || rest.durationBeats() != .5) continue;
+                var last = line.get(line.size() - 1);
+                if (rest.positionInMeasure() <= last.positionInMeasure()) continue;
+                if (last != anchor && clocks.getOrDefault(last.staffIndex(), -1d) != span - .5) continue;
+                var prior = line.get(line.size() - 2);
+                if (!aligned(last, anchor) || !aligned(prior, hold) || duration(prior) != 3
+                        || last.followingRestBeats() != .5f || last.tiedFromPrevious() || last.boundaryTies() != 0
+                        || last != anchor && (duration(last) != .5 || last.beamCount() != 1)
+                        || end >= 0 && Math.abs(end - rest.positionInMeasure()) > .022f) return;
+                if (end < 0) end = rest.positionInMeasure();
+                copies++;
+            }
+            int expected = 1;
+            for (double clock : clocks.values()) if (clock == span - .5) expected++;
+            if (copies < 3 || copies != expected) return;
+        }
         for (var peer : anchors) {
             var other = parts.get(peer.staffIndex());
             if (!aligned(peer, anchor) || !aligned(other.get(other.size() - 2), hold)) return;
