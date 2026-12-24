@@ -601,6 +601,7 @@ final class OmrScoreInterpreter {
                     ? annotationGray : gray, width, height, Math.round(head.centerX),
                     Math.round(head.centerY), owner.gap, recoveredOvals);
         }
+        var recoveredOrphanHeads = new ArrayList<Component>();
         for (var oval : recoveredOvals) {
             int x = oval.x(), y = oval.y();
             float gap = oval.gap();
@@ -617,7 +618,9 @@ final class OmrScoreInterpreter {
             for (int row = y - dy; row <= y + dy; row++)
                 for (int col = x - dx; col <= x + dx; col++)
                     if ((gray[row * width + col] & 255) < 155) area++;
-            rawHeadComponents.add(new Component(area, x - dx, x + dx, y - dy, y + dy, x, y));
+            var recovered = new Component(area, x - dx, x + dx, y - dy, y + dy, x, y);
+            rawHeadComponents.add(recovered);
+            recoveredOrphanHeads.add(recovered);
         }
         List<Component> originalHeads = List.copyOf(rawHeadComponents);
         for (Component first : originalHeads) {
@@ -1345,8 +1348,10 @@ final class OmrScoreInterpreter {
                                 .orElse(null);
                 // A complete sparse oval can revalidate a retained head's beam role.
                 // Keep that head's identity and all ordinary duplicate rejection.
-                if (extensionOnly && retained != null) continue;
-                if (retained != null
+                boolean retainedOrphanExtension = extensionOnly && retained != null
+                        && recoveredOrphanHeads.contains(retained) && !recoveredSingleBeamHeads.contains(retained);
+                if (extensionOnly && retained != null && !retainedOrphanExtension) continue;
+                if (retained != null && !retainedOrphanExtension
                         && (!sparseCandidate
                                 || !FilledSparseBeamHead.matches(
                                         gray,
@@ -1403,7 +1408,7 @@ final class OmrScoreInterpreter {
                         break;
                     }
                 }
-                if (!proved && sparseCandidate && retained == null) {
+                if (!proved && sparseCandidate && (retained == null || retainedOrphanExtension)) {
                     var refined =
                             CorroboratedFaintBeam.refine(gray, width, height, recovered, owner.gap);
                     if (refined != null) {

@@ -98,10 +98,13 @@ public class UnbeamedHollowRecoveryTest {
     }
 
     @Test
-    public void filledUnlabelledStrokeDoesNotUseHollowRoute() {
+    public void filledUnlabelledStrokeDoesNotBecomeHollow() {
         oval(250, 134, false, false);
         shaft(236, 132, 194);
-        assertTrue(near(notes(), 134).isEmpty());
+        var n = near(notes(), 134);
+        assertEquals(1, n.size());
+        assertEquals(1, n.get(0).unbeamedDurationBeats(), .001);
+        assertEquals(0, n.get(0).beamCount());
     }
 
     @Test
