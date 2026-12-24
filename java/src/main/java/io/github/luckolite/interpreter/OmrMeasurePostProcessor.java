@@ -180,7 +180,8 @@ final class OmrMeasurePostProcessor {
                 if (!ownsBoundary(lower, x)
                         || members.subList(0, members.size() - 1).stream()
                                 .anyMatch(staff -> ownsBoundary(staff, x))
-                        || !separatedChordShafts(labels, gray, width, height, upper, lower, x))
+                        || (!separatedChordShafts(labels, gray, width, height, upper, lower, x)
+                                && !openHeadAboveShaft(gray, width, height, x, lower.top, lower.gap)))
                     retained.add(x);
             }
             retained.add(boundaries.get(interior));
@@ -285,6 +286,33 @@ final class OmrMeasurePostProcessor {
 
     private static boolean ownsBoundary(StaffRun staff, int x) {
         return staff.boundaries.stream().anyMatch(bar -> Math.abs(bar - x) <= staff.gap * .68f);
+    }
+
+    // A downstem can end on the bottom rule and look like a full-height bar.
+    // Require open paper above the shaft, then an enclosed counter to its right.
+    static boolean openHeadAboveShaft(byte[] gray, int width, int height, int x, int top, float gap) {
+        if (gap < 9 || gap > 32 || x < gap || x + 2 * gap >= width || top < gap || top + 4 * gap >= height)
+            return false;
+        int empty = 0, hollow = 0, stem = 0;
+        for (int dy = 0; dy <= 3.6f * gap; dy++) {
+            int p = (top + dy) * width + x;
+            if (dy < .45f * gap) {
+                boolean clear = true;
+                for (int dx = -2; dx <= 2; dx++) if ((gray[p + dx] & 255) < 160) clear = false;
+                if (clear) empty++;
+            }
+            if (dy <= 1.25f * gap) {
+                int walls = 0, spaces = 0;
+                for (int dx = 0; dx <= 1.65f * gap; dx++) {
+                    if ((gray[p + dx] & 255) >= 160) {
+                        if (dx >= .44f * gap && dx <= .94f * gap) spaces++;
+                    } else if (dx <= .40f * gap) walls |= 1;
+                    else if (dx >= gap) walls |= 2;
+                }
+                if (walls == 3 && spaces >= .30f * gap) hollow++;
+            } else if ((gray[p] & 255) < 160 || (gray[p - 1] & 255) < 160 || (gray[p + 1] & 255) < 160) stem++;
+        }
+        return empty >= gap * .15f && hollow >= gap * .36f && stem >= gap * 2;
     }
 
     private static boolean separatedChordShafts(

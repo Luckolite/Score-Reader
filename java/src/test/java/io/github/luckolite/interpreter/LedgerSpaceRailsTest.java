@@ -49,4 +49,14 @@ public class LedgerSpaceRailsTest {
         Arrays.fill(labels, (byte) 0);
         assertFalse(supported(1));
     }
+
+    @Test public void firstSpaceRequiresIndependentLongStaffRuleAboveShortLedger() {
+        draw(-1);
+        line(-26);
+        assertFalse(LedgerSpaceRails.firstBelow(gray,labels,W,H,X,Y,20));
+        for (int y=Y-26; y<=Y-25; y++) Arrays.fill(gray,y*W,(y+1)*W,(byte)0);
+        assertTrue(LedgerSpaceRails.firstBelow(gray,labels,W,H,X,Y,20));
+        line(0);
+        assertFalse(LedgerSpaceRails.firstBelow(gray,labels,W,H,X,Y,20));
+    }
 }

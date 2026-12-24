@@ -661,6 +661,45 @@ final class GrandStaffPulseClock {
         }
     }
 
+    // A slur can resemble a flag above a sustained note. The independently
+    // held bar, rightmost attack, and written dot must agree on the repair.
+    private static void dottedReentry(ScorePageInterpretation score, List<ScoreNoteEvent> row,
+            List<Integer> ids, List<ScoreRestEvent> rests, float span, Map<ScoreNoteEvent, Placement> out) {
+        var a = row.get(ids.get(0));
+        var b = row.get(ids.get(1));
+        var held = ScoreNoteTiming.writtenDurationBeats(a) == span ? a : b;
+        var first = a == held ? b : a;
+        var next = row.get(ids.get(2));
+        var last = row.get(ids.get(3));
+        if (span < 2.5 || span > 4 || held.stemDirection() != -first.stemDirection()
+                || first.stemDirection() == 0 || next.stemDirection() != first.stemDirection()
+                || last.stemDirection() != first.stemDirection()
+                || ScoreNoteTiming.writtenDurationBeats(held) != span
+                || first.beamCount() != 1 || first.augmentationDots() != 1
+                || next.beamCount() != 1 || next.augmentationDots() != 0
+                || ScoreNoteTiming.writtenDurationBeats(last) != span - 2
+                || first.positionInMeasure() > .18f || Math.abs(held.positionInMeasure() - first.positionInMeasure()) > .02f
+                || Math.abs(next.positionInMeasure() * span - 1.5) > .23
+                || Math.abs(last.positionInMeasure() * span - 2) > .23
+                || (last.positionInMeasure() - next.positionInMeasure()) * span < .28f
+                || next.positionInMeasure() - first.positionInMeasure()
+                        < 1.7 * (last.positionInMeasure() - next.positionInMeasure())) return;
+        for (var r : rests) if (r.staffIndex() == first.staffIndex()) return;
+        for (int i : ids) {
+            var n = row.get(i);
+            if (n.tiedFromPrevious() || n.boundaryTies() != 0 || silentGap(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0 || out.containsKey(n)) return;
+        }
+        for (var group : score.beamSource().resolve().groups())
+            for (var col : group.columns()) for (int owner : col.owners())
+                if (score.notes().get(owner) == first) return;
+        out.put(first, new Placement(0, 1.5, span));
+        out.put(next, new Placement(1.5, .5, span));
+        out.put(last, new Placement(2, span - 2, span));
+        out.put(held, new Placement(0, span, span));
+    }
+
+
     // A voice that fills the bar can keep its own clock when another
     // voice reattacks during a sustain. Reject unexplained horizontal gaps.
     private static void independentVoices(ScorePageInterpretation score, List<ScoreNoteEvent> row,
@@ -697,6 +736,7 @@ final class GrandStaffPulseClock {
             if (!safe || ids.size() < (held ? 3 : 4)) continue;
             ids.sort(Comparator.comparingDouble(i -> row.get(i).positionInMeasure()));
             if (!held && !divided) tiedApproach(score, row, rests, ids, span, result);
+            if (!held && !divided && ids.size() == 4) dottedReentry(score, row, ids, rests, span, result);
             if (!held && ids.size() < 5) continue;
             var upper = new Lane();
             var lower = new Lane();

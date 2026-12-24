@@ -121,4 +121,23 @@ public class PairedSharpHeaderTest {
     private PairedSharpHeader.Run pair() {
         return PairedSharpHeader.pair(labels, gray, WIDTH, HEIGHT, 80, 20, 275, 20);
     }
+    @Test public void isolatedEnsembleSharpRequiresStackedMeterAndClearSuffix() {
+        byte[] image = new byte[WIDTH * HEIGHT];
+        Arrays.fill(image,(byte)255);
+        for (int y=75; y<=125; y++) {
+            Arrays.fill(image,y*WIDTH+123,y*WIDTH+127,(byte)0);
+            Arrays.fill(image,y*WIDTH+135,y*WIDTH+139,(byte)0);
+        }
+        for (int j:new int[]{90,110}) for (int y=j-4; y<=j+4; y++)
+            Arrays.fill(image,y*WIDTH+119,y*WIDTH+143,(byte)0);
+        assertEquals(-1,PairedSharpHeader.ensembleSingle(image,WIDTH,HEIGHT,200,100,20,0));
+        for (int j:new int[]{110,130,150,170}) for (int y=j-6;y<=j+6;y++) {
+            Arrays.fill(image,y*WIDTH+177,y*WIDTH+186,(byte)0);
+            Arrays.fill(image,y*WIDTH+195,y*WIDTH+204,(byte)0);
+        }
+        assertTrue(PairedSharpHeader.ensembleSingle(image,WIDTH,HEIGHT,200,100,20,0)>0);
+        assertEquals(-1,PairedSharpHeader.ensembleSingle(image,WIDTH,HEIGHT,200,100,20,2));
+        for (int y=100;y<=150;y++) Arrays.fill(image,y*WIDTH+147,y*WIDTH+164,(byte)0);
+        assertEquals(-1,PairedSharpHeader.ensembleSingle(image,WIDTH,HEIGHT,200,100,20,0));
+    }
 }

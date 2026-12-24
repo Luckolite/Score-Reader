@@ -111,4 +111,36 @@ public class SquareAltoClefTest {
         assertEquals(ScoreNoteEvent.CLEF_UNKNOWN,
                 SquareAltoClef.historical(g, W, H, 150, 236, 20, STAFFS.get(0)));
     }
+
+    @Test public void localStaffRulesRecoverAnOffsetClefButNotAShiftedSign() {
+        oldStyle(248);
+        for (int y = 186; y <= 286; y++) Arrays.fill(g, y * W + 16, y * W + 100, (byte) 255);
+        for (int i = -2; i <= 2; i++) ink(15, 247 + 20 * i, 100, 3);
+        ink(32, 210, 9, 77);
+        ink(47, 210, 2, 77);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            ink(48, 248 + sign * 10 - 2, 20, 5);
+            ink(65, 248 + sign * 21 - 12, 6, 25);
+            ink(62, 248 + sign * 30 - 2, 13, 5);
+        }
+        assertEquals(ScoreNoteEvent.CLEF_ALTO,
+                SquareAltoClef.historical(g, W, H, 150, 236, 20, null));
+        assertEquals(ScoreNoteEvent.CLEF_UNKNOWN,
+                SquareAltoClef.historical(g, W, H, 150, 218, 20, null));
+    }
+
+    @Test public void aRepeatedClefCanDriftAcrossScannedRows() {
+        Arrays.fill(g, (byte) 255);
+        ink(11, 40, 4, 370);
+        for (int mid : new int[]{78, 236}) {
+            int offset = mid == 78 ? 4 : 0;
+            ink(40 + offset, mid - 60, 10, 124);
+            ink(30 + offset, mid - 55, 14, 24);
+            ink(26 + offset, mid, 28, 32);
+        }
+        assertEquals(ScoreNoteEvent.CLEF_TREBLE,
+                SquareAltoClef.historical(g, W, H, 150, 236, 20, STAFFS.get(0)));
+        assertEquals(ScoreNoteEvent.CLEF_UNKNOWN,
+                SquareAltoClef.historical(g, W, H, 150, 236, 20, null));
+    }
 }

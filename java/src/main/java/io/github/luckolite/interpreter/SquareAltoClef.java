@@ -111,7 +111,7 @@ final class SquareAltoClef {
     static int historical(byte[] g, int w, int h, float left, float mid, float gap,
             PlayingTechniqueDetector.Staff above) {
         if (!(gap >= 10 && gap <= 40 && mid > 3.7f * gap && mid + 3.7f * gap < h)) return ScoreNoteEvent.CLEF_UNKNOWN;
-        int stop = Math.min(w - Math.round(4 * gap), Math.round(left - 2 * gap));
+        int stop = Math.min(w - Math.round(4.3f * gap), Math.round(left - 2 * gap));
         int bar = -1;
         for (int x = stop; x >= Math.max(0, Math.round(left - 13 * gap)); x--) {
             int n = 0;
@@ -120,6 +120,8 @@ final class SquareAltoClef {
         }
         if (bar < 0) return ScoreNoteEvent.CLEF_UNKNOWN;
         if (above != null && repeatedTreble(g, w, bar, mid, gap, above)) return ScoreNoteEvent.CLEF_TREBLE;
+        float local = localMiddle(g, w, bar, mid, gap);
+        if (local > 3.7f * gap && local + 3.7f * gap < h) mid = local;
         for (int shift = -2; shift <= 2; shift++) {
             int y = Math.round(mid + shift * .15f * gap);
             for (int x = bar + Math.round(.55f * gap); x <= bar + 1.55f * gap; x++) {
@@ -146,7 +148,7 @@ final class SquareAltoClef {
                     }
                     if (tips < 3 || throat < 5 || hollow < 3) ok = false;
                 }
-                if (ok && outside <= 2) return ScoreNoteEvent.CLEF_ALTO;
+                if (outside <= 2 && (ok || splitSpine(g, w, x, y, gap))) return ScoreNoteEvent.CLEF_ALTO;
             }
         }
         return ScoreNoteEvent.CLEF_UNKNOWN;
@@ -156,17 +158,36 @@ final class SquareAltoClef {
     private static boolean repeatedTreble(byte[] g, int w, int bar, float mid, float gap,
             PlayingTechniqueDetector.Staff above) {
         float other = above.bottom() - 2 * above.gap();
-        if (!(Math.abs(above.gap() - gap) <= .08f * gap && other > 3.7f * gap && other < mid - 6 * gap))
+        if (!(Math.abs(above.gap() - gap) <= .08f * gap && other > 3.7f * gap + 1 && other < mid - 6 * gap))
             return false;
-        int both = 0, either = 0, upper = 0, lower = 0;
+        // A small horizontal drift between rows or a shifted line estimate
+        // should not disqualify an otherwise identical sign.
+        int reach = Math.round(.25f * gap);
+        if (bar < reach) return false;
+        for (int dx = -reach; dx <= reach; dx++)
+            for (int dy = -reach; dy <= reach; dy++)
+                if (sameTreble(g, w, bar, mid, gap, other + dy, above.gap(), dx)) return true;
+        return false;
+    }
+
+    private static boolean sameTreble(byte[] g, int w, int bar, float mid, float gap,
+            float other, float priorGap, int shift) {
+        int both = 0, either = 0, upper = 0, lower = 0, near = 0;
         for (int j = -31; j <= 33; j++) {
             if (Math.abs(j) <= 21 && Math.abs(j - 10 * Math.round(j / 10f)) <= 1) continue;
             int a = Math.round(mid + j * .1f * gap) * w + bar;
-            int b = Math.round(other + j * .1f * above.gap()) * w + bar;
+            int b = Math.round(other + j * .1f * priorGap) * w + bar + shift;
             for (int x = 5; x <= 29; x++) {
                 int dx = Math.round(.1f * x * gap);
                 boolean row = (g[a + dx] & 255) < 145, prior = (g[b + dx] & 255) < 145;
                 if (row || prior) either++;
+                if (row != prior) {
+                    int p = (row ? b : a) + dx;
+                    if ((g[p - 1] & 255) < 145 || (g[p + 1] & 255) < 145
+                            || (g[p - w] & 255) < 145 || (g[p + w] & 255) < 145
+                            || (g[p - w - 1] & 255) < 145 || (g[p - w + 1] & 255) < 145
+                            || (g[p + w - 1] & 255) < 145 || (g[p + w + 1] & 255) < 145) near++;
+                }
                 if (row && prior) {
                     both++;
                     if (j <= -25) upper++;
@@ -174,6 +195,79 @@ final class SquareAltoClef {
                 }
             }
         }
-        return upper >= 20 && lower >= 20 && both >= 230 && either < 1050 && both * 4 >= either * 3;
+        return lower >= 20 && both >= 230 && either < 1050
+                && ((upper >= 20 && both * 4 >= either * 3)
+                || (upper >= 12 && both * 5 >= either * 3 && (both + near) * 20 >= either * 17));
+    }
+
+    // The page-wide staff fit can drift at the margin of a skewed scan.
+    // Require ink across all five parallel rules before moving the clef frame.
+    private static float localMiddle(byte[] g, int w, int bar, float mid, float gap) {
+        int span = Math.round(3.5f * gap), reach = Math.round(.75f * gap);
+        int best = 0;
+        float center = mid;
+        for (int delta = -reach; delta <= reach; delta++) {
+            int total = 0;
+            for (int line = -2; line <= 2; line++) {
+                int row = Math.round(mid + delta + line * gap) * w + bar;
+                int hits = 0;
+                for (int x = 1; x <= span; x++) if ((g[row + x] & 255) < 160) hits++;
+                if (hits < .72f * span) {
+                    total = 0;
+                    break;
+                }
+                total += hits;
+            }
+            int score = total * 3 - Math.abs(delta);
+            if (score > best) {
+                best = score;
+                center = mid + delta;
+            }
+        }
+        return center;
+    }
+
+    // Engraved C clefs can have a very thin inner upright and lobes that
+    // touch the staff rules. Measure the uprights independently of those
+    // rules, then verify the lobes on opposite sides of the middle line.
+    private static boolean splitSpine(byte[] gray, int w, int x, int y, float gap) {
+        int channel = 12, second = 0;
+        for (int offset = Math.round(.23f * gap); offset <= .84f * gap; offset++) {
+            int ink = 0;
+            for (int j = -7; j <= 7; j++) {
+                if (j % 4 == 0) continue;
+                if ((gray[Math.round(y + j * .25f * gap) * w + x + offset] & 255) < 150) ink++;
+            }
+            if (ink <= 4) channel = Math.min(channel, ink);
+            if (channel <= 4 && offset >= .36f * gap && ink >= 9) {
+                second = offset;
+                break;
+            }
+        }
+        if (second == 0) return false;
+        int both = 0, either = 0;
+        for (int j = 3; j <= 18; j++) {
+            if (j >= 9 && j <= 11) continue;
+            int dy = Math.round(j * .1f * gap);
+            for (int k = 0; k <= 14; k++) {
+                int u = x + second + Math.round((.18f + k * .1f) * gap);
+                boolean upper = (gray[(y - dy) * w + u] & 255) < 145;
+                boolean lower = (gray[(y + dy) * w + u] & 255) < 145;
+                if (upper || lower) either++;
+                if (upper && lower) both++;
+            }
+        }
+        if (both < 25 || either > 162 || both * 2 < either) return false;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            int outer = 0;
+            for (int j = 3; j <= 16; j++) {
+                int row = Math.round(y + sign * j * .1f * gap) * w;
+                if (j >= 9 && j <= 11) continue;
+                for (int k = 8; k <= 15; k++)
+                    if ((gray[row + x + second + Math.round(.1f * k * gap)] & 255) < 145) outer++;
+            }
+            if (outer < 8) return false;
+        }
+        return true;
     }
 }

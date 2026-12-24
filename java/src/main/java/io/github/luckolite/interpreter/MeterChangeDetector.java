@@ -138,6 +138,33 @@ public final class MeterChangeDetector {
     }
 
     /** Three aligned, independently readable copies establish a wide compound opening. */
+    // Stacked identical digits may not be offered to OCR when both feet touch a rule.
+    // Confirm a split crown, descending diagonal and broad low foot independently.
+    static boolean stackedTwos(byte[] image, int w, int h, int x, int top, float g) {
+        if (g < 11 || g > 32 || top < 0 || top + 4 * g >= h || x < g || x + g >= w) return false;
+        for (int digit = 0; digit < 2; digit++) {
+            int crown = 0, diagonal = 0, foot = 0;
+            for (int dy = 0; dy < 2 * g; dy++) {
+                int start = (Math.round(top + digit * 2 * g) + dy) * w + x;
+                int left = 0, middle = 0, right = 0;
+                for (int dx = -Math.round(.8f * g); dx <= .8f * g; dx++) {
+                    if ((image[start + dx] & 255) >= 160) continue;
+                    if (dx < -.25f * g) left++;
+                    else if (dx > .25f * g) right++;
+                    else middle++;
+                }
+                if (dy > .17f * g && dy < .87f * g && left >= .15f * g && right >= .17f * g
+                        && middle < .20f * g) crown++;
+                if (dy > 1.12f * g && dy < 1.60f * g && left + middle >= .18f * g
+                        && left + middle < .78f * g && right < .17f * g) diagonal++;
+                if (dy > 1.58f * g && dy < 1.93f * g && left + middle + right > .94f * g
+                        && middle >= .35f * g && left >= .09f * g && right >= .14f * g) foot++;
+            }
+            if (crown < .24f * g || diagonal < .10f * g || foot < (digit == 0 ? 1 : .14f * g)) return false;
+        }
+        return true;
+    }
+
     private static OpeningMeterOwnership ensembleCompoundOpening(byte[] labels, byte[] gray, byte[] source,
             int width, int height, List<MeasureRegion> measures, List<ScoreNoteEvent> notes) {
         if (measures.isEmpty() || labels == null || gray == null || source == null
@@ -145,6 +172,30 @@ public final class MeterChangeDetector {
                 || source.length != labels.length
                 || notes.stream().noneMatch(n -> n.measureIndex() == 0 && n.staffCount() >= 3)) return null;
         var bar = measures.get(0);
+        int matches = 0;
+        float last = -1, first = 0;
+        for (var staff : RawStaffLineDetector.detect(gray, width, height)) {
+            float gap = staff.gap();
+            if (staff.center() < bar.top() * height || staff.center() > bar.bottom() * height
+                    || gap < 11 || gap > 32 || (matches > 0 && staff.center() - last < 5 * gap)) continue;
+            int left = Math.round(bar.left() * width);
+            for (int cx = left; cx <= left + 1.5f * gap; cx++) {
+                if (matches > 0 && Math.abs(first - cx) > gap * .4f) continue;
+                if (!stackedTwos(gray, width, height, cx, staff.top(), gap)
+                        || !stackedTwos(source, width, height, cx, staff.top(), gap)) continue;
+                if (matches++ == 0) first = cx;
+                last = staff.center();
+                if (matches >= 3) {
+                    float anchor = first;
+                    var kept = notes.stream().filter(n -> n.measureIndex() != 0 || n.staffCount() < 3
+                            || n.stemDirection() != 0 || n.beamCount() != 0 || n.unbeamedDurationBeats() < 4
+                            || Math.abs((bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * width
+                                    - anchor) > gap * .75f).toList();
+                    return new OpeningMeterOwnership(kept, new ScoreMeterChange(0, 2, 2));
+                }
+                break;
+            }
+        }
         var copies = new ArrayList<Crop>();
         for (var c : candidates(labels, gray, width, height)) {
             float g = c.gap(), x = (c.left() + c.right()) * .5f;

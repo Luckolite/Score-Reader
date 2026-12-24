@@ -123,4 +123,24 @@ public final class PianoSharpCarryTest {
         assertSame(original, PianoSharpCarry.apply(original, labels, blank, ink, W, H, m -> {}));
         assertSame(original, PianoSharpCarry.apply(original, new byte[W * H], ink, ink.clone(), W, H, m -> {}));
     }
+
+    @Test public void staffRuleAtTheWaistRequiresSeparateArmEvidence() {
+        var note = new ScoreNoteEvent(0, 140f / W, 6, 1, 2, 180f / H, false,
+                0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1, 1, 0, 0, 18, false, 0, false, 0, 0, 1)
+                .withStemDirection(1);
+        var original = score(List.of(note));
+        Arrays.fill(ink, (byte) 255);
+        byte[] labels = new byte[W * H];
+        for (int y = -9; y <= 9; y++)
+            for (int x = -9; x <= 9; x++)
+                if (Math.abs(Math.abs(y) - Math.abs(x)) <= 3) {
+                    int at = (180 + y) * W + 105 + x;
+                    ink[at] = 0;
+                    if (y != 0) labels[at] = OmrMeasurePostProcessor.SYMBOL;
+                }
+        var both = PianoSharpCarry.apply(original, labels, ink, ink.clone(), W, H, m -> {});
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP, both.notes().get(0).writtenAccidental());
+        Arrays.fill(labels, 0, 180 * W, (byte) 0);
+        assertSame(original, PianoSharpCarry.apply(original, labels, ink, ink.clone(), W, H, m -> {}));
+    }
 }

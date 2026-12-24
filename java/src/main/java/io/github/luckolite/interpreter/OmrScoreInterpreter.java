@@ -2880,6 +2880,12 @@ final class OmrScoreInterpreter {
                     : unpitched ? printedPitchStep(gray, width, height, head, localBottom, localGap)
                     : printedPitchStep(gray, annotationGray, width, height, head, localBottom, localGap);
             if (ledgerBeam) step = 11;
+            if (!unpitched && step == -2 && staff.count >= 3 && head.centerY - localBottom > 1.14f * localGap
+                    && LedgerSpaceRails.firstBelow(gray, labels, width, height,
+                            Math.round(head.centerX), Math.round(head.centerY), localGap)
+                    && LedgerSpaceRails.firstBelow(annotationGray, labels, width, height,
+                            Math.round(head.centerX), Math.round(head.centerY), localGap))
+                step = -3;
             if ((step == -6 || step == 12 || step == 14)
                     && ensembleLedgerSpace(labels, annotationGray, width, height, head, staff, heads))
                 step += step < 0 ? 1 : -1;
@@ -6516,6 +6522,8 @@ final class OmrScoreInterpreter {
         voicedNotes = DownFlagBranchOwnership.restoreTerminalDyads(
                 voicedNotes, rests, measures, gray, annotationGray, width, height);
         voicedNotes = RepeatedStaffBeams.restore(voicedNotes, rests);
+        voicedNotes = SustainedLedgerTie.restore(voicedNotes, rests, measures, restStaffs, keyChanges,
+                gray, annotationGray, width, height);
         var capturedAnalysis =
                 new Analysis(
                         voicedNotes,
@@ -17167,6 +17175,20 @@ final class OmrScoreInterpreter {
                 if (pair != null && edge >= pair.end() - staffs.get(0).gap * .5f
                         && edge <= pair.end() + staffs.get(0).gap * 5)
                     votes.merge(2, 3, Integer::sum);
+            }
+            if (measureIndex == 0 && votes.isEmpty() && staffs.size() >= 3
+                    && staffs.get(0).count == staffs.size() && gray != null) {
+                int start = Math.round(measure.left() * width);
+                int witnesses = 0, first = -1;
+                for (var line : staffs) {
+                    var local = headerPrintedFrame(line, start - 3 * line.gap);
+                    int center = PairedSharpHeader.ensembleSingle(gray, width, height, start,
+                            local.top, local.gap, line.index == 0 ? 0 : line.index+1 == line.count ? 1 : .5f);
+                    if (line.index == 0) first = center;
+                    if (first < 0) break;
+                    if (center >= 0 && Math.abs(center-first) < .45f*line.gap) witnesses++;
+                }
+                if (witnesses >= 3 && witnesses*4 >= 3*staffs.size()) votes.put(1, witnesses);
             }
             int bestFifths = 0, bestVotes = 0;
             for (Map.Entry<Integer, Integer> vote : votes.entrySet())

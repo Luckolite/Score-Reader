@@ -150,4 +150,37 @@ public class SharedSubdivisionGridTest {
         SharedSubdivisionGrid.alignedSixteenths(notes, slots);
         assertTrue(slots.isEmpty());
     }
+    private static ScorePageInterpretation splitPulse(float offset, boolean repeated) {
+        var bars = List.of(new MeasureRegion(0, 1, 0, .5f), new MeasureRegion(0, 1, .5f, 1));
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 12; i++) {
+            float x = (i + .5f) / 12;
+            notes.add(attack(0, x, 0, 1, -1).withTupletRatio(3, 2));
+            notes.add(attack(1, x, 0, 1, -1));
+            notes.add(attack(1, x, 0, repeated ? 3 : 3 + i % 3, -1));
+        }
+        notes.add(attack(1, 3.5f / 12, 0, 9, 1));
+        notes.add(attack(1, (3.5f + offset) / 12, 0, 8, 1));
+        return new ScorePageInterpretation(bars, notes, 0, List.of(), List.of(),
+                List.of(new ScoreMeterChange(0, 4, 4)), List.of());
+    }
+
+    @Test public void offGridUpperPairKeepsStraightTimeOverARepeatedTriplet() {
+        var fixed = SharedSubdivisionGrid.apply(splitPulse(1.7f, true));
+        var times = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        SharedSubdivisionGrid.place(fixed, times);
+        for (var n : fixed.notes()) {
+            if (n.measureIndex() != 1) continue;
+            if (n.stemDirection() > 0) {
+                assertEquals(1, n.tupletDivisor());
+                assertEquals(.5, times.get(n).duration(), 1e-6);
+                assertEquals(n.staffStep() == 9 ? 1 : 1.5, times.get(n).onset(), 1e-6);
+            } else {
+                assertEquals(3, n.tupletDivisor());
+                assertEquals(1d / 3, times.get(n).duration(), 1e-6);
+            }
+        }
+        for (var input : List.of(splitPulse(2, true), splitPulse(1.7f, false)))
+            for (var n : SharedSubdivisionGrid.apply(input).notes()) assertEquals(3, n.tupletDivisor());
+    }
 }

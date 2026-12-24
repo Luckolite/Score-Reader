@@ -43,9 +43,10 @@ final class PianoSharpCarry {
             int other = known ? -1 : columnPartner(original, i, bar, width, g);
             if (!known && n.beamCount() == 0 && other < 0 && n.staffIndex() == 0) continue;
             int sign = 0;
-            if (!known && n.staffIndex() == 1 && n.stemDirection() == -1
-                    && (n.beamCount() == 0 || n.staffStep() > 8)
-                    && doubleSharp(raw, gray, width, height, x, y, g, n.beamCount() == 0 ? null : labels))
+            boolean onLine = n.stemDirection() == 1 && n.beamCount() == 0 && (n.staffStep() & 1) == 0;
+            if (!known && n.staffIndex() == 1
+                    && (onLine || n.stemDirection() == -1 && (n.beamCount() == 0 || n.staffStep() > 8))
+                    && doubleSharp(raw, gray, width, height, x, y, g, labels, onLine, n.beamCount() > 0))
                 sign = ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP;
             else if (sharp(raw, gray, width, x, y, g, other >= 0))
                 sign = ScoreNoteEvent.ACCIDENTAL_SHARP;
@@ -189,11 +190,26 @@ final class PianoSharpCarry {
     }
 
     private static boolean doubleSharp(byte[] raw, byte[] gray, int width, int height,
-            float x, float y, float gap, byte[] symbols) {
+            float x, float y, float gap, byte[] symbols, boolean onLine, boolean beamed) {
         int r = Math.round(.45f * gap), cy = Math.round(y);
-        for (int cx = Math.round(x - 1.45f * gap); cx <= x - .94f * gap; cx++) {
+        for (int cx = Math.round(x - (onLine ? 1.9f : 1.45f) * gap); cx <= x - .94f * gap; cx++) {
             // For a beamed ledger note the cross must also own its semantic center.
-            if (symbols != null && symbols[cy * width + cx] != OmrMeasurePostProcessor.SYMBOL) continue;
+            if (beamed && symbols[cy * width + cx] != OmrMeasurePostProcessor.SYMBOL) continue;
+            // A staff rule can occupy the waist. Require symbol ink on the arms instead.
+            if (onLine) {
+                int arms = 0;
+                for (int dy = -1; dy <= 1; dy += 2) {
+                    for (int dx = -1; dx <= 1; dx += 2) {
+                        for (int d = Math.round(.28f * gap); d <= r; d++) {
+                            if (symbols[(cy + dy * d) * width + cx + dx * d] == OmrMeasurePostProcessor.SYMBOL) {
+                                arms++;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (arms < 3) continue;
+            }
             if (DoubleSharpGlyph.matchesRaw(raw, width, height, cx - r, cy - r, cx + r, cy + r, gap)
                     && DoubleSharpGlyph.matchesRaw(gray, width, height, cx - r, cy - r, cx + r, cy + r, gap)) return true;
         }

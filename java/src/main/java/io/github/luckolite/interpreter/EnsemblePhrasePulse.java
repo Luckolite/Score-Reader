@@ -67,6 +67,56 @@ final class EnsemblePhrasePulse {
     }
 
 
+    // Six evenly spaced sixteenths per beat in two independently printed
+    // parts establish a shared sextuplet grid even if one numeral was missed.
+    private static void parallelSixes(Map<Integer, List<ScoreNoteEvent>> parts,
+            Map<ScoreNoteEvent, Placement> out) {
+        var runs = new HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var entry : parts.entrySet()) {
+            var part = entry.getValue();
+            if (part.size() < 24 || part.size() > 26) continue;
+            var line = new ArrayList<>(part);
+            line.removeIf(n -> n.stemDirection() == 0);
+            if (line.size() != 24) continue;
+            line.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            float first = line.get(0).positionInMeasure();
+            float step = (line.get(23).positionInMeasure() - first) / 23;
+            if (first > .14f || step < .035f || step > .044f) continue;
+            int doubles = 0;
+            for (int i = 0; i < line.size(); i++) {
+                var n = line.get(i);
+                if (n.stemDirection() != line.get(0).stemDirection()
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.tiedFromPrevious() || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
+                        || n.beamCount() < 1 || n.beamCount() > 2 || n.augmentationDots() != 0
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || n.tupletDivisor() != 1 && n.durationScale() != 2.0 / 3
+                        || Math.abs(n.positionInMeasure() - first - i * step) > .30f * step) {
+                    doubles = 0;
+                    break;
+                }
+                if (n.beamCount() == 2) doubles++;
+            }
+            if (doubles >= 21) runs.put(entry.getKey(), line);
+        }
+        for (var e : runs.entrySet()) {
+            var line = e.getValue();
+            var peer = runs.get(e.getKey() + 1);
+            if (peer == null) continue;
+            boolean aligned = true;
+            for (int i = 0; i < 24; i++)
+                if (Math.abs(line.get(i).positionInMeasure() - peer.get(i).positionInMeasure()) > .011f)
+                    aligned = false;
+            if (!aligned) continue;
+            for (int i = 0; i < 24; i++) {
+                var pulse = new Placement(i / 6.0, 1.0 / 6, 4);
+                out.put(line.get(i), pulse);
+                out.put(peer.get(i), pulse);
+            }
+        }
+    }
+
+
     static void place(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, Map<ScoreNoteEvent, Placement> out) {
         if (row.size() < 9 || row.size() > 256 || row.get(0).staffCount() < 3) return;
         int count = row.get(0).staffCount();
@@ -76,6 +126,7 @@ final class EnsemblePhrasePulse {
             parts.computeIfAbsent(n.staffIndex(), k -> new ArrayList<>()).add(n);
         }
         for (var r : rests) parts.remove(r.staffIndex());
+        if (row.size() >= 48) parallelSixes(parts, out);
         parts.values().removeIf(p -> p.size() < 4 || p.size() > 16 || p.stream().anyMatch(n ->
                 n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                         || n.crossStaffBeam() || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)

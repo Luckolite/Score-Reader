@@ -14,10 +14,109 @@ final class RepeatedGraceFigure {
 
     private record Figure(List<Integer> run, ScoreNoteEvent principal) {}
 
+    // In a repeated eighth-note line the principal attacks retain their
+    // alignment even when a small slashed pickup loses its grace marking
+    // or a staff rule is read as a second beam.
+    private static ScorePageInterpretation repeatedEighths(ScorePageInterpretation score,
+            byte[] labels, int w, int h) {
+        var notes = score.notes();
+        if (notes.isEmpty() || notes.get(0).staffCount() < 3 || labels == null || labels.length != (long) w * h
+                || score.meterChanges().size() != 1 || notes.size() > 2048) return score;
+        var meter = score.meterChanges().get(0);
+        if (meter.measureIndex() != 0 || meter.denominator() != 8 || meter.numerator() != 3) return score;
+        record Part(int bar, int staff) {}
+        var rows = new HashMap<Part, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            rows.computeIfAbsent(new Part(n.measureIndex(), n.staffIndex()), k -> new ArrayList<>()).add(i);
+        }
+        for (var r : score.rests()) rows.remove(new Part(r.measureIndex(), r.staffIndex()));
+        var edits = new HashMap<Integer, ScoreNoteEvent>();
+        var clean = new ArrayList<List<Integer>>();
+        var damaged = new ArrayList<List<Integer>>();
+        rows: for (var row : rows.values()) {
+            if (row.size() != 3 && row.size() != 4) continue;
+            row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            int first = row.size() - 3;
+            var a = notes.get(row.get(first));
+            int m = a.measureIndex();
+            if (m < 0 || m >= score.measures().size() || m == 0 && score.openingPickup()
+                    || score.measures().get(m).cadenceQuarterBeats() != 0) continue;
+            int repairs = 0;
+            for (int i = 0; i < row.size(); i++) {
+                var n = notes.get(row.get(i));
+                if (n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.tupletDivisor() != 1
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || n.crossStaffBeam() || n.augmentationDots() != 0) continue rows;
+                if (i < first) {
+                    if (n.positionInMeasure() > .15f || n.beamCount() > 1) continue rows;
+                    if (!ScoreNoteTiming.grace(n)) repairs++;
+                    else if ((n.articulations() & NoteOrnament.GRACE_SLASH) == 0) continue rows;
+                } else {
+                    if (ScoreNoteTiming.grace(n) || n.beamCount() < 1 || n.beamCount() > 2
+                            || n.stemDirection() == 0 || n.stemDirection() != a.stemDirection()) continue rows;
+                    if (n.beamCount() == 2) repairs++;
+                    if (i > first) {
+                        float distance = n.positionInMeasure() - notes.get(row.get(i - 1)).positionInMeasure();
+                        if (distance < .20f || distance > .4f) continue rows;
+                    }
+                }
+            }
+            if (repairs == 0) clean.add(row);
+            else if (repairs == 1) damaged.add(row);
+        }
+        // Match the entire contour on the same staff. Only one printed value
+        // may be in doubt, and an actual beam owner vetoes the change.
+        for (var row : damaged) {
+            boolean match = false;
+            candidates: for (var other : clean) {
+                if (other.size() != row.size()) continue;
+                for (int i = 0; i < row.size(); i++) {
+                    var n = notes.get(row.get(i));
+                    var ref = notes.get(other.get(i));
+                    if (n.staffIndex() != ref.staffIndex() || n.staffStep() != ref.staffStep()
+                            || n.staffCount() != ref.staffCount() || n.stemDirection() != ref.stemDirection() && (i > 0 || row.size() == 3)
+                            || Math.abs(n.positionInMeasure() - ref.positionInMeasure()) > .075f) continue candidates;
+                }
+                match = true;
+                break;
+            }
+            if (!match) continue;
+            for (int i : row) {
+                var n = notes.get(i);
+                if (score.clockContextSource().ownsNote(i)) continue;
+                if (n.beamCount() == 2 && NoteOrnament.tremoloBeams(n.articulations()) == 0)
+                    edits.put(i, n.withBeamCount(1));
+                if (row.size() != 4 || i != row.get(0) || n.stemDirection() != 0 || ScoreNoteTiming.grace(n)) continue;
+                var bar = score.measures().get(n.measureIndex());
+                var principal = notes.get(row.get(1));
+                int radius = Math.min(32, (int) (.35 * (principal.positionInMeasure() - n.positionInMeasure())
+                        * w * (bar.right() - bar.left())));
+                if (radius < 5) continue;
+                int small = area(n, bar, labels, w, h, radius);
+                int normal = area(principal, bar, labels, w, h, radius);
+                if (small >= 12 && small > .2 * normal && small < .62 * normal)
+                    edits.put(i, n.withBeamAndStem(1, 0, 0).withArticulations(n.articulations()
+                            | NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH));
+            }
+        }
+        if (edits.isEmpty()) return score;
+        for (var g : score.beamSource().resolve().groups()) for (var c : g.columns())
+            for (int i : c.owners()) edits.remove(i);
+        if (edits.isEmpty()) return score;
+        var revised = new ArrayList<>(notes);
+        edits.forEach(revised::set);
+        return score.withNotes(revised, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource().withoutNoteObservations(edits.keySet()));
+    }
+
+
     // A small, isolated head between complete beams can consume written
     // time when its flag is mistaken for an ordinary eighth. Require a
     // closed bar without it and compare both neighboring head areas.
     static ScorePageInterpretation betweenBeams(ScorePageInterpretation score, byte[] labels, int w, int h) {
+        score = repeatedEighths(score, labels, w, h);
         if (labels == null || labels.length != (long) w * h || score.meterChanges().size() > 1
                 || score.beamSource().groups().size() < 2) return score;
         var meter = score.meterChanges().isEmpty() ? null : score.meterChanges().get(0);

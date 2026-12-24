@@ -504,6 +504,7 @@ public final class SheetInterpreter {
                             ScoreDynamicsDetector.alignStaffs(physicalStaffs, notes, height));
         }
         notes = SixteenthBeamRailAlias.remove(notes, measures, gray, annotationGray, width, height);
+        notes = DottedSlurEnding.recover(notes, measures, staffs, annotationGray, width, height);
         var beamedTouches = new java.util.ArrayList<ArtificialHarmonics.BeamedTouch>();
         notes = ArtificialHarmonics.apply(
                 labels, gray, annotationGray, width, height, measures, notes, staffs,

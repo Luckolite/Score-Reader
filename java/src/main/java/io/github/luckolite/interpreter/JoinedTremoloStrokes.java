@@ -85,6 +85,8 @@ final class JoinedTremoloStrokes {
         if (staffs.size() < 3 || !score.tremoloSource().pairs().isEmpty() || gray == null || raw == null
                 || gray.length != (long) w * h || gray.length != raw.length) return score;
         var notes = score.notes();
+        score = ParallelTremoloInk.recover(score, gray, w, h, staffs);
+        if (!score.tremoloSource().pairs().isEmpty()) return score;
         int halves = 0;
         for (var n : notes)
             if (n.staffCount() >= 3 && n.unbeamedDurationBeats() == 2 && n.beamCount() == 0 && ++halves >= 4)
