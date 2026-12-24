@@ -717,6 +717,15 @@ class Interpreter:
         return dict(page_annotations(words, annotations["tabWords"]), **annotations)
 
     def _predict_prepared_page(self, gray):
+        frame = None
+        if getattr(self, "_model_path", None) is None and getattr(self.predict, "__func__", None) is Interpreter.predict:
+            from .scan_frame import prepare_scan_frame
+            frame = prepare_scan_frame(gray)
+        if frame is None:
+            return self._predict_cached_page(gray)
+        return frame.restore(self._predict_cached_page(frame.gray), gray.shape)
+
+    def _predict_cached_page(self, gray):
         if getattr(self, "_decoder_scope", None) is None:
             return self.predict(gray)
         eligible = (gray.size <= _REUSABLE_PREDICTION_PIXELS and self.edge is _tile_edges()
@@ -843,6 +852,13 @@ class Interpreter:
             review = grayscale(image, 2048)
         return _PreparedPage(gray, labels, annotations, corrected, original, review)
 
+    def _predict_review(self, worker, gray):
+        if self._model_path is not None:
+            return worker.predict(gray)
+        from .scan_frame import prepare_scan_frame
+        frame = prepare_scan_frame(gray)
+        return worker.predict(gray) if frame is None else frame.restore(worker.predict(frame.gray), gray.shape)
+
     def _decode_page(self, prepared, meter, key_fifths, page_index, instrument, *, run_decoder=None):
         gray, labels, annotations, corrected = prepared[:4]
         inferred_meter = None
@@ -907,7 +923,7 @@ class Interpreter:
                 worker = Interpreter(self._model_path, self._threads)
                 if worker.model_sha256 != self.model_sha256:
                     raise ValueError("The recognition model changed during a page read")
-                mask = worker.predict(crop)
+                mask = self._predict_review(worker, crop)
                 paper = worker.paper_whitening.correct(crop, mask)
                 with response.open("xb") as stream:
                     stream.write(hashlib.sha256(memoryview(crop)).digest())
@@ -927,7 +943,7 @@ class Interpreter:
                 if worker.model_sha256 != self.model_sha256:
                     raise ValueError("The recognition model changed during a page read")
                 try:
-                    mask = worker.predict(review)
+                    mask = self._predict_review(worker, review)
                     paper = worker.paper_whitening.correct(review, mask)
                     response = Path(folder) / "review.bin"
                     with response.open("xb") as stream:
