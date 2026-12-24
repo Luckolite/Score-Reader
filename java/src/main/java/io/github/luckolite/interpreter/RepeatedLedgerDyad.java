@@ -74,6 +74,7 @@ final class RepeatedLedgerDyad {
                 if (additions.size()>priorCount) break;
             }
         }
+        displacedTop(page, labels, g, w, h, staffs, additions);
         if (additions.isEmpty()) return page;
         var fixed=new ArrayList<>(notes);
         var owners=new ArrayList<Integer>();
@@ -155,6 +156,65 @@ final class RepeatedLedgerDyad {
                     page.clockContextSource().afterNoteInsertions(owners));
         }
         return page;
+    }
+
+    // A downstem between two touching heads can leave just the left
+    // member above a stack of thirds. Confirm both lobes and the shaft.
+    private static void displacedTop(ScorePageInterpretation page, byte[] labels, byte[] ink, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs, List<ScoreNoteEvent> additions) {
+        var notes = page.notes();
+        for (int i = 1; i + 1 < notes.size(); i++) {
+            var middle = notes.get(i);
+            var left = notes.get(i - 1);
+            var base = notes.get(i + 1);
+            if (middle.staffCount() != 2 || middle.staffIndex() < 0 || middle.staffIndex() > 1
+                    || middle.measureIndex() < 0 || middle.measureIndex() >= page.measures().size()
+                    || middle.stemDirection() != 0 || base.stemDirection() != -1 || left.stemDirection() != 0
+                    || left.staffStep() != middle.staffStep() + 2 || base.staffStep() != middle.staffStep() - 2
+                    || !same(base, middle) || !same(left, middle)) continue;
+            var bar = page.measures().get(middle.measureIndex());
+            float gap = staffs.get(middle.staffIndex()).gap(), span = (bar.right() - bar.left()) * w;
+            float offset = (middle.positionInMeasure() - left.positionInMeasure()) * span;
+            if (!(gap >= 12 && gap <= 32 && span >= 6 * gap && offset >= .92f * gap && offset <= 1.35f * gap)
+                    || Math.abs(base.positionInMeasure() - middle.positionInMeasure()) * span > .2f * gap) continue;
+            int x = Math.round(bar.left() * w + middle.positionInMeasure() * span);
+            int y = Math.round(left.pageY() * h - .5f * gap);
+            if (x < 4 * gap || x + gap >= w || y < gap || y + 4 * gap >= h
+                    || !head(labels, ink, w, h, x, y, gap)
+                    || !head(labels, ink, w, h, Math.round(x - offset), Math.round(left.pageY() * h), gap)
+                    || !clearPrefix(labels, w, h, Math.round(x - offset), y, y, gap)) continue;
+            int repetitions = 0;
+            boolean conflict = false;
+            for (int j = 0; j < notes.size(); j++) {
+                var n = notes.get(j);
+                if (!same(n, middle)) continue;
+                float dx = (n.positionInMeasure() - middle.positionInMeasure()) * span;
+                if (Math.abs(dx) < 1.6f * gap) {
+                    if (Math.abs(j - i) > 1 || !eligible(n) || n.tiedFromPrevious() || n.crossStaffBeam()
+                            || n.articulations() != 0 || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1
+                            || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                            || page.clockContextSource().ownsNote(j)) conflict = true;
+                } else if (n.staffStep() == left.staffStep() + 1) {
+                    if (!eligible(n) || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) conflict = true;
+                    else if (Math.abs(n.pageY() * h - y) < .3f * gap && notes.stream().anyMatch(p ->
+                            same(n, p) && p.staffStep() == left.staffStep()
+                            && Math.abs(p.positionInMeasure() - n.positionInMeasure()) * span < .3f * gap)) repetitions++;
+                }
+            }
+            if (conflict || repetitions < 2) continue;
+            int shaft = 0;
+            for (int u = x - Math.round(.7f * gap); u < x - .35f * gap; u++) {
+                int hits = 0, dark = 0;
+                for (int v = y + Math.round(gap); v < y + 4 * gap; v++) {
+                    if (labels[v*w + u] == OmrMeasurePostProcessor.STEM_OR_REST) hits++;
+                    if ((ink[v*w + u] & 255) < 165) dark++;
+                }
+                shaft = Math.max(Math.min(hits, dark), shaft);
+            }
+            if (shaft > 1.25f * gap) additions.add(new ScoreNoteEvent(middle.measureIndex(), middle.positionInMeasure(),
+                    left.staffStep() + 1, middle.staffIndex(), 2, y / (float) h, false, 0, 0,
+                    ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withClef(middle.clefBottomDiatonic()));
+        }
     }
 
     private static boolean same(ScoreNoteEvent n,ScoreNoteEvent p) {

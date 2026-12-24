@@ -35,7 +35,10 @@ final class PairedChordHeads {
             for (var staff : staffs) {
                 float gap = staff.gap();
                 if (staff.index() != lane.staff || !(gap >= 10 && gap <= 36)) continue;
-                var cols = columns(notes, entry.getValue(), bar, width, gap);
+                var cols = geometry(notes, entry.getValue(), bar, width, gap);
+                if (entry.getValue().size() >= 11)
+                    innerThird(score, cols, gray, width, height, gap, insert);
+                if (!simple(notes, cols)) continue;
                 for (var pair : candidates(notes, cols)) {
                     var a = pair.left;
                     var b = pair.right;
@@ -168,19 +171,36 @@ final class PairedChordHeads {
 
     private static List<Column> columns(List<ScoreNoteEvent> notes, List<Integer> ids, MeasureRegion bar,
             int width, float gap) {
+        var cols = geometry(notes, ids, bar, width, gap);
+        return simple(notes, cols) ? cols : List.of();
+    }
+
+    private static boolean simple(List<ScoreNoteEvent> notes, List<Column> cols) {
+        for (var col : cols) {
+            if (col.ids.size() < 2 || col.ids.size() > 6) return false;
+            for (int id : col.ids) {
+                var n = notes.get(id);
+                if ((n.beamCount() != 1 && !(n.beamCount() == 0 && n.unbeamedDurationBeats() == 1))
+                        || n.augmentationDots() != 0 || n.tupletDivisor() != 1 || n.crossStaffBeam()
+                        || n.octaveShift() != 0 || ScoreNoteTiming.grace(n)
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL)
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    private static List<Column> geometry(List<ScoreNoteEvent> notes, List<Integer> ids, MeasureRegion bar,
+            int width, float gap) {
         ids.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
         var cols = new ArrayList<Column>();
         for (int id : ids) {
             var n = notes.get(id);
-            if ((n.beamCount() != 1 && !(n.beamCount() == 0 && n.unbeamedDurationBeats() == 1)) || n.augmentationDots() != 0 || n.tupletDivisor() != 1 || n.crossStaffBeam()
-                    || n.octaveShift() != 0 || ScoreNoteTiming.grace(n)
-                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL) return List.of();
             float x = (bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()) * width;
             if (cols.isEmpty() || x - cols.get(cols.size() - 1).x > gap * .95f)
                 cols.add(new Column(x, new ArrayList<>()));
             cols.get(cols.size() - 1).ids.add(id);
         }
-        for (var c : cols) if (c.ids.size() < 2 || c.ids.size() > 6) return List.of();
         return cols;
     }
 
@@ -224,6 +244,60 @@ final class PairedChordHeads {
         return n.tiedFromPrevious() || n.boundaryTies() != 0
                 || (n.articulations() & ~NoteArticulation.ARTICULATIONS) != 0
                 || n.harmonicSemitones() != 0 || n.openStringTouch() != null;
+    }
+
+    // Dense ink can merge the middle head of a stack of thirds.
+    // Require the full voicing on both sides and match the printed core twice.
+    private static void innerThird(ScorePageInterpretation score, List<Column> cols, byte[] gray,
+            int width, int height, float gap, HashMap<Integer, ScoreNoteEvent> insert) {
+        var notes = score.notes();
+        for (int j = 1; j + 1 < cols.size(); j++) {
+            var a = cols.get(j - 1);
+            var b = cols.get(j);
+            var c = cols.get(j + 1);
+            if (b.ids.size() < 3 || b.ids.size() > 5 || b.ids.size() + 1 != a.ids.size() || a.ids.size() != c.ids.size()
+                    || b.x - a.x > 10 * gap || c.x - b.x > 10 * gap) continue;
+            var owner = notes.get(b.ids.get(0));
+            if (owner.stemDirection() == 0 || owner.beamCount() != 1) continue;
+            var shapes = new ArrayList<java.util.Set<Integer>>();
+            boolean conflict = false;
+            for (var col : List.of(a, b, c)) {
+                var shape = new java.util.HashSet<Integer>();
+                for (int id : col.ids) {
+                    var n = notes.get(id);
+                    if (n.augmentationDots() != 0 || n.tupletDivisor() != 1 || n.crossStaffBeam() || n.octaveShift() != 0
+                            || n.beamCount() == 0 && n.unbeamedDurationBeats() != 1 || n.beamCount() > 2
+                            || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                            || !shape.add(n.staffStep()) || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                            || n.articulations() != 0 || n.boundaryTies() != 0 || n.harmonicSemitones() != 0
+                            || n.openStringTouch() != null || n.tiedFromPrevious() != (col == b && owner.tiedFromPrevious())
+                            || n.clefBottomDiatonic() != owner.clefBottomDiatonic() || score.clockContextSource().ownsNote(id)
+                            || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                            || n.stemDirection() != 0 && n.stemDirection() != owner.stemDirection()) conflict = true;
+                }
+                shapes.add(shape);
+            }
+            var shape = shapes.get(1);
+            if (conflict || !shapes.get(0).equals(shapes.get(2)) || !shapes.get(0).containsAll(shape)) continue;
+            shapes.get(0).removeAll(shape);
+            int step = shapes.get(0).iterator().next();
+            if (!shape.contains(step - 2) || !shape.contains(step + 2)
+                    || shape.contains(step - 1) || shape.contains(step + 1)) continue;
+            float y = 0;
+            for (int id : b.ids) {
+                var n = notes.get(id);
+                if (Math.abs(n.staffStep() - step) == 2) y += .5f * n.pageY() * height;
+            }
+            for (var col : List.of(a, c)) for (int id : col.ids) {
+                var n = notes.get(id);
+                if (n.staffStep() == step && Math.abs(n.pageY() * height - y) > .35f * gap) conflict = true;
+            }
+            if (conflict || !matches(gray, width, height, b.x, a.x, y, gap)
+                    || !matches(gray, width, height, b.x, c.x, y, gap)) continue;
+            insert.put(b.ids.get(0), new ScoreNoteEvent(owner.measureIndex(), owner.positionInMeasure(), step,
+                    owner.staffIndex(), 2, y / height, owner.tiedFromPrevious(), 0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0)
+                    .withStemDirection(owner.stemDirection()).withClef(owner.clefBottomDiatonic()));
+        }
     }
 
     private static boolean contains(List<ScoreNoteEvent> notes, Column larger, Column smaller) {

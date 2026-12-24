@@ -13,11 +13,15 @@ final class EnsembleBeamEnds {
     static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] g, int w, int h,
             List<PlayingTechniqueDetector.Staff> staffs) {
         int count = staffs.size();
-        if (count < 3 || count > 8 || page.notes().size() > 1024 || page.measures().isEmpty()
+        if (count < 2 || count > 8 || page.notes().size() > 1024 || page.measures().isEmpty()
                 || g == null || w < 1 || h < 1 || g.length != (long) w*h) return page;
         for (int i = 0; i < count; i++) {
             var s = staffs.get(i);
             if (s.index() != i || s.count() != count || !(s.gap() >= 10 && s.gap() <= 26)) return page;
+        }
+        if (count == 2) {
+            page = RepeatedPhraseAliases.apply(page, g, w, h, staffs);
+            return reverseStem(page, g, w, h, staffs);
         }
         page = accidentalHook(page, g, w, h, staffs);
         page = isolated(page,g,w,h,staffs);
@@ -140,6 +144,88 @@ final class EnsembleBeamEnds {
             } else run = 0;
         }
         return primary != 0 && y - primary >= 2.3f*s && y - primary <= 3.5f*s;
+    }
+
+    // At the foot of a downstem, a double beam or short backward hook can
+    // resemble an upstem quarter. Reject only isolated, unowned candidates.
+    private static ScorePageInterpretation reverseStem(ScorePageInterpretation page, byte[] gray,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = page.notes();
+        if (notes.size() > 512) return page;
+        var remove = new BitSet();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != 2 || n.stemDirection() != 1 || n.beamCount() != 0
+                    || n.unbeamedDurationBeats() != 1 || n.augmentationDots() != 0 || n.tupletDivisor() != 1
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.tiedFromPrevious()
+                    || n.boundaryTies() != 0 || n.articulations() != 0 || n.crossStaffBeam() || n.octaveShift() != 0
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || page.clockContextSource().ownsNote(i)) continue;
+            var bar = page.measures().get(n.measureIndex());
+            float gap = staffs.get(n.staffIndex()).gap(), span = (bar.right()-bar.left()) * w;
+            int owner = -1;
+            for (int j = 0; j < notes.size(); j++) {
+                var p = notes.get(j);
+                if (i == j || p.measureIndex() != n.measureIndex() || p.staffIndex() != n.staffIndex()) continue;
+                float dx = (p.positionInMeasure()-n.positionInMeasure()) * span;
+                if (Math.abs(dx) > 1.55f*gap) continue;
+                if (owner >= 0 || dx < .3f*gap || p.beamCount() < 1 || p.beamCount() > 2 || p.stemDirection() != -1
+                        || p.staffStep() < n.staffStep()+5 || p.crossStaffBeam() || p.staffCount() != 2) {
+                    owner = -1;
+                    break;
+                }
+                owner = j;
+            }
+            if (owner < 0) continue;
+            var upper = notes.get(owner);
+            int x = Math.round(bar.left()*w + upper.positionInMeasure()*span);
+            int y = Math.round(n.pageY()*h);
+            if (beamFoot(gray, w, h, x, Math.round(upper.pageY()*h), y, gap)) remove.set(i);
+        }
+        if (remove.isEmpty()) return page;
+        var fixed = new ArrayList<ScoreNoteEvent>();
+        var owners = new ArrayList<Integer>();
+        for (int i = 0; i < notes.size(); i++) if (!remove.get(i)) {
+            fixed.add(notes.get(i));
+            owners.add(i);
+        }
+        return page.withNotes(fixed, owners).withClockContextSource(
+                page.clockContextSource().withoutUnownedNotes(remove));
+    }
+
+    static boolean beamFoot(byte[] gray, int w, int h, int x, int top, int y, float s) {
+        if (x < 4*s || x >= w || top < 0 || y - top < 2.3f*s || y - top > 8*s || y + 3*s >= h) return false;
+        int stem = -1, best = 0;
+        int start = Math.round(top+.5f*s), end = Math.round(y-.5f*s);
+        for (int u = x-Math.round(.85f*s); u <= x-.3f*s; u++) {
+            int run = 0;
+            for (int v = start; v <= end; v++) {
+                int p = v*w+u;
+                if ((gray[p]&255)<155 || (gray[p+1]&255)<155) run++;
+            }
+            if (run > best) { best = run; stem = u; }
+        }
+        if (best < .8f*(end-start+1)) return false;
+        int thick = 0;
+        for (int step = 0; step <= 12; step++) {
+            int u = stem - Math.round((.5f+step*.15f)*s);
+            int ink = 0, peak = 0;
+            for (int v = y-Math.round(.85f*s); v <= y+1.6f*s; v++) {
+                if ((gray[v*w+u]&255)<155) peak = Math.max(peak, ++ink);
+                else ink = 0;
+            }
+            if (peak >= .42f*s) thick++;
+        }
+        if (thick < 12) return false;
+        // The apparent stem must stop at the beam, never continue below it.
+        for (int u = stem-Math.round(.2f*s); u <= stem+.2f*s; u++) {
+            int ink = 0;
+            for (int v = y+Math.round(1.4f*s); v <= y+2.5f*s; v++)
+                if ((gray[v*w+u]&255)<155) ink++;
+            if (ink >= .55f*s) return false;
+        }
+        return true;
     }
 
     private static boolean counter(byte[] g, int w, int h, int x, int y, float gap) {

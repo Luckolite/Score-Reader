@@ -1502,6 +1502,7 @@ public final class SheetInterpreter {
             complete = BracketedRestPulse.apply(complete, width, staffs, gray, height);
         complete = EnsembleAccidentalShapes.apply(complete, labels, gray, width, height, staffs);
         complete = EnsembleSilence.apply(complete, gray, width, height, staffs);
+        complete = GraceSignInk.apply(complete, labels, gray, width, height, staffs);
         complete = ShaftBeamInk.apply(complete, labels, gray, width, height, staffs);
         complete = RepeatedRestTail.apply(complete, gray, width, height, staffs);
         complete = UnsupportedStaffMarks.apply(complete, labels, gray, width, height, staffs);

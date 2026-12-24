@@ -13,8 +13,9 @@ final class EnsembleSharpInk {
     static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] labels, byte[] gray,
             int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
         var notes = page.notes();
-        if (staffs.size() < 3 || notes.size() > 512 || gray == null || labels == null
+        if (w < 1 || h < 1 || staffs.size() < 2 || notes.size() > 512 || gray == null || labels == null
                 || gray.length != (long) w * h || labels.length != gray.length) return page;
+        if (staffs.size() == 2) return octave(page, labels, gray, w, h, staffs);
         var rejected = new BitSet();
         var marks = new BitSet();
         var context = page.clockContextSource();
@@ -151,6 +152,103 @@ final class EnsembleSharpInk {
                 && !n.tiedFromPrevious() && n.boundaryTies() == 0;
     }
 
+    // An octave written with two aligned sharps can leave a small head
+    // on a crossbar and the same sharp assigned to a displaced second.
+    private static ScorePageInterpretation octave(ScorePageInterpretation page, byte[] labels, byte[] g,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = page.notes();
+        for (int i = 0; i < notes.size(); i++) {
+            var top = notes.get(i);
+            if (!plain(top, 2) || top.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP
+                    || top.beamCount() == 0 || top.stemDirection() == 0 || top.staffIndex() < 0 || top.staffIndex() > 1
+                    || top.measureIndex() < 0 || top.measureIndex() >= page.measures().size()) continue;
+            var bar = page.measures().get(top.measureIndex());
+            float width = (bar.right() - bar.left()) * w, gap = staffs.get(top.staffIndex()).gap();
+            if (!(gap >= 12 && gap <= 32 && width >= 6 * gap)) continue;
+            int second = -1, bottom = -1, alias = -1;
+            for (int j = 0; j < notes.size(); j++) {
+                var n = notes.get(j);
+                if (!plain(n, 2) || n.staffIndex() != top.staffIndex() || n.measureIndex() != top.measureIndex()
+                        || n.clefBottomDiatonic() != top.clefBottomDiatonic()) continue;
+                float dx = (top.positionInMeasure() - n.positionInMeasure()) * width / gap;
+                int delta = top.staffStep() - n.staffStep();
+                if (Math.abs(dx) < .25f && n.beamCount() == top.beamCount()
+                        && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP) {
+                    if (delta == 1) second = j;
+                    if (delta == 7) bottom = j;
+                }
+                if (dx >= 1.1f && dx <= 2 && delta == -1 && n.stemDirection() == 0 && n.beamCount() == 0
+                        && n.articulations() == 0 && n.unbeamedDurationBeats() == 1
+                        && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
+                        && !page.clockContextSource().ownsNote(j)) alias = j;
+            }
+            if (second < 0 || bottom < 0 || alias < 0) continue;
+            int center = Math.round(bar.left() * w + notes.get(alias).positionInMeasure() * width + .30f * gap);
+            int y = Math.round(top.pageY() * h), by = Math.round(notes.get(bottom).pageY() * h);
+            if (Math.abs(y - notes.get(alias).pageY() * h - .5f * gap) > .25f * gap
+                    || Math.abs(notes.get(second).pageY() * h - y - .5f * gap) > .25f * gap
+                    || center < 3 * gap || center + gap >= w || y < 2 * gap || by + 2 * gap >= h
+                    || Math.abs(by - y - 3.5f * gap) > .3f * gap
+                    || !crossbars(labels, g, w, center, y, gap)
+                    || !crossbars(labels, g, w, center, by, gap)) continue;
+            int count = 0;
+            for (int v = y - Math.round(gap); v <= y + 1.5f * gap; v++)
+                for (int u = center - Math.round(2 * gap); u < center - .75f * gap; u++)
+                    if (labels[v*w+u] == OmrMeasurePostProcessor.CLEF_OR_KEY) count++;
+            if (count > .05f * gap * gap) continue;
+            var lower = notes.get(second);
+            int prior = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+            for (int j = 0; j < second; j++) {
+                var n = notes.get(j);
+                if (n.measureIndex() == lower.measureIndex() && n.staffIndex() == lower.staffIndex()
+                        && n.staffStep() == lower.staffStep()) prior = n.writtenAccidental();
+            }
+            if (prior != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
+            var fixed = new ArrayList<>(notes);
+            fixed.set(second, lower.withWrittenAccidental(prior));
+            for (int j = second + 1; j < notes.size(); j++) {
+                var n = notes.get(j);
+                if (n.staffIndex() != lower.staffIndex() || n.staffStep() != lower.staffStep()) continue;
+                int x = Math.round(bar.left() * w + n.positionInMeasure() * width);
+                if (n.measureIndex() != lower.measureIndex() || n.clefBottomDiatonic() != lower.clefBottomDiatonic()
+                        || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP || !plain(n, 2)
+                        || !clear(labels, g, w, h, x, Math.round(n.pageY()*h), gap)) break;
+                fixed.set(j, n.withWrittenAccidental(prior));
+            }
+            fixed.remove(alias);
+            var owners = new ArrayList<Integer>();
+            for (int j = 0; j < notes.size(); j++) if (j != alias) owners.add(j);
+            var drop = new BitSet();
+            drop.set(alias);
+            return page.withNotes(fixed, owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(drop));
+        }
+        return page;
+    }
+
+    private static boolean crossbars(byte[] labels, byte[] g, int w, int x, int y, float gap) {
+        int r = Math.round(.35f * gap), half = Math.round(.45f * gap);
+        for (int side : new int[]{-1, 1}) {
+            int peak = 0, shaft = 0;
+            for (int v = half - r/2; v <= half + r/2; v++) {
+                int hits = 0;
+                for (int u = -r; u <= r; u++) {
+                    int k = (y + side*v)*w + x + u;
+                    if (labels[k] == OmrMeasurePostProcessor.CLEF_OR_KEY && (g[k]&255)<165) hits++;
+                }
+                peak = Math.max(peak, hits);
+            }
+            for (int u = r/2; u <= r; u++) {
+                int dark = 0;
+                for (int v = -Math.round(gap); v <= gap; v++) if ((g[(y+v)*w + x + side*u]&255)<165) dark++;
+                shaft = Math.max(shaft, dark);
+            }
+            if (peak < .48f*gap || shaft < 1.28f*gap) return false;
+        }
+        int light = 0;
+        for (int v = -r/2; v <= r/2; v++) if ((g[(y+v)*w+x]&255)>=165) light++;
+        return light >= .15f * gap;
+    }
     private static boolean confirmed(ScorePageInterpretation page, byte[] labels, byte[] g, int w, int h,
             List<PlayingTechniqueDetector.Staff> staffs, ScoreNoteEvent target, int x, int y, float gap) {
         if (x < gap || x + gap >= w || y < 2*gap || y + 2*gap >= h) return false;
