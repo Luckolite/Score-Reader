@@ -40,22 +40,62 @@ public class CameraStaffRollTest {
         assertNull(CameraStaffRoll.detect(rolled.labels, rolled.gray, WIDTH, HEIGHT));
     }
 
+    @Test public void distinguishesScanShearFromMildRollInBothDirections() {
+        for (double slope : new double[]{-.048, .048}) {
+            for (boolean shear : new boolean[]{false, true}) {
+                var image = page(slope, shear);
+                var frame = CameraStaffRoll.detect(image.labels, image.gray, WIDTH, HEIGHT);
+                assertNotNull(frame);
+                var origin = frame.source(.2, .2);
+                var across = frame.source(.8, .2);
+                var down = frame.source(.2, .8);
+                assertEquals(slope, HEIGHT * (across.y() - origin.y())
+                        / (WIDTH * (across.x() - origin.x())), .002);
+                assertEquals(shear ? 0 : -slope, WIDTH * (down.x() - origin.x())
+                        / (HEIGHT * (down.y() - origin.y())), .002);
+                var corrected = frame.rectify(image.labels, image.gray, image.gray, WIDTH, HEIGHT);
+                assertNotNull(corrected);
+                assertEquals(0, StaffLabelProjection.estimateStaffSlope(
+                        corrected.labels(), corrected.width(), corrected.height()), .003f);
+                if (shear) {
+                    assertEquals((frame.source(1, 0).x() - frame.source(0, 0).x()) * WIDTH,
+                            corrected.width(), .51);
+                }
+            }
+        }
+    }
+
+    @Test public void mildRollNeedsPrintedFiveLineEvidence() {
+        var tilted = page(.044);
+        var flat = page(0);
+        assertNull(CameraStaffRoll.detect(tilted.labels, flat.gray, WIDTH, HEIGHT));
+    }
+
     private static Image page(double slope) {
+        return page(slope, false);
+    }
+
+    private static Image page(double slope, boolean shear) {
         byte[] labels = new byte[WIDTH * HEIGHT], gray = new byte[labels.length];
         Arrays.fill(gray, (byte) 255);
-        double cosine = 1 / Math.sqrt(1 + slope * slope), sine = slope * cosine;
+        double cosine = shear ? 1 : 1 / Math.sqrt(1 + slope * slope), sine = slope * cosine;
         for (int y = 0; y < HEIGHT; y++) {
             double dy = y + .5 - HEIGHT * .5;
             for (int x = 0; x < WIDTH; x++) {
                 double dx = x + .5 - WIDTH * .5;
-                double u = cosine * dx + sine * dy, v = cosine * dy - sine * dx;
+                double u = cosine * dx + (shear ? 0 : sine * dy), v = cosine * dy - sine * dx;
                 if (Math.abs(u) > 360) continue;
-                for (int top : STAFF_TOPS)
+                for (int top : STAFF_TOPS) {
+                    if (v >= top && v <= top + 68 && Math.abs(Math.IEEEremainder(u, 84)) < 1.25) {
+                        labels[y * WIDTH + x] = OmrMeasurePostProcessor.STEM_OR_REST;
+                        gray[y * WIDTH + x] = 0;
+                    }
                     for (int staffLine = 0; staffLine < 5; staffLine++)
                         if (Math.abs(v - (top + 17 * staffLine)) <= 1) {
                             labels[y * WIDTH + x] = OmrMeasurePostProcessor.STAFF;
                             gray[y * WIDTH + x] = 0;
                         }
+                }
             }
         }
         return new Image(labels, gray);

@@ -19,7 +19,7 @@ final class StaffLabelProjection {
         return estimateStaffSlope(labels, offset, width, height, false);
     }
 
-    static float estimateCroppedRoll(byte[] labels, int width, int height) {
+    static float estimateCameraRoll(byte[] labels, int width, int height) {
         return estimateStaffSlope(labels, 0, width, height, true);
     }
 
@@ -137,8 +137,8 @@ final class StaffLabelProjection {
                 if (!RawStaffLineDetector.detectFromStrength(projection, minimumRuleStrength, height).isEmpty())
                     return steepSlope;
             }
+            return 0f;
         }
-        if (croppedRoll) return 0f;
         return bestScore > horizontalScore * 1.05 ? bestSlope : 0f;
     }
 

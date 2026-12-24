@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.luckolite.interpreter;
 
+import java.util.List;
+
 /** Finds paper against clutter or recovers in-plane rotation from cropped staves. */
 final class CameraStaffRoll {
     private CameraStaffRoll() {}
@@ -11,10 +13,18 @@ final class CameraStaffRoll {
                 || (long) width * height != labels.length || gray.length != labels.length) return null;
         var paperFrame = CameraPaperBoundary.clutteredFrame(labels, gray, width, height);
         if (paperFrame != null) return paperFrame;
-        float slope = StaffLabelProjection.estimateCroppedRoll(labels, width, height);
-        if (Math.abs(slope) < .155f) return null;
+        float slope = StaffLabelProjection.estimateCameraRoll(labels, width, height);
+        boolean shear = false;
+        if (Math.abs(slope) < .155f) {
+            if (Math.abs(slope) < .012f || Math.abs(slope) * width < 8) return null;
+            int minimumStrength = Math.max(32, width / 3);
+            var staves = printedStaves(gray, width, height, slope, minimumStrength);
+            if (staves.isEmpty() || !printedStaves(gray, width, height, 0, minimumStrength).isEmpty()) return null;
+            shear = hasUprightRulings(gray, width, height, slope, staves);
+        }
 
-        double cosine = 1 / Math.sqrt(1 + slope * slope), sine = slope * cosine;
+        double cosine = shear ? 1 : 1 / Math.sqrt(1 + slope * slope);
+        double sine = slope * cosine;
         double centerX = width * .5, centerY = height * .5;
         double left = width, right = -width, top = height, bottom = -height;
         int leftStaff = 0, rightStaff = 0, leftPrinted = 0, rightPrinted = 0;
@@ -25,7 +35,7 @@ final class CameraStaffRoll {
                 byte label = labels[i];
                 if (label == 0) continue;
                 double dx = x + .5 - centerX;
-                double u = cosine * dx + sine * dy, v = cosine * dy - sine * dx;
+                double u = cosine * dx + (shear ? 0 : sine * dy), v = cosine * dy - sine * dx;
                 left = Math.min(left, u);
                 right = Math.max(right, u);
                 top = Math.min(top, v);
@@ -50,21 +60,58 @@ final class CameraStaffRoll {
         double pad = Math.max(4, Math.min(width, height) * .015);
         for (double margin : new double[] {pad, 1}) {
             double l = left - margin, r = right + margin, t = top - margin, b = bottom + margin;
-            var frame = CameraPerspective.fromRollCorners(
-                    source(l, t, cosine, sine, centerX, centerY),
-                    source(r, t, cosine, sine, centerX, centerY),
-                    source(r, b, cosine, sine, centerX, centerY),
-                    source(l, b, cosine, sine, centerX, centerY),
-                    (int) Math.round(width * (b - t) / (r - l)));
+            var tl = source(l, t, cosine, sine, centerX, centerY, shear);
+            var tr = source(r, t, cosine, sine, centerX, centerY, shear);
+            var br = source(r, b, cosine, sine, centerX, centerY, shear);
+            var bl = source(l, b, cosine, sine, centerX, centerY, shear);
+            var frame = shear
+                    ? CameraPerspective.fromRollCorners(tl, tr, br, bl,
+                            (int) Math.round(r - l), (int) Math.round(b - t))
+                    : CameraPerspective.fromRollCorners(tl, tr, br, bl,
+                            (int) Math.round(width * (b - t) / (r - l)));
             if (frame != null) return frame;
         }
         return null;
     }
 
+    private static List<RawStaffLineDetector.StaffLines> printedStaves(
+            byte[] gray, int width, int height, float slope, int minimumStrength) {
+        int[] rows = StaffLabelProjection.projectPrintedRows(gray, width, height, slope);
+        StaffLabelProjection.filterBrokenRows(gray, width, height, slope, rows);
+        return RawStaffLineDetector.detectFromStrength(rows, minimumStrength, height);
+    }
+
+    // A shifted scanner carriage can slant staves while the barlines remain upright.
+    private static boolean hasUprightRulings(byte[] gray, int width, int height, float slope,
+            List<RawStaffLineDetector.StaffLines> staves) {
+        int upright = 0, tilted = 0;
+        for (var staff : staves) {
+            int half = Math.round(staff.gap() * 1.8f);
+            if (Math.abs(slope) * half < .5f) continue;
+            for (int x = 2; x < width - 2; x++) {
+                int y = Math.round(staff.center() + slope * (x - width * .5f));
+                if (y - half < 0 || y + half >= height || (gray[y * width + x] & 255) > 185) continue;
+                if (spansStaff(gray, width, x, y, half, 0)) upright++;
+                if (spansStaff(gray, width, x, y, half, -slope)) tilted++;
+            }
+        }
+        return upright >= 8 && upright > tilted * 1.2f;
+    }
+
+    private static boolean spansStaff(byte[] gray, int width, int x, int y, int half, float lean) {
+        int ink = 0;
+        for (int dy = -half; dy <= half; dy++) {
+            int column = x + Math.round(lean * dy);
+            if (column < 0 || column >= width) return false;
+            if ((gray[(y + dy) * width + column] & 255) <= 185) ink++;
+        }
+        return ink >= (2 * half + 1) * .87f;
+    }
+
     private static CameraPerspective.Point source(
-            double u, double v, double cosine, double sine, double centerX, double centerY) {
+            double u, double v, double cosine, double sine, double centerX, double centerY, boolean shear) {
         return new CameraPerspective.Point(
-                (cosine * u - sine * v + centerX) / (2 * centerX),
+                (cosine * u - (shear ? 0 : sine * v) + centerX) / (2 * centerX),
                 (sine * u + cosine * v + centerY) / (2 * centerY));
     }
 }

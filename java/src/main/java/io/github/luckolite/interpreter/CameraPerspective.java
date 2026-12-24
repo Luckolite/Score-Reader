@@ -105,6 +105,12 @@ final class CameraPerspective {
         return checkedCorners(tl, tr, br, bl, outputHeight, false);
     }
 
+    static CameraPerspective fromRollCorners(Point tl, Point tr, Point br, Point bl,
+            int outputWidth, int outputHeight) {
+        if (outputWidth < 1 || outputHeight < 1) return null;
+        return checkedCorners(tl, tr, br, bl, outputHeight, false, outputWidth);
+    }
+
     static CameraPerspective distantSheet(Point tl, Point tr, Point br, Point bl, int outputHeight) {
         return checkedCorners(tl, tr, br, bl, outputHeight, true);
     }
@@ -114,13 +120,18 @@ final class CameraPerspective {
     }
 
     private static CameraPerspective checkedCorners(Point tl, Point tr, Point br, Point bl, int rollHeight, boolean distant) {
+        return checkedCorners(tl, tr, br, bl, rollHeight, distant, 0);
+    }
+
+    private static CameraPerspective checkedCorners(Point tl, Point tr, Point br, Point bl,
+            int rollHeight, boolean distant, int cropWidth) {
         Point[] corners = {tl, tr, br, bl};
         for (int i = 0; i < corners.length; i++) {
             Point a = corners[i], b = corners[(i + 1) % 4], c = corners[(i + 2) % 4];
             if (!(a.x >= -.02 && a.x <= 1.02 && a.y >= 0 && a.y <= 1)
                     || !((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) > 0)) return null;
         }
-        return new CameraPerspective(tl, tr, br, bl, rollHeight, distant);
+        return new CameraPerspective(tl, tr, br, bl, rollHeight, distant, cropWidth, 0);
     }
 
     // Compose residual staff shear with the paper homography. Extra rows retain

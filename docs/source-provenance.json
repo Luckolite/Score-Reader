@@ -2997,15 +2997,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CameraPerspective.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CameraPerspective.java",
       "license": "Apache-2.0",
-      "source_sha256": "f6165637a4751fe8acd26d4c4015f6903d31d336c71ddeba53191bd020c12cf9",
-      "source_normalized_sha256": "f6165637a4751fe8acd26d4c4015f6903d31d336c71ddeba53191bd020c12cf9",
-      "standalone_sha256": "2a694ed60bb84f42bdbb516464b1f3db3d43462e369e0161a25969f9218bce0b",
-      "standalone_normalized_sha256": "2a694ed60bb84f42bdbb516464b1f3db3d43462e369e0161a25969f9218bce0b",
-      "reviewed_app_commit": "565e3286e183ff6c50b6eb10f729a60ed9848e0c",
+      "source_sha256": "fa7bcbebf9246cc9834b91ba976dbfd7113d8fd4e906b07bd7759e7f8db5de7e",
+      "source_normalized_sha256": "fa7bcbebf9246cc9834b91ba976dbfd7113d8fd4e906b07bd7759e7f8db5de7e",
+      "standalone_sha256": "e2585fee74fffa0106d01e945457c0189a9677c97d9881e45e6fcf09f8ea5711",
+      "standalone_normalized_sha256": "e2585fee74fffa0106d01e945457c0189a9677c97d9881e45e6fcf09f8ea5711",
+      "reviewed_app_commit": "1936c5980a75a6387c8d724da95504dfb6754135",
       "reviewed_source_state": "committed-app-source",
       "distant_sheet_review": "Shared padded staff shear and adaptive source sampling. Standalone projects measure and event pixels using both analysis dimensions. Android and the Windows worker use normalized camera guides.",
       "photo_recognition_review": "Shared nonallocating paper sampling. App and Windows additionally share BoundsMapper for page captions.",
-      "layout_review": "Standalone adapter uses layoutTransform to place annotation boxes. Android and Windows handle the same affine mapping in ScoreLayoutReader."
+      "layout_review": "Standalone adapter uses layoutTransform to place annotation boxes. Android and Windows handle the same affine mapping in ScoreLayoutReader.",
+      "scan_alignment_review": "Both use the same validated source corners and preserve pixel scale for scanner shear. Coordinate and annotation adapters retain their existing platform differences."
     },
     "RecurringPianoPulse.java": {
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecurringPianoPulse.java",
@@ -17945,14 +17946,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffLabelProjection.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffLabelProjection.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "31bd420fbdb8a5d855e4db53bde3e7c9bcafd437",
+      "reviewed_app_commit": "1936c5980a75a6387c8d724da95504dfb6754135",
       "reviewed_source_state": "committed",
       "parallel_interpreter_review": "Verified app/worker and standalone equality after the shared staff, meter crop and optical-grace moves.",
-      "source_sha256": "9994a1d98ac0dbeffb2a530a5eddbab0b3f5537724019bccd1ad20e32fb2c546",
-      "source_normalized_sha256": "9994a1d98ac0dbeffb2a530a5eddbab0b3f5537724019bccd1ad20e32fb2c546",
-      "standalone_sha256": "00ad0be90091158b09637c41dd6284bbe72f70db6e7329c7e7bc87054186fc36",
-      "standalone_normalized_sha256": "00ad0be90091158b09637c41dd6284bbe72f70db6e7329c7e7bc87054186fc36",
-      "tilted_staff_projection_review": "Project only pixels below 170 with the existing packed grayscale reader. Stop the continuity scan once a quarter-width run is proven or impossible. Preserve float rounding and the 180 cutoff."
+      "source_sha256": "ead746e1eac550bdd1b5b712afa7a792e6eaffaa09fb6ae9ee820c8b14092cc6",
+      "source_normalized_sha256": "ead746e1eac550bdd1b5b712afa7a792e6eaffaa09fb6ae9ee820c8b14092cc6",
+      "standalone_sha256": "ef3958440f199e587a760902a8f5a8327302e77f847fe4800272f37e6e929264",
+      "standalone_normalized_sha256": "ef3958440f199e587a760902a8f5a8327302e77f847fe4800272f37e6e929264",
+      "tilted_staff_projection_review": "Project only pixels below 170 with the existing packed grayscale reader. Stop the continuity scan once a quarter-width run is proven or impossible. Preserve float rounding and the 180 cutoff.",
+      "scan_alignment_review": "Namespace-equivalent camera angle sweep shares mild candidates while retaining the prior strong-roll proof."
     },
     "PrintedStaffRuleEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedStaffRuleEvidence.java",
@@ -21626,23 +21628,25 @@
     },
     "CameraStaffRoll.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CameraStaffRoll.java",
-      "source_sha256": "34f2f9057aaf073a134534da9c57d7b892466afd8d708058ee6b6fff03936e75",
-      "source_normalized_sha256": "34f2f9057aaf073a134534da9c57d7b892466afd8d708058ee6b6fff03936e75",
+      "source_sha256": "bd24f5a9c8331fb96c4b6781057a43760ea95296aae2ecc30c6fcdb562e8bc02",
+      "source_normalized_sha256": "bd24f5a9c8331fb96c4b6781057a43760ea95296aae2ecc30c6fcdb562e8bc02",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CameraStaffRoll.java",
-      "standalone_sha256": "13f970ae5a002633032825acf059dd82dc351ea7b38374faa9e48b20ea4e8eb9",
-      "standalone_normalized_sha256": "13f970ae5a002633032825acf059dd82dc351ea7b38374faa9e48b20ea4e8eb9",
+      "standalone_sha256": "e160410e8ffa27c9d4362bd23d1ca76f8eb6ec5bba89a163bbc638d6ecae33af",
+      "standalone_normalized_sha256": "e160410e8ffa27c9d4362bd23d1ca76f8eb6ec5bba89a163bbc638d6ecae33af",
       "review_note": "Recover a cluttered frame before trying roll-only geometry.",
-      "reviewed_app_commit": "c382f8f1cace2aa9fc5311955acdcf7abcfb7548"
+      "reviewed_app_commit": "1936c5980a75a6387c8d724da95504dfb6754135",
+      "scan_alignment_review": "Namespace-equivalent mild roll and shear classification with printed staff and vertical ruling evidence."
     },
     "CameraStaffRollTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CameraStaffRollTest.java",
-      "source_sha256": "612ef701bf3a03d212af23465e6d842cbb6927c6c96c5a082dbdf55a23571ebe",
-      "source_normalized_sha256": "612ef701bf3a03d212af23465e6d842cbb6927c6c96c5a082dbdf55a23571ebe",
+      "source_sha256": "9d5dc72badf34eca537016b078226cac85b3a676c3c9a7b61d24c4de09448d1d",
+      "source_normalized_sha256": "9d5dc72badf34eca537016b078226cac85b3a676c3c9a7b61d24c4de09448d1d",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CameraStaffRollTest.java",
-      "standalone_sha256": "8207c6b45b63682741ffad9ae212202e43e31eaa4a5d02249275156d4ebc24a3",
-      "standalone_normalized_sha256": "8207c6b45b63682741ffad9ae212202e43e31eaa4a5d02249275156d4ebc24a3",
+      "standalone_sha256": "9a658b4cfc8ae45644bd925e3a62067948800fa4096a7fd4e8b6bd66ece85ce2",
+      "standalone_normalized_sha256": "9a658b4cfc8ae45644bd925e3a62067948800fa4096a7fd4e8b6bd66ece85ce2",
       "review_note": "Paired clutter, shadow and staggered notation controls.",
-      "reviewed_app_commit": "c382f8f1cace2aa9fc5311955acdcf7abcfb7548"
+      "reviewed_app_commit": "1936c5980a75a6387c8d724da95504dfb6754135",
+      "scan_alignment_review": "Paired positive and negative directions, shear pixel-scale and raw staff controls."
     },
     "RegionalStaffTrackTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegionalStaffTrackTest.java",
