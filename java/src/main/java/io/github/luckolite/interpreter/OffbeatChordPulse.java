@@ -12,7 +12,68 @@ import java.util.Map;
 final class OffbeatChordPulse {
     private OffbeatChordPulse() {}
 
+    // Above a sustained bass, the highest notes may form a complete beamed
+    // line over slower chords. A displaced second in the chord belongs to
+    // that chord even when its edge resembles the other voice's stem.
+    private static Map<ScoreNoteEvent, Placement> upperLine(List<ScoreNoteEvent> row) {
+        if (row.size() < 10 || row.size() > 42) return null;
+        var upper = new ArrayList<ScoreNoteEvent>();
+        int bass = 0;
+        for (var n : row) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tupletDivisor() != 1
+                    || n.crossStaffBeam() || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0) return null;
+            if (n.staffIndex() == 0) upper.add(n);
+            else if (n.positionInMeasure() < .20f && ScoreNoteTiming.writtenDurationBeats(n) == 3) bass++;
+            else return null;
+        }
+        if (bass == 0 || upper.size() < 8) return null;
+        upper.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        if (upper.get(0).positionInMeasure() > .20f || upper.get(upper.size() - 1).positionInMeasure() < .78f)
+            return null;
+        var plan = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        double high = 0, low = 0;
+        int chords = 0, repairs = 0, singles = 0;
+        for (int i = 0; i < upper.size();) {
+            int start = i++;
+            while (i < upper.size() && upper.get(i).positionInMeasure()
+                    - upper.get(start).positionInMeasure() <= .042f) i++;
+            var group = upper.subList(start, i);
+            group.sort(java.util.Comparator.comparingInt(ScoreNoteEvent::staffStep));
+            var top = group.get(group.size() - 1);
+            double d = ScoreNoteTiming.writtenDurationBeats(top);
+            if (top.stemDirection() != 1 || top.beamCount() < 1 || !(d > 0 && d <= .75)
+                    || high + d > 3 || high < 1.5 && high + d > 1.5) return null;
+            plan.put(top, new Placement(high, d, 3));
+            if (group.size() == 1) {
+                if (low <= high) return null;
+                singles++;
+            } else {
+                var chord = group.subList(0, group.size() - 1);
+                var anchor = chord.get(chord.size() - 1);
+                double value = ScoreNoteTiming.writtenDurationBeats(anchor);
+                if (low != high || top.staffStep() - anchor.staffStep() < 3 || chord.size() < 2
+                        || anchor.stemDirection() != -1 || value != 1 && value != .5) return null;
+                for (var n : chord) {
+                    if (n.stemDirection() > 0 || ScoreNoteTiming.writtenDurationBeats(n) != value) {
+                        if (++repairs > 1 || value != .5 || ScoreNoteTiming.writtenDurationBeats(n) != 1
+                                || chord.size() < 3 || chord.stream().noneMatch(a -> a.staffStep() == n.staffStep() + 1
+                                        && a.stemDirection() < 0 && a.positionInMeasure() - n.positionInMeasure() > .015))
+                            return null;
+                    }
+                    plan.put(n, new Placement(low, value, 3));
+                }
+                low += value;
+                chords++;
+            }
+            high += d;
+        }
+        return high == 3 && low == 3 && singles >= 2 && chords >= 3 ? plan : null;
+    }
+
     static Map<ScoreNoteEvent, Placement> resolve(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests) {
+        if (rests.isEmpty()) return upperLine(row);
         if (rests.size() < 3 || rests.size() > 4 || row.size() < 10) return null;
         var chords = new ArrayList<ScoreNoteEvent>();
         for (var n : row) {

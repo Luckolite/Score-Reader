@@ -373,6 +373,13 @@ public final class SheetInterpreter {
         measures = ClosingDyadBarlines.join(measures, labels, gray, annotationGray, width, height);
         measures = ArpeggioBarline.join(measures, gray, annotationGray, width, height);
         measures = FingeringGuideBarlines.recover(measures, gray, annotationGray, width, height);
+        var proposedHeader = measures;
+        measures = HeaderMeterBoundary.recover(measures, labels, gray, width, height);
+        // A trimmed name column may still carry the bracket needed to locate the meter.
+        var bracketed = BracketedMeter.recover(proposedHeader, labels, gray, annotationGray, width, height);
+        if (bracketed != null && bracketed.bars().size() > measures.size()) bracketed = null;
+        if (bracketed != null) measures = bracketed.bars();
+        boolean headerRemoved = proposedHeader != measures;
         measures = PairedBeamDivider.join(measures, labels, gray, annotationGray, width, height);
         measures = ContinuousBeamDivider.join(measures, labels, gray, annotationGray, width, height);
         var beforeHarmonicJoin = measures;
@@ -432,6 +439,7 @@ public final class SheetInterpreter {
                         score, measures, labels, gray, width, height, recognizedRests);
         var pairedHeader = PairedStaffHeader.opening(score, measures, labels, gray, annotationGray, width, height);
         score = PairedStaffHeader.recover(score, pairedHeader);
+        score = BracketedMeter.keys(score, bracketed, annotationGray, width, height);
         var openingMeter = MeterChangeDetector.captureOpeningMeterAlias(
                 labels, gray, annotationGray, width, height, measures, score.notes(), score.rests());
         if (pairedHeader != null)
@@ -443,6 +451,9 @@ public final class SheetInterpreter {
                 wholeMeterAlias.notes(), measures, labels, gray, annotationGray, width, height);
         var noteOwners = tripleRuns.retain(tripleAlias.notes(), labels, gray, annotationGray, width, height);
         var physicalStaffs = pageAnalysis.physicalStaffs();
+        noteOwners = SplitDyadHeads.apply(noteOwners, measures, physicalStaffs, labels, annotationGray, width, height);
+        noteOwners = ChordStemContact.apply(noteOwners, measures, physicalStaffs, labels, annotationGray, width, height);
+        noteOwners = SlopingBeamHeads.apply(noteOwners, measures, physicalStaffs, annotationGray, width, height);
         noteOwners = InwardLedgerVoice.apply(noteOwners, measures, annotationGray, width, height);
         var contactedPedals = GlyphResources.pedals().reconcileStaffContact(
                 noteOwners, measures, physicalStaffs, gray, annotationGray, width, height);
@@ -504,6 +515,7 @@ public final class SheetInterpreter {
                             ScoreDynamicsDetector.alignStaffs(physicalStaffs, notes, height));
         }
         notes = SixteenthBeamRailAlias.remove(notes, measures, gray, annotationGray, width, height);
+        notes = DottedSlurEnding.recover(notes, measures, staffs, annotationGray, width, height);
         var beamedTouches = new java.util.ArrayList<ArtificialHarmonics.BeamedTouch>();
         notes = ArtificialHarmonics.apply(
                 labels, gray, annotationGray, width, height, measures, notes, staffs,
@@ -582,6 +594,32 @@ public final class SheetInterpreter {
             for (var meter : inferredMeters)
                 if (occupiedMeasures.add(meter.measureIndex())) meters.add(meter);
         }
+        // The worker reads printed time from the original page. When paper
+        // whitening weakened the digits, retain an unambiguous opening
+        // reading that confirms the supplied clock without changing it.
+        if (ocr == null && physicalPage == 0 && firstMeasureNumber == 0
+                && physicalStaffs.size() >= 3 && annotationGray != gray && inheritedMeter != null
+                && meters.stream().noneMatch(m -> m.measureIndex() == 0)) {
+            for (var m : MeterFontMatcher.standaloneReadings(
+                    labels, annotationGray, width, height, measures, notes)) {
+                if (m.measureIndex() == 0 && m.numerator() == inheritedMeter.numerator()
+                        && m.denominator() == inheritedMeter.denominator()) {
+                    meters.add(m);
+                    break;
+                }
+            }
+        }
+        int dupleHeaderEnd = 0;
+        if (headerRemoved && firstMeasureNumber == 0 && meters.stream().noneMatch(m -> m.measureIndex() == 0)) {
+            int edge = bracketed != null && measures.get(0).equals(bracketed.bars().get(0)) ? bracketed.digits() : EnsembleDupleHeader.end(labels, gray, annotationGray, width, height, measures, physicalStaffs);
+            if (edge > 0) {
+                dupleHeaderEnd = edge;
+                meters.add(new ScoreMeterChange(0, 6, 8));
+                var firstBar = measures.get(0);
+                float cutoff = (edge / (float) width - firstBar.left()) / (firstBar.right() - firstBar.left());
+                notes = notes.stream().filter(n -> n.measureIndex() != 0 || n.positionInMeasure() > cutoff).toList();
+            }
+        }
         if (firstMeasureNumber == 0 && meters.stream().noneMatch(m -> m.measureIndex() == 0)) {
             var titled = OpeningPartTempo.titledMeter(
                     words, annotationGray, width, height, measures, physicalStaffs, notes);
@@ -605,7 +643,7 @@ public final class SheetInterpreter {
             }
         }
         meters = new java.util.ArrayList<>(
-                PairedStaffHeader.repairContradictedShortMeter(meters, pairedHeader, notes));
+                PairedStaffHeader.repairContradictedShortMeter(meters, pairedHeader, notes, measures, labels, gray, width, height));
         meters.sort(java.util.Comparator.comparingInt(ScoreMeterChange::measureIndex));
         notes =
                 SixteenthBeamRailAlias.removeClosedOctaveAliases(
@@ -1407,22 +1445,29 @@ public final class SheetInterpreter {
         complete = DottedOpenChordInk.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
         complete = PairedPrintedTriplets.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
         complete = PairedWrittenTriplets.apply(complete, inheritedMeter);
+        complete = OppositeStemSlur.apply(complete, annotationGray, width, height);
+        complete = ParallelClosingInk.apply(complete, labels, gray, annotationGray, width, height, staffs);
         if (complete != beforeFinalRhythm || complete.openingPickup())
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
         var beforeSourceClock = complete;
+        complete = SquareAltoClef.apply(complete, annotationGray, width, height, staffs);
         complete = InteriorTrebleClef.apply(complete, labels, annotationGray, width, height, staffs);
+        complete = PrintedBarlineTies.ensemble(complete, gray, annotationGray, width, height, staffs);
         complete = RestBeforeEntrance.apply(complete, inheritedMeter, annotationGray, width, height, staffs);
         complete = CroppedDyadInk.apply(complete, inheritedMeter, annotationGray, width, height, staffs);
         complete = OutsideQuarterRest.apply(complete, annotationGray, width, height, staffs);
         complete = LedgerPitchInk.apply(complete, annotationGray, width, height, staffs);
         complete = HollowStaffPitch.apply(complete, annotationGray, width, height, staffs);
+        complete = HollowChordInk.apply(complete, labels, annotationGray, width, height, staffs);
+        complete = OpenChordColumn.apply(complete, annotationGray, width, height, staffs);
         complete = EdgeHeadInk.apply(complete, annotationGray, width, height, staffs);
         complete = SharpChordAlias.apply(complete, annotationGray, width, height, staffs);
         complete = NaturalCancellation.apply(complete, gray, annotationGray, width, height, staffs);
         complete = CrowdedSharp.apply(complete, annotationGray, width, height);
         complete = OctaveSignInk.apply(complete, annotationGray, width, height);
         complete = BowlAccidental.apply(complete, labels, annotationGray, width, height, staffs);
+        complete = StaggeredChordSigns.apply(complete, gray, width, height, staffs);
         complete = TwinHeaderInk.apply(complete, annotationGray, width, height, staffs);
         complete = ScaleAccidental.apply(complete, annotationGray, width, height, staffs);
         complete = OverlaidThirds.apply(complete, annotationGray, width, height, staffs);
@@ -1436,14 +1481,60 @@ public final class SheetInterpreter {
         complete = ParallelSubdivisionClock.apply(complete, physicalPage, inheritedMeter);
         complete = AlignedTupletPulses.reconcile(complete, physicalPage, inheritedMeter);
         complete = BeamSubdivisionConsensus.apply(complete, physicalPage == 0);
+        complete = PairedWrittenTriplets.closingRest(complete, inheritedMeter);
+        complete = LedgerTupletInk.apply(complete, labels, gray, width, height, staffs);
         complete = RepeatedGraceFigure.betweenBeams(complete, labels, width, height);
+        complete = ParallelBarValues.apply(complete, labels, gray, width, height);
         complete = DottedHalfDyads.apply(complete, gray, annotationGray, width, height, staffs);
+        complete = UnisonPhraseInk.apply(complete, inheritedMeter, annotationGray, width, height, staffs);
         complete = RepeatedPhraseDots.apply(complete);
         complete = ClosedHalfStack.apply(complete, annotationGray, width, height, staffs);
         complete = PairedChordHeads.repeatedQuarters(complete, width, staffs);
+        complete = JoinedTremoloStrokes.ensemble(complete, gray, annotationGray, width, height, staffs);
+        complete = EnsembleRestInk.apply(complete, labels, gray, width, height, staffs);
+        complete = EnsembleMeterMargins.apply(complete, labels, gray, annotationGray, width, height, staffs);
+        complete = EnsembleRestColumns.apply(complete, gray, width, height, staffs);
+        complete = EnsembleBeamEnds.apply(complete, gray, width, height, staffs);
+        complete = EnsembleSharpInk.apply(complete, labels, gray, width, height, staffs);
+        complete = RestEntryInk.apply(complete, gray, width, height, staffs);
+        complete = EnsembleBeamThickness.apply(complete, gray, width, height, staffs);
+        complete = RestingRowGrace.apply(complete, gray, width, height, staffs);
+        complete = LedgerOctaveHeads.apply(complete, gray, width, height, staffs);
+        if (physicalPage == 0) complete = PairedMeterCopies.apply(complete, gray, width, height, staffs);
+        complete = RepeatedQuarterRests.apply(complete, labels, gray, width, height, staffs);
+        if (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)
+            complete = HollowCadence.apply(complete, labels, gray, width, height, staffs);
+        complete = DividedPedalInk.apply(complete, gray, width, height, staffs);
+        complete = OpposedTriplets.apply(complete, annotationGray, width, height, staffs);
+        complete = OpenChordHeads.pairedDyads(complete, gray, annotationGray, width, height, staffs, physicalPage);
+        complete = OpenThirds.apply(complete, annotationGray, width, height, staffs);
+        complete = OverlappingWholeSeconds.apply(complete, annotationGray, width, height, staffs);
+        complete = OpposedTiedSeconds.apply(complete, labels, gray, width, height, staffs);
+        complete = OpeningPickupContent.pairedChord(complete, physicalPage, gray, annotationGray, width, height, staffs);
+        complete = RepeatedDenseThirds.apply(complete, labels, annotationGray, width, height, staffs);
+        complete = EnsembleDupleHeader.suppressRests(complete, dupleHeaderEnd, width);
+        complete = InterruptedCompoundBeam.apply(complete, gray, width, height, staffs);
+        complete = DottedFlagClosure.apply(complete, gray, width, height, staffs);
+        complete = RepeatedLedgerDyad.apply(complete, labels, annotationGray, width, height, staffs);
+        complete = StaffDirectionInk.apply(complete, annotationGray, width, height, staffs);
+        if (inheritedMeter == null || inheritedMeter.numerator() == 4 && inheritedMeter.denominator() == 4)
+            complete = RepeatedRestBlocks.apply(complete, gray, width, height, staffs);
+        complete = EnsembleDirectionLetters.apply(complete, gray, width, height, staffs);
+        complete = EnsembleLedgerInk.apply(complete, gray, width, height, staffs);
+        if (inheritedMeter == null || inheritedMeter.numerator() == 4 && inheritedMeter.denominator() == 4)
+            complete = BracketedRestPulse.apply(complete, width, staffs, gray, height);
+        complete = EnsembleAccidentalShapes.apply(complete, labels, gray, width, height, staffs);
+        complete = EnsembleSilence.apply(complete, gray, width, height, staffs);
+        complete = GraceSignInk.apply(complete, labels, gray, width, height, staffs);
+        complete = ShaftBeamInk.apply(complete, labels, gray, width, height, staffs);
+        complete = RepeatedRestTail.apply(complete, gray, width, height, staffs);
+        complete = UnsupportedStaffMarks.apply(complete, labels, gray, width, height, staffs);
         if (complete != beforeSourceClock)
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
+        if (physicalPage == 0 && (inheritedMeter == null || inheritedMeter.numerator() == 4 && inheritedMeter.denominator() == 4))
+            complete = RepeatedRestBeamClock.apply(complete, annotationGray, width, height, staffs);
+        complete = PrintedBeamCompletion.secondary(complete, gray, annotationGray, width, height, staffs);
         return new AnalyzedPage(
                 complete,
                 clockAnalysis.notes(),

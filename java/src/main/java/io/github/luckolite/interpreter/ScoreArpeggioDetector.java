@@ -8,6 +8,69 @@ import java.util.*;
 public final class ScoreArpeggioDetector {
     private ScoreArpeggioDetector() {}
 
+    // The tail of a grand-staff wave may be segmented as a flat. Require a
+    // complete reversing stroke between two chords and a narrow continuation
+    // down to the bass head, without room for a separate accidental.
+    private static ScorePageInterpretation waveTail(ScorePageInterpretation page, byte[] gray, byte[] raw,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs.size() != 2 || raw == null || gray == raw || raw.length != gray.length
+                || page.notes().size() > 1024) return page;
+        float gap = staffs.get(1).gap();
+        if (!(gap >= 10 && gap <= 32)) return page;
+        List<ScoreNoteEvent> changes = null;
+        for (int i = 0; i < page.notes().size(); i++) {
+            var n = page.notes().get(i);
+            if (n.staffCount() != 2 || n.staffIndex() != 1 || n.stemDirection() >= 0
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT || n.tiedFromPrevious()
+                    || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()) continue;
+            var bar = page.measures().get(n.measureIndex());
+            int x = Math.round(headX(bar, n, w)), y = Math.round(n.pageY()*h);
+            int upper = 0, lower = 0, top = 0, bottom = y;
+            for (var p : page.notes()) {
+                if (p.measureIndex() != n.measureIndex() || Math.abs(headX(bar,p,w)-x) > gap*.48f) continue;
+                if (p != n && p.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) {
+                    upper = 0;
+                    break;
+                }
+                if (p.staffIndex() == 0) {
+                    upper++;
+                    top = Math.max(top, Math.round(p.pageY()*h));
+                } else {
+                    lower++;
+                    bottom = Math.min(bottom, Math.round(p.pageY()*h));
+                }
+            }
+            if (upper < 2 || lower < 2 || bottom-top < gap*5) continue;
+            int left = x-Math.round(gap*2.45f), right = x-Math.round(gap*1.45f);
+            int end = bottom - Math.round(.75f*gap);
+            if (!wave(raw,w,h,left,right,top+Math.round(.35f*gap),end,gap,3.5f)
+                    || !tailContinues(gray,w,h,left,right,end,y,gap)) continue;
+            if (changes == null) changes = new ArrayList<>(page.notes());
+            changes.set(i, n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY));
+        }
+        return changes == null ? page : page.withNotes(changes,
+                java.util.stream.IntStream.range(0,changes.size()).boxed().toList())
+                .withClockContextSource(page.clockContextSource());
+    }
+
+    static boolean tailContinues(byte[] ink, int w, int h, int left, int right, int from, int to, float gap) {
+        int margin = Math.round(gap*.48f);
+        if (from < 0 || to >= h || to-from < gap || left < 0 || right+margin >= w) return false;
+        int supported = 0;
+        for (int y = from; y <= to; y++) {
+            int count = 0, outside = 0;
+            for (int x = left; x <= right+margin; x++) {
+                if ((ink[y*w+x]&255) >= 165) continue;
+                if (x > right) outside++;
+                else count++;
+            }
+            if (count >= .8f*gap) continue;
+            if (outside > .2f*gap) continue;
+            if (count > 0 && count < .56f*gap) supported++;
+        }
+        return supported >= (to-from)*.65f;
+    }
+
     static ScorePageInterpretation apply(
             ScorePageInterpretation score,
             byte[] gray,
@@ -23,6 +86,7 @@ public final class ScoreArpeggioDetector {
             List<PlayingTechniqueDetector.Staff> staffs, int sourcePage, byte[] annotationGray) {
         if (gray == null || gray.length != width * height || width <= 0 || height <= 0)
             return score;
+        score = waveTail(score, gray, annotationGray, width, height, staffs);
         score = restoreRepeatedQuarterChord(score, gray, annotationGray, width, height);
         var done = new HashSet<String>();
         for (int i = 0; i < score.notes().size(); i++) {

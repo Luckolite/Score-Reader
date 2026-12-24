@@ -15,6 +15,44 @@ final class GrandStaffPulseClock {
 
     // Count simultaneous chord members once. Retain the owner indices so a
     // decision can be applied without rebuilding beam, tie or slur ownership.
+    // An eighth rest followed by five simultaneous attacks above a
+    // sustained lower voice establishes a complete three-beat grid.
+    private static boolean pairedOverPedal(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            Map<ScoreNoteEvent, Placement> out) {
+        if (row.size() < 11 || row.size() > 48 || rests.size() != 1 || rests.get(0).durationBeats() != .5
+                || rests.get(0).staffIndex() != 0 || rests.get(0).positionInMeasure() > .18f) return false;
+        var sorted = new ArrayList<>(row);
+        sorted.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        var bass = sorted.get(0);
+        if (bass.staffIndex() != 1 || bass.stemDirection() != -1 || bass.beamCount() != 0
+                || bass.unbeamedDurationBeats() != 2 || bass.augmentationDots() != 1
+                || bass.leadingRestBeats() != 0 || bass.positionInMeasure() > .18f) return false;
+        double start = -1;
+        int slot = 0, aligned = 0;
+        var plan = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        for (var n : sorted) {
+            if (n.staffCount() != 2 || n.tupletDivisor() != 1 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.followingRestBeats() != 0 || n.crossStaffBeam() || ScoreNoteTiming.grace(n)) return false;
+            if (n == bass) continue;
+            if (n.positionInMeasure() - start > .045f) {
+                if (slot != 0 && (aligned != 3 || n.positionInMeasure() - start < .08f)) return false;
+                aligned = 0;
+                start = n.positionInMeasure();
+                slot++;
+            }
+            if (slot > 5 || n.augmentationDots() > 0 || n.stemDirection() < 0
+                    || n.leadingRestBeats() != (slot == 1 && n.staffIndex() == 0 ? .5 : 0)
+                    || n.beamCount() != 1 && !(slot == 5 && n.beamCount() == 0
+                    && n.unbeamedDurationBeats() == 1)) return false;
+            if (n.beamCount() == 1) aligned |= 1 << n.staffIndex();
+            plan.put(n, new Placement(slot * .5, .5, 3));
+        }
+        if (slot != 5 || aligned != 3) return false;
+        out.putAll(plan);
+        out.put(bass, new Placement(0, 3, 3));
+        return true;
+    }
+
     private static final class Attack {
         final float x;
         final List<Integer> owners = new ArrayList<>();
@@ -74,14 +112,21 @@ final class GrandStaffPulseClock {
     /** Resolve missing bar length and recurring triplet subdivisions across a system. */
     static ScorePageInterpretation reconcile(ScorePageInterpretation score,
             int page, ScoreMeterChange initial) {
+        return reconcile(score, page, initial, null);
+    }
+
+    // An inferred three-quarter span is provisional. Only the same fallback
+    // object may yield to compound beaming, never a printed or inherited meter.
+    static ScorePageInterpretation reconcile(ScorePageInterpretation score,
+            int page, ScoreMeterChange initial, ScoreMeterChange cropped) {
         // Only the first page has a default clock rather than inherited context.
         if (page != 0 || (initial != null && (initial.numerator() != 4 || initial.denominator() != 4)))
             return score;
-        var metered = SharedSubdivisionGrid.apply(resolveMeter(score));
+        var metered = SharedSubdivisionGrid.apply(resolveMeter(score, cropped));
         return AlignedStaffDurations.apply(openingBalance(completeRestTriplets(openingRun(metered))));
     }
 
-    private static ScorePageInterpretation resolveMeter(ScorePageInterpretation score) {
+    private static ScorePageInterpretation resolveMeter(ScorePageInterpretation score, ScoreMeterChange cropped) {
         int count = score.measures().size();
         if (count < 2 || score.notes().size() < 12 || score.openingPickup()
                 || score.firstMeasureNumber() != 0 || score.meterChanges().size() > 1) return score;
@@ -135,6 +180,9 @@ final class GrandStaffPulseClock {
             }
         }
         if (!singleSystem) return recurringShortMeter(score, lanes);
+        if (printed != null && printed == cropped && printed.numerator() == 3
+                && consensus(lanes) == 3 && compoundPair(score, lanes))
+            return score.withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
         if (printed != null) return meteredThirds(score, lanes, printed.numerator());
         var held = sustainedClock(score, lanes);
         if (held != score) return held;
@@ -661,6 +709,45 @@ final class GrandStaffPulseClock {
         }
     }
 
+    // A slur can resemble a flag above a sustained note. The independently
+    // held bar, rightmost attack, and written dot must agree on the repair.
+    private static void dottedReentry(ScorePageInterpretation score, List<ScoreNoteEvent> row,
+            List<Integer> ids, List<ScoreRestEvent> rests, float span, Map<ScoreNoteEvent, Placement> out) {
+        var a = row.get(ids.get(0));
+        var b = row.get(ids.get(1));
+        var held = ScoreNoteTiming.writtenDurationBeats(a) == span ? a : b;
+        var first = a == held ? b : a;
+        var next = row.get(ids.get(2));
+        var last = row.get(ids.get(3));
+        if (span < 2.5 || span > 4 || held.stemDirection() != -first.stemDirection()
+                || first.stemDirection() == 0 || next.stemDirection() != first.stemDirection()
+                || last.stemDirection() != first.stemDirection()
+                || ScoreNoteTiming.writtenDurationBeats(held) != span
+                || first.beamCount() != 1 || first.augmentationDots() != 1
+                || next.beamCount() != 1 || next.augmentationDots() != 0
+                || ScoreNoteTiming.writtenDurationBeats(last) != span - 2
+                || first.positionInMeasure() > .18f || Math.abs(held.positionInMeasure() - first.positionInMeasure()) > .02f
+                || Math.abs(next.positionInMeasure() * span - 1.5) > .23
+                || Math.abs(last.positionInMeasure() * span - 2) > .23
+                || (last.positionInMeasure() - next.positionInMeasure()) * span < .28f
+                || next.positionInMeasure() - first.positionInMeasure()
+                        < 1.7 * (last.positionInMeasure() - next.positionInMeasure())) return;
+        for (var r : rests) if (r.staffIndex() == first.staffIndex()) return;
+        for (int i : ids) {
+            var n = row.get(i);
+            if (n.tiedFromPrevious() || n.boundaryTies() != 0 || silentGap(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0 || out.containsKey(n)) return;
+        }
+        for (var group : score.beamSource().resolve().groups())
+            for (var col : group.columns()) for (int owner : col.owners())
+                if (score.notes().get(owner) == first) return;
+        out.put(first, new Placement(0, 1.5, span));
+        out.put(next, new Placement(1.5, .5, span));
+        out.put(last, new Placement(2, span - 2, span));
+        out.put(held, new Placement(0, span, span));
+    }
+
+
     // A voice that fills the bar can keep its own clock when another
     // voice reattacks during a sustain. Reject unexplained horizontal gaps.
     private static void independentVoices(ScorePageInterpretation score, List<ScoreNoteEvent> row,
@@ -697,6 +784,7 @@ final class GrandStaffPulseClock {
             if (!safe || ids.size() < (held ? 3 : 4)) continue;
             ids.sort(Comparator.comparingDouble(i -> row.get(i).positionInMeasure()));
             if (!held && !divided) tiedApproach(score, row, rests, ids, span, result);
+            if (!held && !divided && ids.size() == 4) dottedReentry(score, row, ids, rests, span, result);
             if (!held && ids.size() < 5) continue;
             var upper = new Lane();
             var lower = new Lane();
@@ -1325,6 +1413,12 @@ final class GrandStaffPulseClock {
     // with a separately stemmed beam run, preserve the printed durations
     // even if the current meter has time left over.
     static void partialEnding(List<ScoreNoteEvent> row, float span, Map<ScoreNoteEvent, Placement> out) {
+        partialEnding(row,span,out,List.of());
+    }
+
+    static void partialEnding(List<ScoreNoteEvent> row, float span,
+            Map<ScoreNoteEvent, Placement> out, List<ScoreRestEvent> rests) {
+        if (rests.size()>1) return;
         if (span <= 2 || row.size() < 6 || row.size() > 16) return;
         ScoreNoteEvent anchor = null;
         for (var n : row) {
@@ -1368,6 +1462,17 @@ final class GrandStaffPulseClock {
             onset += length;
         }
         if (onset != 2) return;
+        // A quarter rest may complete the held voice while the other
+        // continues. Require its own staff, vertical side and release beat.
+        if (!rests.isEmpty()) {
+            var rest=rests.get(0);
+            if (rest.staffCount()!=2 || rest.staffIndex()!=held.staffIndex() || rest.durationBeats()!=1
+                    || (held.pageY()-rest.pageY())*held.stemDirection()<=0) return;
+            boolean aligned=false;
+            for (var n:moving) if (plan.get(n).onset()==1 && n.stemDirection()==-held.stemDirection()
+                    && Math.abs(n.positionInMeasure()-rest.positionInMeasure())<.035f) aligned=true;
+            if (!aligned) return;
+        }
         // A separate stemless mark must align unambiguously with an attack.
         for (var n : row) {
             if (n == anchor || n.stemDirection() != 0) continue;
@@ -1404,15 +1509,27 @@ final class GrandStaffPulseClock {
                 placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
             }
             float span = meter == null ? 4f : 4f * meter.numerator() / meter.denominator();
+            if (span == 3 && bar >= 0 && bar < score.measures().size()
+                    && score.measures().get(bar).cadenceQuarterBeats() == 0
+                    && pairedOverPedal(entry.getValue(), rests.getOrDefault(bar, List.of()), result)) continue;
+            if (span == 4 && (meter == null || meter.denominator() == 4) && bar >= 0
+                    && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                EnsemblePhrasePulse.place(entry.getValue(), rests.getOrDefault(bar, List.of()), result, score);
+            if (meter != null && meter.denominator() == 8 && meter.numerator() % 3 == 0
+                    && bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                EnsemblePhrasePulse.compound(entry.getValue(), rests.getOrDefault(bar, List.of()), meter.numerator() / 3, result);
             if ((meter == null || meter.denominator() == 4) && bar >= 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0 && score.beamSource().groups().isEmpty())
                 LayeredChordPulse.place(entry.getValue(), rests.getOrDefault(bar, List.of()), (int) span, result);
             if (meter != null && rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0)
                 IndependentStemLines.place(entry.getValue(), rests.get(bar), span, result);
-            if (bar > 0 && bar == score.measures().size() - 1 && !rests.containsKey(bar)
+            if (meter != null && meter.denominator() == 4 && (span == 3 || span == 4)
+                    && bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                EnsemblePhrasePulse.quarterColumns(entry.getValue(), rests.getOrDefault(bar, List.of()), (int) span, result);
+            if (bar > 0 && bar == score.measures().size() - 1
                     && score.measures().get(bar).cadenceQuarterBeats() == 0)
-                partialEnding(entry.getValue(), span, result);
+                partialEnding(entry.getValue(), span, result, rests.getOrDefault(bar,List.of()));
             // Older interpretations retain beam owners without the inferred ratio.
             // Use the same proof as recognition, including all four bass pulses.
             if (entry.getValue().size() == 18 && !rests.containsKey(bar)

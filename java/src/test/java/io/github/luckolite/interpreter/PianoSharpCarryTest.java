@@ -102,4 +102,68 @@ public final class PianoSharpCarryTest {
         assertEquals(-1, PianoSharpCarry.apply(beamed, labels, ink, ink.clone(), W, H, m -> {})
                 .notes().get(0).writtenAccidental());
     }
+
+    @Test public void beamedLedgerCrossNeedsSymbolSupportAndBothRasters() {
+        var note = new ScoreNoteEvent(0, 120f / W, 12, 1, 2, 160f / H, false,
+                0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0, 1, 0, 0, 18, false, 0, false, 0, 0, 1)
+                .withStemDirection(-1);
+        var original = score(List.of(note));
+        Arrays.fill(ink, (byte) 255);
+        var blank = ink.clone();
+        byte[] labels = new byte[W * H];
+        for (int y = -9; y <= 9; y++)
+            for (int x = -9; x <= 9; x++)
+                if (Math.abs(Math.abs(y) - Math.abs(x)) <= 3) {
+                    int at = (160 + y) * W + 95 + x;
+                    ink[at] = 0;
+                    labels[at] = OmrMeasurePostProcessor.SYMBOL;
+                }
+        var both = PianoSharpCarry.apply(original, labels, ink, ink.clone(), W, H, m -> {});
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP, both.notes().get(0).writtenAccidental());
+        assertSame(original, PianoSharpCarry.apply(original, labels, blank, ink, W, H, m -> {}));
+        assertSame(original, PianoSharpCarry.apply(original, new byte[W * H], ink, ink.clone(), W, H, m -> {}));
+    }
+
+    @Test public void staffRuleAtTheWaistRequiresSeparateArmEvidence() {
+        var note = new ScoreNoteEvent(0, 140f / W, 6, 1, 2, 180f / H, false,
+                0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1, 1, 0, 0, 18, false, 0, false, 0, 0, 1)
+                .withStemDirection(1);
+        var original = score(List.of(note));
+        Arrays.fill(ink, (byte) 255);
+        byte[] labels = new byte[W * H];
+        for (int y = -9; y <= 9; y++)
+            for (int x = -9; x <= 9; x++)
+                if (Math.abs(Math.abs(y) - Math.abs(x)) <= 3) {
+                    int at = (180 + y) * W + 105 + x;
+                    ink[at] = 0;
+                    if (y != 0) labels[at] = OmrMeasurePostProcessor.SYMBOL;
+                }
+        var both = PianoSharpCarry.apply(original, labels, ink, ink.clone(), W, H, m -> {});
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP, both.notes().get(0).writtenAccidental());
+        Arrays.fill(labels, 0, 180 * W, (byte) 0);
+        assertSame(original, PianoSharpCarry.apply(original, labels, ink, ink.clone(), W, H, m -> {}));
+    }
+
+    @Test public void displacedSecondMovesSharpColumnButNotItsOwner() {
+        var offset = head(0, 72, 4).withBeamAndStem(0, 0, 1);
+        var low = head(0, 100, 0).withBeamAndStem(0, -1, 1);
+        var high = head(0, 100, 5).withBeamAndStem(0, -1, 1);
+        var repeat = head(0, 230, 0).withBeamAndStem(0, -1, 1);
+        var peer = head(0, 218, 4).withBeamAndStem(0, -1, 1);
+        var chord = score(List.of(offset, low, high, peer, repeat));
+        sharp(42, 190);
+        var labels = new byte[ink.length];
+        for (int row = 155; row < 225; row++)
+            Arrays.fill(labels, row * W + 30, row * W + 57, (byte) OmrMeasurePostProcessor.CLEF_OR_KEY);
+        var result = PianoSharpCarry.apply(chord, labels, ink, ink.clone(), W, H, m -> {});
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, result.notes().get(1).writtenAccidental());
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, result.notes().get(4).writtenAccidental());
+        assertEquals(high, result.notes().get(2));
+        assertEquals(offset, result.notes().get(0));
+        var plain = score(List.of(low, high, peer, repeat));
+        assertSame(plain, PianoSharpCarry.apply(plain, labels, ink, ink.clone(), W, H, m -> {}));
+        var blank = new byte[ink.length];
+        Arrays.fill(blank, (byte) 255);
+        assertSame(chord, PianoSharpCarry.apply(chord, labels, blank, ink, W, H, m -> {}));
+    }
 }

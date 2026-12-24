@@ -92,4 +92,51 @@ public class NarrowBassClefTest {
     public void bodyMustStartNearTheTopStaffRule() throws Exception {
         assertFalse(recognizes(1, true, true, true, 0, 18, 98));
     }
+
+    private java.util.List<ScoreNoteEvent> splitOpening(boolean upperDot, boolean tail,
+            float curlPosition) throws Exception {
+        int w = 320, h = 200;
+        byte[] gray = new byte[w * h], labels = new byte[w * h];
+        Arrays.fill(gray, (byte) 255);
+        for (int y = 80; y <= 144; y += 16) rect(gray, w, 1, 88, y, 218, 1);
+        rect(gray, w, 1, 97, 83, 23, 8);
+        rect(gray, w, 1, 117, 86, 11, 25);
+        if (upperDot) rect(gray, w, 1, 133, 86, 5, 5);
+        rect(gray, w, 1, 133, 102, 5, 5);
+        if (tail) rect(gray, w, 1, 101, 117, 6, 14);
+        var curl = construct("Component", 120, 96, 111, 82, 94, 104f, 88f);
+        var body = construct("Component", 265, 111, 127, 82, 122, 119f, 102f);
+        var noteHead = construct("Component", 145, 185, 202, 119, 132, 193f, 125f);
+        var before = new ScoreNoteEvent(0, curlPosition, 7, 0, 1, 88f/h,
+                false, 0, 0, 2, 4);
+        var genuine = new ScoreNoteEvent(0, .5f, 2, 0, 1, 125f/h,
+                false, 0, 1, 2, 0);
+        var staff = construct("Staff", 80f, 144f, 16f);
+        var notes = java.util.List.of(construct("DetectedNote",before,curl,16f),
+                construct("DetectedNote",genuine,noteHead,16f));
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("applyPrintedClefs",
+                java.util.List.class,java.util.List.class,java.util.List.class,
+                byte[].class,byte[].class,int.class,int.class);
+        method.setAccessible(true);
+        var result = (java.util.List<?>) method.invoke(null,notes,java.util.List.of(staff),
+                java.util.List.of(body),labels,gray,w,h);
+        var getter = notes.get(0).getClass().getDeclaredMethod("event");
+        getter.setAccessible(true);
+        var events = new java.util.ArrayList<ScoreNoteEvent>();
+        for (var item : result) events.add((ScoreNoteEvent) getter.invoke(item));
+        return events;
+    }
+
+    @Test public void proofOfSplitOpeningFClefConsumesItsFalseNote() throws Exception {
+        var notes = splitOpening(true,true,.04f);
+        assertEquals(1,notes.size());
+        assertEquals(18,notes.get(0).clefBottomDiatonic());
+        assertEquals(2,notes.get(0).staffStep());
+    }
+
+    @Test public void unsupportedAdjacentHeadKeepsItsOriginalPitchOwnership() throws Exception {
+        assertEquals(2,splitOpening(false,true,.04f).size());
+        assertEquals(2,splitOpening(true,false,.04f).size());
+        assertEquals(2,splitOpening(true,true,.22f).size());
+    }
 }

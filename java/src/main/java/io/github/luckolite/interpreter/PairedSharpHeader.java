@@ -11,6 +11,105 @@ final class PairedSharpHeader {
 
     record Run(int start, int end, int fifths) {}
 
+    // An isolated sharp ahead of stacked meter digits. Verify long spines,
+    // separate feet, two wide bars and an empty interval before the meter.
+    static int ensembleSingle(byte[] gray, int w, int h, int start, float top, float gap, float offset) {
+        if (gray == null || gray.length != (long)w*h || !(gap >= 10 && gap <= 32)
+                || start < 6*gap || start > w-2*gap || top < 2*gap || top+5*gap >= h) return -1;
+        int cut = start - Math.round(.5f*gap);
+        boolean meter = precedingMeter(gray, w, h, cut, top, gap);
+        // A sloped staff may put the page-wide top line through the meter.
+        // Recover only its local phase, retaining the measured staff spacing.
+        if (!meter && offset > 0) {
+            float[] rules = PrintedDirectionStaff.printedRules(gray, w, h, start, top + 4 * gap, gap);
+            if (rules == null)
+                rules = PrintedDirectionStaff.printedRules(gray, w, h, start + 3 * gap, top + 4 * gap, gap);
+            if (rules == null || Math.abs(rules[1] - gap) > gap * .05f) return -1;
+            int localTop = Math.round(rules[0] - 4 * rules[1]);
+            if (Math.abs(localTop - top) > gap * .8f || localTop < 2 * gap || localTop + 5 * gap >= h)
+                return -1;
+            top = localTop;
+            meter = precedingMeter(gray, w, h, cut, top, gap);
+        }
+        if (!meter) return -1;
+        int wing = Math.round(.29f*gap);
+        for (int x = start-Math.round(3.9f*gap); x <= start-2.6f*gap; x++) {
+            for (int dy=-2; dy<=2; dy++) {
+                int cy = Math.round(top+offset*gap+dy*.25f*gap);
+                int spines = 0, ends = 0, upper = 0, lower = 0;
+                for (int j=-Math.round(1.2f*gap); j<=1.2f*gap; j++) {
+                    int pos = (cy+j)*w+x;
+                    if ((gray[pos-wing]&255)>=155 || (gray[pos+wing]&255)>=155) continue;
+                    spines++;
+                    if (Math.abs(j) >= .9f*gap && (gray[pos]&255)>170) ends++;
+                    if (Math.abs(j) < .22f*gap || Math.abs(j) > .75f*gap) continue;
+                    int dx = Math.round(.49f*gap), margin = Math.round(.83f*gap);
+                    if ((gray[pos-dx]&255)<155 && (gray[pos+dx]&255)<155
+                            && (gray[pos-margin]&255)>165 && (gray[pos+margin]&255)>165) {
+                        if (j<0) upper++; else lower++;
+                    }
+                }
+                if (spines < 2.0f*gap || ends < .22f*gap || upper < .12f*gap || lower < .12f*gap) continue;
+                int blank = 0;
+                for (int i = x+Math.round(.85f*gap); i <= start-1.65f*gap; i++) {
+                    int ink = 0;
+                    for (int y=cy-Math.round(gap); y<=cy+2.3f*gap; y++)
+                        if ((gray[y*w+i]&255)<155) ink++;
+                    if (ink < 1.3f*gap) blank++;
+                }
+                if (blank >= .6f*gap && blank >= start-x-2.68f*gap) return x;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean precedingMeter(byte[] gray, int w, int h, int cut, float top, float gap) {
+        for (int row = Math.round(top - .15f * gap); row <= top + .15f * gap; row++)
+            if (OmrMeasurePostProcessor.stackedBowls(gray, w, h, cut, row, gap)) return true;
+        return false;
+    }
+
+    // A third sharp lies above the top rule in treble and its crossbars
+    // can be split by that rule. Compare an evenly spaced F-C-G sequence.
+    static int ensembleThird(byte[] labels, byte[] ink, int w, int h, int start, float top, float gap, boolean upper) {
+        if (labels == null || ink == null || ink.length != (long)w*h || labels.length != ink.length
+                || !(gap >= 10 && gap <= 32) || top < 2*gap || top+5*gap >= h
+                || start < 12*gap || start >= w) return -1;
+        int best = 0, center = -1;
+        for (int x = start - Math.round(4.2f*gap); x < start - 2.5f*gap; x++) {
+            // A first sharp in a shorter signature has another sign a space to its right.
+            // The end of the signature instead has white space before the meter.
+            int clear = 0;
+            for (int col=x+Math.round(.72f*gap); col <= x+1.30f*gap; col++) {
+                int count = 0;
+                for (int row = Math.round(top); row < top+3*gap; row++)
+                    if ((ink[row*w+col]&255)<165) count++;
+                if (count < gap*.82f) clear++;
+            }
+            if (clear < gap*.29f) continue;
+            for (int row = -1; row <= 5; row++) {
+                float y = top + row*.25f*gap;
+                int third = crossbars(labels, ink, w, x, y-.5f*gap, gap);
+                if (third < 55) continue;
+                for (int dx = Math.round(1.1f*gap); dx <= 1.65f*gap; dx++) {
+                    int second = crossbars(labels, ink, w, x-dx, y+1.5f*gap, gap);
+                    int first = crossbars(labels, ink, w, x-2*dx, y, gap);
+                    if (first < 50 || second < 50 || first+second+third <= best) continue;
+                    if (upper) {
+                        int clef = 0;
+                        for (int i=x-2*dx-Math.round(4*gap); i<x-2*dx-1.65f*gap; i++)
+                            for (int j=Math.round(top-gap); j<top+4.8f*gap; j++)
+                                if (labels[j*w+i] == OmrMeasurePostProcessor.CLEF_OR_KEY) clef++;
+                        if (clef < 3.2f*gap*gap) continue;
+                    }
+                    best = first + second + third;
+                    center = x;
+                }
+            }
+        }
+        return center;
+    }
+
     static Run read(byte[] labels, byte[] gray, int width, int height, float top, float gap) {
         if (gray == null || labels == null || gray.length != (long) width * height
                 || labels.length != gray.length || !(gap >= 8 && gap <= 36)

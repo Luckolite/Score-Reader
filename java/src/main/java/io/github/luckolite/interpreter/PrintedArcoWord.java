@@ -17,12 +17,30 @@ final class PrintedArcoWord {
         for (int i = 0; i < words.size(); i++) {
             var word = words.get(i);
             String text = word.text().strip();
-            if (!text.equalsIgnoreCase("aro") && !text.equalsIgnoreCase("aco")
+            boolean cedilla = text.equalsIgnoreCase("ar\u00e7o") && flanked(word, words);
+            if (!cedilla && !text.equalsIgnoreCase("aro") && !text.equalsIgnoreCase("aco")
                     && !text.equalsIgnoreCase("arc")) continue;
             int left = Math.max(0, Math.round(word.left()*width));
             int right = Math.min(width, Math.round(word.right()*width));
             int top = Math.max(0, Math.round(word.top()*height));
             int bottom = Math.min(height, Math.round(word.bottom()*height));
+            if (cedilla) {
+                // Test the central letter band with the same open-c and closed-o proof.
+                int margin = Math.round((bottom-top)*.18f);
+                if (bottom-top < 12 || bottom-top > 96 || right-left < bottom-top) continue;
+                int edge = left;
+                for (; edge < left+margin && edge < right; edge++) {
+                    int ink = 0;
+                    for (int y = top; y < bottom; y++)
+                        if ((gray[y*width+edge]&255) < 170) ink++;
+                    if (ink == 0) break;
+                    if (edge == left && ink < .9f*(bottom-top)) break;
+                }
+                if (edge == left || edge == left+margin || edge >= right) continue;
+                left = edge;
+                top += margin;
+                bottom -= margin;
+            }
             if (!letters(gray, width, left, right, top, bottom, 170) && !letters(gray, width, left, right, top, bottom, 158)) continue;
             if (corrected == null) corrected = new ArrayList<>(words);
             corrected.set(i, new PlayingTechniqueDetector.Word(
@@ -90,5 +108,22 @@ final class PrintedArcoWord {
     private static boolean stroke(byte[] gray,int width,int y,int left,int right) {
         for (int x = left; x <= right; x++) if ((gray[y*width+x]&255) < 170) return true;
         return false;
+    }
+
+    // A rule at the box edge or a stem meeting the baseline may be read
+    // as a cedilla. Require aligned, independent copies above and below.
+    private static boolean flanked(PlayingTechniqueDetector.Word word, List<PlayingTechniqueDetector.Word> words) {
+        float span = word.right()-word.left(), size = word.bottom()-word.top();
+        if (!(span > 0 && size > 0) || words.size() > 512) return false;
+        boolean above = false, below = false;
+        for (var peer : words) {
+            if (!peer.text().strip().equalsIgnoreCase("arco")
+                    || Math.abs(peer.left()-word.left()) > .25f*span
+                    || Math.abs(peer.right()-word.right()) > .25f*span
+                    || Math.abs(peer.bottom()-peer.top()-size) > .4f*size) continue;
+            if (peer.bottom() < word.top()-size) above = true;
+            if (peer.top() > word.bottom()+size) below = true;
+        }
+        return above && below;
     }
 }

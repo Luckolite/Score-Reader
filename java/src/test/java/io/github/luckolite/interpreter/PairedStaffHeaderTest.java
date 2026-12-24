@@ -454,4 +454,83 @@ public class PairedStaffHeaderTest {
         for (int y = 138; y < 178; y++) Arrays.fill(gray, W * y + 108, W * y + 120, (byte) 255);
         assertNull(PairedStaffHeader.opening(score, measures, labels, gray, W, H));
     }
+
+    @Test public void matchingKeyDoesNotHideContradictedMeter() {
+        header(true, false);
+        var opening = bar(124);
+        var next = new MeasureRegion(.92f, .98f, opening.top(), opening.bottom());
+        var bars = List.of(opening, next);
+        var wrong = List.of(new ScoreMeterChange(0, 1, 4));
+        var first = new ScoreNoteEvent(0, .2f, 3, 0, 2, .3f, false, 0, 0, 0, 2);
+        var second = new ScoreNoteEvent(1, .2f, 4, 1, 2, .7f, false, 0, 0, 0, 2);
+        assertEquals(List.of(new ScoreMeterChange(0, 3, 4)),
+                PairedStaffHeader.repairContradictedShortMeter(wrong, null, List.of(first, second),
+                        bars, labels, gray, W, H));
+        assertSame(wrong, PairedStaffHeader.repairContradictedShortMeter(wrong, null, List.of(first),
+                bars, labels, gray, W, H));
+        Arrays.fill(labels, 120 * W, labels.length, (byte) 0);
+        assertSame(wrong, PairedStaffHeader.repairContradictedShortMeter(wrong, null, List.of(first, second),
+                bars, labels, gray, W, H));
+    }
+
+    @Test public void boundarySharpNeedsTwoIndependentPrintedCopies() {
+        int[] sharp = {0x80,0x80,0x84,0x84,0x84,0x284,0x3c4,0x3fc,0x3fe,0x1ff,0xff,0x8f,0x87,
+                0x84,0x84,0x384,0x3c4,0x3fc,0x3fe,0xff,0xdf,0x87,0x84,0x84,0x84,0x84,0x4,0x4};
+        Arrays.fill(gray, (byte) 255);
+        for (int top : new int[]{40, 140}) {
+            stamp(47, top - 1, BASS, 3);
+            stamp(83, top - 4, sharp, 3);
+            stamp(94, top + 11, sharp, 3);
+            stamp(105, top - 9, sharp, 3);
+            stamp(116, top + 6, sharp, 3);
+            for (int y = top; y <= top + 40; y += 10) {
+                Arrays.fill(gray, W * y + 40, W * (y + 1), (byte) 0);
+                Arrays.fill(labels, W * y + 40, W * (y + 1), (byte) 4);
+            }
+        }
+        for (int y = 40; y <= 180; y++) labels[W * y + 40] = 1;
+        assertEquals(4, PairedStaffHeader.read(labels, gray, W, H, bar(120)).fifths());
+        assertEquals(3, PairedStaffHeader.read(labels, gray, W, H, bar(115)).fifths());
+        // The segmentation still claims a sharp, but the lower raster is blank.
+        for (int y = 140; y < 180; y++) Arrays.fill(gray, W * y + 116, W * y + 127, (byte) 255);
+        assertEquals(3, PairedStaffHeader.read(labels, gray, W, H, bar(120)).fifths());
+    }
+
+    private OmrScoreInterpreter.Analysis fadedPair() {
+        Arrays.fill(gray, (byte) 255);
+        for (int top : new int[]{40, 140}) {
+            stamp(47, top - 1, BASS, 3);
+            stamp(83, top + 12, FLAT, 3);
+            stamp(94, top - 3, FLAT, 3);
+            for (int y = top; y <= top + 40; y += 10)
+                Arrays.fill(gray, W * y + 40, W * (y + 1), (byte) 0);
+        }
+        for (int y = 40; y <= 180; y++) labels[W * y + 40] = 1;
+        return new OmrScoreInterpreter.Analysis(
+                List.of(event(0, 0, .4f, 0), event(0, 1, .4f, 0)), List.of(), List.of());
+    }
+
+    @Test public void missingRailLabelsAllowTwoCompletePrintedStaves() {
+        var score = fadedPair();
+        var bars = List.of(bar(112));
+        var read = PairedStaffHeader.opening(score, bars, labels, gray, W, H);
+        assertNotNull(read);
+        assertEquals(-2, read.fifths());
+        assertEquals(ScoreNoteEvent.CLEF_BASS, read.upper());
+        assertEquals(ScoreNoteEvent.CLEF_BASS, read.lower());
+        Arrays.fill(gray, 180 * W + 40, 181 * W, (byte) 255);
+        assertNull(PairedStaffHeader.opening(score, bars, labels, gray, W, H));
+    }
+
+    @Test public void fadedPairNeedsBothPrintedCopiesAndNoConflictingClef() {
+        var score = fadedPair();
+        var bars = List.of(bar(112));
+        var conflict = new OmrScoreInterpreter.Analysis(
+                List.of(score.notes().get(0).withClef(ScoreNoteEvent.CLEF_TREBLE), score.notes().get(1)),
+                List.of(), List.of());
+        assertNull(PairedStaffHeader.opening(conflict, bars, labels, gray, W, H));
+        for (int y = 136; y < 164; y++) if (y % 10 != 0)
+            Arrays.fill(gray, y * W + 94, y * W + 104, (byte) 255);
+        assertNull(PairedStaffHeader.opening(score, bars, labels, gray, W, H));
+    }
 }

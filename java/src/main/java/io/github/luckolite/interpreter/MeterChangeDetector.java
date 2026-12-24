@@ -137,9 +137,130 @@ public final class MeterChangeDetector {
         }
     }
 
+    /** Three aligned, independently readable copies establish a wide compound opening. */
+    // Stacked identical digits may not be offered to OCR when both feet touch a rule.
+    // Confirm a split crown, descending diagonal and broad low foot independently.
+    static boolean stackedTwos(byte[] image, int w, int h, int x, int top, float g) {
+        if (g < 11 || g > 32 || top < 0 || top + 4 * g >= h || x < g || x + g >= w) return false;
+        for (int digit = 0; digit < 2; digit++) {
+            int crown = 0, diagonal = 0, foot = 0;
+            for (int dy = 0; dy < 2 * g; dy++) {
+                int start = (Math.round(top + digit * 2 * g) + dy) * w + x;
+                int left = 0, middle = 0, right = 0;
+                for (int dx = -Math.round(.8f * g); dx <= .8f * g; dx++) {
+                    if ((image[start + dx] & 255) >= 160) continue;
+                    if (dx < -.25f * g) left++;
+                    else if (dx > .25f * g) right++;
+                    else middle++;
+                }
+                if (dy > .17f * g && dy < .87f * g && left >= .15f * g && right >= .17f * g
+                        && middle < .20f * g) crown++;
+                if (dy > 1.12f * g && dy < 1.60f * g && left + middle >= .18f * g
+                        && left + middle < .78f * g && right < .17f * g) diagonal++;
+                if (dy > 1.58f * g && dy < 1.93f * g && left + middle + right > .94f * g
+                        && middle >= .35f * g && left >= .09f * g && right >= .14f * g) foot++;
+            }
+            if (crown < .24f * g || diagonal < .10f * g || foot < (digit == 0 ? 1 : .14f * g)) return false;
+        }
+        return true;
+    }
+
+    private static OpeningMeterOwnership ensembleCompoundOpening(byte[] labels, byte[] gray, byte[] source,
+            int width, int height, List<MeasureRegion> measures, List<ScoreNoteEvent> notes) {
+        if (measures.isEmpty() || labels == null || gray == null || source == null
+                || labels.length != (long) width * height || gray.length != labels.length
+                || source.length != labels.length
+                || notes.stream().noneMatch(n -> n.measureIndex() == 0 && n.staffCount() >= 3)) return null;
+        var bar = measures.get(0);
+        int matches = 0;
+        float last = -1, first = 0;
+        for (var staff : RawStaffLineDetector.detect(gray, width, height)) {
+            float gap = staff.gap();
+            if (staff.center() < bar.top() * height || staff.center() > bar.bottom() * height
+                    || gap < 11 || gap > 32 || (matches > 0 && staff.center() - last < 5 * gap)) continue;
+            int left = Math.round(bar.left() * width);
+            for (int cx = left; cx <= left + 1.5f * gap; cx++) {
+                if (matches > 0 && Math.abs(first - cx) > gap * .4f) continue;
+                if (!stackedTwos(gray, width, height, cx, staff.top(), gap)
+                        || !stackedTwos(source, width, height, cx, staff.top(), gap)) continue;
+                if (matches++ == 0) first = cx;
+                last = staff.center();
+                if (matches >= 3) {
+                    float anchor = first;
+                    var kept = notes.stream().filter(n -> n.measureIndex() != 0 || n.staffCount() < 3
+                            || n.stemDirection() != 0 || n.beamCount() != 0 || n.unbeamedDurationBeats() < 4
+                            || Math.abs((bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * width
+                                    - anchor) > gap * .75f).toList();
+                    return new OpeningMeterOwnership(kept, new ScoreMeterChange(0, 2, 2));
+                }
+                break;
+            }
+        }
+        var copies = new ArrayList<Crop>();
+        for (var c : candidates(labels, gray, width, height)) {
+            float g = c.gap(), x = (c.left() + c.right()) * .5f;
+            if (g < 11 || g > 32 || c.right() - c.left() < 2.1f * g || c.right() - c.left() > 3.2f * g
+                    || Math.abs(x - bar.left() * width) > g * 1.5f
+                    || c.firstLine() < bar.top() * height - g || c.firstLine() + 4 * g > bar.bottom() * height + g
+                    || !printedTwelveEight(gray, width, height, c)
+                    || !printedTwelveEight(source, width, height, c)) continue;
+            if (copies.stream().anyMatch(other -> Math.abs(c.firstLine() - other.firstLine()) < 5 * g)) continue;
+            copies.add(c);
+        }
+        for (var seed : copies) {
+            float x = (seed.left() + seed.right()) * .5f, g = seed.gap();
+            if (copies.stream().filter(c -> Math.abs((c.left() + c.right()) * .5f - x) < g * .50f
+                    && Math.abs(c.gap() - g) < .13f * g).count() < 3) continue;
+            var kept = notes.stream().filter(n -> n.measureIndex() != 0 || n.staffCount() < 3 || n.stemDirection() != 0 || n.beamCount() != 0 || n.unbeamedDurationBeats() < 4
+                    || Math.abs((bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * width - x)
+                            > g * 1.4f).toList();
+            return new OpeningMeterOwnership(kept, new ScoreMeterChange(0, 12, 8));
+        }
+        return null;
+    }
+
+    /** Stem of 1 beside the upper bowl and foot of 2, over both openings of 8. */
+    static boolean printedTwelveEight(byte[] gray, int width, int height, Crop c) {
+        float g = c.gap(), x = (c.left() + c.right()) * .5f;
+        int left = Math.round(x - g * 1.45f), right = Math.round(x + g * 1.45f);
+        if (left < 0 || right >= width || c.firstLine() < 0 || c.firstLine() + 4 * g >= height) return false;
+        int crown = 0, diagonal = 0, foot = 0, top = 0, bottom = 0;
+        int[] starts = new int[3], ends = new int[3];
+        for (int y = c.firstLine(); y < c.firstLine() + 4 * g; y++) {
+            float line = (y - c.firstLine()) / g;
+            int runs = 0;
+            for (int i = left; i <= right && runs <= 3; ) {
+                if ((gray[y * width + i] & 255) >= 160) { i++; continue; }
+                int from = i++;
+                while (i <= right && (gray[y * width + i] & 255) < 160) i++;
+                if (i - from < g * .09f) continue;
+                if (runs < 3) {
+                    starts[runs] = from;
+                    ends[runs] = i;
+                }
+                runs++;
+            }
+            if (runs < 2 || runs > 3 || starts[0] > x - g * .35f || ends[0] > x + g * .08f) continue;
+            if (line < .89f && runs == 3 && starts[1] - ends[0] >= g * .14f
+                    && starts[2] - ends[1] >= g * .13f && ends[2] > x + g * .7f) crown++;
+            if (runs != 2) continue;
+            if (line > 1.08f && line < 1.50f && starts[1] > x && ends[1] - starts[1] < g * .68f)
+                diagonal++;
+            if (line > 1.53f && line < 1.97f && ends[1] - starts[1] > g * .90f) foot++;
+            if (starts[1] - ends[0] < g * .25f || ends[1] < x + g * .23f) continue;
+            if (line > 2.25f && line < 2.80f) top++;
+            if (line > 3.25f && line < 3.80f) bottom++;
+        }
+        return crown >= g * .20f && diagonal >= g * .12f && foot >= g * .08f
+                && top >= g * .18f && bottom >= g * .18f;
+    }
+
+
     static OpeningMeterOwnership captureOpeningMeterAlias(byte[] labels, byte[] gray, byte[] source,
             int width, int height, List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
             List<ScoreRestEvent> rests) {
+        var ensemble = ensembleCompoundOpening(labels, gray, source, width, height, measures, notes);
+        if (ensemble != null) return ensemble;
         var compound = captureOpeningRestMeter(labels, gray, source, width, height, measures, notes, rests);
         if (compound.meter() != null) return compound;
         var sharp = openingSharpAlias(labels, gray, source, width, height, measures, notes);
@@ -870,21 +991,33 @@ public final class MeterChangeDetector {
                 return false;
         }
         var copies = new ArrayList<Crop>(2);
+        var printed = new ArrayList<Crop>(2);
         for (var crop : crops) {
-            if (followingMeasure(crop, width, height, measures) != 0
-                    || !sixEightCopy(gray, width, crop, measures.get(0))
-                    || !precedesNotes(crop, labels, gray, width, height, 0, measures, notes))
+            if (followingMeasure(crop, width, height, measures) != 0) continue;
+            boolean topology = sixEightCopy(gray, width, crop, measures.get(0));
+            float gap = crop.gap();
+            float distance = Math.abs((crop.left()+crop.right())*.5f - measures.get(0).left()*width);
+            boolean nearBar = gap >= 10 && distance <= .85f*gap && crop.right()-crop.left() <= 2.7f*gap;
+            if ((!topology && !nearBar) || !precedesNotes(crop, labels, gray, width, height, 0, measures, notes))
                 continue;
             var font = MeterFontMatcher.readCrop(gray, width, height, crop);
-            if (font.text().isBlank() && font.topScore() >= .78f && font.bottomScore() >= .72f)
+            if (topology && font.text().isBlank() && font.topScore() >= .78f && font.bottomScore() >= .72f)
                 copies.add(crop);
+            if (nearBar && "6/8".equals(font.text()) && Math.min(font.topScore(), font.bottomScore()) >= .84f)
+                printed.add(crop);
         }
+        // A wider piano brace can put two independently legible numeral
+        // pairs beyond the range used for partially recognized counters.
+        return alignedSixEight(copies, false) || alignedSixEight(printed, true);
+    }
+
+    static boolean alignedSixEight(List<Crop> copies, boolean legible) {
         for (var top : copies)
             for (var bottom : copies) {
                 float gap = (top.gap() + bottom.gap()) * .5f;
                 float vertical = bottom.firstLine() - top.firstLine();
-                if (vertical >= gap * 6.5f && vertical <= gap * 11.5f
-                        && Math.abs(top.gap() - bottom.gap()) <= gap * .16f
+                if (vertical >= gap * 6.5f && vertical <= gap * (legible ? 15 : 11.5f)
+                        && Math.abs(top.gap() - bottom.gap()) <= gap * (legible ? .08f : .16f)
                         && Math.abs(top.left() + top.right() - bottom.left() - bottom.right()) <= gap * .8f)
                     return true;
             }

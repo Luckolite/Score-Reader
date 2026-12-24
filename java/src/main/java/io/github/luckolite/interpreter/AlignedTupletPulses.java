@@ -234,18 +234,39 @@ final class AlignedTupletPulses {
             start += count;
         }
         if (boundaries.size() != span * 2 || singles < 1 || marked < 3) return null;
+        // A longer note can ring over a complete rhythm in the opposite voice.
+        if (!alignedAttacks(notes, opposing, boundaries, span)) {
+            boolean aligned = false;
+            for (int direction : new int[]{-1, 1}) {
+                var voice = opposing.stream().filter(i -> notes.get(i).stemDirection() == direction).toList();
+                if (voice.size() < 3 || voice.size() == opposing.size()
+                        || !alignedAttacks(notes, voice, boundaries, span)) continue;
+                if (opposing.stream().map(notes::get).filter(n -> n.stemDirection() != direction)
+                        .allMatch(n -> n.stemDirection() == -direction && n.beamCount() == 0
+                                && boundaries.stream().anyMatch(x -> Math.abs(x - n.positionInMeasure()) <= .022))) {
+                    aligned = true;
+                    break;
+                }
+            }
+            if (!aligned) return null;
+        }
+        return new Fit(6, moving.size(), 0, 0, placements, triples);
+    }
+
+    private static boolean alignedAttacks(List<ScoreNoteEvent> notes, List<Integer> opposing,
+            List<Double> boundaries, int span) {
         int tick = 0, anchors = 0;
         for (var col : columns(notes, opposing)) {
-            if (tick >= boundaries.size() || Math.abs(position(notes, col) - boundaries.get(tick)) > .022) return null;
+            if (tick >= boundaries.size() || Math.abs(position(notes, col) - boundaries.get(tick)) > .022) return false;
             double value = col.stream().map(notes::get).mapToDouble(ScoreNoteTiming::writtenDurationBeats)
                     .max().orElse(0);
-            if (!(value >= .5) || value * 2 != Math.rint(value * 2)) return null;
+            if (!(value >= .5) || value * 2 != Math.rint(value * 2)) return false;
             tick += (int) (value * 2);
             anchors++;
         }
         if (anchors < 3 || tick != span * 2 || boundaries.get(0) > .20
-                || boundaries.get(boundaries.size() - 1) < .74) return null;
-        return new Fit(6, moving.size(), 0, 0, placements, triples);
+                || boundaries.get(boundaries.size() - 1) < .74) return false;
+        return true;
     }
 
     private static List<Integer> indices(List<ScoreNoteEvent> notes, List<Integer> row, int staff) {

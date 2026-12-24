@@ -35,6 +35,8 @@ final class RepeatBarlineNoteAliases {
                 || original.length != prepared.length) return false;
         if (headX < edge - (bar.bottom() - bar.top()) * height * .20f
                 || headX > edge + (bar.bottom() - bar.top()) * height * .12f) return false;
+        if (staffs.size() >= 3 && staffs.get(0).count() >= 3)
+            return ensembleRule(staffs, bar, prepared, original, width, height, minX, maxX, headX, headY, edge);
         var upper = physicalStaff(staffs, bar, 0, height);
         var lower = physicalStaff(staffs, bar, 1, height);
         if (upper == null || lower == null
@@ -61,6 +63,48 @@ final class RepeatBarlineNoteAliases {
         }
         return terminalOwns(prepared, width, height, edge, owner, other, minX, maxX, headX, headY)
                 && terminalOwns(original, width, height, edge, owner, other, minX, maxX, headX, headY);
+    }
+
+    // A broad vertical stripe continuous through several staves and the
+    // whitespace between them owns the compact masks wholly inside its width.
+    private static boolean ensembleRule(List<PlayingTechniqueDetector.Staff> staffs, MeasureRegion region,
+            byte[] prepared, byte[] original, int w, int h, int minX, int maxX, float x, float y, int edge) {
+        PlayingTechniqueDetector.Staff owner = null;
+        int from = h, to = -1, lines = 0;
+        for (var s : staffs) {
+            if (s.count() < 3 || !(s.gap() >= 8 && s.gap() <= 36)
+                    || s.top() < region.top() * h - s.gap() || s.bottom() > region.bottom() * h + s.gap())
+                continue;
+            from = Math.min(from, Math.round(s.top()));
+            to = Math.max(to, Math.round(s.bottom()));
+            lines++;
+            if (y >= s.top() && y <= s.bottom()) owner = s;
+        }
+        if (owner == null || lines < 3 || from < 0 || to >= h) return false;
+        float gap = owner.gap();
+        if (Math.abs(x - edge) > gap || minX < 2*gap || maxX + 2*gap >= w
+                || maxX - minX > 1.45f*gap || to - from < 14*gap) return false;
+        int top = Math.round(owner.top()), bottom = Math.round(owner.bottom());
+        int a = w, b = -1, shared = 0, run = 0;
+        // A tilted repeat can split the heavy and thin strokes by a few pixels.
+        // Find their local envelope and require a continuous common core.
+        for (int col = Math.round(x - 1.35f * gap); col <= x + 1.35f * gap; col++) {
+            if (ruleColumn(prepared, w, col, top, bottom) && ruleColumn(original, w, col, top, bottom)) {
+                a = Math.min(a, col);
+                b = col;
+                if (ruleColumn(prepared, w, col, from, to) && ruleColumn(original, w, col, from, to)) {
+                    shared = Math.max(shared, ++run);
+                    continue;
+                }
+            }
+            run = 0;
+        }
+        if (shared < .30f * gap) return false;
+        var rule = new Rule(a,b);
+        return rule.width() >= .46f*gap && rule.width() <= 1.5f*gap
+                && minX >= a - .18f*gap && maxX <= b + .18f*gap
+                && noHeadShoulder(prepared, w, owner, rule, y)
+                && noHeadShoulder(original, w, owner, rule, y);
     }
 
     private static boolean terminalOwns(byte[] gray, int width, int height, int edge,
@@ -285,6 +329,47 @@ final class RepeatBarlineNoteAliases {
         }
         return null;
     }
+
+    // A flat's upright cannot run through the full staff and into the gap
+    // between parts. Check adjacent columns on both rasters before vetoing it.
+    static boolean ownsSignatureStem(byte[] gray, byte[] raw, int w, int h, float boundary,
+            float x, float top, float gap, int index, int count) {
+        if (count < 2 || index < 0 || index >= count || !(gap >= 8 && gap <= 32)
+                || gray == null || raw == null || gray.length != (long) w * h || raw.length != gray.length
+                || !(Math.abs(x - boundary) <= gap)) return false;
+        int from = Math.round(top - (index == 0 ? 0 : 2 * gap));
+        int to = Math.round(top + (index == 0 ? 6 : 4) * gap);
+        int left = Math.round(x - .26f * gap), right = Math.round(x + .26f * gap);
+        if (from < 0 || to >= h || left < 0 || right >= w) return false;
+        int run = 0;
+        for (int col = left; col <= right; col++) {
+            if (ruleColumn(gray, w, col, from, to) && ruleColumn(raw, w, col, from, to)) {
+                if (++run >= Math.max(2, Math.round(.14f * gap))) return true;
+            } else run = 0;
+        }
+        return false;
+    }
+
+
+    // Find the thin join between a barline and an adjacent accidental.
+    static int afterRule(byte[] labels, byte[] gray, byte[] source, int width, int height,
+            int left, int right, int top, int bottom, float staffTop, float gap, int index, int count) {
+        if (!(gap >= 8 && gap <= 32) || right - left + 1 < 1.65f * gap || right - left + 1 > 2.65f * gap
+                || bottom - top + 1 < 2.2f * gap || bottom - top + 1 > 3.8f * gap
+                || labels == null || labels.length != (long) width * height
+                || left < 0 || right >= width || top < 0 || bottom >= height
+                || !ownsSignatureStem(gray, source, width, height, left, left, staffTop, gap, index, count))
+            return -1;
+        for (int x = left + Math.round(.3f * gap); x <= left + .92f * gap; x++) {
+            if (right - x < .93f * gap || right - x > 1.7f * gap) continue;
+            int support = 0;
+            for (int y = top; y <= bottom; y++)
+                if (labels[y * width + x] == OmrMeasurePostProcessor.CLEF_OR_KEY) support++;
+            if (support < .3f * gap) return x + 1;
+        }
+        return -1;
+    }
+
 
     private static boolean ruleColumn(byte[] gray, int width, int x, int top, int bottom) {
         int hits = 0;

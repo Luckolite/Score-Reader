@@ -150,6 +150,22 @@ final class WholeRestMeterContext {
                                 old.staffCount()));
             }
         }
+        if (staffs.size() >= 3 && staffs.size() <= 8 && rests.size() <= 512 && s.notes().size() <= 2048) {
+            for (int i = 0; i < rests.size(); i++) {
+                var r = rests.get(i);
+                int mi = r.measureIndex(), staff = r.staffIndex();
+                if (r.isFullMeasure() || r.durationBeats() != 4 || !shortBars.contains(mi)
+                        || r.staffCount() != staffs.size() || staff < 0 || staff >= staffs.size()
+                        || mi == 0 && s.openingPickup() || s.measures().get(mi).cadenceQuarterBeats() != 0
+                        || s.clockContextSource().ownsRest(i, mi)
+                        || decisions.stream().anyMatch(d -> d.event().measureIndex() == mi && d.event().staffIndex() == staff)
+                        || rests.stream().filter(v -> v.measureIndex() == mi && v.staffIndex() == staff).count() != 1
+                        || s.notes().stream().anyMatch(n -> n.measureIndex() == mi && n.staffIndex() == staff)) continue;
+                if (localPlate(gray, w, h, s.measures().get(mi), staffs.get(staff), r))
+                    rests.set(i, ScoreRestEvent.fullMeasure(mi, r.positionInMeasure(), r.pageY(),
+                            r.pageHeight(), staff, r.staffCount()));
+            }
+        }
         if (rests.equals(s.rests())) return s;
         return new ScorePageInterpretation(
                         s.measures(),
@@ -211,4 +227,50 @@ final class WholeRestMeterContext {
         return score.withRests(retained).withNotes(notes,
                 java.util.stream.IntStream.range(0, notes.size()).boxed().toList());
     }
+    // A page-wide line detector may skip a curved row. Recheck only a centered,
+    // already detected whole glyph in a short, otherwise silent ensemble part.
+    static boolean localPlate(byte[] g, int w, int h, MeasureRegion bar,
+            PlayingTechniqueDetector.Staff staff, ScoreRestEvent rest) {
+        if (staff == null) return false;
+        float gap = staff.gap();
+        if (g == null || w <= 0 || h <= 0 || g.length != (long)w*h
+                || !(gap >= 10 && gap <= 26) || staff.index() != rest.staffIndex()
+                || staff.count() != rest.staffCount() || Math.abs(rest.positionInMeasure()-.5f) > .035f
+                || !(rest.pageHeight()*h >= .36f*gap && rest.pageHeight()*h <= .66f*gap)) return false;
+        int x = Math.round(w*(bar.left()+rest.positionInMeasure()*(bar.right()-bar.left())));
+        int y = Math.round(h*rest.pageY()), radius = Math.round(3.25f*gap);
+        if (x-radius < 0 || x+radius >= w || x-radius < bar.left()*w || x+radius > bar.right()*w
+                || y-2*gap < 0 || y+4*gap >= h || Math.abs(y-staff.top()-1.4f*gap) > .4f*gap) return false;
+        int depth = Math.round(rest.pageHeight()*h);
+        int first = Math.round(rest.pageY()*h-(depth-1)*.5f), last = first+depth-1;
+        // Scan all five local rules. The rectangle must hang from the second
+        // rule with a clear gap below, excluding halves resting on the third.
+        for (int i = -1; i <= 3; i++) {
+            int center = Math.round(first-1 + i*gap);
+            int best = 0;
+            int edge = i == 0 ? 0 : Math.round(gap*.18f);
+            for (int row = center-edge; row <= center+edge; row++) {
+                int hits = 0;
+                for (int u = x-radius; u <= x+radius; u++)
+                    if ((g[row*w+u]&255) < 170) hits++;
+                best = Math.max(best, hits);
+            }
+            if (best < .80f*(2*radius+1)) return false;
+        }
+        int core = Math.round(.48f*gap), side = Math.round(.84f*gap);
+        for (int row = first; row <= last+1; row++) {
+            if (row <= last)
+                for (int u = x-core; u <= x+core; u++) if ((g[row*w+u]&255) >= 170) return false;
+            // Reject detached dots, adjacent strokes and thick rules.
+            if (row == first) continue; // The upper edge can share the antialiased rule fringe.
+            for (int dx = side; dx <= radius; dx++)
+                if ((g[row*w+x+dx]&255) < 225 || (g[row*w+x-dx]&255) < 225) return false;
+        }
+        for (int dx = -radius; dx <= radius; dx++)
+            if ((g[(last+2)*w+x+dx]&255) < 225 || (g[(first-1-Math.round(.33f*gap))*w+x+dx]&255) < 225)
+                return false;
+        return true;
+    }
+
+
 }

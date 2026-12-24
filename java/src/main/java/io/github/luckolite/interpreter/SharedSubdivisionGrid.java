@@ -3,6 +3,7 @@
 package io.github.luckolite.interpreter;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +27,7 @@ final class SharedSubdivisionGrid {
     }
 
     private record Row(int bar, List<Column> cols, List<Integer> order) {}
-    private record Plan(Row row, List<Integer> sizes, boolean continuation) {}
+    private record Plan(Row row, List<Integer> sizes, BitSet straight) {}
 
     private static List<Row> rows(ScorePageInterpretation score) {
         var rows = new ArrayList<Row>();
@@ -105,17 +106,69 @@ final class SharedSubdivisionGrid {
         }
     }
 
+    // A repeated downstem chord establishes all three attacks. A separate
+    // upstem lying between its second and third attacks belongs to a duple voice.
+    private static BitSet straightPairs(Row row, List<ScoreNoteEvent> notes) {
+        var straight = new BitSet();
+        for (int k = 0; k + 2 < row.cols.size(); k += 3) {
+            var first = row.cols.get(k);
+            var middle = row.cols.get(k + 1);
+            var last = row.cols.get(k + 2);
+            for (int staff = 0; staff < 2; staff++) {
+                int a = first.highest(notes, staff), b = middle.highest(notes, staff), c = last.highest(notes, staff);
+                if (a < 0 || b < 0 || c < 0) continue;
+                var upper = notes.get(a);
+                var inner = notes.get(b);
+                var end = notes.get(c);
+                if (upper.stemDirection() != 1 || end.stemDirection() != 1 || inner.stemDirection() != -1
+                        || upper.beamCount() != 1 || end.beamCount() != 1 || inner.beamCount() != 1
+                        || Math.min(upper.staffStep(), end.staffStep()) < inner.staffStep() + 3
+                        || upper.tiedFromPrevious() || end.tiedFromPrevious()) continue;
+                int firstPitch = Integer.MIN_VALUE;
+                for (int owner : middle.owners) {
+                    var root = notes.get(owner);
+                    if (root.staffIndex() != staff || root.stemDirection() != -1 || root.beamCount() != 1) continue;
+                    var left = repeatedTone(first, root, notes);
+                    var right = repeatedTone(last, root, notes);
+                    if (left == null || right == null) continue;
+                    float start = left.positionInMeasure(), range = right.positionInMeasure() - start;
+                    float second = (end.positionInMeasure() - start) / range;
+                    if (range > 0 && Math.abs(upper.positionInMeasure() - start) <= range * .06f
+                            && Math.abs((root.positionInMeasure() - start) / range - .5f) <= .07f
+                            && second >= .62f && second <= .89f) {
+                        if (firstPitch == Integer.MIN_VALUE) firstPitch = root.staffStep();
+                        else if (firstPitch != root.staffStep()) {
+                            straight.set(a);
+                            straight.set(c);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        return straight;
+    }
+
+    private static ScoreNoteEvent repeatedTone(Column col, ScoreNoteEvent root, List<ScoreNoteEvent> notes) {
+        for (int index : col.owners) {
+            var n = notes.get(index);
+            if (n.staffIndex() == root.staffIndex() && n.staffStep() == root.staffStep()
+                    && n.stemDirection() == -1 && n.beamCount() == 1) return n;
+        }
+        return null;
+    }
+
     // A uniform grid needs a fully marked neighbor and regular spacing.
     // Unbeamed notes on the pulse can belong to a slower accompaniment.
     private static boolean continuation(Row row, int beats, List<ScoreNoteEvent> notes,
-            List<Row> rows, boolean timing) {
+            List<Row> rows, boolean timing, BitSet straight) {
         if (row.cols.size() != beats * 3) return false;
         int eighths = 0;
         for (int i : row.order) {
             var n = notes.get(i);
             if (n.beamCount() > 1 || !timing && n.tupletDivisor() != 1) return false;
             if (n.beamCount() == 1) {
-                if (timing && n.tupletDivisor() != 3) return false;
+                if (timing && n.tupletDivisor() != 3 && !straight.get(i)) return false;
                 eighths++;
             }
         }
@@ -152,8 +205,9 @@ final class SharedSubdivisionGrid {
         for (var row : all) {
             int count = row.cols.size();
             if (count < 3 || count > beats * 3 || score.measures().get(row.bar).cadenceQuarterBeats() != 0) continue;
-            if (continuation(row, beats, notes, all, timing)) {
-                plans.add(new Plan(row, java.util.Collections.nCopies(beats, 3), true));
+            var straight = count == beats * 3 ? straightPairs(row, notes) : null;
+            if (continuation(row, beats, notes, all, timing, straight)) {
+                plans.add(new Plan(row, java.util.Collections.nCopies(beats, 3), straight));
                 continue;
             }
             if (row.cols.stream().anyMatch(c -> c.hands != 3)) continue;
@@ -165,10 +219,10 @@ final class SharedSubdivisionGrid {
             var sizes = solutions.get(0);
             if (span == beats && sizes.contains(2)
                     && row.order.stream().anyMatch(i -> notes.get(i).tupletDivisor() == 3)) mixed = true;
-            plans.add(new Plan(row, sizes, false));
+            plans.add(new Plan(row, sizes, null));
         }
         // An incomplete opening bar alone is never evidence for a pickup.
-        if (!mixed) plans.removeIf(p -> !p.continuation);
+        if (!mixed) plans.removeIf(p -> p.straight == null);
         return plans;
     }
 
@@ -184,9 +238,10 @@ final class SharedSubdivisionGrid {
         var plans = solve(score, false);
         if (plans.isEmpty()) return score;
         var notes = new ArrayList<>(score.notes());
-        var continued = new java.util.BitSet();
+        var continued = new BitSet();
         for (var plan : plans) {
-            if (plan.continuation) continued.set(plan.row.bar);
+            if (plan.straight != null) continued.set(plan.row.bar);
+            var straight = plan.straight;
             int k = 0;
             for (int size : plan.sizes) {
                 for (int j = 0; j < size; j++) {
@@ -194,7 +249,8 @@ final class SharedSubdivisionGrid {
                     if (size == 2) continue;
                     for (int i : c.owners) {
                         var n = notes.get(i);
-                        if (plan.continuation) {
+                        if (plan.straight != null) {
+                            if (straight.get(i)) continue;
                             if (n.beamCount() == 0 && (j == 0 || NoteOrnament.tremoloBeams(n.articulations()) != 0)) continue;
                             n = n.withLeadingRest(n.leadingRestBeats() * 2 / 3)
                                     .withFollowingRest(n.followingRestBeats() * 2 / 3);
@@ -293,6 +349,7 @@ final class SharedSubdivisionGrid {
         double step = (last - first) / (count - 1);
         if (step <= 0 || first > step * 1.6 || 1 - last > step * 1.6) return;
         int[] seen = new int[count], beams = new int[2], stems = new int[2];
+        ScoreNoteEvent priorHead = null;
         int dots = 0;
         for (var n : sorted) {
             if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
@@ -303,6 +360,14 @@ final class SharedSubdivisionGrid {
                     || n.beamCount() > 2) return;
             double at = (n.positionInMeasure() - first) / step;
             int i = (int) Math.round(at), hand = n.staffIndex();
+            if (i > 0 && i < count - 1 && hand == 0 && seen[i] == 1 && n.stemDirection() == -1
+                    && n.beamCount() == 2 && n.augmentationDots() == 0 && priorHead != null
+                    && priorHead.positionInMeasure() == n.positionInMeasure()
+                    && priorHead.staffIndex() == 0 && priorHead.staffStep() == n.staffStep()
+                    && priorHead.stemDirection() == 1 && priorHead.beamCount() == 2
+                    && priorHead.augmentationDots() == 0 && priorHead.writtenAccidental() == n.writtenAccidental())
+                hand = 1;
+            priorHead = n;
             if (Math.abs(i - at) > .24 || (seen[i] & (1 << hand)) != 0) return;
             seen[i] |= 1 << hand;
             dots += n.augmentationDots();
@@ -325,11 +390,16 @@ final class SharedSubdivisionGrid {
     static void place(ScorePageInterpretation score, Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
         var notes = score.notes();
         for (var plan : solve(score, true)) {
+            var straight = plan.straight;
             int k = 0, beat = 0;
             for (int size : plan.sizes) {
                 for (int j = 0; j < size; j++) for (int i : plan.row.cols.get(k++).owners) {
                     var n = notes.get(i);
                     if (NoteOrnament.tremoloBeams(n.articulations()) != 0) continue;
+                    if (straight != null && straight.get(i)) {
+                        out.put(n, new GrandStaffPulseClock.Placement(beat + (j == 0 ? 0 : .5), .5, plan.sizes.size()));
+                        continue;
+                    }
                     out.put(n, new GrandStaffPulseClock.Placement(beat + j / (double) size,
                             ScoreNoteTiming.writtenDurationBeats(n), plan.sizes.size()));
                 }

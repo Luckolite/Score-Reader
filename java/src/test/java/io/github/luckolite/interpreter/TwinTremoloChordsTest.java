@@ -27,7 +27,7 @@ public final class TwinTremoloChordsTest {
                 false, 0, beats == 0 ? 1 : 0, 2, beats).withStemDirection(stem).withClef(18);
     }
 
-    @Test public void repeatedStrokesSeparateASecondVoice() {
+    private ArrayList<ScoreNoteEvent> setup() {
         var row = new ArrayList<ScoreNoteEvent>();
         Arrays.fill(gray, (byte) 255);
         for (int x : new int[]{120, 390}) {
@@ -49,6 +49,11 @@ public final class TwinTremoloChordsTest {
                 }
             }
         }
+        return row;
+    }
+
+    @Test public void repeatedStrokesSeparateASecondVoice() {
+        var row = setup();
         var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, .05f, .95f)), row);
         var fixed = TwinTremoloChords.apply(score, null, labels, gray, W, H, STAFFS);
         assertEquals(2, fixed.tremoloSource().pairs().size());
@@ -59,5 +64,38 @@ public final class TwinTremoloChordsTest {
         assertEquals(1, clocks.get(fixed.notes().get(1)), 0);
         Arrays.fill(labels, (byte) 0);
         assertSame(score, TwinTremoloChords.apply(score, null, labels, gray, W, H, STAFFS));
+    }
+
+    @Test public void mixedSplitAndIntactHollowHeadsShareThePrintedStrokes() {
+        var row = setup();
+        row.set(0,note(120,240,8,-1,2));
+        row.set(1,note(132,320,0,0,1));
+        row.add(4,note(390,190,13,0,2).withBeamDotsAndStem(0,1,0,2));
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, .05f, .95f)), row);
+        var fixed = TwinTremoloChords.apply(score, null, labels, gray, W, H, STAFFS);
+        assertEquals(2, fixed.tremoloSource().pairs().size());
+        assertEquals(6, fixed.notes().size());
+        assertEquals(13, fixed.notes().get(4).staffStep());
+        assertEquals(6, fixed.clockContextSource().noteCount());
+        row.set(4,note(390,190,12,0,2));
+        var mismatch = new ScorePageInterpretation(score.measures(), row);
+        assertSame(mismatch,TwinTremoloChords.apply(mismatch,null,labels,gray,W,H,STAFFS));
+        row.set(4,note(390,190,13,0,2));
+        row.set(1,note(132,320,0,1,1));
+        var extra = new ScorePageInterpretation(score.measures(), row);
+        assertSame(extra,TwinTremoloChords.apply(extra,null,labels,gray,W,H,STAFFS));
+    }
+
+    @Test public void lowerFlagNeedsASeparateStrokeAndAJunction() {
+        Arrays.fill(gray,(byte)255);
+        for (int y=245; y<=307; y++) {
+            gray[y*W+130]=0;
+            gray[y*W+146]=0;
+        }
+        assertFalse(TwinTremoloChords.downFlag(gray,W,H,120,240,20));
+        for (int y=283; y<=296; y++) Arrays.fill(gray,y*W+130,y*W+142,(byte)0);
+        assertTrue(TwinTremoloChords.downFlag(gray,W,H,120,240,20));
+        for (int y=245; y<=280; y++) Arrays.fill(gray,y*W+130,y*W+147,(byte)0);
+        assertFalse(TwinTremoloChords.downFlag(gray,W,H,120,240,20));
     }
 }

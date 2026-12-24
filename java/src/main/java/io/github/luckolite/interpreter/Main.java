@@ -410,7 +410,7 @@ public final class Main {
         float[] beats = measureBeats(
                 score.measures().size(), initialMeter.quarterBeats(), score.meterChanges());
         if (beats.length > 0) {
-            double pickup = ScoreOpeningDuration.provedQuarterBeats(score, beats[0]);
+            double pickup = ScoreOpeningDuration.provedQuarterBeats(score, beats[0], physicalPage);
             if (Double.isFinite(pickup)) beats[0] = (float) pickup;
             double closing =
                     ScoreOpeningDuration.provedClosingQuarterBeats(score, beats[beats.length - 1]);

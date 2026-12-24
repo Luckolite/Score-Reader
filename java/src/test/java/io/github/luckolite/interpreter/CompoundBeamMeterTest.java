@@ -53,6 +53,18 @@ public final class CompoundBeamMeterTest {
                     GrandStaffPulseClock.reconcile(page, 0, null).meterChanges());
     }
 
+    @Test public void onlyAnInferredSpanCanYieldToCompoundGrouping() {
+        var fallback = new ScoreMeterChange(0, 3, 4);
+        var changes = List.of(fallback);
+        var page = excerpt(2, false).withMeterChanges(changes);
+        assertEquals(List.of(new ScoreMeterChange(0, 6, 8)),
+                GrandStaffPulseClock.reconcile(page, 0, null, fallback).meterChanges());
+        assertEquals(changes, GrandStaffPulseClock.reconcile(page, 0, null,
+                new ScoreMeterChange(0, 3, 4)).meterChanges());
+        assertEquals(changes, GrandStaffPulseClock.reconcile(
+                excerpt(2, true).withMeterChanges(changes), 0, null, fallback).meterChanges());
+    }
+
     @Test public void explicitOrInheritedMeterTakesPriority() {
         var page = excerpt(2, false);
         var simple = new ScoreMeterChange(0, 3, 4);

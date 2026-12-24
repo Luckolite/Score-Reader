@@ -60,4 +60,18 @@ public class RepeatedPianoRestAliasesTest {
     private static void row(byte[] page, int left, int right, int y, int value) {
         Arrays.fill(page, y * WIDTH + left, y * WIDTH + right, (byte) value);
     }
+
+    @Test public void ensembleDynamicsNeedBothRastersAndMustFallBelowTheStaff() {
+        var mark = new ScoreRestEvent(0, LEFT.positionInMeasure(), LEFT.pageY(), LEFT.pageHeight(), 0, 4, .5);
+        var outside = List.of(new SixteenthRestDetector.Staff(4, 68, GAP, 0, 4));
+        var inside = List.of(new SixteenthRestDetector.Staff(70, 134, GAP, 0, 4));
+        byte[] image = page(), blank = new byte[WIDTH * HEIGHT];
+        var marks = List.of(mark);
+        assertTrue(RepeatedPianoRestAliases.remove(marks, List.of(BAR), outside, image, image.clone(),
+                WIDTH, HEIGHT).isEmpty());
+        assertEquals(marks, RepeatedPianoRestAliases.remove(marks, List.of(BAR), inside, image, image,
+                WIDTH, HEIGHT));
+        assertEquals(marks, RepeatedPianoRestAliases.remove(marks, List.of(BAR), outside, blank, image,
+                WIDTH, HEIGHT));
+    }
 }

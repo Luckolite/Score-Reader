@@ -47,6 +47,34 @@ def bind(source, events):
     return groups
 
 
+def opposed_attacks(groups, beamed_owners, bar_starts):
+    """Reserve the upper voice first throughout a bar with opposed, beamed parts."""
+    if not beamed_owners:
+        return {}
+    attacks = defaultdict(list)
+    for (start, *_), chord in groups.items():
+        attacks[start].append(chord)
+    marked = set()
+    orders = defaultdict(dict)
+    for start, chords in attacks.items():
+        if len(chords) != 2:
+            continue
+        first, second = chords
+        stem = first[0]['retainedStemDirection']
+        if (stem not in (-1, 1) or any(n['retainedStemDirection'] != stem for n in first)
+                or any(n['retainedStemDirection'] != -stem for n in second)
+                or any(n.get('retainedTremolo') or n.get('retainedVisualSize') == 'CUE'
+                       for c in chords for n in c)):
+            continue
+        bar = bisect_right(bar_starts, start) - 1
+        if any(n['sourceIdentity'] in beamed_owners for c in chords for n in c):
+            marked.add(bar)
+        # Keep the same ordering even where a printed beam begins off the beat.
+        orders[bar][first[0]['sourceIdentity']] = -stem
+        orders[bar][second[0]['sourceIdentity']] = stem
+    return {i: order for bar in marked for i, order in orders[bar].items()}
+
+
 def retain_voices(beams, groups, bar_starts, bar_ends):
     # Greedy assignment may switch voices after an independent sustain releases.
     # A whole printed run may stay in one of its current voices if that voice is free.
@@ -106,14 +134,17 @@ class WrittenColumn:
     start: int
     end: int
     grace_position: tuple[int, bool, int] | None = None
+    printed_rest_start: int | None = None
 
     @property
     def levels(self):
         return _BEAM_LEVELS.get(self.node.findtext('type'), 0)
 
-    def precedes(self, other):
+    def precedes(self, other, mask):
         if self.end != other.start:
-            return False
+            # Only a retained primary beam can span a literal short rest.
+            return (mask == 1 and self.grace_position is None and other.grace_position is None
+                    and self.end < other.start and other.printed_rest_start == self.end)
         if self.grace_position is None:
             return other.grace_position is None
         principal, after, position = self.grace_position
@@ -127,7 +158,7 @@ def write(groups, rendered_columns):
         for mask, left, right in zip(bridges, columns, columns[1:]):
             if (left is None or right is None or left.part != right.part
                     or left.bar != right.bar or left.voice != right.voice
-                    or not left.precedes(right)):
+                    or not left.precedes(right, mask)):
                 joins.append(0)
                 continue
             joins.append(mask & ((1 << min(left.levels, right.levels)) - 1))

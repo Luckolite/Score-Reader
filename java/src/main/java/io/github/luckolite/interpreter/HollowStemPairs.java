@@ -60,6 +60,8 @@ final class HollowStemPairs {
         }
         if (!treble || !bass) return score;
         for (var r : score.rests()) if (r.measureIndex() >= 0 && r.measureIndex() < count) owner[r.measureIndex()] = -2;
+        var partial = continuedPair(score, gray, width, height, staffs);
+        if (partial != score) return partial;
         var replacements = new java.util.HashMap<Integer, List<Head>>();
         for (int i = 1; i < count; i++) {
             if (owner[i - 1] < 0 || owner[i] < 0
@@ -100,11 +102,85 @@ final class HollowStemPairs {
                 .withClockContextSource(score.clockContextSource().afterNoteInsertions(owners));
     }
 
+    // An intact half on each staff can leave just a tied fragment on the next system column.
+    // Keep both original owners and require both sets of outlines and shafts.
+    private static ScorePageInterpretation continuedPair(ScorePageInterpretation score, byte[] ink,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes=score.notes();
+        float gap=staffs.get(0).gap();
+        if (!(gap>=12 && gap<=32)) return score;
+        for (int k=2;k<notes.size();k++) {
+            var tail=notes.get(k);
+            if (!tail.tiedFromPrevious() || tail.staffIndex()!=1 || tail.stemDirection()!=0
+                    || tail.unbeamedDurationBeats()!=1 || !plain(tail)) continue;
+            int m=tail.measureIndex();
+            if (m<=0 || m>=score.measures().size() || k+1<notes.size() && notes.get(k+1).measureIndex()==m
+                    || k>2 && notes.get(k-3).measureIndex()==m-1
+                    || score.rests().stream().anyMatch(r -> r.measureIndex()==m || r.measureIndex()==m-1)) continue;
+            int u=notes.get(k-1).staffIndex()==0?k-1:k-2, b=2*k-3-u;
+            var upper=notes.get(u);
+            var bass=notes.get(b);
+            if (upper.measureIndex()!=m-1 || bass.measureIndex()!=m-1 || upper.staffIndex()!=0 || bass.staffIndex()!=1
+                    || upper.stemDirection()!=1 || bass.stemDirection()!=1 || !plain(upper) || !plain(bass)
+                    || bass.staffStep()!=tail.staffStep() || bass.tiedFromPrevious() || upper.tiedFromPrevious()
+                    || bass.unbeamedDurationBeats()!=2 || upper.unbeamedDurationBeats()!=2
+                    || score.clockContextSource().ownsNote(u) || score.clockContextSource().ownsNote(b)
+                    || score.clockContextSource().ownsNote(k)) continue;
+            var a=score.measures().get(m-1); var z=score.measures().get(m);
+            if (!WrittenThreeBeatSpans.sameRow(a,z)
+                    || Math.abs(upper.positionInMeasure()-bass.positionInMeasure())*(a.right()-a.left())*w>.4f*gap) continue;
+            var first=read(score,b,ink,w,h,staffs);
+            if (first==null || first.get(0).step!=upper.staffStep() || first.get(1).step!=bass.staffStep()
+                    || Math.abs(first.get(0).y-upper.pageY()*h)>.35f*gap
+                    || Math.abs(first.get(1).y-bass.pageY()*h)>.35f*gap) continue;
+            int center=Math.round((z.left()+tail.positionInMeasure()*(z.right()-z.left()))*w);
+            for (int j=0;j<=Math.round(.42f*gap)*2;j++) {
+                int x=center+(j%2==0?j/2:-(j+1)/2);
+                var next=readAt(z,x,ink,w,h,staffs);
+                if (next==null || next.size()!=first.size() || Math.abs(next.get(1).y-tail.pageY()*h)>.35f*gap) continue;
+                boolean same=true;
+                for(int t=0;t<first.size();t++) if(next.get(t).step!=first.get(t).step || next.get(t).staff!=first.get(t).staff) same=false;
+                if (!same) continue;
+                var result=new ArrayList<ScoreNoteEvent>();
+                var owners=new ArrayList<Integer>();
+                for(int i=0;i<notes.size();i++) {
+                    if(i<k-2 || i>k) { result.add(notes.get(i)); owners.add(i); continue; }
+                    if(i==k-1) continue;
+                    var heads=i==k?next:first;
+                    float pos=i==k?(x/(float)w-z.left())/(z.right()-z.left()):bass.positionInMeasure();
+                    for(int t=0;t<heads.size();t++){
+                        var head=heads.get(t);
+                        result.add(new ScoreNoteEvent(i==k?m:m-1,pos,head.step,head.staff,2,head.y/(float)h,
+                                i==k && t==1,0,0,ScoreNoteEvent.ACCIDENTAL_FROM_KEY,2)
+                                .withStemDirection(t<heads.size()-2?1:-1)
+                                .withClef(head.staff==0?ScoreNoteEvent.CLEF_TREBLE:ScoreNoteEvent.CLEF_BASS));
+                        owners.add(t==1?(i==k?k:b):i!=k && t==0?u:-1);
+                    }
+                }
+                return score.withNotes(result,owners).withClockContextSource(score.clockContextSource().afterNoteInsertions(owners));
+            }
+        }
+        return score;
+    }
+
+    private static boolean plain(ScoreNoteEvent n) {
+        return n.positionInMeasure()<.4f && n.beamCount()==0 && n.augmentationDots()==0 && n.articulations()==0
+                && n.boundaryTies()==0 && n.writtenAccidental()==ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && !n.crossStaffBeam() && n.octaveShift()==0 && n.tupletDivisor()==1
+                && n.kind()==ScoreNoteEvent.Kind.PITCHED && n.visualSize()==ScoreNoteEvent.VisualSize.FULL
+                && n.harmonicSemitones()==0 && n.openStringTouch()==null && n.leadingRestBeats()==0
+                && n.followingRestBeats()==0;
+    }
+
     private static List<Head> read(ScorePageInterpretation score, int owner, byte[] gray, int width, int height,
             List<PlayingTechniqueDetector.Staff> staffs) {
         var n = score.notes().get(owner);
         var bar = score.measures().get(n.measureIndex());
         int x = Math.round((bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * width);
+        return readAt(bar,x,gray,width,height,staffs);
+    }
+    private static List<Head> readAt(MeasureRegion bar,int x,byte[] gray,int width,int height,
+            List<PlayingTechniqueDetector.Staff> staffs) {
         float gap = staffs.get(0).gap();
         if (bar.cadenceQuarterBeats() != 0 || !Float.isFinite(gap) || gap < 12 || gap > 32 || x < 4 * gap || x + 4 * gap >= width) return null;
         var heads = new ArrayList<Head>();

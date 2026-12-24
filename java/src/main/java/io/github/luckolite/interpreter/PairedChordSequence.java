@@ -55,12 +55,6 @@ final class PairedChordSequence {
         for (var n : sorted) if (NoteOrnament.tremoloBeams(n.articulations()) != 0) tremolo = true;
         if (!tremolo && dividedChords(sorted, beats, out)) return;
         if (!tremolo && openingHalves(sorted, out, beats)) return;
-        if (row.size() < beats * 4) {
-            // A provisional common-time clock can precede inferred duple meter.
-            // The placements are consumed only when the final span agrees.
-            if (!tremolo && beats == 4) dividedChords(sorted, 2, out);
-            return;
-        }
         var a = new ArrayList<Attack>();
         var b = new ArrayList<Attack>();
         for (var n : sorted) {
@@ -69,6 +63,15 @@ final class PairedChordSequence {
                 lane.add(new Attack(n.positionInMeasure()));
             lane.get(lane.size() - 1).add(n);
         }
+        if (!tremolo && (splitQuarter(a, b, beats, out) || splitQuarter(b, a, beats, out))) return;
+        if (!tremolo && (displacedSecond(a, b, beats, out) || displacedSecond(b, a, beats, out))) return;
+        if (row.size() < beats * 4) {
+            // A provisional common-time clock can precede inferred duple meter.
+            // The placements are consumed only when the final span agrees.
+            if (!tremolo && beats == 4) dividedChords(sorted, 2, out);
+            return;
+        }
+        if (mirroredEighths(a, b, beats, out) || mirroredEighths(b, a, beats, out)) return;
         if (a.size() == 2 * beats && b.size() == beats) counterpoint(a, b, out, beats);
         if (b.size() == 2 * beats && a.size() == beats) counterpoint(b, a, out, beats);
         if (tremolo) return;
@@ -92,6 +95,171 @@ final class PairedChordSequence {
         if (a.size() == b.size()) sustained(a, b, out);
         else if (a.size() > b.size()) mixed(a, b, out);
         else mixed(b, a, out);
+    }
+
+    // Opposed stems at an adjacent second may be offset far enough to
+    // resemble consecutive attacks. Require a repeated split chord and a
+    // separately closed dotted rhythm in the other hand.
+    private static boolean splitQuarter(List<Attack> hand, List<Attack> other, int beats,
+            Map<ScoreNoteEvent, Placement> out) {
+        if (beats < 3 || hand.size() != other.size() + 2 || other.size() < 3 || other.size() > 6)
+            return false;
+        var plan = new java.util.IdentityHashMap<ScoreNoteEvent, Placement>();
+        double pulse = 0;
+        int j = 0;
+        boolean divided = false, displaced = false;
+        for (int i = 0; i < other.size(); i++) {
+            if (j >= hand.size()) return false;
+            var anchor = other.get(i);
+            var a = hand.get(j++);
+            if (!a.aligned(anchor)) return false;
+            double duration = uniformLength(anchor);
+            double shortValue = uniformLength(a);
+            if (duration <= 0 || shortValue <= 0) return false;
+            if (duration == 1.5 && shortValue == 1 && anchor.notes.size() >= 2 && oppositeSecond(a, a)) {
+                if (divided || j >= hand.size()) return false;
+                var extra = hand.get(j++);
+                if (uniformLength(extra) != .5 || extra.notes.size() != 1) return false;
+                plan.put(extra.notes.get(0), new Placement(pulse + 1, .5, beats));
+                divided = true;
+            } else if (duration == 1 && shortValue == 1 && divided && !displaced && a.notes.size() == 1
+                    && anchor.notes.size() >= 2 && i + 1 < other.size() && j < hand.size()) {
+                var neighbor = hand.get(j++);
+                if (neighbor.notes.size() < 2 || uniformLength(neighbor) != 1 || neighbor.left - a.left > .085
+                        || other.get(i + 1).left - neighbor.left < .12 || !oppositeSecond(a, neighbor))
+                    return false;
+                for (var n : neighbor.notes) plan.put(n, new Placement(pulse, 1, beats));
+                displaced = true;
+            } else if (duration != shortValue) return false;
+            for (var n : anchor.notes) plan.put(n, new Placement(pulse, duration, beats));
+            for (var n : a.notes) plan.put(n, new Placement(pulse, shortValue, beats));
+            pulse += duration;
+        }
+        if (!displaced || j != hand.size() || !(pulse == beats || beats == 4 && pulse == 3)) return false;
+        out.putAll(plan);
+        return true;
+    }
+
+    private static double uniformLength(Attack a) {
+        double length = ScoreNoteTiming.writtenDurationBeats(a.notes.get(0));
+        for (var n : a.notes)
+            if (n.tiedFromPrevious() || n.boundaryTies() != 0 || ScoreNoteTiming.writtenDurationBeats(n) != length)
+                return 0;
+        return length;
+    }
+
+    private static boolean oppositeSecond(Attack a, Attack b) {
+        for (var n : a.notes) for (var m : b.notes)
+            if (n.stemDirection() * m.stemDirection() < 0 && Math.abs(n.staffStep() - m.staffStep()) == 1) return true;
+        return false;
+    }
+
+    // A displaced second can split a beamed chord into two apparent attacks.
+    // Require both written lines to fill the measure and agree at shared beats.
+    private static boolean displacedSecond(List<Attack> hand, List<Attack> other, int beats,
+            Map<ScoreNoteEvent, Placement> out) {
+        if (hand.size() <= beats || other.size() < 3 || other.size() > beats) return false;
+        int otherEnd = 0;
+        boolean displaced = false;
+        double end = 0;
+        int j = 0;
+        for (var a : hand) {
+            if (a.notes.size() != a.quarters && a.notes.size() != a.eighths) return false;
+            int direction = 0;
+            for (var n : a.notes) {
+                if (n.stemDirection() * direction < 0 || n.tiedFromPrevious() || n.boundaryTies() != 0)
+                    return false;
+                if (n.stemDirection() != 0) direction = n.stemDirection();
+            }
+            if (direction == 0) return false;
+            if (a.notes.get(a.notes.size() - 1).positionInMeasure() - a.left > .02) {
+                if (a.eighths < 3) return false;
+                boolean second = false;
+                for (int k = 1; k < a.notes.size(); k++) for (int i = 0; i < k; i++)
+                    second |= Math.abs(a.notes.get(i).staffStep() - a.notes.get(k).staffStep()) == 1;
+                if (!second) return false;
+                displaced = true;
+            }
+            if (j < other.size() && a.aligned(other.get(j))) {
+                var b = other.get(j++);
+                if (end != otherEnd || b.notes.size() != b.quarters && b.notes.size() != b.halves) return false;
+                otherEnd += b.quarters > 0 ? 1 : 2;
+            }
+            end += a.quarters > 0 ? 1 : .5;
+        }
+        if (!displaced || j != other.size() || otherEnd != beats || end != beats) return false;
+        double onset = 0;
+        for (var a : hand) {
+            double duration = a.quarters > 0 ? 1 : .5;
+            var placement = new Placement(onset, duration, beats);
+            for (var n : a.notes) out.put(n, placement);
+            onset += duration;
+        }
+        return true;
+    }
+
+
+    // When a moving bass closes the bar independently, stemless heads on the
+    // last few chord attacks cannot consume a separate subdivision.
+    private static boolean mirroredEighths(List<Attack> hand, List<Attack> bass, int beats,
+            Map<ScoreNoteEvent, Placement> out) {
+        if (bass.size() != 2 * beats || hand.size() < 3 || hand.size() > bass.size() + 1) return false;
+        if (bass.get(0).x() > .24 || bass.get(bass.size() - 1).x() < .78) return false;
+        int stem = 0;
+        for (var column : bass) {
+            if (column.eighths != 1 || column.notes.stream().anyMatch(n -> n.beamCount() > 1
+                    || n.augmentationDots() != 0 || n.beamCount() == 0 && n.unbeamedDurationBeats() < 1)) return false;
+            for (var n : column.notes) if (n.beamCount() == 1) {
+                if (n.stemDirection() == 0 || stem != 0 && n.stemDirection() != stem) return false;
+                stem = n.stemDirection();
+            }
+        }
+        for (var column : bass) for (var n : column.notes)
+            if (n.beamCount() == 0 && n.stemDirection() != -stem) return false;
+        int tick = 0, chords = 0, conflicts = 0;
+        var plan = new java.util.IdentityHashMap<ScoreNoteEvent, Placement>();
+        for (int i = 0; i < hand.size(); i++) {
+            var col = hand.get(i);
+            if (tick >= bass.size() || !col.aligned(bass.get(tick)) || col.notes.size() < 2) return false;
+            if (col.eighths == 0) {
+                if (i > 0) return false;
+                double value = ScoreNoteTiming.writtenDurationBeats(col.notes.get(0));
+                if (value < 1 || value * 2 != Math.rint(value * 2) || col.notes.stream().anyMatch(
+                        n -> n.beamCount() != 0 || ScoreNoteTiming.writtenDurationBeats(n) != value)) return false;
+                tick = (int) (value * 2);
+                continue;
+            }
+            int direction = 0;
+            for (var n : col.notes) {
+                if (n.augmentationDots() != 0 || (n.beamCount() != 1 && n.beamCount() != 2)
+                        || n.tiedFromPrevious() || n.boundaryTies() != 0) return false;
+                if (n.stemDirection() == 0) {
+                    if (n.beamCount() == 2) conflicts++;
+                    continue;
+                }
+                if (n.beamCount() != 1 || direction != 0 && direction != n.stemDirection()) return false;
+                direction = n.stemDirection();
+            }
+            if (direction == 0) return false;
+            var pulse = new Placement(tick * .5, .5, beats);
+            for (var n : col.notes) plan.put(n, pulse);
+            if (i + 1 < hand.size() && hand.get(i + 1).notes.size() == 1) {
+                var displaced = hand.get(++i).notes.get(0);
+                if (tick + 1 != bass.size() || displaced.stemDirection() != 0 || direction != 1
+                        || displaced.tiedFromPrevious() || displaced.boundaryTies() != 0
+                        || displaced.augmentationDots() != 0 || displaced.beamCount() != 2
+                        || displaced.positionInMeasure() - col.x() > .09
+                        || col.notes.stream().noneMatch(n -> n.staffStep() == displaced.staffStep() + 1
+                                && n.stemDirection() == 1)) return false;
+                plan.put(displaced, pulse);
+                conflicts++;
+            }
+            tick++;
+            chords++;
+        }
+        if (tick != bass.size() || chords < 3 || conflicts == 0) return false;
+        out.putAll(plan);
+        return true;
     }
 
     // Under a complete quarter pulse a shifted head can still belong to the
@@ -353,6 +521,38 @@ final class PairedChordSequence {
 
 
 
+    // The second half may divide into quarters beneath the closing chord.
+    // The sustained voices in both hands must agree on the midpoint.
+    private static void closingHalves(List<ScoreNoteEvent> tail, Map<ScoreNoteEvent, Placement> out) {
+        if (tail.size() < 6) return;
+        float middle = tail.get(0).positionInMeasure();
+        if (middle < .4f || middle > .62f) return;
+        var last = tail.get(tail.size() - 1);
+        int[] counts = new int[2];
+        int[] stems = new int[2];
+        boolean divided = false;
+        for (var n : tail) {
+            if (n.beamCount() != 0 || n.stemDirection() == 0 || n.augmentationDots() != 0) return;
+            if (n == last) {
+                if (n.unbeamedDurationBeats() != 1 || n.positionInMeasure() < .7f
+                        || n.positionInMeasure() - middle < .16f) return;
+                break;
+            }
+            if (n.positionInMeasure() - middle > .045f) return;
+            int hand = n.staffIndex();
+            if (n.unbeamedDurationBeats() == 1) {
+                if (divided || hand != last.staffIndex() || n.stemDirection() != last.stemDirection()) return;
+                divided = true;
+            } else if (n.unbeamedDurationBeats() == 2) {
+                if (stems[hand] != 0 && stems[hand] != n.stemDirection()) return;
+                stems[hand] = n.stemDirection();
+                counts[hand]++;
+            } else return;
+        }
+        if (!divided || counts[0] < 2 || counts[1] < 2 || stems[last.staffIndex()] != -last.stemDirection()) return;
+        for (var n : tail) out.put(n, new Placement(n == last ? 3 : 2, n.unbeamedDurationBeats(), 4));
+    }
+
     // A displaced second can sit beyond the normal chord window. Both
     // hands must agree on the opening duration before widening it.
     private static boolean openingHalves(List<ScoreNoteEvent> row, Map<ScoreNoteEvent, Placement> out, int beats) {
@@ -376,6 +576,7 @@ final class PairedChordSequence {
         }
         if (!displaced || counts[0] < 2 || counts[1] < 2) return false;
         for (int i = 0; i < end; i++) out.put(row.get(i), new Placement(0, 2, beats));
+        if (beats == 4) closingHalves(row.subList(end, row.size()), out);
         return true;
     }
 }

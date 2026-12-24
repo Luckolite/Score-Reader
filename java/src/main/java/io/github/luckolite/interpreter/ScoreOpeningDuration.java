@@ -11,6 +11,11 @@ public final class ScoreOpeningDuration {
 
     /** All source consumers share the same independently proved opening clock. */
     public static double provedQuarterBeats(ScorePageInterpretation source, float nominal) {
+        return provedQuarterBeats(source, nominal, -1);
+    }
+
+    /** Replay pages can have a known physical index before document binding. */
+    static double provedQuarterBeats(ScorePageInterpretation source, float nominal, int physicalPage) {
         if (source == null) return Double.NaN;
         double paired = SharedSubdivisionGrid.pickup(source, nominal);
         if (Double.isFinite(paired)) return paired;
@@ -28,7 +33,7 @@ public final class ScoreOpeningDuration {
                             source.measures(),
                             nominal,
                             source.firstMeasureNumber(),
-                            source.openingPickup(), true, startsDocument(source));
+                            source.openingPickup(), true, startsDocument(source, physicalPage));
         }
     }
 
@@ -138,9 +143,9 @@ public final class ScoreOpeningDuration {
                 numberedPickup || rhythmProvesPickup || alignedRest, startsDocument);
     }
 
-    private static boolean startsDocument(ScorePageInterpretation source) {
+    private static boolean startsDocument(ScorePageInterpretation source, int physicalPage) {
         var origin = source.clockContextSource().origin();
-        return origin.boundDocument() && origin.physicalPageIndex() == 0;
+        return origin.boundDocument() ? origin.physicalPageIndex() == 0 : physicalPage == 0;
     }
 
     private static boolean corroboratedAlignedOpeningRest(
@@ -347,6 +352,12 @@ public final class ScoreOpeningDuration {
                 total += rest.durationBeats();
             }
 
+            // An opposed quarter and two eighths can close the same
+            // anacrusis independently. The other staff must confirm its span.
+            if (numberedPickup && !terminal && staffs == 2 && gaps.isEmpty() && voice.size() == 3
+                    && opening.size() > voice.size() && splitQuarterPickup(voice))
+                voice = voice.stream().filter(n -> n.beamCount() == 1).toList();
+
             float lastPosition = Float.NaN;
 
             double lastDuration = Double.NaN;
@@ -402,5 +413,23 @@ public final class ScoreOpeningDuration {
                         && span < nominal - .001
                 ? span
                 : Double.NaN;
+    }
+
+    private static boolean splitQuarterPickup(List<ScoreNoteEvent> voice) {
+        var a = voice.get(0);
+        var b = voice.get(1);
+        var c = voice.get(2);
+        if (b.positionInMeasure() - a.positionInMeasure() > .015
+                || c.positionInMeasure() - b.positionInMeasure() < .10
+                || a.stemDirection() * b.stemDirection() >= 0 || c.beamCount() != 1) return false;
+        for (var note : voice) {
+            if (note.tupletDivisor() != 1 || note.augmentationDots() != 0 || note.leadingRestBeats() != 0
+                    || note.followingRestBeats() != 0 || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(note)) return false;
+            if (note.stemDirection() == c.stemDirection()) {
+                if (note.beamCount() != 1) return false;
+            } else if (note.beamCount() != 0 || note.unbeamedDurationBeats() != 1) return false;
+        }
+        return c.stemDirection() != 0;
     }
 }

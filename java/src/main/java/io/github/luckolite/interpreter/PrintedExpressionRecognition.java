@@ -403,6 +403,8 @@ final class PrintedExpressionRecognition {
                         || !word.text().strip().matches("(?i)^a\\s+tempo[.!]?$"))) {
                     var direction = tempoPrimo ? directions.get(0) : sectional != null ? sectional : restoration;
                     var boundary = PrintedTempoBoundary.tempoBarline(score, staffs, word, gray, width, height, absoluteTempo);
+                    if (boundary == null && absoluteTempo && !rehearsalTempo)
+                        boundary = PrintedTempoBoundary.paddedOpening(score, staffs, word, words, gray, width, height);
                     if (boundary != null && (!rehearsalTempo || PrintedTempoExpressionEvidence.startsSystem(score, boundary.measure()))) {
                         int measure = boundary.measure();
                         String id = (sectional == null ? "printed-tempo-restoration:"

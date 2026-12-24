@@ -23,15 +23,111 @@ final class PrintedBeamCompletion {
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] prepared, byte[] raw,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs, byte[] labels) {
-        if (width < 1 || height < 1 || raw == null || prepared == null || raw == prepared
+        if (width < 1 || height < 1 || raw == null || prepared == null
                 || prepared.length != (long) width * height || raw.length != prepared.length) return score;
+        var planes = new Planes(prepared, raw, width, height);
+        if (raw == prepared) {
+            if (staffs == null || staffs.size() != 2 || score.notes().size() > 1024
+                    || score.rests().size() > 1024 || score.beamSource().noteOrigins().isEmpty()) return score;
+            return complete(score, planes, staffs, false);
+        }
         score = StaffRestSilhouette.recover(score, prepared, raw, width, height, staffs);
         score = ContinuousTripleBeams.apply(score, raw, prepared, width, height, staffs, labels);
         score = PairedDottedQuarterBeams.apply(score, raw, prepared, width, height, staffs);
-        var planes = new Planes(prepared, raw, width, height);
         score = restoreFilledChordBeams(score, planes, staffs);
         score = slurredTriplets(score, planes, staffs);
         score = restoreThreeUpperQuartets(score, planes, staffs);
+        score = EnsembleBeamThickness.singleBridges(score, prepared, raw, width, height, staffs);
+        var completed = complete(score, planes, staffs, false);
+        var beamed = ParallelSixteenthBeams.capture(dottedHooks(completed, planes), prepared, raw, width, height);
+        return PrintedBarlineTies.apply(beamed, prepared, raw, width, height, staffs);
+    }
+
+    private static ScorePageInterpretation dottedHooks(ScorePageInterpretation score, Planes p) {
+        var notes = score.notes();
+        if (score.beamSource().groups().isEmpty() || notes.size() > 1024 || score.rests().size() > 1024
+                || notes.stream().noneMatch(n -> n.beamCount() == 2
+                && n.augmentationDots() == 1 && n.stemDirection() == -1)) return score;
+        var beams = score.beamSource();
+        var groups = new ArrayList<>(beams.groups());
+        var revised = new ArrayList<>(notes);
+        var changed = new HashSet<Integer>();
+        int index = -1;
+        for (var group : beams.resolve().groups()) {
+            index++;
+            var source = group.source();
+            if (!source.bridges().equals(List.of(3)) || !source.hooks().isEmpty()
+                    || group.columns().stream().anyMatch(c -> !c.usable() || c.source().members().size() != 1)) continue;
+            int first = group.columns().get(0).owners().get(0);
+            var a = notes.get(first);
+            var b = notes.get(group.columns().get(1).owners().get(0));
+            if (a.measureIndex() < 0 || a.measureIndex() >= score.measures().size()
+                    || score.clockContextSource().ownsNote(first)) continue;
+            if (!forwardHook(score, revised, a, b, p)) continue;
+            revised.set(first, a.withBeamCount(3));
+            changed.add(first);
+            groups.set(index, new ScoreBeamSource.Group(source.id(), source.columns(), source.bridges(),
+                    List.of(new ScoreBeamSource.Hook(0, 3, ScoreBeamSource.Direction.FORWARD))));
+        }
+        return changed.isEmpty() ? score
+                : score.withNotes(revised, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                        .withBeamSource(new ScoreBeamSource(groups, beams.detachedColumns(), beams.noteOrigins()))
+                        .withClockContextSource(score.clockContextSource().withoutNoteObservations(changed));
+    }
+
+    // A short attack before a dotted sixteenth can own a forward hook.
+    // Require a single overfull line and two independent views of the rail gap.
+    private static boolean forwardHook(ScorePageInterpretation score, List<ScoreNoteEvent> notes,
+            ScoreNoteEvent a, ScoreNoteEvent b, Planes p) {
+        int m = a.measureIndex();
+        if (b.measureIndex() != m || m == 0 && score.openingPickup()
+                || score.measures().get(m).cadenceQuarterBeats() != 0 || a.staffIndex() != b.staffIndex()
+                || a.beamCount() != 2 || b.beamCount() != 2
+                || a.augmentationDots() != 0 || b.augmentationDots() != 1
+                || a.stemDirection() != -1 || b.stemDirection() != -1) return false;
+        int steps = b.staffStep() - a.staffStep();
+        if (Math.abs(steps) < 2) return false;
+        var bar = score.measures().get(m);
+        float left = bar.left() * p.width, width = (bar.right() - bar.left()) * p.width;
+        float ax = left + a.positionInMeasure() * width, ay = a.pageY() * p.height;
+        float bx = left + b.positionInMeasure() * width, by = b.pageY() * p.height;
+        float gap = Math.round(2 * (ay - by) / steps);
+        if (gap < 10 || gap > 28 || bx - ax < 1.65f * gap || bx - ax > 4.1f * gap) return false;
+        double span = 0, duration = 0;
+        for (var meter : score.meterChanges()) if (meter.measureIndex() <= m) span = meter.quarterBeats();
+        float previous = -1;
+        for (var n : notes) {
+            if (n.measureIndex() != m || n.staffIndex() != a.staffIndex()) continue;
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor() != 1 || n.crossStaffBeam()
+                    || n.tiedFromPrevious() || n.boundaryTies() != 0 || ScoreNoteTiming.grace(n)
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.positionInMeasure() - previous < .018f
+                    || n.positionInMeasure() > a.positionInMeasure() && n.positionInMeasure() < b.positionInMeasure()) return false;
+            previous = n.positionInMeasure();
+            duration += ScoreNoteTiming.writtenDurationBeats(n);
+        }
+        for (var rest : score.rests()) if (rest.measureIndex() == m && rest.staffIndex() == a.staffIndex())
+            duration += rest.durationBeats();
+        return span > 0 && duration == span + .125 && attached(p.prepared, p, ax, ay, bx, by, gap)
+                && attached(p.raw, p, ax, ay, bx, by, gap);
+    }
+
+    private static boolean attached(byte[] ink, Planes p, float ax, float ay, float bx, float by, float gap) {
+        int w = p.width, h = p.height;
+        var left = PairedTremoloInk.stem(ink, w, h, ax, ay, gap, -1);
+        var right = PairedTremoloInk.stem(ink, w, h, bx, by, gap, -1);
+        if (left == null || right == null || left.endY() < 1 || left.x() + 1 >= w) return false;
+        var owner = new OwnedTertiaryBeamlets.Axis(left.x(), left.endY(), 1);
+        var peer = List.of(new OwnedTertiaryBeamlets.Axis(right.x(), right.endY(), 1));
+        var axes = List.of(owner);
+        int x = left.x() + 1;
+        if ((ink[left.endY() * w + x] & 255) < 155 && (ink[(left.endY() - 1) * w + x] & 255) < 155)
+            axes = List.of(owner, new OwnedTertiaryBeamlets.Axis(x, left.endY(), 1));
+        return OwnedTertiaryBeamlets.proveSide(ink, w, h, axes, peer, gap, 1)
+                && !OwnedTertiaryBeamlets.proveSide(ink, w, h, peer, axes, gap, -1);
+    }
+
+    private static ScorePageInterpretation complete(ScorePageInterpretation score, Planes planes,
+            List<PlayingTechniqueDetector.Staff> staffs, boolean late) {
         var source = score.beamSource();
         var notes = score.notes();
         var occupied = new HashSet<ScoreBeamSource.Anchor>();
@@ -45,6 +141,12 @@ final class PrintedBeamCompletion {
             for (var column : group.columns()) occupied.addAll(column.members());
         for (var column : source.detachedColumns()) occupied.addAll(column.members());
         var groups = new ArrayList<>(source.groups());
+        if (late || planes.raw == planes.prepared) {
+            // With one raster require a complete, isolated run of plain eighths.
+            chordRails(score, planes, staffs, occupied, groups, ambiguous, late);
+            return groups.equals(source.groups()) ? score
+                    : score.withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), source.noteOrigins()));
+        }
         var resolved = source.resolve().groups();
         for (int i = 0; i < resolved.size(); i++) {
             var group = resolved.get(i);
@@ -106,11 +208,9 @@ final class PrintedBeamCompletion {
             add(groups, occupied, List.of(a, b, c), List.of(1, 1));
         }
         pairedRails(score, planes, staffs, occupied, groups);
-        chordRails(score, planes, staffs, occupied, groups, ambiguous);
-        var completed = groups.equals(source.groups()) ? score
+        chordRails(score, planes, staffs, occupied, groups, ambiguous, late);
+        return groups.equals(source.groups()) ? score
                 : score.withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), source.noteOrigins()));
-        var beamed = ParallelSixteenthBeams.capture(completed, prepared, raw, width, height);
-        return PrintedBarlineTies.apply(beamed, prepared, raw, width, height, staffs);
     }
 
     /** A source-filled head sharing an eighth-note shaft and its printed rail cannot be a half note. */
@@ -159,7 +259,7 @@ final class PrintedBeamCompletion {
                     int direction = filledChordDirection(notes, chord);
                     if (direction == 0 || !filledChordInk(notes, chord, region, gap, planes)) continue;
                     for (int owner : chord) edited.set(owner, notes.get(owner).withBeamAndStem(1, direction, 0));
-                    var candidate = beamStem(edited, source, planes, blocked, order, range[0], range[1], gap, region, true);
+                    var candidate = beamStem(edited, source, planes, blocked, order, range[0], range[1], gap, region, true, false);
                     if (candidate == null || !corroboratedEighth(score, planes, blocked, order, ranges, index, gap, region, candidate)) {
                         for (int owner : chord) edited.set(owner, notes.get(owner));
                         continue;
@@ -340,6 +440,89 @@ final class PrintedBeamCompletion {
                 return false;
         }
         return true;
+    }
+
+    // Run after duration corrections on the full page, before any projection.
+    // A page of unrelated systems may have the same number of physical staff rows.
+    private static boolean alignedEnsemble(List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs.size() < 3 || staffs.size() > 256) return false;
+        for (int i = 0; i < staffs.size(); i++) {
+            var staff = staffs.get(i);
+            if (staff.count() != staffs.size() || staff.index() != i
+                    || i > 0 && staffs.get(i - 1).bottom() >= staff.top()) return false;
+        }
+        return true;
+    }
+
+    // Keep every anchor, column and detached owner. Only a proved second rail
+    // between fully resolved stems may change the bridge mask.
+    static ScorePageInterpretation secondary(ScorePageInterpretation score, byte[] prepared, byte[] raw,
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs == null || staffs.size() != 2 && (prepared == raw || !alignedEnsemble(staffs))
+                || score.notes().size() > 1024 || score.rests().size() > 1024
+                || prepared == null || raw == null || width < 1 || height < 1
+                || prepared.length != (long) width * height || raw.length != prepared.length) return score;
+        // A later rhythm repair may expose a literal rest between two stems.
+        // Recheck just that interruption before considering secondary rails.
+        boolean interrupted = staffs.size() > 2 && !score.rests().isEmpty()
+                && score.notes().stream().anyMatch(n -> n.beamCount() == 1 && n.followingRestBeats() == .25f);
+        // Opposing stems must be traced only after all note values have settled.
+        boolean opposed = staffs.size() == 2 && prepared != raw
+                && score.notes().stream().anyMatch(n -> n.staffCount() == 2 && n.beamCount() > 0);
+        if ((interrupted || opposed) && !score.beamSource().noteOrigins().isEmpty())
+            score = complete(score, new Planes(prepared, raw, width, height), staffs, true);
+        var source = score.beamSource();
+        if (source.noteOrigins().size() != score.notes().size() || source.groups().isEmpty()
+                || source.groups().size() > 512 || source.groups().stream().noneMatch(g -> g.bridges().contains(1))
+                || score.notes().stream().noneMatch(n -> n.beamCount() == 2)) return score;
+        var planes = new Planes(prepared, raw, width, height);
+        var resolved = source.resolve().groups();
+        ArrayList<ScoreBeamSource.Group> changed = null;
+        for (int it = 0; it < source.groups().size(); it++) {
+            var group = source.groups().get(it);
+            if (!group.hooks().isEmpty() || group.tupletMark() != null || !group.bridges().contains(1)) continue;
+            var cols = resolved.get(it).columns();
+            if (cols.stream().anyMatch(c -> !c.usable() || c.owners().size() != c.source().members().size()))
+                continue;
+            ArrayList<Integer> masks = null;
+            for (int k = 0; k < group.bridges().size(); k++) {
+                if (group.bridges().get(k) != 1) continue;
+                var first = cols.get(k).owners();
+                var last = cols.get(k + 1).owners();
+                if (prepared == raw && (first.size() < 2 || last.size() < 2)) continue;
+                var a = score.notes().get(first.get(0));
+                var b = score.notes().get(last.get(0));
+                if (a.measureIndex() != b.measureIndex() || a.staffIndex() != b.staffIndex()
+                        || a.staffCount() != staffs.size() || b.staffCount() != staffs.size()
+                        || a.staffIndex() < 0 || a.staffIndex() >= staffs.size()
+                        || a.measureIndex() < 0 || a.measureIndex() >= score.measures().size()
+                        || a.beamCount() != 2 || b.beamCount() != 2 || a.augmentationDots() != 0
+                        || b.augmentationDots() != 0 || a.tupletDivisor() != b.tupletDivisor()
+                        || a.tupletDivisor() != 1 && a.tupletDivisor() != 3) continue;
+                var line = staffs.get(a.staffIndex());
+                if (line.count() != staffs.size() || line.index() != a.staffIndex() || !(line.gap() >= 8 && line.gap() <= 30)) continue;
+                var bar = score.measures().get(a.measureIndex());
+                float gap = line.gap();
+                var left = beamStem(score.notes(), source, planes, Set.of(), first, 0, first.size(), gap, bar, true, true);
+                var right = beamStem(score.notes(), source, planes, Set.of(), last, 0, last.size(), gap, bar, true, true);
+                // A worn shaft can end at the inner rail. Require a second
+                // optical proof of the full pair in each image before promotion.
+                if (left == null || right == null || !linked(score, planes, left, right, true)) {
+                    if (prepared == raw) continue;
+                    left = beamStem(score, planes, Set.of(), first, 0, first.size(), gap, bar, true);
+                    right = beamStem(score, planes, Set.of(), last, 0, last.size(), gap, bar, true);
+                    if (left == null || right == null || !linked(score, planes, left, right, true)) continue;
+                }
+                if (masks == null) masks = new ArrayList<>(group.bridges());
+                masks.set(k, 3);
+            }
+            if (masks != null) {
+                if (changed == null) changed = new ArrayList<>(source.groups());
+                changed.set(it, new ScoreBeamSource.Group(group.id(), group.columns(), masks, group.hooks()));
+            }
+        }
+        return changed == null ? score : score.withBeamSource(
+                new ScoreBeamSource(changed, source.detachedColumns(), source.noteOrigins()));
     }
 
     private static ScoreBeamSource.Group completeSecondaryRail(
@@ -608,7 +791,7 @@ final class PrintedBeamCompletion {
 
     private static void chordRails(ScorePageInterpretation score, Planes planes,
             List<PlayingTechniqueDetector.Staff> staffs, Set<ScoreBeamSource.Anchor> occupied,
-            List<ScoreBeamSource.Group> groups, Set<ScoreBeamSource.Anchor> blocked) {
+            List<ScoreBeamSource.Group> groups, Set<ScoreBeamSource.Anchor> blocked, boolean late) {
         if (staffs == null || staffs.isEmpty() || score.notes().size() > 4096
                 || score.rests().size() > 4096 || staffs.size() > 256) return;
         // Only free columns and the two open ends of ordinary groups can
@@ -621,10 +804,13 @@ final class PrintedBeamCompletion {
         }
         var links = new ArrayList<RailLink>();
         var notes = score.notes();
+        boolean aligned = planes.raw != planes.prepared && alignedEnsemble(staffs);
         var order = new ArrayList<Integer>();
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
-            if (n.staffCount() <= 2 && n.measureIndex() >= 0 && n.measureIndex() < score.measures().size())
+            if (n.staffCount() > 2 && (!aligned || staffs.size() != n.staffCount()))
+                continue;
+            if (n.measureIndex() >= 0 && n.measureIndex() < score.measures().size())
                 order.add(i);
         }
         order.sort(java.util.Comparator.<Integer>comparingInt(i -> notes.get(i).measureIndex())
@@ -639,20 +825,26 @@ final class PrintedBeamCompletion {
                 end++;
             }
             if (end - begin < 2) continue;
+            if (late && staffs.size() > 2 && (first.staffCount() != staffs.size()
+                    || order.subList(begin, end).stream().noneMatch(i -> notes.get(i).followingRestBeats() == .25f)))
+                continue;
             // A failed whole-lane rhythm repair must not leave partial beam claims.
             if (first.staffCount() == 2 && first.staffIndex() == 0 && end - begin == 12
                     && requiresWholeLaneProof(notes, order.subList(begin, end))) continue;
             var bar = score.measures().get(first.measureIndex());
             float width = (bar.right() - bar.left()) * planes.width();
             float gap = 0, nearest = Float.POSITIVE_INFINITY;
+            int lane = -1;
             for (var staff : staffs) {
                 float y = first.pageY() * planes.height();
                 if (staff.count() == first.staffCount() && staff.gap() >= 8 && staff.gap() <= 30
                         && Math.abs((staff.top() + staff.bottom()) * .5f - y) < nearest) {
                     nearest = Math.abs((staff.top() + staff.bottom()) * .5f - y);
                     gap = staff.gap();
+                    lane = staff.index();
                 }
             }
+            if (first.staffCount() > 2 && first.staffIndex() != lane) continue;
             if (gap == 0 || nearest > 10 * gap || width < 2 * gap) continue;
             var run = new ArrayList<ScoreBeamSource.Column>();
             // Avoid assigning a partial beam when a possible triplet still
@@ -662,28 +854,78 @@ final class PrintedBeamCompletion {
                 var tail = WrittenThreeBeatSpans.pendingChordTriplet(notes, order.subList(begin, end));
                 for (var chord : tail) reserved -= chord.size();
             }
-            BeamStem previous = null, priorTip = null;
+            if (late && staffs.size() == 2) {
+                if (first.staffCount() == 2 && lane == first.staffIndex())
+                    opposedRails(score, planes, blocked, order, begin, reserved, width, gap, bar, links);
+                continue;
+            }
+            BeamStem previous = null, priorTip = null, firstStem = null;
+            int priorColumn = -1;
             for (int j = begin; j <= end;) {
                 int next = j + 1;
                 while (next < end && (notes.get(order.get(next)).positionInMeasure()
                         - notes.get(order.get(j)).positionInMeasure()) * width < gap * .65f) next++;
+                if (late) {
+                    boolean candidate = j < end && next == j + 1
+                            && (priorTip != null || notes.get(order.get(j)).followingRestBeats() == .25f);
+                    var tip = candidate ? beamStem(score, planes, blocked, order, j, next, gap, bar, true) : null;
+                    if (priorTip != null && tip != null && interruptedEighth(score, planes, priorTip, tip))
+                        links.add(new RailLink(priorTip.column, tip.column, 1));
+                    priorTip = tip != null && tip.note.followingRestBeats() == .25f ? tip : null;
+                    j = next;
+                    continue;
+                }
                 // Trace the whole physical run even when some columns were claimed earlier.
-                BeamStem tip = j >= reserved || notes.get(order.get(j)).tupletDivisor() != 1 ? null
+                BeamStem tip = planes.prepared == planes.raw || j >= reserved
+                        || notes.get(order.get(j)).tupletDivisor() != 1
+                        && !(aligned && next == j + 1 && completeTuplet(notes, order, begin, end, j)) ? null
                         : beamStem(score, planes, blocked, order, j, next, gap, bar, true);
-                BeamStem current = j == end ? null
+                BeamStem current = j == end || planes.raw == planes.prepared && j >= reserved ? null
                         : beamStem(score, planes, occupied, order, j, next, gap, bar, false);
-                if (priorTip != null && tip != null && linked(score, planes, priorTip, tip, true)) {
+                if (priorTip != null && tip != null && (linked(score, planes, priorTip, tip, true)
+                        || aligned && interruptedEighth(score, planes, priorTip, tip))) {
                     int levels = Math.min(priorTip.note.beamCount(), tip.note.beamCount());
                     links.add(new RailLink(priorTip.column, tip.column, (1 << levels) - 1));
+                } else if (planes.prepared != planes.raw && priorColumn >= 0 && j < reserved && next == j + 1) {
+                    // A long shaft may support only an unbroken, equal-depth pair.
+                    // A mixed figure must retain the ordinary hooks and fragments.
+                    var a = notes.get(order.get(priorColumn));
+                    var b = notes.get(order.get(j));
+                    int flags = a.beamCount();
+                    if ((flags == 1 || flags == 2) && flags == b.beamCount() && (a.staffCount() == 2 || aligned)
+                            && a.tupletDivisor() == 1 && b.tupletDivisor() == 1 && a.stemDirection() == b.stemDirection()
+                            && a.augmentationDots() == 0 && b.augmentationDots() == 0
+                            && (flags == 1 || (b.positionInMeasure() - a.positionInMeasure()) * width <= 4.5f * gap)) {
+                        var left = beamStem(notes, score.beamSource(), planes, blocked, order, priorColumn, priorColumn + 1,
+                                gap, bar, true, true);
+                        var right = beamStem(notes, score.beamSource(), planes, blocked, order, j, next,
+                                gap, bar, true, true);
+                        if (left == null && priorColumn + 1 == j) left = priorTip;
+                        if (right == null) right = tip;
+                        if (left != null && right != null && linked(score, planes, left, right, true))
+                            links.add(new RailLink(left.column, right.column, (1 << flags) - 1));
+                    }
                 }
+                // One independent, opposite stem can lie between the two
+                // ends of a double beam. Keep its attack and ownership intact.
+                boolean opposite = priorColumn >= 0 && priorColumn + 1 == j && next == j + 1 && j < reserved
+                        && notes.get(order.get(priorColumn)).beamCount() == 2
+                        && notes.get(order.get(j)).beamCount() == 0
+                        && notes.get(order.get(j)).stemDirection() == -notes.get(order.get(priorColumn)).stemDirection();
+                if (!opposite) priorColumn = next == j + 1 ? j : -1;
                 priorTip = tip;
                 if (current != null && previous != null && linked(score, planes, previous, current)) {
-                    if (run.isEmpty()) run.add(previous.column);
+                    if (run.isEmpty()) {
+                        firstStem = previous;
+                        run.add(previous.column);
+                    }
                     run.add(current.column);
                 } else if (!run.isEmpty()) {
                     // Never assign the surviving tail of a mixed or broken tuplet.
                     int actual = previous.note.tupletDivisor();
-                    if (actual == 1 || run.size() == actual) {
+                    boolean closed = planes.raw != planes.prepared
+                            || endsHere(planes, firstStem, -1) && endsHere(planes, previous, 1);
+                    if (closed && (actual == 1 || run.size() == actual)) {
                         int mask = (1 << previous.note.beamCount()) - 1;
                         add(groups, occupied, List.copyOf(run), Collections.nCopies(run.size() - 1, mask));
                     }
@@ -694,6 +936,151 @@ final class PrintedBeamCompletion {
             }
         }
         if (!links.isEmpty()) joinFragments(groups, occupied, links);
+    }
+
+    // Independent stems can start a beam together, even when one of the
+    // heads sustains a longer value. Test each shaft and its own tip.
+    private static void opposedRails(ScorePageInterpretation score, Planes planes,
+            Set<ScoreBeamSource.Anchor> blocked, List<Integer> order, int begin, int end,
+            float width, float gap, MeasureRegion bar, List<RailLink> links) {
+        var notes = score.notes();
+        boolean collision = false;
+        for (int j = begin + 1; j < end; j++) {
+            var a = notes.get(order.get(j - 1));
+            var b = notes.get(order.get(j));
+            if (opposedColumn(a, b, width, gap)) {
+                collision = true;
+                break;
+            }
+        }
+        if (!collision) return;
+        for (int direction = -1; direction <= 1; direction += 2) {
+            BeamStem previous = null;
+            boolean wasPair = false;
+            boolean skipped = false;
+            for (int j = begin; j < end;) {
+                int next = j + 1;
+                var first = notes.get(order.get(j));
+                while (next < end && (notes.get(order.get(next)).positionInMeasure()
+                        - first.positionInMeasure()) * width < gap * .65f) next++;
+                boolean pair = next == j + 2 && opposedColumn(first, notes.get(order.get(j + 1)), width, gap);
+                if (next == j + 1 && first.stemDirection() == -direction && !skipped) {
+                    skipped = true;
+                    j = next;
+                    continue;
+                }
+                int idx = first.stemDirection() == direction ? j : pair ? j + 1 : -1;
+                BeamStem current = null;
+                if (idx >= 0 && (next == j + 1 || pair && companionShaft(planes, gap, bar,
+                        notes.get(order.get(idx == j ? j + 1 : j))))) {
+                    var n = notes.get(order.get(idx));
+                    if (n.tupletDivisor() == 1 && n.augmentationDots() == 0 && n.beamCount() > 0) {
+                        current = beamStem(notes, score.beamSource(), planes, blocked, order, idx, idx + 1,
+                                gap, bar, true, true);
+                        if (current == null)
+                            current = beamStem(score, planes, blocked, order, idx, idx + 1, gap, bar, true);
+                    }
+                }
+                if ((pair || wasPair) && previous != null && current != null
+                        && previous.note.beamCount() == current.note.beamCount()
+                        && linked(score, planes, previous, current, true))
+                    links.add(new RailLink(previous.column, current.column, (1 << current.note.beamCount()) - 1));
+                previous = current;
+                wasPair = pair;
+                skipped = false;
+                j = next;
+            }
+        }
+    }
+
+    // An erroneous stem direction on a shared chord must not split the column.
+    private static boolean companionShaft(Planes p, float gap, MeasureRegion bar, ScoreNoteEvent n) {
+        float x = (bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()) * p.width;
+        float y = n.pageY() * p.height;
+        return tip(p.prepared, p, x, y, y, n.stemDirection(), gap, true, false) != null
+                && tip(p.raw, p, x, y, y, n.stemDirection(), gap, true, false) != null;
+    }
+
+    private static boolean opposedColumn(ScoreNoteEvent a, ScoreNoteEvent b, float width, float gap) {
+        int dir = a.stemDirection();
+        return dir != 0 && b.stemDirection() == -dir && a.staffCount() == 2 && b.staffCount() == 2
+                && (b.positionInMeasure() - a.positionInMeasure()) * width <= .32f * gap
+                && (a.staffStep() - b.staffStep()) * dir > 0 && (b.pageY() - a.pageY()) * dir > 0
+                && a.kind() == ScoreNoteEvent.Kind.PITCHED && b.kind() == ScoreNoteEvent.Kind.PITCHED
+                && a.visualSize() == ScoreNoteEvent.VisualSize.FULL && b.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && !a.crossStaffBeam() && !b.crossStaffBeam() && !grace(a) && !grace(b)
+                && NoteOrnament.tremoloBeams(a.articulations()) == 0
+                && NoteOrnament.tremoloBeams(b.articulations()) == 0;
+    }
+
+    // Never attach an orphaned tuplet tail. An ordinary triplet or a duplet
+    // with one subdivided eighth must cover exactly three printed columns.
+    private static boolean completeTuplet(List<ScoreNoteEvent> notes, List<Integer> order,
+            int begin, int end, int index) {
+        var note = notes.get(order.get(index));
+        int count = note.tupletDivisor();
+        if (!(count == 3 && note.tupletNormalNotes() == 2 || count == 2 && note.tupletNormalNotes() == 3))
+            return false;
+        int from = index;
+        while (from > begin && index - from < 3 && notes.get(order.get(from - 1)).tupletDivisor() == count)
+            from--;
+        if (from + 3 > end || from + 3 < end && notes.get(order.get(from + 3)).tupletDivisor() == count)
+            return false;
+        int units = 0;
+        for (int i = from; i < from + 3; i++) {
+            var n = notes.get(order.get(i));
+            if (n.tupletDivisor() != count || n.tupletNormalNotes() != note.tupletNormalNotes()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.stemDirection() == 0 || grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0
+                    || n.beamCount() < 1 || n.beamCount() > 2 || n.augmentationDots() != 0
+                    || n.stemDirection() != note.stemDirection() || n.crossStaffBeam()
+                    || i > from && n.leadingRestBeats() != 0 || i < from + 2 && n.followingRestBeats() != 0)
+                return false;
+            units += 3 - n.beamCount();
+        }
+        return count == 3 ? units == 3 || units == 6 : units == 4;
+    }
+
+    // A literal sixteenth rest can interrupt a quarter-length figure while a
+    // single printed rail continues over it. Both tips must agree in both scans.
+    private static boolean interruptedEighth(ScorePageInterpretation score, Planes p, BeamStem a, BeamStem b) {
+        var left = a.note;
+        var right = b.note;
+        if (left.beamCount() != 1 || right.beamCount() != 2 || left.stemDirection() == 0
+                || left.stemDirection() != right.stemDirection() || left.staffCount() != right.staffCount()
+                || left.tupletDivisor() != 1 || right.tupletDivisor() != 1 || left.augmentationDots() != 0
+                || right.augmentationDots() != 0 || left.followingRestBeats() != .25f
+                || right.leadingRestBeats() != 0 || !samePage(a.column, b.column)) return false;
+        boolean found = false;
+        for (var r : score.rests()) {
+            if (r.measureIndex() != left.measureIndex() || r.staffIndex() != left.staffIndex()
+                    || r.positionInMeasure() <= left.positionInMeasure()
+                    || r.positionInMeasure() >= right.positionInMeasure()) continue;
+            if (found || r.staffCount() != left.staffCount() || r.kind() != ScoreRestEvent.Kind.LITERAL
+                    || r.durationBeats() != .25) return false;
+            found = true;
+        }
+        return found && aligned(p.prepared, p, a.prepared, b.prepared, a.gap, 0)
+                && aligned(p.raw, p, a.raw, b.raw, a.gap, 0);
+    }
+
+    private static boolean endsHere(Planes planes, BeamStem stem, int side) {
+        // A displaced neighboring chord can sit just outside the stem. Look
+        // for a clear channel before that chord instead of sampling one column.
+        int clear = 0, radius = Math.round(.24f * stem.gap);
+        for (int dx = 1; dx <= .55f * stem.gap; dx++) {
+            int x = stem.prepared.x + side * dx;
+            if (x < 0 || x >= planes.width) return false;
+            int hits = 0;
+            for (int i = -radius; i <= radius; i++) {
+                int y = stem.prepared.y + i;
+                if (y < 0 || y >= planes.height) return false;
+                if ((planes.raw[y * planes.width + x] & 255) < 150) hits++;
+            }
+            clear = hits < .16f * stem.gap ? clear + 1 : 0;
+            if (clear >= .13f * stem.gap) return true;
+        }
+        return false;
     }
 
     private record RailLink(ScoreBeamSource.Column left, ScoreBeamSource.Column right, int mask) {}
@@ -753,14 +1140,16 @@ final class PrintedBeamCompletion {
     private static BeamStem beamStem(ScorePageInterpretation score, Planes planes,
             Set<ScoreBeamSource.Anchor> occupied, List<Integer> order, int start, int end,
             float gap, MeasureRegion bar, boolean search) {
-        return beamStem(score.notes(), score.beamSource(), planes, occupied, order, start, end, gap, bar, search);
+        return beamStem(score.notes(), score.beamSource(), planes, occupied, order, start, end, gap, bar, search, false);
     }
 
     private static BeamStem beamStem(List<ScoreNoteEvent> notes, ScoreBeamSource source, Planes planes,
             Set<ScoreBeamSource.Anchor> occupied, List<Integer> order, int start, int end,
-            float gap, MeasureRegion bar, boolean search) {
+            float gap, MeasureRegion bar, boolean search, boolean continuous) {
         if (end - start > 6) return null;
         var first = notes.get(order.get(start));
+        if (!continuous && planes.prepared == planes.raw && (end != start + 1 || first.beamCount() != 1
+                || first.augmentationDots() != 0 || first.tupletDivisor() != 1)) return null;
         int dir = 0;
         for (int k = start; k < end; k++) {
             var n = notes.get(order.get(k));
@@ -774,7 +1163,8 @@ final class PrintedBeamCompletion {
         for (int k = start; k < end; k++) {
             int i = order.get(k);
             var n = notes.get(i);
-            if (n.staffCount() != first.staffCount() || n.beamCount() < 1 || n.beamCount() > 2 || n.beamCount() != first.beamCount()
+            if (n.measureIndex() != first.measureIndex() || n.staffIndex() != first.staffIndex()
+                    || n.staffCount() != first.staffCount() || n.beamCount() < 1 || n.beamCount() > 2 || n.beamCount() != first.beamCount()
                     || n.crossStaffBeam()
                     || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                     || n.tupletNormalNotes() != first.tupletNormalNotes()
@@ -793,15 +1183,19 @@ final class PrintedBeamCompletion {
             high = Math.max(high, y);
         }
         if (members.size() > 1 && (high - low < gap * .85f || high - low > 5 * gap)) return null;
-        var a = tip(planes.prepared, planes, x, low, high, dir, gap, search);
+        var a = tip(planes.prepared, planes, x, low, high, dir, gap, search, continuous);
         if (a == null) return null;
-        var b = tip(planes.raw, planes, x, low, high, dir, gap, search);
+        if (planes.raw == planes.prepared) return new BeamStem(first, new ScoreBeamSource.Column(members), gap, a, a);
+        var b = tip(planes.raw, planes, x, low, high, dir, gap, search, continuous);
         if (b == null || Math.abs(a.x - b.x) > gap * .25f || Math.abs(a.y - b.y) > gap * .35f) return null;
         return new BeamStem(first, new ScoreBeamSource.Column(members), gap, a, b);
     }
 
-    private static Tip tip(byte[] ink, Planes p, float x, float low, float high, int dir, float gap, boolean search) {
-        float limit = gap * (search ? 6.5f : 5);
+    private static Tip tip(byte[] ink, Planes p, float x, float low, float high, int dir, float gap,
+            boolean search, boolean continuous) {
+        float limit = gap * (continuous ? 8.5f : search ? 6.5f : 5);
+        int threshold = continuous ? 165 : 211;
+        float support = continuous ? .87f : .71f;
         int near = Math.round(dir > 0 ? low : high), far = Math.round(dir > 0 ? high : low);
         if (low < 1 || high >= p.height - 1) return null;
         int longest = 0, stem = 0;
@@ -809,7 +1203,7 @@ final class PrintedBeamCompletion {
             int sx = Math.round(x) + dir * offset;
             if (sx <= 0 || sx >= p.width - 1) continue;
             int start = Math.round(gap * .25f) - Math.abs(far - near);
-            int distance = start, hits = 0, solid = 0;
+            int distance = start, hits = 0, solid = 0, blanks = 0;
             // A worn stem can fade between staff lines. Require a solid tip
             // as well as continuous support over most of its length.
             for (; distance < limit; distance++) {
@@ -817,9 +1211,12 @@ final class PrintedBeamCompletion {
                 if (y < 0 || y >= p.height) break;
                 int i = y * p.width + sx;
                 int value = Math.min(ink[i] & 255, Math.min(ink[i - 1] & 255, ink[i + 1] & 255));
-                if (value < 211) hits++;
+                if (value < threshold) {
+                    hits++;
+                    blanks = 0;
+                } else if (continuous && ++blanks > .16f * gap) break;
                 solid = value < 125 ? solid + 1 : 0;
-                if (distance >= longest && solid >= gap * .36f && hits >= (distance - start + 1) * .71f) {
+                if (distance >= longest && solid >= gap * .36f && hits >= (distance - start + 1) * support) {
                     longest = distance + 1;
                     stem = sx;
                 }
@@ -850,6 +1247,9 @@ final class PrintedBeamCompletion {
                     && aligned(p.raw, p, a.raw, b.raw, a.gap, dy);
         }
 
+        if (p.raw == p.prepared)
+            return a.note.stemDirection() == b.note.stemDirection()
+                    && stripe(p.raw, p, a.prepared, b.prepared, a.gap);
         if (a.note.beamCount() == 2) {
             int direction = a.note.stemDirection();
             if (direction == 0 || b.note.stemDirection() != direction) return false;

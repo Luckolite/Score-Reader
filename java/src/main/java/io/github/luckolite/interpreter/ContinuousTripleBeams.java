@@ -363,7 +363,9 @@ final class ContinuousTripleBeams {
         indices.add(at, -1);
         var origins = new ArrayList<>(source.noteOrigins());
         origins.add(at, Optional.of(anchor));
-        return score.withNotes(notes, indices).withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), origins));
+        return score.withNotes(notes, indices)
+                .withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), origins))
+                .withClockContextSource(score.clockContextSource().afterNoteInsertions(indices));
     }
 
     static boolean trackBand(Track track, int level, List<Integer> samples,

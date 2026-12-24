@@ -25,12 +25,14 @@ final class PianoSharpCarry {
             int mark = n.writtenAccidental();
             if (mark != ScoreNoteEvent.ACCIDENTAL_SHARP) {
                 float gap = staggeredSharpGap(original, i, bar, labels, raw, gray, width, height);
+                boolean displaced = gap == 0;
+                if (displaced) gap = displacedSharpGap(original, i, bar, labels, raw, gray, width, height);
                 if (gap > 0) {
                     if (edits == null) edits = new ArrayList<>(original);
                     var fixed = n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP);
                     edits.set(i, fixed);
                     printed.accept(new SourceLocalAccidental.ProvedMark(fixed, fixed.writtenAccidental(), false));
-                    carry(original, edits, i, fixed.writtenAccidental(), bar, labels, raw, gray, width, height, gap);
+                    carry(original, edits, i, fixed.writtenAccidental(), bar, labels, raw, gray, width, height, gap, displaced);
                     continue;
                 }
                 if (mark != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
@@ -43,12 +45,17 @@ final class PianoSharpCarry {
             int other = known ? -1 : columnPartner(original, i, bar, width, g);
             if (!known && n.beamCount() == 0 && other < 0 && n.staffIndex() == 0) continue;
             int sign = 0;
-            if (!known && n.staffIndex() == 1 && n.beamCount() == 0 && n.stemDirection() == -1
-                    && doubleSharp(raw, gray, width, height, x, y, g))
+            boolean onLine = n.stemDirection() == 1 && n.beamCount() == 0 && (n.staffStep() & 1) == 0;
+            if (!known && n.staffIndex() == 1
+                    && (onLine || n.stemDirection() == -1 && (n.beamCount() == 0 || n.staffStep() > 8))
+                    && doubleSharp(raw, gray, width, height, x, y, g, labels, onLine, n.beamCount() > 0))
                 sign = ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP;
             else if (sharp(raw, gray, width, x, y, g, other >= 0))
                 sign = ScoreNoteEvent.ACCIDENTAL_SHARP;
             if (sign == 0) continue;
+            if (!known && sign == ScoreNoteEvent.ACCIDENTAL_SHARP && n.beamCount() > 0
+                    && lowerNatural(original, i, bar, labels, raw, gray, width, height, g))
+                sign = ScoreNoteEvent.ACCIDENTAL_NATURAL;
             if (edits == null) edits = new ArrayList<>(original);
             if (!known) {
                 var fixed = n.withWrittenAccidental(sign);
@@ -62,11 +69,11 @@ final class PianoSharpCarry {
                             && !sharp(raw, gray, width, x(low, bar, width), low.pageY() * height, g, false)) {
                         edits.set(other, low.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY));
                         carry(original, edits, other, ScoreNoteEvent.ACCIDENTAL_FROM_KEY,
-                                bar, labels, raw, gray, width, height, g);
+                                bar, labels, raw, gray, width, height, g, false);
                     }
                 }
             }
-            carry(original, edits, i, sign, bar, labels, raw, gray, width, height, g);
+            carry(original, edits, i, sign, bar, labels, raw, gray, width, height, g, false);
         }
         return edits == null || edits.equals(original) ? score : score.withNotes(edits,
                 java.util.stream.IntStream.range(0, original.size()).boxed().toList())
@@ -99,6 +106,37 @@ final class PianoSharpCarry {
         return 0;
     }
 
+    // A second displaced to the left pushes even a lower chord member's sign
+    // past the usual column. Require the offset head and both printed bars.
+    private static float displacedSharpGap(List<ScoreNoteEvent> notes, int i, MeasureRegion bar,
+            byte[] labels, byte[] raw, byte[] gray, int width, int height) {
+        var n = notes.get(i);
+        if (n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.stemDirection() != -1
+                || n.beamCount() != 0 || n.positionInMeasure() > .25f) return 0;
+        float x = x(n, bar, width), y = n.pageY() * height;
+        int start = Math.max(0, i - 7), end = Math.min(notes.size(), i + 8);
+        for (int j = start; j < end; j++) {
+            var upper = notes.get(j);
+            int steps = upper.staffStep() - n.staffStep();
+            if (upper.measureIndex() != n.measureIndex() || upper.staffIndex() != n.staffIndex()
+                    || steps < 3 || upper.stemDirection() != -1 || upper.beamCount() != 0) continue;
+            float gap = 2 * (y - upper.pageY() * height) / steps;
+            if (!Float.isFinite(gap + x + y) || gap < 13 || gap > 24 || y < 2 * gap || y + 2 * gap >= height
+                    || Math.abs(x(upper, bar, width) - x) > .25f * gap || x < 4 * gap || x >= width) continue;
+            for (int k = start; k < end; k++) {
+                var offset = notes.get(k);
+                if (offset.measureIndex() != n.measureIndex() || offset.staffIndex() != n.staffIndex()
+                        || offset.staffStep() != upper.staffStep() - 1 || offset.beamCount() != 0
+                        || offset.stemDirection() > 0 || !eligible(offset)) continue;
+                float edge = x(offset, bar, width);
+                if (x - edge < .8f * gap || x - edge > 1.65f * gap || edge - bar.left() * width < 2.2f * gap)
+                    continue;
+                if (markedSharp(labels, gray, raw, width, edge - 1.5f * gap, y, gap)) return gap;
+            }
+        }
+        return 0;
+    }
+
     private static boolean markedSharp(byte[] labels, byte[] gray, byte[] raw, int width,
             float x, float y, float gap) {
         int reach = Math.round(.32f * gap);
@@ -119,6 +157,27 @@ final class PianoSharpCarry {
         return (b.left() + n.positionInMeasure() * (b.right() - b.left())) * width;
     }
 
+    // In a beamed third two staggered naturals can form a false sharp between them.
+    // The distance between heads measures one local staff space, even on tightly cropped pages.
+    private static boolean lowerNatural(List<ScoreNoteEvent> notes, int i, MeasureRegion bar,
+            byte[] labels, byte[] raw, byte[] gray, int width, int height, float gap) {
+        var lower = notes.get(i);
+        float x = x(lower, bar, width);
+        for (int j = Math.max(0, i - 4); j <= Math.min(notes.size() - 1, i + 4); j++) {
+            var upper = notes.get(j);
+            if (upper.measureIndex() != lower.measureIndex() || upper.staffIndex() != lower.staffIndex()
+                    || upper.clefBottomDiatonic() != lower.clefBottomDiatonic() || !eligible(upper)
+                    || upper.staffStep() != lower.staffStep() + 2
+                    || Math.abs(x(upper, bar, width) - x) > gap * .25f) continue;
+            float space = (lower.pageY() - upper.pageY()) * height;
+            if (space >= gap * .75f && space <= gap * 1.35f
+                    && StackedNaturalColumn.offsetNatural(labels, raw, gray, width, height,
+                            Math.round(x - 2.45f * space), Math.round(x - 1.55f * space),
+                            lower.pageY() * height, space)) return true;
+        }
+        return false;
+    }
+
     private static int columnPartner(List<ScoreNoteEvent> notes, int i, MeasureRegion b, int width, float gap) {
         var n = notes.get(i);
         int best = -1;
@@ -135,7 +194,7 @@ final class PianoSharpCarry {
     }
 
     private static void carry(List<ScoreNoteEvent> original, List<ScoreNoteEvent> edits, int owner, int sign,
-            MeasureRegion bar, byte[] labels, byte[] raw, byte[] gray, int width, int height, float gap) {
+            MeasureRegion bar, byte[] labels, byte[] raw, byte[] gray, int width, int height, float gap, boolean displaced) {
         var n = original.get(owner);
         float previous = x(n, bar, width), priorColumn = previous;
         for (int i = owner + 1; i < original.size() && i - owner <= 32; i++) {
@@ -144,7 +203,7 @@ final class PianoSharpCarry {
             if (next.staffIndex() != n.staffIndex()) continue;
             float pos = x(next, bar, width);
             if (next.clefBottomDiatonic() != n.clefBottomDiatonic() || pos < previous - gap * .4f) break;
-            if (pos > previous + .4f * gap) {
+            if (pos > previous + (displaced ? 1f : .4f) * gap) {
                 priorColumn = previous;
                 previous = pos;
             }
@@ -163,9 +222,27 @@ final class PianoSharpCarry {
         }
     }
 
-    private static boolean doubleSharp(byte[] raw, byte[] gray, int width, int height, float x, float y, float gap) {
+    private static boolean doubleSharp(byte[] raw, byte[] gray, int width, int height,
+            float x, float y, float gap, byte[] symbols, boolean onLine, boolean beamed) {
         int r = Math.round(.45f * gap), cy = Math.round(y);
-        for (int cx = Math.round(x - 1.45f * gap); cx <= x - .94f * gap; cx++) {
+        for (int cx = Math.round(x - (onLine ? 1.9f : 1.45f) * gap); cx <= x - .94f * gap; cx++) {
+            // For a beamed ledger note the cross must also own its semantic center.
+            if (beamed && symbols[cy * width + cx] != OmrMeasurePostProcessor.SYMBOL) continue;
+            // A staff rule can occupy the waist. Require symbol ink on the arms instead.
+            if (onLine) {
+                int arms = 0;
+                for (int dy = -1; dy <= 1; dy += 2) {
+                    for (int dx = -1; dx <= 1; dx += 2) {
+                        for (int d = Math.round(.28f * gap); d <= r; d++) {
+                            if (symbols[(cy + dy * d) * width + cx + dx * d] == OmrMeasurePostProcessor.SYMBOL) {
+                                arms++;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (arms < 3) continue;
+            }
             if (DoubleSharpGlyph.matchesRaw(raw, width, height, cx - r, cy - r, cx + r, cy + r, gap)
                     && DoubleSharpGlyph.matchesRaw(gray, width, height, cx - r, cy - r, cx + r, cy + r, gap)) return true;
         }

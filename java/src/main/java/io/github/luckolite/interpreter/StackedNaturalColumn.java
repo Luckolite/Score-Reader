@@ -92,6 +92,26 @@ final class StackedNaturalColumn {
         return upperLeft >= length * .75f && lowerRight >= length * .75f;
     }
 
+    /** A neighboring chord sign can contribute extensions to a natural's two connectors. */
+    static boolean offsetNatural(byte[] labels, byte[] raw, byte[] prepared, int width, int height,
+            int minX, int maxX, float headY, float gap) {
+        if (!(gap >= 12 && gap <= 26) || minX < 1 || maxX >= width - 1
+                || headY - gap * 1.6f < 0 || headY + gap * 1.6f >= height
+                || raw == null || raw == prepared || prepared == null || labels == null
+                || raw.length != (long) width * height || prepared.length != raw.length
+                || labels.length != raw.length) return false;
+        int inset = Math.round(gap * .24f);
+        for (int left = minX; left <= minX + inset; left++) {
+            for (int right = maxX - inset; right <= maxX; right++) {
+                if (right - left < gap * .43f || right - left > gap * .68f) continue;
+                if (pairedNaturalCaps(raw, prepared, width, left, right, headY, gap, .80f, 2)
+                        && hasNaturalConnectors(labels, raw, prepared, width, left, right, headY, gap, true))
+                    return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean pairedNaturalCaps(byte[] raw, byte[] prepared, int width, int left, int right,
             float headY, float gap, float spineSupport, int capJitter) {
         // Apply any cap registration shift to both planes. The spine and connector bands stay anchored.

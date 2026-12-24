@@ -373,6 +373,8 @@ final class ArtificialHarmonics {
                     pairedTouch = upper;
                     break;
                 }
+            if (pairedTouch != null && sharedFilledStem(n, pairedTouch, notes, replacements,
+                    m, x, gap, original, w, h)) continue;
             if (pairedTouch != null && ownsIndependentDot(n, pairedTouch, m, gray, original, w, h, gap))
                 continue;
             if (pairedTouch != null && original != null && original.length == gray.length
@@ -612,6 +614,75 @@ final class ArtificialHarmonics {
         return List.copyOf(result);
     }
 
+    /** A displaced middle head can borrow an extra beam and resemble a touch diamond. */
+    static boolean sharedFilledStem(ScoreNoteEvent low, ScoreNoteEvent mid, List<ScoreNoteEvent> notes,
+            Map<ScoreNoteEvent, ScoreNoteEvent> changes, MeasureRegion bar, float x, float gap,
+            byte[] ink, int w, int h) {
+        if (low.staffCount() != 2 || low.beamCount() < 1 || mid.beamCount() != low.beamCount()+1
+                || low.stemDirection() != 1 || mid.stemDirection() != 1 || low.crossStaffBeam()
+                || mid.crossStaffBeam() || low.augmentationDots() != mid.augmentationDots()
+                || ink == null || gap < 8 || x < gap || x + 2 * gap >= w) return false;
+        float span = (bar.right() - bar.left()) * w;
+        if (Math.abs(mid.positionInMeasure()-low.positionInMeasure()) * span > gap * .32f) return false;
+        ScoreNoteEvent top = null;
+        for (var a : notes) {
+            if (a == mid || a == low || a.measureIndex() != low.measureIndex()
+                    || a.staffIndex() != low.staffIndex()
+                    || Math.abs(a.positionInMeasure()-low.positionInMeasure()) * span > gap * .65f) continue;
+            if (top != null || a.staffStep() < mid.staffStep() + 2 || a.stemDirection() != 1
+                    || a.crossStaffBeam() || a.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || a.augmentationDots() != low.augmentationDots() || a.beamCount() != low.beamCount()
+                    || Math.abs(a.positionInMeasure()-low.positionInMeasure()) * span > gap * .2f) return false;
+            top = a;
+        }
+        if (top == null) return false;
+        for (var a : List.of(low, mid, top))
+            if (a.tupletDivisor() != 1 || a.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || (a.articulations() & NoteOrnament.GRACE) != 0
+                    || !filledQuarterCore(ink, w, h, x, a.pageY() * h, gap)) return false;
+        int y = Math.round(top.pageY()*h), end = Math.round(low.pageY()*h);
+        if (y < 4.6f*gap || end <= y || end >= h) return false;
+        int tip = y;
+        for (int col = Math.round(x+.38f*gap); col <= Math.round(x+.68f*gap); col++) {
+            int row = end;
+            while (row > y - 4.5f * gap && dark(ink, w, h, col, row)) row--;
+            tip = Math.min(tip, row+1);
+        }
+        if (y-tip < 2.8f * gap || y-tip > 4.25f * gap) return false;
+        int beams = -1;
+        for (int col = Math.round(x+.95f*gap); col <= Math.round(x+1.35f*gap); col++) {
+            int count = 0, start = tip - Math.round(.3f*gap);
+            for (int row = start; row <= y - .35f*gap; row++) {
+                if (!dark(ink, w, h, col, row)) {
+                    if (row-start >= gap*.32f) {
+                        if (row-start > gap*.8f) return false;
+                        count++;
+                    }
+                    start = row+1;
+                }
+            }
+            if (beams != -1 && count != beams) return false;
+            beams = count;
+        }
+        if (beams == 0) {
+            boolean parallelQuarter = false;
+            for (var peer : notes)
+                if (peer.measureIndex() == low.measureIndex() && peer.staffIndex() != low.staffIndex()
+                        && peer.kind() == ScoreNoteEvent.Kind.PITCHED && peer.beamCount() == 0
+                        && peer.unbeamedDurationBeats() <= ScoreNoteEvent.DURATION_QUARTER
+                        && peer.augmentationDots() == 0 && peer.tupletDivisor() == 1
+                        && Math.abs(peer.positionInMeasure() - low.positionInMeasure()) * span < .4f * gap)
+                    parallelQuarter = true;
+            if (!parallelQuarter || low.augmentationDots() != 0) return false;
+        }
+        if (beams != low.beamCount() && !(beams == 0 && low.beamCount() == 1)) return false;
+        for (var a : List.of(low, mid, top)) {
+            var fixed = beams == 0 ? a.withBeamAndStem(0, 1, ScoreNoteEvent.DURATION_QUARTER)
+                    : a.withBeamCount(beams);
+            changes.put(a, fixed.withPositionInMeasure(low.positionInMeasure()));
+        }
+        return true;
+    }
     /** A separately dotted half can share the beam column without supplying a touch diamond. */
     private static boolean ownsIndependentDot(ScoreNoteEvent stopped, ScoreNoteEvent upper,
             MeasureRegion bar, byte[] normalized, byte[] original, int width, int height, float gap) {

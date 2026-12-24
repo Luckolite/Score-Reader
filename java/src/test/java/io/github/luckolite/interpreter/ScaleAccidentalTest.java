@@ -37,7 +37,22 @@ public class ScaleAccidentalTest {
             Arrays.fill(g, y*W+x-2, y*W+x+3, (byte) 0);
         var irregular = score(3);
         assertSame(irregular, ScaleAccidental.apply(irregular, g, W, H, STAFFS));
-        var fixed = ScaleAccidental.apply(score, g, W, H, STAFFS);
+        var origin = new ScoreClockContextSource.Origin("", 0, 1, W, H, "", "");
+        var last = new ScoreClockContextSource.VoiceGroup(1, 1, 2, "line", 0,
+                ScoreClockContextSource.GroupKind.ATTACK_CHORD, List.of(5), List.of(), "", "test",
+                ScoreClockContextSource.Status.OBSERVATION);
+        var context = new ScoreClockContextSource(origin, 6, score.measures().size(), 0,
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(last), List.of(), List.of());
+        var fixed = ScaleAccidental.apply(score.withClockContextSource(context), g, W, H, STAFFS);
+        assertEquals(origin, fixed.clockContextSource().origin());
+        assertEquals(5, fixed.clockContextSource().noteCount());
+        assertEquals(List.of(4), fixed.clockContextSource().voiceGroups().get(0).noteIndices());
+        var owned = new ScoreClockContextSource.VoiceGroup(1, 1, 2, "line", 0,
+                ScoreClockContextSource.GroupKind.ATTACK_CHORD, List.of(0), List.of(), "", "test",
+                ScoreClockContextSource.Status.OBSERVATION);
+        var protectedPage = score.withClockContextSource(new ScoreClockContextSource(origin, 6, 2, 0,
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(owned), List.of(), List.of()));
+        assertSame(protectedPage, ScaleAccidental.apply(protectedPage, g, W, H, STAFFS));
         assertEquals(5, fixed.notes().size());
         assertEquals(6, fixed.notes().get(0).staffStep());
         assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, fixed.notes().get(0).writtenAccidental());

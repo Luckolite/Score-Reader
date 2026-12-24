@@ -159,4 +159,19 @@ public class FadedNoteheadRecoveryTest {
         assertEquals(2, notes.size());
         for (var n : notes) assertEquals(5, n.staffStep());
     }
+
+    @Test public void sharedClosingRuleCannotSupplyTheStemOfAPalePocket() {
+        Arrays.fill(gray, (byte) 245);
+        int x = 201, y = 170;
+        for (int row = y - 125; row <= y; row++) gray[row * W + x] = 15;
+        assertFalse(FadedNoteheadRecovery.closingRule(gray, W, H, x, y, 20));
+        for (int row = 100; row <= 160; row += 20)
+            Arrays.fill(gray, W * row + 110, W * row + x, (byte) 15);
+        assertTrue(FadedNoteheadRecovery.closingRule(gray, W, H, x, y, 20));
+        assertFalse(FadedNoteheadRecovery.closingRule(gray, W, H, x - 6, y, 20));
+        for (int row = 100; row <= 160; row += 20)
+            Arrays.fill(gray, W * row + x, W * row + W, (byte) 15);
+        assertFalse(FadedNoteheadRecovery.closingRule(gray, W, H, x, y, 20));
+        assertFalse(FadedNoteheadRecovery.closingRule(gray, W, H, W - 1, y, 20));
+    }
 }

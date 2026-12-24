@@ -52,7 +52,7 @@ final class ScaleAccidental {
             if (gap < 12 || gap > 32 || dist < 1.05f || dist > 2.3f) continue;
             int x = Math.round(b.left() * w + alias.positionInMeasure() * span);
             int y = Math.round(staff.bottom() - n.staffStep() * gap / 2);
-            if (!sharp(g, w, h, x, y, gap)) continue;
+            if (!sharp(g, w, h, x, y, gap) || score.clockContextSource().ownsNote(i)) continue;
             var kept = new ArrayList<ScoreNoteEvent>();
             var owners = new ArrayList<Integer>();
             for (int j = 0; j < score.notes().size(); j++) if (j != i) {
@@ -63,7 +63,10 @@ final class ScaleAccidental {
                 kept.add(head);
                 owners.add(j);
             }
-            return score.withNotes(kept, owners);
+            var removed = new java.util.BitSet();
+            removed.set(i);
+            return score.withNotes(kept, owners)
+                    .withClockContextSource(score.clockContextSource().withoutUnownedNotes(removed));
         }
         return score;
     }

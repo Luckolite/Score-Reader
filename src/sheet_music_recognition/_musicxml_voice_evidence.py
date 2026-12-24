@@ -10,6 +10,105 @@ from .musicxml_notation import DIVISIONS, ticks
 from .rest_kinds import rest_kind
 
 
+def opposed_beamed_voices(page, source_notes, clocks, groups):
+    """Separate aligned grand-staff parts or independently beamed stems."""
+    singles, chords = set(), set()
+    for columns, bridges, _ in groups:
+        for column in columns:
+            if len(column) > 1:
+                chords.update(column)
+        for left, right, mask in zip(columns, columns[1:], bridges):
+            if left and right and mask & 1:
+                singles.update(left + right)
+    singles.difference_update(chords)
+    attacks = defaultdict(list)
+    # Leave both ends of a tie to the continuity rules, even with partial ownership.
+    tied = set()
+    for i, event in enumerate(page['events']):
+        start, duration, grace = clocks[i]
+        lane = tuple(event.get(k) for k in ('measureIndex', 'staffIndex', 'staffCount'))
+        if not grace and duration > 0 and all(type(k) is int for k in lane):
+            attacks[lane, start, duration].append(i)
+            owner = event.get('sourceNoteIndex')
+            if event.get('tiedFromPrevious') or (type(owner) is int and 0 <= owner < len(source_notes)
+                                                 and source_notes[owner].get('tiedFromPrevious')):
+                tied.add((lane[1], start))
+    sides = {}
+    for (lane, start, duration), pair in attacks.items():
+        if len(pair) < 2 or not chords.isdisjoint(pair):
+            continue
+        aligned = (lane[2] == 2 and len(pair) <= 8 and (lane[1], start) not in tied
+                   and (lane[1], start + duration) not in tied)
+        beamed = not singles.isdisjoint(pair)
+        if not aligned and not beamed:
+            continue
+        heads = {1: [], -1: []}
+        for i in pair:
+            owner = page['events'][i].get('sourceNoteIndex')
+            if type(owner) is not int or not 0 <= owner < len(source_notes):
+                break
+            note = source_notes[owner]
+            x, y = note.get('positionInMeasure'), note.get('pageY')
+            stem = note.get('stemDirection')
+            if (type(stem) is not int or abs(stem) != 1 or type(note.get('staffStep')) is not int
+                    or (note.get('measureIndex'), note.get('staffIndex'), note.get('staffCount')) != lane
+                    or note.get('kind', 'PITCHED') != 'PITCHED' or note.get('crossStaffBeam')
+                    or note.get('visualSize', 'FULL') != 'FULL'
+                    or note.get('articulations', 0) & (1 << 15 | 7 << 16)
+                    or type(x) not in (float, int) or type(y) not in (float, int)
+                    or not (0 <= x <= 1 and 0 < y <= 1)):
+                break
+            aligned &= note.get('tupletDivisor', 1) == 1 and not note.get('octaveShift')
+            beamed &= note.get('beamCount') in (1, 2)
+            heads[stem].append((i, x, y, note['staffStep']))
+        else:
+            upper, lower = heads[1], heads[-1]
+            aligned &= len({h[3] for h in upper + lower}) == len(pair)
+            beamed &= any(len(row) == 1 and row[0][0] in singles for row in (upper, lower))
+            if not (aligned or beamed):
+                continue
+            xs = [x for _, x, _, _ in upper + lower]
+            if (upper and lower and max(xs) - min(xs) <= (.035 if aligned else .01)
+                    and max(a[2] for a in upper) < min(b[2] for b in lower)
+                    and min(a[3] for a in upper) > max(b[3] for b in lower)):
+                for stem, row in heads.items():
+                    for i, *_ in row:
+                        sides[i] = -stem
+    return sides
+
+
+def opposed_unisons(page, source_notes, clocks):
+    """Separate two printed voices at one head without assigning nearby chords."""
+    heads = defaultdict(list)
+    for i, event in enumerate(page['events']):
+        owner = event.get('sourceNoteIndex')
+        if type(owner) is not int or not 0 <= owner < len(source_notes):
+            continue
+        note = source_notes[owner]
+        start, duration, grace = clocks[i]
+        stem = note.get('stemDirection')
+        x, y = note.get('positionInMeasure'), note.get('pageY')
+        lane = tuple(event.get(key) for key in ('measureIndex', 'staffIndex', 'staffCount'))
+        if (grace or duration <= 0 or type(stem) is not int or abs(stem) != 1
+                or not all(type(v) is int for v in lane)
+                or lane != (note.get('measureIndex'), note.get('staffIndex'), note.get('staffCount'))
+                or type(event.get('midi')) is not int or type(note.get('staffStep')) is not int
+                or note.get('kind', 'PITCHED') != 'PITCHED' or note.get('crossStaffBeam')
+                or type(x) not in (float, int) or type(y) not in (float, int)
+                or not (0 <= x <= 1 and 0 < y <= 1)):
+            continue
+        key = lane, start, duration, x, y, note['staffStep'], event['midi']
+        heads[key].append((i, owner, stem))
+    sides = {}
+    for pair in heads.values():
+        if len(pair) != 2:
+            continue
+        (i, a, first), (j, b, second) = pair
+        if a != b and first == -second:
+            sides[i], sides[j] = -first, -second
+    return sides
+
+
 def shared_head_voices(page, source_notes, clocks, measure_starts):
     """Keep complete opposing parts separate through a common printed head."""
     lanes = defaultdict(list)
@@ -22,6 +121,7 @@ def shared_head_voices(page, source_notes, clocks, measure_starts):
         if not 0 <= bar < len(measure_starts) - 1 or len(indices) < 4:
             continue
         attacks = {1: {}, -1: {}}
+        triplets = 0
         owners, heads, sides = set(), defaultdict(list), {}
         for i in indices:
             event = page['events'][i]
@@ -37,11 +137,16 @@ def shared_head_voices(page, source_notes, clocks, measure_starts):
                     or (note.get('measureIndex'), note.get('staffIndex'), note.get('staffCount')) != (bar, staff, count)
                     or note.get('kind', 'PITCHED') != 'PITCHED' or type(event.get('midi')) is not int
                     or type(x) not in (float, int) or type(y) not in (float, int) or not (0 <= x <= 1 and 0 < y <= 1)
-                    or note.get('tupletDivisor', 1) != 1 or note.get('visualSize', 'FULL') != 'FULL'
+                    or note.get('visualSize', 'FULL') != 'FULL'
                     or event.get('tiedFromPrevious') or note.get('articulations', 0) & (1 << 15 | 7 << 16)
                     or any(note.get(k) for k in ('crossStaffBeam', 'octaveShift', 'tiedFromPrevious'))
                     or attacks[stem].setdefault(start, duration) != duration):
                 break
+            if note.get('tupletDivisor', 1) != 1:
+                if (note.get('tupletDivisor') != 3 or note.get('tupletNormalNotes') != 2
+                        or note.get('beamCount') != 1 or duration != ticks(1 / 3)):
+                    break
+                triplets += 1
             heads[start, duration, x, y, event['midi']].append(stem)
             sides[i] = -stem
         else:
@@ -59,7 +164,16 @@ def shared_head_voices(page, source_notes, clocks, measure_starts):
                     cursor += row[at]
                 return cursor == ticks(measure_starts[bar + 1])
 
-            if all(complete(row) for row in attacks.values()):
+            if triplets:
+                # Two or more consecutive groups with opposing stems may enter after a single voice.
+                if triplets != len(indices) or not complete(attacks[-1]):
+                    continue
+                paired = sorted(at for (at, _, _, _, _), stems in heads.items() if sorted(stems) == [-1, 1])
+                if (len(paired) >= 6 and len(paired) % 3 == 0 and len(paired) == len(attacks[1])
+                        and len(indices) == len(paired) + len(attacks[-1])
+                        and all(b - a == ticks(1 / 3) for a, b in zip(paired, paired[1:]))):
+                    result.update(sides)
+            elif all(complete(row) for row in attacks.values()):
                 result.update(sides)
     return result
 
@@ -278,6 +392,51 @@ def printed_parallel_sixteenth_voices(page, source_notes, clocks, beam_groups):
                    for i in range(0, slots, 4)) for lane_at in order.values()):
                 voices.update((i, -direction) for direction, lane_at in order.items() for i in lane_at)
     return voices
+
+
+def opposed_tie_origins(notes, links, beamed):
+    """Separate two opposing stems tied into different written lengths."""
+    if len(links) < 2:
+        return {}
+    attacks = defaultdict(list)
+    for i, n in enumerate(notes):
+        if not n.get('grace'):
+            attacks[n['start']].append(i)
+
+    def aligned(up, down):
+        a, b = up['retainedTieHead'], down['retainedTieHead']
+        if not a or not b or up['retainedStemDirection'] != 1 or down['retainedStemDirection'] != -1:
+            return False
+        for event, head in ((up, a), (down, b)):
+            if (event.get('durationFallback') or event.get('retainedTremolo') or event.get('tupletActualNotes')
+                    or event.get('octaveShift') or event['retainedPrintedVoiceSide']
+                    or head.get('kind', 'PITCHED') != 'PITCHED' or head.get('visualSize', 'FULL') != 'FULL'
+                    or head.get('crossStaffBeam') or head.get('tupletDivisor', 1) != 1
+                    or type(head.get('staffStep')) is not int
+                    or type(head.get('positionInMeasure')) not in (int, float)
+                    or not 0 <= head['positionInMeasure'] <= 1):
+                return False
+        return (a['measureIndex'] == b['measureIndex'] and a['staffStep'] > b['staffStep']
+                and abs(a['positionInMeasure'] - b['positionInMeasure']) <= .01)
+
+    sides = {}
+    for current, prior in links.items():
+        up = notes[current]
+        row = attacks[up['start']]
+        if up['retainedStemDirection'] != 1 or len(row) != 2:
+            continue
+        other = row[0] if row[1] == current else row[1]
+        if other not in links:
+            continue
+        down = notes[other]
+        a, b = notes[prior], notes[links[other]]
+        if (up['end'] == down['end'] or a['start'] != b['start'] or len(attacks[a['start']]) != 2
+                or a['end'] != up['start'] or b['end'] != up['start']
+                or a['tie_stop'] or b['tie_stop'] or a['sourceIdentity'] in beamed or b['sourceIdentity'] in beamed
+                or not aligned(up, down) or not aligned(a, b)):
+            continue
+        sides[a['sourceIdentity']], sides[b['sourceIdentity']] = -1, 1
+    return sides
 
 
 def tied_eighth_voices(notes, links, bar_ends):
@@ -578,3 +737,135 @@ def tied_half_voices(page, source_notes, clocks):
                 for i, direction, _, _ in group.values():
                     voices[i] = -direction
     return voices
+
+
+def displaced_second_voices(page, source_notes, clocks):
+    """A close second can put the lowest head across the stem of a downstem chord."""
+    columns = defaultdict(list)
+    for i, event in enumerate(page['events']):
+        if event.get('staffCount') != 2:
+            continue
+        owner = event.get('sourceNoteIndex')
+        if type(owner) is not int or not 0 <= owner < len(source_notes):
+            return {}
+        n = source_notes[owner]
+        bar, staff = event.get('measureIndex'), event.get('staffIndex')
+        if n.get('staffCount') != 2 or n.get('measureIndex') != bar or n.get('staffIndex') != staff:
+            return {}
+        start, duration, grace = clocks[i]
+        if not grace and 0 < duration <= DIVISIONS // 2:
+            columns[bar, staff, start, duration].append((i, n))
+
+    runs = defaultdict(list)
+    for (bar, staff, start, duration), heads in columns.items():
+        if len(heads) < 3 or any(
+                n.get('beamCount') != 1 or n.get('unbeamedDurationBeats', 0)
+                or n.get('stemDirection') not in (-1, 1) or type(n.get('staffStep')) is not int
+                or type(n.get('positionInMeasure')) not in (int, float) or not 0 <= n['positionInMeasure'] <= 1
+                or n.get('positionInMeasure') != heads[0][1].get('positionInMeasure')
+                or n.get('kind', 'PITCHED') != 'PITCHED' or n.get('visualSize', 'FULL') != 'FULL'
+                or n.get('augmentationDots') or n.get('crossStaffBeam')
+                or n.get('tiedFromPrevious') or n.get('boundaryTies')
+                for _, n in heads):
+            continue
+        heads.sort(key=lambda pair: pair[1]['staffStep'])
+        steps = tuple(n['staffStep'] for _, n in heads)
+        if (steps[1] - steps[0] != 1 or heads[0][1]['stemDirection'] != 1
+                or len(set(steps)) != len(steps)):
+            continue
+        melody = heads[-1][1]['stemDirection'] == 1
+        cut = len(heads) - int(melody)
+        if (cut < 3 or any(n['stemDirection'] != -1 for _, n in heads[1:cut])
+                or melody and steps[-1] - steps[-2] < 3):
+            continue
+        runs[bar, staff, duration, steps[:cut]].append((start, heads, melody))
+
+    result = {}
+    for (_, _, duration, _), run in runs.items():
+        # Require a continuous accompaniment heard on its own, and a moving
+        # part above it. Repeated identical block chords are not sufficient.
+        run.sort(key=lambda item: item[0])
+        if (all(melody for _, _, melody in run)
+                or len({heads[-1][1]['staffStep'] for _, heads, melody in run if melody}) < 2
+                or any(b[0] - a[0] != duration for a, b in zip(run, run[1:]))):
+            continue
+        for _, heads, melody in run:
+            for i, _ in heads:
+                result[i] = -1 if melody and i == heads[-1][0] else 1
+    return result
+
+
+def beamed_upper_line(page, source_notes, clocks, groups, measure_starts):
+    """Keep a moving beamed line separate where a sustained chord catches up."""
+    links = set()
+    shared = set()
+    for columns, bridges, _ in groups:
+        for column in columns:
+            if len(column) > 1:
+                shared.update(column)
+        for left, right, mask in zip(columns, columns[1:], bridges):
+            if len(left) == len(right) == 1 and mask & 1:
+                links.add((left[0], right[0]))
+    if not links:
+        return {}
+    rows = defaultdict(lambda: defaultdict(list))
+    for i, event in enumerate(page['events']):
+        if event.get('staffCount') != 2:
+            continue
+        owner = event.get('sourceNoteIndex')
+        if type(owner) is not int or not 0 <= owner < len(source_notes):
+            return {}
+        n = source_notes[owner]
+        m, staff = event.get('measureIndex'), event.get('staffIndex')
+        if (type(m) is not int or not 0 <= m < len(measure_starts) - 1
+                or n.get('measureIndex') != m or n.get('staffCount') != 2 or n.get('staffIndex') != staff):
+            return {}
+        rows[m, staff][clocks[i][0]].append((i, n))
+    result = {}
+    for (m, _), attacks in rows.items():
+        if len(attacks) < 3:
+            continue
+        upper = lower = ticks(measure_starts[m])
+        sides = {}
+        previous = None
+        linked = False
+        chords = 0
+        for at, heads in sorted(attacks.items()):
+            if at != upper or any(
+                    clocks[i][2] or clocks[i][1] <= 0 or type(n.get('staffStep')) is not int
+                    or type(n.get('positionInMeasure')) not in (int, float) or not 0 <= n['positionInMeasure'] <= 1
+                    or n.get('stemDirection') not in (-1, 0, 1) or n.get('tupletDivisor', 1) != 1
+                    or n.get('kind', 'PITCHED') != 'PITCHED' or n.get('visualSize', 'FULL') != 'FULL'
+                    or n.get('crossStaffBeam') or n.get('octaveShift') or n.get('boundaryTies')
+                    or n.get('tiedFromPrevious') or page['events'][i].get('tiedFromPrevious')
+                    or n.get('articulations', 0) & (1 << 15 | 7 << 16) for i, n in heads):
+                break
+            heads.sort(key=lambda e: e[1]['staffStep'])
+            i, high = heads[-1]
+            if i in shared or high['stemDirection'] != 1 or high.get('beamCount') not in (1, 2):
+                break
+            upper += clocks[i][1]
+            if len(heads) == 1:
+                linked |= (previous, i) in links
+            else:
+                chord = heads[:-1]
+                j, anchor = chord[-1]
+                steps = {n['staffStep'] for _, n in chord if n['stemDirection'] == -1}
+                positions = [n['positionInMeasure'] for _, n in heads]
+                if (max(positions) - min(positions) > .045 or lower != at or len(chord) < 2 or anchor['stemDirection'] != -1
+                        or high['staffStep'] - anchor['staffStep'] < 3
+                        or len({n['staffStep'] for _, n in chord}) != len(chord)
+                        or any(clocks[k][1] != clocks[j][1] or n['stemDirection'] != -1
+                               and n['staffStep'] + 1 not in steps for k, n in chord)):
+                    break
+                lower += clocks[j][1]
+                chords += 1
+                sides.update((k, 1) for k, _ in chord)
+            if upper > lower:
+                break
+            previous = i
+            sides[i] = -1
+        else:
+            if linked and chords >= 2 and upper == lower == ticks(measure_starts[m + 1]):
+                result.update(sides)
+    return result

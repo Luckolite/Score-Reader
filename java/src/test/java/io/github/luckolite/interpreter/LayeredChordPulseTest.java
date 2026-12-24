@@ -51,4 +51,69 @@ public class LayeredChordPulseTest {
         LayeredChordPulse.place(row, List.of(), 4, out);
         assertTrue(out.isEmpty());
     }
+    private static List<ScoreNoteEvent> dottedLine() {
+        var row = new ArrayList<ScoreNoteEvent>();
+        for (int hand = 0; hand < 3; hand++) {
+            row.add(note(hand, 2, .13f, 0).withBeamDotsAndStem(hand == 0 ? 1 : 0, 1, 1,
+                    hand == 0 ? 0 : 1));
+            row.add(note(hand, 4, .55f, 1));
+            row.add(note(hand, 5, .76f, 0));
+        }
+        return row;
+    }
+
+    @Test public void aFlagAliasNeedsEveryAttackInAllThreeParts() {
+        var row = dottedLine();
+        var out = new IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        LayeredChordPulse.place(row, List.of(), 3, out);
+        assertEquals(1, out.size());
+        assertEquals(1.5, out.get(row.get(0)).duration(), 0);
+        out.clear();
+        LayeredChordPulse.place(row, List.of(), 4, out);
+        assertTrue(out.isEmpty());
+        row.remove(4);
+        LayeredChordPulse.place(row, List.of(), 3, out);
+        assertTrue(out.isEmpty());
+    }
+
+    private static ScoreNoteEvent chordTone(float x, int hand, int step, int beams, int length, int dots, int stem) {
+        return new ScoreNoteEvent(0, x, step, hand, 2, .25f + hand * .5f, false, dots, beams,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, length).withStemDirection(stem);
+    }
+
+    private static List<ScoreNoteEvent> octavePulse() {
+        var row = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 2; i++) {
+            float x = .08f + i * .45f;
+            for (int step : new int[]{3, 5, 7}) {
+                row.add(chordTone(x, 0, step, 0, 1, i, -1));
+                row.add(chordTone(x + .32f, 0, step + 1, 2 - i, 0, 0, 1));
+                boolean alias = step == 5 && i == 0;
+                row.add(chordTone(x + .13f, 1, step, alias ? 1 : 0, alias ? 0 : 1, 0, 1));
+                row.add(chordTone(x + .32f, 1, step, 1, 0, 0, 1));
+            }
+            row.add(chordTone(x, 1, -9, 0, 2, 0, -1));
+            row.add(chordTone(x, 1, -2, 0, 1, 0, -1));
+        }
+        return row;
+    }
+
+    @Test public void repeatedOctavesAndAlignedRepliesCloseBothIndependentParts() {
+        var row = octavePulse();
+        var rests = List.of(new ScoreRestEvent(0, .08f, .71f, .03f, 1, 2, .5),
+                new ScoreRestEvent(0, .53f, .71f, .03f, 1, 2, .5));
+        var out = new IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        LayeredChordPulse.place(row, rests, 4, out);
+        assertEquals(row.size(), out.size());
+        assertEquals(1.5, out.get(row.get(0)).duration(), 0);
+        assertEquals(1.5, out.get(row.get(1)).onset(), 0);
+        assertEquals(1, out.get(row.get(6)).duration(), 0);
+        assertEquals(2, out.get(row.get(13)).duration(), 0);
+        out.clear();
+        LayeredChordPulse.place(row, rests.subList(0, 1), 4, out);
+        assertTrue(out.isEmpty());
+        row.set(12, chordTone(.08f, 1, -8, 0, 2, 0, -1));
+        LayeredChordPulse.place(row, rests, 4, out);
+        assertTrue(out.isEmpty());
+    }
 }

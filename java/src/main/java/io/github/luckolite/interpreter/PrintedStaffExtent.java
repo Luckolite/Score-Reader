@@ -25,6 +25,8 @@ final class PrintedStaffExtent {
     /** A prepared tail can end at a stem while the source still has a head and closing bar. */
     static List<MeasureRegion> restoreClippedClosing(
             List<MeasureRegion> measures, byte[] labels, byte[] gray, byte[] source, int width, int height) {
+        if (courtesyOnly(measures,labels,source,width,height))
+            return List.copyOf(measures.subList(0,measures.size()-1));
         if (measures.size() < 3 || source == null || gray == source
                 || source.length != (long) width * height || labels.length != source.length
                 || gray.length != source.length) return measures;
@@ -233,5 +235,50 @@ final class PrintedStaffExtent {
             if (glyph >= Math.max(2, Math.round(gap * .24f))) glyphRows++;
         }
         return glyphRows >= gap * 3 ? Math.max(left, opening - Math.round(gap * .25f)) : left;
+    }
+
+    // A courtesy meter outside the final double bar can look like a very short extra bar.
+    // Require a double rule spanning the system, repeated tall symbols and no closing rule.
+    static boolean courtesyOnly(List<MeasureRegion> bars, byte[] labels, byte[] g, int w, int h) {
+        if (bars.size()<3 || labels==null || g==null || w<1 || h<1
+                || g.length!=(long)w*h || labels.length!=g.length) return false;
+        var last=bars.get(bars.size()-1);
+        var prev=bars.get(bars.size()-2);
+        int left=Math.round(last.left()*w), right=Math.round(last.right()*w);
+        int width=right-left, seam=Math.round(prev.right()*w);
+        int top=Math.round(last.top()*h), bottom=Math.round(last.bottom()*h);
+        if (left<0 || left>=w || right<=left || seam>left || last.cadenceQuarterBeats()!=0 || width<14 || width>80 || width>.04f*w
+                || width*3>(prev.right()-prev.left())*w || seam<2 || left-seam<3 || left-seam>width
+                || right>w || top<0 || bottom>h || bottom-top<8*width
+                || Math.abs(last.top()-prev.top())*h>width || Math.abs(last.bottom()-prev.bottom())*h>width)
+            return false;
+        int first=-1, second=-1, previous=-1;
+        for (int x=seam-2;x<Math.min(w,right+width/3);x++) {
+            int hits=0;
+            for (int y=top;y<bottom;y++) if ((g[y*w+x]&255)<155) hits++;
+            if (hits<.79f*(bottom-top)) continue;
+            if (x>=left) return false;
+            if (first<0) first=x;
+            else if (x-previous>=2 && x-first>=.12f*width) second=x;
+            previous=x;
+        }
+        if (second<0) return false;
+        int copies=0,start=-1,end=-1,area=0;
+        for (int y=top;y<=bottom;y++) {
+            int symbols=0;
+            if (y<bottom) for (int x=left;x<right;x++)
+                if (labels[y*w+x]==OmrMeasurePostProcessor.SYMBOL) symbols++;
+            if (symbols>=.14f*width) {
+                if (start<0) start=y;
+                end=y;
+                area+=symbols;
+            }
+            if (start>=0 && (y==bottom || y-end>.2f*width)) {
+                if (end-start>=1.15f*width && end-start<=2.5f*width && area>.42f*width*width) copies++;
+                start=-1;
+                area=0;
+            }
+        }
+        return copies>=3;
     }
 }

@@ -17,7 +17,8 @@ final class HollowStaffPitch {
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
             int step = n.staffStep(), stem = n.stemDirection();
-            if (step < 1 || step > 7 || step % 2 == 0 || stem == 0 || n.beamCount() != 0
+            boolean spaceNote = step % 2 == 0;
+            if (step < -6 || step > 14 || (!spaceNote && (step < 1 || step > 7)) || stem == 0 || n.beamCount() != 0
                     || n.unbeamedDurationBeats() != 2 || n.staffCount() != 2
                     || n.staffIndex() < 0 || n.staffIndex() > 1 || n.tiedFromPrevious() || n.crossStaffBeam()
                     || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
@@ -30,7 +31,7 @@ final class HollowStaffPitch {
             int x = Math.round(bar.left() * w + n.positionInMeasure() * span);
             int y = Math.round(n.pageY() * h);
             int target = step - stem;
-            if (!crossed(gray, w, h, x, y, gap, stem, staff.bottom() - .5f * gap * target)) continue;
+            if (!crossed(gray, w, h, x, y, gap, stem, staff.bottom() - .5f * gap * (spaceNote ? step : target), spaceNote)) continue;
             boolean shared = false;
             for (var other : notes)
                 if (other.staffIndex() == n.staffIndex() && other.measureIndex() == n.measureIndex()
@@ -47,23 +48,31 @@ final class HollowStaffPitch {
         return score.withNotes(changed, owners).withClockContextSource(score.clockContextSource());
     }
 
-    private static boolean crossed(byte[] g, int w, int h, int x, int y, float gap, int stem, float line) {
-        int radius = Math.round(1.4f * gap);
+    private static boolean crossed(byte[] g, int w, int h, int x, int y, float gap, int stem, float line, boolean spaceNote) {
+        int radius = Math.round((spaceNote ? .77f : 1.4f) * gap);
         if (x < radius || x + radius >= w || line < gap || line + gap >= h) return false;
         int top = -1, bottom = -1;
         for (int row = Math.round(line - .2f * gap); row <= Math.round(line + .2f * gap); row++) {
             int ink = 0;
             for (int j = -radius; j <= radius; j++)
                 if ((g[row * w + x + j] & 255) < 175) ink++;
-            if (ink <= .82f * (2 * radius + 1)) continue;
+            if (ink <= (spaceNote ? .95f : .82f) * (2 * radius + 1)) continue;
             if (top == -1) top = row;
             else if (bottom != row - 1) return false;
             bottom = row;
         }
         if (top == -1 || bottom - top + 1 > .3f * gap) return false;
-        int center = (top + bottom + 1) / 2;
+        // A space note can touch the line on its stem side. In that case
+        // the entire counter must be clear half a space beyond the line.
+        int center = Math.round((top + bottom + (spaceNote ? stem * gap : 0)) * .5f);
+        if (spaceNote && (center < gap || center + gap >= h
+                || density(g, w, x, center, gap, 0, 0) > .1f)) return false;
         float offset = (center - y) * stem / gap;
         if (offset < .08f || offset > .4f) return false;
+        return counter(g, w, x, center, gap);
+    }
+
+    static boolean counter(byte[] g, int w, int x, int center, float gap) {
         // The open diagonal slopes upward to the right. The opposite diagonal
         // and the far edges must both be ink, excluding a stem or a broken rim.
         float rim = 0;

@@ -12,11 +12,27 @@ final class RepeatedPianoRestAliases {
     static List<ScoreRestEvent> remove(List<ScoreRestEvent> rests,
             List<MeasureRegion> measures, List<SixteenthRestDetector.Staff> staffs,
             byte[] gray, byte[] source, int width, int height) {
-        if (rests.size() < 2 || gray == null || source == null || gray.length != (long) width * height
+        if (rests.isEmpty() || gray == null || source == null || gray.length != (long) width * height
                 || gray.length != source.length) return rests;
         boolean[] removed = null;
         for (int i = 0; i < rests.size(); i++) {
             var a = rests.get(i);
+            if (a.staffCount() >= 4 && a.durationBeats() == .5 && a.kind() == ScoreRestEvent.Kind.LITERAL) {
+                var measure = measures.get(a.measureIndex());
+                float x = restX(measure, a, width), y = a.pageY() * height;
+                for (var staff : staffs) {
+                    float space = staff.gap();
+                    if (staff.count() != a.staffCount() || staff.index() != a.staffIndex()
+                            || space < 9 || space > 32 || y < staff.bottom() + space || y > staff.bottom() + 4 * space
+                            || a.pageHeight() * height < 1.25f * space || a.pageHeight() * height > 2.1f * space) continue;
+                    var mark = pianoCounter(source, width, height, x, y, space);
+                    if (mark == null || gray != source && !sameCounter(mark, pianoCounter(gray, width, height, x, y, space), space))
+                        continue;
+                    if (removed == null) removed = new boolean[rests.size()];
+                    removed[i] = true;
+                    break;
+                }
+            }
             if (!upperEighth(a) || removed != null && removed[i]) continue;
             var measure = measures.get(a.measureIndex());
             float ax = restX(measure, a, width), ay = a.pageY() * height;

@@ -31,6 +31,22 @@ public class DetachedFootNaturalTest {
         assertFalse(matches(sharp, plane(228, 91, true, sharp), plane(248, 48, true, sharp)));
     }
 
+    @Test
+    public void offsetNaturalKeepsItsOwnCapsWhenNearbyInkSuggestsASharp() {
+        byte[] labels = new byte[W * H];
+        byte[] raw = plane(228, 91, false, labels);
+        byte[] gray = plane(248, 48, false, labels);
+        for (int y = 114; y < 124; y++) {
+            raw[y * W + RIGHT] = 91;
+            gray[y * W + RIGHT] = 48;
+        }
+        assertTrue(StackedNaturalColumn.offsetNatural(
+                labels, raw, gray, W, H, LEFT - 1, RIGHT + 1, Y, GAP));
+        assertFalse(StackedNaturalColumn.offsetNatural(
+                labels, plane(228, 91, true, labels), plane(248, 48, true, labels),
+                W, H, LEFT - 1, RIGHT + 1, Y, GAP));
+    }
+
     private static boolean matches(byte[] labels, byte[] raw, byte[] gray) {
         return StackedNaturalColumn.naturalWithDetachedFoot(labels, raw, gray,
                 W, H, LEFT - 1, RIGHT + 1, Y, GAP);

@@ -14,8 +14,80 @@ final class RestClosedPulses {
     private record Column(double x, double rest, List<ScoreNoteEvent> owners) {}
     private record Lane(int bar, int hand, List<Column> columns) {}
 
+    // Repeated outer eighths enclose two literal rest slots. Require both
+    // slots to survive together in a single hand before filling either gap.
+    static boolean enclosedRests(ScorePageInterpretation score,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> placements) {
+        int bars = score.measures().size();
+        if (bars < 3 || bars > 24 || score.rests().size() < 4 || score.notes().size() > 1024
+                || score.openingPickup() || !score.multiRestGroups().isEmpty()
+                || score.meterChanges().size() > 1
+                || score.meterChanges().stream().anyMatch(m -> m.measureIndex() != 0 || m.numerator() != 2
+                        || m.denominator() != 4)
+                || !score.clockContextSource().meters().isEmpty()
+                || score.measures().stream().anyMatch(m -> m.cadenceQuarterBeats() != 0)) return false;
+        var rests = new ArrayList<List<ScoreRestEvent>>();
+        for (int m = 0; m < bars; m++) rests.add(new ArrayList<>());
+        for (var r : score.rests()) {
+            if (r.staffCount() != 2 || r.staffIndex() < 0 || r.staffIndex() > 1
+                    || r.isFullMeasure() || r.durationBeats() != .5) return false;
+            rests.get(r.measureIndex()).add(r);
+        }
+        int firstSlot = 0, secondSlot = 0, repeated = 0;
+        boolean complete = false;
+        var plan = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        for (int m = 0; m < bars; m++) {
+            boolean pickup = m == 0 && rests.get(m).isEmpty() && score.measures().get(0).right()
+                    - score.measures().get(0).left() < .65 * (score.measures().get(1).right()
+                    - score.measures().get(1).left());
+            if (!pickup && rests.get(m).isEmpty()) continue;
+            double first = -1, last = -1;
+            int[] count = new int[4];
+            for (var n : score.notes()) {
+                if (n.measureIndex() != m) continue;
+                if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1 || n.tupletDivisor() != 1
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.crossStaffBeam() || n.beamCount() != 1 || n.augmentationDots() != 0
+                        || n.leadingRestBeats() != 0 || n.tiedFromPrevious() || ScoreNoteTiming.grace(n)) return false;
+                double x = n.positionInMeasure();
+                boolean late = !pickup && x > .73 && x < .93;
+                if (pickup ? x < .55 : !late && x > .20) return false;
+                if (n.followingRestBeats() > (late || pickup ? 0 : 1)) return false;
+                if (late) {
+                    if (last < 0) last = x;
+                    if (Math.abs(x - last) > .055) return false;
+                } else {
+                    if (first < 0) first = x;
+                    if (Math.abs(x - first) > .055) return false;
+                }
+                count[2 * n.staffIndex() + (late ? 1 : 0)]++;
+                plan.put(n, new GrandStaffPulseClock.Placement(late ? 1.5 : 0, .5, 2));
+            }
+            if (count[0] < 2 || count[2] < 2 || !pickup && (count[1] < 2 || count[3] < 2)) return false;
+            if (pickup) continue;
+            int mask = 0;
+            for (var rest : rests.get(m)) {
+                double t = (rest.positionInMeasure() - first) * 3 / (last - first);
+                int slot = (int) Math.round(t);
+                if (slot < 1 || slot > 2 || Math.abs(t - slot) > .24) return false;
+                int bit = slot << (2 * rest.staffIndex());
+                if ((mask & bit) != 0) return false;
+                mask |= bit;
+            }
+            if ((mask & 5) != 0) firstSlot++;
+            if ((mask & 10) != 0) secondSlot++;
+            if ((mask & 3) == 3 || (mask & 12) == 12) complete = true;
+            repeated++;
+        }
+        if (!complete || firstSlot < 2 || secondSlot < 2 || repeated * 2 < bars) return false;
+        if (placements != null) placements.putAll(plan);
+        return true;
+    }
+
+
     static int resolve(ScorePageInterpretation score,
             Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> placements) {
+        if (enclosedRests(score, placements)) return 2;
         if (placements != null) repeatedOpening(score, placements);
         int count = score.measures().size();
         if (count < 2 || count > 4 || score.rests().size() < 4 || score.notes().size() > 256
@@ -97,6 +169,7 @@ final class RestClosedPulses {
         }
         if (columns.size() < 2) return null;
         var notes = score.notes().stream().filter(n -> n.measureIndex() == bar)
+                .filter(n -> n.staffIndex() == hand || !ScoreNoteTiming.grace(n))
                 .sorted(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure)).toList();
         Column last = null;
         for (var n : notes) {
@@ -365,8 +438,70 @@ final class RestClosedPulses {
 
     // The same intervening rests in both hands isolate each short chord.
     // Require a closing rest but do not use its length to set the meter.
+    // A quarter chord followed by an eighth and its rest repeats every two
+    // beats. A rest near the last stem may be assigned to the other staff.
+    private static void alternatingChords(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            int beats, int hand, Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        var lane = new ArrayList<ScoreNoteEvent>();
+        for (var n : notes) {
+            if (n.staffCount() != 2) return;
+            if (n.staffIndex() != hand) continue;
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.augmentationDots() != 0
+                    || n.leadingRestBeats() != 0 || n.boundaryTies() != 0
+                    || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0
+                    || out.containsKey(n)) return;
+            lane.add(n);
+        }
+        if (lane.size() < beats * 3 / 2) return;
+        lane.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        var silence = new ArrayList<>(rests);
+        silence.sort(Comparator.comparingDouble(ScoreRestEvent::positionInMeasure));
+        int i = 0, own = 0, votes = 0, previous = 0;
+        var plan = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        for (int beat = 0; beat < beats; beat++) {
+            if (i == lane.size()) return;
+            float x = lane.get(i).positionInMeasure();
+            if (Math.abs(x * beats - beat - .24f) > .22f) return;
+            boolean shortBeat = (beat & 1) != 0;
+            boolean hasRest = false;
+            if (shortBeat) {
+                var rest = silence.get(beat / 2);
+                if (rest.staffCount() != 2 || rest.durationBeats() != .5
+                        || Math.abs((rest.positionInMeasure() - x) * beats - .5) > .2) return;
+                hasRest = rest.staffIndex() == hand;
+                if (hasRest) own++;
+            }
+            int first = i, stem = 0, quarters = 0;
+            while (i < lane.size() && lane.get(i).positionInMeasure() - x <= .035) {
+                var n = lane.get(i++);
+                if (n.tiedFromPrevious()) {
+                    if (!shortBeat || !hasRest) return;
+                    int matching = 0;
+                    for (int k = previous; k < first; k++) {
+                        var p = lane.get(k);
+                        if (p.beamCount() == 0 && p.diatonicPitchIdentity() == n.diatonicPitchIdentity()
+                                && p.writtenAccidental() == n.writtenAccidental()) matching++;
+                    }
+                    if (matching != 1) return;
+                }
+                if (n.followingRestBeats() != (hasRest ? .5 : 0) || stem * n.stemDirection() < 0) return;
+                if (n.stemDirection() != 0) stem = n.stemDirection();
+                if (!shortBeat && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1) quarters++;
+                else if (n.beamCount() != 1) return;
+                plan.put(n, new GrandStaffPulseClock.Placement(beat, shortBeat ? .5 : 1, beats));
+            }
+            if (!shortBeat && (i - first < 2 || quarters * 2 < i - first)) return;
+            previous = first;
+            votes += quarters;
+        }
+        if (i == lane.size() && own > 0 && votes > beats / 2) out.putAll(plan);
+    }
+
     static void separatedChords(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, int beats,
             Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if ((beats == 4 || beats == 6) && rests.size() == beats / 2 && notes.size() <= 96)
+            for (int hand = 0; hand < 2; hand++) alternatingChords(notes, rests, beats, hand, out);
         if (beats == 2 && rests.size() >= 2)
             for (int hand = 0; hand < 2; hand++) interiorRests(notes, rests, hand, out);
         if (beats == 2) afterDownbeat(notes, rests, out);

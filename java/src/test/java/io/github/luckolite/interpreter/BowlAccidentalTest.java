@@ -40,6 +40,23 @@ public class BowlAccidentalTest {
         return BowlAccidental.apply(page, labels, gray, W, H, STAFFS).notes().get(0).writtenAccidental();
     }
 
+    @Test public void contrarySharpNeedsBothPrintedBowlAndOctave() {
+        var low = new ScoreNoteEvent(0, .5f, -3, 0, 2, (float) Y/H, false, 0, 1, 1, 0).withStemDirection(1);
+        var high = low.withStaffStep(4).withWrittenAccidental(-1);
+        var repeat = low.withPositionInMeasure(.85f);
+        var bars = List.of(new MeasureRegion(0,1,.1f,.95f));
+        var score = new ScorePageInterpretation(bars, List.of(low, high, repeat));
+        assertEquals(1, BowlAccidental.apply(score, labels, gray, W, H, STAFFS).notes().get(0).writtenAccidental());
+        flat(X - 36);
+        var fixed = BowlAccidental.apply(score, labels, gray, W, H, STAFFS).notes();
+        assertEquals(-1, fixed.get(0).writtenAccidental());
+        assertEquals(-1, fixed.get(2).writtenAccidental());
+        var lone = new ScorePageInterpretation(bars, List.of(low, repeat));
+        assertEquals(1, BowlAccidental.apply(lone, labels, gray, W, H, STAFFS).notes().get(0).writtenAccidental());
+        ink(310,0,-18,5,30);
+        assertEquals(1, BowlAccidental.apply(score, labels, gray, W, H, STAFFS).notes().get(2).writtenAccidental());
+    }
+
     @Test public void singleFlatNeedsSignOwnershipAndNoSecondDescendingSpine() {
         flat(X - 36);
         assertEquals(-1, result(false, 2));

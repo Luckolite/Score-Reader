@@ -896,6 +896,385 @@ final class ScoreDynamicsDetector {
                 ownershipGray, paperProposals, null);
     }
 
+    // A barline may join the two slanting strokes of a fortissimo. Two independently
+    // read copies supply the typeface. Require three matching rows at the new column.
+    private static void repeatedLevels(List<ScoreDynamicChange> changes,
+            List<PrintedHairpinArrival.Level> levels, List<ScoreExpressiveEvent> floating,
+            List<PlayingTechniqueDetector.Word> words, List<PlayingTechniqueDetector.Staff> staffs,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
+            byte[] gray, byte[] original, int width, int height) {
+        int count = staffs.size();
+        if (count < 3 || count > 8 || measures.size() < 2 || measures.size() > 24
+                || words.size() > 512 || levels.size() > 128 || original == null || original == gray
+                || width <= 0 || height <= 0 || original.length != (long) width * height) return;
+        float gap = staffs.get(0).gap();
+        if (!(gap >= 8 && gap <= 26)) return;
+        for (int i = 0; i < count; i++) {
+            var row = staffs.get(i);
+            if (row.index() != i || row.count() != count || !(Math.abs(row.gap() - gap) <= gap * .2f)
+                    || !(row.top() >= 0 && row.bottom() > row.top() && row.bottom() < height)
+                    || i > 0 && row.top() <= staffs.get(i - 1).bottom())
+                return;
+        }
+        repeatedPiano(changes, levels, floating, words, staffs, measures, notes, gray, original, width, height);
+        if (levels.size() < 2) return;
+        var samples = new ArrayList<PrintedHairpinArrival.Level>();
+        for (var level : levels) {
+            var box = level.word();
+            float w = (box.right() - box.left()) * width, h = (box.bottom() - box.top()) * height;
+            if (box.text().equals("ff") && level.owner().count() == count
+                    && box.left() > 0 && box.top() > 0 && box.right() < 1 && box.bottom() < 1
+                    && h >= gap * 2 && h <= gap * 3.2f && w > h && w <= 64)
+                samples.add(level);
+        }
+        var seed = samples.stream().filter(a -> samples.stream().anyMatch(b ->
+                a.owner().index() != b.owner().index() && a.measure() == b.measure()
+                        && Math.abs(a.word().left() - b.word().left()) * width < gap
+                        && Math.abs(a.word().right() - b.word().right()) * width < gap))
+                .map(PrintedHairpinArrival.Level::word)
+                .max(java.util.Comparator.comparingDouble(box -> box.right() - box.left())).orElse(null);
+        if (seed == null) return;
+        int x = Math.round(seed.left() * width), y = Math.round(seed.top() * height);
+        int w = Math.round(seed.right() * width) - x, h = Math.round(seed.bottom() * height) - y;
+        if (w < 1 || w > 64 || h < 1) return;
+        var shape = new SignMask(gray, width, x, y, w, h);
+        var source = new SignMask(original, width, x, y, w, h);
+        if (!shape.plausible() || !source.plausible()) return;
+        for (int m = 0; m + 1 < measures.size(); m++) {
+            var a = measures.get(m);
+            var b = measures.get(m + 1);
+            float divider = (a.right() + b.left()) * width * .5f;
+            if (b.left() < a.right() || (b.left() - a.right()) * width > 2 * gap
+                    || Math.abs(a.top() - b.top()) * height > gap
+                    || Math.abs(divider - x) < w * 2) continue;
+            var copies = new ArrayList<PlayingTechniqueDetector.Word>();
+            int matches = 0;
+            for (int i = 0; i < count; i++) {
+                var row = staffs.get(i);
+                int limit = i + 1 < count ? Math.round(staffs.get(i + 1).top() - gap) : height - 1;
+                var box = shape.find(source, gray, original, width, height, divider, row, limit, "ff", .82f, .76f);
+                copies.add(box);
+                if (box != null) matches++;
+            }
+            if (matches < 3) continue;
+            for (int i = 0; i < count; i++) {
+                var box = copies.get(i);
+                if (box == null || alreadyRead(words, box)) continue;
+                var row = staffs.get(i);
+                var at = slot(box.left(), row, measures, notes, width, height);
+                if (at == null || at.measure != m || onsetKind(at, row, notes) != 0) continue;
+                if (addChange(changes, row, at, at, level("ff"), 0, false))
+                    floating.add(ScoreDynamicContinuation.floatingLevelEvidence(box, row, m, at.position));
+            }
+        }
+    }
+
+    // A complete column of aligned attacks can confirm weak copies of an italic
+    // piano. Only the matching printed symbol immediately beside a real attack
+    // is recoverable. The opening copy must also agree at a higher threshold.
+    private static void repeatedPiano(List<ScoreDynamicChange> changes,
+            List<PrintedHairpinArrival.Level> levels, List<ScoreExpressiveEvent> floating,
+            List<PlayingTechniqueDetector.Word> words, List<PlayingTechniqueDetector.Staff> staffs,
+            List<MeasureRegion> measures,
+            List<ScoreNoteEvent> notes, byte[] gray, byte[] original, int width, int height) {
+        int count = staffs.size();
+        int attempts = 0;
+        for (var seed : levels) {
+            var sign = seed.word();
+            if (!sign.text().equals("p") || !seed.actualColumn() || seed.owner().count() != count
+                    || seed.measure() <= 0 || seed.measure() >= measures.size()
+                    || !(sign.left() > 0 && sign.top() > 0 && sign.right() < 1 && sign.bottom() < 1)) continue;
+            int x = Math.round(sign.left() * width), y = Math.round(sign.top() * height);
+            int w = Math.round(sign.right() * width) - x, h = Math.round(sign.bottom() * height) - y;
+            float gap = seed.owner().gap();
+            if (!(h >= gap * 1.6f && h <= gap * 2.6f && w > .6f * h && w < h && w <= 64)) continue;
+            if (++attempts > 8) return;
+            var shape = new SignMask(gray, width, x, y, w, h);
+            var source = new SignMask(original, width, x, y, w, h);
+            if (!shape.plausible() || !source.plausible()) continue;
+            var matches = new Slot[count];
+            var unbound = new PlayingTechniqueDetector.Word[count];
+            int confirmed = 0;
+            for (int i = 0; i < count; i++) {
+                var row = staffs.get(i);
+                int limit = i + 1 < count ? Math.round(staffs.get(i + 1).top() - gap) : height - 1;
+                var copy = shape.find(source, gray, original, width, height, x + w * .5f,
+                        row, limit, "p", .84f, .82f);
+                var attack = printedAttack(copy, row, measures, notes, width, height);
+                if (attack == null || attack.measure != seed.measure()) {
+                    if (copy != null && !alreadyRead(words, copy)) unbound[i] = copy;
+                    continue;
+                }
+                if (!alreadyRead(words, copy)) matches[i] = attack;
+                confirmed++;
+            }
+            if (confirmed < 3) continue;
+            for (int i = 0; i < count; i++) {
+                var row = staffs.get(i);
+                if (matches[i] != null)
+                    addChange(changes, row, matches[i], matches[i], level("p"), 0, false);
+                // A fourth copy may have no reliable attack. Keep only its printed location.
+                if (unbound[i] != null) {
+                    var at = slot(unbound[i].left(), row, measures, notes, width, height);
+                    if (at != null && at.measure == seed.measure() && onsetKind(at, row, notes) == 0
+                            && addChange(changes, row, at, at, level("p"), 0, false))
+                        floating.add(ScoreDynamicContinuation.floatingLevelEvidence(unbound[i], row, at.measure, at.position));
+                }
+                float first = Float.POSITIVE_INFINITY;
+                for (var note : notes)
+                    if (note.measureIndex() == 0 && note.staffIndex() == i && note.staffCount() == count)
+                        first = Math.min(first, note.positionInMeasure());
+                if (!Float.isFinite(first)) continue;
+                var opening = measures.get(0);
+                float head = width * (opening.left() + first * (opening.right() - opening.left()));
+                int limit = i + 1 < count ? Math.round(staffs.get(i + 1).top() - gap) : height - 1;
+                var copy = shape.find(source, gray, original, width, height, head - w * .5f,
+                        row, limit, "p", .88f, .86f);
+                var attack = printedAttack(copy, row, measures, notes, width, height);
+                if (attack != null && attack.measure == 0 && attack.position == first && !alreadyRead(words, copy))
+                    addChange(changes, row, attack, attack, level("p"), 0, false);
+            }
+            return;
+        }
+    }
+
+    private static Slot printedAttack(PlayingTechniqueDetector.Word box, PlayingTechniqueDetector.Staff row,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes, int width, int height) {
+        if (box == null) return null;
+        var attack = slot(box.right(), row, measures, notes, width, height);
+        if (attack == null || onsetKind(attack, row, notes) != 2) return null;
+        var bar = measures.get(attack.measure());
+        float offset = width * (bar.left() + attack.position() * (bar.right() - bar.left()) - box.right());
+        // The upright may sit anywhere under the bowl of an italic sign.
+        return offset >= -(box.right() - box.left()) * width * .45f && offset <= row.gap() * .5f
+                ? attack : null;
+    }
+
+    private static boolean alreadyRead(List<PlayingTechniqueDetector.Word> words, PlayingTechniqueDetector.Word box) {
+        return words.stream().anyMatch(word -> word.right() > box.left() && word.left() < box.right()
+                && word.bottom() > box.top() && word.top() < box.bottom() && Float.isFinite(level(word.text())));
+    }
+
+
+    private static final class SignMask {
+        final int w, h, ink;
+        final long[] lines;
+
+        SignMask(byte[] gray, int stride, int x, int y, int w, int h) {
+            this.w = w;
+            this.h = h;
+            lines = new long[h];
+            int total = 0;
+            for (int j = 0; j < h; j++) {
+                lines[j] = bits(gray, (y + j) * stride + x, w);
+                total += Long.bitCount(lines[j]);
+            }
+            ink = total;
+        }
+
+        boolean plausible() {
+            return ink > w * h * .18 && ink < w * h * .60;
+        }
+
+        private static long bits(byte[] plane, int start, int width) {
+            long value = 0;
+            for (int i = 0; i < width; i++)
+                value = (value << 1) | ((plane[start + i] & 255) < 145 ? 1 : 0);
+            return value;
+        }
+
+        private float agreement(long[] rows, int offset, int count) {
+            int overlap = 0;
+            for (int j = 0; j < h; j++) overlap += Long.bitCount(rows[offset + j] & lines[j]);
+            return 2f * overlap / (ink + count);
+        }
+
+        PlayingTechniqueDetector.Word find(SignMask source, byte[] gray, byte[] original,
+                int width, int height, float divider, PlayingTechniqueDetector.Staff staff, int limit,
+                String sign, float correctedMin, float originalMin) {
+            float gap = staff.gap();
+            int left = Math.round(divider - gap - w * .5f), right = Math.round(divider + gap - w * .5f);
+            int top = Math.round(staff.bottom() + gap * (sign.equals("p") ? 0 : .25f));
+            int bottom = Math.min(limit, Math.round(staff.bottom() + gap * 3) + h);
+            if (left < 0 || right + w > width || top < 0 || bottom > height || bottom - top < h) return null;
+            long[] rows = new long[bottom - top];
+            int[] totals = new int[rows.length + 1];
+            long mask = -1L >>> (64 - w);
+            int bx = 0, by = 0;
+            float best = 0;
+            for (int x = left; x <= right; x++) {
+                for (int j = 0; j < rows.length; j++) {
+                    int start = (top + j) * width + x;
+                    rows[j] = x == left ? bits(gray, start, w)
+                            : (rows[j] << 1 & mask) | ((gray[start + w - 1] & 255) < 145 ? 1 : 0);
+                    totals[j + 1] = totals[j] + Long.bitCount(rows[j]);
+                }
+                for (int j = 0; j <= rows.length - h; j++) {
+                    // Even perfect containment cannot compensate for an incompatible ink count.
+                    int count = totals[j + h] - totals[j];
+                    if (2f * Math.min(count, ink) / (ink + count) < Math.max(best, correctedMin)) continue;
+                    float score = agreement(rows, j, count);
+                    if (score > best) {
+                        best = score;
+                        bx = x;
+                        by = top + j;
+                    }
+                }
+            }
+            if (best < correctedMin) return null;
+            int originalInk = 0;
+            for (int j = 0; j < h; j++) {
+                rows[j] = bits(original, (by + j) * width + bx, w);
+                originalInk += Long.bitCount(rows[j]);
+            }
+            if (source.agreement(rows, 0, originalInk) < originalMin) return null;
+            return new PlayingTechniqueDetector.Word(sign, (float) bx / width, (float) by / height,
+                    (float) (bx + w) / width, (float) (by + h) / height);
+        }
+    }
+
+
+    // A repeated sign below the next staff can expose a page-wide floor estimate
+    // that cuts through the upper sign. Resolve it against the local rails and head.
+    private static boolean repeatedBelow(PlayingTechniqueDetector.Word word,
+            PlayingTechniqueDetector.Staff owner, List<PlayingTechniqueDetector.Word> words,
+            byte[] gray, int width, int height) {
+        if (owner.count() < 3 || owner.index() <= 0 || words.size() > 512
+                || !word.text().equals("p") || word.bottom() * height > owner.top() - owner.gap()
+                || gray == null || gray.length != (long) width * height) return false;
+        for (var peer : words) {
+            if (peer.text().equals(word.text()) && peer.top() * height >= owner.bottom()
+                    && peer.top() * height <= owner.bottom() + owner.gap() * 2
+                    && Math.abs(peer.left() - word.left()) * width <= owner.gap() / 2
+                    && Math.abs(peer.right() - word.right()) * width <= owner.gap() / 2
+                    && containsInk(peer, gray, width, height)) return true;
+        }
+        return false;
+    }
+
+
+    // A staff crop and a glyph box may clip opposite edges of one italic piano.
+    // Only an actual attack through that same connected body can displace a floating level.
+    private static void reconcilePianoBoxes(
+            List<ScoreDynamicChange> result, List<PrintedHairpinArrival.Level> levels,
+            List<ScoreExpressiveEvent> floating, List<MeasureRegion> measures,
+            byte[] gray, int width, int height) {
+        if (levels.size() > 512) return;
+        for (int i = levels.size() - 1; i >= 0; --i) {
+            var loose = levels.get(i);
+            var staff = loose.owner();
+            if (loose.actualColumn() || staff.count() < 3
+                    || !loose.word().text().equals("p")) continue;
+            for (int j = 0; j < levels.size(); j++) {
+                var bound = levels.get(j);
+                var owner = bound.owner();
+                if (!bound.actualColumn() || bound.measure() != loose.measure()
+                        || staff.count() != owner.count()
+                        || Math.abs(staff.index() - owner.index()) > 1
+                        || !bound.word().text().equals("p")) continue;
+                var bar = measures.get(bound.measure());
+                float x = width * (bar.left() + bound.position() * (bar.right() - bar.left()));
+                // A wide crop touching the upper rule can fall through to an
+                // unrelated attack below. Keep the independently owned tight box.
+                if (owner.index() > staff.index()) {
+                    var box = bound.word();
+                    if (box.top() * height > staff.bottom() + staff.gap() * .25f
+                            || box.bottom() * height >= owner.top() - owner.gap() * 2
+                            || loose.word().top() * height < staff.bottom() + staff.gap() * .25f
+                            || !samePianoBody(loose.word(), box, staff, owner, x, gray, width, height))
+                        continue;
+                    var displaced = new ScoreDynamicChange(bound.measure(), bound.position(), owner.index(),
+                            owner.count(), bound.measure(), bound.position(), level("p"), 0, false);
+                    // Several detector boxes can resolve to one exported level. A
+                    // separate printed mark still owns it after removing this box.
+                    boolean retained = levels.stream().anyMatch(other -> other != bound
+                            && other.actualColumn() && other.owner().equals(owner)
+                            && other.measure() == bound.measure() && other.position() == bound.position()
+                            && other.word().text().equals("p") && other.word().top() >= box.bottom());
+                    if (retained || result.remove(displaced)) {
+                        levels.remove(j);
+                        if (j < i) i--;
+                    }
+                    break;
+                }
+                if (!samePianoBody(loose.word(), bound.word(), owner, staff, x, gray, width, height))
+                    continue;
+                var event = ScoreDynamicContinuation.floatingLevelEvidence(
+                        loose.word(), staff, loose.measure(), loose.position());
+                if (!floating.contains(event)) break;
+                var level = new ScoreDynamicChange(loose.measure(), loose.position(), staff.index(),
+                        staff.count(), loose.measure(), loose.position(), level("p"), 0, false);
+                if (result.remove(level)) {
+                    floating.remove(event);
+                    levels.remove(i);
+                }
+                break;
+            }
+        }
+    }
+
+    private static boolean samePianoBody(
+            PlayingTechniqueDetector.Word a, PlayingTechniqueDetector.Word b,
+            PlayingTechniqueDetector.Staff owner, PlayingTechniqueDetector.Staff staff,
+            float x, byte[] gray, int width, int height) {
+        if (!(a.left() >= 0 && b.left() >= 0 && a.top() >= 0 && b.top() >= 0
+                && a.right() <= 1 && b.right() <= 1 && a.bottom() <= 1 && b.bottom() <= 1
+                && a.left() < b.right() && b.left() < a.right()
+                && a.top() < b.bottom() && b.top() < a.bottom())) return false;
+        // Scale the horizontal margin with the staff spacing.
+        int margin = Math.max(2, (int) (owner.gap() * .25f));
+        int left = Math.round(Math.min(a.left(), b.left()) * width) - margin;
+        int top = Math.round(Math.min(a.top(), b.top()) * height) - 2;
+        int right = Math.round(Math.max(a.right(), b.right()) * width) + margin;
+        // Leave a visible margin even when a tight OCR box trims the descender.
+        int bottom = Math.round(Math.max(a.bottom(), b.bottom()) * height)
+                + Math.max(2, Math.round(owner.gap() * .25f));
+        int w = right - left, h = bottom - top;
+        if (left < 0 || top < 0 || right > width || bottom > height
+                || w <= 0 || h <= 0 || w > 192 || h > 192) return false;
+        byte[] crop = new byte[w * h];
+        for (int y = 0; y < h; ++y)
+            System.arraycopy(gray, (top + y) * width + left, crop, y * w, w);
+        // Recheck a glyph joined by gray fringe to a full-width staff rule.
+        for (int pass = 0; pass < 2; pass++) {
+            int threshold = pass == 0 ? 145 : 132;
+            var ink = new PackedInkFlood(crop, w, h, threshold, 1, 0);
+            boolean found = false, joinedRule = false;
+            while (ink.next() != 0) {
+                int span = ink.right - ink.left + 1, size = ink.bottom - ink.top + 1;
+                if (ink.left == 0 && ink.right == w - 1
+                        && Math.abs(top + ink.top - owner.bottom()) <= owner.gap() * .35f
+                        && size >= owner.gap() * 1.5f && span > 1.25f * size) {
+                    joinedRule = true;
+                    continue;
+                }
+                if (size < owner.gap() * 1.5f || size > owner.gap() * 3
+                        || span < .55f * size || span > 1.25f * size) continue;
+                if (found || ink.left == 0 || ink.top == 0 || ink.right == w - 1 || ink.bottom == h - 1)
+                    return false;
+                int l = left + ink.left, t = top + ink.top;
+                found = x >= l && x < l + span && t > owner.bottom() && t < owner.bottom() + owner.gap() * 2
+                        && (staff.index() == owner.index() || t + size < staff.top() - staff.gap() * 2)
+                        && coversPiano(a, l, t, span, size, width, height)
+                        && coversPiano(b, l, t, span, size, width, height);
+                if (!found) return false;
+            }
+            if (found || !joinedRule) return found && !joinedRule;
+        }
+        return false;
+    }
+
+    private static boolean coversPiano(PlayingTechniqueDetector.Word word,
+            int x, int y, int w, int h, int width, int height) {
+        float l = word.left() * width, r = word.right() * width;
+        float t = word.top() * height, b = word.bottom() * height;
+        // A scaled OCR rectangle can straddle a pair of fractional boundary pixels.
+        return r - l < w * 2 + 1 && b - t <= h * 1.6f
+                && Math.min(x + w, r) - Math.max(x, l) >= w * .75f
+                && Math.min(y + h, b) - Math.max(y, t) >= h * .75f;
+    }
+
+
     private static Detection detectDirectionCore(
             List<PlayingTechniqueDetector.Word> words,
             List<PlayingTechniqueDetector.Staff> staffs,
@@ -936,6 +1315,16 @@ final class ScoreDynamicsDetector {
             if (PrintedDynamicNoteOwnership.containsOwnedMordent(
                     word, staffs, measures, notes, ownershipGray, width, height, original)) continue;
             var owner = directionFloors.owner(word.top() * height, word.bottom() * height);
+            if (owner != null && repeatedBelow(word, owner, words, ownershipGray, width, height)) {
+                var local = PrintedDirectionStaff.at(staffs, measures, notes, ownershipGray, width, height,
+                        (word.left() + word.right()) * width * .5f, word.top() * height, word.bottom() * height);
+                if (local != null && local.index() + 1 == owner.index() && local.count() == owner.count()
+                        && word.top() * height >= local.bottom() && word.top() * height < local.bottom() + local.gap()
+                        && containsInk(word, ownershipGray, width, height)) {
+                    var attack = slot((word.left() + word.right()) * .5f, local, measures, notes, width, height);
+                    if (attack != null && onsetKind(attack, local, notes) == 2) owner = local;
+                }
+            }
             if (owner == null)
                 owner =
                         PrintedDirectionStaff.at(
@@ -1034,6 +1423,11 @@ final class ScoreDynamicsDetector {
         }
         if (gray != null && gray.length == width * height) {
             boolean originalRaster = gray == ownershipGray;
+            if (originalRaster && !floatingLevels.isEmpty() && arrivalLevels.size() > 1)
+                reconcilePianoBoxes(result, arrivalLevels, floatingLevels, measures, gray, width, height);
+            if (originalRaster && paperProposals && !arrivalLevels.isEmpty())
+                repeatedLevels(result, arrivalLevels, floatingLevels, words, staffs, measures, notes,
+                        gray, original, width, height);
             int firstInk = nextDirectionInk(gray, 0);
             var components = new PackedInkFlood(gray, width, height, 145, 2, firstInk);
             int[] queue = components.queue;
@@ -1538,7 +1932,8 @@ final class ScoreDynamicsDetector {
         if (paperProposals)
             for (var word : words) {
                 if (!PrintedCrescendoDashes.caption(word.text())) continue;
-                var owner = directionFloors.owner(word.top() * height, word.bottom() * height);
+                var owner = columnOwner(word, words, staffs, width, height);
+                if (owner == null) owner = directionFloors.owner(word.top() * height, word.bottom() * height);
                 if (owner == null) continue;
                 float center = (owner.top() + owner.bottom()) * .5f / height;
                 int endMeasure = -1;
@@ -1596,7 +1991,8 @@ final class ScoreDynamicsDetector {
                                 && (tight.right() - tight.left()) * (tight.bottom() - tight.top())
                                         < (word.right() - word.left()) * (word.bottom() - word.top()) * .85f))
                     continue;
-                var owner = directionFloors.owner(word.top() * height, word.bottom() * height);
+                var owner = columnOwner(word, words, staffs, width, height);
+                if (owner == null) owner = directionFloors.owner(word.top() * height, word.bottom() * height);
                 if (owner == null) continue;
                 var common =
                         GrandStaffDynamics.directionPart(
@@ -1932,7 +2328,8 @@ final class ScoreDynamicsDetector {
             PairedDynamicWedges.retain(events, arrivalLevels, measures, notes,
                     ownershipGray, width, height);
         for (var change : scoped) {
-            if (change.direction() == 0) continue;
+            // An OCR word alone has no wedge tip. Letter counters are not niente circles.
+            if (change.direction() == 0 || lexicalWords.containsKey(change)) continue;
             retainNiente(events, change, staffs, measures, ownershipGray, original, width, height);
         }
         return new Detection(scoped, events);
@@ -2755,6 +3152,37 @@ final class ScoreDynamicsDetector {
             accepted = local;
         }
         return accepted;
+    }
+
+    // In a column of matching instructions the copy below the lowest staff
+    // establishes which side of the other staves carries the same direction.
+    static PlayingTechniqueDetector.Staff columnOwner(PlayingTechniqueDetector.Word word,
+            List<PlayingTechniqueDetector.Word> words, List<PlayingTechniqueDetector.Staff> staffs,
+            int width, int height) {
+        int count = staffs.size();
+        if (count < 3 || count > 8 || words.size() > 512 || width < 1 || height < 1) return null;
+        float gap = staffs.get(0).gap();
+        if (!(gap >= 8 && gap <= 32) || (word.right()-word.left())*width < 2*gap) return null;
+        int rows = 0;
+        PlayingTechniqueDetector.Staff owner = null;
+        for (var candidate : words) {
+            if (Math.abs(candidate.left()-word.left())*width > .6f*gap
+                    || Math.abs(candidate.right()-word.right())*width > gap
+                    || !candidate.text().strip().equalsIgnoreCase(word.text().strip())) continue;
+            float top = candidate.top()*height, bottom = candidate.bottom()*height;
+            if (!(bottom-top >= .75f*gap && bottom-top <= 3*gap)) continue;
+            for (int i = 0; i < count; i++) {
+                var staff = staffs.get(i);
+                if (staff.index() != i || staff.count() != count || Math.abs(staff.gap()-gap) > .2f*gap)
+                    return null;
+                if (top < staff.bottom()-.25f*gap || top > staff.bottom()+3*gap
+                        || i+1 < count && bottom > staffs.get(i+1).top()) continue;
+                rows |= 1 << i;
+                if (candidate == word) owner = staff;
+                break;
+            }
+        }
+        return Integer.bitCount(rows) >= 3 && (rows & (1 << (count-1))) != 0 ? owner : null;
     }
 
     private static final class DirectionFloors {

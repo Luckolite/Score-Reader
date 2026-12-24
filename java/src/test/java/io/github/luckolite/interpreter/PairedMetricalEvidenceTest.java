@@ -205,4 +205,35 @@ public class PairedMetricalEvidenceTest {
             assertEquals(0, map.size());
         }
     }
+
+    private static ScorePageInterpretation dividedHalves(int slow, boolean sameStem) {
+        var bars = new ArrayList<MeasureRegion>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int m = 0; m < 2; m++) {
+            bars.add(new MeasureRegion(.03f + .47f * m, .48f + .47f * m, .1f, .9f));
+            notes.add(new ScoreNoteEvent(m, .08f, -2, slow, 2, .28f + slow * .4f, false, 0, 0,
+                    ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 2).withStemDirection(sameStem ? 1 : -1));
+            for (int i = 0; i < 8; i++) {
+                float x = .08f + .12f * i;
+                notes.add(new ScoreNoteEvent(m, x, i, 1 - slow, 2, .3f + (1 - slow) * .4f,
+                        false, 0, m == 0 && i == 2 ? 1 : 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0)
+                        .withStemDirection(-1));
+                if (i % 2 == 0) notes.add(new ScoreNoteEvent(m, x, i, slow, 2, .28f + slow * .4f,
+                        false, 0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(1));
+            }
+        }
+        return new ScorePageInterpretation(bars, notes);
+    }
+
+    @Test public void opposedHalfAndNestedSubdivisionsCloseAnUnmarkedDupleBar() {
+        for (int slow = 0; slow < 2; slow++) {
+            var s = dividedHalves(slow, false);
+            assertEquals(List.of(new ScoreMeterChange(0, 2, 4)),
+                    PairedMetricalEvidence.apply(s, 0, 1600, 410).meterChanges());
+            var same = dividedHalves(slow, true);
+            assertSame(same, PairedMetricalEvidence.apply(same, 0, 1600, 410));
+            var marked = s.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)));
+            assertSame(marked, PairedMetricalEvidence.apply(marked, 0, 1600, 410));
+        }
+    }
 }

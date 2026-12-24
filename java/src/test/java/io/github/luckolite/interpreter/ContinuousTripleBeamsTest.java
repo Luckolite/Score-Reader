@@ -49,13 +49,20 @@ public class ContinuousTripleBeamsTest {
     }
 
     @Test public void missingTerminalHeadRequiresPartialLabelAndContinuousOwnedRail() {
-        var page = tailPage();
+        var tail = new ScoreClockContextSource.VoiceGroup(0, 0, 1, "line", 0,
+                ScoreClockContextSource.GroupKind.ATTACK_CHORD, List.of(8), List.of(), "", "test",
+                ScoreClockContextSource.Status.OBSERVATION);
+        var clock = new ScoreClockContextSource(ScoreClockContextSource.Origin.unavailable(), 9, 1, 0,
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(tail), List.of(), List.of());
+        var page = tailPage().withClockContextSource(clock);
         byte[] labels = new byte[W * H];
         for (int y = 118; y <= 122; y++)
             for (int x = 422; x <= 426; x++) labels[y * W + x] = OmrMeasurePostProcessor.NOTEHEAD;
         byte[] raw = terminalInk(true);
         var result = ContinuousTripleBeams.apply(page, raw, raw.clone(), W, H, STAFFS, labels);
         assertEquals(10, result.notes().size());
+        assertEquals(List.of(9), result.clockContextSource().voiceGroups().get(0).noteIndices());
+        assertFalse(result.clockContextSource().ownsNote(8));
         assertEquals(4, result.notes().get(8).staffStep());
         assertEquals(3, result.notes().get(8).beamCount());
         assertEquals(424 / (float)W, result.notes().get(8).positionInMeasure(), .007f);

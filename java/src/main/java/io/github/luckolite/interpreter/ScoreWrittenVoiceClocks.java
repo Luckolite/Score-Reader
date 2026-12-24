@@ -417,10 +417,39 @@ final class ScoreWrittenVoiceClocks {
                             && note.staffIndex() == staff
                             && note.staffCount() == target.staffCount()
                             && !ScoreNoteTiming.grace(note)) voice.add(note);
-                double other = ScoreRhythmGeometry.restBoundedSpan(ScoreNoteTiming.rhythmGroups(voice));
+                var opposite = ScoreNoteTiming.rhythmGroups(voice);
+                if (target.staffCount() == 2 && sharedRestPrefix(groups, opposite, beats)) return true;
+                double other = ScoreRhythmGeometry.restBoundedSpan(opposite);
                 if (!Double.isFinite(other) || Math.abs(other - span) >= .03125) return false;
             }
         return true;
+    }
+
+    // Both hands can share successive chords and rests until only one
+    // sounds the closing subdivision. Keep the shorter line literal when
+    // the other supplies that final attack and closes the bar exactly.
+    private static boolean sharedRestPrefix(List<RhythmGroup> groups, List<RhythmGroup> other, double beats) {
+        if (groups.size() < 2 || other.size() != groups.size() + 1
+                || ScoreRhythmGeometry.leadingRest(groups) != ScoreRhythmGeometry.leadingRest(other)
+                || !ScoreRhythmGeometry.completePrintedRestRhythm(other, beats)) return false;
+        for (int i = 0; i < groups.size(); i++) {
+            var a = groups.get(i);
+            var b = other.get(i);
+            double duration = a.writtenDuration();
+            double rest = ScoreRhythmGeometry.followingRest(a);
+            if (a.notes.size() < 2 || b.notes.size() < 2 || Math.abs(a.position - b.position) > .025
+                    || duration != b.writtenDuration() || rest <= 0 || rest != ScoreRhythmGeometry.followingRest(b))
+                return false;
+            for (var col : List.of(a, b)) for (var n : col.notes) {
+                if (n.crossStaffBeam() || n.tupletDivisor() != 1 || n.tiedFromPrevious() || n.boundaryTies() != 0
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.followingRestBeats() != rest || ScoreNoteTiming.writtenDurationBeats(n) != duration)
+                    return false;
+            }
+        }
+        var last = other.get(groups.size());
+        return last.position > other.get(groups.size() - 1).position + .07
+                && Double.isFinite(uniformLiteralDuration(last));
     }
 
     /** A literal rest sequence and an adjacent attack sequence can prove the same chord clock.

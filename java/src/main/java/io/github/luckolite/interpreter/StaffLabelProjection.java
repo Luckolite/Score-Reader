@@ -16,15 +16,24 @@ final class StaffLabelProjection {
     }
 
     static float estimateStaffSlope(byte[] labels, int offset, int width, int height) {
-        return estimateStaffSlope(labels, offset, width, height, false);
+        return estimateStaffSlope(labels, offset, width, height, false, null);
     }
 
     static float estimateCameraRoll(byte[] labels, int width, int height) {
-        return estimateStaffSlope(labels, 0, width, height, true);
+        return estimateStaffSlope(labels, 0, width, height, true, null);
+    }
+
+    static float estimateCroppedRoll(byte[] labels, int width, int height) {
+        return estimateStaffSlope(labels, 0, width, height, true, null);
+    }
+
+    static float regionalSlope(byte[] labels, int offset, int width, int height, float[] runnerUp) {
+        if (runnerUp != null) runnerUp[0] = 0;
+        return estimateStaffSlope(labels, offset, width, height, false, runnerUp);
     }
 
     private static float estimateStaffSlope(byte[] labels, int offset, int width, int height,
-            boolean croppedRoll) {
+            boolean croppedRoll, float[] runnerUp) {
         // Sampling alternate rows biases thin rules toward horizontal. Keep every
         // row, and reuse only staff pixels while testing candidate angles.
         int count = 0, activeColumns = 0;
@@ -97,16 +106,24 @@ final class StaffLabelProjection {
         }
         // A slight photographic tilt can lie halfway between the coarse angles.
         // At page width it still moves a rule by several pixels and can hide a row.
-        float coarseSlope = bestSlope;
+        float coarseSlope = bestSlope, nextSlope = 0;
+        long nextScore = 0;
         for (int step = -5; step <= 5; step++) {
             if (step == 0) continue; // The coarse winner was already scored.
             float slope = coarseSlope + step * .0006f;
             long score = StaffLabelProjection.staffProjectionScore(xs, ys, height, centerX, slope, projection, columnEnds);
             if (score > bestScore) {
+                nextScore = bestScore;
+                nextSlope = bestSlope;
                 bestScore = score;
                 bestSlope = slope;
+            } else if (score > nextScore) {
+                nextScore = score;
+                nextSlope = slope;
             }
         }
+        if (runnerUp != null && nextScore > horizontalScore * 1.05 && nextScore >= bestScore * .998
+                && Math.abs(nextSlope - bestSlope) < .00061f) runnerUp[0] = nextSlope;
         // Cropped photos can lose the paper edges while retaining the staff rules.
         // Extend the search only when the normal sweep runs into its angular limit.
         if (croppedRoll && bounded && Math.abs(coarseSlope) >= 24 * .006f) {

@@ -1,0 +1,412 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+
+/** Resolve contradictory values using aligned ensemble parts and printed stem evidence. */
+final class UnisonPhraseInk {
+    private UnisonPhraseInk() {}
+    private record Row(int measure, int staff) {}
+
+    static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange initial,
+            byte[] gray, int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs.size() == 2 && gray != null && gray.length == (long) width * height && score.notes().size() <= 1024) {
+            score = bassUnison(score, gray, width, height, staffs);
+            score = sharedBeam(score, gray, width, height, staffs);
+            return paired(score, gray, width, height, staffs);
+        }
+        if (gray == null || gray.length != (long) width * height || staffs.size() < 3
+                || score.openingPickup() || score.notes().size() > 4096) return score;
+        var notes = score.notes();
+        var rows = new HashMap<Row, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != staffs.size()) return score;
+            rows.computeIfAbsent(new Row(n.measureIndex(), n.staffIndex()), k -> new ArrayList<>()).add(i);
+        }
+        var edits = new HashMap<Integer, ScoreNoteEvent>();
+        closeParts(score, initial, rows, edits, gray, width, height, staffs);
+        for (var r : score.rests()) rows.remove(new Row(r.measureIndex(), r.staffIndex()));
+        for (var entry : rows.entrySet()) {
+            var row = entry.getKey();
+            var a = entry.getValue();
+            var b = rows.get(new Row(row.measure, row.staff + 1));
+            if (b == null || a.size() < 4 || a.size() > 12 || a.size() != b.size()) continue;
+            var region = score.measures().get(row.measure);
+            if (region.cadenceQuarterBeats() != 0) continue;
+            var meter = initial;
+            for (var m : score.meterChanges()) if (m.measureIndex() <= row.measure) meter = m;
+            if (meter != null && meter.denominator() != 4) continue;
+            int beats = meter == null ? 4 : meter.numerator();
+            int last = a.size() - 1;
+            int shortNotes = 2 * last - 4 * (beats - 2);
+            if (shortNotes != 2 || !unison(notes, a, b)) continue;
+            float gap = staffs.get(row.staff).gap();
+            float other = staffs.get(row.staff + 1).gap();
+            if (Math.abs(gap - other) > gap * .15f) continue;
+            if (!half(notes.get(a.get(last)), region, gray, width, height, gap)
+                    || !half(notes.get(b.get(last)), region, gray, width, height, other)) continue;
+            for (var ids : List.of(a, b)) {
+                for (int j = 0; j < last; j++) {
+                    int i = ids.get(j);
+                    int beams = j >= last - shortNotes ? 2 : 1;
+                    if (notes.get(i).beamCount() != beams) edits.put(i, notes.get(i).withBeamCount(beams));
+                }
+                int i = ids.get(last);
+                edits.put(i, notes.get(i).withBeamAndStem(0, 1, 2));
+            }
+        }
+        if (edits.isEmpty()) return score;
+        var clock = score.clockContextSource();
+        for (var value : clock.printedValues())
+            if (edits.containsKey(value.noteIndex()) && value.status() == ScoreClockContextSource.Status.SOURCE_PREMISE)
+                return score;
+        var changed = new ArrayList<>(notes);
+        edits.forEach(changed::set);
+        return new ScorePageInterpretation(score.measures(), changed, score.firstMeasureNumber(), score.keyChanges(),
+                score.tempoChanges(), score.meterChanges(), score.rests(), score.techniqueChanges(), score.dynamicChanges(),
+                score.playbackDirections(), score.expressiveEvents(), score.slurSource(), score.openingPickup(),
+                score.tremoloSource(), score.multiRestGroups(), score.beamSource(), clock.withoutNoteObservations(edits.keySet()));
+    }
+
+    private static ScorePageInterpretation sharedBeam(ScorePageInterpretation score, byte[] gray, int w, int h,
+            List<PlayingTechniqueDetector.Staff> lines) {
+        var notes = score.notes();
+        ArrayList<ScoreNoteEvent> edits = null;
+        ArrayList<Integer> owners = null;
+        for (int i = notes.size()-1; i >= 0; i--) {
+            var n = notes.get(i);
+            if (n.staffIndex() != 0 || n.staffCount() != 2 || n.staffStep() >= 0 || n.beamCount() != 0
+                    || n.unbeamedDurationBeats() != 1 || n.augmentationDots() != 0 || n.tupletDivisor() != 1
+                    || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.crossStaffBeam() || n.articulations() != 0
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0) continue;
+            var b = score.measures().get(n.measureIndex());
+            float x = w * (b.left() + n.positionInMeasure() * (b.right() - b.left()));
+            float y = h * n.pageY(), gap = lines.get(0).gap();
+            if (!(gap >= 10 && gap <= 26) || !shaft(gray,w,h,x,y,gap,1) || !shaft(gray,w,h,x,y,gap,-1)
+                    || score.clockContextSource().ownsNote(i) || !joined(score, n, gray, w, h, x, y, lines)) continue;
+            if (edits == null) {
+                edits = new ArrayList<>(notes);
+                owners = new ArrayList<>();
+                for (int j = 0; j < notes.size(); j++) owners.add(j);
+            }
+            edits.set(i, n.withBeamAndStem(2, 1, 0));
+            edits.add(i+1, n.withBeamAndStem(2, -1, 0));
+            owners.add(i+1, -1);
+        }
+        return edits == null ? score : score.withNotes(edits, owners)
+                .withClockContextSource(score.clockContextSource().afterNoteInsertions(owners));
+    }
+
+    // A unison between two paired runs has one head, two shafts and one
+    // missing attack on the lower beam. Verify the actual inter-staff stroke
+    // before assigning the extra voice, never from spacing alone.
+    private static boolean joined(ScorePageInterpretation score, ScoreNoteEvent n, byte[] gray,
+            int w, int h, float x, float y, List<PlayingTechniqueDetector.Staff> lines) {
+        float gap = lines.get(0).gap(), end = lines.get(1).top();
+        if (!(end - y > 4*gap && end - y < 16*gap) || end >= h || x < gap || x+gap >= w) return false;
+        for (var r : score.rests()) if (r.measureIndex() == n.measureIndex()) return false;
+        int hits = 0;
+        for (int v = Math.round(y + gap); v < end; v++) {
+            for (int u = Math.round(x - .85f*gap); u < x - .3f*gap; u++) {
+                if ((gray[v*w+u]&255) < 175) {
+                    hits++;
+                    break;
+                }
+            }
+        }
+        if (hits < .85f*(end-y-gap)) return false;
+        var row = new ArrayList<ScoreNoteEvent>();
+        for (var a : score.notes()) {
+            if (a.measureIndex() != n.measureIndex()) continue;
+            if (n != a && Math.abs(n.positionInMeasure() - a.positionInMeasure()) < .02f) return false;
+            row.add(a);
+        }
+        if (row.size() < 15 || row.size() > 55) return false;
+        row.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        var beats = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        SharedSubdivisionGrid.alignedSixteenths(row, beats);
+        var beat = beats.get(n);
+        return beat != null && beat.duration() == .25;
+    }
+
+    // The moving bass can start on the same pitch as a held half. A separate
+    // hollow head and downstem must lie beside the upward beamed attack.
+    private static ScorePageInterpretation bassUnison(ScorePageInterpretation score, byte[] ink, int w, int h,
+            List<PlayingTechniqueDetector.Staff> lines) {
+        if (score.meterChanges().size() != 1 || score.meterChanges().get(0).quarterBeats() != 3) return score;
+        float gap = lines.get(1).gap();
+        if (!(gap >= 12 && gap <= 28)) return score;
+        var notes = score.notes();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffIndex() != 1 || n.staffCount() != 2 || n.staffStep() >= 0 || n.stemDirection() != 1
+                    || n.beamCount() != 1 || n.tupletDivisor() != 1 || n.augmentationDots() != 0
+                    || n.positionInMeasure() > .2f || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
+                    || score.clockContextSource().ownsNote(i)) continue;
+            var bar = score.measures().get(n.measureIndex());
+            float x = w*(bar.left() + n.positionInMeasure()*(bar.right()-bar.left()));
+            int y = Math.round(n.pageY()*h), r = Math.round(.65f*gap), dy = Math.round(.55f*gap);
+            if (!shaft(ink, w, h, x, y, gap, 1)
+                    || !twoBassVoices(notes, n, (bar.right()-bar.left())*w, gap)) continue;
+            for (int u = Math.round(x+1.2f*gap); u <= x+1.7f*gap; u++) {
+                if (!shaft(ink, w, h, u, y, gap, -1)
+                        || !WholeHeadPocketEvidence.slantedHalf(ink, w, h, u-r, y-dy, u+r, y+dy, gap)) continue;
+                var edited = new ArrayList<>(notes);
+                edited.add(i+1, n.withArticulations(0).withBeamAndStem(0, -1, 2));
+                var owners = new ArrayList<Integer>();
+                for (int j = 0; j < notes.size(); j++) owners.add(j);
+                owners.add(i+1, -1);
+                return score.withNotes(edited, owners)
+                        .withClockContextSource(score.clockContextSource().afterNoteInsertions(owners));
+            }
+        }
+        return score;
+    }
+
+    private static boolean twoBassVoices(List<ScoreNoteEvent> notes, ScoreNoteEvent first, float span, float gap) {
+        int eighths = 0, quarters = 0;
+        float end = 0, close = 0, quarter = 0;
+        for (var n : notes) {
+            if (n.measureIndex() != first.measureIndex() || n.staffIndex() != 1) continue;
+            if (n.staffCount() != 2 || n.tupletDivisor() != 1 || n.augmentationDots() != 0
+                    || n.crossStaffBeam() || ScoreNoteTiming.grace(n)) return false;
+            if (n.stemDirection() == 1 && n.beamCount() == 1) {
+                if (eighths == 0 && n != first || eighths > 0 && (n.positionInMeasure()-end)*span < gap) return false;
+                if (++eighths == 5) close = n.positionInMeasure();
+                end = n.positionInMeasure();
+            } else if (n.stemDirection() == -1 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1) {
+                quarter = n.positionInMeasure();
+                quarters++;
+            } else return false;
+        }
+        return eighths == 6 && quarters == 1 && Math.abs(close-quarter)*span < .6f*gap;
+    }
+
+    private static ScorePageInterpretation paired(ScorePageInterpretation score, byte[] gray, int w, int h,
+            List<PlayingTechniqueDetector.Staff> lines) {
+        var notes = score.notes();
+        for (int i = 0; i < notes.size(); i++) {
+            var a = notes.get(i);
+            if (a.staffCount() != 2 || a.stemDirection() != 0 || a.augmentationDots() != 1
+                    || a.beamCount() != 0 || a.unbeamedDurationBeats() != 1 || a.tiedFromPrevious()
+                    || a.staffIndex() < 0 || a.staffIndex() > 1 || a.boundaryTies() != 0 || a.tupletDivisor() != 1
+                    || a.crossStaffBeam() || a.articulations() != 0 || a.leadingRestBeats() != 0
+                    || a.followingRestBeats() != 0 || score.clockContextSource().ownsNote(i)) continue;
+            var b = score.measures().get(a.measureIndex());
+            float x = w * (b.left() + a.positionInMeasure() * (b.right() - b.left()));
+            float y = h * a.pageY(), gap = lines.get(a.staffIndex()).gap();
+            if (!(gap >= 10 && gap <= 26) || !shaft(gray, w, h, x, y, gap, 1)
+                    || !shaft(gray, w, h, x, y, gap, -1)
+                    || !divided(score, a, w * (b.right() - b.left()), gap)) continue;
+            var edited = new ArrayList<>(notes);
+            edited.set(i, a.withStemDirection(1));
+            edited.add(i + 1, a.withStemDirection(-1));
+            var owners = new ArrayList<Integer>();
+            for (int j = 0; j < notes.size(); j++) owners.add(j);
+            owners.add(i + 1, -1);
+            return score.withNotes(edited, owners)
+                    .withClockContextSource(score.clockContextSource().afterNoteInsertions(owners));
+        }
+        return score;
+    }
+
+    private static boolean shaft(byte[] g, int w, int h, float x, float y, float gap, int direction) {
+        if (x < gap || x + gap >= w || y < 3*gap || y + 3*gap >= h) return false;
+        for (int d = Math.round(.35f * gap); d <= .75f * gap; d++) {
+            int u = Math.round(x) + direction * d;
+            int hits = 0;
+            for (int j = Math.round(.6f * gap); j <= 2.2f * gap; j++)
+                if ((g[(Math.round(y) - direction * j) * w + u] & 255) < 200) hits++;
+            if (hits >= 1.45f * gap) return true;
+        }
+        return false;
+    }
+
+    // When independent lines meet on one dotted head the stem detector can
+    // cancel the two opposite shafts. Check both voices before and after it.
+    private static boolean divided(ScorePageInterpretation score, ScoreNoteEvent shared, float span, float gap) {
+        float after = Float.MAX_VALUE;
+        int preceding = 0, following = 0;
+        for (var n : score.notes()) {
+            if (n == shared || n.measureIndex() != shared.measureIndex() || n.staffIndex() != shared.staffIndex()) continue;
+            if (n.staffCount() != 2 || n.stemDirection() == 0 || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || ScoreNoteTiming.grace(n)) return false;
+            float dx = (n.positionInMeasure() - shared.positionInMeasure()) * span;
+            if (Math.abs(dx) < gap) return false;
+            int bit = n.stemDirection() == 1 ? 1 : 2;
+            if (dx < 0) {
+                preceding |= bit;
+            } else {
+                if (after - dx > .45f * gap) following = 0;
+                after = Math.min(after, dx);
+                if (dx <= after + .45f * gap) following |= bit;
+            }
+        }
+        return preceding == 3 && following == 3;
+    }
+
+    // One unflagged quarter or one missing augmentation can leave a part
+    // half a beat short while the other voices still agree on its attacks.
+    private static void closeParts(ScorePageInterpretation score, ScoreMeterChange initial,
+            HashMap<Row, List<Integer>> rows, HashMap<Integer, ScoreNoteEvent> edits,
+            byte[] ink, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = score.notes();
+        var rests = new HashMap<Row, List<ScoreRestEvent>>();
+        for (var r : score.rests())
+            rests.computeIfAbsent(new Row(r.measureIndex(), r.staffIndex()), k -> new ArrayList<>()).add(r);
+        for (var entry : rows.entrySet()) {
+            var key = entry.getKey();
+            var line = entry.getValue();
+            if (line.size() != 4 || key.measure < 0 || key.measure >= score.measures().size()) continue;
+            var bar = score.measures().get(key.measure);
+            var meter = initial;
+            for (var m : score.meterChanges()) if (m.measureIndex() <= key.measure) meter = m;
+            if (bar.cadenceQuarterBeats() != 0 || meter != null && meter.quarterBeats() != 4) continue;
+            var a = notes.get(line.get(0));
+            var b = notes.get(line.get(1));
+            var c = notes.get(line.get(2));
+            var d = notes.get(line.get(3));
+            if (!simple(line, notes) || b.unbeamedDurationBeats() != 1 || b.augmentationDots() != 0
+                    || c.unbeamedDurationBeats() != 1 || d.beamCount() != 1 || d.augmentationDots() != 0
+                    || a.augmentationDots() != 0 || a.tiedFromPrevious() || a.positionInMeasure() > .18f) continue;
+            var silence = rests.getOrDefault(key, List.of());
+            if (silence.size() > 1 || !silence.isEmpty() && (silence.get(0).durationBeats() != .5
+                    || silence.get(0).positionInMeasure() <= d.positionInMeasure())) continue;
+            float gap = staffs.get(key.staff).gap();
+            if (!(gap >= 9 && gap <= 32)) continue;
+            if (a.beamCount() == 1 && a.stemDirection() == -1
+                    && c.augmentationDots() + silence.size() == 1
+                    && pairedQuarters(key, line, rows, notes, staffs.size())
+                    && unflagged(ink, w, h, bar, a, gap)) {
+                edits.put(line.get(0), a.withBeamAndStem(0, -1, 1));
+            } else if (a.unbeamedDurationBeats() == 1 && c.augmentationDots() == 0 && silence.isEmpty()
+                    && d.positionInMeasure() > .8f && d.positionInMeasure() - c.positionInMeasure() > .24f
+                    && dot(ink, w, h, bar, c, gap)) {
+                edits.put(line.get(2), c.withBeamDotsAndStem(0, 1, c.stemDirection(), 1));
+            }
+        }
+    }
+
+    private static boolean simple(List<Integer> ids, List<ScoreNoteEvent> notes) {
+        float previous = -1;
+        for (int i : ids) {
+            var n = notes.get(i);
+            if (n.positionInMeasure() - previous < .09f || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.stemDirection() == 0 || n.leadingRestBeats() != 0 || ScoreNoteTiming.grace(n)
+                    || n.followingRestBeats() != 0 && i != ids.get(ids.size() - 1)) return false;
+            previous = n.positionInMeasure();
+        }
+        return true;
+    }
+
+    private static boolean pairedQuarters(Row key, List<Integer> line, HashMap<Row, List<Integer>> rows,
+            List<ScoreNoteEvent> notes, int count) {
+        for (int staff = 0; staff < count; staff++) {
+            var peer = rows.get(new Row(key.measure, staff));
+            if (peer == null || peer == line || peer.size() != 4 || !simple(peer, notes)) continue;
+            boolean match = true;
+            for (int i = 0; i < 4; i++) {
+                var a = notes.get(line.get(i));
+                var b = notes.get(peer.get(i));
+                if (Math.abs(a.positionInMeasure() - b.positionInMeasure()) > .035f
+                        || ScoreNoteTiming.writtenDurationBeats(b) != (i == 0 ? 1 : ScoreNoteTiming.writtenDurationBeats(a)))
+                    match = false;
+            }
+            if (match) return true;
+        }
+        return false;
+    }
+
+    private static boolean unflagged(byte[] ink, int w, int h, MeasureRegion bar, ScoreNoteEvent n, float gap) {
+        float x = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w;
+        int y = Math.round(n.pageY() * h);
+        if (x < gap || x + gap >= w || y < 0 || y + 3.3f * gap >= h) return false;
+        int best = 0;
+        for (int i = Math.round(x - .8f * gap); i <= x - .3f * gap; i++) {
+            int shaft = 0;
+            for (int j = 0; j < 2.25f * gap; j++) if ((ink[(y + j) * w + i] & 255) < 155) shaft++;
+            best = Math.max(best, shaft);
+        }
+        int clear = 0;
+        for (int j = Math.round(1.25f * gap); j <= 2.52f * gap; j++) {
+            int dark = 0;
+            for (int i = Math.round(x - .23f * gap); i <= x + .63f * gap; i++)
+                if ((ink[(y + j) * w + i] & 255) < 155) dark++;
+            if (dark < .12f * gap) clear++;
+        }
+        return best > 1.85f * gap && clear > .84f * gap;
+    }
+
+    private static boolean dot(byte[] ink, int w, int h, MeasureRegion bar, ScoreNoteEvent n, float gap) {
+        if ((n.staffStep() & 1) != 0) return false;
+        float x = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w;
+        float y = n.pageY() * h;
+        return DottedSlurEnding.dot(ink, w, h, x, y, gap);
+    }
+
+    private static boolean unison(List<ScoreNoteEvent> notes, List<Integer> a, List<Integer> b) {
+        int last = a.size() - 1;
+        boolean paired = false;
+        for (int i = 0; i <= last; i++) {
+            var x = notes.get(a.get(i));
+            var y = notes.get(b.get(i));
+            if (Math.abs(x.positionInMeasure() - y.positionInMeasure()) > .035f
+                    || x.staffStep() != y.staffStep() || x.clefBottomDiatonic() != y.clefBottomDiatonic()
+                    || x.writtenAccidental() != y.writtenAccidental()) return false;
+            if (i > 0 && (x.positionInMeasure() - notes.get(a.get(i-1)).positionInMeasure() < .04f
+                    || y.positionInMeasure() - notes.get(b.get(i-1)).positionInMeasure() < .04f)) return false;
+            for (var n : List.of(x, y))
+                if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.crossStaffBeam() || n.tiedFromPrevious() || n.tupletDivisor() != 1
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || n.augmentationDots() != 0)
+                    return false;
+            if (i == last) return paired && x.beamCount() == 0 && y.beamCount() == 0
+                    && ((x.unbeamedDurationBeats() == 4 && y.unbeamedDurationBeats() == 1)
+                            || (x.unbeamedDurationBeats() == 1 && y.unbeamedDurationBeats() == 4))
+                    && x.stemDirection() + y.stemDirection() == 1;
+            if (x.stemDirection() != 1 || y.stemDirection() != 1 || x.beamCount() < 1 || y.beamCount() < 1
+                    || x.beamCount() > 2 || y.beamCount() > 2) return false;
+            if (i < last - 2 && Math.min(x.beamCount(), y.beamCount()) != 1) return false;
+            if (i == last - 2 && Math.min(x.beamCount(), y.beamCount()) != 2) return false;
+            if (i == last - 1) paired = Math.max(x.beamCount(), y.beamCount()) == 2;
+        }
+        return false;
+    }
+
+    private static boolean half(ScoreNoteEvent n, MeasureRegion region, byte[] gray, int w, int h, float g) {
+        int x = Math.round((region.left() + n.positionInMeasure() * (region.right() - region.left())) * w);
+        return openStem(gray, w, h, x, Math.round(n.pageY() * h), g);
+    }
+
+    static boolean openStem(byte[] gray, int w, int h, int x, int y, float g) {
+        if (!(g >= 8 && g <= 40) || x < g || x + g >= w || y < 3*g || y + g >= h) return false;
+        int span = Math.round(2.3f * g);
+        boolean stem = false;
+        for (int dx = Math.round(.35f*g); dx <= .85f*g && !stem; dx++) {
+            int dark = 0;
+            for (int j = 0; j < span; j++)
+                if ((gray[(y - Math.round(.5f*g) - j)*w + x + dx] & 255) < 175) dark++;
+            stem = dark >= .88f * span;
+        }
+        if (!stem) return false;
+        int radius = Math.round(.15f*g);
+        for (int dy = -Math.round(.32f*g); dy <= .25f*g; dy++) {
+            int light = 0, p = (y + dy)*w + x;
+            for (int dx = -radius; dx <= radius; dx++) if ((gray[p+dx] & 255) > 180) light++;
+            if (light < .75f * (2*radius + 1)) continue;
+            boolean left = false, right = false;
+            for (int dx = radius+1; dx <= .8f*g; dx++) {
+                left |= (gray[p-dx] & 255) < 150;
+                right |= (gray[p+dx] & 255) < 150;
+            }
+            if (left && right) return true;
+        }
+        return false;
+    }
+}

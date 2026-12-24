@@ -93,6 +93,7 @@ final class OmrMeasurePostProcessor {
         if (gray != null) recoverLeadingInsetStack(systems, gray, width, height);
         recoverIndependentGrandStaffBars(systems, labels, gray, width, height);
         recoverFaintConnectedBars(systems, labels, gray, width, height);
+        recoverEnsembleRules(systems, labels, gray, width, height);
         recoverWideGrandStaffRepeats(systems, gray, width, height);
         if (gray != null) {
             removeAlignedChordShafts(systems, labels, gray, width, height);
@@ -104,6 +105,56 @@ final class OmrMeasurePostProcessor {
                 if (isUpperOssia(systems.get(i), systems.get(i + 1), labels, width, height))
                     systems.remove(i);
         return new StaffSystems(systems, gray, width, height);
+    }
+
+    /** Long shared rules can disappear from every local staff vote. Require both
+     * continuous paper ink and a stem label through the intervening whitespace. */
+    private static void recoverEnsembleRules(List<SystemRun> systems, byte[] labels, byte[] gray,
+            int width, int height) {
+        if (gray == null) return;
+        for (var system : systems) {
+            if (system.members.size() < 3 || system.gap < 6) continue;
+            int top = Math.max(0, system.top), bottom = Math.min(height - 1, system.bottom);
+            if (bottom - top < system.gap * 14) continue;
+            var cuts = system.boundaries;
+            var found = new ArrayList<Integer>();
+            int margin = Math.max(MeasureBoundaryColumns.minimumMeasureGap(width, system.gap),
+                    Math.round(system.gap * 6));
+            for (int i = 1; i < cuts.size(); i++) {
+                int left = cuts.get(i - 1), right = cuts.get(i);
+                if (right - left < 3 * margin) continue;
+                int last = left;
+                for (int x = left + margin; x <= right - margin; x++) {
+                    if (!ensembleRule(labels, gray, width, x, top, bottom)) continue;
+                    int start = x;
+                    while (x + 1 < right && ensembleRule(labels, gray, width, x + 1, top, bottom)) x++;
+                    int center = (start + x) / 2;
+                    if (x - start + 1 <= system.gap * .65f && center - last >= margin
+                            && right - center >= margin) {
+                        found.add(center);
+                        last = center;
+                    }
+                }
+            }
+            if (!found.isEmpty()) {
+                found.addAll(cuts);
+                found.sort(null);
+                system.boundaries = found;
+            }
+        }
+    }
+
+    static boolean ensembleRule(byte[] labels, byte[] gray, int width, int x, int top, int bottom) {
+        if (x < 0 || x >= width || top < 0 || bottom <= top || bottom >= gray.length / width) return false;
+        int depth = bottom - top + 1;
+        int misses = 0, other = 0, skip = 0;
+        for (int y = top, at = top * width + x; y <= bottom; y++, at += width) {
+            if ((gray[at] & 255) >= RAW_BARLINE_DARK) {
+                if (++misses > depth / 25 || ++skip > depth / 70 + 1) return false;
+            } else skip = 0;
+            if (labels[at] != STEM_OR_REST && ++other > depth / 5) return false;
+        }
+        return true;
     }
 
     /** In an ensemble with a shared bar grid, aligned piano chord shafts are two local events. */
@@ -129,7 +180,8 @@ final class OmrMeasurePostProcessor {
                 if (!ownsBoundary(lower, x)
                         || members.subList(0, members.size() - 1).stream()
                                 .anyMatch(staff -> ownsBoundary(staff, x))
-                        || !separatedChordShafts(labels, gray, width, height, upper, lower, x))
+                        || (!separatedChordShafts(labels, gray, width, height, upper, lower, x)
+                                && !openHeadAboveShaft(gray, width, height, x, lower.top, lower.gap)))
                     retained.add(x);
             }
             retained.add(boundaries.get(interior));
@@ -168,6 +220,11 @@ final class OmrMeasurePostProcessor {
             var retained = new ArrayList<>(boundaries);
             for (int i = 1; i < boundaries.size() - 1; i++) {
                 Integer cut = boundaries.get(i);
+                if (members.size() >= 4 && simultaneousBeams(
+                        members, labels, source, width, height, cut)) {
+                    retained.remove(cut);
+                    continue;
+                }
                 StaffRun owner = null;
                 for (var staff : members) {
                     if (!ownsBoundary(staff, cut)) continue;
@@ -178,17 +235,31 @@ final class OmrMeasurePostProcessor {
                     owner = staff;
                 }
                 if (owner == null) continue;
+                // A short pickup can be split at a clef shaft. Two longer
+                // bars must follow and every part must show the same header.
+                boolean clef = !pair && i == 1 && boundaries.size() >= 5
+                        && cut - boundaries.get(0) <= 6 * system.gap
+                        && boundaries.get(2) - cut <= 12 * system.gap
+                        && boundaries.get(2) - cut < boundaries.get(3) - boundaries.get(2)
+                        && boundaries.get(2) - cut < boundaries.get(4) - boundaries.get(3)
+                        && members.stream().allMatch(staff -> headerAcrossCut(labels, width, height,
+                                boundaries.get(0), cut, staff.top, staff.bottom, staff.gap));
+                boolean stem = !pair && OrphanStemHeads.crossesStem(
+                        labels, source, width, height, cut, owner.top, owner.bottom, owner.gap);
                 if (pair) {
                     int end = boundaries.get(boundaries.size() - 1);
                     if (i != boundaries.size() - 2 || end - cut > owner.gap * 8
                             || !owner.boundaries.get(owner.boundaries.size() - 1).equals(cut)
                             || !ownsBoundary(members.get(owner == members.get(0) ? 1 : 0), end)
                             || !doubleBeamAcrossCut(source, width, height, owner, cut)) continue;
-                } else if (members.stream().noneMatch(
+                } else if (!stem && !clef && members.stream().noneMatch(
                         staff -> doubleBeamAcrossCut(source, width, height, staff, cut))) continue;
                 final int radius = Math.max(2, Math.round(owner.gap * .4f));
                 boolean divider = false;
                 for (var staff : members) {
+                    // A nearby source vote on this staff can point back at the
+                    // already verified unique stem or clef. Other staffs still arbitrate.
+                    if ((stem || clef) && staff == owner) continue;
                     for (int x = cut - radius; x <= cut + radius; x++) {
                         if (x > 0 && x < width - 1 && hasSourceDivider(labels, source, width, height, x, staff)) {
                             divider = true;
@@ -201,6 +272,89 @@ final class OmrMeasurePostProcessor {
             }
             if (retained.size() != boundaries.size()) system.boundaries = List.copyOf(retained);
         }
+    }
+
+    // A vertical inside a clef can split the header before its key signature.
+    static boolean headerAcrossCut(byte[] labels, int width, int height, int left, int cut,
+            int top, int bottom, float gap) {
+        int radius = Math.round(gap * .5f);
+        int end = cut + Math.round(2.5f * gap);
+        if (gap < 7 || cut - left < 2 * gap || end >= width) return false;
+        return countLabel(labels, width, height, CLEF_OR_KEY, left, cut - radius, top, bottom) >= gap * gap
+                && countLabel(labels, width, height, CLEF_OR_KEY, cut - radius, cut + radius, top, bottom) >= .4f * gap * gap
+                && countLabel(labels, width, height, CLEF_OR_KEY, cut + radius, end, top, bottom) >= .4f * gap * gap
+                && countLabel(labels, width, height, NOTEHEAD, left, end, top, bottom) == 0
+                && countLabel(labels, width, height, STEM_OR_REST, cut - radius, cut + radius, top, bottom) < gap;
+    }
+
+    // Paired beamed figures can align their stems at a nominal divider.
+    // Require continuous thick rails on two independent staves with no
+    // unaccounted divider. A true shared cut still wins a majority.
+    private static boolean simultaneousBeams(List<StaffRun> staffs, byte[] labels, byte[] ink,
+            int width, int height, int cut) {
+        int votes = 0, first = 0;
+        for (var staff : staffs) {
+            for (int bar : staff.boundaries) {
+                if (Math.abs(bar - cut) > .68f * staff.gap) continue;
+                // Aligned dividers in two voices are a stronger signal than beam thickness.
+                if (votes == 1 && Math.abs(first - bar) < .55f * staff.gap) return false;
+                if (++votes > 2) return false;
+                first = bar;
+                break;
+            }
+        }
+        if (votes == 0) return false;
+        int links = 0;
+        for (var staff : staffs) {
+            boolean owner = ownsBoundary(staff, cut);
+            boolean rail = railAtCut(staff, labels, ink, width, height, cut, owner);
+            if (owner && !rail) return false;
+            if (rail) links++;
+            if (owner) continue;
+            int reach = Math.round(staff.gap * .4f);
+            for (int x = cut - reach; x <= cut + reach; x++)
+                if (x > 0 && x < width - 1 && hasSourceDivider(labels, ink, width, height, x, staff))
+                    return false;
+        }
+        return links >= 2;
+    }
+
+    private static boolean railAtCut(StaffRun staff, byte[] labels, byte[] ink,
+            int width, int height, int cut, boolean owner) {
+        float g = staff.gap;
+        int reach = Math.round(1.3f * g), n = reach * 2 + 1;
+        if (g < 8 || g > 32 || cut < reach || cut >= width - reach) return false;
+        int start = Math.max(0, staff.top - Math.round(2 * g));
+        int end = Math.min(height - 1, staff.bottom + Math.round(2 * g));
+        int run = 0;
+        for (int y = start; y <= end; y++) {
+            int dark = 0, symbol = 0;
+            for (int p = y * width + cut - reach; p <= y * width + cut + reach; p++) {
+                if ((ink[p] & 255) < 155) dark++;
+                if (labels[p] == SYMBOL) symbol++;
+            }
+            if (dark < .96f * n || symbol < .64f * n) {
+                run = 0;
+                continue;
+            }
+            if (++run < .40f * g) continue;
+            if (!owner) return true;
+            int dir = y < (staff.top + staff.bottom) / 2 ? 1 : -1;
+            int row = dir > 0 ? y : y - run + 1;
+            int radius = Math.round(.7f * g);
+            for (int col = cut - radius; col <= cut + radius; col++) {
+                int stem = 0;
+                for (int dy = 1; dy < 2.6f * g; dy++) {
+                    int v = row + dy * dir;
+                    if (v < 0 || v >= height) break;
+                    int p = v * width + col;
+                    if ((ink[p] & 255) > 155) break;
+                    if (labels[p] == STEM_OR_REST) stem++;
+                }
+                if (stem >= 1.4f * g) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean doubleBeamAcrossCut(byte[] gray, int width, int height, StaffRun staff, int cut) {
@@ -234,6 +388,41 @@ final class OmrMeasurePostProcessor {
 
     private static boolean ownsBoundary(StaffRun staff, int x) {
         return staff.boundaries.stream().anyMatch(bar -> Math.abs(bar - x) <= staff.gap * .68f);
+    }
+
+    // A downstem can end on the bottom rule and look like a full-height bar.
+    // Require open paper above the shaft, then an enclosed counter to its right.
+    static boolean openHeadAboveShaft(byte[] gray, int width, int height, int x, int top, float gap) {
+        if (gap < 9 || gap > 32 || x < gap || x + 2 * gap >= width || top < gap || top + 4 * gap >= height)
+            return false;
+        int empty = 0, hollow = 0, stem = 0;
+        for (int dy = 0; dy <= 3.6f * gap; dy++) {
+            int p = (top + dy) * width + x;
+            if (dy < .45f * gap) {
+                boolean clear = true;
+                for (int dx = -2; dx <= 2; dx++) if ((gray[p + dx] & 255) < 160) clear = false;
+                if (clear) empty++;
+            }
+            if (dy <= 1.25f * gap) {
+                int walls = 0, spaces = 0;
+                for (int dx = 0; dx <= 1.65f * gap; dx++) {
+                    if ((gray[p + dx] & 255) >= 160) {
+                        if (dx >= .44f * gap && dx <= .94f * gap) spaces++;
+                    } else if (dx <= .40f * gap) walls |= 1;
+                    else if (dx >= gap && (walls & 2) == 0) {
+                        // A neighboring bar extending above and below this pocket
+                        // cannot supply the oval's right wall.
+                        int start = top - Math.round(.5f * gap);
+                        int end = top + Math.round(2.5f * gap);
+                        int row = start;
+                        while (row <= end && (gray[row * width + x + dx] & 255) < 160) row++;
+                        if (row <= end) walls |= 2;
+                    }
+                }
+                if (walls == 3 && spaces >= .30f * gap) hollow++;
+            } else if ((gray[p] & 255) < 160 || (gray[p - 1] & 255) < 160 || (gray[p + 1] & 255) < 160) stem++;
+        }
+        return empty >= gap * .15f && hollow >= gap * .36f && stem >= gap * 2;
     }
 
     private static boolean separatedChordShafts(
@@ -547,6 +736,13 @@ final class OmrMeasurePostProcessor {
     }
 
     record StaffSystems(List<SystemRun> systems, byte[] gray, int width, int height) {
+        float typicalGap() {
+            if (systems.isEmpty()) return 0;
+            float[] gaps = new float[systems.size()];
+            for (int i = 0; i < gaps.length; i++) gaps[i] = systems.get(i).gap;
+            Arrays.sort(gaps);
+            return gaps[gaps.length / 2];
+        }
         List<MeasureRegion> measures(byte[] headerLabels, SelectedMeasureOrigins origins) {
             return measures(headerLabels, origins, null);
         }
@@ -2998,7 +3194,11 @@ final class OmrMeasurePostProcessor {
                                     lowerTop - lower.top, height);
                     if (!semantic || !work.pay(9L * 14 * depth, 0)) continue;
                     if (!faintConnectedAxis(gray, width, height, x, upperTop, upperBottom,
-                                    lowerTop, lowerBottom, reach, gap)) continue;
+                                    lowerTop, lowerBottom, reach, gap)
+                            && (labels[middle * width + x] != STEM_OR_REST
+                                    || !work.pay(10L * (2 * reach + 1) * depth, 0)
+                                    || !coveredLowerBar(labels, gray, width, height, x, upperTop, upperBottom,
+                                            lowerTop, lowerBottom, reach, gap))) continue;
                     if (!work.pay(7000, 2048)) return;
                     if (!horizontalStaffBeside(gray, width, height, x, upper.top,
                                     upper.gap, upper.slope, upper.track)
@@ -3049,6 +3249,52 @@ final class OmrMeasurePostProcessor {
             if (ink < (bottom - top + 1) * .22f) boundaries.remove(i);
         }
         system.boundaries = boundaries;
+    }
+
+
+    /** An inline clef may obscure one staff, but not the bar crossing the space above it.
+     * Prove a thin labelled connector from the opposite staff and its finite far end. */
+    static boolean coveredLowerBar(byte[] labels, byte[] gray, int width, int height, int x, int top, int upper,
+            int lower, int bottom, int reach, float gap) {
+        int middle = (upper + lower) / 2, at = middle * width + x;
+        if (top <= gap || bottom + gap >= height || x < 2 * reach || x + 2 * reach >= width
+                || upper <= top || lower >= bottom || lower - upper < gap * 4 || labels[at] != STEM_OR_REST
+                || (gray[at - 1] & 255) >= 165 || (gray[at + 1] & 255) >= 165) return false;
+        int inset = Math.max(2, Math.round(gap * .22f));
+        int start = top + inset, end = bottom - inset;
+        int between = lower - upper - 2 * inset - 1;
+        int tail = Math.round(gap * .8f);
+        for (int drift = -reach; drift <= reach; drift++) {
+            float slope = drift / (float) (bottom - top);
+            int open = 0, stem = 0, last = 0, far = 0, bar = 0, narrow = 0;
+            for (int y = start; y <= end; y++) {
+                int k = y * width + Math.round(x + (y - middle) * slope);
+                if ((gray[k] & 255) >= 165) {
+                    if (y <= lower) break;
+                    continue;
+                }
+                if (y <= upper + inset) {
+                    if ((gray[k - reach] & 255) >= 190 && (gray[k + reach] & 255) >= 190) bar++;
+                } else if (y < lower - inset) {
+                    if (labels[k] == STEM_OR_REST) stem++;
+                    if ((gray[k - reach] & 255) >= 190 && (gray[k + reach] & 255) >= 190) open++;
+                } else if (y > lower) {
+                    far++;
+                    if (y > end - tail) {
+                        last++;
+                        if ((gray[k - reach] & 255) >= 190 && (gray[k + reach] & 255) >= 190) narrow++;
+                    }
+                }
+            }
+            if (bar >= (upper - top) * .50f && open >= between * .76f && stem >= between * .75f
+                    && far >= (end - lower) * .54f && last >= tail * .80f
+                    && narrow >= tail * .28f
+                    && clearBeyondFaintBar(gray, width, x, middle, slope, top, gap, -1)
+                    && clearBeyondFaintBar(gray, width, x, middle, slope, bottom, gap, 1)
+                    && !ClosedHeadBarlineGuard.attached(gray, width, height,
+                            Math.round(x + (top - middle) * slope), top, upper, gap)) return true;
+        }
+        return false;
     }
 
 
@@ -4292,6 +4538,12 @@ final class OmrMeasurePostProcessor {
                             system.gap,
                             Math.round(headTop),
                             Math.round(headBottom))) continue;
+            if (index == 0 && boundaries.size() > 3 && system.members.size() >= 3
+                    && playableRight - playableLeft < 4 * system.gap && gray != null
+                    && rawRight - rawLeft >= 5 * system.gap && rawRight - rawLeft <= 10 * system.gap
+                    && boundaries.get(2) - rawRight > 6 * system.gap
+                    && stackedEnsembleMeter(labels, gray, width, height, system, rawLeft, rawRight))
+                continue;
             // A complete key/meter header can contain a vertical numeral that the model
             // classifies as a barline. It may enclose a tiny symbol-only pocket before the
             // first printed note. That pocket has no musical time and must not add a bar.
@@ -4384,6 +4636,50 @@ final class OmrMeasurePostProcessor {
 
     // A detached opening connector can leave the clefs and key in their own segment.
     // Require separate, repeated stacked digits at the cut, never a connecting rule.
+    // A stack of printed digits can be mistaken for the opening barline.
+    // Require both bowls in all four spaces on several independent staves.
+    private static boolean stackedEnsembleMeter(byte[] labels, byte[] gray, int width, int height,
+            SystemRun system, int left, int cut) {
+        int radius = Math.round(system.gap * 1.5f);
+        if (cut < radius || cut + radius >= width) return false;
+        for (int x = cut - radius; x <= cut + radius; x++)
+            if (verticalRuleAt(gray, width, x, system.top, system.bottom, system.gap)) return false;
+        int copies = 0;
+        for (var member : system.members) {
+            float[] phase = member.track == null ? null : member.track.at(cut);
+            float g = phase == null ? member.gap : phase[1];
+            float bottom = phase == null ? member.bottom + member.slope * (cut - width * .5f) : phase[0];
+            int top = Math.round(bottom - 4 * g);
+            if (countLabel(labels, width, height, CLEF_OR_KEY, left, cut - radius,
+                    top, Math.round(bottom)) < g * 2) return false;
+            if (stackedBowls(gray, width, height, cut, top, g)) copies++;
+        }
+        return copies >= 3 && copies * 4 >= system.members.size() * 3;
+    }
+
+    static boolean stackedBowls(byte[] gray, int w, int h, int cut, int top, float gap) {
+        if (gray == null || gray.length != (long) w * h || !(gap >= 8 && gap <= 36)
+                || cut < 2 * gap || cut + 2 * gap >= w || top < 0 || top + 4 * gap >= h) return false;
+        for (int shift=-3; shift<=3; shift++) {
+            int matched = 0, holes = 0;
+            for (int space=0; space<4; space++) {
+                int row = w * (top + Math.round((space+.5f)*gap));
+                int center = cut + Math.round(shift*.1f*gap);
+                int left = 0, right = 0;
+                if ((gray[row + center] & 255) > 160) holes++;
+                for (int i=Math.round(.20f*gap); i<=.95f*gap; i++) {
+                    if ((gray[row+center-i]&255)<155) left++;
+                    if ((gray[row+center+i]&255)<155) right++;
+                }
+                if (left >= .24f*gap && right >= .24f*gap
+                        && (gray[row+center-Math.round(1.14f*gap)]&255)>155
+                        && (gray[row+center+Math.round(1.14f*gap)]&255)>155) matched++;
+            }
+            if (matched == 4 && holes >= 3) return true;
+        }
+        return false;
+    }
+
     private static boolean ensembleHeader(byte[] labels, byte[] gray, int width, int height,
             SystemRun system, int left, int cut) {
         float gap = system.gap;

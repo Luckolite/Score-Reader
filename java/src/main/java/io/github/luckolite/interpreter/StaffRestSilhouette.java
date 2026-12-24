@@ -334,7 +334,8 @@ final class StaffRestSilhouette {
         var accepted = new HashMap<Integer, RestLane>();
         var grid = new HashMap<Integer, RestLane>();
         boolean complete = false;
-        double beats = score.meterChanges().isEmpty() ? 4 :
+        double beats = score.meterChanges().isEmpty()
+                ? (RestClosedPulses.enclosedRests(score, null) ? 2 : 4) :
                 4.0 * score.meterChanges().get(0).numerator() / score.meterChanges().get(0).denominator();
         for (var entry : lanes.entrySet()) {
             int m = entry.getKey() / 2, hand = entry.getKey() % 2;

@@ -141,4 +141,63 @@ public final class RepeatBarlineNoteAliasesTest {
         org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
                 STAVES, prev, gray, partial, W, H, 319, 327, 323, 208, 316));
     }
+
+    @Test public void ensembleRequiresSharedCoreInBothRastersAndNoHeadShoulder() {
+        var lines = List.of(new PlayingTechniqueDetector.Staff(20, 60, 10, 0, 3),
+                new PlayingTechniqueDetector.Staff(110, 150, 10, 1, 3),
+                new PlayingTechniqueDetector.Staff(200, 240, 10, 2, 3));
+        var bar = new MeasureRegion(.05f, .5f, 0, 1);
+        var g = new byte[W*H];
+        Arrays.fill(g, (byte)255);
+        for (int y = 20; y <= 240; y++) {
+            Arrays.fill(g, y*W+180, y*W+186, (byte)0);
+            Arrays.fill(g, y*W+187, y*W+190, (byte)0);
+        }
+        org.junit.Assert.assertTrue(RepeatBarlineNoteAliases.pairedRuleHead(
+                lines, bar, g, g, W, H, 182, 189, 186, 125, 180));
+        var broken = g.clone();
+        for (int y=65; y<=105; y++) Arrays.fill(broken, y*W+180, y*W+190, (byte)255);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                lines, bar, g, broken, W, H, 182, 189, 186, 125, 180));
+        var joined = g.clone();
+        for (int y=121; y<=129; y++) Arrays.fill(joined, y*W+175, y*W+181, (byte)0);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                lines, bar, g, joined, W, H, 182, 189, 186, 125, 180));
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                lines, bar, g, g, W, H, 172, 182, 178, 125, 180));
+    }
+
+    @Test public void onlySharedRuleInkCanDisqualifyASignatureStem() {
+        byte[] ink = new byte[W*H];
+        Arrays.fill(ink, (byte) 255);
+        for (int row=30; row<=94; row++)
+            Arrays.fill(ink, row*W+EDGE, row*W+EDGE+3, (byte) 20);
+        byte[] shortRule = ink.clone();
+        for (int row=95; row<=218; row++)
+            Arrays.fill(ink, row*W+EDGE, row*W+EDGE+3, (byte) 20);
+        assertEquals(false, RepeatBarlineNoteAliases.ownsSignatureStem(
+                ink, shortRule, W,H, EDGE,EDGE+3,30,16,0,2));
+        assertEquals(true, RepeatBarlineNoteAliases.ownsSignatureStem(
+                ink, ink, W,H, EDGE,EDGE+3,30,16,0,2));
+        assertEquals(true, RepeatBarlineNoteAliases.ownsSignatureStem(
+                ink, ink, W,H, EDGE,EDGE+3,154,16,1,2));
+        assertEquals(false, RepeatBarlineNoteAliases.ownsSignatureStem(
+                ink, ink, W,H, EDGE,EDGE+10,30,16,0,2));
+        assertEquals(false, RepeatBarlineNoteAliases.ownsSignatureStem(
+                ink, ink, W,H, EDGE,EDGE+3,30,16,0,1));
+    }
+
+    @Test public void retainOnlyTheAccidentalBeyondTheBarline() {
+        byte[] labels = new byte[W * H], ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 255);
+        for (int row = 30; row <= 218; row++)
+            Arrays.fill(ink, row * W + 160, row * W + 165, (byte) 20);
+        for (int row = 40; row <= 84; row++)
+            Arrays.fill(labels, row * W + 160, row * W + 192, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        assertEquals(-1, RepeatBarlineNoteAliases.afterRule(labels, ink, ink, W, H,
+                160, 191, 40, 84, 30, 16, 0, 2));
+        for (int row = 42; row <= 84; row++) labels[row * W + 168] = 0;
+        assertEquals(169, RepeatBarlineNoteAliases.afterRule(labels, ink, ink, W, H,
+                160, 191, 40, 84, 30, 16, 0, 2));
+    }
 }

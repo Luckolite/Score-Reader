@@ -10,16 +10,23 @@ final class PrintedRuleInkOwnership {
 
     private static final float[] NEAR_OFFSETS = {-.9f, -.65f, -.4f, .4f, .65f, .9f};
 
-    /** Shared ledger rules extend well beyond a tremolo and repeat at the staff gap. */
+    /** Shared ledger and staff rules extend well beyond a tremolo and repeat at the staff gap. */
     static boolean matchesLedgerStack(
             byte[] gray, int width, int height, int x, float center,
             float staffTop, float gap, float slope, int threshold) {
-        if (!Float.isFinite(staffTop) || !Float.isFinite(gap) || !Float.isFinite(slope)
+        if (gray == null || gray.length != (long) width * height || !Float.isFinite(center)
+                || !Float.isFinite(staffTop) || !Float.isFinite(gap) || !Float.isFinite(slope)
                 || gap < 8 || gap > Math.min(width, height) * .25f) return false;
         float phase = (center - staffTop) / gap;
         int rule = Math.round(phase);
         float phaseError = Math.abs(phase - rule);
-        if (rule >= 0 && rule <= 4 || phaseError > .26f) return false;
+        float edge = Math.abs(phase - 2) - 2;
+        if (edge >= .22f && edge <= .6f && crossingArc(gray, width, height, x, center,
+                gap, slope, threshold, phase < 0 ? -1 : 1)) return true;
+        if (rule >= 0 && rule <= 4) return rule > 0 && rule < 4 && phaseError <= .15f
+                && continuousBand(gray, width, height, x, center, gap, slope, threshold);
+        if (Math.abs(phase - 2) >= 3 && crossingArc(gray, width, height, x, center, gap, slope, threshold, 0)) return true;
+        if (phaseError > .26f) return false;
         int reach = Math.round(gap * 1.6f);
         int tolerance = Math.round(gap * .12f);
         if (x - reach < 0 || x + reach >= width || !wideRule(
@@ -39,6 +46,87 @@ final class PrintedRuleInkOwnership {
         return supported == 2
                 && wideRule(gray, width, height, x, boundary, slope, threshold, reach, tolerance)
                 && levelLedgerEdges(gray, width, height, x, center, gap, slope);
+    }
+
+    // A narrow stroke aligned with a staff rule can fool the short-wing
+    // detector on a heavy scan. Require matching stroke widths outside
+    // both possible tips as well as a neighboring rule.
+    private static boolean continuousBand(byte[] gray, int w, int h, int x, float center,
+            float gap, float slope, int threshold) {
+        int reach = Math.round(2.5f * gap), tolerance = Math.round(.13f * gap);
+        if (x - reach < 0 || x + reach >= w) return false;
+        int rails = 0;
+        for (int level = -1; level <= 1; level++) {
+            if (wideRule(gray, w, h, x, center + level * gap, slope, threshold, reach,
+                    level == 0 ? tolerance : Math.round(.2f * gap))) rails++;
+            else if (level == 0) return false;
+            if (level != 0 && wideRule(gray, w, h, x, center + level * .5f * gap, slope, threshold,
+                    reach, tolerance)) return false;
+        }
+        if (rails < 2 || !levelLedgerEdges(gray, w, h, x, center, gap, slope)) return false;
+        for (int dir : new int[]{-1, 1}) {
+            int near = widthAt(gray, w, h, x, center, slope, gap, dir * Math.round(.40f * gap), threshold);
+            if (near < .16f * gap || near > .40f * gap) return false;
+            int matches = 0;
+            for (int i = Math.round(1.25f * gap); i <= reach; i++) {
+                int far = widthAt(gray, w, h, x, center, slope, gap, i * dir, threshold);
+                if (far >= near - 1 && far <= near + 1) matches++;
+            }
+            if (matches < .18f * gap) return false;
+        }
+        return true;
+    }
+
+    // A slur may cross a shaft or merge with a staff rule at its tip.
+    // Require a long isolated curve on both sides, or a longer outward
+    // continuation where no shaft extends beyond the outer rule.
+    private static boolean crossingArc(byte[] gray, int w, int h, int x, float center,
+            float gap, float slope, int threshold, int outward) {
+        int reach = Math.round((outward == 0 ? 2.2f : 2.7f) * gap);
+        if (gap < 12 || x < reach || x >= w - reach) return false;
+        if (outward != 0) {
+            int tip = Math.round(center + outward * .4f * gap);
+            if (tip < 0 || tip >= h) return false;
+            for (int dx = -2; dx <= 2; dx++)
+                if ((gray[tip * w + x + dx] & 255) < threshold) return false;
+        }
+        int radius = Math.round(.34f * gap);
+        float bend = Float.NaN;
+        sides: for (int dir = -1; dir <= 1; dir += 2) {
+            float middle = center;
+            for (int dx = radius; dx <= reach; dx++) {
+                int y = Math.round(middle);
+                if (y < radius || y >= h - radius) continue sides;
+                int at = y * w + x + dir * dx;
+                if ((gray[at] & 255) >= threshold) continue sides;
+                int a = 1, b = 1;
+                while (a <= radius && (gray[at - w * a] & 255) < threshold) a++;
+                while (b <= radius && (gray[at + w * b] & 255) < threshold) b++;
+                if (a > radius || b > radius || a + b - 1 < .11f * gap || a + b - 1 > .42f * gap)
+                    continue sides;
+                middle = y + .5f * (b - a);
+            }
+            float offset = middle - center - dir * reach * slope;
+            if (outward != 0) {
+                if (outward * offset > .3f * gap) return true;
+            } else {
+                if (Math.abs(offset) > .78f * gap) return false;
+                if (dir > 0) return Float.isFinite(bend) && Math.abs(bend + offset) >= .12f * gap;
+                bend = offset;
+            }
+        }
+        return false;
+    }
+
+    private static int widthAt(byte[] gray, int w, int h, int x, float center, float slope, float gap,
+            int offset, int threshold) {
+        int middle = Math.round(center + offset * slope);
+        int radius = Math.round(.35f * gap);
+        if (middle < radius || middle + radius >= h) return 0;
+        int dark = 0;
+        for (int y = middle - radius; y <= middle + radius; y++)
+            if ((gray[y * w + x + offset] & 255) < threshold) dark++;
+        return dark;
     }
 
     private static boolean levelLedgerEdges(
@@ -333,5 +421,179 @@ final class PrintedRuleInkOwnership {
             }
             return sorted[count - 1];
         }
+    }
+
+    // Dense scans can leave a rule as thick as a short slash. Trace the same
+    // band beyond each possible endpoint and confirm two parallel staff rules.
+    static boolean heavyInterior(byte[] g, int w, int h, int x, float center,
+            float staffTop, float gap, float slope, int threshold) {
+        float phase = (center-staffTop)/gap;
+        int rule = Math.round(phase);
+        if ((rule == -1 || rule == 5) && Math.abs(phase-rule) <= .18f && Math.abs(slope) <= .02f
+                && gap >= 12 && gap <= 30)
+            return pairedLedgers(g,w,h,x,center,rule == -1 ? staffTop : staffTop+4*gap,
+                    gap,rule == -1 ? 1 : -1,threshold);
+        boolean outer = rule == 0 || rule == 4;
+        int reach = Math.round(1.65f * gap), margin = Math.round(.12f * gap);
+        if (!(gap >= 12 && gap <= 30 && Math.abs(slope) <= .06f && rule >= 0 && rule <= 4
+                && Math.abs(phase-rule) <= (outer ? .20f : .24f))
+                || x < reach || x + reach >= w || center < 1.5f*gap || center + 1.5f*gap >= h) return false;
+        // On an outer staff line both neighbors are on the same side. Require
+        // the line itself to continue beyond both possible ends of the slash.
+        if (outer && !FlagRootStaffRule.matches(g,w,h,Math.round(center),x,gap,threshold)) return false;
+        if (outer && Math.abs(phase-rule) > .08f) {
+            float[] local = PrintedDirectionStaff.printedRules(g,w,h,x,staffTop+4*gap,gap);
+            if (local == null || Math.abs(local[1]-gap) > .04f*gap
+                    || Math.abs(center - (local[0] - (4-rule)*local[1])) > .08f*gap) return false;
+        }
+        if (!outer && Math.abs(phase-rule) <= .06f && Math.abs(slope) <= .02f
+                && continuousCore(g,w,h,x,center,gap,rule,threshold)) return true;
+        float firstRule = rule == 0 ? center + 2*gap : center - gap;
+        float secondRule = rule == 4 ? center - 2*gap : center + gap;
+        if (!wideRule(g,w,h,x,firstRule,slope,threshold,reach,margin)
+                || !wideRule(g,w,h,x,secondRule,slope,threshold,reach,margin)) return false;
+        for (int d = -1; d <= 1; d += 2) {
+            int near = 0, far = 0, a = 0, b = 0;
+            for (int k = Math.round(.4f * gap); k <= reach; k++) {
+                int col = x + k*d;
+                float mid = center + k*d*slope;
+                int y = Math.round(mid), first = y, last = y;
+                if ((g[y*w+col]&255) >= threshold) return false;
+                while (first > mid-.55f*gap && (g[(first-1)*w+col]&255) < threshold) first--;
+                while (last < mid+.55f*gap && (g[(last+1)*w+col]&255) < threshold) last++;
+                int thickness = last-first+1;
+                int darkest = 255;
+                for (int row = first; row <= last; row++) darkest = Math.min(darkest, g[row*w+col]&255);
+                boolean level = darkest < 32 && Math.abs(first+last-2*mid) <= .22f*gap
+                        && thickness >= .22f*gap && thickness <= .50f*gap;
+                if (k <= gap) {
+                    if (!level) return false;
+                    near += thickness;
+                    a++;
+                } else if (k >= 1.06f*gap && level) {
+                    far += thickness;
+                    b++;
+                }
+            }
+            if (b < .20f*gap || Math.abs(near/(float)a - far/(float)b) > .12f*gap) return false;
+        }
+        return true;
+    }
+
+    // Two short parallel ledger lines can cross the same stem. Their matching,
+    // asymmetric tips distinguish them from a slash written through the stem.
+    private static boolean pairedLedgers(byte[] g, int w, int h, int x, float center, float boundary,
+            float gap, int inward, int threshold) {
+        int r = Math.round(gap), y = Math.round(center), outer = Math.round(center-inward*gap);
+        int count = clearLedgers(g,w,h,x,y,outer,boundary,gap,inward,threshold);
+        if (count != 1) return count == 2;
+        // A filled head can cover the second rule. Require ink through its
+        // entire middle, an offset oval and an independently complete pair on
+        // an adjacent stem at this same ledger height.
+        if (coveredOuter(g,w,x,outer,gap,inward,threshold)) {
+            for (int sign : new int[]{-1,1}) {
+                for (int dx = Math.round(2.2f*gap); dx <= 3.2f*gap; dx++) {
+                    int u = x+sign*dx;
+                    if (u < 3*r || u+3*r >= w || (g[y*w+u]&255) >= threshold) continue;
+                    int middle = x+sign*dx/2 + inward*Math.round(.35f*gap);
+                    if ((g[y*w+middle]&255) < threshold && (g[y*w+middle+1]&255) < threshold) continue;
+                    if (clearLedgers(g,w,h,u,y,outer,boundary,gap,inward,threshold) == 2) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static int clearLedgers(byte[] g, int w, int h, int x, int y, int outer, float boundary,
+            float gap, int inward, int threshold) {
+        int r = Math.round(gap);
+        if (x < 3*r || x + 3*r >= w || y < 3*r || y + 3*r >= h
+                || !wideRule(g,w,h,x,boundary,0,threshold,2*r,Math.round(.16f*gap))) return 0;
+        int reach = Math.round(1.1f*gap);
+        for (int i = -r; i <= reach; i++) {
+            int p = (y + i*inward)*w + x;
+            if ((g[p-1]&255) >= threshold && (g[p]&255) >= threshold && (g[p+1]&255) >= threshold)
+                return 0;
+        }
+        int left = 0, right = 0;
+        for (int row : new int[]{y,outer}) {
+            int p = row*w + x, a = 0, b = 0;
+            if ((g[p]&255) >= threshold) return 0;
+            while (a < r && (g[p-inward*(a+1)]&255) < threshold) a++;
+            while (b < 2*r && (g[p+inward*(b+1)]&255) < threshold) b++;
+            if (a < .55f*gap || a > .85f*gap || b < 1.25f*gap || b > 1.75f*gap
+                    || a+b < 1.95f*gap || left != 0 && (Math.abs(left-a) > .15f*gap
+                    || Math.abs(right-b) > .15f*gap)) {
+                return row == y ? 0 : 1;
+            }
+            left = a;
+            right = b;
+            int margin = Math.round(.32f*gap);
+            for (int k = -a+1; k < b; k++) {
+                if (Math.abs(k) < .35f*gap) continue;
+                int at = p + inward*k;
+                if ((g[at-margin*w]&255) < threshold || (g[at+margin*w]&255) < threshold
+                        || (g[at-w]&255) >= threshold && (g[at+w]&255) >= threshold) {
+                    return row == y ? 0 : 1;
+                }
+            }
+        }
+        return 2;
+    }
+
+    private static boolean coveredOuter(byte[] g, int w, int x, int y, float gap, int inward, int threshold) {
+        for (int i = -Math.round(.35f*gap); i <= 1.2f*gap; i++) {
+            int p = y*w+x+inward*i;
+            if ((g[p]&255) >= threshold || (g[p-inward*w]&255) >= threshold && (g[p+inward*w]&255) >= threshold)
+                return false;
+        }
+        for (int dx=Math.round(.24f*gap); dx <= .7f*gap; dx++) {
+            int at = y*w+x+inward*dx;
+            for (int dy=Math.round(.36f*gap); dy <= .78f*gap; dy++)
+                if ((g[at-inward*w*dy]&255) >= threshold) return false;
+            if ((g[at+inward*w*Math.round(.4f*gap)]&255) < threshold) return false;
+        }
+        return true;
+    }
+
+    // A blurred staff line can merge into a neighboring head farther out.
+    // Require an unbroken horizontal core wider than a slash, blank shoulders
+    // and comparable contrast inside and outside both possible slash tips.
+    private static boolean continuousCore(byte[] g, int w, int h, int x, float center, float gap,
+            int rule, int threshold) {
+        int span = Math.round(2*gap), y = Math.round(center), rim = Math.round(.32f*gap);
+        if (x < span || x+span >= w || y < rim || y+rim >= h) return false;
+        int first = -1;
+        for (int dy=-2; dy<=2; dy++) {
+            int p = (y+dy)*w+x;
+            int k = -span;
+            while (k<=span && (g[p+k]&255) < threshold) k++;
+            if (k > span) {
+                if (first < 0) first = dy+2;
+                if (dy+2-first == 2) break;
+            } else first = -1;
+        }
+        if (first < 0 || first > 2) return false;
+        int rails = 0;
+        for (int line=0; line<=4; line++) if (line != rule
+                && wideRule(g,w,h,x,center+(line-rule)*gap,0,threshold,span,Math.round(.14f*gap))) rails++;
+        if (rails < 3) return false;
+        for (int side : new int[]{-1,1}) {
+            int inner = 0, outer = 0, samples = 0;
+            for (int d = Math.round(.4f*gap); d <= .94f*gap; d++) {
+                int at = y*w+x+side*d;
+                if ((g[at-rim*w]&255) < threshold || (g[at+rim*w]&255) < threshold) return false;
+                int a = 255, b = 255;
+                for (int yy=first-2; yy<=first; yy++) {
+                    a = Math.min(a,g[at+yy*w]&255);
+                    b = Math.min(b,g[at+yy*w+side*Math.round(gap)]&255);
+                }
+                inner += a;
+                outer += b;
+                samples++;
+            }
+            if (outer-inner > 24*samples || inner > 80*samples) return false;
+        }
+        return true;
     }
 }

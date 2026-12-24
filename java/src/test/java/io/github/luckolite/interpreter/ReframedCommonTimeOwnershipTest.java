@@ -33,6 +33,30 @@ public final class ReframedCommonTimeOwnershipTest {
         assertNull(companion(p, original));
     }
 
+    @Test
+    public void fractionalFrameCanExcludeTheEdgeOfAThickRule() throws Exception {
+        var p = new PairedInlineCommonTimeTest.Page(true, false);
+        p.box(350, 104, 90, 1, (byte) 4);
+        assertNull(readOpening(p, p.gray, "openingCommonTime"));
+        assertNotNull(readOpening(p, p.gray.clone(), "adjacentOpeningSign"));
+        var blank = new PairedInlineCommonTimeTest.Page(true, false);
+        blank.eraseC(90);
+        assertNull(readOpening(p, blank.gray, "adjacentOpeningSign"));
+    }
+
+    private static Object readOpening(PairedInlineCommonTimeTest.Page p, byte[] original,
+            String name) throws Exception {
+        var host = OmrScoreInterpreter.class;
+        var staff = Class.forName(host.getName() + "$Staff");
+        var frame = staff.getDeclaredConstructor(float.class, float.class, float.class);
+        frame.setAccessible(true);
+        var method = host.getDeclaredMethod(name, byte[].class, byte[].class,
+                int.class, int.class, int.class, staff);
+        method.setAccessible(true);
+        return method.invoke(null, p.gray, original, p.w, p.h, 380,
+                frame.newInstance(90.75f, 154.75f, 16f));
+    }
+
     private static Object companion(PairedInlineCommonTimeTest.Page page, byte[] original)
             throws Exception {
         String enclosing = OmrScoreInterpreter.class.getName();

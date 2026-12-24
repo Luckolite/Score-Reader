@@ -19,8 +19,12 @@ final class DottedOpenChordInk {
             byte[] prepared, byte[] source, int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
         if (prepared == null || source == null || prepared.length != (long) width * height
                 || source.length != prepared.length) return score;
+        score = releaseDotColumn(score, prepared, source, width, height, staffs);
+        score = sharedDots(score, prepared, source, width, height, staffs);
+        score = ensembleDot(score, prepared, source, width, height, staffs);
         var notes = score.notes();
         List<ScoreNoteEvent> changed = null;
+        var measures = score.measures();
         var profiles = new ArrayList<Profile>();
         var meter = inherited;
         int next = 0;
@@ -35,6 +39,15 @@ final class DottedOpenChordInk {
                     changed.set(i, notes.get(i).withBeamDotsAndStem(0, 1, notes.get(i).stemDirection(), 1));
                 }
                 continue;
+            }
+            if ((score.meterChanges().isEmpty() || meter != null && meter.quarterBeats() == 3) && staffs.size() == 2
+                    && staffs.get(1).count() == 2 && staffs.get(1).index() == 1
+                    && measures.get(bar).cadenceQuarterBeats() == 0) {
+                int index = heldBass(score, bar, prepared, source, width, height, staffs.get(1).gap());
+                if (index >= 0) {
+                    if (changed == null) changed = new ArrayList<>(notes);
+                    changed.set(index, notes.get(index).withBeamDotsAndStem(0, 1, -1, 2));
+                }
             }
             // A dotted half on the other voice establishes space for three beats
             // before the first printed change, even without an inherited meter.
@@ -67,11 +80,17 @@ final class DottedOpenChordInk {
                     }
                     var chord = row.subList(start, end);
                     if (chord.size() >= 2 && chord.size() <= 6) {
-                        float distance = prove(chord, notes, region, g, prepared, source, width, height);
+                        // A hollow head inside a chord can pick up a spurious flag from the adjacent voice.
+                        var stack = extend(chord, notes, region, g, prepared, source, width, height);
+                        float distance = prove(stack, notes, region, g, prepared, source, width, height);
+                        if (stack != chord && !Float.isFinite(distance)) {
+                            stack = chord;
+                            distance = prove(stack, notes, region, g, prepared, source, width, height);
+                        }
                         if (Float.isFinite(distance)) {
-                            if (chord.stream().anyMatch(i -> notes.get(i).augmentationDots() == 0)) {
+                            if (stack != chord || chord.stream().anyMatch(i -> notes.get(i).augmentationDots() == 0)) {
                                 if (changed == null) changed = new ArrayList<>(notes);
-                                for (int i : chord) changed.set(i, notes.get(i).withBeamDotsAndStem(0, 1, notes.get(i).stemDirection(), 2));
+                                for (int i : stack) changed.set(i, notes.get(i).withBeamDotsAndStem(0, 1, notes.get(i).stemDirection(), 2));
                             }
                             profiles.add(new Profile(bar, staff.index(), staff.count(), distance));
                         }
@@ -89,7 +108,7 @@ final class DottedOpenChordInk {
             var region = score.measures().get(bar);
             var profile = profiles.stream().filter(e -> e.staff() == note.staffIndex() && e.count() == note.staffCount()
                     && Math.abs(e.measure() - bar) == 1
-                    && Math.abs(score.measures().get(e.measure()).top() - region.top()) < .025f).findFirst().orElse(null);
+                    && Math.abs(measures.get(e.measure()).top() - region.top()) < .025f).findFirst().orElse(null);
             if (profile == null) continue;
             var staff = staffs.stream().filter(e -> e.index() == note.staffIndex() && e.count() == note.staffCount()
                     && (e.top() + e.bottom()) * .5f / height > region.top()
@@ -116,6 +135,281 @@ final class DottedOpenChordInk {
         }
         return changed == null ? score : score.withNotes(changed, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
+    }
+
+    // Repeated dots in successive spaces can form a false head when one
+    // touches a rule. Require a mark for every head on the same shaft.
+    private static ScorePageInterpretation releaseDotColumn(ScorePageInterpretation score,
+            byte[] prepared, byte[] source, int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = score.notes();
+        if (notes.size() < 4 || notes.size() > 1024) return score;
+        ArrayList<ScoreNoteEvent> changed = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.stemDirection() != 0 || n.beamCount() != 0
+                    || n.unbeamedDurationBeats() != 1 || n.augmentationDots() != 0 || n.tupletDivisor() != 1
+                    || n.crossStaffBeam() || n.tiedFromPrevious() || n.boundaryTies() != 0
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.leadingRestBeats() != 0
+                    || n.followingRestBeats() != 0 || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || ScoreNoteTiming.grace(n) || changed != null && changed.get(i) != n) continue;
+            var bar = score.measures().get(n.measureIndex());
+            float cx = x(bar, n, width), cy = n.pageY() * height;
+            float gap = 0;
+            for (var staff : staffs) {
+                if (n.staffIndex() != staff.index() || n.staffCount() != staff.count()
+                        || cy < staff.top() || cy > staff.bottom()) continue;
+                gap = staff.gap();
+                break;
+            }
+            if (!(gap >= 9 && gap <= 36)) continue;
+            var chord = new ArrayList<Integer>();
+            boolean samePitch = false;
+            int quarters = 0, dir = 0;
+            float firstX = 0, top = height, bottom = 0;
+            for (int j = 0; j < notes.size(); j++) {
+                var a = notes.get(j);
+                if (i == j || a.measureIndex() != n.measureIndex() || a.staffIndex() != n.staffIndex()) continue;
+                float px = x(bar, a, width), dx = cx - px;
+                if (dx < -gap || dx > 3.65f * gap) continue;
+                if (dx < 1.4f * gap || !chord.isEmpty() && Math.abs(firstX - px) > .32f * gap
+                        || a.kind() != ScoreNoteEvent.Kind.PITCHED || a.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || a.crossStaffBeam() || a.tiedFromPrevious() || a.boundaryTies() != 0
+                        || a.augmentationDots() != 0 || a.tupletDivisor() != 1 || a.leadingRestBeats() != 0
+                        || a.followingRestBeats() != 0 || ScoreNoteTiming.grace(a)
+                        || a.beamCount() > 1 || a.beamCount() == 0 && a.unbeamedDurationBeats() != 1
+                        || a.stemDirection() != 0 && dir * a.stemDirection() < 0
+                        || changed != null && changed.get(j) != a) {
+                    chord.clear();
+                    break;
+                }
+                if (chord.isEmpty()) firstX = px;
+                if (a.stemDirection() != 0) dir = a.stemDirection();
+                if (a.beamCount() == 0) quarters++;
+                samePitch |= n.staffStep() == a.staffStep();
+                top = Math.min(top, a.pageY() * height);
+                bottom = Math.max(bottom, a.pageY() * height);
+                chord.add(j);
+            }
+            if (!samePitch || chord.size() < 3 || quarters * 2 <= chord.size() || dir == 0) continue;
+            int raw = stem(source, width, height, firstX, top, bottom, gap, dir);
+            int clean = stem(prepared, width, height, firstX, top, bottom, gap, dir);
+            if (raw < 0 || clean < 0 || Math.abs(raw - clean) > .2f * gap) continue;
+            var steps = new HashSet<Integer>();
+            for (int j : chord) {
+                var a = notes.get(j);
+                float y = a.pageY() * height;
+                if ((a.staffStep() & 1) == 0 || !spaceDot(source, width, height, cx, y, gap)
+                        || !spaceDot(prepared, width, height, cx, y, gap)) break;
+                steps.add(a.staffStep());
+            }
+            if (steps.size() != chord.size()) continue;
+            if (changed == null) changed = new ArrayList<>(notes);
+            changed.set(i, null);
+            for (int j : chord) changed.set(j, notes.get(j).withBeamDotsAndStem(0, 1, dir, 1));
+        }
+        if (changed == null) return score;
+        var keep = new ArrayList<Integer>();
+        for (int i = 0; i < changed.size(); i++) if (changed.get(i) != null) keep.add(i);
+        changed.removeIf(java.util.Objects::isNull);
+        return score.withNotes(changed, keep)
+                .withClockContextSource(score.clockContextSource().afterNoteInsertions(keep));
+    }
+
+    // A stem through two dotted heads rules out an isolated flag on the lower head.
+    // For open heads, also verify that each has its own dot in the same column.
+    private static ScorePageInterpretation sharedDots(ScorePageInterpretation score,
+            byte[] prepared, byte[] source, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = score.notes();
+        List<ScoreNoteEvent> changed = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != 2 || n.measureIndex() < 0 || n.measureIndex() >= score.measures().size()) continue;
+            boolean open = candidate(n) && n.augmentationDots() == 0 && n.positionInMeasure() < .2f;
+            if (!open && !(n.beamCount() == 1 && n.stemDirection() == 0 && n.augmentationDots() == 1
+                    && n.unbeamedDurationBeats() == 0 && regular(n))) continue;
+            var bar = score.measures().get(n.measureIndex());
+            float gap = 0;
+            for (var staff : staffs) {
+                float cy = (staff.top() + staff.bottom()) * .5f / h;
+                if (staff.count() == n.staffCount() && staff.index() == n.staffIndex()
+                        && cy >= bar.top() && cy <= bar.bottom()) { gap = staff.gap(); break; }
+            }
+            if (gap < 8 || gap > 32) continue;
+            float px = x(bar, n, w), py = n.pageY() * h;
+            for (var other : notes) {
+                if (other.measureIndex() != n.measureIndex() || other.staffIndex() != n.staffIndex()
+                        || other.staffCount() != n.staffCount() || other.augmentationDots() != 1) continue;
+                int dir = other.stemDirection();
+                if (open ? !candidate(other) || dir != n.stemDirection()
+                        : dir != 1 || other.beamCount() != 0 || other.unbeamedDurationBeats() != 1
+                        || other.staffStep() <= n.staffStep() || !regular(other)) continue;
+                float qx = x(bar, other, w), qy = other.pageY() * h;
+                float top = Math.min(py, qy), bottom = Math.max(py, qy);
+                if (Math.abs(qx - px) > .22f * gap || bottom - top < .8f * gap || bottom - top > 5f * gap) continue;
+                int shaft = stem(source, w, h, px, top, bottom, gap, dir);
+                int clean = stem(prepared, w, h, px, top, bottom, gap, dir);
+                if (shaft < 0 || clean < 0 || Math.abs(shaft - clean) > gap * .2f) continue;
+                if (open && !separateDots(prepared, source, w, h, px, py, qy, n, other, gap)) continue;
+                if (changed == null) changed = new ArrayList<>(notes);
+                changed.set(i, n.withBeamDotsAndStem(0, 1, dir, other.unbeamedDurationBeats()));
+                break;
+            }
+        }
+        return changed == null ? score : score.withNotes(changed, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
+    }
+
+    private static boolean regular(ScoreNoteEvent n) {
+        return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.tupletDivisor() == 1 && !n.crossStaffBeam() && !ScoreNoteTiming.grace(n);
+    }
+
+    private static boolean separateDots(byte[] prepared, byte[] source, int w, int h, float x, float py, float qy,
+            ScoreNoteEvent n, ScoreNoteEvent other, float gap) {
+        for (int side = -1; side <= 1; side += 2) {
+            float a = py + (n.staffStep() % 2 == 0 ? side * .5f * gap : side * .15f * gap);
+            float b = qy + (other.staffStep() % 2 == 0 ? side * .5f * gap : side * .15f * gap);
+            if (Math.abs(a - b) < .65f * gap) continue;
+            for (int dx = Math.round(gap); dx <= 2.2f * gap; dx++) {
+                if (!spaceDot(prepared, w, h, x + dx, a, gap) || !spaceDot(source, w, h, x + dx, a, gap))
+                    continue;
+                int reach = Math.round(.24f * gap);
+                for (int col = dx - reach; col <= dx + reach; col++)
+                    if (spaceDot(prepared, w, h, x + col, b, gap) && spaceDot(source, w, h, x + col, b, gap))
+                        return true;
+            }
+        }
+        return false;
+    }
+
+
+    // A dot touching a rule may be absorbed by it. Only complete a quarter
+    // when another part supplies the three adjacent eighth-note intervals.
+    private static ScorePageInterpretation ensembleDot(ScorePageInterpretation page, byte[] prepared,
+            byte[] raw, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = page.notes();
+        if (staffs.size() < 3 || notes.size() > 1024) return page;
+        List<ScoreNoteEvent> edits = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != staffs.size() || n.staffIndex() < 0 || n.staffIndex() >= staffs.size()
+                    || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()
+                    || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.augmentationDots() != 0
+                    || n.stemDirection() == 0 || n.positionInMeasure() > .22f || n.followingRestBeats() != 0
+                    || n.tupletDivisor() != 1 || n.staffStep() % 2 == 0 || !regular(n)) continue;
+            float g = staffs.get(n.staffIndex()).gap();
+            if (g < 10 || g > 30) continue;
+            var bar = page.measures().get(n.measureIndex());
+            float span = (bar.right() - bar.left()) * w;
+            if (!threeIntervals(notes, n, span, g)) continue;
+            float x = x(bar, n, w), y = n.pageY() * h;
+            for (int dx = Math.round(g); dx <= 2.25f * g; dx++) {
+                if (!spaceDot(raw, w, h, x + dx, y, g) || !spaceDot(prepared, w, h, x + dx, y, g)) continue;
+                if (edits == null) edits = new ArrayList<>(notes);
+                edits.set(i, n.withBeamDotsAndStem(0, 1, n.stemDirection(), 1));
+                break;
+            }
+        }
+        return edits == null ? page : page.withNotes(edits, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(page.clockContextSource());
+    }
+
+    static boolean threeIntervals(List<ScoreNoteEvent> notes, ScoreNoteEvent n, float span, float gap) {
+        ScoreNoteEvent next = null;
+        for (var peer : notes) {
+            if (peer == n || peer.measureIndex() != n.measureIndex() || peer.staffIndex() != n.staffIndex()) continue;
+            if (peer.positionInMeasure() <= n.positionInMeasure()) return false;
+            if (next == null || peer.positionInMeasure() < next.positionInMeasure()) next = peer;
+        }
+        if (next == null || next.beamCount() != 1 || next.augmentationDots() != 0 || !regular(next)) return false;
+        float stride = (next.positionInMeasure() - n.positionInMeasure()) * span / 3;
+        if (stride < 1.5f * gap || stride > 5 * gap) return false;
+        int[] mask = new int[n.staffCount()];
+        for (var peer : notes) {
+            int staff = peer.staffIndex();
+            if (peer.measureIndex() != n.measureIndex() || staff < 0 || staff >= mask.length || staff == n.staffIndex()
+                    || peer.beamCount() != 1 || peer.augmentationDots() != 0 || !regular(peer)) continue;
+            float dx = (peer.positionInMeasure() - n.positionInMeasure()) * span;
+            int pulse = Math.round(dx / stride);
+            if (pulse < 0 || pulse > 4 || Math.abs(dx - pulse * stride) > .42f * gap) continue;
+            mask[staff] |= 1 << pulse;
+            if (mask[staff] == 31) return true;
+        }
+        return false;
+    }
+
+    private static boolean spaceDot(byte[] g, int w, int h, float x, float y, float gap) {
+        int cx = Math.round(x), cy = Math.round(y), radius = Math.round(gap * .35f);
+        if (cx < radius || cy < radius || cx + radius >= w || cy + radius >= h) return false;
+        int good = 0;
+        for (int dy = -radius; dy <= radius; dy++) {
+            int left = 1, right = -1;
+            for (int dx = 0; dx >= -radius && (g[(cy + dy) * w + cx + dx] & 255) < 160; dx--) left = dx;
+            for (int dx = 0; dx <= radius && (g[(cy + dy) * w + cx + dx] & 255) < 160; dx++) right = dx;
+            int length = right - left + 1;
+            if (length >= .23f * gap && length <= .63f * gap && Math.abs(left + right) <= .30f * gap) good++;
+        }
+        return good >= .24f * gap;
+    }
+
+    // A down-stem bass below a moving line can lose both the aperture
+    // and the dot when a ledger line crosses the middle of the head.
+    private static int heldBass(ScorePageInterpretation score, int bar, byte[] prepared, byte[] source,
+            int w, int h, float gap) {
+        var notes = score.notes();
+        if (!(gap >= 10 && gap <= 32)) return -1;
+        int bass = -1, steps = 0;
+        float last = -1;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() != bar || n.staffIndex() != 1) continue;
+            if (n.staffCount() != 2 || n.tupletDivisor() != 1 || n.crossStaffBeam()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(n)) return -1;
+            if (n.stemDirection() == -1) {
+                if (bass >= 0 || n.positionInMeasure() > .18f || n.staffStep() > -2 || n.beamCount() != 0
+                        || n.unbeamedDurationBeats() != 1 || n.augmentationDots() != 0 || n.tiedFromPrevious()
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || n.boundaryTies() != 0
+                        || score.clockContextSource().ownsNote(i)) return -1;
+                bass = i;
+            } else {
+                if (bass < 0 || n.staffStep() - notes.get(bass).staffStep() < 5
+                        || n.positionInMeasure() <= notes.get(bass).positionInMeasure() + .06f) return -1;
+                if (n.beamCount() == 1 && n.positionInMeasure() - last > .05f) {
+                    steps++;
+                    last = n.positionInMeasure();
+                }
+            }
+        }
+        if (bass < 0 || steps != 5 || last < .8f) return -1;
+        var n = notes.get(bass);
+        var region = score.measures().get(bar);
+        int x = Math.round(x(region, n, w)), y = Math.round(n.pageY() * h);
+        if (!ledgerPocket(source, w, h, x, y, gap)
+                || !ledgerPocket(prepared, w, h, x, y, gap)
+                || stem(source, w, h, x, y + .5f * gap, y + 1.9f * gap, gap, -1) < 0) return -1;
+        var dot = pairedDot(prepared, source, w, h, x, y + gap * .4f, gap, region.right() * w,
+                gap * .61f, 3.6f);
+        return dot != null && dot.y() - y >= .20f * gap && dot.y() - y <= .90f * gap ? bass : -1;
+    }
+
+    private static boolean ledgerPocket(byte[] gray, int w, int h, int x, int y, float gap) {
+        int radius = Math.round(gap);
+        if (x < radius || y < radius || x + radius >= w || y + radius >= h) return false;
+        int closed = 0;
+        boolean line = false;
+        for (int j = Math.round(-.25f * gap); j < .66f * gap; j++) {
+            int center = (y + j) * w + x;
+            if ((gray[center] & 255) < 150) {
+                if (j < gap * .25f && (gray[center - radius] & 255) < 150
+                        && (gray[center + radius] & 255) < 150) line = true;
+                continue;
+            }
+            int a = 0, b = 0;
+            while (a < radius && (gray[center - a] & 255) >= 150) a++;
+            while (b < radius && (gray[center + b] & 255) >= 150) b++;
+            if (a < radius && b < radius && a + b > .26f * gap && a + b <= gap) closed++;
+        }
+        return line && closed >= .18f * gap;
     }
 
     // A single held note in 3/8 can lose its dot when its staff is cropped.
@@ -167,6 +461,50 @@ final class DottedOpenChordInk {
     }
 
 
+    private static List<Integer> extend(List<Integer> chord, List<ScoreNoteEvent> notes, MeasureRegion bar,
+            float gap, byte[] prepared, byte[] source, int width, int height) {
+        if (chord.size() >= 6) return chord;
+        var first = notes.get(chord.get(0));
+        int extra = -1;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() != first.measureIndex() || n.staffIndex() != first.staffIndex()
+                    || n.staffCount() != first.staffCount() || n.stemDirection() != first.stemDirection()
+                    || n.beamCount() != 1 || n.augmentationDots() != 0 || n.tupletDivisor() != 1
+                    || n.crossStaffBeam() || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(n)
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || Math.abs(x(bar, n, width) - x(bar, first, width)) > gap * .38f) continue;
+            int px = Math.round(x(bar, n, width)), py = Math.round(n.pageY() * height);
+            if (extra >= 0 || !hollow(prepared, width, height, px, py, gap)
+                    || !hollow(source, width, height, px, py, gap)) return chord;
+            extra = i;
+        }
+        if (extra < 0) return chord;
+        var stack = new ArrayList<>(chord);
+        stack.add(extra);
+        return stack;
+    }
+
+    private static boolean hollow(byte[] image, int w, int h, int x, int y, float gap) {
+        int side = Math.round(.7f * gap), radius = Math.round(.15f * gap);
+        if (x < side || x + side >= w || y < radius || y + radius >= h) return false;
+        int rows = 0;
+        for (int row = y - radius; row <= y + radius; row++) {
+            int center = row * w + x;
+            boolean left = false, right = false, clear = true;
+            for (int d = 0; d <= side; d++) {
+                if (d <= radius) clear &= (image[center - d] & 255) >= 155 && (image[center + d] & 255) >= 155;
+                else {
+                    left |= (image[center - d] & 255) < 155;
+                    right |= (image[center + d] & 255) < 155;
+                }
+            }
+            if (clear && left && right) rows++;
+        }
+        return rows > radius;
+    }
+
     private static boolean candidate(ScoreNoteEvent n) {
         return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
                 && n.stemDirection() != 0 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 2
@@ -195,7 +533,8 @@ final class DottedOpenChordInk {
         var found = new ArrayList<Dot>();
         for (int i : chord) {
             var n = notes.get(i); float px = x(bar, n, width), py = n.pageY() * height;
-            Dot match = pairedDot(prepared, source, width, height, px, py, gap, bar.right() * width);
+            Dot match = pairedDot(prepared, source, width, height, px, py, gap, bar.right() * width,
+                    .52f * gap, notes.get(chord.get(chord.size() - 1)).beamCount() == 1 ? 3.7f : 3.15f);
             if (match == null) return Float.NaN;
             final Dot owned = match;
             if (found.stream().anyMatch(d -> Math.abs(d.y() - owned.y()) < gap * .35f
@@ -213,8 +552,13 @@ final class DottedOpenChordInk {
 
     private static Dot pairedDot(byte[] prepared, byte[] source, int width, int height,
             float x, float y, float gap, float boundary, float diameter) {
-        var original = dots(source, width, height, x, y, gap, boundary, diameter);
-        var other = dots(prepared, width, height, x, y, gap, boundary, diameter);
+        return pairedDot(prepared, source, width, height, x, y, gap, boundary, diameter, 3.15f);
+    }
+
+    private static Dot pairedDot(byte[] prepared, byte[] source, int width, int height,
+            float x, float y, float gap, float boundary, float diameter, float reach) {
+        var original = dots(source, width, height, x, y, gap, boundary, diameter, reach);
+        var other = dots(prepared, width, height, x, y, gap, boundary, diameter, reach);
         Dot match = null;
         for (var dot : original) if (other.stream().anyMatch(d -> Math.abs(d.x() - dot.x()) <= gap * .16f
                 && Math.abs(d.y() - dot.y()) <= gap * .16f)) {
@@ -238,9 +582,9 @@ final class DottedOpenChordInk {
     }
 
     private static List<Dot> dots(byte[] gray, int width, int height, float x, float y,
-            float gap, float boundary, float diameter) {
+            float gap, float boundary, float diameter, float reach) {
         int left = Math.max(0, Math.round(x + gap * 1.0f));
-        int right = Math.min(width - 1, Math.min(Math.round(boundary - gap * .2f), Math.round(x + gap * 3.15f)));
+        int right = Math.min(width - 1, Math.min(Math.round(boundary - gap * .2f), Math.round(x + gap * reach)));
         int top = Math.max(0, Math.round(y - gap)), bottom = Math.min(height - 1, Math.round(y + gap));
         if (right <= left || bottom <= top) return List.of();
         var result = new ArrayList<Dot>();

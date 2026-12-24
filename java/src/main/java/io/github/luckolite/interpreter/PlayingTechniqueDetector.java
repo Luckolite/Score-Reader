@@ -225,6 +225,9 @@ final class PlayingTechniqueDetector {
                 }
             }
             if (measure < 0 || closest > horizontalGap * 5) continue;
+            if (!distantPizzicato && (technique == ScoreTechniqueChange.PIZZICATO || technique == ScoreTechniqueChange.ARCO)
+                    && overBarline(word, owner, words, staffs, measures, notes, measure, width, height))
+                measure++;
             var region = measures.get(measure);
             float position =
                     Math.max(
@@ -341,4 +344,56 @@ final class PlayingTechniqueDetector {
         }
         return accepted;
     }
+
+    // A repeated mode printed over a barline can begin to the left of the
+    // first affected attack. Require that attack under the word and a matching
+    // caption above another part. Keep captions that could own a prior note.
+    private static boolean overBarline(Word word, Staff owner, List<Word> words, List<Staff> staffs,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes, int measure, int width, int height) {
+        if (measure+1 >= measures.size() || owner.count < 3 || owner.count > 8
+                || words.size() > 512 || staffs.size() > 64 || notes.size() > 2048 || width <= 0 || height <= 0) return false;
+        var before = measures.get(measure);
+        var after = measures.get(measure+1);
+        float gap = owner.gap / width;
+        if (!word.text.strip().matches("(?i)(?:pizz(?:icato)?|arco)[.]?")
+                || !(owner.gap >= 8 && owner.gap <= 32) || after.left() < before.right()
+                || after.left()-before.right() > 2*gap || word.left < before.right()-1.5f*gap
+                || word.left > after.left() || word.right <= after.left()
+                || word.right-word.left < 2*gap || word.right-word.left > 9*gap
+                || (owner.top+owner.bottom)*.5f/height < after.top()
+                || (owner.top+owner.bottom)*.5f/height > after.bottom()) return false;
+        float first = Float.POSITIVE_INFINITY;
+        boolean prior = false;
+        for (var n : notes) {
+            if (n.staffIndex() != owner.index || n.staffCount() != owner.count) continue;
+            if (n.measureIndex() == measure) {
+                prior = true;
+                if (before.left()+n.positionInMeasure()*(before.right()-before.left())+gap >= word.left)
+                    return false;
+            } else if (n.measureIndex() == measure+1) {
+                float x = after.left()+n.positionInMeasure()*(after.right()-after.left());
+                if (x <= word.right && (n.tiedFromPrevious() || n.boundaryTies() != 0
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.kind() != ScoreNoteEvent.Kind.PITCHED))
+                    return false;
+                first = Math.min(first,x);
+            }
+        }
+        if (!prior || first > word.right || first-after.left() > 4*gap) return false;
+        for (var peer : words) {
+            if (peer == word || Math.abs(peer.left-word.left) > 2*gap
+                    || Math.abs(peer.right-word.right) > 2.5f*gap || peer.right < first
+                    || !peer.text.strip().equalsIgnoreCase(word.text.strip())) continue;
+            for (var row : staffs) {
+                if (row.index == owner.index || row.count != owner.count
+                        || Math.abs(row.top-owner.top) < 4*owner.gap) continue;
+                float center = (row.top + row.bottom)*.5f/height;
+                if (center < before.top() || center > before.bottom()
+                        || center < after.top() || center > after.bottom()) continue;
+                float clearance = row.top - peer.bottom*height;
+                if (clearance >= -.6f*row.gap && clearance <= 4.2f*row.gap) return true;
+            }
+        }
+        return false;
+    }
+
 }
