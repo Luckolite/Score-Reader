@@ -37075,6 +37075,26 @@ final class OmrScoreInterpreter {
                                 gap * .65f,
                                 Math.max(1, Math.round(gap * .16f)),
                                 185);
+            if (existingGracePair
+                    && nextIndex >= 0 && !ScoreNoteTiming.grace(events.get(nextIndex))
+                    && (events.get(i).beamCount() > 1 || events.get(bIndex).beamCount() > 1)
+                    && a.event.augmentationDots() == 0 && b.event.augmentationDots() == 0
+                    && a.event.tupletDivisor() == 1 && b.event.tupletDivisor() == 1
+                    && !a.event.crossStaffBeam() && !b.event.crossStaffBeam()
+                    && PairedGraceBeamInk.clearSingleUpstemRail(gray, width, height, first, last, gap)) {
+                int previous = adjacentGraceVoiceIndex(detected, i, -1);
+                int[] originalFirst = source == gray ? first :
+                        attachedRawStem(source, width, height, a.head, gap * .65f, 1, 185);
+                int[] originalLast = source == gray ? last :
+                        attachedRawStem(source, width, height, b.head, gap * .65f, 1, 185);
+                if ((previous < 0 || !ScoreNoteTiming.grace(events.get(previous)))
+                        && PairedGraceBeamInk.clearSingleUpstemRail(source, width, height, originalFirst, originalLast, gap)
+                        && !extendsMetricalBeam(labels, gray, width, height, detected, i)) {
+                    events.set(i, events.get(i).withBeamCount(1));
+                    events.set(bIndex, events.get(bIndex).withBeamCount(1));
+                    continue;
+                }
+            }
             int provedBeams = PairedGraceBeamInk.count(gray, width, height, first, last, gap);
             // A short blank can join a reduced shaft to an unrelated outer beam.
             // Retry continuous shafts only after the original pair lacks beam proof.

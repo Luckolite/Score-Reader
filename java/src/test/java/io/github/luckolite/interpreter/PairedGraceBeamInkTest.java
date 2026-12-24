@@ -27,6 +27,47 @@ public final class PairedGraceBeamInkTest {
         return p;
     }
 
+    private boolean clearSingle(byte[] pixels) {
+        return PairedGraceBeamInk.clearSingleUpstemRail(
+                pixels, W, H, new int[]{100, 60, -1}, new int[]{124, 63, -1}, 14);
+    }
+
+    @Test public void nearbyArcAboveACompleteSingleRailStaysSeparate() {
+        var pixels = page(1, 255, false, false);
+        for (int x = 90; x <= 138; x++) {
+            int y = 47 + Math.round((x - 114) * (x - 114) / 180f);
+            pixels[y * W + x] = 25;
+            pixels[(y + 1) * W + x] = 25;
+        }
+        assertTrue(clearSingle(pixels));
+    }
+
+    @Test public void fullSecondRailAndPartialHookVetoSingleRail() {
+        assertFalse(clearSingle(page(2, 255, false, false)));
+        var pixels = page(1, 255, false, false);
+        for (int x = 100; x <= 108; x++)
+            for (int dy = 0; dy < 3; dy++) pixels[(68 + dy) * W + x] = 30;
+        assertFalse(clearSingle(pixels));
+    }
+
+    @Test public void darknessWithoutACompleteRailCannotChooseSingle() {
+        var pixels = page(1, 255, false, false);
+        for (int y = 56; y <= 78; y++) pixels[y * W + 113] = (byte) 255;
+        assertFalse(clearSingle(pixels));
+    }
+
+    @Test public void briefUpperCrossingDoesNotAdmitASecondBand() {
+        var pixels = page(1, 255, false, false);
+        for (int x = 100; x <= 124; x++) {
+            int y = 60 + Math.round((x - 100) * .125f);
+            for (int dy = 4; dy < 7; dy++) pixels[(y + dy) * W + x] = 20;
+        }
+        for (int dy = 0; dy < 2; dy++) pixels[(60 + dy) * W + 112] = 20;
+        assertTrue(clearSingle(pixels));
+        for (int dy = 0; dy < 2; dy++) pixels[(60 + dy) * W + 113] = 20;
+        assertFalse(clearSingle(pixels));
+    }
+
     private int count(byte[] p) {
         return PairedGraceBeamInk.count(
                 p, W, H, new int[] {100, 60, -1}, new int[] {124, 63, -1}, 14);

@@ -555,6 +555,41 @@ final class PairedGraceBeamInk {
         return maximum;
     }
 
+    /** A compact pair has one continuous dark rail with a clear space below it. */
+    static boolean clearSingleUpstemRail(byte[] gray, int width, int height,
+            int[] first, int[] last, float gap) {
+        if (gray == null || gray.length != (long) width * height || first == null || last == null
+                || first[2] != -1 || last[2] != -1 || !(gap >= 8 && gap <= 26)) return false;
+        int span = last[0] - first[0];
+        if (span < gap * .95f || span > gap * 2.6f || Math.abs(last[1] - first[1]) > gap * .48f)
+            return false;
+        int inset = Math.max(2, Math.round(gap * .18f));
+        int above = Math.max(2, Math.round(gap * .16f));
+        int below = Math.round(gap * 1.15f);
+        if (first[0] < 0 || last[0] >= width || Math.min(first[1], last[1]) < above
+                || Math.max(first[1], last[1]) + below >= height) return false;
+        boolean crossedAbove = false;
+        for (int x = first[0] + inset; x <= last[0] - inset; x++) {
+            int y = Math.round(first[1] + (last[1] - first[1]) * (x - first[0]) / (float) span);
+            int line = y - above, stop = y + below;
+            while (line <= stop && (gray[line * width + x] & 255) >= 182) line++;
+            if (line > y + above) return false;
+            int start = line;
+            while (line <= stop && (gray[line * width + x] & 255) <= 215) line++;
+            int thickness = line - start;
+            if (thickness < Math.max(2, gap * .15f) || stop - line < gap * .28f) return false;
+            // One column of the slash can thicken the rail at its upper edge.
+            if (thickness > gap * .62f) {
+                if (crossedAbove || start >= y || thickness - 1 > gap * .62f
+                        || line - y > gap * .55f) return false;
+                crossedAbove = true;
+            }
+            for (; line <= stop; line++)
+                if ((gray[line * width + x] & 255) <= 205) return false;
+        }
+        return true;
+    }
+
     static int countSinglePrinted(
             byte[] gray,
             int width,

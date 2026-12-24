@@ -8310,15 +8310,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "60785e9530f68c7a447b3fe52d5909668e24b36ad1263c0d07804bc6fd11cb22",
+      "source_sha256": "b3ee0d352f249731609f05a828532dc267337a00689c174fbc6de68bec483e5f",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
-      "source_normalized_sha256": "60785e9530f68c7a447b3fe52d5909668e24b36ad1263c0d07804bc6fd11cb22",
+      "source_normalized_sha256": "b3ee0d352f249731609f05a828532dc267337a00689c174fbc6de68bec483e5f",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "2116dae64d717b104e921db6f7bfbc2262aac136b67035a4f6565f2bff395f6f",
+      "standalone_sha256": "47d7788b5b091e96535d76294a454054e44cabf144ce00c553a047e51b33cdd9",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "e53296d8c1e0afa897776418e1af2a8003a3e100",
+      "reviewed_app_commit": "65eaa040fadf61557e20cd781f1580ae9d386cad",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8329,7 +8329,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "2116dae64d717b104e921db6f7bfbc2262aac136b67035a4f6565f2bff395f6f",
+      "standalone_normalized_sha256": "47d7788b5b091e96535d76294a454054e44cabf144ce00c553a047e51b33cdd9",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8518,7 +8518,8 @@
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
       "release_integration_review": "Merged B40e optical improvements while preserving independent raw stem protection in the app and standalone. Both callers have the same guard.",
       "tiny_open_glyph_review": "Both require a tiny off-staff stemless whole candidate and a taller connected open glyph, with matching original and prepared raster proof.",
-      "returning_flag_fragment_review": "Both ports use the same ownership trace and preserve independent noteheads."
+      "returning_flag_fragment_review": "Both ports use the same ownership trace and preserve independent noteheads.",
+      "single_grace_rail_review": "Both ports verify the same single rail across an isolated grace pair using original and prepared ink."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -8719,18 +8720,18 @@
     },
     "PairedGraceBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedGraceBeamInk.java",
-      "source_sha256": "c593d952890294f2a709335090356865db381741714e364c60ab83507afb4bfe",
-      "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
-      "source_normalized_sha256": "c593d952890294f2a709335090356865db381741714e364c60ab83507afb4bfe",
+      "source_sha256": "cb827c53ebcb88ec45bd93d2c92b7d37b609d8077f492eae4dc2dbfa8c447ac0",
+      "reviewed_app_commit": "65eaa040fadf61557e20cd781f1580ae9d386cad",
+      "source_normalized_sha256": "cb827c53ebcb88ec45bd93d2c92b7d37b609d8077f492eae4dc2dbfa8c447ac0",
       "review_note": "Shared raw beam ownership rejects a grace alias only inside a proved eighth pair and preserves an independent printed stem.",
       "reviewed_app_state": "Reviewed frozen uncommitted app1.18.381/code854 source based on recorded app commit",
       "reviewed_source_state": "working-tree",
       "scoped_reviewed_app_commit": "0a805317ca2c737cba57a2596680cadfabc0627f",
-      "standalone_sha256": "a76b29a2618e5a882695024ce281fbcce9e1ad0beda324e89ee905fd1d6a54ab",
+      "standalone_sha256": "fc157aad2c088c5b2d1b409246d6299cd5e9407ad6aaac286751727579196f87",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedGraceBeamInk.java",
       "license": "Apache-2.0",
       "recognition131_review": "Complete ordinary beam groups require at least three distinct independently owned shafts, original two-band core observations and separate inclusive raw-ink paths. Existing standalone adaptations retained; only new shared functional blocks are namespace-adapted. Original fixtures and readable semantic assertions plus canonical synthetic snapshots; no score material or new dependencies.",
-      "standalone_normalized_sha256": "a76b29a2618e5a882695024ce281fbcce9e1ad0beda324e89ee905fd1d6a54ab",
+      "standalone_normalized_sha256": "fc157aad2c088c5b2d1b409246d6299cd5e9407ad6aaac286751727579196f87",
       "baseline_source_reconciliation": {
         "public_commit": "96cdc043633ad40293379bb8692ee18691195b36",
         "public_blob": "2ba1c85062e66cc93444c498c7e013b67266c726",
@@ -8743,7 +8744,8 @@
         "app_commit": "e38a322249e904db3443511d26b1965ab300689f",
         "scope": "Paired historical piano optical and rhythm changes, with exact retained notehead, accidental and clock controls. Normalized production changes match the shared Android and native worker source."
       },
-      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace."
+      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
+      "single_grace_rail_review": "Both ports verify the same single rail across an isolated grace pair using original and prepared ink."
     },
     "PairedTremoloInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedTremoloInk.java",
@@ -25394,6 +25396,17 @@
       "standalone_normalized_sha256": "3a532d5034483aea3f7ced6ea4695d108d0261b2c103f4ce71ed85e2b9814519",
       "reviewed_app_commit": "e53296d8c1e0afa897776418e1af2a8003a3e100",
       "returning_flag_fragment_review": "Both ports use the same ownership trace and preserve independent noteheads."
+    },
+    "PairedGraceBeamInkTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedGraceBeamInkTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedGraceBeamInkTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "f3328349828c45a29f4839907ecda9b766bfa1e838e45df01a807b54028f361c",
+      "source_normalized_sha256": "f3328349828c45a29f4839907ecda9b766bfa1e838e45df01a807b54028f361c",
+      "standalone_sha256": "84183f2b0df57fa8797ea0228d68fd01683e0d04dd57b2db96f1151a6621d4db",
+      "standalone_normalized_sha256": "84183f2b0df57fa8797ea0228d68fd01683e0d04dd57b2db96f1151a6621d4db",
+      "reviewed_app_commit": "65eaa040fadf61557e20cd781f1580ae9d386cad",
+      "single_grace_rail_review": "Both ports verify the same single rail across an isolated grace pair using original and prepared ink."
     }
   },
   "finite_curved_approach_review": {
