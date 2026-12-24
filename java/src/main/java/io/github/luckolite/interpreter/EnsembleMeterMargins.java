@@ -99,7 +99,7 @@ final class EnsembleMeterMargins {
             int pillar = courtesyPillar(labels, g, w, right, top, bottom, staffs);
             if (pillar >= 0) for (int i=0; i<notes.size(); i++) {
                 var n=notes.get(i);
-                if (n.measureIndex()!=last || n.staffCount()!=count || !safe(page,i)) continue;
+                if (n.measureIndex()!=last || n.staffCount()!=count || !safe(page,i,true)) continue;
                 float x=w*(bar.left()+n.positionInMeasure()*(bar.right()-bar.left()));
                 float gap=staffs.get(n.staffIndex()).gap();
                 if (x>=pillar && x<=pillar+3.5f*gap && (n.beamCount()>=2
@@ -119,8 +119,13 @@ final class EnsembleMeterMargins {
     }
 
     private static boolean safe(ScorePageInterpretation page, int i) {
+        return safe(page, i, false);
+    }
+
+    private static boolean safe(ScorePageInterpretation page, int i, boolean courtesy) {
         var n = page.notes().get(i);
-        return !n.tiedFromPrevious() && n.boundaryTies() == 0 && n.articulations() == 0
+        return !n.tiedFromPrevious() && n.boundaryTies() == 0 && (n.articulations() == 0
+                || courtesy && n.articulations() == NoteOrnament.GRACE && n.beamCount() >= 2)
                 && n.augmentationDots() == 0 && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                 && !page.clockContextSource().ownsNote(i);
     }

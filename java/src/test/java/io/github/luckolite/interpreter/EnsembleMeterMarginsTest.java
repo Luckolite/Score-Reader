@@ -76,7 +76,15 @@ public class EnsembleMeterMarginsTest {
         assertEquals(-1, EnsembleMeterMargins.courtesyPillar(labels,gray,W,360,28,452,staves));
         for (int row=28;row<=452;row++) gray[row*W+342]=0;
         assertEquals(332, EnsembleMeterMargins.courtesyPillar(labels,gray,W,360,28,452,staves));
+        var n = new ScoreNoteEvent(0,.99f,5,1,4,.38f,false,0,3,2,0).withStemDirection(-1)
+                .withArticulations(NoteOrnament.GRACE);
+        var slashed = n.withArticulations(NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH);
+        var before = n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL);
+        var score = new ScorePageInterpretation(BARS,List.of(n,slashed,before));
+        assertEquals(List.of(slashed,before),
+                EnsembleMeterMargins.apply(score,labels,gray,null,W,H,staves).notes());
         Arrays.fill(labels,300*W,320*W,(byte)0);
+        assertSame(score,EnsembleMeterMargins.apply(score,labels,gray,null,W,H,staves));
         assertEquals(-1, EnsembleMeterMargins.courtesyPillar(labels,gray,W,360,28,452,staves));
     }
 }

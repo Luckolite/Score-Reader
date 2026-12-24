@@ -15,6 +15,7 @@ final class OpenThirds {
             List<PlayingTechniqueDetector.Staff> staffs) {
         if (gray == null || gray.length != (long) w*h || staffs.size() != 2 || page.notes().size() > 1024)
             return page;
+        page = filledThird(page, gray, w, h, staffs);
         var notes = page.notes();
         ArrayList<ScoreNoteEvent> result = null;
         ArrayList<Integer> owners = null;
@@ -92,6 +93,80 @@ final class OpenThirds {
     }
 
     // Count enclosed white regions after verifying a continuous shaft on the expected side.
+    // A ledger rule between two filled heads can pull one pitch onto
+    // the line and turn it into a half. Check the next stack for the same third.
+    private static ScorePageInterpretation filledThird(ScorePageInterpretation page, byte[] gray, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = page.notes();
+        ArrayList<ScoreNoteEvent> fixed = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffStep() != -2 || n.unbeamedDurationBeats() != 2 || !upright(n)
+                    || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()
+                    || page.clockContextSource().ownsNote(i)) continue;
+            float gap = staffs.get(n.staffIndex()).gap();
+            var bar = page.measures().get(n.measureIndex());
+            float span = (bar.right() - bar.left()) * w;
+            if (!(gap >= 12 && gap <= 32 && span >= 5 * gap)) continue;
+            int x = Math.round(bar.left() * w + n.positionInMeasure() * span), y = Math.round(n.pageY() * h);
+            if (x < gap || x + gap >= w || y < gap || y + 2 * gap >= h
+                    || !filled(gray, w, x, y, gap) || !filled(gray, w, x, Math.round(y + gap), gap)) continue;
+            int radius = Math.round(.76f * gap);
+            boolean ledger = false;
+            for (int v = y + Math.round(.35f * gap); v <= y + .65f * gap; v++) {
+                int dark = 0;
+                for (int u = x - radius; u <= x + radius; u++) if ((gray[v*w + u] & 255) < 160) dark++;
+                if (dark >= 1.45f * gap) ledger = true;
+            }
+            if (!ledger) continue;
+            int mask = 0;
+            float next = 0;
+            boolean conflict = false;
+            for (int j = 0; j < notes.size(); j++) {
+                var p = notes.get(j);
+                if (i == j || p.staffIndex() != n.staffIndex() || p.measureIndex() != n.measureIndex()) continue;
+                float dx = (p.positionInMeasure() - n.positionInMeasure()) * span / gap;
+                if (dx < -.35f || dx > 6) continue;
+                boolean repeat = dx > .35f;
+                if (repeat && next == 0) next = dx;
+                if (repeat && dx > next + .35f) break;
+                if (!upright(p) || p.clefBottomDiatonic() != n.clefBottomDiatonic()
+                        || p.unbeamedDurationBeats() != 1 || page.clockContextSource().ownsNote(j)) {
+                    conflict = true;
+                    break;
+                }
+                float dy = (p.pageY() * h - y) / gap;
+                if (p.staffStep() == -3 && Math.abs(dy - 1) < .22f) mask |= repeat ? 4 : 1;
+                else if (repeat && p.staffStep() == -1 && Math.abs(dy) < .25f) mask |= 8;
+                else if (p.staffStep() > 0) mask |= repeat ? 16 : 2;
+                else conflict = true;
+            }
+            if (conflict || mask != 31 || next < 2) continue;
+            if (fixed == null) fixed = new ArrayList<>(notes);
+            fixed.set(i, n.withStaffStep(-1).withBeamAndStem(0, 1, 1));
+        }
+        if (fixed == null) return page;
+        var owners = new ArrayList<Integer>(notes.size());
+        for (int i = 0; i < notes.size(); i++) owners.add(i);
+        return page.withNotes(fixed, owners);
+    }
+
+    private static boolean upright(ScoreNoteEvent n) {
+        return n.staffCount() == 2 && n.staffIndex() >= 0 && n.staffIndex() < 2 && n.stemDirection() == 1
+                && n.beamCount() == 0 && n.augmentationDots() == 0 && n.tupletDivisor() == 1
+                && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && n.kind() == ScoreNoteEvent.Kind.PITCHED
+                && !n.crossStaffBeam() && !n.tiedFromPrevious() && n.boundaryTies() == 0
+                && n.harmonicSemitones() == 0 && n.openStringTouch() == null && n.articulations() == 0
+                && (n.staffStep() > 0 || n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY);
+    }
+
+    private static boolean filled(byte[] gray, int w, int x, int y, float gap) {
+        int r = Math.round(.31f * gap), dark = 0;
+        for (int v = y - r; v <= y + r; v++) for (int u = x - r; u <= x + r; u++)
+            if ((gray[v*w + u] & 255) < 160) dark++;
+        return dark > .90f * (2*r + 1) * (2*r + 1);
+    }
+
     static List<Pocket> counters(byte[] gray, int w, int h, int x, int y, float gap, int direction) {
         return counters(gray, w, h, x, y, gap, direction, 4);
     }

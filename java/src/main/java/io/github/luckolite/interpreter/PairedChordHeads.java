@@ -28,6 +28,7 @@ final class PairedChordHeads {
 
         var insert = new HashMap<Integer, ScoreNoteEvent>();
         var aligned = new HashMap<Integer, ScoreNoteEvent>();
+        var dyads = new ArrayList<Dyad>();
         for (var entry : lanes.entrySet()) {
             var lane = entry.getKey();
             var bar = score.measures().get(lane.measure);
@@ -36,6 +37,7 @@ final class PairedChordHeads {
                 float gap = staff.gap();
                 if (staff.index() != lane.staff || !(gap >= 10 && gap <= 36)) continue;
                 var cols = geometry(notes, entry.getValue(), bar, width, gap);
+                collectDyads(notes, cols, dyads);
                 if (entry.getValue().size() >= 11)
                     innerThird(score, cols, gray, width, height, gap, insert);
                 if (!simple(notes, cols)) continue;
@@ -79,7 +81,8 @@ final class PairedChordHeads {
                 }
             }
         }
-        if (insert.isEmpty()) return splitBeamHead(score, gray, width, height, staffs);
+        if (dyads.size() >= 3) displacedCentroid(notes, dyads, gray, width, height, staffs, aligned);
+        if (insert.isEmpty() && aligned.isEmpty()) return splitBeamHead(score, gray, width, height, staffs);
         var owners = new ArrayList<Integer>();
         var restored = new ArrayList<ScoreNoteEvent>();
         for (int i = 0; i < notes.size(); i++) {
@@ -297,6 +300,72 @@ final class PairedChordHeads {
             insert.put(b.ids.get(0), new ScoreNoteEvent(owner.measureIndex(), owner.positionInMeasure(), step,
                     owner.staffIndex(), 2, y / height, owner.tiedFromPrevious(), 0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0)
                     .withStemDirection(owner.stemDirection()).withClef(owner.clefBottomDiatonic()));
+        }
+    }
+
+    private record Dyad(int lower, int upper, float x) {}
+
+    // A thick rule can hide the top of a filled head so that the label
+    // centroid drops onto the line. Check the filled space and empty
+    // space below it against two independent repetitions of the dyad.
+    private static void displacedCentroid(List<ScoreNoteEvent> notes, List<Dyad> dyads, byte[] gray,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs, HashMap<Integer, ScoreNoteEvent> aligned) {
+        for (var pair : dyads) {
+            var lower = notes.get(pair.lower);
+            var upper = notes.get(pair.upper);
+            float gap = staffs.get(lower.staffIndex()).gap();
+            int trueStep = lower.staffStep() + 1;
+            if ((trueStep & 1) == 0 || trueStep < 1 || trueStep > 7 || upper.staffStep() <= trueStep + 1
+                    || !(gap >= 12 && gap <= 32)) continue;
+            float y = upper.pageY() * h + .5f * gap * (upper.staffStep() - trueStep);
+            int x = Math.round(pair.x);
+            if (Math.abs(lower.pageY() * h - y) > .32f * gap || x < gap || x + gap >= w
+                    || y < gap || y + gap >= h) continue;
+            int dark = 0, empty = 0;
+            for (int u = x - Math.round(.27f * gap); u <= x + .27f * gap; u++) {
+                if ((gray[Math.round(y - .21f * gap)*w + u] & 255) < 155) dark++;
+                if ((gray[Math.round(y + .79f * gap)*w + u] & 255) > 195) empty++;
+            }
+            if (dark < .4f * gap || empty < .4f * gap) continue;
+            int support = 0;
+            for (var example : dyads) {
+                var a = notes.get(example.lower);
+                var b = notes.get(example.upper);
+                if (a.staffIndex() != lower.staffIndex() || a.clefBottomDiatonic() != lower.clefBottomDiatonic()
+                        || a.staffStep() != trueStep || b.staffStep() != upper.staffStep()
+                        || Math.abs(b.pageY() - upper.pageY()) * h > .2f * gap
+                        || Math.abs(a.pageY() * h - y) > .2f * gap || Math.abs(example.x - x) < 2 * gap
+                        || !matches(gray, w, h, x, example.x, y, gap)) continue;
+                if (++support == 2) {
+                    aligned.put(pair.lower, lower.withStaffStep(trueStep));
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void collectDyads(List<ScoreNoteEvent> notes, List<Column> cols, List<Dyad> dyads) {
+        for (var col : cols) {
+            if (col.ids.size() < 2 || col.ids.size() > 4) continue;
+            int low = -1, high = -1;
+            for (int id : col.ids) {
+                var n = notes.get(id);
+                if (n.stemDirection() != -1 || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1
+                        || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || n.tupletDivisor() != 1 || n.crossStaffBeam() || unsafe(n) || n.octaveShift() != 0
+                        || n.augmentationDots() != 0 || n.articulations() != 0 || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED) continue;
+                if (low == -1) low = id;
+                else if (high == -1) high = id;
+                else { high = -1; break; }
+            }
+            if (high == -1 || notes.get(low).clefBottomDiatonic() != notes.get(high).clefBottomDiatonic()) continue;
+            if (notes.get(low).staffStep() > notes.get(high).staffStep()) {
+                int t = low;
+                low = high;
+                high = t;
+            }
+            dyads.add(new Dyad(low, high, col.x));
         }
     }
 
