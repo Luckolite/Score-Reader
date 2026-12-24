@@ -8310,15 +8310,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "b3ee0d352f249731609f05a828532dc267337a00689c174fbc6de68bec483e5f",
+      "source_sha256": "f8452bb5ac90235d784b5bfb358e9f24619852641f35788f0bb6615d67de391d",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
-      "source_normalized_sha256": "b3ee0d352f249731609f05a828532dc267337a00689c174fbc6de68bec483e5f",
+      "source_normalized_sha256": "f8452bb5ac90235d784b5bfb358e9f24619852641f35788f0bb6615d67de391d",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "47d7788b5b091e96535d76294a454054e44cabf144ce00c553a047e51b33cdd9",
+      "standalone_sha256": "b37fee376c96764cc467b517bba16343e74d8163f97cd9571f34e75cae0b654b",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "65eaa040fadf61557e20cd781f1580ae9d386cad",
+      "reviewed_app_commit": "aa172d8a8164f9d30e32d9f7a8f5996103364074",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8329,7 +8329,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "47d7788b5b091e96535d76294a454054e44cabf144ce00c553a047e51b33cdd9",
+      "standalone_normalized_sha256": "b37fee376c96764cc467b517bba16343e74d8163f97cd9571f34e75cae0b654b",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8519,7 +8519,8 @@
       "release_integration_review": "Merged B40e optical improvements while preserving independent raw stem protection in the app and standalone. Both callers have the same guard.",
       "tiny_open_glyph_review": "Both require a tiny off-staff stemless whole candidate and a taller connected open glyph, with matching original and prepared raster proof.",
       "returning_flag_fragment_review": "Both ports use the same ownership trace and preserve independent noteheads.",
-      "single_grace_rail_review": "Both ports verify the same single rail across an isolated grace pair using original and prepared ink."
+      "single_grace_rail_review": "Both ports verify the same single rail across an isolated grace pair using original and prepared ink.",
+      "local_staff_assignment_review": "Both portable decoders choose staff ownership and ledger phases from the same bounded verified local frame, preserve independently printed phase and distant-head admission, quantize written staff steps before counting intervening ledger rules, and require the complete lower ledger series and attached shaft beyond the proximity band. The existing standalone-only high-solo ledger route is retained."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -25441,6 +25442,17 @@
       "reviewed_app_commit": "ceb6089bb9a82ea6394e948aadbbfdae3276bec4",
       "license": "Apache-2.0",
       "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback."
+    },
+    "LocalStaffAssignmentTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalStaffAssignmentTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LocalStaffAssignmentTest.java",
+      "source_sha256": "f33536ab9e56e68d194e474e978d5782f6fca4156e12a1605d680019988c1c1e",
+      "source_normalized_sha256": "f33536ab9e56e68d194e474e978d5782f6fca4156e12a1605d680019988c1c1e",
+      "standalone_sha256": "b3c7673ade1b8c29ffce8af3ff4499332d19f5a95c0d5dbe0f81817b8c8e209e",
+      "standalone_normalized_sha256": "b3c7673ade1b8c29ffce8af3ff4499332d19f5a95c0d5dbe0f81817b8c8e209e",
+      "reviewed_app_commit": "aa172d8a8164f9d30e32d9f7a8f5996103364074",
+      "license": "Apache-2.0",
+      "local_staff_assignment_review": "Both portable decoders choose staff ownership and ledger phases from the same bounded verified local frame, preserve independently printed phase and distant-head admission, quantize written staff steps before counting intervening ledger rules, and require the complete lower ledger series and attached shaft beyond the proximity band. The existing standalone-only high-solo ledger route is retained."
     }
   },
   "finite_curved_approach_review": {

@@ -25067,6 +25067,59 @@ final class OmrScoreInterpreter {
         return staff != null && y > staff.bottom + staff.gap * 6.75f ? null : staff;
     }
 
+    /** Staff ownership follows a locally verified printed frame when available. */
+    private static Staff ownershipFrame(Staff staff, byte[] gray, int width, int height, Component head) {
+        float x = head.centerX;
+        if (staff.clipped != null || staff.pitchTrack == null || !staff.pitchTrack.verifiedAt(x))
+            return staff;
+        Staff local = headerPrintedFrame(staff, x);
+        if (local != staff) {
+            float gap = staff.pitchGap;
+            float reference = staff.pitchBottom + staff.pitchSlope * (x - width * .5f);
+            // A verified track can still follow the wrong phase at a crowded edge.
+            // Keep a complete independently printed group, as pitch recovery does.
+            if (staff.printedPhase && (Math.abs(local.bottom - reference) >= gap * .20f
+                            || Math.abs(local.gap - gap) >= gap * .08f)
+                    && gray != null && head.centerY >= Math.min(local.top, staff.top) - gap * 8
+                    && head.centerY <= Math.max(local.bottom, staff.bottom) + gap * 8) {
+                float[] anchor = PrintedDirectionStaff.printedRules(gray, width, height, x, reference, gap);
+                if (!samePrintedPhase(anchor, reference, gap)) {
+                    float[] before = nearbyPrintedPhase(gray, width, height, head.minX, reference, gap, -1);
+                    float[] after = nearbyPrintedPhase(gray, width, height, head.maxX, reference, gap, 1);
+                    if (before != null && after != null && Math.abs(before[0] - after[0]) <= gap * .14f)
+                        anchor = new float[]{(before[0] + after[0]) * .5f, (before[1] + after[1]) * .5f};
+                }
+                if (samePrintedPhase(anchor, reference, gap))
+                    local = new Staff(anchor[0] - anchor[1] * 4, anchor[0], anchor[1]);
+            }
+            local.index = staff.index;
+            local.count = staff.count;
+        }
+        return local;
+    }
+
+    private static Staff nearestHeadStaff(List<Staff> staffs, byte[] gray, int width, int height, Component head) {
+        Staff best = null, frame = null;
+        float distance = Float.MAX_VALUE;
+        for (Staff staff : staffs) {
+            Staff local = ownershipFrame(staff, gray, width, height, head);
+            float candidate = head.centerY < local.top ? local.top - head.centerY
+                    : head.centerY > local.bottom ? head.centerY - local.bottom : 0;
+            if (candidate < distance) {
+                distance = candidate;
+                frame = local;
+                best = staff;
+                if (distance == 0) break;
+            }
+        }
+        if (frame == null || distance > frame.gap * MAX_HEAD_LEDGER_GAPS
+                || head.centerY > frame.bottom + frame.gap * 6.75f) return null;
+        // A local phase adjustment may assign a nearby head, but cannot extend a
+        // distant ledger admission into cropped systems, titles or footer ink.
+        if (distance > frame.gap * 2 && nearestHeadStaff(staffs, head.centerY) == null) return null;
+        return best;
+    }
+
     /**
      * Ledger notes between two adjacent staves can be a fraction of a pixel closer to the wrong
      * stave. Their attached stem normally points back toward the owning stave, so use that topology
@@ -25078,34 +25131,41 @@ final class OmrScoreInterpreter {
             byte[] labels, byte[] gray, int width, int height, List<Staff> staffs, Component head) {
         Staff ledgerOwner = printedLedgerOwner(gray, width, height, staffs, head);
         if (ledgerOwner != null) return ledgerOwner;
-        Staff nearest = nearestHeadStaff(staffs, head.centerY);
+        Staff nearest = nearestHeadStaff(staffs, gray, width, height, head);
         if (nearest == null) return null;
         Staff upper = null, lower = null;
+        Staff upperFrame = null, lowerFrame = null;
         for (Staff staff : staffs) {
-            if (staff.bottom < head.centerY && (upper == null || staff.bottom > upper.bottom))
+            Staff frame = ownershipFrame(staff, gray, width, height, head);
+            if (frame.bottom < head.centerY && (upperFrame == null || frame.bottom > upperFrame.bottom)) {
                 upper = staff;
-            if (staff.top > head.centerY && (lower == null || staff.top < lower.top)) lower = staff;
+                upperFrame = frame;
+            }
+            if (frame.top > head.centerY && (lowerFrame == null || frame.top < lowerFrame.top)) {
+                lower = staff;
+                lowerFrame = frame;
+            }
         }
         if (upper == null || lower == null) return nearest;
         // A head within a third staff is not between these two candidates.
         if (nearest != upper && nearest != lower) return nearest;
-        if (highSoloLowerStaff(gray, width, height, head, upper, lower)) return lower;
+        if (highSoloLowerStaff(gray, width, height, head, upperFrame, lowerFrame)) return lower;
         boolean adjacentParts = upper.count == lower.count && upper.index + 1 == lower.index;
         boolean adjacentSoloRows = upper.count == 1 && lower.count == 1;
         if (!adjacentParts && !adjacentSoloRows) return nearest;
-        float upperDistance = head.centerY - upper.bottom;
-        float lowerDistance = lower.top - head.centerY;
+        float upperDistance = head.centerY - upperFrame.bottom;
+        float lowerDistance = lowerFrame.top - head.centerY;
         float smaller = Math.max(.001f, Math.min(upperDistance, lowerDistance));
         if (Math.max(upperDistance, lowerDistance) > smaller * 1.55f) return nearest;
 
         // Beamed voices may keep an upward stem even above the bass staff.
         // The ledger chain, when visible, identifies the printed pitch staff
         // more reliably than that stem direction.
-        int upperLedgers = innerLedgerCount(gray, width, height, head, upper);
-        int lowerLedgers = innerLedgerCount(gray, width, height, head, lower);
+        int upperLedgers = innerLedgerCount(gray, width, height, head, upperFrame);
+        int lowerLedgers = innerLedgerCount(gray, width, height, head, lowerFrame);
         if (upperLedgers > 0 && lowerLedgers == 0) return upper;
         if (lowerLedgers > 0 && upperLedgers == 0) return lower;
-        float gap = Math.min(upper.gap, lower.gap);
+        float gap = Math.min(upperFrame.gap, lowerFrame.gap);
         int upward = attachedStemReach(labels, width, height, head, gap, true);
         int downward = attachedStemReach(labels, width, height, head, gap, false);
         int minimum = Math.max(3, Math.round(gap * .72f));
@@ -25177,11 +25237,18 @@ final class OmrScoreInterpreter {
             byte[] gray, int width, int height, List<Staff> staffs, Component head) {
         if (gray == null) return null;
         Staff upper = null, lower = null;
+        Staff upperOwner = null, lowerOwner = null;
         for (Staff staff : staffs) {
-            if (head.centerY >= staff.top && head.centerY <= staff.bottom) return null;
-            if (staff.bottom < head.centerY && (upper == null || staff.bottom > upper.bottom))
-                upper = staff;
-            if (staff.top > head.centerY && (lower == null || staff.top < lower.top)) lower = staff;
+            Staff frame = ownershipFrame(staff, gray, width, height, head);
+            if (head.centerY >= frame.top && head.centerY <= frame.bottom) return null;
+            if (frame.bottom < head.centerY && (upper == null || frame.bottom > upper.bottom)) {
+                upper = frame;
+                upperOwner = staff;
+            }
+            if (frame.top > head.centerY && (lower == null || frame.top < lower.top)) {
+                lower = frame;
+                lowerOwner = staff;
+            }
         }
         if (upper == null || lower == null) return null;
         int above = innerLedgerCount(gray, width, height, head, upper);
@@ -25210,7 +25277,7 @@ final class OmrScoreInterpreter {
             int[] shaft = attachedRawStem(gray, width, height, head, lower.pitchGap);
             if (shaft != null && shaft[2] > 0 && shaft[1] >= lowerTop + lower.pitchGap
                     && physicalInterstaffLedgerRules(gray, width, height, head,
-                            lowerTop, lower.pitchGap, -1, 2, .31f, .14f)) return lower;
+                            lowerTop, lower.pitchGap, -1, 2, .31f, .14f)) return lowerOwner;
         }
         // A head half a space beyond the second ledger has only one *inner*
         // rule: the second rule lies beside its oval. Its continuous shaft
@@ -25221,19 +25288,23 @@ final class OmrScoreInterpreter {
                 && head.centerY - upperBottom <= upper.gap * 3.2f) {
             int[] shaft =
                     attachedRawStem(gray, width, height, head, Math.min(upper.gap, lower.gap));
-            if (shaft != null && shaft[2] < 0 && shaft[1] <= upperBottom) return upper;
+            if (shaft != null && shaft[2] < 0 && shaft[1] <= upperBottom) return upperOwner;
         }
         // A head beyond the second upper ledger has one intervening short rule.
-        // Its complete oval and downward shaft must reach that lower printed staff.
+        // A short rule beside the oval and a shaft reaching its own printed staff
+        // may prove a larger or more distant lower staff independently of proximity.
         if (below == 1 && above == 0
-                && upper.count == lower.count && upper.index + 1 == lower.index
-                && Math.max(head.centerY - upperBottom, lowerTop - head.centerY)
-                        <= Math.min(head.centerY - upperBottom, lowerTop - head.centerY) * 1.55f
-                && lowerTop - head.centerY >= lower.gap * 2.2f
-                && lowerTop - head.centerY <= lower.gap * 3.2f
-                && printedFilledOval(gray, width, head, Math.min(upper.gap, lower.gap))) {
-            int[] shaft = attachedRawStem(gray, width, height, head, Math.min(upper.gap, lower.gap));
-            if (shaft != null && shaft[2] > 0 && shaft[1] >= lowerTop) return lower;
+                && lowerDistance >= lower.gap * 2.2f && lowerDistance <= lower.gap * 3.2f) {
+            boolean nearby = upper.count == lower.count && upper.index + 1 == lower.index
+                    && Math.max(upperDistance, lowerDistance) <= Math.min(upperDistance, lowerDistance) * 1.55f;
+            float ownGap = nearby ? Math.min(upper.gap, lower.gap) : lower.pitchGap;
+            if (printedFilledOval(gray, width, head, ownGap)) {
+                int[] shaft = attachedRawStem(gray, width, height, head, ownGap);
+                if (shaft != null && shaft[2] > 0 && shaft[1] >= lowerTop
+                        && (nearby || completePhysicalInterstaffLedgerSeries(
+                                gray, width, height, head, lowerTop, lower.pitchGap, -1)))
+                    return lowerOwner;
+            }
         }
         // The second lower ledger can sit through the oval instead of between it and
         // the staff. Require both phase-bound physical rules and its own staff-reaching
@@ -25247,7 +25318,7 @@ final class OmrScoreInterpreter {
                         gray, width, height, head, upperBottom, upper.pitchGap)) {
             int[] shaft =
                     attachedRawStem(gray, width, height, head, Math.min(upper.gap, lower.gap));
-            if (shaft != null && shaft[2] < 0 && shaft[1] <= upperBottom) return upper;
+            if (shaft != null && shaft[2] < 0 && shaft[1] <= upperBottom) return upperOwner;
         }
         // Close staves can surround a long ledger stem. Require that stem to reach
         // its own staff before allowing the distant ledger chain to win.
@@ -25255,15 +25326,15 @@ final class OmrScoreInterpreter {
                 || lowerTop - head.centerY <= lower.gap * 1.8f) {
             int[] stem = attachedRawStem(gray, width, height, head, Math.min(upper.gap, lower.gap));
             if (stem == null) return null;
-            if (above >= 2 && below == 0 && stem[2] < 0 && stem[1] <= upperBottom) return upper;
-            if (below >= 2 && above == 0 && stem[2] > 0 && stem[1] >= lowerTop) return lower;
+            if (above >= 2 && below == 0 && stem[2] < 0 && stem[1] <= upperBottom) return upperOwner;
+            if (below >= 2 && above == 0 && stem[2] > 0 && stem[1] >= lowerTop) return lowerOwner;
             return null;
         }
         // Distant lower chord tones require every intervening short ledger rule,
         // rather than extending nearest-staff ownership into text/footer regions.
         if (below == 0
                 && completeLowerLedgerChain(gray, width, height, head, upper)
-                && plausibleHead(head, upper.pitchGap)) return upper;
+                && plausibleHead(head, upper.pitchGap)) return upperOwner;
         // One incidental short stroke need not outweigh a complete opposite ledger chain.
         // Require every expected inner rule and a shaft reaching that physical staff.
         if (above > 0 && below > 0) {
@@ -25296,22 +25367,23 @@ final class OmrScoreInterpreter {
                     if (completeUpper
                             && shaft[2] < 0
                             && shaft[1] <= upperBottom
-                            && head.centerY - upper.bottom <= upper.gap * 6.75f) return upper;
+                            && head.centerY - upper.bottom <= upper.gap * 6.75f) return upperOwner;
                     if (completeLower
                             && shaft[2] > 0
                             && shaft[1] >= lowerTop
                             && lower.top - head.centerY <= lower.gap * MAX_HEAD_LEDGER_GAPS)
-                        return lower;
+                        return lowerOwner;
                 }
             }
         }
         // Two inner rules can establish ownership; the rule beside/through the head is excluded.
         if (above >= 2 && above >= below + 2 && head.centerY - upper.bottom <= upper.gap * 6.75f)
-            return upper;
+            return upperOwner;
         if (below >= 2
                 && below >= above + 2
-                && lower.top - head.centerY <= lower.gap * MAX_HEAD_LEDGER_GAPS) return lower;
-        return crossedCompleteLedgerOwner(gray, width, height, head, upper, lower);
+                && lower.top - head.centerY <= lower.gap * MAX_HEAD_LEDGER_GAPS) return lowerOwner;
+        Staff crossed = crossedCompleteLedgerOwner(gray, width, height, head, upper, lower);
+        return crossed == upper ? upperOwner : crossed == lower ? lowerOwner : null;
     }
 
     private static Staff crossedCompleteLedgerOwner(
@@ -25564,16 +25636,21 @@ final class OmrScoreInterpreter {
     private static int innerLedgerCount(
             byte[] gray, int width, int height, Component head, Staff staff) {
         if (gray == null) return 0;
+        staff = ownershipFrame(staff, gray, width, height, head);
         float gap = staff.pitchGap;
         boolean above = head.centerY < staff.pitchBottom - gap * 4;
         float outer = above ? staff.pitchBottom - gap * 4 : staff.pitchBottom;
         float direction = above ? -1 : 1;
         int left = Math.max(0, Math.round(head.minX - gap * .3f));
         int right = Math.min(width - 1, Math.round(head.maxX + gap * .3f));
+        // A ledger just beside the note belongs to its written pitch position,
+        // rather than the intervening chain. A fractional center error cannot
+        // turn that adjacent rule into stronger remote-staff evidence.
+        int depth = Math.round(direction * (head.centerY - outer) * 2 / gap);
+        int innerRules = Math.max(0, (depth - 2) / 2);
         int count = 0;
-        for (float line = outer + direction * gap;
-                direction * (head.centerY - line) > gap * .65f;
-                line += direction * gap) {
+        for (int rule = 1; rule <= innerRules; rule++) {
+            float line = outer + direction * rule * gap;
             boolean found = false;
             for (int y = Math.max(0, Math.round(line - gap * .18f));
                     y <= Math.min(height - 1, Math.round(line + gap * .18f));
