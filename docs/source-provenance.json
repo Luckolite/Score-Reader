@@ -35841,5 +35841,20 @@
       "tools/native-worker/decoder-sources.txt": "4dec9eb687ae4002e2c264d1ba18b8ff4334d8589bb8ac73ca0d1cc305ec5ce7"
     },
     "standalone_exports_sha256": {}
+  },
+  "opposed_unison_export_review": {
+    "reviewed_app_commit": "982625328006e4fe93f5b99a9de4d7f6a7bbb12e",
+    "source": "SheetMusicXml.retainOpposedSharedHeadVoices",
+    "note": "Keep separate voices on a shared notehead with two opposing printed stems. Require both source owners, matching position, pitch and written clock. Companion chords still need two complete lines.",
+    "before": {
+      "src/sheet_music_recognition/musicxml.py": "9d8ae866052891ab5b52f333bb4ebe4378c3306a935f1091d79740a1503d4705",
+      "src/sheet_music_recognition/_musicxml_voice_evidence.py": "951e40e6e67f88988648a619fdb8748773ee04114389f326b1e6fe5c6f8a7136",
+      "tests/test_musicxml_shared_head_voices.py": "550f5ffe42923092f0577fb0939ed77d9df8ed3195cfd878a1bd856622850cc4"
+    },
+    "after": {
+      "src/sheet_music_recognition/musicxml.py": "8f6e31d89e2c48693c8f72cb9021523b10013d634fc18896a6d9434984e1ba38",
+      "src/sheet_music_recognition/_musicxml_voice_evidence.py": "8db645f3e8d3326480d6e9e9f8a1f700d557d2a69059726c118373bd82afa224",
+      "tests/test_musicxml_shared_head_voices.py": "118950fac6336a81dbb999472cc8b8bd03fe4aa35a77a3a78e704aba2a62b01c"
+    }
   }
 }

@@ -10,6 +10,38 @@ from .musicxml_notation import DIVISIONS, ticks
 from .rest_kinds import rest_kind
 
 
+def opposed_unisons(page, source_notes, clocks):
+    """Separate two printed voices at one head without assigning nearby chords."""
+    heads = defaultdict(list)
+    for i, event in enumerate(page['events']):
+        owner = event.get('sourceNoteIndex')
+        if type(owner) is not int or not 0 <= owner < len(source_notes):
+            continue
+        note = source_notes[owner]
+        start, duration, grace = clocks[i]
+        stem = note.get('stemDirection')
+        x, y = note.get('positionInMeasure'), note.get('pageY')
+        lane = tuple(event.get(key) for key in ('measureIndex', 'staffIndex', 'staffCount'))
+        if (grace or duration <= 0 or type(stem) is not int or abs(stem) != 1
+                or not all(type(v) is int for v in lane)
+                or lane != (note.get('measureIndex'), note.get('staffIndex'), note.get('staffCount'))
+                or type(event.get('midi')) is not int or type(note.get('staffStep')) is not int
+                or note.get('kind', 'PITCHED') != 'PITCHED' or note.get('crossStaffBeam')
+                or type(x) not in (float, int) or type(y) not in (float, int)
+                or not (0 <= x <= 1 and 0 < y <= 1)):
+            continue
+        key = lane, start, duration, x, y, note['staffStep'], event['midi']
+        heads[key].append((i, owner, stem))
+    sides = {}
+    for pair in heads.values():
+        if len(pair) != 2:
+            continue
+        (i, a, first), (j, b, second) = pair
+        if a != b and first == -second:
+            sides[i], sides[j] = -first, -second
+    return sides
+
+
 def shared_head_voices(page, source_notes, clocks, measure_starts):
     """Keep complete opposing parts separate through a common printed head."""
     lanes = defaultdict(list)

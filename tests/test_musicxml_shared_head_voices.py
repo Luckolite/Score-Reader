@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from sheet_music_recognition._musicxml_voice_evidence import shared_head_voices
+from sheet_music_recognition._musicxml_voice_evidence import opposed_unisons, shared_head_voices
 from sheet_music_recognition.musicxml import write_musicxml
 from sheet_music_recognition.musicxml_notation import ticks
 
@@ -62,3 +62,34 @@ class SharedHeadVoicesTest(unittest.TestCase):
             self.assertFalse(self.sides(), key)
             row.clear()
             row.update(saved)
+
+    def test_isolated_unison_keeps_both_stems_when_the_bar_is_incomplete(self):
+        events = self.page['events']
+        events[:] = [events[6], events[-1]]
+        self.assertFalse(self.sides())
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'unison.musicxml'
+            for _ in range(2):
+                events.reverse()
+                write_musicxml(dict(pages=[self.page]), path)
+                notes = ET.parse(path).findall('part/measure/note[pitch]')
+                self.assertEqual([(n.findtext('voice'), n.findtext('stem')) for n in notes],
+                                 [('1', 'up'), ('2', 'down')])
+                self.assertFalse(any(n.find('chord') is not None for n in notes))
+
+    def test_isolated_unison_requires_two_unique_opposing_owners(self):
+        events, notes = self.page['events'], self.page['score']['notes']
+        events[:] = [events[6], events[-1]]
+        clocks = [(ticks(3), ticks(1), False)] * 2
+        self.assertEqual(opposed_unisons(self.page, notes, clocks), {0: -1, 1: 1})
+        for obj, key, value in ((notes[-1], 'pageY', .51), (notes[-1], 'stemDirection', 1),
+                                (notes[-1], 'staffStep', 1), (notes[-1], 'crossStaffBeam', True),
+                                (events[-1], 'midi', 65), (events[-1], 'sourceNoteIndex', 6)):
+            saved = obj.copy()
+            obj[key] = value
+            self.assertFalse(opposed_unisons(self.page, notes, clocks), key)
+            obj.clear()
+            obj.update(saved)
+        self.assertFalse(opposed_unisons(self.page, notes, [clocks[0], (ticks(3), ticks(.5), False)]))
+        events.append(dict(events[-1]))
+        self.assertFalse(opposed_unisons(self.page, notes, clocks + [clocks[-1]]))
