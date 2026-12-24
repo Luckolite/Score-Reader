@@ -37000,5 +37000,20 @@
     "reviewed_app_commit": "387235849044adb12fbbf5df7c661f9f7f090a34",
     "app_dependencies_sha256": {},
     "standalone_exports_sha256": {}
+  },
+  "sequence100_review": {
+    "scope": "Paired MusicXML voice ownership from aligned opposing stems on grand staves. Corroborate displaced seconds with a continuous repeated chord and independent moving line. Preserve existing beam owner and tie continuity rules. Export only, no changes to the native decoder or worker interface.",
+    "reviewed_app_commit": "ecf3b31217eb618cb014d9db5390a8c5761c4345",
+    "app_dependencies_sha256": {
+      "app/src/test/java/com/musicsheets/app/pdf/DisplacedSecondVoiceTest.java": "453d5472de89624febbe37de3620b10d2fef36299434592fcc66c56a0a2178d8",
+      "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java": "c0c8985f6b10a61ec754ecb8443e3535f56350008056a9b07aa8a448e440e037",
+      "app/src/test/java/com/musicsheets/app/pdf/SharedHeadMusicXmlVoiceTest.java": "5887b8f73881bc8d4f83c581ade5dac371d531605d622c34637754f6aa6ab496"
+    },
+    "standalone_exports_sha256": {
+      "tests/test_displaced_second_voices.py": "da6f0973ce2097eb1247198e1efa62b186a793b0e3bf4e9a707ce28280eec3ca",
+      "src/sheet_music_recognition/_musicxml_voice_evidence.py": "1798f1722991c4ae4c3d4666d28e5d5ca78b11fbbc1b6601a9a9de647844186c",
+      "src/sheet_music_recognition/musicxml.py": "f78f1a665839e52589292eb068bdd43c560e6fc55db195b07bf7227095025446",
+      "tests/test_musicxml_shared_head_voices.py": "7977dfb6c076c574599e298fda1864a15e6622c59333ebde6aa57c7ff1cd4460"
+    }
   }
 }

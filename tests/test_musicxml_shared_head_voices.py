@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from sheet_music_recognition._musicxml_voice_evidence import opposed_unisons, shared_head_voices
+from sheet_music_recognition._musicxml_voice_evidence import opposed_beamed_voices, opposed_unisons, shared_head_voices
 from sheet_music_recognition.musicxml import write_musicxml
 from sheet_music_recognition.musicxml_notation import ticks
 
@@ -31,6 +31,19 @@ class SharedHeadVoicesTest(unittest.TestCase):
         add(1, 1, 2, 67, -1)
         add(2, 1, 1, 65, -1)
         add(3, 1, 0, 64, -1)
+
+    def test_aligned_grand_staff_parts_preserve_chords_and_reject_ambiguous_stems(self):
+        notes = [dict(measureIndex=0, staffIndex=0, staffCount=2, positionInMeasure=.25,
+                      pageY=.5 - step * .02, staffStep=step, stemDirection=stem)
+                 for step, stem in [(7, 1), (3, -1), (5, 1)]]
+        page = dict(events=[dict(n, sourceNoteIndex=i) for i, n in enumerate(notes)])
+        clocks = [(0, ticks(1), False)] * 3
+        self.assertEqual(opposed_beamed_voices(page, notes, clocks, []), {0: -1, 1: 1, 2: -1})
+        for key, value in [('stemDirection', 1), ('pageY', .2), ('staffStep', 6),
+                           ('positionInMeasure', .4), ('crossStaffBeam', True), ('staffIndex', 1)]:
+            altered = [notes[0], dict(notes[1], **{key: value}), notes[2]]
+            self.assertFalse(opposed_beamed_voices(page, altered, clocks, []), key)
+        self.assertFalse(opposed_beamed_voices(page, notes, clocks, [([[0, 1]], [], None)]))
 
     def sides(self):
         clocks = [(ticks(n['startBeat']), ticks(n['durationBeats']), False) for n in self.page['events']]

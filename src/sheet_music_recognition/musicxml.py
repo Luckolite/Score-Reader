@@ -22,7 +22,7 @@ from ._musicxml_elements import (
     metric_pulse as metric_pulse, tempo_mark,
 )
 from ._musicxml_voice_evidence import (
-    displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
+    displaced_second_voices, displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
     opposed_tie_origins, opposed_beamed_voices, opposed_unisons, repeated_opposed_quarters, shared_head_voices,
     rest_led_columns, rest_led_continuations, terminal_opposed_quarter_voices, tied_eighth_voices, tied_half_voices,
 )
@@ -634,6 +634,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         printed_voice_sides.update(terminal_opposed_quarter_voices(page, source_notes, written_clocks))
         printed_voice_sides.update(printed_parallel_sixteenth_voices(page, source_notes, written_clocks, groups))
         shared_sides = opposed_unisons(page, source_notes, written_clocks)
+        shared_sides.update(displaced_second_voices(page, source_notes, written_clocks))
         shared_sides.update(opposed_beamed_voices(page, source_notes, written_clocks, groups))
         shared_sides.update(shared_head_voices(page, source_notes, written_clocks, measure_starts))
         printed_voice_sides.update(shared_sides)
