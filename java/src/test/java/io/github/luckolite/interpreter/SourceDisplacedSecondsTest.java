@@ -39,7 +39,11 @@ public class SourceDisplacedSecondsTest {
         Method recovery = OmrScoreInterpreter.class.getDeclaredMethod("sourceDisplacedSeconds", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, component, float.class, float.class, float.class);
         recovery.setAccessible(true);
-        return (List<?>)recovery.invoke(null, labels, raw, prepared, W, H, merged, 18f, 160f, 19f);
+        Object pair = recovery.invoke(null, labels, raw, prepared, W, H, merged, 18f, 160f, 19f);
+        if (pair == null) return List.of();
+        Method heads = pair.getClass().getDeclaredMethod("heads");
+        heads.setAccessible(true);
+        return (List<?>)heads.invoke(pair);
     }
 
     private static byte[] labels() {

@@ -105,7 +105,9 @@ final class OrphanStemHeads {
     // A second chord member may sit halfway along a shaft, away from both endpoints.
     static void interior(byte[] labels, byte[] ink, int width, int height, int x, int y,
             float gap, List<Head> result) {
-        if (!(gap >= 8 && gap <= 26) || result.size() >= 256) return;
+        if (ink == null || labels == null || width <= 0 || height <= 0
+                || ink.length != (long) width * height || labels.length != ink.length
+                || !(gap >= 8 && gap <= 26) || result.size() >= 256) return;
         int margin = Math.round(1.5f * gap);
         if (x < margin || x >= width - margin || y < margin || y >= height - margin
                 || labels[y * width + x] != OmrMeasurePostProcessor.NOTEHEAD) return;
