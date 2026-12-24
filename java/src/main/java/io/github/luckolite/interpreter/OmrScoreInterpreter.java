@@ -13919,6 +13919,7 @@ final class OmrScoreInterpreter {
                     clefs.add(new ClefGlyph(complete.maxX, clef));
                 }
             addReducedTrebleChanges(clefs, glyphs, result, noteStaffs, staff, labels, gray, source, width, height);
+            singleStaffTrebleReturns(clefs, result, noteStaffs, staff, labels, gray, source, width, height);
             boolean alreadyPrinted = false;
             for (ClefGlyph c : clefs) if (c.x < firstNoteX) alreadyPrinted = true;
             if (!alreadyPrinted && firstNoteX < width && staff.pitchTrack != null) {
@@ -13953,6 +13954,24 @@ final class OmrScoreInterpreter {
                 } else if (staff == staffs.get(0) && staff.count == 1) {
                     var alto = splitOpeningAlto(headerPieces, source, gray, width, height, staff, firstNoteX);
                     if (alto != null) clefs.add(new ClefGlyph(alto.maxX, ScoreNoteEvent.CLEF_ALTO));
+                }
+            }
+            if (staff == staffs.get(0) && staff.count == 1 && firstNoteX < width
+                    && sameRaster(gray, source)) {
+                var frame = headerPrintedFrame(staff, firstNoteX);
+                var proof = PairedStaffHeader.openingClefSignature(labels, gray, source, width, height,
+                        firstNoteX, frame.pitchBottom - 4 * frame.pitchGap, frame.pitchGap);
+                if (proof != null && clefs.stream().anyMatch(c -> c.clef == ScoreNoteEvent.CLEF_BASS
+                        && c.x >= proof.bassLeft() && c.x <= proof.bassRight() + frame.pitchGap * .5f)) {
+                    for (int i = 0; i < result.size(); i++) {
+                        var n = result.get(i);
+                        if (noteStaffs[i] == staff && n.head.minX == firstNoteX
+                                && n.head.centerX >= proof.bassLeft() - .15f * frame.pitchGap
+                                && n.head.centerX < proof.bassRight()
+                                && n.event.stemDirection() == 0 && n.event.beamCount() == 0
+                                && !n.event.tiedFromPrevious() && n.event.boundaryTies() == 0)
+                            cueFragments.add(n.head);
+                    }
                 }
             }
             if (staff == staffs.get(0) && staff.count == 1) {
@@ -14072,6 +14091,40 @@ final class OmrScoreInterpreter {
                     && (gray[p + x + Math.round(.08f * gap)] & 255) > 170) dark++;
         }
         return dark >= .55f * (2 * r + 1) * (2 * r + 1);
+    }
+
+    // A split G clef may have its remaining loops labelled as generic symbols.
+    // Look only inside a gap between two written attacks following a confirmed F clef.
+    private static void singleStaffTrebleReturns(List<ClefGlyph> clefs, List<DetectedNote> notes,
+            Staff[] owners, Staff staff, byte[] labels, byte[] gray, byte[] source, int width, int height) {
+        if (staff.count != 1 || gray == null || source == null || gray.length != source.length
+                || clefs.stream().noneMatch(c -> c.clef == ScoreNoteEvent.CLEF_BASS)) return;
+        var heads = new ArrayList<Component>();
+        for (int i = 0; i < notes.size(); i++) {
+            if (owners[i] == staff && notes.get(i).event.kind() == ScoreNoteEvent.Kind.PITCHED)
+                heads.add(notes.get(i).head);
+        }
+        heads.sort(Comparator.comparingDouble(c -> c.centerX));
+        for (int i = 1; i < heads.size(); i++) {
+            var before = heads.get(i-1); var after = heads.get(i);
+            float distance = after.centerX - before.centerX, gap = staff.pitchGap;
+            if (distance < 2.2f * gap || distance > 5.7f * gap) continue;
+            ClefGlyph prior = null;
+            boolean intervening = false;
+            for (var c : clefs) {
+                if (c.x < before.centerX && (prior == null || c.x > prior.x)) prior = c;
+                if (c.x >= before.centerX && c.x < after.centerX) intervening = true;
+            }
+            if (intervening || prior == null || prior.clef != ScoreNoteEvent.CLEF_BASS) continue;
+            int left = Math.max(before.maxX + 1, Math.round(before.centerX + .45f * gap));
+            int right = Math.min(after.minX - 1, Math.round(after.centerX - .45f * gap));
+            var frame = headerPrintedFrame(staff, (left + right) * .5f);
+            float top = frame.pitchBottom - 4 * frame.pitchGap;
+            if (PairedStaffHeader.isolatedTreble(labels, gray, width, height, left, right, top, frame.pitchGap)
+                    && (source == gray || PairedStaffHeader.isolatedTreble(labels, source, width, height,
+                            left, right, top, frame.pitchGap)))
+                clefs.add(new ClefGlyph(right, ScoreNoteEvent.CLEF_TREBLE));
+        }
     }
 
     /** A second clef starts a new pitch stream only after a preceding printed F clef. */
@@ -16799,6 +16852,18 @@ final class OmrScoreInterpreter {
                         && boundary >= headerRun.start() - staff.gap
                         && boundary < headerRun.end() + staff.gap * 6)
                     repeatedFifths = headerRun.fifths();
+                if (measureIndex == 0 && firstInRow && staff.count == 1 && sameRaster(gray, annotationRaw)) {
+                    var frame = headerPrintedFrame(staff, boundary);
+                    var proof = PairedStaffHeader.openingClefSignature(labels, gray, annotationRaw,
+                            width, height, boundary, frame.pitchBottom - 4 * frame.pitchGap, frame.pitchGap);
+                    if (proof != null) {
+                        if (headerAccidentals != null) for (var c : headerCandidates)
+                            if (c.component.centerX >= proof.sharpLeft() && c.component.centerX <= proof.sharpRight())
+                                headerAccidentals.add(c.component);
+                        votes.merge(proof.fifths(), 1, Integer::sum);
+                        continue;
+                    }
+                }
                 if (firstInRow && staff.count == 1) {
                     var provedFlats = measureIndex == 0
                             ? openingHeaderFlats(labels, gray, repeatedSharpSource, width, height,

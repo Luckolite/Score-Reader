@@ -221,6 +221,120 @@ final class PairedStaffHeader {
         return best;
     }
 
+    /** Confirm a complete G-clef silhouette between two attacks on a single staff. */
+    static boolean isolatedTreble(byte[] labels, byte[] gray, int width, int height,
+            int left, int right, float top, float gap) {
+        if (labels == null || gray == null || (long) width * height != gray.length
+                || labels.length != gray.length || gap < 8 || gap > 40 || left < 0 || right >= width
+                || right <= left || top < 2 * gap || top + 6.3f * gap >= height) return false;
+        int span = Math.round((right - left) * 10 / gap);
+        if (span < 16 || span > 55) return false;
+        long[] ink = new long[84];
+        int clefInk = 0, dark = 0;
+        for (int y = 0; y < ink.length; y++) {
+            if (y >= 19 && y <= 61 && (y + 1) % 10 < 3) continue;
+            int py = Math.round(top + (y - 20) * gap / 10);
+            if (py < 0 || py >= height) return false;
+            for (int x = 0; x < span; x++) {
+                int px = Math.round(left + x * gap / 10);
+                int at = py * width + px;
+                if ((gray[at] & 255) >= 145) continue;
+                ink[y] |= 1L << x;
+                dark++;
+                if (labels[at] == OmrMeasurePostProcessor.CLEF_OR_KEY) clefInk++;
+            }
+        }
+        if (dark < 65 || clefInk < 12 || clefInk < .08f * dark) return false;
+        for (int scale : new int[] {78, 84, 90, 96, 102}) {
+            int glyphHeight = Math.round(G.rows.length * scale / 100f);
+            int center = 50 - Math.round(44 * scale / 100f);
+            for (int glyphWidth = 16; glyphWidth <= Math.min(30, span); glyphWidth += 2) {
+                int[] expected = new int[glyphHeight];
+                int area = 0, mask = (1 << glyphWidth) - 1;
+                for (int y = 0; y < glyphHeight; y++) {
+                    int row = G.rows[Math.min(G.rows.length - 1, (int) (y / (float) glyphHeight * G.rows.length))];
+                    for (int x = 0; x < glyphWidth; x++) {
+                        int from = (2 * x + 1) * G.width / (2 * glyphWidth);
+                        expected[y] |= (row >>> from & 1) << x;
+                    }
+                    area += Integer.bitCount(expected[y]);
+                }
+                for (int y = Math.max(0, center - 3); y <= Math.min(ink.length - glyphHeight, center + 3); y++) {
+                    for (int x = 0; x <= span - glyphWidth; x++) {
+                        int intersection = 0, total = area;
+                        for (int j = 0; j < glyphHeight; j++) {
+                            int observed = (int) (ink[y+j] >>> x) & mask;
+                            intersection += Integer.bitCount(observed & expected[j]);
+                            total += Integer.bitCount(observed);
+                        }
+                        if (total > 0 && 2f * intersection / total >= .51f) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    record OpeningClefSignature(int fifths, float sharpLeft, float sharpRight, float bassLeft, float bassRight) {}
+
+    private static Hit scaledMatch(int[][] image, Shape shape, int x, int y, int dx, int dy,
+            int lo, int hi) {
+        Hit best = new Hit(0, 0, 0);
+        for (int factor : new int[] {84, 90, 96, 100}) {
+            int[] rows = new int[Math.round(shape.rows.length * factor / 100f)];
+            for (int j = 0; j < rows.length; j++)
+                rows[j] = shape.rows[Math.min(shape.rows.length - 1, j * shape.rows.length / rows.length)];
+            Hit hit = match(image, new Shape(Math.round(shape.top * factor / 100f), shape.width, rows),
+                    x, y, dx, dy, lo, hi, 2);
+            if (hit.score > best.score) best = hit;
+        }
+        return best;
+    }
+
+    // The opening may print a full G-clef signature before an immediate F-clef.
+    // Require two complete clef silhouettes and an uninterrupted ordered sharp run.
+    static OpeningClefSignature openingClefSignature(byte[] labels, byte[] gray, int w, int h,
+            float boundary, float top, float gap) {
+        if (labels == null || gray == null || labels.length != gray.length || gray.length != (long) w*h
+                || gap < 10 || gap > 36 || boundary < 5 * gap || boundary + 3 * gap >= w) return null;
+        int origin = Math.max(0, Math.round(boundary - gap * 8));
+        int pos = Math.round((boundary - origin) * 10 / gap);
+        if (pos < 45 || pos > 88) return null;
+        Strip strip = new Strip(labels, gray, w, h, origin, top, gap);
+        Hit treble = scaledMatch(strip.ink, G, pos - 52, TOP + 30, 16, 3, 17, 31);
+        if (treble.score < .50f || treble.right > pos - 18) return null;
+        int end = treble.right, first = -1, count = 0;
+        float sum = 0;
+        for (int i = 0; i < SHARPS.length; i++) {
+            int search = end + (i == 0 ? 8 : 1);
+            Hit sharp = match(strip.ink, SHARP, search, TOP + SHARPS[i] * 5,
+                    i == 0 ? 7 : 4, 4, 8, 12, 2);
+            if (sharp.score < (i == 0 ? .65f : .52f) || sharp.left < end - 2 || sharp.right > pos + 4) break;
+            sum += sharp.score;
+            if (first < 0) first = sharp.left;
+            end = sharp.right;
+            count++;
+        }
+        if (count < 2 || sum / count < .60f) return null;
+        Hit bass = scaledMatch(strip.ink, F, end + 1, TOP + 10, 5, 3, 19, 31);
+        if (bass.score < .57f || bass.left < end - 3 || bass.left > end + 5
+                || Math.abs(bass.left - pos) > 14) return null;
+        return new OpeningClefSignature(count, origin + first * gap / 10, origin + end * gap / 10,
+                origin + bass.left * gap / 10, origin + bass.right * gap / 10);
+    }
+
+    static OpeningClefSignature openingClefSignature(byte[] labels, byte[] gray, byte[] source,
+            int w, int h, float boundary, float top, float gap) {
+        var first = openingClefSignature(labels, gray, w, h, boundary, top, gap);
+        if (first == null || source == null) return null;
+        if (source == gray) return first;
+        var second = openingClefSignature(labels, source, w, h, boundary, top, gap);
+        if (second == null || second.fifths != first.fifths
+                || Math.abs(first.bassLeft - second.bassLeft) > .45f * gap
+                || Math.abs(first.sharpLeft - second.sharpLeft) > .45f * gap) return null;
+        return first;
+    }
+
     // Common and cut time occupy a single centered slot, unlike stacked
     // digits. Require aligned copies and a removable prediction on each staff.
     private static Evidence common(Strip a, Strip b, int origin, float gap, int w,
