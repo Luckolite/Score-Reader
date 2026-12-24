@@ -1605,6 +1605,7 @@ final class OmrScoreInterpreter {
         heads.removeAll(isolatedBeamTipHeads(gray, width, height, heads, staffs));
         heads.removeAll(trailingGraceFlagHeads(heads, staffs));
         heads.removeAll(inclinedFlagTipHeads(gray, width, height, heads, staffs));
+        heads.removeAll(returningFlagHeadFragments(gray, annotationGray, width, height, heads, staffs));
         heads.removeAll(detachedFingeringHeads(gray, width, height, heads, staffs));
         heads.removeAll(detachedTallFingeringHeads(
                 gray, annotationGray, width, height, heads, staffs));
@@ -34135,6 +34136,39 @@ final class OmrScoreInterpreter {
                         || upper.maxY - upper.minY + 1 > gap * .8f) continue;
                 rejected.add(head);
                 break;
+            }
+        }
+        return rejected;
+    }
+
+    private static List<Component> returningFlagHeadFragments(byte[] gray, byte[] original, int width,
+            int height, List<Component> heads, List<Staff> staffs) {
+        if (gray == null || original == null || gray.length != (long) width * height
+                || original.length != gray.length) return List.of();
+        var rejected = new ArrayList<Component>();
+        for (var head : heads) {
+            var staff = nearestHeadStaff(staffs, head.centerY);
+            if (staff == null) continue;
+            float gap = staff.gap;
+            if (gap < 7 || gap > 28 || head.area > gap * gap * .5f
+                    || head.maxX - head.minX + 1 > gap * .8f
+                    || head.maxY - head.minY + 1 > gap * .9f
+                    || attachedRawStem(gray, width, height, head, gap) != null
+                    || original != gray && attachedRawStem(original, width, height, head, gap) != null)
+                continue;
+            for (var parent : heads) {
+                float dy = head.centerY - parent.centerY;
+                if (dy < gap * 1.6f || dy > gap * 3.5f || Math.abs(head.centerX - parent.centerX) > gap * .5f
+                        || parent.area < head.area * 2 || nearestHeadStaff(staffs, parent.centerY) != staff)
+                    continue;
+                var anchor = new NoteSlideDetector.Head(parent.centerX, parent.centerY, gap, staff.index, 0);
+                if (DownFlagBranchOwnership.ownsReturningFragment(gray, width, height, anchor,
+                            head.minX, head.minY, head.maxX, head.maxY)
+                        && (original == gray || DownFlagBranchOwnership.ownsReturningFragment(
+                                original, width, height, anchor, head.minX, head.minY, head.maxX, head.maxY))) {
+                    rejected.add(head);
+                    break;
+                }
             }
         }
         return rejected;

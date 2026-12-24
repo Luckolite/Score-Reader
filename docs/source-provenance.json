@@ -5251,17 +5251,18 @@
     },
     "DownFlagBranchOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DownFlagBranchOwnership.java",
-      "source_sha256": "d851c29732ebbb272a49b854c28afc37e5af377d2179a8242f3fb7ecf637f989",
-      "source_normalized_sha256": "d851c29732ebbb272a49b854c28afc37e5af377d2179a8242f3fb7ecf637f989",
+      "source_sha256": "8c958486f253b1482ee11442ab86f3e4340ccf946ef3b8fac7b24f4e8db3c7cb",
+      "source_normalized_sha256": "8c958486f253b1482ee11442ab86f3e4340ccf946ef3b8fac7b24f4e8db3c7cb",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DownFlagBranchOwnership.java",
-      "standalone_sha256": "8fa0fe996fb9daeb0222c535acd3792fad524144adfff01d296302e33b153160",
+      "standalone_sha256": "497606c4fb591986cbdee0034b86810c32de2428be21fa89f635bb97655d5d74",
       "license": "Apache-2.0",
       "review_note": "Restore a single returning flag on the sole upper dyad after verified rests.",
-      "reviewed_app_commit": "17bf913942a1d8dc8c472c5d028d4ad6d5686450",
-      "standalone_normalized_sha256": "8fa0fe996fb9daeb0222c535acd3792fad524144adfff01d296302e33b153160",
+      "reviewed_app_commit": "e53296d8c1e0afa897776418e1af2a8003a3e100",
+      "standalone_normalized_sha256": "497606c4fb591986cbdee0034b86810c32de2428be21fa89f635bb97655d5d74",
       "historical_piano_meter_and_beam_review": "Uses the same paired returning-flag proof for the opposed bass eighth.",
       "shared_downward_flag_profile_app_commit": "90a3923ae2cc1aa5c3959ee8ddb0047381a5c19e",
-      "shared_downward_flag_profile_review_note": "Shares the identical downward flag profile scan across flag and scoop ownership."
+      "shared_downward_flag_profile_review_note": "Shares the identical downward flag profile scan across flag and scoop ownership.",
+      "returning_flag_fragment_review": "Both ports use the same ownership trace and preserve independent noteheads."
     },
     "DynamicBarlineCrop.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DynamicBarlineCrop.java",
@@ -8309,15 +8310,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "a90fc76b9fada30e2a0b0efe195efde04204b2ca3d2e84d0a313f42d0017ac2c",
+      "source_sha256": "60785e9530f68c7a447b3fe52d5909668e24b36ad1263c0d07804bc6fd11cb22",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
-      "source_normalized_sha256": "a90fc76b9fada30e2a0b0efe195efde04204b2ca3d2e84d0a313f42d0017ac2c",
+      "source_normalized_sha256": "60785e9530f68c7a447b3fe52d5909668e24b36ad1263c0d07804bc6fd11cb22",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "577d20099202c5749fa17b29c26d505cc732c8a595018b4cdaa7dfdb9ed4cd54",
+      "standalone_sha256": "2116dae64d717b104e921db6f7bfbc2262aac136b67035a4f6565f2bff395f6f",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "5ba5f6f428e21fcfae8f1dac27ecad6e05cabcd8",
+      "reviewed_app_commit": "e53296d8c1e0afa897776418e1af2a8003a3e100",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8328,7 +8329,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "577d20099202c5749fa17b29c26d505cc732c8a595018b4cdaa7dfdb9ed4cd54",
+      "standalone_normalized_sha256": "2116dae64d717b104e921db6f7bfbc2262aac136b67035a4f6565f2bff395f6f",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8516,7 +8517,8 @@
       "sequence35_review": "Shared geometry and repeated figures checked on both segmentation paths.",
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
       "release_integration_review": "Merged B40e optical improvements while preserving independent raw stem protection in the app and standalone. Both callers have the same guard.",
-      "tiny_open_glyph_review": "Both require a tiny off-staff stemless whole candidate and a taller connected open glyph, with matching original and prepared raster proof."
+      "tiny_open_glyph_review": "Both require a tiny off-staff stemless whole candidate and a taller connected open glyph, with matching original and prepared raster proof.",
+      "returning_flag_fragment_review": "Both ports use the same ownership trace and preserve independent noteheads."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -25381,6 +25383,17 @@
       "standalone_normalized_sha256": "aab11e8faf3910f181badb463f6425fc1ed7d2ff2fd3b25f642c2c04b10bea54",
       "reviewed_app_commit": "5ba5f6f428e21fcfae8f1dac27ecad6e05cabcd8",
       "tiny_open_glyph_review": "Paired tall fragment, enclosed counter and missing carrier controls."
+    },
+    "ReturningFlagFragmentTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ReturningFlagFragmentTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ReturningFlagFragmentTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "46b7df51dc86e01abcc6a6da1231e9fc47946d1d9cb16453a1ca668a07649ace",
+      "source_normalized_sha256": "46b7df51dc86e01abcc6a6da1231e9fc47946d1d9cb16453a1ca668a07649ace",
+      "standalone_sha256": "3a532d5034483aea3f7ced6ea4695d108d0261b2c103f4ce71ed85e2b9814519",
+      "standalone_normalized_sha256": "3a532d5034483aea3f7ced6ea4695d108d0261b2c103f4ce71ed85e2b9814519",
+      "reviewed_app_commit": "e53296d8c1e0afa897776418e1af2a8003a3e100",
+      "returning_flag_fragment_review": "Both ports use the same ownership trace and preserve independent noteheads."
     }
   },
   "finite_curved_approach_review": {

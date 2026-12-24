@@ -146,6 +146,56 @@ final class DownFlagBranchOwnership {
         return cap != null && matchesFlagProfile(raw, width, height, head, cap[0], cap[1], head.gap());
     }
 
+    /** A small mask island can be part of the returning tail of an owned flag. */
+    static boolean ownsReturningFragment(byte[] raw, int w, int h, NoteSlideDetector.Head head,
+            int minX, int minY, int maxX, int maxY) {
+        float gap = head.gap();
+        int[] cap = shaft(raw, w, h, head);
+        if (cap == null) return false;
+        int sx = cap[0], end = cap[1];
+        int left = sx + Math.max(2, Math.round(gap * .22f));
+        int right = sx + Math.round(gap * 1.48f);
+        int from = end - Math.round(gap * 2.25f);
+        if (from < 0 || right >= w || minX < sx || maxX > right || minY < from
+                || maxY > end || (minY + maxY) * .5f < end - gap * 1.45f
+                || !matchesFlagProfile(raw, w, h, head, sx, end, gap)) return false;
+
+        // The staff crossing can close paper against the shaft. Search for a counter
+        // specifically in the flag wing where a separate hollow head would live.
+        int pad = Math.max(2, Math.round(gap * .45f));
+        if (WholeHeadPocketEvidence.hasEnclosedOpening(raw, w, h, left, minY - pad,
+                Math.min(w - 1, right + 1), maxY + pad,
+                (minX + maxX) * .5f, (minY + maxY) * .5f, gap)) return false;
+
+        int peak = -1, matched = 0, visible = 0;
+        int lastRight = -1, lastY = -1;
+        for (int y = from; y <= maxY; y++) {
+            if (FlagRootStaffRule.matches(raw, w, h, y, sx, gap, 199)) continue;
+            int lo = right + 1, hi = left - 1;
+            for (int x = left; x <= right; x++) {
+                if ((raw[y * w + x] & 255) >= 150) continue;
+                if (hi >= left && x > hi + 1) return false;
+                lo = Math.min(lo, x);
+                hi = x;
+            }
+            if (hi < lo) {
+                if (lastY >= 0 && y - lastY <= 2 && y < minY) continue;
+                return false;
+            }
+            if (hi - lo + 1 > gap * .66f || lastRight >= 0 && hi > lastRight + 1
+                    || lastY >= 0 && y - lastY > gap * .67f) return false;
+            if (y < minY) peak = Math.max(peak, hi);
+            else {
+                visible++;
+                if (hi >= minX && lo <= maxX) matched++;
+            }
+            lastRight = hi;
+            lastY = y;
+        }
+        return matched >= 3 && matched == visible && lastY >= maxY - gap * .4f
+                && peak - lastRight >= gap * .32f && lastRight - sx <= gap * .75f;
+    }
+
     /** Use an independently traced downstem when a staff crossing interrupted its strict cap scan. */
     static boolean provesDownFlag(byte[] raw, int width, int height, NoteSlideDetector.Head head,
             PrintedBeamShafts.Shaft shaft) {
