@@ -1113,6 +1113,10 @@ final class OmrScoreInterpreter {
             var strips = techniqueGeometry(staffs);
             notationHeads.removeIf(head -> StaffGlyphContact.alias(labels, width, height, head.area,
                     head.centerX, head.centerY, measures.get(0), strips));
+        } else if (staffs.size() >= 3 && staffs.size() <= 8) {
+            var strips = techniqueGeometry(staffs);
+            notationHeads.removeIf(head -> RepeatedQuarterRests.embeddedQuarter(labels, gray, width, height,
+                    head.area, head.centerX, head.centerY, strips));
         }
         notationHeads.removeIf(head -> bassClefBulbHead(
                 labels, gray, annotationGray, width, height, head, staffs, rawClefGlyphs));

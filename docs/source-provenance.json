@@ -8351,15 +8351,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "be799e0fba13cecd455201acd1a490ffc38b99e1ff3d22cef348f8706db0d83f",
+      "source_sha256": "cb87ce255fd915b0fde4bbad5a9ede25267d284132302f24138e9d81d797bff2",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
-      "source_normalized_sha256": "8e76e7161ca48878446abc9f7a529cefb430f3bf19999bfb6167b2ff1870e1ac",
+      "source_normalized_sha256": "7845649cbe414701f910437564c364108f2fda855d2214763ad301cc125a81ea",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "edded6577c33b4d65e4cdfb9c5303f16067a8bc1071b620ff66a21280c218e13",
+      "standalone_sha256": "f299af2235cb03c85bb30e30059a585329604a86e06dd2cb7796920020094ef7",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "ce865d3b12d36cefc96cf9cf1ce51531b8e31dc0",
+      "reviewed_app_commit": "f9e7d29ab84ebc60bc2a2114ad107eabf2a19c37",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8370,7 +8370,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "6e96f6d55f58c6dd6a0114709bf25a98357d6cffe25a5cdd34b445fccf7adfa7",
+      "standalone_normalized_sha256": "d8dd40a3eea8a800bc4e07eab12700e7ce3a36211f91a40c9b0b24a0e3c09e6b",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8573,7 +8573,8 @@
       "sequence91_review": "Both paths trim joined bar ink and require matching ruled support for one additional missing row in the upright. Retain the existing per-package crossbar loops.",
       "sequence92_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
       "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
-      "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter."
+      "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
+      "sequence95_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -26642,11 +26643,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedQuarterRests.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatedQuarterRests.java",
       "license": "Apache-2.0",
-      "source_sha256": "b5853a5f1b220b5ad3613559d74c7327ee765f4725c3d77c3c99bb4789a67a7a",
-      "source_normalized_sha256": "b5853a5f1b220b5ad3613559d74c7327ee765f4725c3d77c3c99bb4789a67a7a",
-      "standalone_sha256": "bcaa201f212857d0eb14c6af24bea7da9daeca9ab5a0ddd5ccef18112f0571ec",
-      "standalone_normalized_sha256": "bcaa201f212857d0eb14c6af24bea7da9daeca9ab5a0ddd5ccef18112f0571ec",
-      "reviewed_app_commit": "ad98f5a1a895a76bbb9f2610a2d5bb3974de2e39",
+      "source_sha256": "2f732655e542bad0ebf7d018412a9bcfca66bf0bdf6721877c30c237737059d8",
+      "source_normalized_sha256": "2f732655e542bad0ebf7d018412a9bcfca66bf0bdf6721877c30c237737059d8",
+      "standalone_sha256": "780281a501b8a8e4ca8290b7449112ce7bfbabe592c76bbd81932ca675fad0a5",
+      "standalone_normalized_sha256": "780281a501b8a8e4ca8290b7449112ce7bfbabe592c76bbd81932ca675fad0a5",
+      "reviewed_app_commit": "f9e7d29ab84ebc60bc2a2114ad107eabf2a19c37",
       "reviewed_source_state": "committed-app-source",
       "sequence46_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedQuarterRests.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of RepeatedQuarterRests.",
@@ -26655,22 +26656,24 @@
       "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedQuarterRests.",
       "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedQuarterRests.",
       "sequence87_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedQuarterRests.",
-      "sequence88_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedQuarterRests."
+      "sequence88_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedQuarterRests.",
+      "sequence95_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedQuarterRests."
     },
     "RepeatedQuarterRestsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatedQuarterRestsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RepeatedQuarterRestsTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "3cc1b68427a9d8cf108e552ada2df8ecf1c93161fda305ac266f235d98581544",
-      "source_normalized_sha256": "3cc1b68427a9d8cf108e552ada2df8ecf1c93161fda305ac266f235d98581544",
-      "standalone_sha256": "45286747dc25ec3a84a02941c95196f4e5ab292476123fe29e80466cd4e1c66c",
-      "standalone_normalized_sha256": "45286747dc25ec3a84a02941c95196f4e5ab292476123fe29e80466cd4e1c66c",
-      "reviewed_app_commit": "ad98f5a1a895a76bbb9f2610a2d5bb3974de2e39",
+      "source_sha256": "1d1ffcca3dcc89c250ab6676d22159b6e2f0a74ffb0abb239369c1581f8c24a2",
+      "source_normalized_sha256": "1d1ffcca3dcc89c250ab6676d22159b6e2f0a74ffb0abb239369c1581f8c24a2",
+      "standalone_sha256": "edfdae8f96502dee8c1ec68e1818331d72ece7d34c4e4ef1f31fb8638bf69cbb",
+      "standalone_normalized_sha256": "edfdae8f96502dee8c1ec68e1818331d72ece7d34c4e4ef1f31fb8638bf69cbb",
+      "reviewed_app_commit": "f9e7d29ab84ebc60bc2a2114ad107eabf2a19c37",
       "reviewed_source_state": "committed-app-source",
       "sequence46_review": "Procedural paired controls for RepeatedQuarterRests.",
       "review_note": "Procedural paired controls for RepeatedQuarterRests.",
       "sequence52_review": "Procedural paired controls for RepeatedQuarterRests.",
-      "sequence88_review": "Procedural paired controls for RepeatedQuarterRests."
+      "sequence88_review": "Procedural paired controls for RepeatedQuarterRests.",
+      "sequence95_review": "Procedural paired controls for RepeatedQuarterRests."
     },
     "SharedChordDotsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedChordDotsTest.java",
@@ -36908,6 +36911,12 @@
   "sequence94_review": {
     "scope": "Review beam ends, stemless aliases, printed rules, ledger pitch, aligned rests and flat bowl dot ownership.",
     "reviewed_app_commit": "ce865d3b12d36cefc96cf9cf1ce51531b8e31dc0",
+    "app_dependencies_sha256": {},
+    "standalone_exports_sha256": {}
+  },
+  "sequence95_review": {
+    "scope": "Review repeated quarter rest outlines and false embedded noteheads.",
+    "reviewed_app_commit": "f9e7d29ab84ebc60bc2a2114ad107eabf2a19c37",
     "app_dependencies_sha256": {},
     "standalone_exports_sha256": {}
   }

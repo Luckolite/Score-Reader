@@ -132,4 +132,20 @@ public class RepeatedQuarterRestsTest {
         var fewer = page.withRests(List.of(page.rests().get(1)));
         assertSame(fewer,RepeatedQuarterRests.closing(fewer,g,W,H,lines));
     }
+
+    @Test public void fragmentRequiresMatchingRestAndClearEnds() {
+        var rows = List.of(new PlayingTechniqueDetector.Staff(40, 104, S, 0, 3),
+                new PlayingTechniqueDetector.Staff(170, 234, S, 1, 3),
+                new PlayingTechniqueDetector.Staff(Y-32, Y+32, S, 2, 3));
+        int x = 200, y = Y-8;
+        for (int j = y-9; j <= y+9; j++) Arrays.fill(labels, j*W+x-6, j*W+x+7, OmrMeasurePostProcessor.SYMBOL);
+        for (int j = y-2; j <= y+2; j++) Arrays.fill(labels, j*W+x-2, j*W+x+3, OmrMeasurePostProcessor.NOTEHEAD);
+        assertFalse(RepeatedQuarterRests.embeddedQuarter(labels,g,W,H,25,x,y,rows));
+        rest(x,202);
+        assertTrue(RepeatedQuarterRests.embeddedQuarter(labels,g,W,H,25,x,y,rows));
+        assertFalse(RepeatedQuarterRests.embeddedQuarter(labels,g,W,H,140,x,y,rows));
+        for (int j = Y; j < Y+40; j++) g[j*W+x+5] = 0;
+        assertFalse(RepeatedQuarterRests.embeddedQuarter(labels,g,W,H,25,x,y,rows));
+        assertFalse(RepeatedQuarterRests.embeddedQuarter(labels,g,W,H,25,0,y,rows));
+    }
 }

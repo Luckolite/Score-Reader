@@ -836,4 +836,52 @@ final class RepeatedQuarterRests {
         }
         return rule>2.3f*gap;
     }
+
+    // A small label island in the upper bend of a printed quarter rest is not
+    // an attack when the same glyph appears in a second staff at this column.
+    static boolean embeddedQuarter(byte[] labels, byte[] gray, int w, int h, int area, float cx, float cy,
+            List<PlayingTechniqueDetector.Staff> rows) {
+        if (rows.size() < 3 || rows.size() > 8 || gray == null || labels == null || gray.length != (long)w*h
+                || labels.length != gray.length || area <= 0) return false;
+        int x = Math.round(cx), y = Math.round(cy);
+        for (var staff : rows) {
+            float gap = staff.gap();
+            int r = Math.round(gap), middle = Math.round((staff.top()+staff.bottom())*.5f);
+            if (staff.count() != rows.size() || r < 10 || r > 25 || area > .22f*gap*gap
+                    || middle-y < .2f*gap || middle-y > gap
+                    || x < 2*r || x+2*r >= w || y < 2*r || y+2*r >= h) continue;
+            int symbol = 0, heads = 0;
+            for (int j=y-r; j<=y+r; j++) for (int i=x-r; i<=x+r; i++) {
+                byte label = labels[j*w+i];
+                if (label == OmrMeasurePostProcessor.SYMBOL) symbol++;
+                if (label == OmrMeasurePostProcessor.NOTEHEAD) heads++;
+            }
+            if (symbol < .65f*gap*gap || heads > .25f*gap*gap
+                    || !clearEnds(gray,w,h,x,middle,r)
+                    || quarterAt(gray,w,h,x,middle,gap) < 0) continue;
+            for (var peer : rows) {
+                if (peer.index() == staff.index() || Math.abs(peer.gap()-gap) > .1f*gap) continue;
+                int v = Math.round((peer.top()+peer.bottom())*.5f);
+                if (restCopy(gray,w,h,x,middle,x,v,r)) return true;
+            }
+        }
+        return false;
+    }
+
+    // A stem, a tall digit or a barline continues beyond either tip.
+    private static boolean clearEnds(byte[] gray, int w, int h, int x, int middle, int r) {
+        if (middle < 3*r || middle + 3*r >= h) return false;
+        int radius = Math.round(.7f*r);
+        for (int side = -1; side <= 1; side += 2) {
+            int run = 0;
+            for (int j = Math.round(1.35f*r); j <= 2*r; j++) {
+                int p = (middle + side*j)*w + x, i = -radius;
+                while (i <= radius && (gray[p+i]&255) >= 165) i++;
+                run = i > radius ? run+1 : 0;
+                if (run >= 2) break;
+            }
+            if (run < 2) return false;
+        }
+        return true;
+    }
 }
