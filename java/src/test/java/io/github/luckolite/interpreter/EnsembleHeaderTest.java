@@ -22,4 +22,23 @@ public class EnsembleHeaderTest {
         }
         assertFalse(OmrMeasurePostProcessor.stackedOpenFours(ink, 60, 100, 30, 21, 20));
     }
+
+    @Test public void clefCutNeedsInkOnBothSidesAndNoAttackOrPrintedBar() {
+        byte[] labels = new byte[120 * 100];
+        for (int y = 20; y < 60; y++)
+            Arrays.fill(labels, y * 120 + 24, y * 120 + 49, (byte) 3);
+        assertFalse(header(labels));
+        for (int y = 20; y < 60; y++)
+            Arrays.fill(labels, y * 120 + 51, y * 120 + 65, (byte) 3);
+        assertTrue(header(labels));
+        labels[32 * 120 + 61] = 2;
+        assertFalse(header(labels));
+        labels[32 * 120 + 61] = 3;
+        for (int y = 20; y <= 60; y++) labels[y * 120 + 45] = 1;
+        assertFalse(header(labels));
+    }
+
+    private static boolean header(byte[] labels) {
+        return OmrMeasurePostProcessor.headerAcrossCut(labels, 120, 100, 12, 45, 20, 60, 10);
+    }
 }

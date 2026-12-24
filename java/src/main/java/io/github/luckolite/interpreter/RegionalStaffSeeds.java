@@ -429,6 +429,7 @@ final class RegionalStaffSeeds {
         for (var lines :
                 RawStaffLineDetector.detectFromStrength(
                         projection, Math.max(10, width / 80), localHeight)) {
+            lines = alignLowerRule(lines, projection, gray, width, first, slope);
             Seed candidate =
                     new Seed(lines.top() + first, lines.bottom() + first, lines.gap(), slope);
             boolean represented = false;
@@ -446,6 +447,60 @@ final class RegionalStaffSeeds {
                     && fivePrintedRules(gray, width, height, lines.rows(), first, lines.gap(), slope))
                 result.add(new Evidence(candidate, lines.rows(), first));
         }
+    }
+
+    // Contact with a symbol can move the semantic peak of the last rule.
+    // Resolve a tie only when the other printed rules establish the offset.
+    static RawStaffLineDetector.StaffLines alignLowerRule(
+            RawStaffLineDetector.StaffLines lines, int[] strength, byte[] gray,
+            int width, int offset, float slope) {
+        int bottom = lines.bottom();
+        if (lines.gap() < 10 || lines.gap() > 26 || bottom + 2 >= strength.length
+                || strength[bottom] < width / 6) return lines;
+        // Adjacent candidates must tie to within one column. Two separated
+        // candidates instead require distinct peaks with a clear valley.
+        boolean adjacent = Math.abs(strength[bottom] - strength[bottom + 1]) <= 1;
+        boolean split = strength[bottom + 1] < .85f * strength[bottom]
+                && Math.abs(strength[bottom] - strength[bottom + 2]) <= .05f * strength[bottom];
+        if (!adjacent && !split) return lines;
+        int shift = adjacent ? 1 : 2;
+        int topInk = lines.top() + offset - shift;
+        if (peakOffset(gray, width, topInk + shift, slope) != -shift
+                || peakOffset(gray, width, bottom + offset, slope) != 0) return lines;
+        int[] rows = lines.rows();
+        int agreeing = 1;
+        float gap = (bottom + offset - topInk) * .25f;
+        // An exact horizontal tie can be resolved by the whole printed
+        // frame. Deskew rounds rows, so require actual offset agreement there.
+        boolean straight = slope == 0 && adjacent && strength[bottom] == strength[bottom + 1];
+        for (int i = 1; i < 4; i++) {
+            int y = rows[i] + offset;
+            int delta = peakOffset(gray, width, y, slope);
+            if (delta == -shift) agreeing++;
+            if (Math.abs(y + delta - (topInk + i * gap)) > .5f) straight = false;
+        }
+        if (agreeing < 3 && !straight) return lines;
+        int[] corrected = rows.clone();
+        corrected[4] += shift;
+        return new RawStaffLineDetector.StaffLines(corrected, gap);
+    }
+
+    private static int peakOffset(byte[] gray, int width, int center, float slope) {
+        int best = width / 3, offset = -5;
+        int height = gray.length / width;
+        int[] ink = new int[9];
+        for (int x = 0; x < width; x++) {
+            int start = center - 4 + Math.round(slope * (x - width * .5f));
+            for (int j = Math.max(0, -start); j < 9 && start + j < height; j++)
+                if ((gray[(start + j) * width + x] & 255) < 150) ink[j]++;
+        }
+        for (int j = 0; j < ink.length; j++) {
+            if (ink[j] > best) {
+                best = ink[j];
+                offset = j - 4;
+            }
+        }
+        return offset;
     }
 
     /** Each of the five proposed rules needs its own long, thin raw-ink proof. */

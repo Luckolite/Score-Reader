@@ -248,4 +248,20 @@ public final class PrintedRuleInkOwnershipTest {
             Arrays.fill(g, y*W, y*W+W, (byte)255);
         assertFalse(ownsHeavyBand(g));
     }
+
+    @Test public void outerRuleRequiresDistantContinuationAndBothInwardRules() {
+        for (int line : new int[]{0, 4}) {
+            var g = heavyBand();
+            int y = TOP + line*G;
+            assertTrue(PrintedRuleInkOwnership.heavyInterior(g, W, H, X, y-.5f, TOP, G, 0, 165));
+            assertFalse(PrintedRuleInkOwnership.heavyInterior(g, W, H, X, y-.5f, TOP+3, G, 0, 165));
+            for (int row = y-4; row <= y+4; row++)
+                Arrays.fill(g, row*W+X+2*G, row*W+W, (byte)255);
+            assertFalse(PrintedRuleInkOwnership.heavyInterior(g, W, H, X, y-.5f, TOP, G, 0, 165));
+            g = heavyBand();
+            for (int row = TOP+2*G-4; row <= TOP+2*G+4; row++)
+                Arrays.fill(g, row*W, row*W+W, (byte)255);
+            assertFalse(PrintedRuleInkOwnership.heavyInterior(g, W, H, X, y-.5f, TOP, G, 0, 165));
+        }
+    }
 }

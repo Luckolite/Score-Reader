@@ -8203,13 +8203,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "e28b77987714d1aae21139765717cd2dad72e25bb2646b8a6b753d96e7c88567",
+      "source_sha256": "a5966fa4136c4206cb664b79067bd91f932ced2ea33d60cba4719ffb993f7e8f",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "8b49693e7235fce57f4178113a39617113e5e93f2a23d4da62fefa98a21d02de",
+      "source_normalized_sha256": "f05bb8777e1579ce14bd6fbf82e6496355e72c1cbb58889524d92e9c05947ca6",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
-      "standalone_sha256": "2f4cd440cb408d8a5047816f60c7b4524b17a7a62287decd002dd5e642493854",
-      "reviewed_app_commit": "d0a26cab709c18611a3f645808cc28b2114d2188",
+      "standalone_sha256": "d7e768191c659ccc1f25c281d3b0d54fc9bd856b6dd95f61360969414124bf2a",
+      "reviewed_app_commit": "147a38e12749567eac22a1c0f2413cbd262294c9",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -8228,7 +8228,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "ff156f60f356ff63e09c76e2242261c1cf3fcf73a9dd72fa7800ed27be877cde",
+      "standalone_normalized_sha256": "8f9a9ece156415d8dd0c1479f711e0f6907f6253012842f5243dcac289d58c86",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8263,7 +8263,8 @@
       "sequence45_review": "Reject only a short terminal staff stroke with counter evidence. Kept both platform endpoint implementations.",
       "sequence85_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
       "sequence88_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
-      "sequence89_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor."
+      "sequence89_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
+      "sequence96_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -10288,19 +10289,20 @@
     },
     "PrintedRuleInkOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRuleInkOwnership.java",
-      "reviewed_app_commit": "ce865d3b12d36cefc96cf9cf1ce51531b8e31dc0",
+      "reviewed_app_commit": "147a38e12749567eac22a1c0f2413cbd262294c9",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership.",
-      "source_sha256": "c465ae43e19c865129b8f917c49abdfa2259013cd47ae4c79863c29d27e5574e",
-      "source_normalized_sha256": "9f52b141d3fe4b95add824e1ee13036136925dc3137a23c818d63df120ea268b",
+      "source_sha256": "5e9ffc83c325018adac45200e984b2b1c9dcbf4db9f9a0337b1a092df88010d9",
+      "source_normalized_sha256": "a6329b0c6c9393326e5f7bfd5a540fe6e5d27713342f230fa596158021a53c61",
       "scoped_reviewed_app_commit": "0a805317ca2c737cba57a2596680cadfabc0627f",
       "reviewed_source_state": "committed-app-source",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRuleInkOwnership.java",
-      "standalone_sha256": "c87b8a6df7ed18220e8162ee58ffa9c156a4e09e9c922ab42c958c8ddbad4f8f",
-      "standalone_normalized_sha256": "cc605ded955514c84acd58011de7e5e15d2a423cc68fae9c3a4575df824c4bff",
+      "standalone_sha256": "67e24fa0b2460d63006c8be9e9362f2e37af75f302c554b6adf2a37011931895",
+      "standalone_normalized_sha256": "6d66d961e20f7373d0d117c575dbbf9bcbb68a665f011c687bec467d70512c59",
       "paired_source_review": "Both use the same narrow and standard rule tests. The standalone sampler reuses its center and support fields, whereas the app returns sample arrays. The paired rule, narrow-reference and ledger probes agree.",
       "sequence42_review": "Both platforms now use the same rule sampler and continuous-width check. The narrow and full sampling entry points remain distinct.",
       "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership.",
-      "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership."
+      "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership.",
+      "sequence96_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership."
     },
     "PrintedServiceCreditMarks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/PrintedServiceCreditMarks.java",
@@ -11166,17 +11168,17 @@
     },
     "RegionalStaffSeeds.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RegionalStaffSeeds.java",
-      "source_sha256": "b939ec3f1766fa69bdb674b46bcea24ab4e7f3c26311a012d597e6c07d1b5371",
-      "source_normalized_sha256": "b939ec3f1766fa69bdb674b46bcea24ab4e7f3c26311a012d597e6c07d1b5371",
+      "source_sha256": "458d12cdbcc97c5ab66dd3600b45fbb266963e41b4a6fd00ab6399e127daeedb",
+      "source_normalized_sha256": "dad437668ddd8b7edc904ad2126557ddf2e944364a0a5657705f4c6124bd99fd",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Regional staff recovery retains exact producer rows and rejects a shared established raw rule only when aggregate common-five and original per-line support are insufficient. Disjoint prior bands bound predecessor work; incomplete proof retains prior admission. Original Apache-2.0 geometry regressions only; no models, dependencies or wire layout changes.",
-      "standalone_sha256": "9a1aee2188083222015046d1591864646d4aea89bf18ce8b1490a3854e2be6cb",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of RegionalStaffSeeds.",
+      "standalone_sha256": "fc7e979d20780aeea0c5c05358c94a49089dd3169d4e037a96f2c310cbf2975e",
       "license": "Apache-2.0",
       "scoped_reviewed_app_commit": "ad7ef113893dde7b2ab1aedfe377146525c37c52",
       "reviewed_app_state": "Recognition83 reviewed and committed; APK deferred during active goal.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RegionalStaffSeeds.java",
-      "standalone_normalized_sha256": "9a1aee2188083222015046d1591864646d4aea89bf18ce8b1490a3854e2be6cb",
-      "reviewed_app_commit": "55051c0febff2a4bbac1fbdf3b354451c2bfa274",
+      "standalone_normalized_sha256": "3b4e380a6b96718eb6c4dc6f534254c262108bb9ddf61d94748fce6e580c522c",
+      "reviewed_app_commit": "147a38e12749567eac22a1c0f2413cbd262294c9",
       "app_optimization_port_review": "Reuses packed label counts and deskew projection in the app's existing regional recovery.",
       "regional_strip_tracking_review": {
         "reviewed_app_commit": "f6a88ca6d0dbc1f5a8a76b42557b084af60ae5ab",
@@ -11190,7 +11192,8 @@
       },
       "shared_detector_review": "Namespace-equivalent regional evidence. The rule proof uses bounded row scans and stops after both ink requirements are met.",
       "parallel_interpreter_review": "Verified app/worker and standalone equality after the shared staff, meter crop and optical-grace moves.",
-      "page_tuplet_miss_review": "Reuse only negative numeral geometry within the bound read-only page raster. Ownership failures remain caller-specific and are reevaluated."
+      "page_tuplet_miss_review": "Reuse only negative numeral geometry within the bound read-only page raster. Ownership failures remain caller-specific and are reevaluated.",
+      "sequence96_review": "Reviewed corresponding optical and timing changes in both implementations of RegionalStaffSeeds."
     },
     "RepeatedCreditLetterConsensus.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/RepeatedCreditLetterConsensus.java",
@@ -25176,14 +25179,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleHeaderTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/EnsembleHeaderTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "62a780a3e112e14ff53fd78b0d806934dc86fc8c659f77abb54e2dddc2150500",
-      "source_normalized_sha256": "578a2b2c66bf62d342d1a4c0a3d19208dc1c53619bbd4287cec1f159de386ba0",
-      "standalone_sha256": "8a4b3dd229e1f90efb4ae34fc2d03df9a54ec85403f477ff36bb195e4ca7c5c6",
-      "standalone_normalized_sha256": "c9f189bbbe19db39ca1ee4ab500f6ef1950d20faad023957f3ce08d6314509d1",
-      "reviewed_app_commit": "d0b4405406afd9bb8c28799110be6780173c72a0",
+      "source_sha256": "e593feab617b540cce163b3b702d05ea98749b4ceeff871e906eb78836129812",
+      "source_normalized_sha256": "d1e2ffd07e62d8f49a29e5f083e0393c9868d41e1592df2742c9286b07889e84",
+      "standalone_sha256": "503625f8c111037dab9c6c2875435f9a87214ac18509af94d6e91e5eb25a77b4",
+      "standalone_normalized_sha256": "e06f6c7bbe95dbf4ba6fced75826d8b22ef704a921e4a820c7580f367e848c2f",
+      "reviewed_app_commit": "147a38e12749567eac22a1c0f2413cbd262294c9",
       "reviewed_source_state": "committed-app-source",
       "sequence40_review": "Procedural paired controls for EnsembleHeader.",
-      "review_note": "Procedural paired controls for EnsembleHeader."
+      "review_note": "Procedural paired controls for EnsembleHeader.",
+      "sequence96_review": "Procedural paired controls for EnsembleHeader."
     },
     "HeldQuarterInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/HeldQuarterInkTest.java",
@@ -29757,14 +29761,28 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedRuleInkOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedRuleInkOwnershipTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "fa065f23d0bc8e837a8e16aad3ebceba9cab28caaf553a50f3481e489ed818e9",
-      "source_normalized_sha256": "0cfce692212e9e46965e757ebefcdb436f16e08195ff9e8b54ba62b2bcfc3d9f",
-      "standalone_sha256": "974c06af45ca12b1172320406814efebae3b68ef02f353c933e91556852aa95d",
-      "standalone_normalized_sha256": "97f3b6804c313e0613af39a78ed12dfeabb719f2e9312b8a445e4815ac2ac717",
-      "reviewed_app_commit": "ce865d3b12d36cefc96cf9cf1ce51531b8e31dc0",
+      "source_sha256": "135eb347997235a0854e5b2902da8f35f596f0da0883cdf8f47dc749dcf47cf2",
+      "source_normalized_sha256": "c8b4417d9262b1dac0714db8a6d793dd992f68f54561a673e9fbe8bb890ac8f7",
+      "standalone_sha256": "f88689f3a70170de32151ac4485cd3ef47e4cdbfe78cb7519be6c1b598897335",
+      "standalone_normalized_sha256": "ff496c5403097a8c02f9885a1250816daecc85eb7e5947e50619d38b424d7b64",
+      "reviewed_app_commit": "147a38e12749567eac22a1c0f2413cbd262294c9",
       "reviewed_source_state": "committed-app-source",
       "sequence94_review": "Procedural paired controls for PrintedRuleInkOwnership.",
-      "review_note": "Procedural paired controls for PrintedRuleInkOwnership."
+      "review_note": "Procedural paired controls for PrintedRuleInkOwnership.",
+      "sequence96_review": "Procedural paired controls for PrintedRuleInkOwnership."
+    },
+    "RegionalStaffEdgeTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegionalStaffEdgeTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegionalStaffEdgeTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "8339931d4df38da2515f45b8b0667e71b04a0f475e4b205914f6b364c52ef22a",
+      "source_normalized_sha256": "8339931d4df38da2515f45b8b0667e71b04a0f475e4b205914f6b364c52ef22a",
+      "standalone_sha256": "9f40a025e26544246152e9912059a24c5f704f134e0c819735269d676fad1e4c",
+      "standalone_normalized_sha256": "9f40a025e26544246152e9912059a24c5f704f134e0c819735269d676fad1e4c",
+      "reviewed_app_commit": "147a38e12749567eac22a1c0f2413cbd262294c9",
+      "reviewed_source_state": "committed-app-source",
+      "sequence96_review": "Procedural paired controls for RegionalStaffEdge.",
+      "review_note": "Procedural paired controls for RegionalStaffEdge."
     }
   },
   "finite_curved_approach_review": {
@@ -36917,6 +36935,12 @@
   "sequence95_review": {
     "scope": "Review repeated quarter rest outlines and false embedded noteheads.",
     "reviewed_app_commit": "f9e7d29ab84ebc60bc2a2114ad107eabf2a19c37",
+    "app_dependencies_sha256": {},
+    "standalone_exports_sha256": {}
+  },
+  "sequence96_review": {
+    "scope": "Review staff projection tie-breaking, outer-rule continuity and clef cuts in short pickups.",
+    "reviewed_app_commit": "147a38e12749567eac22a1c0f2413cbd262294c9",
     "app_dependencies_sha256": {},
     "standalone_exports_sha256": {}
   }

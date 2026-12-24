@@ -424,16 +424,23 @@ final class PrintedRuleInkOwnership {
     }
 
     // Dense scans can leave a rule as thick as a short slash. Trace the same
-    // band beyond each possible endpoint and confirm a parallel rule on both sides.
+    // band beyond each possible endpoint and confirm two parallel staff rules.
     static boolean heavyInterior(byte[] g, int w, int h, int x, float center,
             float staffTop, float gap, float slope, int threshold) {
         float phase = (center-staffTop)/gap;
-        if (!(phase >= .76f && phase <= 3.24f && Math.abs(phase-Math.round(phase)) <= .24f)) return false;
+        int rule = Math.round(phase);
+        boolean outer = rule == 0 || rule == 4;
         int reach = Math.round(1.65f * gap), margin = Math.round(.12f * gap);
-        if (gap < 12 || gap > 30 || Math.abs(slope) > .06f || x < reach || x + reach >= w
-                || center < 1.5f*gap || center + 1.5f*gap >= h
-                || !wideRule(g,w,h,x,center-gap,slope,threshold,reach,margin)
-                || !wideRule(g,w,h,x,center+gap,slope,threshold,reach,margin)) return false;
+        if (!(gap >= 12 && gap <= 30 && Math.abs(slope) <= .06f && rule >= 0 && rule <= 4
+                && Math.abs(phase-rule) <= (outer ? .08f : .24f))
+                || x < reach || x + reach >= w || center < 1.5f*gap || center + 1.5f*gap >= h) return false;
+        // On an outer staff line both neighbors are on the same side. Require
+        // the line itself to continue beyond both possible ends of the slash.
+        if (outer && !FlagRootStaffRule.matches(g,w,h,Math.round(center),x,gap,threshold)) return false;
+        float firstRule = rule == 0 ? center + 2*gap : center - gap;
+        float secondRule = rule == 4 ? center - 2*gap : center + gap;
+        if (!wideRule(g,w,h,x,firstRule,slope,threshold,reach,margin)
+                || !wideRule(g,w,h,x,secondRule,slope,threshold,reach,margin)) return false;
         for (int d = -1; d <= 1; d += 2) {
             int near = 0, far = 0, a = 0, b = 0;
             for (int k = Math.round(.4f * gap); k <= reach; k++) {

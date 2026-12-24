@@ -235,6 +235,15 @@ final class OmrMeasurePostProcessor {
                     owner = staff;
                 }
                 if (owner == null) continue;
+                // A short pickup can be split at a clef shaft. Two longer
+                // bars must follow and every part must show the same header.
+                boolean clef = !pair && i == 1 && boundaries.size() >= 5
+                        && cut - boundaries.get(0) <= 6 * system.gap
+                        && boundaries.get(2) - cut <= 12 * system.gap
+                        && boundaries.get(2) - cut < boundaries.get(3) - boundaries.get(2)
+                        && boundaries.get(2) - cut < boundaries.get(4) - boundaries.get(3)
+                        && members.stream().allMatch(staff -> headerAcrossCut(labels, width, height,
+                                boundaries.get(0), cut, staff.top, staff.bottom, staff.gap));
                 boolean stem = !pair && OrphanStemHeads.crossesStem(
                         labels, source, width, height, cut, owner.top, owner.bottom, owner.gap);
                 if (pair) {
@@ -243,14 +252,14 @@ final class OmrMeasurePostProcessor {
                             || !owner.boundaries.get(owner.boundaries.size() - 1).equals(cut)
                             || !ownsBoundary(members.get(owner == members.get(0) ? 1 : 0), end)
                             || !doubleBeamAcrossCut(source, width, height, owner, cut)) continue;
-                } else if (!stem && members.stream().noneMatch(
+                } else if (!stem && !clef && members.stream().noneMatch(
                         staff -> doubleBeamAcrossCut(source, width, height, staff, cut))) continue;
                 final int radius = Math.max(2, Math.round(owner.gap * .4f));
                 boolean divider = false;
                 for (var staff : members) {
                     // A nearby source vote on this staff can point back at the
-                    // already verified unique stem. Other staffs still arbitrate.
-                    if (stem && staff == owner) continue;
+                    // already verified unique stem or clef. Other staffs still arbitrate.
+                    if ((stem || clef) && staff == owner) continue;
                     for (int x = cut - radius; x <= cut + radius; x++) {
                         if (x > 0 && x < width - 1 && hasSourceDivider(labels, source, width, height, x, staff)) {
                             divider = true;
@@ -263,6 +272,19 @@ final class OmrMeasurePostProcessor {
             }
             if (retained.size() != boundaries.size()) system.boundaries = List.copyOf(retained);
         }
+    }
+
+    // A vertical inside a clef can split the header before its key signature.
+    static boolean headerAcrossCut(byte[] labels, int width, int height, int left, int cut,
+            int top, int bottom, float gap) {
+        int radius = Math.round(gap * .5f);
+        int end = cut + Math.round(2.5f * gap);
+        if (gap < 7 || cut - left < 2 * gap || end >= width) return false;
+        return countLabel(labels, width, height, CLEF_OR_KEY, left, cut - radius, top, bottom) >= gap * gap
+                && countLabel(labels, width, height, CLEF_OR_KEY, cut - radius, cut + radius, top, bottom) >= .4f * gap * gap
+                && countLabel(labels, width, height, CLEF_OR_KEY, cut + radius, end, top, bottom) >= .4f * gap * gap
+                && countLabel(labels, width, height, NOTEHEAD, left, end, top, bottom) == 0
+                && countLabel(labels, width, height, STEM_OR_REST, cut - radius, cut + radius, top, bottom) < gap;
     }
 
     // Paired beamed figures can align their stems at a nominal divider.
