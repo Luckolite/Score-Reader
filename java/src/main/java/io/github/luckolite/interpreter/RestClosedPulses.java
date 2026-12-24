@@ -365,8 +365,59 @@ final class RestClosedPulses {
 
     // The same intervening rests in both hands isolate each short chord.
     // Require a closing rest but do not use its length to set the meter.
+    // A quarter chord followed by an eighth and its rest repeats every two
+    // beats. A rest near the last stem may be assigned to the other staff.
+    private static void alternatingChords(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            int beats, int hand, Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        var lane = new ArrayList<ScoreNoteEvent>();
+        for (var n : notes) {
+            if (n.staffCount() != 2) return;
+            if (n.staffIndex() != hand) continue;
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.augmentationDots() != 0
+                    || n.leadingRestBeats() != 0 || n.tiedFromPrevious() || n.boundaryTies() != 0
+                    || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0
+                    || out.containsKey(n)) return;
+            lane.add(n);
+        }
+        if (lane.size() < beats * 3 / 2) return;
+        lane.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        var silence = new ArrayList<>(rests);
+        silence.sort(Comparator.comparingDouble(ScoreRestEvent::positionInMeasure));
+        int i = 0, own = 0, votes = 0;
+        var plan = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        for (int beat = 0; beat < beats; beat++) {
+            if (i == lane.size()) return;
+            float x = lane.get(i).positionInMeasure();
+            if (Math.abs(x * beats - beat - .24f) > .22f) return;
+            boolean shortBeat = (beat & 1) != 0;
+            boolean hasRest = false;
+            if (shortBeat) {
+                var rest = silence.get(beat / 2);
+                if (rest.staffCount() != 2 || rest.durationBeats() != .5
+                        || Math.abs((rest.positionInMeasure() - x) * beats - .5) > .2) return;
+                hasRest = rest.staffIndex() == hand;
+                if (hasRest) own++;
+            }
+            int first = i, stem = 0, quarters = 0;
+            while (i < lane.size() && lane.get(i).positionInMeasure() - x <= .035) {
+                var n = lane.get(i++);
+                if (n.followingRestBeats() != (hasRest ? .5 : 0) || stem * n.stemDirection() < 0) return;
+                if (n.stemDirection() != 0) stem = n.stemDirection();
+                if (!shortBeat && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1) quarters++;
+                else if (n.beamCount() != 1) return;
+                plan.put(n, new GrandStaffPulseClock.Placement(beat, shortBeat ? .5 : 1, beats));
+            }
+            if (!shortBeat && (i - first < 2 || quarters * 2 < i - first)) return;
+            votes += quarters;
+        }
+        if (i == lane.size() && own > 0 && votes > beats / 2) out.putAll(plan);
+    }
+
     static void separatedChords(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, int beats,
             Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if ((beats == 4 || beats == 6) && rests.size() == beats / 2 && notes.size() <= 96)
+            for (int hand = 0; hand < 2; hand++) alternatingChords(notes, rests, beats, hand, out);
         if (beats == 2 && rests.size() >= 2)
             for (int hand = 0; hand < 2; hand++) interiorRests(notes, rests, hand, out);
         if (beats == 2) afterDownbeat(notes, rests, out);

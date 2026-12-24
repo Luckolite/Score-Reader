@@ -1404,6 +1404,9 @@ final class GrandStaffPulseClock {
                 placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
             }
             float span = meter == null ? 4f : 4f * meter.numerator() / meter.denominator();
+            if (span == 4 && (meter == null || meter.denominator() == 4) && bar >= 0
+                    && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                EnsemblePhrasePulse.place(entry.getValue(), rests.getOrDefault(bar, List.of()), result);
             if ((meter == null || meter.denominator() == 4) && bar >= 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0 && score.beamSource().groups().isEmpty())
                 LayeredChordPulse.place(entry.getValue(), rests.getOrDefault(bar, List.of()), (int) span, result);

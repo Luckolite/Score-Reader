@@ -53,4 +53,12 @@ public class RestBeforeEntranceTest {
         var shortBar = source(true, 0).withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)));
         assertSame(shortBar, read(shortBar));
     }
+    @Test public void doubleFlagClassificationStillRequiresTheRestContour() {
+        var score = source(true, 0);
+        var input = score.withNotes(List.of(score.notes().get(0).withBeamCount(2), score.notes().get(1)),
+                List.of(0, 1));
+        assertEquals(3.5, read(input).notes().get(0).leadingRestBeats(), 0);
+        source(false, 0);
+        assertSame(input, read(input));
+    }
 }

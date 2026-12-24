@@ -3,6 +3,7 @@
 package io.github.luckolite.interpreter;
 
 import java.util.Arrays;
+import java.util.List;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -28,6 +29,24 @@ public class NaturalCancellationTest {
         stroke(g, 0, 49, W, 2);
         assertTrue(NaturalCancellation.confirmed(g, g.clone(), W, H, 100, 50, 20));
         assertTrue(NaturalCancellation.confirmed(g, g.clone(), W, H, 100, 51, 19));
+    }
+
+    @Test public void ledgerNaturalAlsoNeedsAnIndependentlyMarkedOctave() {
+        var g = ink();
+        var bars = List.of(new MeasureRegion(0, 1, .1f, .9f));
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(0, 40, 10, 0, 2),
+                new PlayingTechniqueDetector.Staff(0, 80, 20, 1, 2));
+        var keys = List.of(new ScoreKeyChange(0, -4));
+        var n = new ScoreNoteEvent(0, .625f, -3, 1, 2, .5f, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 2).withStemDirection(1).withClef(ScoreNoteEvent.CLEF_BASS);
+        var octave = n.withStaffStep(4).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL);
+        var single = new ScorePageInterpretation(bars, List.of(n), 0, keys, List.of());
+        var pair = new ScorePageInterpretation(bars, List.of(n, octave), 0, keys, List.of());
+        assertSame(single, NaturalCancellation.apply(single, g, g.clone(), W, H, staffs));
+        var fixed = NaturalCancellation.apply(pair, g, g.clone(), W, H, staffs);
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_NATURAL, fixed.notes().get(0).writtenAccidental());
+        Arrays.fill(g, (byte) 255);
+        assertSame(pair, NaturalCancellation.apply(pair, g, g.clone(), W, H, staffs));
     }
 
     @Test public void bothRastersMustShowOffsetStems() {

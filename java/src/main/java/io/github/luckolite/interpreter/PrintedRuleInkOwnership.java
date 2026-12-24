@@ -10,16 +10,19 @@ final class PrintedRuleInkOwnership {
 
     private static final float[] NEAR_OFFSETS = {-.9f, -.65f, -.4f, .4f, .65f, .9f};
 
-    /** Shared ledger rules extend well beyond a tremolo and repeat at the staff gap. */
+    /** Shared ledger and staff rules extend well beyond a tremolo and repeat at the staff gap. */
     static boolean matchesLedgerStack(
             byte[] gray, int width, int height, int x, float center,
             float staffTop, float gap, float slope, int threshold) {
-        if (!Float.isFinite(staffTop) || !Float.isFinite(gap) || !Float.isFinite(slope)
+        if (gray == null || gray.length != (long) width * height || !Float.isFinite(center)
+                || !Float.isFinite(staffTop) || !Float.isFinite(gap) || !Float.isFinite(slope)
                 || gap < 8 || gap > Math.min(width, height) * .25f) return false;
         float phase = (center - staffTop) / gap;
         int rule = Math.round(phase);
         float phaseError = Math.abs(phase - rule);
-        if (rule >= 0 && rule <= 4 || phaseError > .26f) return false;
+        if (rule >= 0 && rule <= 4) return rule > 0 && rule < 4 && phaseError <= .15f
+                && continuousBand(gray, width, height, x, center, gap, slope, threshold);
+        if (phaseError > .26f) return false;
         int reach = Math.round(gap * 1.6f);
         int tolerance = Math.round(gap * .12f);
         if (x - reach < 0 || x + reach >= width || !wideRule(
@@ -39,6 +42,46 @@ final class PrintedRuleInkOwnership {
         return supported == 2
                 && wideRule(gray, width, height, x, boundary, slope, threshold, reach, tolerance)
                 && levelLedgerEdges(gray, width, height, x, center, gap, slope);
+    }
+
+    // A narrow stroke aligned with a staff rule can fool the short-wing
+    // detector on a heavy scan. Require matching stroke widths outside
+    // both possible tips as well as a neighboring rule.
+    private static boolean continuousBand(byte[] gray, int w, int h, int x, float center,
+            float gap, float slope, int threshold) {
+        int reach = Math.round(2.5f * gap), tolerance = Math.round(.13f * gap);
+        if (x - reach < 0 || x + reach >= w) return false;
+        int rails = 0;
+        for (int level = -1; level <= 1; level++) {
+            if (wideRule(gray, w, h, x, center + level * gap, slope, threshold, reach,
+                    level == 0 ? tolerance : Math.round(.2f * gap))) rails++;
+            else if (level == 0) return false;
+            if (level != 0 && wideRule(gray, w, h, x, center + level * .5f * gap, slope, threshold,
+                    reach, tolerance)) return false;
+        }
+        if (rails < 2 || !levelLedgerEdges(gray, w, h, x, center, gap, slope)) return false;
+        for (int dir : new int[]{-1, 1}) {
+            int near = widthAt(gray, w, h, x, center, slope, gap, dir * Math.round(.40f * gap), threshold);
+            if (near < .16f * gap || near > .40f * gap) return false;
+            int matches = 0;
+            for (int i = Math.round(1.25f * gap); i <= reach; i++) {
+                int far = widthAt(gray, w, h, x, center, slope, gap, i * dir, threshold);
+                if (far >= near - 1 && far <= near + 1) matches++;
+            }
+            if (matches < .18f * gap) return false;
+        }
+        return true;
+    }
+
+    private static int widthAt(byte[] gray, int w, int h, int x, float center, float slope, float gap,
+            int offset, int threshold) {
+        int middle = Math.round(center + offset * slope);
+        int radius = Math.round(.35f * gap);
+        if (middle < radius || middle + radius >= h) return 0;
+        int dark = 0;
+        for (int y = middle - radius; y <= middle + radius; y++)
+            if ((gray[y * w + x + offset] & 255) < threshold) dark++;
+        return dark;
     }
 
     private static boolean levelLedgerEdges(

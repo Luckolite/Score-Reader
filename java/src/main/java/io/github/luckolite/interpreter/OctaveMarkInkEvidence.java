@@ -20,13 +20,24 @@ final class OctaveMarkInkEvidence {
             for (var neighboring : words) {
                 float rowDistance = Math.abs(row.top() - neighboring.top());
                 if (rowDistance >= rowsHigh * .75f && rowDistance <= rowsHigh * 1.55f
-                        && Math.abs(neighboring.left() - row.left()) <= leftTolerance
+                        && (Math.abs(neighboring.left() - row.left()) <= leftTolerance
+                            || stackedText(row, neighboring, candidate))
                         && neighboring.bottom() - neighboring.top() >= rowsHigh * .65f
                         && neighboring.bottom() - neighboring.top() <= rowsHigh * 1.5f
                         && proseLine(neighboring, width, height)) return true;
             }
         }
         return false;
+    }
+
+    // A lyric line can split into multiple text boxes. Require extensive
+    // overlap and a second line covering this same horizontal position.
+    private static boolean stackedText(PlayingTechniqueDetector.Word row,
+            PlayingTechniqueDetector.Word peer, PlayingTechniqueDetector.Word mark) {
+        if (row.right() - row.left() < .5f || peer.left() > mark.left() || peer.right() < mark.right()
+                || row.text().indexOf('8') >= 0 || row.text().contains("15")) return false;
+        float shared = Math.min(peer.right(), row.right()) - Math.max(peer.left(), row.left());
+        return shared >= .8f * (row.right() - row.left());
     }
 
     private static boolean proseLine(PlayingTechniqueDetector.Word row, int width, int height) {

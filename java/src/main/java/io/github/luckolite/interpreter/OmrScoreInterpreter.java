@@ -1215,7 +1215,8 @@ final class OmrScoreInterpreter {
                 }
             }
             if (staff != null && plausibleHead(head, staff.gap)) {
-                if (flatStemlessFragment(gray, width, height, head, staff.gap)
+                if ((flatStemlessFragment(gray, width, height, head, staff.gap)
+                        && !clippedChordHead(head, staff, height, headComponents))
                         || staffCrossedNestedSlur(gray, width, height, head, staff))
                     rejectedSlurHeads.add(head);
                 else heads.add(head);
@@ -2642,6 +2643,7 @@ final class OmrScoreInterpreter {
             int thirdLedgerFlags = unpitched ? 0
                     : flaggedThirdLedgerCount(labels, gray, annotationGray, width, height, head, staff);
             boolean flaggedThirdLedgerSpace = thirdLedgerFlags > 0;
+            boolean ledgerBeam = false;
             if (crossedFlaggedStem == 0 && lowerCrossedDyad == null && !flaggedThirdLedgerSpace
                     && !lowerOpeningQuarter && hookedStep == 0
                     && !stretchedUpperLedgerSpace
@@ -2780,6 +2782,9 @@ final class OmrScoreInterpreter {
                     && !(raisedThird = raisedLedgerThird(gray, annotationGray, width, height, head, physicalStaff, staff, heads))
                     && !beamedBassLedgerThird && !beamedBassLedgerFifth && !bassLedgerThird
                     && !ensembleLedgerSpace(labels, annotationGray, width, height, head, staff, heads)
+                    && !(ledgerBeam = staff.count >= 3
+                            && InnerLedgerBeam.proved(gray, labels, width, height, Math.round(head.centerX),
+                                    Math.round(head.centerY), staff.top, staff.gap))
                     && !(recoveredShadedChordHeads.contains(head)
                             && ShadedChordHeadRecovery.hasLedgerRails(
                                     gray,
@@ -2862,9 +2867,14 @@ final class OmrScoreInterpreter {
                     : upperSpaceAtBeamBoundary ? 17
                     : unpitched ? printedPitchStep(gray, width, height, head, localBottom, localGap)
                     : printedPitchStep(gray, annotationGray, width, height, head, localBottom, localGap);
+            if (ledgerBeam) step = 11;
             if ((step == -6 || step == 12 || step == 14)
                     && ensembleLedgerSpace(labels, annotationGray, width, height, head, staff, heads))
                 step += step < 0 ? 1 : -1;
+            if (head.maxY == height - 1 && clippedChordHead(head, staff, height, heads)) {
+                int restored = Math.round((localBottom - head.minY) * 2 / localGap - 1);
+                if (step == restored + 1) step = restored;
+            }
             if (staff.clipped != null && head.maxY == height - 1 && step == 1
                     && Math.abs(localBottom - head.minY - .5f * localGap) < .16f * localGap
                     && head.maxX - head.minX >= .75f * localGap) step = 0;
@@ -4790,6 +4800,16 @@ final class OmrScoreInterpreter {
                     if (partUnpitched) part = partCross;
                     int partStep =
                             printedPitchStep(gray, width, height, part, localBottom, localGap);
+                    // A displaced pair separated by one space step cannot span a third.
+                    if (staff.clipped != null && !partUnpitched && seconds.size() == 2 && partStep >= 12) {
+                        var lower = seconds.get(0) == part ? seconds.get(1) : seconds.get(0);
+                        float dy = lower.centerY - part.centerY;
+                        float dx = Math.abs(lower.centerX - part.centerX);
+                        if (dy >= .35f * localGap && dy <= .72f * localGap
+                                && dx > .78f * localGap && dx < 1.4f * localGap
+                                && printedPitchStep(gray, width, height, lower, localBottom, localGap) == partStep - 2)
+                            partStep--;
+                    }
                     int partAccidental =
                             partUnpitched
                                     ? ScoreNoteEvent.ACCIDENTAL_FROM_KEY
@@ -38272,6 +38292,21 @@ final class OmrScoreInterpreter {
                         - (prepared[row + x] & 255) >= minimumContrast
                 && Math.min(original[row + left] & 255, original[row + right] & 255)
                         - (original[row + x] & 255) >= minimumContrast;
+    }
+
+    // A filled head cut by the page edge can be wider than twice its visible height.
+    private static boolean clippedChordHead(Component head, Staff staff, int height, List<Component> peers) {
+        if (head.maxY != height - 1 || staff.clipped == null) return false;
+        float gap = staff.gap;
+        float width = head.maxX - head.minX + 1, depth = height - head.minY;
+        if (width < .9f * gap || width > 1.45f * gap || depth < .43f * gap
+                || depth > .68f * gap || head.area < .68f * width * depth) return false;
+        for (var peer : peers) {
+            float dy = head.centerY - peer.centerY;
+            if (dy > 1.2f * gap && dy < 2.8f * gap && Math.abs(head.centerX - peer.centerX) < .22f * gap
+                    && peer.area >= .48f * gap * gap && plausibleHead(peer, gap)) return true;
+        }
+        return false;
     }
 
     private static boolean ensembleLedgerSpace(byte[] labels, byte[] raw, int w, int h,

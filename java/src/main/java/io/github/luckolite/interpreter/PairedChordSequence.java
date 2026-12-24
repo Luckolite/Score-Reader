@@ -69,6 +69,7 @@ final class PairedChordSequence {
                 lane.add(new Attack(n.positionInMeasure()));
             lane.get(lane.size() - 1).add(n);
         }
+        if (mirroredEighths(a, b, beats, out) || mirroredEighths(b, a, beats, out)) return;
         if (a.size() == 2 * beats && b.size() == beats) counterpoint(a, b, out, beats);
         if (b.size() == 2 * beats && a.size() == beats) counterpoint(b, a, out, beats);
         if (tremolo) return;
@@ -92,6 +93,69 @@ final class PairedChordSequence {
         if (a.size() == b.size()) sustained(a, b, out);
         else if (a.size() > b.size()) mixed(a, b, out);
         else mixed(b, a, out);
+    }
+
+    // When a moving bass closes the bar independently, stemless heads on the
+    // last few chord attacks cannot consume a separate subdivision.
+    private static boolean mirroredEighths(List<Attack> hand, List<Attack> bass, int beats,
+            Map<ScoreNoteEvent, Placement> out) {
+        if (bass.size() != 2 * beats || hand.size() < 3 || hand.size() > bass.size() + 1) return false;
+        if (bass.get(0).x() > .24 || bass.get(bass.size() - 1).x() < .78) return false;
+        int stem = 0;
+        for (var column : bass) {
+            if (column.eighths != 1 || column.notes.stream().anyMatch(n -> n.beamCount() > 1
+                    || n.augmentationDots() != 0 || n.beamCount() == 0 && n.unbeamedDurationBeats() < 1)) return false;
+            for (var n : column.notes) if (n.beamCount() == 1) {
+                if (n.stemDirection() == 0 || stem != 0 && n.stemDirection() != stem) return false;
+                stem = n.stemDirection();
+            }
+        }
+        for (var column : bass) for (var n : column.notes)
+            if (n.beamCount() == 0 && n.stemDirection() != -stem) return false;
+        int tick = 0, chords = 0, conflicts = 0;
+        var plan = new java.util.IdentityHashMap<ScoreNoteEvent, Placement>();
+        for (int i = 0; i < hand.size(); i++) {
+            var col = hand.get(i);
+            if (tick >= bass.size() || !col.aligned(bass.get(tick)) || col.notes.size() < 2) return false;
+            if (col.eighths == 0) {
+                if (i > 0) return false;
+                double value = ScoreNoteTiming.writtenDurationBeats(col.notes.get(0));
+                if (value < 1 || value * 2 != Math.rint(value * 2) || col.notes.stream().anyMatch(
+                        n -> n.beamCount() != 0 || ScoreNoteTiming.writtenDurationBeats(n) != value)) return false;
+                tick = (int) (value * 2);
+                continue;
+            }
+            int direction = 0;
+            for (var n : col.notes) {
+                if (n.augmentationDots() != 0 || (n.beamCount() != 1 && n.beamCount() != 2)
+                        || n.tiedFromPrevious() || n.boundaryTies() != 0) return false;
+                if (n.stemDirection() == 0) {
+                    if (n.beamCount() == 2) conflicts++;
+                    continue;
+                }
+                if (n.beamCount() != 1 || direction != 0 && direction != n.stemDirection()) return false;
+                direction = n.stemDirection();
+            }
+            if (direction == 0) return false;
+            var pulse = new Placement(tick * .5, .5, beats);
+            for (var n : col.notes) plan.put(n, pulse);
+            if (i + 1 < hand.size() && hand.get(i + 1).notes.size() == 1) {
+                var displaced = hand.get(++i).notes.get(0);
+                if (tick + 1 != bass.size() || displaced.stemDirection() != 0 || direction != 1
+                        || displaced.tiedFromPrevious() || displaced.boundaryTies() != 0
+                        || displaced.augmentationDots() != 0 || displaced.beamCount() != 2
+                        || displaced.positionInMeasure() - col.x() > .09
+                        || col.notes.stream().noneMatch(n -> n.staffStep() == displaced.staffStep() + 1
+                                && n.stemDirection() == 1)) return false;
+                plan.put(displaced, pulse);
+                conflicts++;
+            }
+            tick++;
+            chords++;
+        }
+        if (tick != bass.size() || chords < 3 || conflicts == 0) return false;
+        out.putAll(plan);
+        return true;
     }
 
     // Under a complete quarter pulse a shifted head can still belong to the

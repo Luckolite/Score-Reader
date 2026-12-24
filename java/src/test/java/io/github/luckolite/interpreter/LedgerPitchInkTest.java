@@ -78,6 +78,47 @@ public class LedgerPitchInkTest {
         assertEquals(13, read(missing).notes().get(0).staffStep());
     }
 
+    @Test public void interiorStaffUsesItsOwnLedgerAndSpacing() {
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(10, 70, 15, 0, 3),
+                new PlayingTechniqueDetector.Staff(90, 170, 20, 1, 3),
+                new PlayingTechniqueDetector.Staff(330, 410, 20, 2, 3));
+        var base = score(-4, 205, false);
+        var note = new ScoreNoteEvent(0, .5f, -4, 1, 3, 205f / H, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withStemDirection(1);
+        var source = new ScorePageInterpretation(base.measures(), List.of(note));
+        rule(190);
+        assertEquals(-3, LedgerPitchInk.apply(source, gray, W, H, staffs).notes().get(0).staffStep());
+        assertSame(source, read(source));
+        rule(208);
+        assertSame(source, LedgerPitchInk.apply(source, gray, W, H, staffs));
+    }
+
+    @Test public void anExtraLedgerMustBeFollowedByAFullStaffRule() {
+        var source = score(-1, 187, false);
+        rule(190);
+        rule(170);
+        assertSame(source, read(source));
+        for (int j = 169; j <= 171; j++) Arrays.fill(gray, j * W + X - 70, j * W + X + 71, (byte) 0);
+        assertEquals(-2, read(source).notes().get(0).staffStep());
+        for (int j = 189; j <= 191; j++) Arrays.fill(gray, j * W + X - 70, j * W + X + 71, (byte) 0);
+        assertSame(source, read(source));
+    }
+
+    @Test public void outerLineKeepsTheSignAndCannotConsumeASecond() {
+        var base = score(11, 293, false);
+        var signed = base.notes().get(0).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL);
+        rule(290);
+        rule(310);
+        for (int j = 329; j <= 331; j++) Arrays.fill(gray, j * W + X - 70, j * W + X + 71, (byte) 0);
+        var single = new ScorePageInterpretation(base.measures(), List.of(signed));
+        var fixed = read(single);
+        assertEquals(12, fixed.notes().get(0).staffStep());
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_NATURAL, fixed.notes().get(0).writtenAccidental());
+        assertSame(fixed, read(fixed));
+        var pair = new ScorePageInterpretation(base.measures(), List.of(signed, signed.withStaffStep(12)));
+        assertSame(pair, read(pair));
+    }
+
     @Test public void scaleThinRuleThicknessToTheRaster() {
         var source = score(12, 289, false);
         Arrays.fill(gray, (byte) 255);
@@ -89,6 +130,10 @@ public class LedgerPitchInkTest {
         var corrected = LedgerPitchInk.apply(source, gray, W, H, staffs);
         assertEquals(11, corrected.notes().get(0).staffStep());
         Arrays.fill(gray, 300 * W + X - 17, 300 * W + X + 18, (byte) 0);
+        assertSame(source, LedgerPitchInk.apply(source, gray, W, H, staffs));
+        Arrays.fill(gray, 300 * W + X - 17, 300 * W + X + 18, (byte) 155);
+        assertEquals(11, LedgerPitchInk.apply(source, gray, W, H, staffs).notes().get(0).staffStep());
+        Arrays.fill(gray, 301 * W + X - 17, 301 * W + X + 18, (byte) 155);
         assertSame(source, LedgerPitchInk.apply(source, gray, W, H, staffs));
     }
 }

@@ -18,7 +18,7 @@ final class NaturalCancellation {
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
             if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() >= 2
-                    || n.staffStep() < 0 || n.staffStep() > 8
+                    || n.staffStep() < -6 || n.staffStep() > 14
                     || n.measureIndex() < 0 || n.measureIndex() >= score.measures().size()
                     || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tiedFromPrevious()
                     || n.boundaryTies() != 0 || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
@@ -32,6 +32,8 @@ final class NaturalCancellation {
             float x = w * (bar.left() + n.positionInMeasure() * (bar.right() - bar.left()));
             float gap = staffs.get(n.staffIndex()).gap();
             if (!confirmed(gray, raw, w, h, x, n.pageY() * h, gap)) continue;
+            if ((n.staffStep() < 0 || n.staffStep() > 8)
+                    && !pairedNatural(notes, n, gap, w * (bar.right() - bar.left()))) continue;
             if (updated == null) updated = new ArrayList<>(notes);
             updated.set(i, n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL));
         }
@@ -39,6 +41,20 @@ final class NaturalCancellation {
         var owners = new ArrayList<Integer>(notes.size());
         for (int i = 0; i < notes.size(); i++) owners.add(i);
         return score.withNotes(updated, owners).withClockContextSource(score.clockContextSource());
+    }
+
+    // Ledger lines can mimic a crossbar. Require a separately marked
+    // octave on the same chord in addition to the local two-raster proof.
+    private static boolean pairedNatural(List<ScoreNoteEvent> notes, ScoreNoteEvent n, float gap, float span) {
+        for (var peer : notes) {
+            if (peer.measureIndex() == n.measureIndex() && peer.staffIndex() == n.staffIndex()
+                    && peer.kind() == ScoreNoteEvent.Kind.PITCHED && !ScoreNoteTiming.grace(peer)
+                    && peer.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL
+                    && Math.abs(peer.staffStep() - n.staffStep()) == 7
+                    && Math.abs(peer.positionInMeasure() - n.positionInMeasure()) * span < .45f * gap)
+                return true;
+        }
+        return false;
     }
 
     static boolean confirmed(byte[] gray, byte[] raw, int w, int h, float x, float y, float gap) {

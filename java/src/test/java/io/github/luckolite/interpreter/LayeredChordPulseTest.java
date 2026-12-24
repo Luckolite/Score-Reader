@@ -51,4 +51,28 @@ public class LayeredChordPulseTest {
         LayeredChordPulse.place(row, List.of(), 4, out);
         assertTrue(out.isEmpty());
     }
+    private static List<ScoreNoteEvent> dottedLine() {
+        var row = new ArrayList<ScoreNoteEvent>();
+        for (int hand = 0; hand < 3; hand++) {
+            row.add(note(hand, 2, .13f, 0).withBeamDotsAndStem(hand == 0 ? 1 : 0, 1, 1,
+                    hand == 0 ? 0 : 1));
+            row.add(note(hand, 4, .55f, 1));
+            row.add(note(hand, 5, .76f, 0));
+        }
+        return row;
+    }
+
+    @Test public void aFlagAliasNeedsEveryAttackInAllThreeParts() {
+        var row = dottedLine();
+        var out = new IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        LayeredChordPulse.place(row, List.of(), 3, out);
+        assertEquals(1, out.size());
+        assertEquals(1.5, out.get(row.get(0)).duration(), 0);
+        out.clear();
+        LayeredChordPulse.place(row, List.of(), 4, out);
+        assertTrue(out.isEmpty());
+        row.remove(4);
+        LayeredChordPulse.place(row, List.of(), 3, out);
+        assertTrue(out.isEmpty());
+    }
 }

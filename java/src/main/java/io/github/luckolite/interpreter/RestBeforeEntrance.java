@@ -12,12 +12,22 @@ final class RestBeforeEntrance {
     static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange initial, byte[] gray, int w, int h,
             List<PlayingTechniqueDetector.Staff> staffs) {
         var notes = score.notes();
-        if (gray == null || gray.length != (long) w * h || score.rests().size() < 2) return score;
+        if (gray == null || gray.length != (long) w * h || score.rests().isEmpty()) return score;
         ArrayList<ScoreNoteEvent> fixed = null;
         ArrayList<ScoreRestEvent> rests = null;
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
-            if (n.stemDirection() != 0 || n.beamCount() != 1 || n.leadingRestBeats() <= 0
+            var entrance = finalSixteenth(score, n, initial, gray, w, h, staffs);
+            if (entrance != null) {
+                if (fixed == null) {
+                    fixed = new ArrayList<>(notes);
+                    rests = new ArrayList<>(score.rests());
+                }
+                fixed.set(i, n.withBeamCount(2).withLeadingRest(entrance.onset()));
+                rests.add(entrance.rest());
+                continue;
+            }
+            if (n.stemDirection() != 0 || (n.beamCount() != 1 && n.beamCount() != 2) || n.leadingRestBeats() <= 0
                     || n.followingRestBeats() <= 0 || n.augmentationDots() != 0 || n.tupletDivisor() != 1
                     || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.tiedFromPrevious()
                     || n.boundaryTies() != 0 || n.articulations() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
@@ -78,6 +88,90 @@ final class RestBeforeEntrance {
         return score.withNotes(fixed, keep).withRests(rests).withClockContextSource(
                 score.clockContextSource().afterNoteInsertions(keep).withRestCount(rests.size()));
     }
+
+    private record Entrance(ScoreRestEvent rest, float onset) {}
+
+    // A cropped upstem may show just one hook. Its preceding sixteenth rest
+    // and an uninterrupted eighth-note line can still close the last beat.
+    private static Entrance finalSixteenth(ScorePageInterpretation score, ScoreNoteEvent n,
+            ScoreMeterChange initial, byte[] gray, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (n.positionInMeasure() < .8 || n.beamCount() != 1 || n.stemDirection() != 1
+                || n.leadingRestBeats() != .5 || n.followingRestBeats() != 0 || n.tiedFromPrevious()
+                || n.boundaryTies() != 0 || n.crossStaffBeam() || n.tupletDivisor() != 1
+                || n.augmentationDots() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(n)
+                || n.staffIndex() != 0 || n.staffCount() < 2 || n.staffCount() != staffs.size()
+                || n.measureIndex() == 0 && score.openingPickup()) return null;
+        int bar = n.measureIndex();
+        if (bar < 0 || bar >= score.measures().size()) return null;
+        var region = score.measures().get(bar);
+        if (region.cadenceQuarterBeats() != 0) return null;
+        var meter = initial;
+        for (var change : score.meterChanges()) if (change.measureIndex() <= bar) meter = change;
+        if (meter == null || meter.denominator() != 4 || meter.numerator() < 2 || meter.numerator() > 6)
+            return null;
+        var line = new ArrayList<ScoreNoteEvent>();
+        for (var other : score.notes()) {
+            if (other.staffIndex() == 0 && other != n && (other.measureIndex() == bar
+                    || other.measureIndex() == bar + 1 && other.tiedFromPrevious())) return null;
+            if (other.measureIndex() != bar || other.staffIndex() != 1) continue;
+            if (other.staffCount() != n.staffCount() || other.beamCount() != 1 || other.augmentationDots() != 0
+                    || other.tupletDivisor() != 1 || other.crossStaffBeam() || ScoreNoteTiming.grace(other)
+                    || other.leadingRestBeats() != 0 || other.followingRestBeats() != 0) return null;
+            line.add(other);
+        }
+        int last = meter.numerator() * 2 - 1;
+        if (line.size() != last + 1) return null;
+        line.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        float start = line.get(0).positionInMeasure(), end = line.get(last).positionInMeasure();
+        float step = (end - start) / last;
+        if (step < .7f / line.size() || step > 1.1f / line.size()
+                || Math.abs(n.positionInMeasure() - end - step * .5f) > .17f * step) return null;
+        for (int i = 1; i < last; i++)
+            if (Math.abs(line.get(i).positionInMeasure() - start - step * i) > step * .12) return null;
+        boolean anchor = false;
+        for (var r : score.rests()) {
+            if (r.measureIndex() != bar || r.staffIndex() != 0) continue;
+            if (anchor || r.durationBeats() != .5 || Math.abs(r.positionInMeasure() - end + step) > step * .12)
+                return null;
+            anchor = true;
+        }
+        float gap = staffs.get(0).gap();
+        float x = w * (region.left() + (region.right() - region.left()) * end);
+        float y = n.pageY() * h + (n.staffStep() - 4) * gap * .5f;
+        if (!anchor || n.pageY() * h > 3.4f * gap || !shortRest(gray, w, h, x, y, gap)) return null;
+        var rest = new ScoreRestEvent(bar, end, (y + .5f * gap) / h, 3 * gap / h, 0, n.staffCount(), .25);
+        return new Entrance(rest, meter.numerator() - .25f);
+    }
+
+    // Test the two broad lobes and the thin descending tail between the staff rules.
+    private static boolean shortRest(byte[] gray, int w, int h, float x, float y, float gap) {
+        if (!(gap >= 10 && gap <= 40 && x >= 2 * gap && x < w - 2 * gap
+                && y >= gap && y < h - 2 * gap)) return false;
+        float[] centers = new float[3];
+        int radius = Math.round(gap * 1.25f);
+        for (int i = 0; i < 3; i++) {
+            int hits = 0;
+            for (int row = Math.round(y + (i - .7f) * gap); row <= y + (i - .3f) * gap; row++) {
+                int count = 0, sum = 0;
+                for (int d = -radius; d <= radius; d++) {
+                    if ((gray[row * w + Math.round(x) + d] & 255) >= 160) continue;
+                    count++;
+                    sum += d;
+                }
+                if (i < 2 ? count < .76f * gap || count > 1.45f * gap : count < .10f * gap || count > .42f * gap)
+                    continue;
+                centers[i] += sum / (gap * count);
+                hits++;
+            }
+            if (hits < gap * .24f) return false;
+            centers[i] /= hits;
+        }
+        float shift = centers[0] - centers[1];
+        return Math.abs(centers[0]) < .35 && shift > .1 && shift < .45
+                && centers[2] > centers[1] && centers[2] - centers[1] < .55f;
+    }
+
 
     // The two lobes are joined by a narrow diagonal. A vertical shaft or
     // continuous filled body is not sufficient.

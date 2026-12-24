@@ -16,6 +16,7 @@ final class LayeredChordPulse {
         if (beats < 3 || beats > 6 || row.size() < 3 * beats - 1 || row.size() > 128) return;
         int count = row.get(0).staffCount();
         if (count < 3 || count > 12) return;
+        if (rests.isEmpty()) sharedOpening(row, beats, count, out);
         int high = count - 2, low = count - 1;
         var upper = new ArrayList<ScoreNoteEvent>();
         var lower = new ArrayList<ScoreNoteEvent>();
@@ -70,6 +71,42 @@ final class LayeredChordPulse {
             int i = (int) Math.round((n.positionInMeasure() - x[0]) / step);
             out.put(n, new GrandStaffPulseClock.Placement(i, 1, beats));
         }
+    }
+
+    // A slur entering a clipped stem can resemble a returning flag. Only
+    // lengthen the dotted opening when every staff proves the same complete line.
+    private static void sharedOpening(List<ScoreNoteEvent> row, int beats, int count,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        ScoreNoteEvent candidate = null;
+        for (var n : row) {
+            if (n.positionInMeasure() > .20 || n.augmentationDots() != 1 || n.beamCount() != 1) continue;
+            if (candidate != null || n.staffIndex() != 0 || n.stemDirection() != 1) return;
+            candidate = n;
+        }
+        if (candidate == null || out.containsKey(candidate)) return;
+        var sorted = new ArrayList<>(row);
+        sorted.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        double end = 0, length = 0, x = -1;
+        int mask = 0, all = (1 << count) - 1;
+        for (var n : sorted) {
+            if (n.staffCount() != count || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.crossStaffBeam()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || n.tupletDivisor() != 1
+                    || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0) return;
+            if (n.positionInMeasure() - x > .035) {
+                if (mask != 0 && mask != all) return;
+                x = n.positionInMeasure();
+                if (Math.abs(x * beats - end) > .55) return;
+                length = end == 0 ? 1.5 : ScoreNoteTiming.writtenDurationBeats(n);
+                end += length;
+                mask = 0;
+            }
+            if (n == candidate) {
+                if (end != 1.5) return;
+            } else if (ScoreNoteTiming.writtenDurationBeats(n) != length) return;
+            mask |= 1 << n.staffIndex();
+        }
+        if (mask == all && end == beats) out.put(candidate, new GrandStaffPulseClock.Placement(0, 1.5, beats));
     }
 
     private static boolean plain(ScoreNoteEvent n) {

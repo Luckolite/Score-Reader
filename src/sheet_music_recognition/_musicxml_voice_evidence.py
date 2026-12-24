@@ -22,6 +22,7 @@ def shared_head_voices(page, source_notes, clocks, measure_starts):
         if not 0 <= bar < len(measure_starts) - 1 or len(indices) < 4:
             continue
         attacks = {1: {}, -1: {}}
+        triplets = 0
         owners, heads, sides = set(), defaultdict(list), {}
         for i in indices:
             event = page['events'][i]
@@ -37,11 +38,16 @@ def shared_head_voices(page, source_notes, clocks, measure_starts):
                     or (note.get('measureIndex'), note.get('staffIndex'), note.get('staffCount')) != (bar, staff, count)
                     or note.get('kind', 'PITCHED') != 'PITCHED' or type(event.get('midi')) is not int
                     or type(x) not in (float, int) or type(y) not in (float, int) or not (0 <= x <= 1 and 0 < y <= 1)
-                    or note.get('tupletDivisor', 1) != 1 or note.get('visualSize', 'FULL') != 'FULL'
+                    or note.get('visualSize', 'FULL') != 'FULL'
                     or event.get('tiedFromPrevious') or note.get('articulations', 0) & (1 << 15 | 7 << 16)
                     or any(note.get(k) for k in ('crossStaffBeam', 'octaveShift', 'tiedFromPrevious'))
                     or attacks[stem].setdefault(start, duration) != duration):
                 break
+            if note.get('tupletDivisor', 1) != 1:
+                if (note.get('tupletDivisor') != 3 or note.get('tupletNormalNotes') != 2
+                        or note.get('beamCount') != 1 or duration != ticks(1 / 3)):
+                    break
+                triplets += 1
             heads[start, duration, x, y, event['midi']].append(stem)
             sides[i] = -stem
         else:
@@ -59,7 +65,16 @@ def shared_head_voices(page, source_notes, clocks, measure_starts):
                     cursor += row[at]
                 return cursor == ticks(measure_starts[bar + 1])
 
-            if all(complete(row) for row in attacks.values()):
+            if triplets:
+                # Two or more consecutive groups with opposing stems may enter after a single voice.
+                if triplets != len(indices) or not complete(attacks[-1]):
+                    continue
+                paired = sorted(at for (at, _, _, _, _), stems in heads.items() if sorted(stems) == [-1, 1])
+                if (len(paired) >= 6 and len(paired) % 3 == 0 and len(paired) == len(attacks[1])
+                        and len(indices) == len(paired) + len(attacks[-1])
+                        and all(b - a == ticks(1 / 3) for a, b in zip(paired, paired[1:]))):
+                    result.update(sides)
+            elif all(complete(row) for row in attacks.values()):
                 result.update(sides)
     return result
 

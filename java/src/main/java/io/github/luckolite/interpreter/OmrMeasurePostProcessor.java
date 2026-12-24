@@ -93,6 +93,7 @@ final class OmrMeasurePostProcessor {
         if (gray != null) recoverLeadingInsetStack(systems, gray, width, height);
         recoverIndependentGrandStaffBars(systems, labels, gray, width, height);
         recoverFaintConnectedBars(systems, labels, gray, width, height);
+        recoverEnsembleRules(systems, labels, gray, width, height);
         recoverWideGrandStaffRepeats(systems, gray, width, height);
         if (gray != null) {
             removeAlignedChordShafts(systems, labels, gray, width, height);
@@ -104,6 +105,56 @@ final class OmrMeasurePostProcessor {
                 if (isUpperOssia(systems.get(i), systems.get(i + 1), labels, width, height))
                     systems.remove(i);
         return new StaffSystems(systems, gray, width, height);
+    }
+
+    /** Long shared rules can disappear from every local staff vote. Require both
+     * continuous paper ink and a stem label through the intervening whitespace. */
+    private static void recoverEnsembleRules(List<SystemRun> systems, byte[] labels, byte[] gray,
+            int width, int height) {
+        if (gray == null) return;
+        for (var system : systems) {
+            if (system.members.size() < 3 || system.gap < 6) continue;
+            int top = Math.max(0, system.top), bottom = Math.min(height - 1, system.bottom);
+            if (bottom - top < system.gap * 14) continue;
+            var cuts = system.boundaries;
+            var found = new ArrayList<Integer>();
+            int margin = Math.max(MeasureBoundaryColumns.minimumMeasureGap(width, system.gap),
+                    Math.round(system.gap * 6));
+            for (int i = 1; i < cuts.size(); i++) {
+                int left = cuts.get(i - 1), right = cuts.get(i);
+                if (right - left < 3 * margin) continue;
+                int last = left;
+                for (int x = left + margin; x <= right - margin; x++) {
+                    if (!ensembleRule(labels, gray, width, x, top, bottom)) continue;
+                    int start = x;
+                    while (x + 1 < right && ensembleRule(labels, gray, width, x + 1, top, bottom)) x++;
+                    int center = (start + x) / 2;
+                    if (x - start + 1 <= system.gap * .65f && center - last >= margin
+                            && right - center >= margin) {
+                        found.add(center);
+                        last = center;
+                    }
+                }
+            }
+            if (!found.isEmpty()) {
+                found.addAll(cuts);
+                found.sort(null);
+                system.boundaries = found;
+            }
+        }
+    }
+
+    static boolean ensembleRule(byte[] labels, byte[] gray, int width, int x, int top, int bottom) {
+        if (x < 0 || x >= width || top < 0 || bottom <= top || bottom >= gray.length / width) return false;
+        int depth = bottom - top + 1;
+        int misses = 0, other = 0, skip = 0;
+        for (int y = top, at = top * width + x; y <= bottom; y++, at += width) {
+            if ((gray[at] & 255) >= RAW_BARLINE_DARK) {
+                if (++misses > depth / 25 || ++skip > depth / 70 + 1) return false;
+            } else skip = 0;
+            if (labels[at] != STEM_OR_REST && ++other > depth / 5) return false;
+        }
+        return true;
     }
 
     /** In an ensemble with a shared bar grid, aligned piano chord shafts are two local events. */

@@ -1411,12 +1411,14 @@ public final class SheetInterpreter {
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
         var beforeSourceClock = complete;
+        complete = SquareAltoClef.apply(complete, annotationGray, width, height, staffs);
         complete = InteriorTrebleClef.apply(complete, labels, annotationGray, width, height, staffs);
         complete = RestBeforeEntrance.apply(complete, inheritedMeter, annotationGray, width, height, staffs);
         complete = CroppedDyadInk.apply(complete, inheritedMeter, annotationGray, width, height, staffs);
         complete = OutsideQuarterRest.apply(complete, annotationGray, width, height, staffs);
         complete = LedgerPitchInk.apply(complete, annotationGray, width, height, staffs);
         complete = HollowStaffPitch.apply(complete, annotationGray, width, height, staffs);
+        complete = HollowChordInk.apply(complete, labels, annotationGray, width, height, staffs);
         complete = EdgeHeadInk.apply(complete, annotationGray, width, height, staffs);
         complete = SharpChordAlias.apply(complete, annotationGray, width, height, staffs);
         complete = NaturalCancellation.apply(complete, gray, annotationGray, width, height, staffs);
@@ -1438,9 +1440,13 @@ public final class SheetInterpreter {
         if (physicalPage == 0) complete = BeamSubdivisionConsensus.apply(complete);
         complete = RepeatedGraceFigure.betweenBeams(complete, labels, width, height);
         complete = DottedHalfDyads.apply(complete, gray, annotationGray, width, height, staffs);
+        complete = UnisonPhraseInk.apply(complete, inheritedMeter, annotationGray, width, height, staffs);
         complete = RepeatedPhraseDots.apply(complete);
         complete = ClosedHalfStack.apply(complete, annotationGray, width, height, staffs);
         complete = PairedChordHeads.repeatedQuarters(complete, width, staffs);
+        complete = EnsembleRestInk.apply(complete, labels, gray, width, height, staffs);
+        complete = DividedPedalInk.apply(complete, gray, width, height, staffs);
+        complete = OpposedTriplets.apply(complete, annotationGray, width, height, staffs);
         if (complete != beforeSourceClock)
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
