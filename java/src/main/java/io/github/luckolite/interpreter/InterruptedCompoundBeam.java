@@ -56,9 +56,9 @@ final class InterruptedCompoundBeam {
             removed.or(pulse.aliases);
             int id = pulse.lead.get(pulse.lead.size() - 3);
             var second = notes.get(id);
-            if (pulse.lead.size() == 3) notes.add(second.withPositionInMeasure(pulse.first)
+            if (pulse.lead.size() == 3) notes.add(second.withBeamDotsAndStem(1, 0, 1, 0).withPositionInMeasure(pulse.first)
                     .withArticulations(0).withFollowingRest(0));
-            notes.set(id, second.withBeamCount(1).withFollowingRest(.25f));
+            notes.set(id, second.withBeamDotsAndStem(1, 0, 1, 0).withFollowingRest(.25f));
             int shortNote = pulse.lead.get(pulse.lead.size() - 2);
             notes.set(shortNote, notes.get(shortNote).withBeamCount(2));
             int close = pulse.lead.get(pulse.lead.size() - 1);
@@ -119,7 +119,7 @@ final class InterruptedCompoundBeam {
             for (int id : ids) {
                 var n = notes.get(id);
                 if (n.staffIndex() == a.staffIndex() && (n.stemDirection() == 0 || n.staffStep() != a.staffStep()
-                        || n.writtenAccidental() != 2 || n.augmentationDots() != 0)) return false;
+                        || n.writtenAccidental() != 2 || n.augmentationDots() > (n == d ? 1 : 0))) return false;
                 if (n.staffIndex() != a.staffIndex() && n.stemDirection() != 0) return false;
             }
             for (var r : page.rests())
@@ -167,7 +167,7 @@ final class InterruptedCompoundBeam {
                 var b = notes.get(row.get(1));
                 var c = notes.get(row.get(2));
                 float gap = lines.get(k).gap();
-                if (row.size() != 3 || b.positionInMeasure() < .42f || c.augmentationDots() == 1) {
+                if (row.size() != 3 || b.positionInMeasure() < .42f || a.positionInMeasure() > .2f || c.augmentationDots() == 1) {
                     if (lead != null) return false;
                     lead = row;
                     continue;
@@ -179,7 +179,8 @@ final class InterruptedCompoundBeam {
                 }
                 if (a.positionInMeasure() > .2 || b.positionInMeasure() > .72 || c.positionInMeasure() < .8
                         || a.staffStep() != b.staffStep() || a.tiedFromPrevious() || c.tiedFromPrevious()
-                        || a.beamCount() > 1 || b.beamCount() > 1 || c.beamCount() > 2
+                        || a.beamCount() > 1 || c.beamCount() > 2
+                        || b.beamCount() > 1 && !g.bareStem(left + b.positionInMeasure() * span, b.pageY() * g.h, gap, b.stemDirection())
                         || b.augmentationDots() > 0 || c.augmentationDots() > 0
                         || a.stemDirection() == 0 || b.stemDirection() == 0 || c.stemDirection() == 0
                         || !g.dot(left + span * a.positionInMeasure(), a.pageY() * g.h, gap, a.staffStep())) return false;
@@ -194,8 +195,12 @@ final class InterruptedCompoundBeam {
             if (lead == null || support.size() < 3) return false;
             var last = notes.get(lead.get(lead.size() - 1));
             float gap = lines.get(last.staffIndex()).gap();
-            if (last.augmentationDots() != 1 || last.beamCount() != 0 || last.unbeamedDurationBeats() != 1
-                    || Math.abs(middle - last.positionInMeasure()) * span > .55 * gap) return false;
+            if (Math.abs(middle - last.positionInMeasure()) * span > .55 * gap
+                    || last.augmentationDots() > 1 || last.beamCount() > 1 || last.unbeamedDurationBeats() > 1) return false;
+            float close = left + last.positionInMeasure() * span;
+            if ((last.augmentationDots() != 1 || last.beamCount() != 0)
+                    && (!g.dot(close, last.pageY() * g.h, gap, last.staffStep())
+                    || !g.bareStem(close, last.pageY() * g.h, gap, 1))) return false;
             for (int id : lead) {
                 var n = notes.get(id);
                 if (n.staffStep() != last.staffStep() && (ScoreNoteTiming.grace(n) || n.stemDirection() == 0)
@@ -207,8 +212,10 @@ final class InterruptedCompoundBeam {
             for (int i = 0; i < count; i++) {
                 var n = notes.get(lead.get(i));
                 if (n.staffStep() != last.staffStep() || n.tiedFromPrevious() || n.stemDirection() != 1
-                        || (i < count - 1 && n.augmentationDots() > 0)
-                        || n.beamCount() != (i == count - 1 ? 0 : i == count - 2 ? 2 : 1)
+                        || (i < count - 1 && n.augmentationDots() > 0 && (i != count - 3
+                        || n.augmentationDots() != 1 || g.dot(left + span * n.positionInMeasure(), n.pageY() * g.h,
+                                gap, n.staffStep())))
+                        || i < count - 1 && n.beamCount() != (i == count - 2 ? 2 : 1)
                         || ScoreNoteTiming.grace(n) || n.writtenAccidental() != 2) return false;
             }
             float second = notes.get(lead.get(count - 3)).positionInMeasure();
@@ -243,7 +250,7 @@ final class InterruptedCompoundBeam {
         // or two thin arms opening away from a joined tip.
         boolean dynamic(ScoreNoteEvent n, PlayingTechniqueDetector.Staff line, float x) {
             float gap = line.gap(), y = n.pageY() * h;
-            if (n.positionInMeasure() < .18 && ScoreNoteTiming.grace(n)) {
+            if (n.positionInMeasure() < .18 && (ScoreNoteTiming.grace(n) || n.stemDirection() == 0)) {
                 for (float j = .7f; j < 1.25f; j += .08f)
                     if (dark(x - gap * .8f, line.bottom() + j * gap)) return false;
                 if (!dark(x, y) || !dark(x, y - gap)) return false;
@@ -259,6 +266,21 @@ final class InterruptedCompoundBeam {
                 float tip = y + j * gap, right = x + .85f * gap;
                 if (!dark(right, tip) && dark(right, tip - gap * .36f)
                         && dark(right, tip + gap * .36f) && dark(x, tip)) return true;
+            }
+            return false;
+        }
+
+        // Slur or staff intersections can register as flags. A clear shaft
+        // with white space beside its tip rules out a flag on that side.
+        boolean bareStem(float x, float y, float gap, int dir) {
+            for (float dx = .3f; dx < .84f; dx += .05f) {
+                int shaft = 0, clear = 0;
+                for (float j = .6f; j < 3.2f; j += .1f) {
+                    float at = y - dir * j * gap;
+                    if (dark(x + dir * dx * gap, at)) shaft++;
+                    if (j > 1.7f && !dark(x + (dir * dx + .5f) * gap, at)) clear++;
+                }
+                if (shaft >= 21 && clear >= 8) return true;
             }
             return false;
         }

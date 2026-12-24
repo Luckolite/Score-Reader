@@ -8,16 +8,16 @@ import java.util.List;
 final class EnsembleDupleHeader {
     private EnsembleDupleHeader() {}
 
-    static int end(byte[] labels, byte[] gray, int w, int h, List<MeasureRegion> bars,
+    static int end(byte[] labels, byte[] gray, byte[] source, int w, int h, List<MeasureRegion> bars,
             List<PlayingTechniqueDetector.Staff> lines) {
-        return end(labels,gray,w,h,bars,lines,MeterFontMatcher::dupleVote);
+        return end(labels, gray, source, w, h, bars, lines,MeterFontMatcher::dupleVote);
     }
 
     interface Vote {
         String read(byte[] gray, int w, MeterChangeDetector.Crop crop);
     }
 
-    static int end(byte[] labels, byte[] gray, int w, int h, List<MeasureRegion> bars,
+    static int end(byte[] labels, byte[] gray, byte[] source, int w, int h, List<MeasureRegion> bars,
             List<PlayingTechniqueDetector.Staff> lines, Vote reader) {
         if (labels == null || gray == null || w <= 0 || h <= 0
                 || labels.length != (long)w*h || gray.length != labels.length) return 0;
@@ -50,7 +50,8 @@ final class EnsembleDupleHeader {
             }
         }
         if (center == 0) return 0;
-        int copies = 0, lastBottom = -1;
+        int copies = 0, originalCopies = 0, lastBottom = -1;
+        boolean alternate = source != null && source != gray && source.length == gray.length;
         for (var line : lines) {
             float g = line.gap();
             if (line.top() < low || line.bottom() > high || Math.abs(g-gap) > gap*.12f) continue;
@@ -64,7 +65,47 @@ final class EnsembleDupleHeader {
             var vote = reader.read(gray, w, crop);
             if ("2/4".equals(vote)) return 0;
             if ("6/8".equals(vote)) copies++;
+            // Require both copies on the same raster. A duplicate view of one staff cannot corroborate it.
+            if (alternate) {
+                var original = reader.read(source, w, crop);
+                if ("2/4".equals(original)) return 0;
+                if ("6/8".equals(original)) originalCopies++;
+            }
         }
-        return copies >= 2 ? center+Math.round(gap) : 0;
+        return copies >= 2 || originalCopies >= 2 ? center+Math.round(gap) : 0;
+    }
+
+    static ScorePageInterpretation suppressRests(ScorePageInterpretation page, int end, int width) {
+        if (end <= 0 || width <= end || page.measures().isEmpty() || page.rests().isEmpty()) return page;
+        var bar = page.measures().get(0);
+        float span = bar.right() - bar.left();
+        if (span <= 0 || page.meterChanges().isEmpty()) return page;
+        var meter = page.meterChanges().get(0);
+        if (meter.measureIndex() != 0 || meter.numerator() != 6 || meter.denominator() != 8) return page;
+        float limit = (end / (float) width - bar.left()) / span;
+        var clock = page.clockContextSource();
+        var removed = new java.util.BitSet();
+        var rests = new java.util.ArrayList<ScoreRestEvent>();
+        var notes = new java.util.ArrayList<>(page.notes());
+        for (int i = 0; i < page.rests().size(); i++) {
+            var rest = page.rests().get(i);
+            if (rest.measureIndex() != 0 || rest.positionInMeasure() >= limit || rest.isFullMeasure()
+                    || clock.ownsRest(i, 0)) {
+                rests.add(rest);
+                continue;
+            }
+            removed.set(i);
+            for (int j = 0; j < notes.size(); j++) {
+                var n = notes.get(j);
+                if (n.measureIndex() != 0 || n.staffIndex() != rest.staffIndex()
+                        || n.staffCount() != rest.staffCount()) continue;
+                if (n.leadingRestBeats() == rest.durationBeats() && !clock.ownsNote(j))
+                    notes.set(j, n.withLeadingRest(0));
+                break;
+            }
+        }
+        if (removed.isEmpty()) return page;
+        return page.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withRests(rests).withClockContextSource(clock.withoutRestAliases(removed));
     }
 }

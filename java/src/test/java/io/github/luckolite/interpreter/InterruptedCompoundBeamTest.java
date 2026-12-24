@@ -99,4 +99,23 @@ public class InterruptedCompoundBeamTest {
         Arrays.fill(ink, 49 * W, 55 * W, (byte) 255);
         assertSame(page, read(page));
     }
+
+    @Test public void terminalQuarterRequiresBothPrintedDotAndBareStem() {
+        var notes = new ArrayList<>(score(false).notes());
+        notes.set(3, note(0, 86, 1, 1));
+        notes.set(5, note(0, 190, 1, 0));
+        var page = new ScorePageInterpretation(score(false).measures(), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
+        assertSame(page, read(page));
+        block(203, 78, 209, 82);
+        assertSame(page, read(page));
+        block(195, 40, 197, 81);
+        var repaired = read(page);
+        assertEquals(13, repaired.notes().size());
+        for (var n : repaired.notes()) if (n.staffIndex() == 0) {
+            assertEquals(n.positionInMeasure() > .55f ? 1 : 0, n.augmentationDots());
+        }
+        block(199, 42, 205, 65);
+        assertSame(page, read(page));
+    }
 }

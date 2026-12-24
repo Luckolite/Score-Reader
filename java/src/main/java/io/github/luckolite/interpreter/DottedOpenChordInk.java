@@ -40,6 +40,15 @@ final class DottedOpenChordInk {
                 }
                 continue;
             }
+            if ((score.meterChanges().isEmpty() || meter != null && meter.quarterBeats() == 3) && staffs.size() == 2
+                    && staffs.get(1).count() == 2 && staffs.get(1).index() == 1
+                    && measures.get(bar).cadenceQuarterBeats() == 0) {
+                int index = heldBass(score, bar, prepared, source, width, height, staffs.get(1).gap());
+                if (index >= 0) {
+                    if (changed == null) changed = new ArrayList<>(notes);
+                    changed.set(index, notes.get(index).withBeamDotsAndStem(0, 1, -1, 2));
+                }
+            }
             // A dotted half on the other voice establishes space for three beats
             // before the first printed change, even without an inherited meter.
             if (meter == null) {
@@ -341,6 +350,66 @@ final class DottedOpenChordInk {
             if (length >= .23f * gap && length <= .63f * gap && Math.abs(left + right) <= .30f * gap) good++;
         }
         return good >= .24f * gap;
+    }
+
+    // A down-stem bass below a moving line can lose both the aperture
+    // and the dot when a ledger line crosses the middle of the head.
+    private static int heldBass(ScorePageInterpretation score, int bar, byte[] prepared, byte[] source,
+            int w, int h, float gap) {
+        var notes = score.notes();
+        if (!(gap >= 10 && gap <= 32)) return -1;
+        int bass = -1, steps = 0;
+        float last = -1;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() != bar || n.staffIndex() != 1) continue;
+            if (n.staffCount() != 2 || n.tupletDivisor() != 1 || n.crossStaffBeam()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(n)) return -1;
+            if (n.stemDirection() == -1) {
+                if (bass >= 0 || n.positionInMeasure() > .18f || n.staffStep() > -2 || n.beamCount() != 0
+                        || n.unbeamedDurationBeats() != 1 || n.augmentationDots() != 0 || n.tiedFromPrevious()
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || n.boundaryTies() != 0
+                        || score.clockContextSource().ownsNote(i)) return -1;
+                bass = i;
+            } else {
+                if (bass < 0 || n.staffStep() - notes.get(bass).staffStep() < 5
+                        || n.positionInMeasure() <= notes.get(bass).positionInMeasure() + .06f) return -1;
+                if (n.beamCount() == 1 && n.positionInMeasure() - last > .05f) {
+                    steps++;
+                    last = n.positionInMeasure();
+                }
+            }
+        }
+        if (bass < 0 || steps != 5 || last < .8f) return -1;
+        var n = notes.get(bass);
+        var region = score.measures().get(bar);
+        int x = Math.round(x(region, n, w)), y = Math.round(n.pageY() * h);
+        if (!ledgerPocket(source, w, h, x, y, gap)
+                || !ledgerPocket(prepared, w, h, x, y, gap)
+                || stem(source, w, h, x, y + .5f * gap, y + 1.9f * gap, gap, -1) < 0) return -1;
+        var dot = pairedDot(prepared, source, w, h, x, y + gap * .4f, gap, region.right() * w,
+                gap * .61f, 3.6f);
+        return dot != null && dot.y() - y >= .20f * gap && dot.y() - y <= .90f * gap ? bass : -1;
+    }
+
+    private static boolean ledgerPocket(byte[] gray, int w, int h, int x, int y, float gap) {
+        int radius = Math.round(gap);
+        if (x < radius || y < radius || x + radius >= w || y + radius >= h) return false;
+        int closed = 0;
+        boolean line = false;
+        for (int j = Math.round(-.25f * gap); j < .66f * gap; j++) {
+            int center = (y + j) * w + x;
+            if ((gray[center] & 255) < 150) {
+                if (j < gap * .25f && (gray[center - radius] & 255) < 150
+                        && (gray[center + radius] & 255) < 150) line = true;
+                continue;
+            }
+            int a = 0, b = 0;
+            while (a < radius && (gray[center - a] & 255) >= 150) a++;
+            while (b < radius && (gray[center + b] & 255) >= 150) b++;
+            if (a < radius && b < radius && a + b > .26f * gap && a + b <= gap) closed++;
+        }
+        return line && closed >= .18f * gap;
     }
 
     // A single held note in 3/8 can lose its dot when its staff is cropped.

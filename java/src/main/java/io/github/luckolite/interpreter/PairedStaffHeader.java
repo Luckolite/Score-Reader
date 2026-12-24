@@ -875,9 +875,33 @@ final class PairedStaffHeader {
                 return null;
             // With a complete matching header, preserve the existing rest and
             // meter owners. They can use numeral aliases to locate leading rests.
-            if (key.fifths() == evidence.fifths) return null;
+            if (key.fifths() == evidence.fifths) return isolatedNumeral(evidence, first, w, score.notes());
         }
         return evidence;
+    }
+
+    // A recognized key can still leave a single numeral classified as a pitched attack.
+    // Both clefs must have independently matched the same stacked digits.
+    static Evidence isolatedNumeral(Evidence header, MeasureRegion bar, int w, List<ScoreNoteEvent> notes) {
+        if (header.meter == null || header.meter.denominator() != 8
+                || header.upper < 0 || header.lower < 0 || header.right <= header.left) return null;
+        float width = header.right - header.left;
+        int music = 0, aliases = 0;
+        for (var note : notes) {
+            if (note.measureIndex() != 0) continue;
+            float x = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * w;
+            if (x > header.right + width) {
+                if (note.stemDirection() != 0) music |= 1 << note.staffIndex();
+                continue;
+            }
+            if (x < header.left || x > header.right || ++aliases > 1
+                    || note.staffStep() != 6 || note.beamCount() != 0 || note.augmentationDots() != 0
+                    || note.tiedFromPrevious() || note.boundaryTies() != 0 || note.tupletDivisor() != 1
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED || note.visualSize() != ScoreNoteEvent.VisualSize.FULL)
+                return null;
+        }
+        return aliases == 1 && music == 3
+                ? new Evidence(-1, -1, 0, header.meter, header.left, header.right) : null;
     }
 
     static OmrScoreInterpreter.Analysis recover(OmrScoreInterpreter.Analysis score, Evidence evidence) {
@@ -1024,6 +1048,7 @@ final class PairedStaffHeader {
      * glyphs, rests inside their bounds and two aligned attacks after the ink. */
     static ScorePageInterpretation commonRestAliases(ScorePageInterpretation score, byte[] labels,
             byte[] gray, int w, int h) {
+        score = restPickup(score, labels, gray, w, h);
         score = pairedPickup(score, labels, gray, w, h);
         var compound = localCompound(score, labels, gray, w, h);
         if (compound != score) return RepeatedGraceFigure.apply(compound);
@@ -1242,6 +1267,64 @@ final class PairedStaffHeader {
         }
         return score;
     }
+    // A pickup attack may be paired with a rest rather than a note in the other hand.
+    static boolean restPickupCandidate(ScorePageInterpretation page) {
+        if (page.measures().size() < 2 || page.openingPickup() || page.notes().size() < 3
+                || page.meterChanges().stream().anyMatch(m -> m.measureIndex() == 0
+                        && (m.numerator() != 2 || m.denominator() != 4))) return false;
+        var bar = page.measures().get(0);
+        var next = page.measures().get(1);
+        float span = bar.right() - bar.left();
+        if (next.left() <= bar.right() || span > .6f * (next.right() - next.left())) return false;
+        var digit = page.notes().get(0);
+        var attack = page.notes().get(1);
+        if (digit.measureIndex() != 0 || attack.measureIndex() != 0 || page.notes().get(2).measureIndex() == 0
+                || digit.staffCount() != 2 || attack.staffCount() != 2 || digit.staffIndex() != attack.staffIndex()
+                || digit.staffStep() < 5 || digit.staffStep() > 7 || digit.beamCount() != 0 || digit.augmentationDots() != 0
+                || digit.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || digit.tiedFromPrevious() || digit.boundaryTies() != 0 || page.clockContextSource().ownsNote(0)
+                || attack.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(attack)
+                || attack.beamCount() != 1 || attack.stemDirection() == 0 || attack.augmentationDots() != 0
+                || attack.tupletDivisor() != 1 || attack.positionInMeasure() < digit.positionInMeasure() + .25f)
+            return false;
+        int count = 0;
+        for (var rest : page.rests()) {
+            if (rest.measureIndex() != 0) continue;
+            if (rest.staffIndex() == attack.staffIndex() || rest.staffCount() != 2
+                    || rest.durationBeats() != .5 || rest.kind() != ScoreRestEvent.Kind.LITERAL
+                    || Math.abs(rest.positionInMeasure() - attack.positionInMeasure()) > .08f) return false;
+            count++;
+        }
+        return count == 1;
+    }
+
+    private static ScorePageInterpretation restPickup(ScorePageInterpretation page, byte[] labels,
+            byte[] gray, int w, int h) {
+        if (labels == null || gray == null || gray.length != (long) w * h
+                || labels.length != gray.length || !restPickupCandidate(page)) return page;
+        var bar = page.measures().get(0);
+        var digit = page.notes().get(0);
+        float span = bar.right() - bar.left();
+        int center = Math.round((bar.left() + digit.positionInMeasure() * span) * w);
+        var staffs = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, List.of(bar));
+        if (staffs.size() != 2) return page;
+        var a = localStrip(labels, gray, w, h, center, staffs.get(0));
+        var b = localStrip(labels, gray, w, h, center, staffs.get(1));
+        // The candidate lies in the bowl of the numerator. Anchor both glyphs
+        // by their left edge, one staff space into the local strip.
+        if (a == null || b == null
+                || a.digit(10, TOP + 10, false).agreed(b.digit(10, TOP + 10, false)) != 2
+                || a.digit(10, TOP + 30, true).agreed(b.digit(10, TOP + 30, true)) != 4) return page;
+        var owners = java.util.stream.IntStream.range(1, page.notes().size()).boxed().toList();
+        var alias = new java.util.BitSet();
+        alias.set(0);
+        var meters = new ArrayList<>(page.meterChanges());
+        if (meters.isEmpty() || meters.get(0).measureIndex() > 0) meters.add(0, new ScoreMeterChange(0, 2, 4));
+        return page.withNotes(page.notes().subList(1, page.notes().size()), owners)
+                .withClockContextSource(page.clockContextSource().withoutUnownedNotes(alias))
+                .withMeterChanges(meters).withOpeningPickup(true);
+    }
+
     // In a short anacrusis the denominator can occupy a large fraction of
     // the bar. Distinguish two matching numerals from a genuine first chord.
     static ScorePageInterpretation pairedPickup(ScorePageInterpretation score, byte[] labels,

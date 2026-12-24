@@ -59,7 +59,7 @@ final class EnsembleSilence {
                     || last.augmentationDots()!=0 || last.tupletDivisor()!=1
                     || last.positionInMeasure()<.32 || last.positionInMeasure()>.55
                     || notes.stream().filter(v->v.measureIndex()==m && v.staffIndex()==s).count()!=2
-                    || rests.stream().anyMatch(v->v.measureIndex()==m && v.staffIndex()==s)) continue;
+                    || !compatibleTail(rests, m, s, last.positionInMeasure())) continue;
             float base=bar.left()*w;
             int marks=0;
             for (float cx=base+span*last.positionInMeasure()+2*gap; cx<base+span-gap; cx++) {
@@ -82,6 +82,16 @@ final class EnsembleSilence {
         }
         return page.withNotes(kept,owners).withRests(rests).withClockContextSource(
                 page.clockContextSource().withoutUnownedNotes(remove).withRestCount(rests.size()));
+    }
+
+    static boolean compatibleTail(List<ScoreRestEvent> rests, int measure, int staff, float last) {
+        int count = 0;
+        for (var rest : rests) {
+            if (rest.measureIndex() != measure || rest.staffIndex() != staff) continue;
+            if (rest.positionInMeasure() <= last || rest.durationBeats() != .5 || ++count > 2)
+                return false;
+        }
+        return true;
     }
 
     static boolean plate(byte[] gray,int w,int h,float x,float top,float g) {

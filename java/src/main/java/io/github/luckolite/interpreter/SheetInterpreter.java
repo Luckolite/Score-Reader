@@ -586,9 +586,11 @@ public final class SheetInterpreter {
             for (var meter : inferredMeters)
                 if (occupiedMeasures.add(meter.measureIndex())) meters.add(meter);
         }
+        int dupleHeaderEnd = 0;
         if (headerRemoved && firstMeasureNumber == 0 && meters.stream().noneMatch(m -> m.measureIndex() == 0)) {
-            int edge = EnsembleDupleHeader.end(labels, gray, width, height, measures, physicalStaffs);
+            int edge = EnsembleDupleHeader.end(labels, gray, annotationGray, width, height, measures, physicalStaffs);
             if (edge > 0) {
+                dupleHeaderEnd = edge;
                 meters.add(new ScoreMeterChange(0, 6, 8));
                 var firstBar = measures.get(0);
                 float cutoff = (edge / (float) width - firstBar.left()) / (firstBar.right() - firstBar.left());
@@ -1486,6 +1488,7 @@ public final class SheetInterpreter {
         complete = OverlappingWholeSeconds.apply(complete, annotationGray, width, height, staffs);
         complete = OpeningPickupContent.pairedChord(complete, physicalPage, gray, annotationGray, width, height, staffs);
         complete = RepeatedDenseThirds.apply(complete, labels, annotationGray, width, height, staffs);
+        complete = EnsembleDupleHeader.suppressRests(complete, dupleHeaderEnd, width);
         complete = InterruptedCompoundBeam.apply(complete, gray, width, height, staffs);
         complete = DottedFlagClosure.apply(complete, gray, width, height, staffs);
         complete = RepeatedLedgerDyad.apply(complete, labels, annotationGray, width, height, staffs);
@@ -1498,6 +1501,7 @@ public final class SheetInterpreter {
             complete = BracketedRestPulse.apply(complete, width, staffs);
         complete = EnsembleAccidentalShapes.apply(complete, labels, gray, width, height, staffs);
         complete = EnsembleSilence.apply(complete, gray, width, height, staffs);
+        complete = ShaftBeamInk.apply(complete, labels, gray, width, height, staffs);
         complete = UnsupportedStaffMarks.apply(complete, labels, gray, width, height, staffs);
         if (complete != beforeSourceClock)
             complete = ScoreExpressionDetector.resolve(complete,

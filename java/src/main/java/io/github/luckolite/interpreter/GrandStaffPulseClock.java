@@ -15,6 +15,44 @@ final class GrandStaffPulseClock {
 
     // Count simultaneous chord members once. Retain the owner indices so a
     // decision can be applied without rebuilding beam, tie or slur ownership.
+    // An eighth rest followed by five simultaneous attacks above a
+    // sustained lower voice establishes a complete three-beat grid.
+    private static boolean pairedOverPedal(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            Map<ScoreNoteEvent, Placement> out) {
+        if (row.size() < 11 || row.size() > 48 || rests.size() != 1 || rests.get(0).durationBeats() != .5
+                || rests.get(0).staffIndex() != 0 || rests.get(0).positionInMeasure() > .18f) return false;
+        var sorted = new ArrayList<>(row);
+        sorted.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        var bass = sorted.get(0);
+        if (bass.staffIndex() != 1 || bass.stemDirection() != -1 || bass.beamCount() != 0
+                || bass.unbeamedDurationBeats() != 2 || bass.augmentationDots() != 1
+                || bass.leadingRestBeats() != 0 || bass.positionInMeasure() > .18f) return false;
+        double start = -1;
+        int slot = 0, aligned = 0;
+        var plan = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        for (var n : sorted) {
+            if (n.staffCount() != 2 || n.tupletDivisor() != 1 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.followingRestBeats() != 0 || n.crossStaffBeam() || ScoreNoteTiming.grace(n)) return false;
+            if (n == bass) continue;
+            if (n.positionInMeasure() - start > .045f) {
+                if (slot != 0 && (aligned != 3 || n.positionInMeasure() - start < .08f)) return false;
+                aligned = 0;
+                start = n.positionInMeasure();
+                slot++;
+            }
+            if (slot > 5 || n.augmentationDots() > 0 || n.stemDirection() < 0
+                    || n.leadingRestBeats() != (slot == 1 && n.staffIndex() == 0 ? .5 : 0)
+                    || n.beamCount() != 1 && !(slot == 5 && n.beamCount() == 0
+                    && n.unbeamedDurationBeats() == 1)) return false;
+            if (n.beamCount() == 1) aligned |= 1 << n.staffIndex();
+            plan.put(n, new Placement(slot * .5, .5, 3));
+        }
+        if (slot != 5 || aligned != 3) return false;
+        out.putAll(plan);
+        out.put(bass, new Placement(0, 3, 3));
+        return true;
+    }
+
     private static final class Attack {
         final float x;
         final List<Integer> owners = new ArrayList<>();
@@ -1444,6 +1482,9 @@ final class GrandStaffPulseClock {
                 placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
             }
             float span = meter == null ? 4f : 4f * meter.numerator() / meter.denominator();
+            if (span == 3 && bar >= 0 && bar < score.measures().size()
+                    && score.measures().get(bar).cadenceQuarterBeats() == 0
+                    && pairedOverPedal(entry.getValue(), rests.getOrDefault(bar, List.of()), result)) continue;
             if (span == 4 && (meter == null || meter.denominator() == 4) && bar >= 0
                     && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
                 EnsemblePhrasePulse.place(entry.getValue(), rests.getOrDefault(bar, List.of()), result);
