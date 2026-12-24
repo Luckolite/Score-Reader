@@ -10019,18 +10019,30 @@
       "source_normalized_sha256": "912f6a2eefba1f6a67bb7608391ced3c9daf1f5d4ed23d5ae6ef2060d165bad2",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedNoteContrast.java"
     },
+    "PrintedPageArtworkPolicy.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedPageArtworkPolicy.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedPageArtworkPolicy.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "source_sha256": "d60f1e6807b16ce43889300e36503647b11e6cd5b5811203776559c09df2c222",
+      "source_normalized_sha256": "834e750f2e442071e8a414c6179a33febb84b658ec49047fe6717bd4127c22d9",
+      "standalone_sha256": "7d30dde418c941bec220c114e3a044e31fad1c10d44931ddadd3f4326e6dc527",
+      "standalone_normalized_sha256": "7d30dde418c941bec220c114e3a044e31fad1c10d44931ddadd3f4326e6dc527",
+      "reviewed_app_commit": "a9563c68368f15dfa8a1fc34cefbc5caa6ae51f9",
+      "review_note": "The standalone reader ports the landscape test and its texture and matte helpers verbatim. The app retains its separate full-frame, side-panel and square-image heuristics."
+    },
     "PrintedPageEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedPageEvidence.java",
-      "source_sha256": "6ddb94f9354e487343472f5eac92c638a01f1c151f108a564d70e038d7c0a95a",
-      "reviewed_app_commit": "84f2342205f108a94cd95acba6ecb0b593eabdae",
-      "source_normalized_sha256": "eecfb035b40436ba0b457bed23a8a0e70f3f47904cb9b28fa1ea2b665eeaa597",
+      "source_sha256": "864fc7ba1b3e8e52a9a385825981a5638617da6b6cd49defeaf2abdaa79b11d3",
+      "reviewed_app_commit": "a9563c68368f15dfa8a1fc34cefbc5caa6ae51f9",
+      "source_normalized_sha256": "864fc7ba1b3e8e52a9a385825981a5638617da6b6cd49defeaf2abdaa79b11d3",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedPageEvidence.java",
-      "standalone_sha256": "d1de2768d933cc3296862c76a3c7ce362e4989b26d7d3656a84fef95e129fad7",
-      "review_note": "The extended artwork policy used by the app can retain tilted staves on textured paper. The standalone adapter already retains these pages.",
+      "standalone_sha256": "dd690caa2a2e9ed9ac10de593b5881a92bc03225f446b6e807a4b15c24f42d06",
+      "review_note": "Use the common landscape photo check only when neither original nor prepared raster has straight or stepped staff evidence.",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "shared_detector_review": "Namespace-equivalent letterbox and staffless-page evidence; Android and the worker retain the imported illustration screen in PrintedPageArtworkPolicy.",
-      "standalone_normalized_sha256": "866c55a223f69de00fd74281531728044913ad08160ffd76122071221a32ea8c",
+      "standalone_normalized_sha256": "dd690caa2a2e9ed9ac10de593b5881a92bc03225f446b6e807a4b15c24f42d06",
       "sequence36_review": "The extended artwork policy used by the app can retain tilted staves on textured paper. The standalone adapter already retains these pages."
     },
     "PrintedParenthesisDetector.java": {
@@ -24381,14 +24393,14 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SteppedStaffPaperTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SteppedStaffPaperTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "540fa438b6a390fec2544e3b0de3df6662fe579ff55a431505924ce5a1cb7d19",
-      "source_normalized_sha256": "540fa438b6a390fec2544e3b0de3df6662fe579ff55a431505924ce5a1cb7d19",
-      "standalone_sha256": "b151570bcc536d21f3623480415da869ac32d8d2ac2aa87efb43c1348931117b",
-      "standalone_normalized_sha256": "b151570bcc536d21f3623480415da869ac32d8d2ac2aa87efb43c1348931117b",
-      "reviewed_app_commit": "84f2342205f108a94cd95acba6ecb0b593eabdae",
+      "source_sha256": "73b6cf5e07bb3781ce602b7b6e9551861b6e9c8f0906ab57b61df7abf1a1cf8b",
+      "source_normalized_sha256": "73b6cf5e07bb3781ce602b7b6e9551861b6e9c8f0906ab57b61df7abf1a1cf8b",
+      "standalone_sha256": "4da8775be23435ceecffc7964f693da9526d026967d3c4103ce8c42dbbd3d944",
+      "standalone_normalized_sha256": "4da8775be23435ceecffc7964f693da9526d026967d3c4103ce8c42dbbd3d944",
+      "reviewed_app_commit": "a9563c68368f15dfa8a1fc34cefbc5caa6ae51f9",
       "reviewed_source_state": "committed-app-source",
       "sequence36_review": "Both adapters retain the five-line control. The four-line artwork rejection applies only with extended screening.",
-      "review_note": "Both adapters retain the five-line control. The four-line artwork rejection applies only with extended screening."
+      "review_note": "Synthetic landscape controls keep complete stepped staves even with sparse notes, and reject four-rule artwork."
     },
     "CompactChordEndTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactChordEndTest.java",
