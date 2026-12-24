@@ -2539,7 +2539,7 @@ final class OmrScoreInterpreter {
                 openingLedgerStep = clippedOpeningSecondLedgerStep(labels, gray, annotationGray,
                         width, height, head, staff, heads, measures);
             Staff physicalStaff = lowerCrossedDyad != null || followingSoloStep != 0 || highBass != null || stoppedLedger || bassSpaceHead || openingLedgerStep != 0 || sharedUpperLedger != null
-                    ? staff : printedLedgerOwner(gray, width, height, staffs, head);
+                    ? staff : labeledLedgerOwner(labels, gray, width, height, staffs, head);
             if (physicalStaff == null && gray != null && head.centerY < staff.top - staff.gap * 4.5f) {
                 Staff preceding = null;
                 for (Staff candidate : staffs) {
@@ -25502,7 +25502,7 @@ final class OmrScoreInterpreter {
      */
     private static Staff staffForHead(
             byte[] labels, byte[] gray, int width, int height, List<Staff> staffs, Component head) {
-        Staff ledgerOwner = printedLedgerOwner(gray, width, height, staffs, head);
+        Staff ledgerOwner = labeledLedgerOwner(labels, gray, width, height, staffs, head);
         if (ledgerOwner != null) return ledgerOwner;
         Staff nearest = nearestHeadStaff(staffs, head.centerY);
         if (nearest == null) return null;
@@ -25601,6 +25601,11 @@ final class OmrScoreInterpreter {
     /** A complete distant ledger chain can be stronger than proximity to another staff. */
     private static Staff printedLedgerOwner(
             byte[] gray, int width, int height, List<Staff> staffs, Component head) {
+        return labeledLedgerOwner(null, gray, width, height, staffs, head);
+    }
+
+    private static Staff labeledLedgerOwner(
+            byte[] labels, byte[] gray, int width, int height, List<Staff> staffs, Component head) {
         if (gray == null) return null;
         Staff upper = null, lower = null;
         for (Staff staff : staffs) {
@@ -25628,6 +25633,13 @@ final class OmrScoreInterpreter {
         // own shaft into the nearer staff are stronger evidence.
         float lowerDistance = lowerTop - head.centerY;
         float upperDistance = head.centerY - upperBottom;
+        if (above == 0 && below == 0 && upper.count >= 3 && upper.count == lower.count
+                && upper.index + 1 == lower.index
+                && LedgerSpaceRails.belowBetween(gray, labels, width, height, Math.round(head.centerX),
+                        Math.round(head.centerY), upperDistance, lowerDistance, upper.pitchGap)) {
+            int[] shaft = attachedRawStem(gray, width, height, head, upper.pitchGap);
+            if (shaft != null && shaft[2] < 0 && shaft[1] <= upperBottom) return upper;
+        }
         if (above == 1 && below == 0 && upper.index == 0 && lower.index == 1
                 && upper.count == 2 && lower.count == 2
                 && lowerDistance < upperDistance && upperDistance <= lowerDistance * 1.65f

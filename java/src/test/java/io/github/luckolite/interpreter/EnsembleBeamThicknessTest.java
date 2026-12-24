@@ -101,4 +101,49 @@ public class EnsembleBeamThicknessTest {
         var p = repeated();
         assertSame(p, apply(p));
     }
+
+    private ScorePageInterpretation rowOfEighths(int dir) {
+        return row(List.of(note(96, 4, dir, 1), note(128, 4, dir, 3), note(160, 4, dir, 2)))
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 3, 8)));
+    }
+
+    @Test public void singleRailMustJoinAllThreeShafts() {
+        for (int dir : new int[]{1, -1}) {
+            Arrays.fill(g, (byte)255);
+            var p = rowOfEighths(dir);
+            draw(96, dir, false, true);
+            assertSame(p, EnsembleBeamThickness.singleBridges(p, g, g, W, H, staves));
+            draw(128, dir, false, true);
+            var q = EnsembleBeamThickness.singleBridges(p, g, g, W, H, staves);
+            assertEquals(List.of(1, 1, 1), q.notes().stream().map(ScoreNoteEvent::beamCount).toList());
+            var other = row(p.notes());
+            assertSame(other, EnsembleBeamThickness.singleBridges(other, g, g, W, H, staves));
+            var raw = g.clone();
+            for (int j = 27; j <= 36; j++) {
+                int offset = (Y-dir*j)*W + 128 + dir*8;
+                Arrays.fill(raw, offset, offset+18, (byte)0);
+            }
+            assertSame(p, EnsembleBeamThickness.singleBridges(p, g, raw, W, H, staves));
+            assertSame(p, EnsembleBeamThickness.singleBridges(p, raw, g, W, H, staves));
+            draw(128, dir, true, true);
+            assertSame(p, EnsembleBeamThickness.singleBridges(p, g, g, W, H, staves));
+        }
+    }
+
+    @Test public void preservesPriorBeamOwnersAndWrittenRests() {
+        draw(96, 1, false, true);
+        draw(128, 1, false, true);
+        var page = rowOfEighths(1);
+        var a = new ScoreBeamSource.Anchor(0, 1);
+        var b = new ScoreBeamSource.Anchor(0, 2);
+        var pair = List.of(new ScoreBeamSource.Column(List.of(a)), new ScoreBeamSource.Column(List.of(b)));
+        var group = new ScoreBeamSource.Group("printed", pair, List.of(3), List.of());
+        var source = new ScoreBeamSource(List.of(group), List.of(),
+                List.of(java.util.Optional.empty(), java.util.Optional.of(a), java.util.Optional.of(b)));
+        var owned = page.withBeamSource(source);
+        assertSame(owned, EnsembleBeamThickness.singleBridges(owned, g, g, W, H, staves));
+        var rest = new ScoreRestEvent(0, .1f, .5f, .04f, 1, 3, .25f, ScoreRestEvent.Kind.LITERAL);
+        var interrupted = page.withRests(List.of(rest));
+        assertSame(interrupted, EnsembleBeamThickness.singleBridges(interrupted, g, g, W, H, staves));
+    }
 }

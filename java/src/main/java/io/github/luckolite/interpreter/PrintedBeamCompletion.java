@@ -37,9 +37,93 @@ final class PrintedBeamCompletion {
         score = restoreFilledChordBeams(score, planes, staffs);
         score = slurredTriplets(score, planes, staffs);
         score = restoreThreeUpperQuartets(score, planes, staffs);
+        score = EnsembleBeamThickness.singleBridges(score, prepared, raw, width, height, staffs);
         var completed = complete(score, planes, staffs, false);
-        var beamed = ParallelSixteenthBeams.capture(completed, prepared, raw, width, height);
+        var beamed = ParallelSixteenthBeams.capture(dottedHooks(completed, planes), prepared, raw, width, height);
         return PrintedBarlineTies.apply(beamed, prepared, raw, width, height, staffs);
+    }
+
+    private static ScorePageInterpretation dottedHooks(ScorePageInterpretation score, Planes p) {
+        var notes = score.notes();
+        if (score.beamSource().groups().isEmpty() || notes.size() > 1024 || score.rests().size() > 1024
+                || notes.stream().noneMatch(n -> n.beamCount() == 2
+                && n.augmentationDots() == 1 && n.stemDirection() == -1)) return score;
+        var beams = score.beamSource();
+        var groups = new ArrayList<>(beams.groups());
+        var revised = new ArrayList<>(notes);
+        var changed = new HashSet<Integer>();
+        int index = -1;
+        for (var group : beams.resolve().groups()) {
+            index++;
+            var source = group.source();
+            if (!source.bridges().equals(List.of(3)) || !source.hooks().isEmpty()
+                    || group.columns().stream().anyMatch(c -> !c.usable() || c.source().members().size() != 1)) continue;
+            int first = group.columns().get(0).owners().get(0);
+            var a = notes.get(first);
+            var b = notes.get(group.columns().get(1).owners().get(0));
+            if (a.measureIndex() < 0 || a.measureIndex() >= score.measures().size()
+                    || score.clockContextSource().ownsNote(first)) continue;
+            if (!forwardHook(score, revised, a, b, p)) continue;
+            revised.set(first, a.withBeamCount(3));
+            changed.add(first);
+            groups.set(index, new ScoreBeamSource.Group(source.id(), source.columns(), source.bridges(),
+                    List.of(new ScoreBeamSource.Hook(0, 3, ScoreBeamSource.Direction.FORWARD))));
+        }
+        return changed.isEmpty() ? score
+                : score.withNotes(revised, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                        .withBeamSource(new ScoreBeamSource(groups, beams.detachedColumns(), beams.noteOrigins()))
+                        .withClockContextSource(score.clockContextSource().withoutNoteObservations(changed));
+    }
+
+    // A short attack before a dotted sixteenth can own a forward hook.
+    // Require a single overfull line and two independent views of the rail gap.
+    private static boolean forwardHook(ScorePageInterpretation score, List<ScoreNoteEvent> notes,
+            ScoreNoteEvent a, ScoreNoteEvent b, Planes p) {
+        int m = a.measureIndex();
+        if (b.measureIndex() != m || m == 0 && score.openingPickup()
+                || score.measures().get(m).cadenceQuarterBeats() != 0 || a.staffIndex() != b.staffIndex()
+                || a.beamCount() != 2 || b.beamCount() != 2
+                || a.augmentationDots() != 0 || b.augmentationDots() != 1
+                || a.stemDirection() != -1 || b.stemDirection() != -1) return false;
+        int steps = b.staffStep() - a.staffStep();
+        if (Math.abs(steps) < 2) return false;
+        var bar = score.measures().get(m);
+        float left = bar.left() * p.width, width = (bar.right() - bar.left()) * p.width;
+        float ax = left + a.positionInMeasure() * width, ay = a.pageY() * p.height;
+        float bx = left + b.positionInMeasure() * width, by = b.pageY() * p.height;
+        float gap = Math.round(2 * (ay - by) / steps);
+        if (gap < 10 || gap > 28 || bx - ax < 1.65f * gap || bx - ax > 4.1f * gap) return false;
+        double span = 0, duration = 0;
+        for (var meter : score.meterChanges()) if (meter.measureIndex() <= m) span = meter.quarterBeats();
+        float previous = -1;
+        for (var n : notes) {
+            if (n.measureIndex() != m || n.staffIndex() != a.staffIndex()) continue;
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor() != 1 || n.crossStaffBeam()
+                    || n.tiedFromPrevious() || n.boundaryTies() != 0 || ScoreNoteTiming.grace(n)
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.positionInMeasure() - previous < .018f
+                    || n.positionInMeasure() > a.positionInMeasure() && n.positionInMeasure() < b.positionInMeasure()) return false;
+            previous = n.positionInMeasure();
+            duration += ScoreNoteTiming.writtenDurationBeats(n);
+        }
+        for (var rest : score.rests()) if (rest.measureIndex() == m && rest.staffIndex() == a.staffIndex())
+            duration += rest.durationBeats();
+        return span > 0 && duration == span + .125 && attached(p.prepared, p, ax, ay, bx, by, gap)
+                && attached(p.raw, p, ax, ay, bx, by, gap);
+    }
+
+    private static boolean attached(byte[] ink, Planes p, float ax, float ay, float bx, float by, float gap) {
+        int w = p.width, h = p.height;
+        var left = PairedTremoloInk.stem(ink, w, h, ax, ay, gap, -1);
+        var right = PairedTremoloInk.stem(ink, w, h, bx, by, gap, -1);
+        if (left == null || right == null || left.endY() < 1 || left.x() + 1 >= w) return false;
+        var owner = new OwnedTertiaryBeamlets.Axis(left.x(), left.endY(), 1);
+        var peer = List.of(new OwnedTertiaryBeamlets.Axis(right.x(), right.endY(), 1));
+        var axes = List.of(owner);
+        int x = left.x() + 1;
+        if ((ink[left.endY() * w + x] & 255) < 155 && (ink[(left.endY() - 1) * w + x] & 255) < 155)
+            axes = List.of(owner, new OwnedTertiaryBeamlets.Axis(x, left.endY(), 1));
+        return OwnedTertiaryBeamlets.proveSide(ink, w, h, axes, peer, gap, 1)
+                && !OwnedTertiaryBeamlets.proveSide(ink, w, h, peer, axes, gap, -1);
     }
 
     private static ScorePageInterpretation complete(ScorePageInterpretation score, Planes planes,

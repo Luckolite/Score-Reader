@@ -552,4 +552,32 @@ public final class PrintedBeamCompletionTest {
         var ambiguous = score.withBeamSource(new ScoreBeamSource(source.groups(), List.of(), origins));
         assertEquals(ambiguous, PrintedBeamCompletion.apply(ambiguous, ink, ink.clone(), WIDTH, 2 * HEIGHT, PAIR));
     }
+
+    @Test public void forwardHookRequiresIndependentInkAndExactClosure() {
+        var notes = List.of(
+                new ScoreNoteEvent(0, .25f, 6, 0, 1, 65f / HEIGHT, false, 0, 2, 2, 0).withStemDirection(-1),
+                new ScoreNoteEvent(0, .45f, 8, 0, 1, 49f / HEIGHT, false, 1, 2, 2, 0).withStemDirection(-1),
+                new ScoreNoteEvent(0, .8f, 4, 0, 1, 81f / HEIGHT, false, 0, 1, 2, 0).withStemDirection(1));
+        var columns = List.of(new ScoreBeamSource.Column(List.of(new ScoreBeamSource.Anchor(0, 0))),
+                new ScoreBeamSource.Column(List.of(new ScoreBeamSource.Anchor(0, 1))));
+        var group = new ScoreBeamSource.Group("double", columns, List.of(3), List.of());
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 1, 4)))
+                .withBeamSource(ScoreBeamSource.capture(0, 3, List.of(group), List.of()));
+        byte[] ink = new byte[WIDTH * HEIGHT];
+        Arrays.fill(ink, (byte) 255);
+        fill(ink, 50, 52, 65, 127, 0);
+        fill(ink, 98, 100, 49, 127, 0);
+        fill(ink, 50, 100, 117, 127, 0);
+        fill(ink, 50, 100, 106, 113, 0);
+        byte[] absent = ink.clone();
+        fill(ink, 50, 63, 92, 101, 0);
+        var repaired = PrintedBeamCompletion.apply(page, ink, ink.clone(), WIDTH, HEIGHT, STAFFS);
+        assertEquals(3, repaired.notes().get(0).beamCount());
+        assertEquals(List.of(new ScoreBeamSource.Hook(0, 3, ScoreBeamSource.Direction.FORWARD)),
+                repaired.beamSource().groups().get(0).hooks());
+        assertEquals(page, PrintedBeamCompletion.apply(page, absent, ink, WIDTH, HEIGHT, STAFFS));
+        var longer = page.withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4)));
+        assertEquals(longer, PrintedBeamCompletion.apply(longer, ink, ink.clone(), WIDTH, HEIGHT, STAFFS));
+    }
 }

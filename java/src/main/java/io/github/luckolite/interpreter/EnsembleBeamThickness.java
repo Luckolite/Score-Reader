@@ -282,4 +282,93 @@ final class EnsembleBeamThickness {
         }
         return true;
     }
+
+    static ScorePageInterpretation singleBridges(ScorePageInterpretation page, byte[] g, byte[] raw, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs == null || staffs.size() < 3 || staffs.size() > 8 || page.notes().size() > 1024
+                || page.meterChanges().size() != 1 || g == null || g.length != (long) w*h || raw == null || raw.length != g.length) return page;
+        var meter = page.meterChanges().get(0);
+        if (meter.measureIndex() != 0 || meter.numerator() != 3 || meter.denominator() != 8) return page;
+        var notes = page.notes();
+        var rows = new TreeMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != staffs.size()) return page;
+            if (!ScoreNoteTiming.grace(n))
+                rows.computeIfAbsent(n.measureIndex()*8 + n.staffIndex(), unused -> new ArrayList<>()).add(i);
+        }
+        for (var r : page.rests()) rows.remove(r.measureIndex()*8 + r.staffIndex());
+        var claimed = new BitSet();
+        var links = page.beamSource().resolve();
+        for (var group : links.groups()) for (var col : group.columns()) for (int i : col.owners()) claimed.set(i);
+        for (var col : links.detachedColumns()) for (int i : col.owners()) claimed.set(i);
+        ArrayList<ScoreNoteEvent> fixed = null;
+        outer: for (var row : rows.values()) {
+            if (row.size() != 3) continue;
+            var a = notes.get(row.get(0));
+            int m = a.measureIndex(), dir = a.stemDirection();
+            if (m == 0 && page.openingPickup() || m < 0 || m >= page.measures().size() || Math.abs(dir) != 1) continue;
+            var bar = page.measures().get(m);
+            if (bar.cadenceQuarterBeats() != 0) continue;
+            float gap = staffs.get(a.staffIndex()).gap();
+            if (!(gap >= 12 && gap <= 28)) continue;
+            int[] x = new int[3], y = new int[3];
+            boolean extra = false;
+            for (int k = 0; k < 3; k++) {
+                int i = row.get(k);
+                var n = notes.get(i);
+                if (claimed.get(i) || page.clockContextSource().ownsNote(i) || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.stemDirection() != dir || n.beamCount() < 1 || n.beamCount() > 3
+                        || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.tupletDivisor() != 1
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || n.crossStaffBeam() || n.augmentationDots() != 0
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL) continue outer;
+                x[k] = Math.round((bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()) * w);
+                y[k] = Math.round(n.pageY()*h);
+                extra |= n.beamCount() > 1;
+            }
+            if (!extra || !singleRail(g,w,h,x,y,gap,dir) || raw != g && !singleRail(raw,w,h,x,y,gap,dir)) continue;
+            if (fixed == null) fixed = new ArrayList<>(notes);
+            for (int i : row) fixed.set(i, notes.get(i).withBeamCount(1));
+        }
+        return fixed == null ? page : page.withNotes(fixed, java.util.stream.IntStream.range(0,notes.size()).boxed().toList());
+    }
+
+    // Read the thickness between stems. A second substantial band, a broken
+    // primary beam or a wide merged pair vetoes the entire change.
+    private static boolean singleRail(byte[] g, int w, int h, int[] x, int[] y, float gap, int dir) {
+        if (Math.abs(2*x[1] - x[0] - x[2]) > .45f*gap) return false;
+        int near = y[0];
+        for (int k=0; k<3; k++) {
+            if (x[k] < gap || x[k] + gap >= w || y[k] < gap || y[k] + gap >= h
+                    || y[k]-dir*5*gap < 0 || y[k]-dir*5*gap >= h
+                    || k>0 && (x[k]-x[k-1] < 2*gap || x[k]-x[k-1] > 3.6f*gap)
+                    || !shaft(g,w,x[k],y[k],gap,dir)) return false;
+            if (dir*y[k] < dir*near) near = y[k];
+        }
+        int thin = 0;
+        float prior = -1;
+        for (int k=0; k<2; k++) for (int j=1; j<=5; j++) {
+            int u = Math.round(x[k] + (x[k+1]-x[k])*j/6f + dir*.59f*gap);
+            int run = 0, thickness = 0;
+            float center = -1;
+            for (int r=Math.round(.95f*gap); r<=4.9f*gap; r++) {
+                if ((g[(near-dir*r)*w+u]&255) < 158) {
+                    run++;
+                    continue;
+                }
+                if (run > .435f*gap) {
+                    if (thickness > 0 || run > 1.4f*gap) return false;
+                    thickness = run;
+                    center = r-run*.5f;
+                }
+                run=0;
+            }
+            if (run > .435f*gap || thickness < .54f*gap || center < 2.5f*gap || center > 4.5f*gap
+                    || prior > 0 && Math.abs(center-prior) > .48f*gap) return false;
+            if (thickness < 1.02f*gap) thin++;
+            prior = center;
+        }
+        return thin >= 7;
+    }
 }

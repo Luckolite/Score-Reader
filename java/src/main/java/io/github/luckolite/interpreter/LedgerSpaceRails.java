@@ -45,4 +45,14 @@ final class LedgerSpaceRails {
         }
         return near >= 2 && far >= (first ? 2 : 1);
     }
+
+    // Expanded short rules can sit off the extrapolated staff grid. Both must be
+    // on the same side of the head, with no competing pair on the other side.
+    static boolean belowBetween(byte[] gray, byte[] labels, int w, int h, int x, int y,
+            float above, float below, float gap) {
+        return above >= 2.2f * gap && above <= 3.2f * gap && below >= 2.2f * gap && below <= 3.4f * gap
+                && gray != null && gray.length == (long) w * h && labels != null && labels.length == gray.length
+                && supported(gray, labels, w, h, x, y, gap, -1)
+                && !supported(gray, labels, w, h, x, y, gap, 1);
+    }
 }

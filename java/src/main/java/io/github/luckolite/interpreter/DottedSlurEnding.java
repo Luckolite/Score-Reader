@@ -117,7 +117,7 @@ final class DottedSlurEnding {
 
     // Adjacent bars can repeat a long-short ending with the printed dot
     // well beyond the normal search radius. Require both marks and the same
-    // half-beat deficit against an independent staff in each bar.
+    // completed duration on an independent staff in each bar.
     private static List<ScoreNoteEvent> repeatedDots(List<ScoreNoteEvent> notes,
             List<MeasureRegion> measures, List<PlayingTechniqueDetector.Staff> staffs,
             byte[] ink, int w, int h) {
@@ -150,16 +150,20 @@ final class DottedSlurEnding {
             var lane = entry.getKey();
             var row = rows.get(lane);
             double beats = entry.getValue();
-            if (row.size() < 3 || beats % 1 != .5 || lane.staff < 0 || lane.staff >= staffs.size()) continue;
+            if (row.size() < 3 || lane.staff < 0 || lane.staff >= staffs.size()) continue;
             var last = notes.get(row.get(row.size() - 1));
             int id = row.get(row.size() - 2);
             var n = notes.get(id);
             if (last.beamCount() != 1 || last.augmentationDots() != 0 || last.positionInMeasure() < .75f
-                    || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.augmentationDots() != 0
+                    || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.augmentationDots() > 1
                     || (n.staffStep() & 1) != 0 || n.stemDirection() == 0) continue;
+            // Normalize to the closed bar so that reading one dot early cannot
+            // prevent the same printed ending from being recovered next door.
+            double closed = beats + (n.augmentationDots() == 0 ? .5 : 0);
+            if (closed % 1 != 0) continue;
             boolean supported = false;
             for (int i = 0; i < lane.count; i++)
-                if (durations.getOrDefault(new Lane(lane.measure, i, lane.count), 0.) == beats + .5)
+                if (i != lane.staff && durations.getOrDefault(new Lane(lane.measure, i, lane.count), 0.) == closed)
                     supported = true;
             if (!supported) continue;
             var bar = measures.get(lane.measure);
@@ -172,11 +176,15 @@ final class DottedSlurEnding {
         for (var entry : verified.entrySet()) {
             var lane = entry.getKey();
             var next = new Lane(lane.measure + 1, lane.staff, lane.count);
-            if (!verified.containsKey(next) || !durations.get(lane).equals(durations.get(next))) continue;
+            if (!verified.containsKey(next)) continue;
+            int dots = notes.get(entry.getValue()).augmentationDots();
+            int nextDots = notes.get(verified.get(next)).augmentationDots();
+            if (dots + nextDots == 2 || durations.get(lane) - .5 * dots
+                    != durations.get(next) - .5 * nextDots) continue;
             if (changed == null) changed = new ArrayList<>(notes);
             for (int id : new int[]{entry.getValue(), verified.get(next)}) {
                 var n = notes.get(id);
-                changed.set(id, n.withBeamDotsAndStem(0, 1, n.stemDirection(), 1));
+                if (n.augmentationDots() == 0) changed.set(id, n.withBeamDotsAndStem(0, 1, n.stemDirection(), 1));
             }
         }
         return changed == null ? notes : changed;

@@ -59,4 +59,15 @@ public class LedgerSpaceRailsTest {
         line(0);
         assertFalse(LedgerSpaceRails.firstBelow(gray,labels,W,H,X,Y,20));
     }
+
+    @Test public void expandedRulesNeedUniqueEvidenceInAnEnsembleGap() {
+        draw(-1);
+        assertTrue(LedgerSpaceRails.belowBetween(gray, labels, W, H, X, Y, 55, 58, 20));
+        assertFalse(LedgerSpaceRails.belowBetween(gray, labels, W, H, X, Y, 30, 58, 20));
+        assertFalse(LedgerSpaceRails.belowBetween(gray, labels, W, H, X, Y, 55, 30, 20));
+        assertFalse(LedgerSpaceRails.belowBetween(gray, null, W, H, X, Y, 55, 58, 20));
+        line(12);
+        line(34);
+        assertFalse(LedgerSpaceRails.belowBetween(gray, labels, W, H, X, Y, 55, 58, 20));
+    }
 }
