@@ -443,6 +443,7 @@ public final class SheetInterpreter {
                 wholeMeterAlias.notes(), measures, labels, gray, annotationGray, width, height);
         var noteOwners = tripleRuns.retain(tripleAlias.notes(), labels, gray, annotationGray, width, height);
         var physicalStaffs = pageAnalysis.physicalStaffs();
+        noteOwners = InwardLedgerVoice.apply(noteOwners, measures, annotationGray, width, height);
         var contactedPedals = GlyphResources.pedals().reconcileStaffContact(
                 noteOwners, measures, physicalStaffs, gray, annotationGray, width, height);
         var ownedSilence = CenteredWholeMeasureRest.reconcilePitchAliases(
@@ -1409,6 +1410,8 @@ public final class SheetInterpreter {
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
         var beforeSourceClock = complete;
+        complete = SharpChordAlias.apply(complete, annotationGray, width, height, staffs);
+        complete = CrowdedSharp.apply(complete, annotationGray, width, height);
         complete = TwinHeaderInk.apply(complete, annotationGray, width, height, staffs);
         complete = ScaleAccidental.apply(complete, annotationGray, width, height, staffs);
         complete = OverlaidThirds.apply(complete, annotationGray, width, height, staffs);

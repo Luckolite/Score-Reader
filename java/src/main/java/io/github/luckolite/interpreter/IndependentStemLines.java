@@ -27,6 +27,40 @@ final class IndependentStemLines {
         }
     }
 
+    // At a simultaneous attack an opposing sixteenth beam can be attributed
+    // to a repeated eighth. Repair only the unique missing sixteenth; the
+    // full two-voice assignment below must still close without a gap.
+    private static void repeatedEighth(List<Mark> marks, float span) {
+        int ticks = 0;
+        for (var m : marks) ticks += m.ticks();
+        if (ticks + 6 != 48 * span) return;
+        int candidate = -1;
+        lanes: for (int stem : new int[]{1, -1}) {
+            int count = 0, shortIndex = -1;
+            for (int i = 0; i < marks.size(); i++) {
+                var m = marks.get(i);
+                if (m.stem() != stem) continue;
+                if (m.note().tiedFromPrevious() || m.note().tupletDivisor() != 1) continue lanes;
+                if (m.ticks() == 6 && shortIndex < 0) shortIndex = i;
+                else if (m.ticks() != 12) continue lanes;
+                count++;
+            }
+            if (shortIndex < 0 || count < 4) continue;
+            var shortMark = marks.get(shortIndex);
+            boolean shared = false;
+            for (var m : marks) {
+                if (m.stem() == stem && m.note().staffStep() != shortMark.note().staffStep()) continue lanes;
+                if (m.stem() == -stem && m.ticks() == 6 && Math.abs(m.x() - shortMark.x()) < .012f) shared = true;
+            }
+            if (!shared) continue;
+            if (candidate >= 0) return;
+            candidate = shortIndex;
+        }
+        if (candidate < 0) return;
+        var m = marks.get(candidate);
+        marks.set(candidate, new Mark(m.x(), m.stem(), 12, m.note()));
+    }
+
     private static void resolve(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, float span,
                                 int hand, Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
         var marks = new ArrayList<Mark>();
@@ -52,6 +86,7 @@ final class IndependentStemLines {
         }
         if (marks.size() == notes) return;
         marks.sort(Comparator.comparingDouble(Mark::x));
+        repeatedEighth(marks, span);
         int[] starts = new int[marks.size()];
         int up = 0, down = 0, anchors = 0;
         for (int i = 0; i < marks.size();) {
@@ -63,9 +98,17 @@ final class IndependentStemLines {
                 var first = marks.get(i);
                 var second = marks.get(i + 1);
                 if (first.stem() == 0) {
-                    if (second.stem() == 0) return;
-                    marks.set(i, second);
-                    marks.set(i + 1, first);
+                    if (second.stem() == 0) {
+                        if (j >= marks.size() || first.ticks() == second.ticks() || marks.get(j).stem() == 0) return;
+                        // The next sounding voice owns the shorter of the two rests.
+                        if ((first.ticks() < second.ticks()) != (marks.get(j).stem() > 0)) {
+                            marks.set(i, second);
+                            marks.set(i + 1, first);
+                        }
+                    } else {
+                        marks.set(i, second);
+                        marks.set(i + 1, first);
+                    }
                 }
                 else if (second.stem() != 0) {
                     if (first.stem() == second.stem() || first.stem() * (first.note().staffStep() - second.note().staffStep()) < 2) return;

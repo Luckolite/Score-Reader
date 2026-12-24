@@ -33,9 +33,14 @@ final class RepeatedLedgerPitch {
                 float y = n.pageY() * height;
                 // A pitch must remain supported under small scale changes. This rejects
                 // fat ovals and near-touching chord heads at the edge of the search band.
-                if (supports(gray, width, height, x, y, gap, step)
-                        && supports(gray, width, height, x, y, gap * 1.06f, step))
+                if (!supports(gray, width, height, x, y, gap * 1.06f, step)) continue;
+                if (supports(gray, width, height, x, y, gap, step)) {
                     groups.computeIfAbsent(step, k -> new ArrayList<>()).add(i);
+                } else if (distance == 4 && supports(gray, width, height, x, y, gap * 1.12f, step)
+                        && repeatedFigure(score, i, width, height, gap)) {
+                    if (changed == null) changed = new ArrayList<>(notes);
+                    changed.set(i, n.withStaffStep(step + (step < 0 ? 1 : -1)));
+                }
             }
             for (var entry : groups.entrySet()) {
                 var votes = entry.getValue();
@@ -60,6 +65,28 @@ final class RepeatedLedgerPitch {
         if (target.beamCount() < 1 || target.stemDirection() == 0 || target.tiedFromPrevious()
                 || target.boundaryTies() != 0 || target.harmonicSemitones() != 0) return false;
         var bar = score.measures().get(target.measureIndex());
+        // Two individually decoded notes at the same height can supply the
+        // reference even when the neighboring attacks are chords.
+        int corrected = target.staffStep() + (target.staffStep() < 0 ? 1 : -1);
+        float span = (bar.right() - bar.left()) * width;
+        if (target.augmentationDots() == 0 && target.tupletDivisor() == 1) {
+            int matches = 0;
+            float previous = Float.NEGATIVE_INFINITY;
+            for (var n : notes) {
+                if (n.measureIndex() != target.measureIndex() || n.staffIndex() != target.staffIndex()
+                        || n.staffStep() != corrected || n.beamCount() != target.beamCount()
+                        || n.stemDirection() != target.stemDirection() || n.augmentationDots() != 0
+                        || n.tupletDivisor() != 1 || n.crossStaffBeam() || n.octaveShift() != 0
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.clefBottomDiatonic() != target.clefBottomDiatonic() || ScoreNoteTiming.grace(n)
+                        || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || Math.abs(n.pageY() - target.pageY()) * height > .17f * gap
+                        || Math.abs(n.positionInMeasure() - target.positionInMeasure()) * span < 1.5f * gap
+                        || (n.positionInMeasure() - previous) * span < 1.5f * gap) continue;
+                previous = n.positionInMeasure();
+                if (++matches == 2) return true;
+            }
+        }
         var row = new ArrayList<ScoreNoteEvent>();
         for (var n : notes) {
             if (n.measureIndex() != target.measureIndex() || n.staffIndex() != target.staffIndex()) continue;
@@ -73,13 +100,11 @@ final class RepeatedLedgerPitch {
         }
         if (row.size() < 6 || row.size() % 2 != 0) return false;
         row.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
-        float span = (bar.right() - bar.left()) * width;
         for (int i = 1; i < row.size(); i++) {
             float delta = row.get(i).positionInMeasure() - row.get(i - 1).positionInMeasure();
             if (delta * span < 1.25f * gap) return false;
         }
         int half = row.size() / 2;
-        int corrected = target.staffStep() + (target.staffStep() < 0 ? 1 : -1);
         float low = Float.POSITIVE_INFINITY, high = Float.NEGATIVE_INFINITY;
         for (int i = 0; i < half; i++) {
             var a = row.get(i);

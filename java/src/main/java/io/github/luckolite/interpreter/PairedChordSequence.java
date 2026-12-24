@@ -54,6 +54,7 @@ final class PairedChordSequence {
         boolean tremolo = false;
         for (var n : sorted) if (NoteOrnament.tremoloBeams(n.articulations()) != 0) tremolo = true;
         if (!tremolo && dividedChords(sorted, beats, out)) return;
+        if (!tremolo && openingHalves(sorted, out, beats)) return;
         if (row.size() < beats * 4) {
             // A provisional common-time clock can precede inferred duple meter.
             // The placements are consumed only when the final span agrees.
@@ -346,4 +347,30 @@ final class PairedChordSequence {
     }
 
 
+
+    // A displaced second can sit beyond the normal chord window. Both
+    // hands must agree on the opening duration before widening it.
+    private static boolean openingHalves(List<ScoreNoteEvent> row, Map<ScoreNoteEvent, Placement> out, int beats) {
+        if (row.get(0).unbeamedDurationBeats() != 2 || row.get(0).positionInMeasure() > .2f) return false;
+        int[] counts = new int[2];
+        int end = 0;
+        boolean displaced = false;
+        float start = row.get(0).positionInMeasure();
+        for (var n : row) {
+            if (n.positionInMeasure() >= .32f) break;
+            if (n.positionInMeasure() - start > .1f || n.stemDirection() == 0
+                    || n.unbeamedDurationBeats() != 2 || n.beamCount() != 0 || n.augmentationDots() != 0) return false;
+            for (int i = 0; i < end; i++) {
+                var prev = row.get(i);
+                if (n.staffIndex() == prev.staffIndex() && n.stemDirection() == prev.stemDirection()
+                        && Math.abs(n.staffStep() - prev.staffStep()) == 1
+                        && n.positionInMeasure() - prev.positionInMeasure() > .035f) displaced = true;
+            }
+            counts[n.staffIndex()]++;
+            end++;
+        }
+        if (!displaced || counts[0] < 2 || counts[1] < 2) return false;
+        for (int i = 0; i < end; i++) out.put(row.get(i), new Placement(0, 2, beats));
+        return true;
+    }
 }

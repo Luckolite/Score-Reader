@@ -84,6 +84,10 @@ final class WholeStackGaps {
             return score.withNotes(edited, owners).withRests(rests).withClockContextSource(
                     score.clockContextSource().afterNoteInsertions(owners).withoutRestAliases(aliases));
         }
+        for (var ids : bars.values()) {
+            var fixed = sustainedColumn(score, ids, gray, width, height, staffs.get(0).gap());
+            if (fixed != score) return fixed;
+        }
         return score;
     }
 
@@ -190,5 +194,99 @@ final class WholeStackGaps {
             if (dark >= 13 && gap >= 3) return true;
         }
         return false;
+    }
+
+    // A staff line can bisect a hollow chord, leaving a pair of dark lobes
+    // that look like separate short notes. An independent voice must fill
+    // the entire measure, and every stemless head must share a hollow axis.
+    private static ScorePageInterpretation sustainedColumn(ScorePageInterpretation score, List<Integer> ids,
+            byte[] gray, int width, int height, float gap) {
+        if (ids.size() < 6 || ids.size() > 32 || !(gap >= 12 && gap <= 32)) return score;
+        var notes = score.notes();
+        int measure = notes.get(ids.get(0)).measureIndex();
+        var region = score.measures().get(measure);
+        if (region.cadenceQuarterBeats() != 0) return score;
+        var held = new ArrayList<Integer>();
+        int hands = 0, direction = 0, voice = -1;
+        double beats = 0;
+        int openingEighths = 0;
+        float start = 1, previous = -1;
+        for (int id : ids) {
+            var n = notes.get(id);
+            if (n.staffIndex() < 0 || n.staffIndex() > 1 || n.crossStaffBeam()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || ScoreNoteTiming.grace(n) || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return score;
+            if (n.stemDirection() == 0) {
+                if (n.augmentationDots() != 0 || n.tupletDivisor() != 1 || n.positionInMeasure() > .26f) return score;
+                hands |= 1 << n.staffIndex();
+                held.add(id);
+            } else {
+                if (direction == 0) {
+                    direction = n.stemDirection();
+                    voice = n.staffIndex();
+                    start = n.positionInMeasure();
+                }
+                if (n.staffIndex() != voice || n.stemDirection() != direction
+                        || n.positionInMeasure() - previous < .025f) return score;
+                previous = n.positionInMeasure();
+                double duration = ScoreNoteTiming.writtenDurationBeats(n);
+                if (duration == .5 && beats == openingEighths * .5) openingEighths++;
+                beats += duration;
+            }
+        }
+        // Triplet ratios may be assigned later. Three short attacks
+        // resolving to one dotted half are also compatible with four beats.
+        boolean pendingTriplet = beats == 4.5 && openingEighths == 3 && ids.size() == held.size() + 4;
+        if (hands != 3 || held.size() < 3 || !pendingTriplet && !(Math.abs(beats - 4) < .001)
+                || score.rests().stream().anyMatch(r -> r.measureIndex() == measure)) return score;
+        float left = region.left() * width;
+        float range = (region.right() - region.left()) * width;
+        float center = left + range * start;
+        var duplicates = new BitSet();
+        for (int id : held) {
+            var n = notes.get(id);
+            if (Math.abs(n.positionInMeasure() - start) * range > gap || n.pageY() * height < gap
+                    || n.pageY() * height > height - gap || center < 2 * gap || center > width - 2 * gap) return score;
+            for (int other : held) {
+                if (other == id) break;
+                var q = notes.get(other);
+                if (n.staffIndex() != q.staffIndex() || n.staffStep() != q.staffStep()) continue;
+                if (n.writtenAccidental() != q.writtenAccidental() || n.articulations() != q.articulations()
+                        || n.tiedFromPrevious() || q.tiedFromPrevious() || n.boundaryTies() != 0
+                        || q.boundaryTies() != 0 || n.clefBottomDiatonic() != q.clefBottomDiatonic()) return score;
+                duplicates.set(id);
+            }
+        }
+        if (held.size() - duplicates.cardinality() < 3) return score;
+        for (int dx = 0; dx <= gap; dx++) {
+            float x = center + (dx % 2 == 0 ? dx : -dx) * .5f;
+            boolean supported = true;
+            for (int id : held) {
+                var n = notes.get(id);
+                if (Math.abs(left + range * n.positionInMeasure() - x) > .85f * gap) supported = false;
+                if (duplicates.get(id)) continue;
+                float y = n.pageY() * height;
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    float row = y + sign * gap * .22f;
+                    float mid = x + sign * gap * .09f;
+                    if (dark(gray, width, mid, row) || !dark(gray, width, mid - .55f * gap, row)
+                            || !dark(gray, width, mid + .55f * gap, row)) supported = false;
+                }
+            }
+            if (!supported) continue;
+            var edited = new ArrayList<ScoreNoteEvent>();
+            var owners = new ArrayList<Integer>();
+            for (int i = 0; i < notes.size(); i++) {
+                if (duplicates.get(i)) continue;
+                var n = notes.get(i);
+                edited.add(n.measureIndex() == measure && n.stemDirection() == 0
+                        ? n.withBeamDotsAndStem(0, 0, 0, ScoreNoteEvent.DURATION_WHOLE) : n);
+                owners.add(i);
+            }
+            return score.withNotes(edited, owners).withClockContextSource(
+                    score.clockContextSource().afterNoteInsertions(owners));
+        }
+        return score;
     }
 }

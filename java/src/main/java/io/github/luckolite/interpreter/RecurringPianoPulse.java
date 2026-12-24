@@ -839,6 +839,48 @@ final class RecurringPianoPulse {
         for (var n : held) out.putIfAbsent(n, new GrandStaffPulseClock.Placement(2, 2, 4));
     }
 
+    // Repeated offbeat replies can continue over a held unison. Use the
+    // opposing stems to align the displaced heads with the second downbeat.
+    private static void offbeatReplies(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if (rests.size() != 2 || row.size() < 12 || row.size() > 24) return;
+        var early = rests.get(0);
+        var late = rests.get(1);
+        if (early.staffIndex() != late.staffIndex() || early.kind() != ScoreRestEvent.Kind.LITERAL
+                || late.kind() != ScoreRestEvent.Kind.LITERAL || early.durationBeats() != .5
+                || late.durationBeats() < .25 || late.durationBeats() > 1) return;
+        var answer = columns(row, 1 - early.staffIndex(), true);
+        var bass = columns(row, early.staffIndex(), true);
+        if (answer.size() != 4 || bass.size() != 4 || bass.get(0).x() > .15f || !bass.get(0).singles()
+                || !bass.get(3).quarter() || bass.get(3).size() != 1
+                || Math.abs(early.positionInMeasure() - answer.get(0).x()) > .02f
+                || Math.abs(late.positionInMeasure() - answer.get(1).x()) > .02f
+                || Math.abs(bass.get(3).x() - answer.get(3).x()) > .02f) return;
+        if (bass.get(1).size() != 1 || bass.get(2).size() != 1) return;
+        var held = bass.get(1).get(0);
+        var shortNote = bass.get(2).get(0);
+        if (held.diatonicPitchIdentity() != shortNote.diatonicPitchIdentity()
+                || held.writtenAccidental() != shortNote.writtenAccidental()
+                || held.stemDirection() * shortNote.stemDirection() >= 0
+                || held.unbeamedDurationBeats() != 2 || shortNote.unbeamedDurationBeats() != 1
+                || bass.get(2).x() - bass.get(1).x() > .1f || bass.get(1).x() < .40f
+                || bass.get(2).x() >= answer.get(2).x() || held.tiedFromPrevious() || shortNote.tiedFromPrevious()) return;
+        for (var n : row) if (n.augmentationDots() != 0 || n.leadingRestBeats() != 0 || out.containsKey(n)) return;
+        for (int i = 0; i < 4; i++) {
+            var chord = answer.get(i);
+            double beat = 2 * (i / 2) + (i % 2 == 0 ? .5 : 1);
+            if (chord.size() < 2 || Math.abs(chord.x() - beat / 4) > .13
+                    || i > 0 && chord.x() - answer.get(i - 1).x() < .07f) return;
+            for (var n : chord)
+                if (n.followingRestBeats() != 0 || (i % 2 == 0 ? n.beamCount() != 1 : n.unbeamedDurationBeats() != 1))
+                    return;
+        }
+        for (int i = 0; i < 4; i++) {
+            assign(answer.get(i), 2 * (i / 2) + (i % 2 == 0 ? .5 : 1), i % 2 == 0 ? .5 : 1, 4, out);
+            assign(bass.get(i), i == 0 ? 0 : i == 3 ? 3 : 2, i == 0 ? .5 : i == 1 ? 2 : 1, 4, out);
+        }
+    }
+
     static void place(Map<Integer, List<ScoreNoteEvent>> rows, Map<Integer, List<ScoreRestEvent>> rests,
                       Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out, boolean pickup) {
         var plans = new HashMap<Integer, Plan>();
@@ -853,6 +895,7 @@ final class RecurringPianoPulse {
                 continue;
             row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
             var silence = rests.getOrDefault(e.getKey(), List.of());
+            offbeatReplies(row, silence, out);
             closingVoices(row, silence, out);
             if (silence.size() == 2) parallelChords(row, silence, out);
             if (silence.size() == 1) {

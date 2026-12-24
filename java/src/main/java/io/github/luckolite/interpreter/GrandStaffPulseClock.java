@@ -1263,6 +1263,64 @@ final class GrandStaffPulseClock {
         }
     }
 
+    // Two matching chord releases can leave a final quarter of silence.
+    // Keep the attacks together instead of spreading them across the bar.
+    private static void compactChords(List<ScoreNoteEvent> row, float span, boolean last,
+            Map<ScoreNoteEvent, Placement> out) {
+        if (row.size() < 4 || row.size() > 16 || span < 2 || span > 4 || span != Math.rint(span)) return;
+        var active = new ArrayList<ScoreNoteEvent>();
+        ScoreNoteEvent whole = null;
+        for (var n : row) {
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1 || n.beamCount() != 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletDivisor() != 1 || silentGap(n) || n.tiedFromPrevious() || n.crossStaffBeam()
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0 || ScoreNoteTiming.grace(n)
+                    || out.containsKey(n)) return;
+            if (n.unbeamedDurationBeats() == 4 && n.augmentationDots() == 0 && n.stemDirection() == 0 && whole == null) whole = n;
+            else if (n.boundaryTies() == 0 && n.unbeamedDurationBeats() <= 2) active.add(n);
+            else return;
+        }
+        if (whole == null && !last) return;
+        active.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        float start = active.get(0).positionInMeasure();
+        double[] end = {0, 0}, duration = {0, 0};
+        int[] count = {0, 0};
+        float[] x = {-1, -1};
+        var plan = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        boolean dotted = false;
+        for (var n : active) {
+            int hand = n.staffIndex();
+            double d = ScoreNoteTiming.writtenDurationBeats(n);
+            if (count[hand] == 0 && n.positionInMeasure() - start > .035f) return;
+            if (d != 1 && d != 2 && d != 3) return;
+            if (n.positionInMeasure() - x[hand] > .035f) {
+                if (x[hand] >= 0 && n.positionInMeasure() - x[hand] < .18f) return;
+                x[hand] = n.positionInMeasure();
+                end[hand] += d;
+                duration[hand] = d;
+            }
+            if (d != duration[hand]) return;
+            count[hand]++;
+            if (whole != null && d == 3 && whole.staffIndex() == hand
+                    && Math.abs(whole.positionInMeasure() - x[hand]) <= .025f) dotted = true;
+            plan.put(n, new Placement(end[hand] - d, d, span));
+        }
+        if (dotted) count[whole.staffIndex()]++;
+        if (count[0] < 2 || count[1] < 2 || end[0] != end[1]) return;
+        if (last && end[0] == span - 1 && start < .34f && Math.max(x[0], x[1]) < .62f) {
+            if (whole != null) {
+                if (!dotted || whole.boundaryTies() != 0) return;
+                plan.put(whole, new Placement(0, 3, span));
+            }
+            out.putAll(plan);
+        } else if (whole != null && span == 2 && end[0] == 2 && Math.abs(x[0] - x[1]) < .035f
+                && Math.max(x[0], x[1]) - start < .04f && whole.positionInMeasure() < start
+                && start - whole.positionInMeasure() < .08f) {
+            // An extra stemless detection cannot delay a whole bar of half notes.
+            for (var n : active) out.put(n, new Placement(0, 2, 2));
+        }
+    }
+
     // A system can end mid-bar. When a single held note closes exactly
     // with a separately stemmed beam run, preserve the printed durations
     // even if the current meter has time left over.
@@ -1378,6 +1436,9 @@ final class GrandStaffPulseClock {
                 PairedChordSequence.place(entry.getValue(), result, (int) span);
             if (meter != null && meter.denominator() == 4 && rests.containsKey(bar))
                 CrossStaffTupletRun.place(score, entry.getValue(), rests.get(bar), span, result);
+            if (!rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()
+                    && score.measures().get(bar).cadenceQuarterBeats() == 0 && !(bar == 0 && score.openingPickup()))
+                compactChords(entry.getValue(), span, bar == score.measures().size() - 1, result);
             independentVoices(score, entry.getValue(), rests.getOrDefault(bar, List.of()), span, result);
             if ((meter == null || meter.numerator() == 4 && meter.denominator() == 4)
                     && bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
