@@ -6366,14 +6366,14 @@
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/GuideCacheIdentityTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/GuideCacheIdentityTest.java",
-      "source_sha256": "59395eaf73a0f30d799d690e0bf548c1f1de2662b2d5aafac1ff3553f8940f61",
+      "source_sha256": "12c8fe0a5f7a0660a9b07138efb4313022f2d1bd36527d9161e539f618cb060b",
       "terminal_beam_review": "Reviewed app 181244783. App and worker recognition 232, portable recognition 274.",
       "ensemble_subdivision_review": "App 0ac9cbb8f. Verified shared flag and grace timing. Verified mobile camera raster thresholds. Verified shared header and grace recovery on both model rasters. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
-      "source_normalized_sha256": "59395eaf73a0f30d799d690e0bf548c1f1de2662b2d5aafac1ff3553f8940f61",
+      "source_normalized_sha256": "12c8fe0a5f7a0660a9b07138efb4313022f2d1bd36527d9161e539f618cb060b",
       "standalone_sha256": "5b271bfd41ab2e9e47508da58d53e3b5b3013013b64b65bb94e8b6402c03a450",
       "license": "Apache-2.0",
       "recognition88_review_note": "Reviewed exact contextual global changes and namespace twins with original synthetic regressions. New helpers are selected explicitly by desktop decoder manifest; no models, private fixtures, schema, wire or audio changes.",
-      "reviewed_app_commit": "8d36deccb32b7fed8c1630b87cba94b123b326b5",
+      "reviewed_app_commit": "a28ce6db74ef5d9434a4656f69faddeed56089a1",
       "reviewed_app_state": "Independent cache identity tests match Android recognition 159 and standalone recognition 157.",
       "recognition89_review_note": "Reviewed global contextual changes and namespace twins, procedural original regressions, resource and preservation checks. No private fixtures, model, dependency, wire or audio changes.",
       "recognition90_review_note": "Complete interstaff bar cores and finite physically owned hairpin endpoints; original procedural regressions only. Models, dependencies, helpers, Guide291 and audio97 unchanged.",
@@ -6452,7 +6452,7 @@
       "piano_voice_review": "Verify each reader invalidates prior results while keeping its own record layout.",
       "integrated_source_review": "The Android identity test checks recognition 230 and the standalone test checks 272, each with its own guide layout.",
       "optical_pedal_cache_review": "Optical pedal geometry, five glyph templates and cache invalidation reviewed together. Standalone captures after glyphs as in tools/guide-sources/fragments/pedal-glyphs.java.inc. Independent recognition revisions 276 and 234.",
-      "release_integration_review": "App tests layout321 and epoch238. Standalone verifies the equivalent prior-epoch rejection with its independent layout286 control and epoch280."
+      "release_integration_review": "App tests current layout321 and epoch239. Standalone tests historic layout286 and epoch280; both reject all preceding recognition epochs."
     },
     "HairpinApertureBarExtentOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/HairpinApertureBarExtentOriginalTest.java",
@@ -8221,13 +8221,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "e4410586667013623820bd0075c52e42dfaa673a1f895cf06f8c2b9d5318132f",
+      "source_sha256": "e0a947e445c0d5924c7ea66e7af57b00cceae87fb7dcc095192bcce7f35d4d51",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "e4410586667013623820bd0075c52e42dfaa673a1f895cf06f8c2b9d5318132f",
+      "source_normalized_sha256": "e0a947e445c0d5924c7ea66e7af57b00cceae87fb7dcc095192bcce7f35d4d51",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
-      "standalone_sha256": "40a46ad61aa2b8c46549206a9a18463aae2324dcac2a516317cf1066e7068c26",
-      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "standalone_sha256": "a460bfabf7ae8694dcc704d536079e58bc6a4162b2cd7552cdd5d1e39c065edf",
+      "reviewed_app_commit": "a28ce6db74ef5d9434a4656f69faddeed56089a1",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -8246,7 +8246,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "40a46ad61aa2b8c46549206a9a18463aae2324dcac2a516317cf1066e7068c26",
+      "standalone_normalized_sha256": "a460bfabf7ae8694dcc704d536079e58bc6a4162b2cd7552cdd5d1e39c065edf",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8286,7 +8286,8 @@
       "sequence96_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
       "sequence107_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
       "local_integration_review": "Merge the verified detached-staff grouping proof with the separately reviewed staff-angle and barline improvements. Existing platform-specific admission and raster selection remain.",
-      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata.",
+      "release_gate_review": "Paired barline recovery proves a genuinely missing continuous lower-axis segment before treating a lower bar as covered; interrupted upper connectors require bilateral local dark contrast. Both changed method bodies are identical; existing platform-specific geometry adapters are retained. Nine inherited geometry failures and 40 retained controls passed per runtime."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -8374,15 +8375,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "8bf9601a59c52b56f2cbdec21cc4c559f899b0e07670480a879ac013b4254c3c",
+      "source_sha256": "15b9c3f9d19caac8e400dbdcd7cbe95db20da41d250eb430a94379569641eac0",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Add identical bounded downward beam-head registration while retaining previously reviewed platform-specific ownership and admission code.",
-      "source_normalized_sha256": "8bf9601a59c52b56f2cbdec21cc4c559f899b0e07670480a879ac013b4254c3c",
+      "source_normalized_sha256": "15b9c3f9d19caac8e400dbdcd7cbe95db20da41d250eb430a94379569641eac0",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "0a49ddbfd3c1678162eba6b87746679e0bf0c6b713e8b897b13ee265506ba5eb",
+      "standalone_sha256": "67038a462887c75118a519043d688dc72efdb41bc9916c51bf18287feff645f6",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "reviewed_app_commit": "a28ce6db74ef5d9434a4656f69faddeed56089a1",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8393,7 +8394,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "0a49ddbfd3c1678162eba6b87746679e0bf0c6b713e8b897b13ee265506ba5eb",
+      "standalone_normalized_sha256": "67038a462887c75118a519043d688dc72efdb41bc9916c51bf18287feff645f6",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8611,7 +8612,8 @@
       "sequence105_review": "Both paths check matching staff-relative flat sequences across the pair and distinguish a crowded chord accidental from a mid-bar signature.",
       "sequence106_review": "Verify natural ownership at adjacent chord thirds in both detectors. Reader records the independently proved source in its natural evidence map.",
       "local_integration_review": "Combine existing paired staff ledger ownership, compact triad/tie recovery, single grace rail and verified B108 recognition changes. Preserve the platform-specific decoder and accidental interfaces.",
-      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata.",
+      "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -17740,13 +17742,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GuideRecognitionEpoch.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GuideRecognitionEpoch.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "8d36deccb32b7fed8c1630b87cba94b123b326b5",
+      "reviewed_app_commit": "a28ce6db74ef5d9434a4656f69faddeed56089a1",
       "reviewed_source_state": "committed-app-source",
       "shared_rest_and_cache_review": "Build-specific recognition cache revision. Existing compiled constants and record formats are preserved.",
-      "source_sha256": "d78463d5cb287ad759282f1c8afc6450bf5027acb1859bdea12fe6602e074431",
+      "source_sha256": "dfe60f4e12bf8634086f55a4e5997545c78fb3950f2e0e43508fe536ca007b41",
       "terminal_beam_review": "Reviewed app 181244783. App and worker recognition 232, portable recognition 274.",
       "ensemble_photo_review": "Reviewed app 5e1780250. App and worker recognition 231, portable recognition 273.",
-      "source_normalized_sha256": "d78463d5cb287ad759282f1c8afc6450bf5027acb1859bdea12fe6602e074431",
+      "source_normalized_sha256": "dfe60f4e12bf8634086f55a4e5997545c78fb3950f2e0e43508fe536ca007b41",
       "standalone_sha256": "c592397cbddfcec4f739337a6f663a3f188d655b666c55aac2ab8d2bd383114b",
       "standalone_normalized_sha256": "c592397cbddfcec4f739337a6f663a3f188d655b666c55aac2ab8d2bd383114b",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
@@ -17759,7 +17761,7 @@
       "piano_voice_review": "Independent cache revisions advance together, standalone 256 and app 213.",
       "integrated_source_review": "Android and the Windows worker invalidate recognition caches at revision 230. The standalone reader maintains its own revision 272.",
       "optical_pedal_review": "Optical pedal geometry, five glyph templates and cache invalidation reviewed together. Standalone captures after glyphs as in tools/guide-sources/fragments/pedal-glyphs.java.inc. Independent recognition revisions 276 and 234.",
-      "release_integration_review": "Recognition revision 238 for app and Windows; standalone epoch 280. Both invalidate previously recognized cache entries, independently of wire layout."
+      "release_integration_review": "Independent recognition epochs app/Windows 239 and standalone 280 invalidate each runtime cache while retaining the corresponding guide format."
     },
     "GrandStaffBarlineInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffBarlineInk.java",
@@ -18682,15 +18684,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreWrittenAttackClock.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreWrittenAttackClock.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "08a39be0402e63f5342b4038a9097f431494f6e6",
+      "reviewed_app_commit": "a28ce6db74ef5d9434a4656f69faddeed56089a1",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared missing-slot timing and dense attack grouping, verified after package and line-ending normalization.",
-      "source_sha256": "0e1965dfe76fb306ba59bdc8aea882520c8fface51eeb32d6b5899737f25b639",
-      "source_normalized_sha256": "0e1965dfe76fb306ba59bdc8aea882520c8fface51eeb32d6b5899737f25b639",
+      "source_sha256": "393081c3960806e38c9ffd32b189f02dd4c8b72d0d5cd599a760ef31d29ff98c",
+      "source_normalized_sha256": "393081c3960806e38c9ffd32b189f02dd4c8b72d0d5cd599a760ef31d29ff98c",
       "standalone_sha256": "57c241a5371f8c503cab87b25d23bb5e6418e71b7dc026038c380f6ec21285a2",
       "standalone_normalized_sha256": "57c241a5371f8c503cab87b25d23bb5e6418e71b7dc026038c380f6ec21285a2",
       "review_note": "Shared missing-slot timing and dense attack grouping, verified after package and line-ending normalization.",
-      "piano_voice_review": "Preserve ordered attacks before the barline on the same written subdivisions in both readers."
+      "piano_voice_review": "Preserve ordered attacks before the barline on the same written subdivisions in both readers.",
+      "release_integration_review": "App/worker additionally supports the 35:4 dense optical tuplet. A complete terminal run after an independently confirmed dotted-half opening gets a bounded exact attack clock; the rule requires all 35 encoded members and rejects ambiguous voice structure. Standalone ScoreNoteSourcePolicy disables extended printed tuplets and writer policy excludes divisor 35, so its corresponding clock retains existing supported-ratio behavior. App-only dense fixture passed 4/4."
     },
     "ScoreWrittenDurationRepair.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreWrittenDurationRepair.java",
@@ -19347,13 +19350,13 @@
       "source_path": "tools/native-worker/guide_writer_policy.py",
       "standalone_path": "src/sheet_music_recognition/guide_writer_policy.py",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "8d36deccb32b7fed8c1630b87cba94b123b326b5",
+      "reviewed_app_commit": "a28ce6db74ef5d9434a4656f69faddeed56089a1",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Retains Windows worker Guide 315 revision 176 and existing standalone Guide 302 revision 197 defaults.",
-      "source_sha256": "99e8cfbe2e3ab4711ae1ff4097e7b4fd021ec36ff0b4c151a15264d1b19223e3",
+      "source_sha256": "970ee1f7a60a2789aad2447141ffafbd466fac8861098fc3f1d447bbdca86cf3",
       "terminal_beam_review": "Reviewed app 181244783. App and worker recognition 232, portable recognition 274.",
       "ensemble_photo_review": "Reviewed app 5e1780250. App and worker recognition 231, portable recognition 273.",
-      "source_normalized_sha256": "99e8cfbe2e3ab4711ae1ff4097e7b4fd021ec36ff0b4c151a15264d1b19223e3",
+      "source_normalized_sha256": "970ee1f7a60a2789aad2447141ffafbd466fac8861098fc3f1d447bbdca86cf3",
       "standalone_sha256": "f7315e8c7559c9eff8216ba79c25821fcf98666ef4fe7462b581da253d2d2522",
       "standalone_normalized_sha256": "f7315e8c7559c9eff8216ba79c25821fcf98666ef4fe7462b581da253d2d2522",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
@@ -19368,7 +19371,7 @@
       "optical_pedal_review": "Optical pedal geometry, five glyph templates and cache invalidation reviewed together. Standalone captures after glyphs as in tools/guide-sources/fragments/pedal-glyphs.java.inc. Independent recognition revisions 276 and 234.",
       "printed_nonuplet_review": "App current guide321 and retained 260–320 compatibility use unchanged note layout; standalone historical guide302/260–308 policy retained.",
       "large_staff_and_filled_chord_review": "App wire topology limit derives from the existing packed lane width and Guide321 capability; older guides retain their previous eight-staff bounds.",
-      "release_integration_review": "App and Windows guide writer follow Java recognition 238; standalone Python/Java epoch 280. Existing app/standalone guide versions and layout records remain."
+      "release_integration_review": "App/worker writer recognition 239, standalone writer 280. Existing app Guide321 extended staff/tuplet capabilities and standalone historic Guide302 contract remain independent."
     },
     "ParenthesizedSecondPass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParenthesizedSecondPass.java",
@@ -23339,14 +23342,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SourceDisplacedSecondsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SourceDisplacedSecondsTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "930d24c10ac64f764697c6bd12fc70a36421c470b8c14857eb65eace97a7d013",
-      "source_normalized_sha256": "930d24c10ac64f764697c6bd12fc70a36421c470b8c14857eb65eace97a7d013",
-      "standalone_sha256": "0aa2cc356a2c7a7a6ac24812d36cd630d6aff6e9bf56f71cbd570aca71a01d97",
-      "standalone_normalized_sha256": "0aa2cc356a2c7a7a6ac24812d36cd630d6aff6e9bf56f71cbd570aca71a01d97",
-      "reviewed_app_commit": "40d3daf18785a4e7639109a2f48cb13f8d41087e",
+      "source_sha256": "88376a70e5fb7176d9e39e7a8056fec0dd994fb0dadb235addb649ae79827f0a",
+      "source_normalized_sha256": "88376a70e5fb7176d9e39e7a8056fec0dd994fb0dadb235addb649ae79827f0a",
+      "standalone_sha256": "f0f162d146994ccaece6acf7a62fd46572ecb23eff7a6e153fc53ce7c773f6f7",
+      "standalone_normalized_sha256": "f0f162d146994ccaece6acf7a62fd46572ecb23eff7a6e153fc53ce7c773f6f7",
+      "reviewed_app_commit": "a28ce6db74ef5d9434a4656f69faddeed56089a1",
       "reviewed_source_state": "committed-app-source",
       "source_displaced_seconds_and_beam_meter_review": "Positive merged adjacent-pitch body on shared shaft; negative missing raw body and shaft.",
-      "review_note": "Positive merged adjacent-pitch body on shared shaft; negative missing raw body and shaft."
+      "review_note": "Positive merged adjacent-pitch body on shared shaft; negative missing raw body and shaft.",
+      "release_gate_review": "Same pair-centre and raw-bodies/common-shaft assertions through the current StemmedPair heads accessor; null represents absence."
     },
     "BeamVoiceMeterEvidenceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BeamVoiceMeterEvidenceTest.java",
@@ -29635,18 +29639,19 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OrphanStemHeads.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OrphanStemHeads.java",
       "license": "Apache-2.0",
-      "source_sha256": "a42096a01f844729b53d723b8b1ef551d6558678713e1b6f9e10e848c65071a6",
-      "source_normalized_sha256": "a42096a01f844729b53d723b8b1ef551d6558678713e1b6f9e10e848c65071a6",
-      "standalone_sha256": "affe4a3a71e73747235aa72c8ba7fe224a4f97f7f0022d5a2f2f24d0ddf806c3",
-      "standalone_normalized_sha256": "affe4a3a71e73747235aa72c8ba7fe224a4f97f7f0022d5a2f2f24d0ddf806c3",
-      "reviewed_app_commit": "d0a26cab709c18611a3f645808cc28b2114d2188",
+      "source_sha256": "21452edc499206b52faf6a6ed75c7f56d150727295d4f0a5622e9b6a5093b755",
+      "source_normalized_sha256": "21452edc499206b52faf6a6ed75c7f56d150727295d4f0a5622e9b6a5093b755",
+      "standalone_sha256": "ba283c394d683a1e911ac10d8c086f028e341694af4ab31b5db248a777d18757",
+      "standalone_normalized_sha256": "ba283c394d683a1e911ac10d8c086f028e341694af4ab31b5db248a777d18757",
+      "reviewed_app_commit": "a28ce6db74ef5d9434a4656f69faddeed56089a1",
       "reviewed_source_state": "committed-app-source",
       "sequence85_review": "Reviewed corresponding optical and timing changes in both implementations of OrphanStemHeads.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of OrphanStemHeads.",
       "sequence86_review": "Reviewed corresponding optical and timing changes in both implementations of OrphanStemHeads.",
       "sequence87_review": "Reviewed corresponding optical and timing changes in both implementations of OrphanStemHeads.",
       "sequence88_review": "Reviewed corresponding optical and timing changes in both implementations of OrphanStemHeads.",
-      "sequence89_review": "Reviewed corresponding optical and timing changes in both implementations of OrphanStemHeads."
+      "sequence89_review": "Reviewed corresponding optical and timing changes in both implementations of OrphanStemHeads.",
+      "release_gate_review": "Paired raw interior shaft recovery requires both correctly dimensioned rasters. Semantic-only decode no longer attempts raw ink access; valid raw evidence and head ownership are unchanged."
     },
     "OrphanStemHeadsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OrphanStemHeadsTest.java",
@@ -30391,6 +30396,28 @@
       "standalone_normalized_sha256": "c5b352e41ec64b213bb8dbe03a3abc8120b1c54838ce01accc62c0bf81d453a7",
       "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
       "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "UnbeamedHollowRecoveryTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/UnbeamedHollowRecoveryTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/UnbeamedHollowRecoveryTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "ac59f5a00b2a628a9e73598d756c215c38dd3865ddd6c75ef2182f56e926461d",
+      "source_normalized_sha256": "ac59f5a00b2a628a9e73598d756c215c38dd3865ddd6c75ef2182f56e926461d",
+      "standalone_sha256": "af837750e2f32431b7c81c97be10c062b2a3bbdfe1897a48768d0f55bf63522f",
+      "standalone_normalized_sha256": "af837750e2f32431b7c81c97be10c062b2a3bbdfe1897a48768d0f55bf63522f",
+      "reviewed_app_commit": "a28ce6db74ef5d9434a4656f69faddeed56089a1",
+      "release_gate_review": "The filled raw oval and attached shaft now explicitly require one ordinary unflagged quarter with zero beam rails. The hollow route remains independently covered by the unchanged positive and negative cases."
+    },
+    "CorroboratedFaintBeamAdmissionTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CorroboratedFaintBeamAdmissionTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CorroboratedFaintBeamAdmissionTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "8eeb380357c101cf74e86256337e24b03c3c448f7c5bf8bb3a455ff5687d11c1",
+      "source_normalized_sha256": "8eeb380357c101cf74e86256337e24b03c3c448f7c5bf8bb3a455ff5687d11c1",
+      "standalone_sha256": "c2029f69e60ab0567657dd47ec1fe3ce9636fef80d8a448164c2a02942353099",
+      "standalone_normalized_sha256": "c2029f69e60ab0567657dd47ec1fe3ce9636fef80d8a448164c2a02942353099",
+      "reviewed_app_commit": "a28ce6db74ef5d9434a4656f69faddeed56089a1",
+      "release_gate_review": "Synthetic regression controls assert a genuine retained quarter survives successful faint-beam admission and artifact filtering; app and standalone test tokens match after namespace normalization."
     }
   },
   "finite_curved_approach_review": {
