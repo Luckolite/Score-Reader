@@ -359,11 +359,23 @@ final class PrintedBeamCompletion {
     }
 
     // Run after duration corrections on the full page, before any projection.
+    // A page of unrelated systems may have the same number of physical staff rows.
+    private static boolean alignedEnsemble(List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs.size() < 3 || staffs.size() > 256) return false;
+        for (int i = 0; i < staffs.size(); i++) {
+            var staff = staffs.get(i);
+            if (staff.count() != staffs.size() || staff.index() != i
+                    || i > 0 && staffs.get(i - 1).bottom() >= staff.top()) return false;
+        }
+        return true;
+    }
+
     // Keep every anchor, column and detached owner. Only a proved second rail
     // between fully resolved stems may change the bridge mask.
     static ScorePageInterpretation secondary(ScorePageInterpretation score, byte[] prepared, byte[] raw,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
-        if (staffs == null || staffs.size() != 2 || score.notes().size() > 1024 || score.rests().size() > 1024
+        if (staffs == null || staffs.size() != 2 && (prepared == raw || !alignedEnsemble(staffs))
+                || score.notes().size() > 1024 || score.rests().size() > 1024
                 || prepared == null || raw == null || width < 1 || height < 1
                 || prepared.length != (long) width * height || raw.length != prepared.length) return score;
         var source = score.beamSource();
@@ -388,13 +400,14 @@ final class PrintedBeamCompletion {
                 var a = score.notes().get(first.get(0));
                 var b = score.notes().get(last.get(0));
                 if (a.measureIndex() != b.measureIndex() || a.staffIndex() != b.staffIndex()
-                        || a.staffCount() != 2 || b.staffCount() != 2 || a.staffIndex() < 0 || a.staffIndex() > 1
+                        || a.staffCount() != staffs.size() || b.staffCount() != staffs.size()
+                        || a.staffIndex() < 0 || a.staffIndex() >= staffs.size()
                         || a.measureIndex() < 0 || a.measureIndex() >= score.measures().size()
                         || a.beamCount() != 2 || b.beamCount() != 2 || a.augmentationDots() != 0
                         || b.augmentationDots() != 0 || a.tupletDivisor() != b.tupletDivisor()
                         || a.tupletDivisor() != 1 && a.tupletDivisor() != 3) continue;
                 var line = staffs.get(a.staffIndex());
-                if (line.count() != 2 || line.index() != a.staffIndex() || !(line.gap() >= 8 && line.gap() <= 30)) continue;
+                if (line.count() != staffs.size() || line.index() != a.staffIndex() || !(line.gap() >= 8 && line.gap() <= 30)) continue;
                 var bar = score.measures().get(a.measureIndex());
                 float gap = line.gap();
                 var left = beamStem(score.notes(), source, planes, Set.of(), first, 0, first.size(), gap, bar, true, true);
@@ -698,10 +711,13 @@ final class PrintedBeamCompletion {
         }
         var links = new ArrayList<RailLink>();
         var notes = score.notes();
+        boolean aligned = planes.raw != planes.prepared && alignedEnsemble(staffs);
         var order = new ArrayList<Integer>();
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
-            if (n.staffCount() <= 2 && n.measureIndex() >= 0 && n.measureIndex() < score.measures().size())
+            if (n.staffCount() > 2 && (!aligned || staffs.size() != n.staffCount()))
+                continue;
+            if (n.measureIndex() >= 0 && n.measureIndex() < score.measures().size())
                 order.add(i);
         }
         order.sort(java.util.Comparator.<Integer>comparingInt(i -> notes.get(i).measureIndex())
@@ -722,14 +738,17 @@ final class PrintedBeamCompletion {
             var bar = score.measures().get(first.measureIndex());
             float width = (bar.right() - bar.left()) * planes.width();
             float gap = 0, nearest = Float.POSITIVE_INFINITY;
+            int lane = -1;
             for (var staff : staffs) {
                 float y = first.pageY() * planes.height();
                 if (staff.count() == first.staffCount() && staff.gap() >= 8 && staff.gap() <= 30
                         && Math.abs((staff.top() + staff.bottom()) * .5f - y) < nearest) {
                     nearest = Math.abs((staff.top() + staff.bottom()) * .5f - y);
                     gap = staff.gap();
+                    lane = staff.index();
                 }
             }
+            if (first.staffCount() > 2 && first.staffIndex() != lane) continue;
             if (gap == 0 || nearest > 10 * gap || width < 2 * gap) continue;
             var run = new ArrayList<ScoreBeamSource.Column>();
             // Avoid assigning a partial beam when a possible triplet still
@@ -759,7 +778,7 @@ final class PrintedBeamCompletion {
                     var a = notes.get(order.get(priorColumn));
                     var b = notes.get(order.get(j));
                     int flags = a.beamCount();
-                    if ((flags == 1 || flags == 2) && flags == b.beamCount() && a.staffCount() == 2
+                    if ((flags == 1 || flags == 2) && flags == b.beamCount() && (a.staffCount() == 2 || aligned)
                             && a.tupletDivisor() == 1 && b.tupletDivisor() == 1 && a.stemDirection() == b.stemDirection()
                             && a.augmentationDots() == 0 && b.augmentationDots() == 0
                             && (flags == 1 || (b.positionInMeasure() - a.positionInMeasure()) * width <= 4.5f * gap)) {

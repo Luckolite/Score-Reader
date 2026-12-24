@@ -1012,6 +1012,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     misc = element(identification, 'miscellaneous')
     element(misc, 'miscellaneous-field', 'Concert-pitch reconstruction; recognition and estimated timing require review.', name='interpretation')
     part_list = element(root, 'part-list')
+    beam_continuations = {i for columns, _, _ in printed_beams for column in columns[1:] for i in column}
     beamed_owners = {owner for columns, _, _ in printed_beams for column in columns for owner in column}
     crossed_heads = set()
     rendered_beam_columns = {}
@@ -1191,8 +1192,10 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                          tied=n.get('tiedFromPrevious', False),
                          eligible=not n.get('grace', False) and event_kind(n) == 'PITCHED') for n in notes]
         tie_links = releasing_links(tie_rows, lambda row: [(row['lane'], 2)])
+        tie_sources = {}
         for current, earlier in tie_links.items():
             prior, n = notes[earlier], notes[current]
+            tie_sources[n['sourceIdentity']] = prior
             prior['tie_start'] = True
             n['tie_stop'] = True
             retained_slur_ties.add((prior['sourceIdentity'], n['sourceIdentity']))
@@ -1208,6 +1211,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 groups[n['start'], n['end'], octave, side, n['parallelLowerRest'], owner].append(n)
         triplet_links, triplet_owners = rest_led_continuations(notes, printed_rests, bar_ends)
         opposed = beam_export.opposed_attacks(groups, beamed_owners, bar_starts)
+        new_attacks = ({n['start'] for n in notes if not n.get('grace') and not n['tie_stop']}
+                       if tie_sources else set())
         voice_ends = []
         # Reserve the same voice across both endpoints, even if another
         # attack starts at the release of the first half of the pair.
@@ -1233,6 +1238,16 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                     and all(n['retainedStemDirection'] == 1 and n.get('tupletActualNotes') == 3 for n in chord)
                     and voice_ends[prior['voice'] - 1] <= start):
                 voice = prior['voice'] - 1
+            # A continuation can reuse its releasing voice only if there is
+            # no fresh attack to displace or printed beam already in progress.
+            if (tie_sources and not pair and start not in new_attacks
+                    and all(n['sourceIdentity'] in tie_sources
+                            and n['sourceIdentity'] not in beam_continuations for n in chord)):
+                lanes = {tie_sources[n['sourceIdentity']].get('voice') for n in chord}
+                if len(lanes) == 1:
+                    lane = lanes.pop()
+                    if lane is not None and voice_ends[lane - 1] <= start:
+                        voice = lane - 1
             if voice == len(voice_ends):
                 voice_ends.append(end)
             else:

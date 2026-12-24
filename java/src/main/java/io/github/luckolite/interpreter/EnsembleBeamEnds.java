@@ -419,6 +419,8 @@ final class EnsembleBeamEnds {
         var notes = page.notes();
         List<ScoreNoteEvent> fixed = null;
         List<ScoreRestEvent> rests = null;
+        var clock = page.clockContextSource();
+        var revised = new java.util.HashSet<Integer>();
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
             if (n.staffCount() != staffs.size() || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()
@@ -468,6 +470,10 @@ final class EnsembleBeamEnds {
                         || b.pageHeight()*h < gap*2.5f || Math.abs((ax-x)-(bx-ax)) > .9f*gap
                         || ax-x < 3*gap || !matchingRests(g,w,h,ax,bx,Math.round(a.pageY()*h),gap)
                         || !straight(g,w,h,x,y,gap)) continue;
+                // A matching silhouette cannot overrule a recorded rest or a voice assignment.
+                int changedRest = two;
+                if (clock.ownsRest(two, b.measureIndex())
+                        || clock.restValues().stream().anyMatch(value -> value.restIndex() == changedRest)) continue;
                 if (rests == null) rests = new ArrayList<>(page.rests());
                 rests.set(two, new ScoreRestEvent(b.measureIndex(),b.positionInMeasure(),b.pageY(),b.pageHeight(),
                         b.staffIndex(),b.staffCount(),1));
@@ -479,11 +485,12 @@ final class EnsembleBeamEnds {
             if (replacement == n) continue;
             if (fixed == null) fixed = new ArrayList<>(notes);
             fixed.set(i,replacement);
+            revised.add(i);
         }
         if (fixed == null) return page;
         if (rests != null) page = page.withRests(rests);
         return page.withNotes(fixed,java.util.stream.IntStream.range(0,notes.size()).boxed().toList())
-                .withClockContextSource(page.clockContextSource());
+                .withClockContextSource(clock.withoutNoteObservations(revised));
     }
 
     static boolean matchingRests(byte[] g,int w,int h,int a,int b,int y,float gap) {

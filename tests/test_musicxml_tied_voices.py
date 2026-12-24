@@ -47,6 +47,18 @@ def export(page):
 
 
 class TiedVoiceTest(unittest.TestCase):
+    def test_tied_attack_keeps_the_releasing_voice_in_an_empty_bar(self):
+        page = score()
+        page['events'] = page['events'][:6]
+        page['score']['notes'] = page['score']['notes'][:6]
+        page['score']['rests'] = []
+        page['measureBeats'] = [3, 3]
+        first, second = export(page)
+        source = first.find('note[tie]')
+        target = second.find('note[tie]')
+        self.assertEqual('2', source.findtext('voice'))
+        self.assertEqual(source.findtext('voice'), target.findtext('voice'))
+
     def test_tied_upper_eighth_keeps_the_moving_voice_continuous(self):
         first, second, third = export(score())
         upper = second.find("note[tie]")

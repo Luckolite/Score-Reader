@@ -13828,6 +13828,26 @@ final class OmrScoreInterpreter {
                     if (alto != null) clefs.add(new ClefGlyph(alto.maxX, ScoreNoteEvent.CLEF_ALTO));
                 }
             }
+            if (staff == staffs.get(0) && staff.count == 1) {
+                DetectedNote first = null;
+                for (int i = 0; i < result.size(); i++) {
+                    var note = result.get(i);
+                    if (noteStaffs[i] == staff && note.event.measureIndex() == 0
+                            && (first == null || note.head.minX < first.head.minX)) first = note;
+                }
+                if (first != null && first.event.positionInMeasure() < .12f) {
+                    var curl = first.head;
+                    if (clefs.stream().noneMatch(clef -> clef.x < curl.maxX + gap * 2.5f
+                            && clef.clef != ScoreNoteEvent.CLEF_BASS)) {
+                        var recovered = openingBassClef(curl, staff, glyphs, labels, gray, width, height);
+                        if (recovered != null && clefs.stream().noneMatch(clef ->
+                                clef.x < curl.maxX + gap * 2.5f && clef.x != recovered.x)) {
+                            cueFragments.add(curl);
+                            if (!clefs.contains(recovered)) clefs.add(recovered);
+                        }
+                    }
+                }
+            }
             var altoHeader = altoHeaders.get(staff);
             if (altoHeader != null && altoHeader.maxX < firstNoteX && firstNoteX < width) {
                 // A detached upper bowl alone resembles a bass clef. Only resolve
@@ -14541,6 +14561,28 @@ final class OmrScoreInterpreter {
                 }));
     }
 
+
+    private static ClefGlyph openingBassClef(Component curl, Staff staff, List<Component> glyphs,
+            byte[] labels, byte[] gray, int width, int height) {
+        Staff frame = headerPrintedFrame(staff, curl.centerX);
+        float gap = frame.gap;
+        if (gray == null || Math.abs(curl.minY - frame.top) > gap * .45f
+                || curl.centerY < frame.top || curl.centerY > frame.top + gap * .8f)
+            return null;
+        for (var stem : glyphs) {
+            if (stem.minX <= curl.minX || stem.minX > curl.maxX + 1
+                    || stem.maxX < curl.maxX + gap * .4f
+                    || stem.maxX - curl.minX > gap * 2.8f
+                    || stem.minY > curl.maxY || stem.maxY < frame.top + gap * 2)
+                continue;
+            var body = new Component(stem.area + curl.area, curl.minX, stem.maxX,
+                    Math.min(stem.minY, curl.minY), Math.max(stem.maxY, curl.maxY),
+                    (stem.centerX + curl.centerX) * .5f, (stem.centerY + curl.centerY) * .5f);
+            if (rawBassClef(body, labels, gray, width, height, frame))
+                return new ClefGlyph(body.maxX, ScoreNoteEvent.CLEF_BASS);
+        }
+        return null;
+    }
 
     /** Prove a printed cue-sized F clef and its later G clef before changing the staff's pitch stream. */
     private static Component splitClefPair(
