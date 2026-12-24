@@ -47,8 +47,28 @@ public class HollowCadenceTest {
         assertFalse(HollowCadence.halfRest(g, W, H, 0, Y-S, S));
     }
 
+    @Test public void pickupProtectsOnlyItsOwnMeasure() {
+        head(-1, false);
+        var region = new MeasureRegion(0, 1, 0, 1);
+        var pickup = new ScorePageInterpretation(List.of(region),
+                List.of(quarter(.15f), quarter(.40f))).withOpeningPickup(true);
+        assertSame(pickup, apply(pickup));
+        var bars = List.of(new MeasureRegion(0, .2f, 0, 1), new MeasureRegion(.2f, 1, 0, 1));
+        var page = new ScorePageInterpretation(bars,
+                List.of(quarter(.5f), quarter(1, .0625f), quarter(1, .3125f))).withOpeningPickup(true);
+        var result = apply(page);
+        assertTrue(result.openingPickup());
+        assertEquals(4, result.notes().size());
+        assertEquals(1, result.notes().get(3).measureIndex());
+        assertEquals(2, result.notes().get(3).unbeamedDurationBeats(), 0);
+    }
+
     private static ScoreNoteEvent quarter(float x) {
-        return new ScoreNoteEvent(0, x, 5, 2, 3, (float)Y/H, false, 0, 0,
+        return quarter(0, x);
+    }
+
+    private static ScoreNoteEvent quarter(int measure, float x) {
+        return new ScoreNoteEvent(measure, x, 5, 2, 3, (float)Y/H, false, 0, 0,
                 ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withClef(18).withStemDirection(-1);
     }
 

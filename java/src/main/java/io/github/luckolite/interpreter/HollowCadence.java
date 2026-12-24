@@ -13,12 +13,12 @@ final class HollowCadence {
             List<PlayingTechniqueDetector.Staff> staffs) {
         var notes = page.notes();
         if (staffs.size() < 3 || staffs.size() > 8 || notes.size() > 512 || page.measures().size() > 32
-                || !page.multiRestGroups().isEmpty() || page.openingPickup()
+                || !page.multiRestGroups().isEmpty()
                 || page.meterChanges().stream().anyMatch(meter -> meter.quarterBeats() != 4)
                 || g == null || labels == null || g.length != (long) w * h || labels.length != g.length) return page;
         ArrayList<ScoreNoteEvent> fixed = null;
         ArrayList<Integer> owners = null;
-        for (int m = 0; m < page.measures().size(); m++) {
+        for (int m = page.openingPickup() ? 1 : 0; m < page.measures().size(); m++) {
             var bar = page.measures().get(m);
             if (bar.cadenceQuarterBeats() != 0) continue;
             float span = (bar.right() - bar.left())*w, left = bar.left()*w;

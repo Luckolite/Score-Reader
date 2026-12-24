@@ -13228,10 +13228,10 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "200cbf5d404fd3c1782d2d752f2f7f302a541e6d120db131cd629216e8304356",
       "source_normalized_sha256": "ca1d415ef06854a6162adb5baf6fb9e950efb095b5ee237aacd812882d7e78b4",
-      "standalone_sha256": "2c557c23dc6e014042a57f1be20d7c160aae17b72c9d88b167dc1b177736c7cb",
+      "standalone_sha256": "d5e27aeb2713018f761a89034415e3758c51d696365f9c5670844cb32bc25f80",
       "license": "Apache-2.0",
-      "review_note": "Verified meter ownership, rests, ensemble accidental evidence and parallel rhythm repairs in decoder order. Native page decoding lacks inherited meter and uses the default eligibility path.",
-      "reviewed_app_commit": "b1ddea0b1703c2d3cf39e1d437e670a0119428d2",
+      "review_note": "Verified printed flag and chord closure after compound beam ownership. Pickup guard applies to first measure only.",
+      "reviewed_app_commit": "c93b94e4a37c68fe7738cfa663632ea34175a54f",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13243,7 +13243,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "6efb8723b3bb3436e9ae854bd83672b889666927cd1468d37d0109dda7f4cfb6",
+      "standalone_normalized_sha256": "3c29377e372c9c0336a9f00f7c953bfc3d5958a40c1e784a2488552e473a131e",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13461,7 +13461,8 @@
       "sequence46_review": "Verified paired staggered signs and rest and cadence recovery in the shared guide. Standalone checks inherited meter, while the page guide has no inherited meter.",
       "sequence47_review": "Shared guide and standalone run ensemble signs, rest and beam recovery, grace ownership and octave partners in matching order.",
       "sequence48_review": "Verified shared and standalone ordering for meter boundary rejection, closing triplets, aligned ensemble notes, rest shapes and signature ownership.",
-      "sequence49_review": "Verified meter ownership, rests, ensemble accidental evidence and parallel rhythm repairs in decoder order. Native page decoding lacks inherited meter and uses the default eligibility path."
+      "sequence49_review": "Verified meter ownership, rests, ensemble accidental evidence and parallel rhythm repairs in decoder order. Native page decoding lacks inherited meter and uses the default eligibility path.",
+      "sequence50_review": "Verified printed flag and chord closure after compound beam ownership. Pickup guard applies to first measure only."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -26422,27 +26423,29 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/HollowCadence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/HollowCadence.java",
       "license": "Apache-2.0",
-      "source_sha256": "60eefe8e319e3fef80697e4f7b965d131aeeefcd229c6083afde2fe35f14da97",
-      "source_normalized_sha256": "60eefe8e319e3fef80697e4f7b965d131aeeefcd229c6083afde2fe35f14da97",
-      "standalone_sha256": "fd8e6a5a3e4696045762a5eb9b47930a3bd82c0ee797d5fc899e3c818d11cac9",
-      "standalone_normalized_sha256": "fd8e6a5a3e4696045762a5eb9b47930a3bd82c0ee797d5fc899e3c818d11cac9",
-      "reviewed_app_commit": "7a177f65be6c6796c9caac3a2e8296fae08a0715",
+      "source_sha256": "a6f9ebed4b323e9fdcfbc07b9cc3b8db38e52a4b7422f27682eaf1c187b9e97b",
+      "source_normalized_sha256": "a6f9ebed4b323e9fdcfbc07b9cc3b8db38e52a4b7422f27682eaf1c187b9e97b",
+      "standalone_sha256": "8bbd02ea5091594b1681b35e0e5ce8fb0294c906d22808e01bc98a109c7c28c3",
+      "standalone_normalized_sha256": "8bbd02ea5091594b1681b35e0e5ce8fb0294c906d22808e01bc98a109c7c28c3",
+      "reviewed_app_commit": "c93b94e4a37c68fe7738cfa663632ea34175a54f",
       "reviewed_source_state": "committed-app-source",
       "sequence46_review": "Reviewed corresponding optical and timing changes in both implementations of HollowCadence.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of HollowCadence."
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of HollowCadence.",
+      "sequence50_review": "Reviewed corresponding optical and timing changes in both implementations of HollowCadence."
     },
     "HollowCadenceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/HollowCadenceTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/HollowCadenceTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "fd671a9dc6a6b4ce4f50584dc9e1a0ac63edcde52b10a74faa6662f34c980f41",
-      "source_normalized_sha256": "fd671a9dc6a6b4ce4f50584dc9e1a0ac63edcde52b10a74faa6662f34c980f41",
-      "standalone_sha256": "16143ecdc12c1d2f1dac7068250fa7d2c1506424f4eefee8170b051722b339e0",
-      "standalone_normalized_sha256": "16143ecdc12c1d2f1dac7068250fa7d2c1506424f4eefee8170b051722b339e0",
-      "reviewed_app_commit": "7a177f65be6c6796c9caac3a2e8296fae08a0715",
+      "source_sha256": "f7bbe16e109694eff52ff745e897b54432eb9e1660cb29adbfb3564511de2def",
+      "source_normalized_sha256": "f7bbe16e109694eff52ff745e897b54432eb9e1660cb29adbfb3564511de2def",
+      "standalone_sha256": "b2910ee27c5ee23abd85a429e861c83820c01738ff63b77876e9e8dc602bf8a8",
+      "standalone_normalized_sha256": "b2910ee27c5ee23abd85a429e861c83820c01738ff63b77876e9e8dc602bf8a8",
+      "reviewed_app_commit": "c93b94e4a37c68fe7738cfa663632ea34175a54f",
       "reviewed_source_state": "committed-app-source",
       "sequence46_review": "Procedural paired controls for HollowCadence.",
-      "review_note": "Procedural paired controls for HollowCadence."
+      "review_note": "Procedural paired controls for HollowCadence.",
+      "sequence50_review": "Procedural paired controls for HollowCadence."
     },
     "LedgerSecondInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LedgerSecondInkTest.java",
@@ -26853,14 +26856,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/EnsembleBeamEnds.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/EnsembleBeamEnds.java",
       "license": "Apache-2.0",
-      "source_sha256": "0c4705b2d6998993527da43bee62461ae7ea9b494230b6b91e6b3f405c317bde",
-      "source_normalized_sha256": "0c4705b2d6998993527da43bee62461ae7ea9b494230b6b91e6b3f405c317bde",
-      "standalone_sha256": "76d597911ceb566b31af8fb1a757bd131d409b90187fa2469f7db41e706810bd",
-      "standalone_normalized_sha256": "76d597911ceb566b31af8fb1a757bd131d409b90187fa2469f7db41e706810bd",
-      "reviewed_app_commit": "68509e2254becbea8ec6af19c4ebf64d90fca809",
+      "source_sha256": "86355c48cc4792711e758d5fed81d129fa8d0deda2014dd8f21080cc94d86998",
+      "source_normalized_sha256": "86355c48cc4792711e758d5fed81d129fa8d0deda2014dd8f21080cc94d86998",
+      "standalone_sha256": "a3d8ff2929e69480ddfba01a5fb5bf50762d6b7b1dd9dc7193dc43c109b1f328",
+      "standalone_normalized_sha256": "a3d8ff2929e69480ddfba01a5fb5bf50762d6b7b1dd9dc7193dc43c109b1f328",
+      "reviewed_app_commit": "c93b94e4a37c68fe7738cfa663632ea34175a54f",
       "reviewed_source_state": "committed-app-source",
       "sequence48_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamEnds.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamEnds."
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamEnds.",
+      "sequence50_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamEnds."
     },
     "EnsembleBeamEndsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleBeamEndsTest.java",
@@ -27656,6 +27660,45 @@
       "reviewed_source_state": "committed-app-source",
       "sequence49_review": "Procedural paired controls for WaveTail.",
       "review_note": "Procedural paired controls for WaveTail."
+    },
+    "DottedFlagClosure.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedFlagClosure.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DottedFlagClosure.java",
+      "license": "Apache-2.0",
+      "source_sha256": "da5db09b65c7cdc1304816c67eb59f561e12dcf35d8b166a5e23b93d88237a69",
+      "source_normalized_sha256": "da5db09b65c7cdc1304816c67eb59f561e12dcf35d8b166a5e23b93d88237a69",
+      "standalone_sha256": "c164e52d1b6fe6612d3f22467e507d822997faa6759182e0a08322c22b0d3b96",
+      "standalone_normalized_sha256": "c164e52d1b6fe6612d3f22467e507d822997faa6759182e0a08322c22b0d3b96",
+      "reviewed_app_commit": "c93b94e4a37c68fe7738cfa663632ea34175a54f",
+      "reviewed_source_state": "committed-app-source",
+      "sequence50_review": "Reviewed corresponding optical and timing changes in both implementations of DottedFlagClosure.",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of DottedFlagClosure."
+    },
+    "DottedFlagClosureTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedFlagClosureTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DottedFlagClosureTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "ac18db8a1f6829445c37ef30ce30188571d0b352d80e4eb590ead34574fc7886",
+      "source_normalized_sha256": "ac18db8a1f6829445c37ef30ce30188571d0b352d80e4eb590ead34574fc7886",
+      "standalone_sha256": "9bc5ea2ebc5306965ed9b6fd41e3f39608c42cfd056ccd2ae39e29b6ddda28fe",
+      "standalone_normalized_sha256": "9bc5ea2ebc5306965ed9b6fd41e3f39608c42cfd056ccd2ae39e29b6ddda28fe",
+      "reviewed_app_commit": "c93b94e4a37c68fe7738cfa663632ea34175a54f",
+      "reviewed_source_state": "committed-app-source",
+      "sequence50_review": "Procedural paired controls for DottedFlagClosure.",
+      "review_note": "Procedural paired controls for DottedFlagClosure."
+    },
+    "IsolatedBeamEndsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/IsolatedBeamEndsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/IsolatedBeamEndsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "ac055bdcb4273ee79f72d79cfb2b65380e4d692ff173ad567c89d8e8d98efb35",
+      "source_normalized_sha256": "ac055bdcb4273ee79f72d79cfb2b65380e4d692ff173ad567c89d8e8d98efb35",
+      "standalone_sha256": "2a7876b7df9c3a6b826049977c645c2c3fd2ee7037787291eed5407b312fbef2",
+      "standalone_normalized_sha256": "2a7876b7df9c3a6b826049977c645c2c3fd2ee7037787291eed5407b312fbef2",
+      "reviewed_app_commit": "c93b94e4a37c68fe7738cfa663632ea34175a54f",
+      "reviewed_source_state": "committed-app-source",
+      "sequence50_review": "Procedural paired controls for IsolatedBeamEnds.",
+      "review_note": "Procedural paired controls for IsolatedBeamEnds."
     }
   },
   "finite_curved_approach_review": {
@@ -34484,6 +34527,16 @@
       "tools/guide-sources/fragments/guide-completion.java.inc": "54479a1a8fc5ed03439c6651f66113c9e55596e029620dd4432c4428cfb79ee1",
       "tools/native-worker/decoder-sources.txt": "5f18058d3abcfbcfddc7d47233bdaa92d4eaf4121a9b47cff1ed40c5903ed5f9",
       "app/src/main/java/com/musicsheets/app/pdf/MeterFontMatcher.java": "292fc25ea305aaf07e29cbcaabdf601b8462d8ed3c1fd185b5e4cf2124b15760",
+      "tools/guide-sources/templates/NativePageGuide.java.in": "200cbf5d404fd3c1782d2d752f2f7f302a541e6d120db131cd629216e8304356"
+    },
+    "standalone_exports_sha256": {}
+  },
+  "sequence50_review": {
+    "scope": "Printed flags, supporting rests and later cadences in ensemble systems",
+    "reviewed_app_commit": "c93b94e4a37c68fe7738cfa663632ea34175a54f",
+    "app_dependencies_sha256": {
+      "tools/guide-sources/fragments/guide-completion.java.inc": "7f056b4e55133b2bb8a4bd5b881e4545dc82bc33f313eaa42e5e3f6749702304",
+      "tools/native-worker/decoder-sources.txt": "3ad46616c405dd429486ff5dc5c4335493eb1caf8e9d508a09cd214eb4049868",
       "tools/guide-sources/templates/NativePageGuide.java.in": "200cbf5d404fd3c1782d2d752f2f7f302a541e6d120db131cd629216e8304356"
     },
     "standalone_exports_sha256": {}

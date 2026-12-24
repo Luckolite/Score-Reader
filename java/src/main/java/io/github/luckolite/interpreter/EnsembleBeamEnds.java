@@ -19,6 +19,7 @@ final class EnsembleBeamEnds {
             var s = staffs.get(i);
             if (s.index() != i || s.count() != count || !(s.gap() >= 10 && s.gap() <= 26)) return page;
         }
+        page = isolated(page,g,w,h,staffs);
         var remove = new BitSet();
         var fixed = new ArrayList<>(page.notes());
         var raster = new EnsembleRestInk.Raster(g,w,h);
@@ -103,4 +104,128 @@ final class EnsembleBeamEnds {
         }
         return false;
     }
+    // Validate a detached beam or flag by closing the printed bar, allowing
+    // only one change and requiring direct support on the isolated stem.
+    private static ScorePageInterpretation isolated(ScorePageInterpretation page, byte[] g, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        if (page.meterChanges().size() != 1 || page.meterChanges().get(0).measureIndex() != 0
+                || page.meterChanges().get(0).quarterBeats() != 3 || page.rests().size() > 1024) return page;
+        var notes = page.notes();
+        List<ScoreNoteEvent> fixed = null;
+        List<ScoreRestEvent> rests = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != staffs.size() || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()
+                    || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.articulations() != 0
+                    || n.crossStaffBeam() || page.clockContextSource().ownsNote(i) || n.leadingRestBeats() != 0)
+                continue;
+            boolean high = n.staffStep() > 8 && n.stemDirection() == -1 && n.beamCount() > 0
+                    && n.augmentationDots() <= 1 && n.positionInMeasure() < .25f;
+            boolean late = n.stemDirection() == 1 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1
+                    && n.augmentationDots() == 0 && n.positionInMeasure() > .7f;
+            if (!high && !late) continue;
+            var bar = page.measures().get(n.measureIndex());
+            if (bar.cadenceQuarterBeats() != 0) continue;
+            float gap = staffs.get(n.staffIndex()).gap(), span = w*(bar.right() - bar.left());
+            int x = Math.round(w*bar.left() + span*n.positionInMeasure()), y = Math.round(h*n.pageY());
+            double other = 0;
+            boolean valid = true;
+            float last = -1;
+            for (var p : notes) {
+                if (p.measureIndex() != n.measureIndex() || p.staffIndex() != n.staffIndex()) continue;
+                if (p.visualSize() != ScoreNoteEvent.VisualSize.FULL || p.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || p.tupletDivisor() != 1 || p.crossStaffBeam() || ScoreNoteTiming.grace(p)
+                        || (p.positionInMeasure()-last)*span < gap) valid = false;
+                last = p.positionInMeasure();
+                if (p == n) continue;
+                if ((p.positionInMeasure()-n.positionInMeasure())*span*(high ? 1 : -1) < 2.7f*gap) valid = false;
+                other += ScoreNoteTiming.writtenDurationBeats(p);
+            }
+            if (!valid) continue;
+            int one = -1, two = -1;
+            for (int j = 0; j < page.rests().size(); j++) {
+                var r = page.rests().get(j);
+                if (r.measureIndex()!=n.measureIndex() || r.staffIndex()!=n.staffIndex()) continue;
+                if (one < 0) one = j;
+                else if (two < 0) two = j;
+                else valid = false;
+            }
+            if (!valid) continue;
+            var replacement = n;
+            if (one >= 0) {
+                if (!high || other != 0 || two < 0 || n.augmentationDots() != 0) continue;
+                var a = page.rests().get(one);
+                var b = page.rests().get(two);
+                int ax = Math.round(w*bar.left()+a.positionInMeasure()*span);
+                int bx = Math.round(w*bar.left()+b.positionInMeasure()*span);
+                if (a.durationBeats()!=1 || b.durationBeats()>=1 || a.pageHeight()*h < gap*2.5f
+                        || b.pageHeight()*h < gap*2.5f || Math.abs((ax-x)-(bx-ax)) > .9f*gap
+                        || ax-x < 3*gap || !matchingRests(g,w,h,ax,bx,Math.round(a.pageY()*h),gap)
+                        || !straight(g,w,h,x,y,gap)) continue;
+                if (rests == null) rests = new ArrayList<>(page.rests());
+                rests.set(two, new ScoreRestEvent(b.measureIndex(),b.positionInMeasure(),b.pageY(),b.pageHeight(),
+                        b.staffIndex(),b.staffCount(),1));
+                replacement = n.withBeamAndStem(0,-1,1).withFollowingRest(2);
+            } else if (high && n.followingRestBeats()==0 && other + (n.augmentationDots()==0 ? 1 : 1.5) == 3
+                    && straight(g,w,h,x,y,gap)) replacement = n.withBeamAndStem(0,-1,1);
+            else if (late && n.followingRestBeats()==0 && other==2.5 && flag(g,w,h,x,y,gap))
+                replacement = n.withBeamAndStem(1,1,0);
+            if (replacement == n) continue;
+            if (fixed == null) fixed = new ArrayList<>(notes);
+            fixed.set(i,replacement);
+        }
+        if (fixed == null) return page;
+        if (rests != null) page = page.withRests(rests);
+        return page.withNotes(fixed,java.util.stream.IntStream.range(0,notes.size()).boxed().toList())
+                .withClockContextSource(page.clockContextSource());
+    }
+
+    static boolean matchingRests(byte[] g,int w,int h,int a,int b,int y,float gap) {
+        int x = Math.round(.65f*gap), r = Math.round(1.5f*gap);
+        if (a < x || b+x >= w || y < r || y+r >= h || b-a < 2*gap) return false;
+        int all = 0, both = 0;
+        for (int j=y-r; j<=y+r; j++) for (int i=-x; i<=x; i++) {
+            boolean left = (g[j*w+a+i]&255)<165, right = (g[j*w+b+i]&255)<165;
+            if (left || right) all++;
+            if (left && right) both++;
+        }
+        return both >= gap*gap && both >= .6f*all;
+    }
+
+    static boolean straight(byte[] g,int w,int h,int x,int y,float gap) {
+        if (x < 2*gap || x+2*gap >= w || y < 0 || y+4*gap >= h) return false;
+        int rows = 0, stray = 0;
+        for (int j=Math.round(gap); j<=gap*3.25f; j++) {
+            int at = (y+j)*w+x;
+            if ((g[at-Math.round(.91f*gap)]&255)<165 && (g[at+Math.round(.43f*gap)]&255)<165) continue;
+            int shaft = 0, flag = 0;
+            for (int dx=-Math.round(.85f*gap); dx<=gap; dx++)
+                if ((g[at+dx]&255)<165) {
+                    if (dx < -.33f*gap) shaft++;
+                    else flag++;
+                }
+            if (shaft > 0 && shaft < .37f*gap && flag == 0) rows++;
+            if (flag >= .35f*gap && ++stray > .14f*gap) return false;
+        }
+        return rows >= 1.3f*gap;
+    }
+
+    static boolean flag(byte[] g,int w,int h,int x,int y,float gap) {
+        if (x < gap || x+2*gap >= w || y < 4*gap || y >= h) return false;
+        int root = 0, bend = 0;
+        for (int j=Math.round(gap); j<=3*gap; j++) {
+            int at = (y-j)*w+x;
+            if ((g[at-Math.round(.3f*gap)]&255)<165) continue;
+            int dark = 0, first = -1;
+            for (int dx=Math.round(.83f*gap); dx<=gap*1.85f; dx++)
+                if ((g[at+dx]&255)<165) {
+                    if (first < 0) first = dx;
+                    dark++;
+                }
+            if (first >= 1.17f*gap && dark <= gap*.42f) bend++;
+            if (first >= 0 && first < gap && dark >= .14f*gap && j>2*gap) root++;
+        }
+        return root >= .25f*gap && bend >= .5f*gap;
+    }
+
 }

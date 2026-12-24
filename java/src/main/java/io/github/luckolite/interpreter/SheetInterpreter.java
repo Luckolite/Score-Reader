@@ -1487,6 +1487,7 @@ public final class SheetInterpreter {
         complete = OpeningPickupContent.pairedChord(complete, physicalPage, gray, annotationGray, width, height, staffs);
         complete = RepeatedDenseThirds.apply(complete, labels, annotationGray, width, height, staffs);
         complete = InterruptedCompoundBeam.apply(complete, gray, width, height, staffs);
+        complete = DottedFlagClosure.apply(complete, gray, width, height, staffs);
         complete = RepeatedLedgerDyad.apply(complete, labels, annotationGray, width, height, staffs);
         complete = StaffDirectionInk.apply(complete, annotationGray, width, height, staffs);
         if (inheritedMeter == null || inheritedMeter.numerator() == 4 && inheritedMeter.denominator() == 4)
