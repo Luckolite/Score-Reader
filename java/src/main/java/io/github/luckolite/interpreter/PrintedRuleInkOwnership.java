@@ -485,17 +485,47 @@ final class PrintedRuleInkOwnership {
     private static boolean pairedLedgers(byte[] g, int w, int h, int x, float center, float boundary,
             float gap, int inward, int threshold) {
         int r = Math.round(gap), y = Math.round(center), outer = Math.round(center-inward*gap);
+        int count = clearLedgers(g,w,h,x,y,outer,boundary,gap,inward,threshold);
+        if (count != 1) return count == 2;
+        // A filled head can cover the second rule. Require ink through its
+        // entire middle, an offset oval and an independently complete pair on
+        // an adjacent stem at this same ledger height.
+        if (coveredOuter(g,w,x,outer,gap,inward,threshold)) {
+            for (int sign : new int[]{-1,1}) {
+                for (int dx = Math.round(2.2f*gap); dx <= 3.2f*gap; dx++) {
+                    int u = x+sign*dx;
+                    if (u < 3*r || u+3*r >= w || (g[y*w+u]&255) >= threshold) continue;
+                    int middle = x+sign*dx/2 + inward*Math.round(.35f*gap);
+                    if ((g[y*w+middle]&255) < threshold && (g[y*w+middle+1]&255) < threshold) continue;
+                    if (clearLedgers(g,w,h,u,y,outer,boundary,gap,inward,threshold) == 2) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static int clearLedgers(byte[] g, int w, int h, int x, int y, int outer, float boundary,
+            float gap, int inward, int threshold) {
+        int r = Math.round(gap);
         if (x < 3*r || x + 3*r >= w || y < 3*r || y + 3*r >= h
-                || !wideRule(g,w,h,x,boundary,0,threshold,2*r,Math.round(.16f*gap))) return false;
+                || !wideRule(g,w,h,x,boundary,0,threshold,2*r,Math.round(.16f*gap))) return 0;
+        int reach = Math.round(1.1f*gap);
+        for (int i = -r; i <= reach; i++) {
+            int p = (y + i*inward)*w + x;
+            if ((g[p-1]&255) >= threshold && (g[p]&255) >= threshold && (g[p+1]&255) >= threshold)
+                return 0;
+        }
         int left = 0, right = 0;
         for (int row : new int[]{y,outer}) {
             int p = row*w + x, a = 0, b = 0;
-            if ((g[p]&255) >= threshold) return false;
+            if ((g[p]&255) >= threshold) return 0;
             while (a < r && (g[p-inward*(a+1)]&255) < threshold) a++;
             while (b < 2*r && (g[p+inward*(b+1)]&255) < threshold) b++;
             if (a < .55f*gap || a > .85f*gap || b < 1.25f*gap || b > 1.75f*gap
                     || a+b < 1.95f*gap || left != 0 && (Math.abs(left-a) > .15f*gap
-                    || Math.abs(right-b) > .15f*gap)) return false;
+                    || Math.abs(right-b) > .15f*gap)) {
+                return row == y ? 0 : 1;
+            }
             left = a;
             right = b;
             int margin = Math.round(.32f*gap);
@@ -503,14 +533,25 @@ final class PrintedRuleInkOwnership {
                 if (Math.abs(k) < .35f*gap) continue;
                 int at = p + inward*k;
                 if ((g[at-margin*w]&255) < threshold || (g[at+margin*w]&255) < threshold
-                        || (g[at-w]&255) >= threshold && (g[at+w]&255) >= threshold) return false;
+                        || (g[at-w]&255) >= threshold && (g[at+w]&255) >= threshold) {
+                    return row == y ? 0 : 1;
+                }
             }
         }
-        int reach = Math.round(1.1f*gap);
-        for (int i = -r; i <= reach; i++) {
-            int p = (y + i*inward)*w + x;
-            if ((g[p-1]&255) >= threshold && (g[p]&255) >= threshold && (g[p+1]&255) >= threshold)
+        return 2;
+    }
+
+    private static boolean coveredOuter(byte[] g, int w, int x, int y, float gap, int inward, int threshold) {
+        for (int i = -Math.round(.35f*gap); i <= 1.2f*gap; i++) {
+            int p = y*w+x+inward*i;
+            if ((g[p]&255) >= threshold || (g[p-inward*w]&255) >= threshold && (g[p+inward*w]&255) >= threshold)
                 return false;
+        }
+        for (int dx=Math.round(.24f*gap); dx <= .7f*gap; dx++) {
+            int at = y*w+x+inward*dx;
+            for (int dy=Math.round(.36f*gap); dy <= .78f*gap; dy++)
+                if ((g[at-inward*w*dy]&255) >= threshold) return false;
+            if ((g[at+inward*w*Math.round(.4f*gap)]&255) < threshold) return false;
         }
         return true;
     }

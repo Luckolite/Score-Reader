@@ -315,4 +315,22 @@ public final class PrintedRuleInkOwnershipTest {
         }
         assertFalse(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,y-.5f,TOP,G,0,165));
     }
+
+    @Test public void outerHeadRequiresItsOwnRailAndCompleteNeighbor() {
+        byte[] g = new byte[W*H];
+        Arrays.fill(g, (byte)255);
+        int y = TOP-G, peer = X+39;
+        for (int x : new int[]{X,peer}) {
+            for (int i = y-G; i <= TOP+4; i++) g[i*W+x] = 0;
+            for (int j=-1; j<=1; j++) Arrays.fill(g,(y+j)*W+x-11,(y+j)*W+x+25,(byte)0);
+        }
+        Arrays.fill(g,TOP*W+X-40,TOP*W+peer+41,(byte)0);
+        for (int j=-1; j<=1; j++) Arrays.fill(g,(y-G+j)*W+X-7,(y-G+j)*W+X+23,(byte)0);
+        for (int j=1; j<=14; j++) Arrays.fill(g,(y-G-j)*W+X,(y-G-j)*W+X+17,(byte)0);
+        assertFalse(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,y,TOP,G,0,165));
+        for (int j=-1; j<=1; j++) Arrays.fill(g,(y-G+j)*W+peer-11,(y-G+j)*W+peer+25,(byte)0);
+        assertTrue(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,y,TOP,G,0,165));
+        for (int j=-1; j<=1; j++) Arrays.fill(g,(y-G+j)*W+X+17,(y-G+j)*W+X+23,(byte)255);
+        assertFalse(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,y,TOP,G,0,165));
+    }
 }

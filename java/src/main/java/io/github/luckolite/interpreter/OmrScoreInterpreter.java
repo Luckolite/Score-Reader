@@ -45571,6 +45571,29 @@ final class OmrScoreInterpreter {
         return owner;
     }
 
+    // A flat-shaped sign can be a natural whose middle crosses a rule.
+    // Preserve the original reading for later ink checks only when the
+    // alternative adds a tiny piece of the same continuous staff line.
+    private static boolean staffJoinedFlatSource(
+            byte[] labels, byte[] gray, int width, AccidentalCandidate first,
+            AccidentalCandidate second, float gap, Map<Object, List<Object>> fragments) {
+        if (gray == null || labels == null || fragments == null
+                || (first.label == 0 ? second.label : first.label) != OmrMeasurePostProcessor.CLEF_OR_KEY
+                || first.label != 0 && second.label != 0) return false;
+        var joined = (first.label == 0 ? first : second).component;
+        var original = (first.label == 0 ? second : first).component;
+        if (joined.minX != original.minX || joined.maxX != original.maxX
+                || joined.minY != original.minY || joined.maxY != original.maxY) return false;
+        var parents = fragments.get(joined);
+        if (parents == null || parents.size() != 2) return false;
+        if (!(parents.get(0) instanceof Component a) || !(parents.get(1) instanceof Component b)) return false;
+        Component piece = a == original ? b : b == original ? a : null;
+        return piece != null && piece != original
+                && joined.area == original.area + piece.area
+                && piece.maxY - piece.minY + 1 <= .20f * gap && piece.area <= original.area / 16
+                && staffOwnsAccidentalFragment(labels, gray, width, piece, joined, gap);
+    }
+
     private static WrittenAccidentalChoice chooseWrittenAccidental(
             byte[] labels,
             int width,
@@ -45792,6 +45815,11 @@ final class OmrScoreInterpreter {
                 bestDistance = horizontal;
                 ambiguous = false;
             } else if (horizontal == bestDistance && candidate != best) {
+                if (accidental == bestAccidental && accidental == ScoreNoteEvent.ACCIDENTAL_FLAT
+                        && staffJoinedFlatSource(labels, gray, width, best, candidate, gap, accidentalFragments)) {
+                    if (best.label == 0) best = candidate;
+                    continue;
+                }
                 AccidentalCandidate sourceNatural =
                         accidental == bestAccidental && accidental == ScoreNoteEvent.ACCIDENTAL_NATURAL
                                 ? naturalBeforeSameBoundsStaffFragment(
