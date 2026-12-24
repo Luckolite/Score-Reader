@@ -197,4 +197,30 @@ public class SixteenthBeamRailAliasTest {
         for (int y = y0; y < y1; y++)
             Arrays.fill(pixels, y * WIDTH + x0, y * WIDTH + x1, (byte) value);
     }
+
+    private static ScoreNoteEvent hookNote(int x, int step, int beams, int dots, int stem) {
+        return new ScoreNoteEvent(0,(x-LEFT)/(float)(RIGHT-LEFT),step,2,4,(200-10f*step)/HEIGHT,
+                false,dots,beams,ScoreNoteEvent.ACCIDENTAL_FROM_KEY,beams==0 ? 1 : 0).withStemDirection(stem);
+    }
+
+    @Test public void backwardHookNeedsDottedPairShaftAndBeamOnBothRasters() {
+        var g = new byte[WIDTH*HEIGHT];
+        Arrays.fill(g,(byte)255);
+        var blank = g.clone();
+        paint(g,394,195,416,205,0);
+        paint(g,414,150,416,222,0);
+        var noRail = g.clone();
+        paint(g,338,212,416,222,0);
+        var left = hookNote(350,3,1,1,-1);
+        var alias = hookNote(400,0,0,0,1);
+        var right = hookNote(430,5,2,0,-1);
+        var input = List.of(left,alias,right);
+        var owners = new ArrayList<>(List.of(0,1,2));
+        assertEquals(input,SixteenthBeamRailAlias.removeInteriorRails(input,owners,List.of(BAR),g,noRail,WIDTH,HEIGHT));
+        assertEquals(input,SixteenthBeamRailAlias.removeInteriorRails(input,owners,List.of(BAR),blank,g,WIDTH,HEIGHT));
+        var even = List.of(left.withoutAugmentationDots(),alias,right);
+        assertEquals(even,SixteenthBeamRailAlias.removeInteriorRails(even,owners,List.of(BAR),g,g,WIDTH,HEIGHT));
+        assertEquals(List.of(left,right),SixteenthBeamRailAlias.removeInteriorRails(input,owners,List.of(BAR),g,g,WIDTH,HEIGHT));
+        assertEquals(List.of(0,2),owners);
+    }
 }

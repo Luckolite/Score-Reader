@@ -137,9 +137,79 @@ public final class MeterChangeDetector {
         }
     }
 
+    /** Three aligned, independently readable copies establish a wide compound opening. */
+    private static OpeningMeterOwnership ensembleCompoundOpening(byte[] labels, byte[] gray, byte[] source,
+            int width, int height, List<MeasureRegion> measures, List<ScoreNoteEvent> notes) {
+        if (measures.isEmpty() || labels == null || gray == null || source == null
+                || labels.length != (long) width * height || gray.length != labels.length
+                || source.length != labels.length
+                || notes.stream().noneMatch(n -> n.measureIndex() == 0 && n.staffCount() >= 3)) return null;
+        var bar = measures.get(0);
+        var copies = new ArrayList<Crop>();
+        for (var c : candidates(labels, gray, width, height)) {
+            float g = c.gap(), x = (c.left() + c.right()) * .5f;
+            if (g < 11 || g > 32 || c.right() - c.left() < 2.1f * g || c.right() - c.left() > 3.2f * g
+                    || Math.abs(x - bar.left() * width) > g * 1.5f
+                    || c.firstLine() < bar.top() * height - g || c.firstLine() + 4 * g > bar.bottom() * height + g
+                    || !printedTwelveEight(gray, width, height, c)
+                    || !printedTwelveEight(source, width, height, c)) continue;
+            if (copies.stream().anyMatch(other -> Math.abs(c.firstLine() - other.firstLine()) < 5 * g)) continue;
+            copies.add(c);
+        }
+        for (var seed : copies) {
+            float x = (seed.left() + seed.right()) * .5f, g = seed.gap();
+            if (copies.stream().filter(c -> Math.abs((c.left() + c.right()) * .5f - x) < g * .50f
+                    && Math.abs(c.gap() - g) < .13f * g).count() < 3) continue;
+            var kept = notes.stream().filter(n -> n.measureIndex() != 0 || n.staffCount() < 3 || n.stemDirection() != 0 || n.beamCount() != 0 || n.unbeamedDurationBeats() < 4
+                    || Math.abs((bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * width - x)
+                            > g * 1.4f).toList();
+            return new OpeningMeterOwnership(kept, new ScoreMeterChange(0, 12, 8));
+        }
+        return null;
+    }
+
+    /** Stem of 1 beside the upper bowl and foot of 2, over both openings of 8. */
+    static boolean printedTwelveEight(byte[] gray, int width, int height, Crop c) {
+        float g = c.gap(), x = (c.left() + c.right()) * .5f;
+        int left = Math.round(x - g * 1.45f), right = Math.round(x + g * 1.45f);
+        if (left < 0 || right >= width || c.firstLine() < 0 || c.firstLine() + 4 * g >= height) return false;
+        int crown = 0, diagonal = 0, foot = 0, top = 0, bottom = 0;
+        int[] starts = new int[3], ends = new int[3];
+        for (int y = c.firstLine(); y < c.firstLine() + 4 * g; y++) {
+            float line = (y - c.firstLine()) / g;
+            int runs = 0;
+            for (int i = left; i <= right && runs <= 3; ) {
+                if ((gray[y * width + i] & 255) >= 160) { i++; continue; }
+                int from = i++;
+                while (i <= right && (gray[y * width + i] & 255) < 160) i++;
+                if (i - from < g * .09f) continue;
+                if (runs < 3) {
+                    starts[runs] = from;
+                    ends[runs] = i;
+                }
+                runs++;
+            }
+            if (runs < 2 || runs > 3 || starts[0] > x - g * .35f || ends[0] > x + g * .08f) continue;
+            if (line < .89f && runs == 3 && starts[1] - ends[0] >= g * .14f
+                    && starts[2] - ends[1] >= g * .13f && ends[2] > x + g * .7f) crown++;
+            if (runs != 2) continue;
+            if (line > 1.08f && line < 1.50f && starts[1] > x && ends[1] - starts[1] < g * .68f)
+                diagonal++;
+            if (line > 1.53f && line < 1.97f && ends[1] - starts[1] > g * .90f) foot++;
+            if (starts[1] - ends[0] < g * .25f || ends[1] < x + g * .23f) continue;
+            if (line > 2.25f && line < 2.80f) top++;
+            if (line > 3.25f && line < 3.80f) bottom++;
+        }
+        return crown >= g * .20f && diagonal >= g * .12f && foot >= g * .08f
+                && top >= g * .18f && bottom >= g * .18f;
+    }
+
+
     static OpeningMeterOwnership captureOpeningMeterAlias(byte[] labels, byte[] gray, byte[] source,
             int width, int height, List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
             List<ScoreRestEvent> rests) {
+        var ensemble = ensembleCompoundOpening(labels, gray, source, width, height, measures, notes);
+        if (ensemble != null) return ensemble;
         var compound = captureOpeningRestMeter(labels, gray, source, width, height, measures, notes, rests);
         if (compound.meter() != null) return compound;
         var sharp = openingSharpAlias(labels, gray, source, width, height, measures, notes);

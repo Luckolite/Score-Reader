@@ -100,7 +100,7 @@ final class DividedEighthDyads {
             for (var n : row) {
                 if (n.staffIndex() != hand) continue;
                 if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
-                        || n.stemDirection() == 0 || n.tupletDivisor() != 1 || n.crossStaffBeam()
+                        || n.stemDirection() == 0 || n.tupletDivisor() != 1 || n.crossStaffBeam() && n.stemDirection() < 0
                         || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
                         || n.tiedFromPrevious() || ScoreNoteTiming.grace(n)
                         || NoteOrnament.tremoloBeams(n.articulations()) != 0 || result.containsKey(n)) {
@@ -109,7 +109,13 @@ final class DividedEighthDyads {
                 }
                 (n.stemDirection() < 0 ? bass : line).add(n);
             }
-            if (bass.size() == 4 && line.size() == 5) close(bass, line, result);
+            if (bass.size() != 4) continue;
+            if (line.size() == 5 && line.stream().noneMatch(ScoreNoteEvent::crossStaffBeam))
+                close(bass, line, result);
+            else if (hand == 1 && line.size() == 2 && row.size() == 7) {
+                for (var n : row) if (n.staffIndex() == 0) line.add(0, n);
+                if (line.size() == 3) close(bass, line, result);
+            }
         }
     }
 
@@ -126,6 +132,29 @@ final class DividedEighthDyads {
             if (Math.abs(n.positionInMeasure() - (i < 2 ? start : change)) > .025f
                     || n.augmentationDots() != 0 || n.beamCount() > 1
                     || n.beamCount() == 0 && n.unbeamedDurationBeats() != 1) return;
+        }
+        // An eighth crossing staves can begin a complete dotted melody.
+        // Keep its clock intact. The repeated dyad changes beneath its dot.
+        if (line.size() == 3) {
+            var a = line.get(0);
+            var b = line.get(1);
+            var c = line.get(2);
+            if (a.staffIndex() == b.staffIndex() || b.staffIndex() != c.staffIndex()
+                    || !a.crossStaffBeam() || !b.crossStaffBeam() || c.crossStaffBeam()
+                    || a.stemDirection() != 1 || a.tupletDivisor() != 1 || a.tiedFromPrevious()
+                    || a.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(a)
+                    || a.beamCount() != 1 || a.augmentationDots() != 0
+                    || b.beamCount() != 1 || b.augmentationDots() != 1
+                    || c.beamCount() != 2 || c.augmentationDots() != 0
+                    || Math.abs(a.positionInMeasure() - start) > .025f
+                    || b.positionInMeasure() < start + .15f || b.positionInMeasure() > change - .12f
+                    || change < .55f || change > .78f || c.positionInMeasure() < change + .08f
+                    || Math.min(b.staffStep(), c.staffStep()) <= top
+                    || bass.get(0).beamCount() + bass.get(1).beamCount() != 0
+                    || bass.get(2).beamCount() + bass.get(3).beamCount() != 1) return;
+            for (int i = 0; i < 4; i++)
+                result.put(bass.get(i), i < 2 ? new Placement(0, 1, 1.5f) : new Placement(1, .5, 1.5f));
+            return;
         }
         // A sixteenth run starting on the repeated chord leaves one eighth
         // for the first attack. Both voices close independently at the bar.

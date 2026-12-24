@@ -14,6 +14,83 @@ final class BracketedDuplets {
     private record Voice(int measure, int staff, int staffCount) {}
     private record Arm(int first, int last) {}
 
+    /** An eighth and two sixteenths can fill a dotted beat under a printed duplet. */
+    static List<ScoreNoteEvent> subdivided(List<ScoreNoteEvent> notes, List<MeasureRegion> measures,
+            List<ScoreMeterChange> meters, byte[] gray, int width, int height) {
+        if (gray == null || gray.length != (long) width * height
+                || meters.stream().noneMatch(m -> m.denominator() == 8 && m.numerator() >= 6)
+                || notes.stream().noneMatch(n -> n.staffCount() >= 3)) return notes;
+        var voices = lanes(notes);
+        ArrayList<ScoreNoteEvent> out = null;
+        for (var entry : voices.entrySet()) {
+            var key = entry.getKey();
+            if (key.staff() != 0 || key.staffCount() < 3 || key.measure() >= measures.size()) continue;
+            var meter = activeMeter(meters, key.measure());
+            if (meter == null || meter.denominator() != 8 || meter.numerator() % 6 != 0) continue;
+            int size = meter.numerator() / 6 * 4;
+            var reference = entry.getValue();
+            if (reference.size() != size) continue;
+            var bar = measures.get(key.measure());
+            float gap = (bar.bottom() - bar.top()) * height / (key.staffCount() * 10);
+            var aligned = new ArrayList<List<Integer>>();
+            int exact = 0;
+            boolean numbered = false;
+            for (int staff = 0; staff < key.staffCount(); staff++) {
+                var lane = voices.get(new Voice(key.measure(), staff, key.staffCount()));
+                if (lane == null || lane.size() != size) continue;
+                int extra = 0;
+                float prior = -1;
+                for (int at = 0; at < size; at++) {
+                    var n = notes.get(lane.get(at));
+                    int part = at % 4, beams = Math.min(2, part);
+                    float delta = n.positionInMeasure() - notes.get(reference.get(at)).positionInMeasure();
+                    if (Math.abs(delta * (bar.right() - bar.left()) * width) > gap * .7f
+                            || n.positionInMeasure() - prior < .012f || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                            || n.crossStaffBeam() || (n.articulations() & NoteOrnament.GRACE) != 0
+                            || n.tupletDivisor() != 1 || n.augmentationDots() != (part == 0 ? 1 : 0)
+                            || n.beamCount() < beams || n.beamCount() > beams + 1
+                            || n.beamCount() == 0 && n.unbeamedDurationBeats() != 1) {
+                        extra = -1;
+                        break;
+                    }
+                    extra += n.beamCount() - beams;
+                    prior = n.positionInMeasure();
+                }
+                if (extra < 0 || extra > size / 4) continue;
+                aligned.add(lane);
+                if (extra > 0) continue;
+                exact++;
+                for (int at = 1; !numbered && at < size; at += 4) {
+                    var a = notes.get(lane.get(at));
+                    var b = notes.get(lane.get(at + 2));
+                    float x = (bar.left() + notes.get(lane.get(at + 1)).positionInMeasure()
+                            * (bar.right() - bar.left())) * width;
+                    float y = (a.pageY() + b.pageY()) * height * .5f;
+                    int left = Math.round(x - gap * 1.5f), right = Math.round(x + gap * 1.5f);
+                    int top = Math.max(0, Math.round(y - gap * (a.stemDirection() < 0 ? -1.5f : 6.4f)));
+                    int bottom = Math.min(height - 1, Math.round(y + gap * (a.stemDirection() < 0 ? 6.4f : -1.5f)));
+                    if (left < 0 || right >= width || top >= bottom) continue;
+                    var ink = RawNumeralComponents.captureLongWindow(gray, width, height, left, top, right, bottom, 154);
+                    for (var glyph : ink.components()) {
+                        float w = glyph.right - glyph.left + 1, h = glyph.bottom - glyph.top + 1;
+                        if (w >= .5f * gap && w <= 1.4f * gap && h >= .7f * gap && h <= 1.65f * gap
+                                && glyph.left > left && glyph.right < right
+                                && TripletRhythmDetector.fingerTwo(gray, width, glyph)) numbered = true;
+                    }
+                }
+            }
+            if (!numbered || exact < 3) continue;
+            if (out == null) out = new ArrayList<>(notes);
+            for (var lane : aligned) for (int at = 0; at < size; at++) {
+                int index = lane.get(at), part = at % 4, beams = Math.min(2, part);
+                var n = notes.get(index);
+                if (n.beamCount() != beams) n = n.withBeamAndStem(beams, n.stemDirection(), beams == 0 ? 1 : 0);
+                out.set(index, part == 0 ? n : n.withTupletRatio(2, 3));
+            }
+        }
+        return out == null ? notes : List.copyOf(out);
+    }
+
     static List<ScoreNoteEvent> capture(
             List<ScoreNoteEvent> notes, List<MeasureRegion> measures, byte[] gray, int width, int height) {
         if (gray == null || gray.length != (long) width * height || notes.isEmpty()

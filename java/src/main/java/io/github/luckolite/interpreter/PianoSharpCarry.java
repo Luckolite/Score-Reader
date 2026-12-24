@@ -43,12 +43,16 @@ final class PianoSharpCarry {
             int other = known ? -1 : columnPartner(original, i, bar, width, g);
             if (!known && n.beamCount() == 0 && other < 0 && n.staffIndex() == 0) continue;
             int sign = 0;
-            if (!known && n.staffIndex() == 1 && n.beamCount() == 0 && n.stemDirection() == -1
-                    && doubleSharp(raw, gray, width, height, x, y, g))
+            if (!known && n.staffIndex() == 1 && n.stemDirection() == -1
+                    && (n.beamCount() == 0 || n.staffStep() > 8)
+                    && doubleSharp(raw, gray, width, height, x, y, g, n.beamCount() == 0 ? null : labels))
                 sign = ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP;
             else if (sharp(raw, gray, width, x, y, g, other >= 0))
                 sign = ScoreNoteEvent.ACCIDENTAL_SHARP;
             if (sign == 0) continue;
+            if (!known && sign == ScoreNoteEvent.ACCIDENTAL_SHARP && n.beamCount() > 0
+                    && lowerNatural(original, i, bar, labels, raw, gray, width, height, g))
+                sign = ScoreNoteEvent.ACCIDENTAL_NATURAL;
             if (edits == null) edits = new ArrayList<>(original);
             if (!known) {
                 var fixed = n.withWrittenAccidental(sign);
@@ -119,6 +123,27 @@ final class PianoSharpCarry {
         return (b.left() + n.positionInMeasure() * (b.right() - b.left())) * width;
     }
 
+    // In a beamed third two staggered naturals can form a false sharp between them.
+    // The distance between heads measures one local staff space, even on tightly cropped pages.
+    private static boolean lowerNatural(List<ScoreNoteEvent> notes, int i, MeasureRegion bar,
+            byte[] labels, byte[] raw, byte[] gray, int width, int height, float gap) {
+        var lower = notes.get(i);
+        float x = x(lower, bar, width);
+        for (int j = Math.max(0, i - 4); j <= Math.min(notes.size() - 1, i + 4); j++) {
+            var upper = notes.get(j);
+            if (upper.measureIndex() != lower.measureIndex() || upper.staffIndex() != lower.staffIndex()
+                    || upper.clefBottomDiatonic() != lower.clefBottomDiatonic() || !eligible(upper)
+                    || upper.staffStep() != lower.staffStep() + 2
+                    || Math.abs(x(upper, bar, width) - x) > gap * .25f) continue;
+            float space = (lower.pageY() - upper.pageY()) * height;
+            if (space >= gap * .75f && space <= gap * 1.35f
+                    && StackedNaturalColumn.offsetNatural(labels, raw, gray, width, height,
+                            Math.round(x - 2.45f * space), Math.round(x - 1.55f * space),
+                            lower.pageY() * height, space)) return true;
+        }
+        return false;
+    }
+
     private static int columnPartner(List<ScoreNoteEvent> notes, int i, MeasureRegion b, int width, float gap) {
         var n = notes.get(i);
         int best = -1;
@@ -163,9 +188,12 @@ final class PianoSharpCarry {
         }
     }
 
-    private static boolean doubleSharp(byte[] raw, byte[] gray, int width, int height, float x, float y, float gap) {
+    private static boolean doubleSharp(byte[] raw, byte[] gray, int width, int height,
+            float x, float y, float gap, byte[] symbols) {
         int r = Math.round(.45f * gap), cy = Math.round(y);
         for (int cx = Math.round(x - 1.45f * gap); cx <= x - .94f * gap; cx++) {
+            // For a beamed ledger note the cross must also own its semantic center.
+            if (symbols != null && symbols[cy * width + cx] != OmrMeasurePostProcessor.SYMBOL) continue;
             if (DoubleSharpGlyph.matchesRaw(raw, width, height, cx - r, cy - r, cx + r, cy + r, gap)
                     && DoubleSharpGlyph.matchesRaw(gray, width, height, cx - r, cy - r, cx + r, cy + r, gap)) return true;
         }

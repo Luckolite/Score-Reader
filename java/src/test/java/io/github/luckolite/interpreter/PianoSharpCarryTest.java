@@ -102,4 +102,25 @@ public final class PianoSharpCarryTest {
         assertEquals(-1, PianoSharpCarry.apply(beamed, labels, ink, ink.clone(), W, H, m -> {})
                 .notes().get(0).writtenAccidental());
     }
+
+    @Test public void beamedLedgerCrossNeedsSymbolSupportAndBothRasters() {
+        var note = new ScoreNoteEvent(0, 120f / W, 12, 1, 2, 160f / H, false,
+                0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0, 1, 0, 0, 18, false, 0, false, 0, 0, 1)
+                .withStemDirection(-1);
+        var original = score(List.of(note));
+        Arrays.fill(ink, (byte) 255);
+        var blank = ink.clone();
+        byte[] labels = new byte[W * H];
+        for (int y = -9; y <= 9; y++)
+            for (int x = -9; x <= 9; x++)
+                if (Math.abs(Math.abs(y) - Math.abs(x)) <= 3) {
+                    int at = (160 + y) * W + 95 + x;
+                    ink[at] = 0;
+                    labels[at] = OmrMeasurePostProcessor.SYMBOL;
+                }
+        var both = PianoSharpCarry.apply(original, labels, ink, ink.clone(), W, H, m -> {});
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP, both.notes().get(0).writtenAccidental());
+        assertSame(original, PianoSharpCarry.apply(original, labels, blank, ink, W, H, m -> {}));
+        assertSame(original, PianoSharpCarry.apply(original, new byte[W * H], ink, ink.clone(), W, H, m -> {}));
+    }
 }

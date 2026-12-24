@@ -144,6 +144,12 @@ final class FingeringAnnotationFilter {
                                 sequence ? x + gap * .75f : r,
                                 y,
                                 gap)) continue;
+                // On a slanted half note below a ledger, the stem starts at the
+                // upper rim. Measuring from the head center loses that shaft.
+                if (below && note.stemDirection() > 0 && note.beamCount() == 0
+                        && note.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_HALF
+                        && FingeringStaffRuleEvidence.printedStemBeyondWord(
+                                gray, width, height, x, y - .42f*gap, t, b, gap)) continue;
                 if (below && WholeHeadPocketEvidence.bassLedgerWhole(note, gray, width, height, x, y, gap))
                     continue;
                 annotation = true;

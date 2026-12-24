@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 
-/** Resolve compact flats from the upright stem and descending bowl in the original ink. */
+/** Resolve compact flats and interrupted sharps from printed accidental strokes. */
 final class BowlAccidental {
     private BowlAccidental() {}
 
@@ -15,8 +15,9 @@ final class BowlAccidental {
     static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] labels, byte[] g,
             int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
         var notes = score.notes();
-        if (staffs.size() != 2 || notes.size() > 1024 || g == null || labels == null
+        if (staffs.size() < 2 || notes.size() > 1024 || g == null || labels == null
                 || g.length != (long) w * h || labels.length != g.length) return score;
+        if (staffs.size() > 2) return ensembleSharps(score, labels, g, w, h, staffs);
         ArrayList<ScoreNoteEvent> fixed = null;
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
@@ -139,5 +140,83 @@ final class BowlAccidental {
         for (int j = top; j < bottom; j++) for (int i = left; i < right; i++)
             if ((g[j * w + i] & 255) < 155) count++;
         return (float) count / ((right - left) * (bottom - top));
+    }
+
+    private static ScorePageInterpretation ensembleSharps(ScorePageInterpretation score, byte[] labels,
+            byte[] g, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = score.notes();
+        ArrayList<ScoreNoteEvent> fixed = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != staffs.size() || n.staffIndex() < 0 || n.staffIndex() >= staffs.size()
+                    || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.stemDirection() == 0 || n.beamCount() < 2
+                    || n.crossStaffBeam() || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(n)
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
+            var bar = score.measures().get(n.measureIndex());
+            float span = (bar.right() - bar.left()) * w;
+            float gap = staffs.get(n.staffIndex()).gap();
+            int x = Math.round(bar.left() * w + n.positionInMeasure() * span);
+            int y = Math.round(n.pageY() * h);
+            if (n.positionInMeasure() * span < 2.5f * gap || !brokenSharp(labels, g, w, h, x, y, gap)) continue;
+            if (notes.stream().anyMatch(other -> other != n && other.measureIndex() == n.measureIndex()
+                    && other.staffIndex() == n.staffIndex()
+                    && (n.positionInMeasure() - other.positionInMeasure()) * span < 2.5f * gap
+                    && (other.positionInMeasure() - n.positionInMeasure()) * span < 1.1f * gap)) continue;
+            if (fixed == null) fixed = new ArrayList<>(notes);
+            fixed.set(i, n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP));
+        }
+        if (fixed == null) return score;
+        return score.withNotes(fixed, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
+    }
+
+    // Staff lines can erase a strip through a printed sharp. Require both
+    // projecting uprights, two rising crossbars, and independent label support.
+    static boolean brokenSharp(byte[] labels, byte[] g, int w, int h, int x, int y, float gap) {
+        if (!(gap >= 11 && gap <= 35 && x >= 2.5f * gap && x < w
+                && y >= 1.6f * gap && y + 1.6f * gap < h)) return false;
+        int votes = 0;
+        for (int j = -13; j <= 13; j++)
+            for (int k = 7; k <= 22; k++)
+                if (labels[Math.round(y + .1f * j * gap) * w + x - Math.round(.1f * k * gap)]
+                        == OmrMeasurePostProcessor.CLEF_OR_KEY) votes++;
+        if (votes < 85) return false;
+        for (int left = x - Math.round(2 * gap); left <= x - 1.25f * gap; left++) {
+            for (int delta = Math.round(.45f * gap); delta <= .68f * gap; delta++) {
+                int right = left + delta;
+                int tips = 0;
+                for (int j = 9; j <= 12; j++) {
+                    int dy = Math.round(j * .1f * gap);
+                    if ((g[(y - dy) * w + left] & 255) < 155) tips++;
+                    if ((g[(y + dy) * w + right] & 255) < 155) tips++;
+                }
+                if (tips < 6) continue;
+                int supported = 0;
+                for (int j = -12; j <= 12; j++) {
+                    int row = Math.round(y + j * .1f * gap) * w;
+                    if ((g[row + left] & 255) < 155 && (g[row + right] & 255) < 155) supported++;
+                }
+                if (supported < 18) continue;
+                if (rising(g, w, left, right, y, gap, -1) && rising(g, w, left, right, y, gap, 1)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean rising(byte[] g, int w, int left, int right, int y, float gap, int sign) {
+        int spur = Math.round(.17f * gap);
+        int lo = left - spur, hi = right + spur;
+        for (int j = 3; j <= 6; j++) {
+            float cy = y + sign * j * .1f * gap;
+            int hits = 0;
+            for (int u = lo; u <= hi; u++) {
+                int row = Math.round(cy + .32f * ((left + right) * .5f - u));
+                if ((g[row * w + u] & 255) < 155) hits++;
+            }
+            if (hits >= hi - lo && (g[Math.round(cy - .17f * gap) * w + lo] & 255) >= 155
+                    && (g[Math.round(cy + .17f * gap) * w + hi] & 255) >= 155) return true;
+        }
+        return false;
     }
 }

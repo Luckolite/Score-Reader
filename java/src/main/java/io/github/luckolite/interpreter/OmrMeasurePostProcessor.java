@@ -4264,6 +4264,12 @@ final class OmrMeasurePostProcessor {
                             system.gap,
                             Math.round(headTop),
                             Math.round(headBottom))) continue;
+            if (index == 0 && boundaries.size() > 3 && system.members.size() >= 3
+                    && playableRight - playableLeft < 4 * system.gap && gray != null
+                    && rawRight - rawLeft >= 5 * system.gap && rawRight - rawLeft <= 10 * system.gap
+                    && boundaries.get(2) - rawRight > 6 * system.gap
+                    && stackedEnsembleMeter(labels, gray, width, height, system, rawLeft, rawRight))
+                continue;
             // A complete key/meter header can contain a vertical numeral that the model
             // classifies as a barline. It may enclose a tiny symbol-only pocket before the
             // first printed note. That pocket has no musical time and must not add a bar.
@@ -4356,6 +4362,50 @@ final class OmrMeasurePostProcessor {
 
     // A detached opening connector can leave the clefs and key in their own segment.
     // Require separate, repeated stacked digits at the cut, never a connecting rule.
+    // A stack of printed digits can be mistaken for the opening barline.
+    // Require both bowls in all four spaces on several independent staves.
+    private static boolean stackedEnsembleMeter(byte[] labels, byte[] gray, int width, int height,
+            SystemRun system, int left, int cut) {
+        int radius = Math.round(system.gap * 1.5f);
+        if (cut < radius || cut + radius >= width) return false;
+        for (int x = cut - radius; x <= cut + radius; x++)
+            if (verticalRuleAt(gray, width, x, system.top, system.bottom, system.gap)) return false;
+        int copies = 0;
+        for (var member : system.members) {
+            float[] phase = member.track == null ? null : member.track.at(cut);
+            float g = phase == null ? member.gap : phase[1];
+            float bottom = phase == null ? member.bottom + member.slope * (cut - width * .5f) : phase[0];
+            int top = Math.round(bottom - 4 * g);
+            if (countLabel(labels, width, height, CLEF_OR_KEY, left, cut - radius,
+                    top, Math.round(bottom)) < g * 2) return false;
+            if (stackedBowls(gray, width, height, cut, top, g)) copies++;
+        }
+        return copies >= 3 && copies * 4 >= system.members.size() * 3;
+    }
+
+    static boolean stackedBowls(byte[] gray, int w, int h, int cut, int top, float gap) {
+        if (gray == null || gray.length != (long) w * h || !(gap >= 8 && gap <= 36)
+                || cut < 2 * gap || cut + 2 * gap >= w || top < 0 || top + 4 * gap >= h) return false;
+        for (int shift=-3; shift<=3; shift++) {
+            int matched = 0, holes = 0;
+            for (int space=0; space<4; space++) {
+                int row = w * (top + Math.round((space+.5f)*gap));
+                int center = cut + Math.round(shift*.1f*gap);
+                int left = 0, right = 0;
+                if ((gray[row + center] & 255) > 160) holes++;
+                for (int i=Math.round(.20f*gap); i<=.95f*gap; i++) {
+                    if ((gray[row+center-i]&255)<155) left++;
+                    if ((gray[row+center+i]&255)<155) right++;
+                }
+                if (left >= .24f*gap && right >= .24f*gap
+                        && (gray[row+center-Math.round(1.14f*gap)]&255)>155
+                        && (gray[row+center+Math.round(1.14f*gap)]&255)>155) matched++;
+            }
+            if (matched == 4 && holes >= 3) return true;
+        }
+        return false;
+    }
+
     private static boolean ensembleHeader(byte[] labels, byte[] gray, int width, int height,
             SystemRun system, int left, int cut) {
         float gap = system.gap;

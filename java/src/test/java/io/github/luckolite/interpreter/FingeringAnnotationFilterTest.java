@@ -637,4 +637,14 @@ public class FingeringAnnotationFilterTest {
     }
 
 
+
+    @Test public void preservesHalfNoteWithUpstemFromUpperRimOnly() {
+        var half = new ScoreNoteEvent(0,.5f,-3,0,1,188f/H,false,1,0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY,2).withStemDirection(1);
+        assertTrue(apply("3",170,204,half).isEmpty());
+        for (int y=136; y<=181; y++) gray[y*W+210] = 0;
+        assertEquals(List.of(half),apply("3",170,204,half));
+        assertTrue(apply("3",170,204,half.withStemDirection(0)).isEmpty());
+        assertTrue(apply("3",170,204,note(-3,188)).isEmpty());
+    }
 }

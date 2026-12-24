@@ -20,8 +20,12 @@ final class PrintedRuleInkOwnership {
         float phase = (center - staffTop) / gap;
         int rule = Math.round(phase);
         float phaseError = Math.abs(phase - rule);
+        float edge = Math.abs(phase - 2) - 2;
+        if (edge >= .22f && edge <= .6f && crossingArc(gray, width, height, x, center,
+                gap, slope, threshold, phase < 0 ? -1 : 1)) return true;
         if (rule >= 0 && rule <= 4) return rule > 0 && rule < 4 && phaseError <= .15f
                 && continuousBand(gray, width, height, x, center, gap, slope, threshold);
+        if (Math.abs(phase - 2) >= 3 && crossingArc(gray, width, height, x, center, gap, slope, threshold, 0)) return true;
         if (phaseError > .26f) return false;
         int reach = Math.round(gap * 1.6f);
         int tolerance = Math.round(gap * .12f);
@@ -71,6 +75,47 @@ final class PrintedRuleInkOwnership {
             if (matches < .18f * gap) return false;
         }
         return true;
+    }
+
+    // A slur may cross a shaft or merge with a staff rule at its tip.
+    // Require a long isolated curve on both sides, or a longer outward
+    // continuation where no shaft extends beyond the outer rule.
+    private static boolean crossingArc(byte[] gray, int w, int h, int x, float center,
+            float gap, float slope, int threshold, int outward) {
+        int reach = Math.round((outward == 0 ? 2.2f : 2.7f) * gap);
+        if (gap < 12 || x < reach || x >= w - reach) return false;
+        if (outward != 0) {
+            int tip = Math.round(center + outward * .4f * gap);
+            if (tip < 0 || tip >= h) return false;
+            for (int dx = -2; dx <= 2; dx++)
+                if ((gray[tip * w + x + dx] & 255) < threshold) return false;
+        }
+        int radius = Math.round(.34f * gap);
+        float bend = Float.NaN;
+        sides: for (int dir = -1; dir <= 1; dir += 2) {
+            float middle = center;
+            for (int dx = radius; dx <= reach; dx++) {
+                int y = Math.round(middle);
+                if (y < radius || y >= h - radius) continue sides;
+                int at = y * w + x + dir * dx;
+                if ((gray[at] & 255) >= threshold) continue sides;
+                int a = 1, b = 1;
+                while (a <= radius && (gray[at - w * a] & 255) < threshold) a++;
+                while (b <= radius && (gray[at + w * b] & 255) < threshold) b++;
+                if (a > radius || b > radius || a + b - 1 < .11f * gap || a + b - 1 > .42f * gap)
+                    continue sides;
+                middle = y + .5f * (b - a);
+            }
+            float offset = middle - center - dir * reach * slope;
+            if (outward != 0) {
+                if (outward * offset > .3f * gap) return true;
+            } else {
+                if (Math.abs(offset) > .78f * gap) return false;
+                if (dir > 0) return Float.isFinite(bend) && Math.abs(bend + offset) >= .12f * gap;
+                bend = offset;
+            }
+        }
+        return false;
     }
 
     private static int widthAt(byte[] gray, int w, int h, int x, float center, float slope, float gap,

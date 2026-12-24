@@ -141,4 +141,29 @@ public final class RepeatBarlineNoteAliasesTest {
         org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
                 STAVES, prev, gray, partial, W, H, 319, 327, 323, 208, 316));
     }
+
+    @Test public void ensembleRequiresSharedCoreInBothRastersAndNoHeadShoulder() {
+        var lines = List.of(new PlayingTechniqueDetector.Staff(20, 60, 10, 0, 3),
+                new PlayingTechniqueDetector.Staff(110, 150, 10, 1, 3),
+                new PlayingTechniqueDetector.Staff(200, 240, 10, 2, 3));
+        var bar = new MeasureRegion(.05f, .5f, 0, 1);
+        var g = new byte[W*H];
+        Arrays.fill(g, (byte)255);
+        for (int y = 20; y <= 240; y++) {
+            Arrays.fill(g, y*W+180, y*W+186, (byte)0);
+            Arrays.fill(g, y*W+187, y*W+190, (byte)0);
+        }
+        org.junit.Assert.assertTrue(RepeatBarlineNoteAliases.pairedRuleHead(
+                lines, bar, g, g, W, H, 182, 189, 186, 125, 180));
+        var broken = g.clone();
+        for (int y=65; y<=105; y++) Arrays.fill(broken, y*W+180, y*W+190, (byte)255);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                lines, bar, g, broken, W, H, 182, 189, 186, 125, 180));
+        var joined = g.clone();
+        for (int y=121; y<=129; y++) Arrays.fill(joined, y*W+175, y*W+181, (byte)0);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                lines, bar, g, joined, W, H, 182, 189, 186, 125, 180));
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                lines, bar, g, g, W, H, 172, 182, 178, 125, 180));
+    }
 }

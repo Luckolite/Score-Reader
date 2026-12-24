@@ -35,6 +35,8 @@ final class RepeatBarlineNoteAliases {
                 || original.length != prepared.length) return false;
         if (headX < edge - (bar.bottom() - bar.top()) * height * .20f
                 || headX > edge + (bar.bottom() - bar.top()) * height * .12f) return false;
+        if (staffs.size() >= 3 && staffs.get(0).count() >= 3)
+            return ensembleRule(staffs, bar, prepared, original, width, height, minX, maxX, headX, headY, edge);
         var upper = physicalStaff(staffs, bar, 0, height);
         var lower = physicalStaff(staffs, bar, 1, height);
         if (upper == null || lower == null
@@ -61,6 +63,48 @@ final class RepeatBarlineNoteAliases {
         }
         return terminalOwns(prepared, width, height, edge, owner, other, minX, maxX, headX, headY)
                 && terminalOwns(original, width, height, edge, owner, other, minX, maxX, headX, headY);
+    }
+
+    // A broad vertical stripe continuous through several staves and the
+    // whitespace between them owns the compact masks wholly inside its width.
+    private static boolean ensembleRule(List<PlayingTechniqueDetector.Staff> staffs, MeasureRegion region,
+            byte[] prepared, byte[] original, int w, int h, int minX, int maxX, float x, float y, int edge) {
+        PlayingTechniqueDetector.Staff owner = null;
+        int from = h, to = -1, lines = 0;
+        for (var s : staffs) {
+            if (s.count() < 3 || !(s.gap() >= 8 && s.gap() <= 36)
+                    || s.top() < region.top() * h - s.gap() || s.bottom() > region.bottom() * h + s.gap())
+                continue;
+            from = Math.min(from, Math.round(s.top()));
+            to = Math.max(to, Math.round(s.bottom()));
+            lines++;
+            if (y >= s.top() && y <= s.bottom()) owner = s;
+        }
+        if (owner == null || lines < 3 || from < 0 || to >= h) return false;
+        float gap = owner.gap();
+        if (Math.abs(x - edge) > gap || minX < 2*gap || maxX + 2*gap >= w
+                || maxX - minX > 1.45f*gap || to - from < 14*gap) return false;
+        int top = Math.round(owner.top()), bottom = Math.round(owner.bottom());
+        int a = w, b = -1, shared = 0, run = 0;
+        // A tilted repeat can split the heavy and thin strokes by a few pixels.
+        // Find their local envelope and require a continuous common core.
+        for (int col = Math.round(x - 1.35f * gap); col <= x + 1.35f * gap; col++) {
+            if (ruleColumn(prepared, w, col, top, bottom) && ruleColumn(original, w, col, top, bottom)) {
+                a = Math.min(a, col);
+                b = col;
+                if (ruleColumn(prepared, w, col, from, to) && ruleColumn(original, w, col, from, to)) {
+                    shared = Math.max(shared, ++run);
+                    continue;
+                }
+            }
+            run = 0;
+        }
+        if (shared < .30f * gap) return false;
+        var rule = new Rule(a,b);
+        return rule.width() >= .46f*gap && rule.width() <= 1.5f*gap
+                && minX >= a - .18f*gap && maxX <= b + .18f*gap
+                && noHeadShoulder(prepared, w, owner, rule, y)
+                && noHeadShoulder(original, w, owner, rule, y);
     }
 
     private static boolean terminalOwns(byte[] gray, int width, int height, int edge,

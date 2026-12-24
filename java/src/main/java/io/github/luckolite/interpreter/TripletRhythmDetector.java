@@ -2703,7 +2703,8 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
             });
             if (approved) result.set(i, n);
         }
-        return BracketedDuplets.resolve(List.copyOf(result), meters, false);
+        return BracketedDuplets.subdivided(BracketedDuplets.resolve(List.copyOf(result), meters, false),
+                measures, meters, gray, width, height);
     }
 
     static List<ScoreNoteEvent> contextualTuplets(

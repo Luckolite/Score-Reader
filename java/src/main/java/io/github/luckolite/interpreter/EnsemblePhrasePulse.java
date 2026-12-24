@@ -13,6 +13,60 @@ import io.github.luckolite.interpreter.GrandStaffPulseClock.Placement;
 final class EnsemblePhrasePulse {
     private EnsemblePhrasePulse() {}
 
+    // Repeated quarter-eighth pairs form an independent line in compound
+    // meter. The longer attacks may also coincide with dotted rests in
+    // other parts. Require those shared anchors before restoring a lost flag.
+    static void compound(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, int pulses,
+            Map<ScoreNoteEvent, Placement> out) {
+        if (pulses < 3 || pulses > 6 || row.size() < 2 * pulses || row.size() > 256
+                || row.get(0).staffCount() < 3 || rests.size() < 2) return;
+        var parts = new HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var n : row) {
+            if (n.staffCount() != row.get(0).staffCount()) return;
+            if (!ScoreNoteTiming.grace(n)) parts.computeIfAbsent(n.staffIndex(), k -> new ArrayList<>()).add(n);
+        }
+        closingPulse(parts, rests, pulses * 1.5f, out);
+        for (var r : rests) parts.remove(r.staffIndex());
+        float span = pulses * 1.5f;
+        parts: for (var line : parts.values()) {
+            if (line.size() != 2 * pulses) continue;
+            line.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            int repairs = 0, anchors = 0;
+            for (int i = 0; i < line.size(); i++) {
+                var n = line.get(i);
+                if (n.tupletDivisor() != 1 || n.augmentationDots() != 0 || n.crossStaffBeam()
+                        || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.stemDirection() == 0
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.leadingRestBeats() != 0
+                        || n.followingRestBeats() != 0 || out.containsKey(n)
+                        || NoteOrnament.tremoloBeams(n.articulations()) != 0) continue parts;
+                float x = n.positionInMeasure();
+                if (i % 2 == 0) {
+                    if (duration(n) != 1 || Math.abs(x * pulses - i / 2) > .4) continue parts;
+                    int first = -1;
+                    for (var r : rests) {
+                        if (r.durationBeats() != 1.5 || Math.abs(x - r.positionInMeasure()) > .028f) continue;
+                        if (first == -1) first = r.staffIndex();
+                        else if (first != r.staffIndex()) {
+                            anchors++;
+                            break;
+                        }
+                    }
+                } else {
+                    var a = line.get(i - 1);
+                    float next = i + 1 == line.size() ? 1 : line.get(i + 1).positionInMeasure();
+                    if (n.stemDirection() != a.stemDirection() || (x - a.positionInMeasure()) * pulses < .38f
+                            || (next - x) * pulses < .16f || x - a.positionInMeasure() < .8f * (next - x)) continue parts;
+                    if (duration(n) != .5 && (duration(n) != 1 || ++repairs > 1)) continue parts;
+                }
+            }
+            if (anchors < 2) continue;
+            for (int i = 0; i < line.size(); i++)
+                out.put(line.get(i), new Placement(1.5 * (i / 2) + i % 2, i % 2 == 0 ? 1 : .5, span));
+        }
+    }
+
+
     static void place(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, Map<ScoreNoteEvent, Placement> out) {
         if (row.size() < 9 || row.size() > 256 || row.get(0).staffCount() < 3) return;
         int count = row.get(0).staffCount();
@@ -93,6 +147,62 @@ final class EnsemblePhrasePulse {
             return true;
         }
         return false;
+    }
+
+    // Two complete parallel endings establish the last dotted beat. A short
+    // flag or an extra dot in a peer must also explain its entire clock error.
+    private static void closingPulse(Map<Integer, List<ScoreNoteEvent>> parts, List<ScoreRestEvent> rests,
+            float span, Map<ScoreNoteEvent, Placement> out) {
+        if (parts.size() < 3) return;
+        var anchors = new ArrayList<ScoreNoteEvent>();
+        var clocks = new HashMap<Integer, Double>();
+        lines: for (var line : parts.values()) {
+            if (line.size() < 2) continue;
+            line.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            float previous = -1;
+            double clock = 0;
+            for (var n : line) {
+                if (n.positionInMeasure() - previous < .025f || n.tupletDivisor() != 1
+                        || n.stemDirection() == 0 || n.crossStaffBeam()
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED) continue lines;
+                previous = n.positionInMeasure();
+                clock += duration(n);
+            }
+            var last = line.get(line.size() - 1);
+            double tail = 0;
+            var prior = line.get(line.size() - 2);
+            for (var r : rests) if (r.staffIndex() == last.staffIndex()) {
+                if (r.isFullMeasure() || r.positionInMeasure() >= prior.positionInMeasure()
+                        && r.positionInMeasure() <= previous) continue lines;
+                clock += r.durationBeats();
+                if (r.positionInMeasure() > previous) tail += r.durationBeats();
+            }
+            if (clock == span && tail == .5 && duration(last) == 1
+                    && duration(prior) == 3) anchors.add(last);
+            if (tail == .5 && clock == span - .5 || tail == 0 && clock == span + .25) clocks.put(last.staffIndex(), clock);
+        }
+        if (anchors.size() < 2) return;
+        var anchor = anchors.get(0);
+        var lead = parts.get(anchor.staffIndex());
+        var hold = lead.get(lead.size() - 2);
+        for (var peer : anchors) {
+            var other = parts.get(peer.staffIndex());
+            if (!aligned(peer, anchor) || !aligned(other.get(other.size() - 2), hold)) return;
+        }
+        for (var line : parts.values()) {
+            if (line.size() < 2) continue;
+            var last = line.get(line.size() - 1);
+            var prior = line.get(line.size() - 2);
+            double clock = clocks.getOrDefault(last.staffIndex(), -1d);
+            if (clock == span - .5 && duration(last) == .5 && aligned(last, anchor)
+                    && duration(prior) == 3 && aligned(prior, hold))
+                out.put(last, new Placement(span - 1.5, 1, span));
+            if (clock == span + .25 && line.size() >= 3 && duration(last) == 3
+                    && duration(prior) == .75 && prior.beamCount() == 1 && prior.augmentationDots() == 1
+                    && last.staffStep() == prior.staffStep() && last.positionInMeasure() < anchor.positionInMeasure()
+                    && aligned(line.get(line.size() - 3), hold) && duration(line.get(line.size() - 3)) == 1)
+                out.put(prior, new Placement(span - 3.5, .5, span));
+        }
     }
 
     private static boolean complete(List<ScoreNoteEvent> row) {

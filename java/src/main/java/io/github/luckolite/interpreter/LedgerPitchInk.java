@@ -33,7 +33,9 @@ final class LedgerPitchInk {
             int y = Math.round(h * n.pageY());
             int target;
             if (distance >= 3 && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
-                    && confirmed(gray, w, h, x, y, gap, inward, distance, false)) target = step + inward;
+                    && (confirmed(gray, w, h, x, y, gap, inward, distance, false)
+                    || (distance == 4 && n.beamCount() > 0 && staffs.size() >= 3
+                    && shortLedger(gray, w, h, x, y, gap, inward)))) target = step + inward;
             else if (distance % 2 == 1 && confirmed(gray, w, h, x, y, gap, inward, distance, true))
                 target = step - inward;
             else continue;
@@ -106,4 +108,34 @@ final class LedgerPitchInk {
         }
         return run == 0 && count == expected;
     }
+
+    // A reduced-width first ledger can end just beyond the head. Its center
+    // must lie between the head and a full rule one space farther inward.
+    static boolean shortLedger(byte[] g, int w, int h, int x, int y, float gap, int inward) {
+        int span = Math.round(2 * gap);
+        if (x < span || x + span >= w || y < span || y + span >= h) return false;
+        int radius = Math.round(.73f * gap), first = 0, last = 0;
+        for (int i = -Math.round(.65f * gap); i <= Math.round(gap); i++) {
+            int p = (y - inward * i) * w + x;
+            int j = -radius;
+            while (j <= radius && (g[p + j] & 255) < 170) j++;
+            if (j <= radius) continue;
+            if (i < .35f * gap || (last > 0 && last != i - 1)) return false;
+            if (first == 0) first = i;
+            last = i;
+        }
+        if (last <= first || last - first + 1 > .3f * gap) return false;
+        int center = Math.round((first + last) * .5f);
+        if (center > .88f * gap) return false;
+        int p = (y - inward * center) * w + x;
+        int edge = Math.round(1.18f * gap);
+        if ((g[p - edge] & 255) < 170 || (g[p + edge] & 255) < 170) return false;
+        for (int i = center + Math.round(.88f * gap); i <= Math.min(span, center + Math.round(1.1f * gap)); i++) {
+            int at = (y - inward * i) * w + x, dark = 0;
+            for (int j = -span; j <= span; j++) if ((g[at + j] & 255) < 170) dark++;
+            if (dark >= span * 1.8f) return true;
+        }
+        return false;
+    }
+
 }

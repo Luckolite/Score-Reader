@@ -5,7 +5,7 @@ package io.github.luckolite.interpreter;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Resolve an unassigned ensemble row from the square, double-spine form of a C clef. */
+/** Resolve ensemble clefs from spines, paired lobes and matching tall glyphs. */
 final class SquareAltoClef {
     private SquareAltoClef() {}
 
@@ -14,23 +14,40 @@ final class SquareAltoClef {
         int count = staffs.size();
         if (count < 3 || score.measures().isEmpty() || gray == null || gray.length != (long) w * h) return score;
         var notes = score.notes();
-        int[] unknown = new int[count];
+        int[] uniform = new int[count];
+        int[] assigned = new int[count];
         for (var note : notes) {
             int index = note.staffIndex();
             if (note.staffCount() != count || index < 0 || index >= count) return score;
-            if (note.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN
-                    || note.kind() != ScoreNoteEvent.Kind.PITCHED || note.octaveShift() != 0) unknown[index] = -1;
-            else if (unknown[index] >= 0) unknown[index]++;
+            if (uniform[index] == 0) assigned[index] = note.clefBottomDiatonic();
+            if (note.clefBottomDiatonic() != assigned[index]
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED || note.octaveShift() != 0) uniform[index] = -1;
+            else if (uniform[index] >= 0) uniform[index]++;
         }
         ArrayList<ScoreNoteEvent> changed = null;
         for (int i = 0; i < count; i++) {
             var staff = staffs.get(i);
-            if (unknown[i] < 2 || staff.count() != count || staff.index() != i
-                    || !marked(gray, w, h, score.measures().get(0).left() * w, staff.bottom(), staff.gap())) continue;
+            if (uniform[i] < 2 || staff.count() != count || staff.index() != i) continue;
+            int clef = assigned[i];
+            if (clef != ScoreNoteEvent.CLEF_UNKNOWN && clef != ScoreNoteEvent.CLEF_BASS
+                    && clef != ScoreNoteEvent.CLEF_TREBLE) continue;
+            float left = score.measures().get(0).left() * w;
+            int result = ScoreNoteEvent.CLEF_UNKNOWN;
+            if (i > 0 && i + 1 < count) {
+                var above = staffs.get(i - 1);
+                boolean compare = clef == ScoreNoteEvent.CLEF_UNKNOWN && uniform[i - 1] >= 2
+                        && (assigned[i - 1] == ScoreNoteEvent.CLEF_TREBLE
+                        || (i == 1 && assigned[i - 1] == ScoreNoteEvent.CLEF_UNKNOWN));
+                result = historical(gray, w, h, left, staff.bottom() - 2 * staff.gap(), staff.gap(),
+                        compare ? above : null);
+            }
+            if (result == ScoreNoteEvent.CLEF_UNKNOWN && clef == ScoreNoteEvent.CLEF_UNKNOWN
+                    && marked(gray, w, h, left, staff.bottom(), staff.gap())) result = ScoreNoteEvent.CLEF_ALTO;
+            if (result == ScoreNoteEvent.CLEF_UNKNOWN || result == clef) continue;
             if (changed == null) changed = new ArrayList<>(notes);
             for (int j = 0; j < notes.size(); j++) {
                 var n = notes.get(j);
-                if (n.staffIndex() == i) changed.set(j, n.withClef(ScoreNoteEvent.CLEF_ALTO));
+                if (n.staffIndex() == i) changed.set(j, n.withClef(result));
             }
         }
         if (changed == null) return score;
@@ -87,5 +104,76 @@ final class SquareAltoClef {
             if (ink ? value < 145 : value > 155) n++;
         }
         return n >= 4;
+    }
+
+    // A shared opening rule anchors the clef even when a false header event moved
+    // the estimated first beat. Ignore any later marks in the row.
+    static int historical(byte[] g, int w, int h, float left, float mid, float gap,
+            PlayingTechniqueDetector.Staff above) {
+        if (!(gap >= 10 && gap <= 40 && mid > 3.7f * gap && mid + 3.7f * gap < h)) return ScoreNoteEvent.CLEF_UNKNOWN;
+        int stop = Math.min(w - Math.round(4 * gap), Math.round(left - 2 * gap));
+        int bar = -1;
+        for (int x = stop; x >= Math.max(0, Math.round(left - 13 * gap)); x--) {
+            int n = 0;
+            for (int j = -14; j <= 14; j++) if ((g[Math.round(mid + j * .25f * gap) * w + x] & 255) < 145) n++;
+            if (n >= 27) { bar = x; break; }
+        }
+        if (bar < 0) return ScoreNoteEvent.CLEF_UNKNOWN;
+        if (above != null && repeatedTreble(g, w, bar, mid, gap, above)) return ScoreNoteEvent.CLEF_TREBLE;
+        for (int shift = -2; shift <= 2; shift++) {
+            int y = Math.round(mid + shift * .15f * gap);
+            for (int x = bar + Math.round(.55f * gap); x <= bar + 1.55f * gap; x++) {
+                int spine = 0, outside = 0;
+                for (int j = -7; j <= 7; j++) {
+                    if (j % 4 == 0) continue;
+                    int p = Math.round(y + j * .25f * gap) * w + x;
+                    if ((g[p] & 255) < 140 && (g[p - Math.round(.11f * gap)] & 255) < 140
+                            && (g[p + Math.round(.11f * gap)] & 255) < 140) spine++;
+                }
+                if (spine < 10) continue;
+                boolean ok = true;
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    for (int j = -2; j <= 15; j++) {
+                        int p = Math.round(y + sign * 2.36f * gap) * w + x + Math.round(j * .1f * gap);
+                        if ((g[p] & 255) < 140) outside++;
+                    }
+                    int tips = 0, throat = 0, hollow = 0;
+                    for (int j = 4; j <= 17; j++) {
+                        int u = x + Math.round(.1f * j * gap);
+                        if ((g[Math.round(y + sign * 1.49f * gap) * w + u] & 255) < 150) tips++;
+                        if ((g[Math.round(y + sign * .5f * gap) * w + u] & 255) < 150) throat++;
+                        if ((g[Math.round(y + sign * .74f * gap) * w + u] & 255) > 160) hollow++;
+                    }
+                    if (tips < 3 || throat < 5 || hollow < 3) ok = false;
+                }
+                if (ok && outside <= 2) return ScoreNoteEvent.CLEF_ALTO;
+            }
+        }
+        return ScoreNoteEvent.CLEF_UNKNOWN;
+    }
+
+    // Compare the complete tall glyph, including its projecting upper loop and tail.
+    private static boolean repeatedTreble(byte[] g, int w, int bar, float mid, float gap,
+            PlayingTechniqueDetector.Staff above) {
+        float other = above.bottom() - 2 * above.gap();
+        if (!(Math.abs(above.gap() - gap) <= .08f * gap && other > 3.7f * gap && other < mid - 6 * gap))
+            return false;
+        int both = 0, either = 0, upper = 0, lower = 0;
+        for (int j = -31; j <= 33; j++) {
+            if (Math.abs(j) <= 21 && Math.abs(j - 10 * Math.round(j / 10f)) <= 1) continue;
+            int a = Math.round(mid + j * .1f * gap) * w + bar;
+            int b = Math.round(other + j * .1f * above.gap()) * w + bar;
+            for (int x = 5; x <= 29; x++) {
+                int dx = Math.round(.1f * x * gap);
+                boolean row = (g[a + dx] & 255) < 145, prior = (g[b + dx] & 255) < 145;
+                if (row || prior) either++;
+                if (row && prior) {
+                    both++;
+                    if (j <= -25) upper++;
+                    if (j >= 26) lower++;
+                }
+            }
+        }
+        return upper >= 20 && lower >= 20 && both >= 230 && either < 1050 && both * 4 >= either * 3;
     }
 }

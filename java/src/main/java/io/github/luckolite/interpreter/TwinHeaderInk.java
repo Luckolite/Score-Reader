@@ -41,7 +41,16 @@ final class TwinHeaderInk {
             first = Math.min(first, off);
             ids.add(i);
         }
-        if (ids.isEmpty() || next < first + 2.5f || next > first + 8) return score;
+        if (ids.isEmpty() || next < first + 2.5f) return score;
+        if (next > first + 8) {
+            // A rest-led opening can leave the first sounding note much farther away.
+            // Require both headers and a separate literal rest close to the signs.
+            if (mask != 3 || score.openingPickup() || score.rests().stream().noneMatch(r ->
+                    r.measureIndex() == 0 && r.staffCount() == 2 && r.kind() == ScoreRestEvent.Kind.LITERAL
+                    && r.durationBeats() >= 1 && r.positionInMeasure() * span >= 4 * gap
+                    && r.positionInMeasure() * span <= 8 * gap)) return score;
+        }
+        if (ids.stream().anyMatch(score.clockContextSource()::ownsNote)) return score;
         boolean sharp = !score.keyChanges().isEmpty() && score.keyChanges().get(0).measureIndex() == 0
                 && score.keyChanges().get(0).fifths() >= 4;
         boolean metered = !score.meterChanges().isEmpty() && score.meterChanges().get(0).measureIndex() == 0;
@@ -91,11 +100,13 @@ final class TwinHeaderInk {
                         && r.positionInMeasure() > previous.positionInMeasure()
                         && r.positionInMeasure() < n.positionInMeasure())) return score;
                 kept.set(i, n.withLeadingRest(duration));
-                return recovered.withNotes(kept, owners);
+                return recovered.withNotes(kept, owners)
+                        .withClockContextSource(score.clockContextSource().afterNoteInsertions(owners));
             }
             return score;
         }
-        return recovered.withNotes(kept, owners);
+        return recovered.withNotes(kept, owners)
+                .withClockContextSource(score.clockContextSource().afterNoteInsertions(owners));
     }
 
     // On a tilted scan the local rule positions at the clef can differ from

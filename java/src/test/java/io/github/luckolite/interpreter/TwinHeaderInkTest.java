@@ -89,4 +89,19 @@ public class TwinHeaderInkTest {
         assertEquals(List.of(new ScoreMeterChange(0, 4, 4)), recovered.meterChanges());
         assertEquals(score.notes().subList(1, 3), recovered.notes());
     }
+
+    @Test public void acceptsDistantAttackOnlyAfterPairedSignsAndIndependentRest() {
+        var notes = List.of(note(.03f, 0, 0, 1), note(.03f, 0, 1, 4), note(.64f, 1, 1, 1));
+        var bars = score(0, 1).measures();
+        var bare = new ScorePageInterpretation(bars, notes);
+        assertSame(bare, TwinHeaderInk.apply(bare, page(true, false), W, H, STAFFS));
+        var rest = new ScoreRestEvent(0, .2f, .3f, .01f, 0, 2, 2);
+        var source = new ScorePageInterpretation(bars, notes, 1, List.of(), List.of(), List.of(), List.of(rest));
+        assertSame(source, TwinHeaderInk.apply(source, page(false, false), W, H, STAFFS));
+        assertSame(source, TwinHeaderInk.apply(source, page(true, true), W, H, STAFFS));
+        var fixed = TwinHeaderInk.apply(source, page(true, false), W, H, STAFFS);
+        assertEquals(List.of(notes.get(2)), fixed.notes());
+        assertEquals(List.of(rest), fixed.rests());
+        assertEquals(1, fixed.clockContextSource().noteCount());
+    }
 }

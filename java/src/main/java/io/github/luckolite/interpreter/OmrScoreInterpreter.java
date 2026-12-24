@@ -4211,6 +4211,10 @@ final class OmrScoreInterpreter {
                         && writtenChoice.glyph() instanceof Component seed && !writtenChoice.ambiguous()
                         && gray != annotationGray
                         && !rawNaturalAtSeed(annotationGray, width, height, seed, head, accidentalGap)
+                        && !(head.minX - seed.maxX > accidentalGap * .85f
+                                && Math.abs(seed.centerY - head.centerY) < accidentalGap * .22f
+                                && StackedNaturalColumn.offsetNatural(labels, annotationGray, gray,
+                                        width, height, seed.minX, seed.maxX, head.centerY, accidentalGap))
                         && completeRawSharpFromSeed(gray, width, height, localAccidentals, head, accidentalGap)
                         && completeRawSharpFromSeed(annotationGray, width, height, localAccidentals,
                                 head, accidentalGap)) {
@@ -13831,6 +13835,21 @@ final class OmrScoreInterpreter {
                 if (noteStaffs[i] != staff) continue;
                 int active = initial;
                 for (ClefGlyph clef : clefs) if (clef.x < n.head.centerX) active = clef.clef;
+                if (active == ScoreNoteEvent.CLEF_TREBLE && n.event.stemDirection() == 0
+                        && n.event.unbeamedDurationBeats() == 4 && n.event.augmentationDots() == 1
+                        && n.event.staffStep() >= 5 && n.event.staffStep() <= 8
+                        && !n.event.tiedFromPrevious() && n.event.boundaryTies() == 0
+                        && n.event.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY) {
+                    for (var clef : clefs) {
+                        if (clef.clef == ScoreNoteEvent.CLEF_BASS
+                                && Math.abs(clef.x - n.head.maxX) < .36f * staff.gap
+                                && bassBowlInk(gray, width, height, Math.round(n.head.centerX),
+                                        Math.round(n.head.centerY), staff.gap)) {
+                            cueFragments.add(n.head);
+                            break;
+                        }
+                    }
+                }
                 result.set(i, new DetectedNote(n.event.withClef(active), n.head, n.staffGap));
             }
             if (!clefs.isEmpty()) inherited.put(voice, clefs.get(clefs.size() - 1).clef);
@@ -13842,6 +13861,25 @@ final class OmrScoreInterpreter {
         return result;
     }
 
+
+    // A small inline F clef can also be read as a dotted whole note. Its filled
+    // bulb, pair of dots and descending tail must all belong to the same bowl.
+    static boolean bassBowlInk(byte[] gray, int w, int h, int x, int y, float gap) {
+        if (gray == null || gray.length != (long) w * h || !(gap >= 10 && gap <= 36)
+                || x < gap || x + 2 * gap >= w || y < gap || y + 2 * gap >= h) return false;
+        int r = Math.round(gap * .09f);
+        int dotX = x + Math.round(1.2f * gap);
+        int dark = 0;
+        for (int j = -r; j <= r; j++) for (int i = -r; i <= r; i++) {
+            int p = (y + j) * w + i;
+            if ((gray[p + dotX] & 255) < 155
+                    && (gray[p + dotX + Math.round(.78f * gap) * w] & 255) < 155
+                    && (gray[p + x - Math.round(.42f * gap) + Math.round(.22f * gap) * w] & 255) < 155
+                    && (gray[p + x - Math.round(.2f * gap) + Math.round(1.65f * gap) * w] & 255) < 155
+                    && (gray[p + x + Math.round(.08f * gap)] & 255) > 170) dark++;
+        }
+        return dark >= .55f * (2 * r + 1) * (2 * r + 1);
+    }
 
     /** A second clef starts a new pitch stream only after a preceding printed F clef. */
     private static void addReducedTrebleChanges(List<ClefGlyph> clefs, List<Component> glyphs,
@@ -49161,6 +49199,18 @@ final class OmrScoreInterpreter {
             float raw =
                     displacedAccidentalPitch(
                             gray, width, height, candidate, merged, gap, accidental);
+            // A clipped mask can read as a natural at the stem midpoint, while a
+            // fuller mask of the same flat assigns its bowl to the adjacent head.
+            if (accidental == ScoreNoteEvent.ACCIDENTAL_NATURAL && !Float.isFinite(raw)
+                    && candidate.component.maxY - candidate.component.minY + 1 >= gap * 1.85f
+                    && candidate.component.area >= gap * gap * .30f) {
+                float bowl = displacedAccidentalPitch(
+                        gray, width, height, candidate, merged, gap, ScoreNoteEvent.ACCIDENTAL_FLAT);
+                if (Float.isFinite(bowl) && bowl - pitch > gap * .20f
+                        && Math.abs(part.centerY - bowl) > Math.abs(part.centerY - pitch)
+                        && seconds.stream().anyMatch(other ->
+                                Math.abs(other.centerY - bowl) < Math.abs(part.centerY - bowl))) continue;
+            }
             if (Float.isFinite(raw)) pitch = raw;
             if (!Float.isFinite(pitch)) continue;
             float distance = Math.abs(part.centerY - pitch);

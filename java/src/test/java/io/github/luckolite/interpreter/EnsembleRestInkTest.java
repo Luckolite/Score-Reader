@@ -77,4 +77,31 @@ public class EnsembleRestInkTest {
         assertEquals(List.of(0), groups.get(0).noteIndices());
         assertEquals(List.of(0), groups.get(1).restIndices());
     }
+
+    private static ScorePageInterpretation heading(int silent, boolean text, boolean sounding) {
+        byte[] gray = new byte[W * H], labels = new byte[W * H];
+        Arrays.fill(gray, (byte)255);
+        var lines = new ArrayList<PlayingTechniqueDetector.Staff>();
+        for (int i=0; i<4; i++) lines.add(new PlayingTechniqueDetector.Staff(100+180*i,180+180*i,20,i,4));
+        for (int i=0; i<5; i++) fill(gray,0,99+20*i,W-1,101+20*i,(byte)0);
+        var bars = new ArrayList<MeasureRegion>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int m=0; m<3; m++) {
+            int x = 120 + 180*m;
+            bars.add(new MeasureRegion((x-90f)/W,(x+90f)/W,0,1));
+            if (m<silent) fill(gray,x-13,120,x+13,130,(byte)0);
+            if (text) fill(labels,x-60,30,x-30,55,OmrMeasurePostProcessor.SYMBOL);
+            notes.add(new ScoreNoteEvent(m,.25f,14,0,4,42f/H,false,0,0,ScoreNoteEvent.ACCIDENTAL_FROM_KEY,1));
+        }
+        notes.add(new ScoreNoteEvent(0,.5f,5,0,4,130f/H,false,0,0,ScoreNoteEvent.ACCIDENTAL_FROM_KEY,1));
+        if (sounding) notes.add(new ScoreNoteEvent(2,.8f,7,0,4,110f/H,false,0,0,ScoreNoteEvent.ACCIDENTAL_FROM_KEY,1));
+        return EnsembleRestInk.apply(new ScorePageInterpretation(bars,notes),labels,gray,W,H,lines);
+    }
+
+    @Test public void silentUpperPartRequiresSuccessiveBlocksTextAndNoOtherPitchedVoice() {
+        assertEquals(0,heading(3,true,false).notes().size());
+        assertEquals(4,heading(2,true,false).notes().size());
+        assertEquals(4,heading(3,false,false).notes().size());
+        assertEquals(5,heading(3,true,true).notes().size());
+    }
 }

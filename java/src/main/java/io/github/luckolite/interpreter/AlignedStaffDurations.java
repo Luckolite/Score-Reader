@@ -149,6 +149,9 @@ final class AlignedStaffDurations {
                                 n.stemDirection(), c.longest.unbeamedDurationBeats()));
                 }
             }
+        } else if (mixed == 0 && tail == 0 && Math.abs(a.size() - b.size()) == 1 && Math.max(a.size(), b.size()) == 2 * span) {
+            if (a.size() > b.size()) skippedEighth(a, b, changes);
+            else skippedEighth(b, a, changes);
         } else if (mixed == 0 && a.size() == b.size() && a.size() >= 4) {
             for (int i = 0; i < a.size(); i++) if (Math.abs(a.get(i).x - b.get(i).x) > .022f) return;
             for (int h = 0; h < 2; h++) {
@@ -165,6 +168,35 @@ final class AlignedStaffDurations {
                 }
             }
         }
+    }
+
+    // A single isolated flag can be the end of a slur crossing a stem.
+    // Require every attack to agree with an independent, complete grid,
+    // and a reversal of stems after the double-width interval.
+    private static void skippedEighth(List<Column> full, List<Column> sparse,
+            Map<Integer, ScoreNoteEvent> changes) {
+        int count = full.size();
+        if (count < 6 || sparse.size() != count - 1) return;
+        int held = -1;
+        for (int i = 0, j = 0; i < count; i++) {
+            var a = full.get(i);
+            if (a.length != .5 || a.stem == 0 || i > 0 && a.x - full.get(i - 1).x < .5 / count) return;
+            if (j >= sparse.size()) return;
+            var b = sparse.get(j);
+            if (b.members.size() != 1 || b.stem == 0 || b.length != .5) return;
+            if (Math.abs(a.x - b.x) <= .018) j++;
+            else {
+                if (held != -1 || j < 2 || j + 1 >= sparse.size()) return;
+                held = j - 1;
+            }
+        }
+        if (held < 0) return;
+        var c = sparse.get(held);
+        var n = c.longest;
+        if (n.tiedFromPrevious() || n.boundaryTies() != 0 || n.beamCount() != 1
+                || c.stem != sparse.get(held - 1).stem || c.stem == sparse.get(held + 1).stem
+                || sparse.get(held + 1).x - c.x < 1.55 / count) return;
+        changes.put(c.members.get(0), n.withBeamAndStem(0, c.stem, 1));
     }
 
     // A continuous run has the same attacks in both hands. A lost beam

@@ -1445,11 +1445,13 @@ public final class SheetInterpreter {
         complete = RepeatedPhraseDots.apply(complete);
         complete = ClosedHalfStack.apply(complete, annotationGray, width, height, staffs);
         complete = PairedChordHeads.repeatedQuarters(complete, width, staffs);
+        complete = JoinedTremoloStrokes.ensemble(complete, gray, annotationGray, width, height, staffs);
         complete = EnsembleRestInk.apply(complete, labels, gray, width, height, staffs);
         complete = DividedPedalInk.apply(complete, gray, width, height, staffs);
         complete = OpposedTriplets.apply(complete, annotationGray, width, height, staffs);
         complete = OpenChordHeads.pairedDyads(complete, gray, annotationGray, width, height, staffs, physicalPage);
         complete = OpenThirds.apply(complete, annotationGray, width, height, staffs);
+        complete = OverlappingWholeSeconds.apply(complete, annotationGray, width, height, staffs);
         complete = OpeningPickupContent.pairedChord(complete, physicalPage, gray, annotationGray, width, height, staffs);
         if (complete != beforeSourceClock)
             complete = ScoreExpressionDetector.resolve(complete,

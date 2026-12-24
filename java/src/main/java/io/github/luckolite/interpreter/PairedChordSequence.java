@@ -55,12 +55,6 @@ final class PairedChordSequence {
         for (var n : sorted) if (NoteOrnament.tremoloBeams(n.articulations()) != 0) tremolo = true;
         if (!tremolo && dividedChords(sorted, beats, out)) return;
         if (!tremolo && openingHalves(sorted, out, beats)) return;
-        if (row.size() < beats * 4) {
-            // A provisional common-time clock can precede inferred duple meter.
-            // The placements are consumed only when the final span agrees.
-            if (!tremolo && beats == 4) dividedChords(sorted, 2, out);
-            return;
-        }
         var a = new ArrayList<Attack>();
         var b = new ArrayList<Attack>();
         for (var n : sorted) {
@@ -68,6 +62,13 @@ final class PairedChordSequence {
             if (lane.isEmpty() || n.positionInMeasure() - lane.get(lane.size() - 1).left > .038)
                 lane.add(new Attack(n.positionInMeasure()));
             lane.get(lane.size() - 1).add(n);
+        }
+        if (!tremolo && (displacedSecond(a, b, beats, out) || displacedSecond(b, a, beats, out))) return;
+        if (row.size() < beats * 4) {
+            // A provisional common-time clock can precede inferred duple meter.
+            // The placements are consumed only when the final span agrees.
+            if (!tremolo && beats == 4) dividedChords(sorted, 2, out);
+            return;
         }
         if (mirroredEighths(a, b, beats, out) || mirroredEighths(b, a, beats, out)) return;
         if (a.size() == 2 * beats && b.size() == beats) counterpoint(a, b, out, beats);
@@ -94,6 +95,51 @@ final class PairedChordSequence {
         else if (a.size() > b.size()) mixed(a, b, out);
         else mixed(b, a, out);
     }
+
+    // A displaced second can split a beamed chord into two apparent attacks.
+    // Require both written lines to fill the measure and agree at shared beats.
+    private static boolean displacedSecond(List<Attack> hand, List<Attack> other, int beats,
+            Map<ScoreNoteEvent, Placement> out) {
+        if (hand.size() <= beats || other.size() < 3 || other.size() > beats) return false;
+        int otherEnd = 0;
+        boolean displaced = false;
+        double end = 0;
+        int j = 0;
+        for (var a : hand) {
+            if (a.notes.size() != a.quarters && a.notes.size() != a.eighths) return false;
+            int direction = 0;
+            for (var n : a.notes) {
+                if (n.stemDirection() * direction < 0 || n.tiedFromPrevious() || n.boundaryTies() != 0)
+                    return false;
+                if (n.stemDirection() != 0) direction = n.stemDirection();
+            }
+            if (direction == 0) return false;
+            if (a.notes.get(a.notes.size() - 1).positionInMeasure() - a.left > .02) {
+                if (a.eighths < 3) return false;
+                boolean second = false;
+                for (int k = 1; k < a.notes.size(); k++) for (int i = 0; i < k; i++)
+                    second |= Math.abs(a.notes.get(i).staffStep() - a.notes.get(k).staffStep()) == 1;
+                if (!second) return false;
+                displaced = true;
+            }
+            if (j < other.size() && a.aligned(other.get(j))) {
+                var b = other.get(j++);
+                if (end != otherEnd || b.notes.size() != b.quarters && b.notes.size() != b.halves) return false;
+                otherEnd += b.quarters > 0 ? 1 : 2;
+            }
+            end += a.quarters > 0 ? 1 : .5;
+        }
+        if (!displaced || j != other.size() || otherEnd != beats || end != beats) return false;
+        double onset = 0;
+        for (var a : hand) {
+            double duration = a.quarters > 0 ? 1 : .5;
+            var placement = new Placement(onset, duration, beats);
+            for (var n : a.notes) out.put(n, placement);
+            onset += duration;
+        }
+        return true;
+    }
+
 
     // When a moving bass closes the bar independently, stemless heads on the
     // last few chord attacks cannot consume a separate subdivision.

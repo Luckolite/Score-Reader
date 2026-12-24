@@ -70,4 +70,45 @@ public class SquareAltoClefTest {
         assertSame(p, read(p));
         assertFalse(SquareAltoClef.marked(g, W, H, 150, 42, 20));
     }
+
+    private void oldStyle(int center) {
+        Arrays.fill(g, (byte) 255);
+        ink(11, 40, 4, 370);
+        for (int i = -2; i <= 2; i++) ink(14, 235 + 20 * i, 570, 3);
+        ink(30, center - 34, 8, 69);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            ink(38, center + sign * 10 - 2, 22, 5);
+            ink(54, center + sign * 20 - 10, 5, 21);
+            ink(54, center + sign * 30 - 2, 13, 5);
+        }
+    }
+
+    @Test public void pairedLobesAtInitialRuleResolveUniformBassButRespectChanges() {
+        oldStyle(236);
+        var p = score(ScoreNoteEvent.CLEF_BASS);
+        assertSame(p, read(p));
+        var q = new ScorePageInterpretation(p.measures(), List.of(
+                p.notes().get(0).withClef(ScoreNoteEvent.CLEF_BASS), p.notes().get(1), p.notes().get(2)));
+        assertEquals(ScoreNoteEvent.CLEF_ALTO, read(q).notes().get(0).clefBottomDiatonic());
+        oldStyle(216);
+        assertSame(q, read(q));
+        oldStyle(236);
+        ink(30, 185, 9, 23);
+        assertSame(q, read(q));
+    }
+
+    @Test public void matchingHighLoopsAndTailsRequireBothProjections() {
+        Arrays.fill(g, (byte) 255);
+        ink(11, 40, 4, 370);
+        for (int mid : new int[]{80, 236}) {
+            ink(40, mid - 60, 10, 124);
+            ink(30, mid - 55, 14, 24);
+            ink(26, mid, 28, 32);
+        }
+        assertEquals(ScoreNoteEvent.CLEF_TREBLE,
+                SquareAltoClef.historical(g, W, H, 150, 236, 20, STAFFS.get(0)));
+        for (int y = 280; y < 300; y++) Arrays.fill(g, y * W + 20, y * W + 60, (byte) 255);
+        assertEquals(ScoreNoteEvent.CLEF_UNKNOWN,
+                SquareAltoClef.historical(g, W, H, 150, 236, 20, STAFFS.get(0)));
+    }
 }

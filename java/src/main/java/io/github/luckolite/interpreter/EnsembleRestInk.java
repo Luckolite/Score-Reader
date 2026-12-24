@@ -31,6 +31,7 @@ final class EnsembleRestInk {
         var rejects = new BitSet();
         var removedRests = new BitSet();
         var context = score.clockContextSource();
+        int[] opening = new int[3];
         for (int m = 0; m < score.measures().size(); m++) {
             var region = score.measures().get(m);
             if (region.left() < bar.left() || region.top() > bar.bottom() || region.bottom() < bar.top()) break;
@@ -42,6 +43,7 @@ final class EnsembleRestInk {
                         Math.round((s.top()+s.bottom())*.5f), s.gap());
                 if (blocks[i] >= 0) repeated++;
             }
+            if (m < opening.length) opening[m] = blocks[0];
             if (repeated < 3) continue;
             for (int i = 0; i < lines.size(); i++) {
                 var s = lines.get(i);
@@ -81,6 +83,20 @@ final class EnsembleRestInk {
                 }
             }
         }
+        if (opening[0] > 0 && opening[1] > 0 && opening[2] > 0)
+            silentOpening(score, labels, image, lines.get(0), opening, rejects);
+        for (int i = 0; i < score.notes().size(); i++) {
+            var n = score.notes().get(i);
+            if (n.staffCount() != lines.size() || n.staffIndex() < 0 || n.staffIndex() >= lines.size()
+                    || n.measureIndex() < 0 || n.measureIndex() >= score.measures().size()
+                    || n.stemDirection() != 0 || n.staffStep() > -2 || n.beamCount() == 0
+                    || n.tiedFromPrevious() || n.boundaryTies() != 0 || context.ownsNote(i)) continue;
+            var staff = lines.get(n.staffIndex());
+            var region = score.measures().get(n.measureIndex());
+            int x = Math.round((region.left() + n.positionInMeasure() * (region.right() - region.left())) * w);
+            int y = Math.round(n.pageY() * h);
+            if (image.wordEnding(x, y, staff.gap())) rejects.set(i);
+        }
         if (rejects.isEmpty() && removedRests.isEmpty()) return score;
         if (!removedRests.isEmpty()) {
             var rests = new ArrayList<ScoreRestEvent>();
@@ -98,6 +114,49 @@ final class EnsembleRestInk {
             score = score.withNotes(notes, owners);
         }
         return score.withClockContextSource(context.withoutUnownedNotes(rejects).withoutRestAliases(removedRests));
+    }
+
+    // Repeated centered whole rests on the upper part isolate the heading above
+    // them. Any possible sounding note, including a grace or cue, vetoes removal.
+    private static void silentOpening(ScorePageInterpretation page, byte[] labels, Raster image,
+            PlayingTechniqueDetector.Staff upper, int[] marks, BitSet rejects) {
+        if (upper.index() != 0) return;
+        float gap = upper.gap();
+        for (int m = 0; m < marks.length; m++) {
+            var bar = page.measures().get(m);
+            if (Math.abs((bar.left()+bar.right())*.5f*image.w-marks[m]) > gap) return;
+        }
+        var found = new BitSet();
+        var heading = new BitSet();
+        for (int i = 0; i < page.notes().size(); i++) {
+            var n = page.notes().get(i);
+            int m = n.measureIndex();
+            if (m >= marks.length || n.staffIndex() != 0) continue;
+            if (n.staffCount() != upper.count() || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tiedFromPrevious()
+                    || n.boundaryTies() != 0 || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || page.clockContextSource().ownsNote(i)) return;
+            var bar = page.measures().get(m);
+            int x = Math.round((bar.left()+n.positionInMeasure()*(bar.right()-bar.left()))*image.w);
+            int y = Math.round(n.pageY()*image.h);
+            boolean rest = Math.abs(x-marks[m]) < .65f*gap && n.staffStep() >= 5 && n.staffStep() <= 6
+                    && n.stemDirection() == 0 && n.beamCount() == 0;
+            if (!rest) {
+                if (n.staffStep() < 12 || n.pageY()*image.h > upper.top()-1.5f*gap) return;
+                int symbols = 0, stems = 0, r = Math.round(gap);
+                if (x < r || y < r || x+r >= image.w || y+r >= image.h) return;
+                for (int row = y-r; row <= y+r; row++) for (int col = x-r; col <= x+r; col++) {
+                    int label = labels[row*image.w+col];
+                    if (label == OmrMeasurePostProcessor.SYMBOL) symbols++;
+                    if (label == OmrMeasurePostProcessor.STEM_OR_REST) stems++;
+                }
+                if (symbols < .5f*gap*gap || stems > .25f*gap*gap) return;
+                heading.set(m);
+            }
+            found.set(i);
+        }
+        if (heading.cardinality() >= 2) rejects.or(found);
     }
 
     record Raster(byte[] g, int w, int h) {
@@ -122,6 +181,27 @@ final class EnsembleRestInk {
                 }
             }
             return -1;
+        }
+
+        // The curve of a final lowercase letter and its period can resemble
+        // a dotted note. Look for the word's shared baseline and blank edges.
+        boolean wordEnding(int x, int y, float gap) {
+            int left = x - Math.round(5.4f * gap), right = x + Math.round(2 * gap);
+            int top = y - Math.round(1.45f * gap), bottom = y + Math.round(.75f * gap);
+            if (left < 0 || right >= w || top < 0 || bottom >= h) return false;
+            int[] counts = new int[3];
+            new PrintedInkComponents().scan(g, w, left, top, right, bottom, 165, (l, t, r, b, area) -> {
+                if (b >= bottom || t <= top || b < y || b > y + .46f * gap) return true;
+                int width = r - l, height = b - t;
+                if (width >= .65f * gap && width <= 1.5f * gap && height >= .85f * gap
+                        && height <= 1.5f * gap && area > .32f * gap * gap) {
+                    if (x >= l && x < r && y >= t && y < b) counts[0]++;
+                    else if (r < x) counts[1]++;
+                } else if (l > x + .65f * gap && width > .2f * gap && width < .6f * gap
+                        && height > .2f * gap && height < .6f * gap) counts[2]++;
+                return true;
+            });
+            return counts[0] == 1 && counts[1] >= 3 && counts[2] == 1;
         }
 
         int whole(int x0, int middle, float gap) {

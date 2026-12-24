@@ -992,6 +992,7 @@ final class SixteenthRestDetector {
     static List<ScoreRestEvent> recoverClosingQuarterRests(List<ScoreRestEvent> existing,
             List<ScoreNoteEvent> notes, List<MeasureRegion> bars, List<Staff> staffs,
             byte[] labels, byte[] prepared, byte[] original, int width, int height) {
+        existing = EnsembleRestShapes.recover(existing, notes, bars, staffs, labels, prepared, width, height);
         existing = ReflectedQuarterRests.recover(existing, notes, bars, prepared, original, width, height);
         if (prepared == null || original == null || prepared == original || labels == null
                 || prepared.length != (long) width * height || original.length != prepared.length
