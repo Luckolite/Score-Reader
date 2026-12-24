@@ -14,8 +14,80 @@ final class RestClosedPulses {
     private record Column(double x, double rest, List<ScoreNoteEvent> owners) {}
     private record Lane(int bar, int hand, List<Column> columns) {}
 
+    // Repeated outer eighths enclose two literal rest slots. Require both
+    // slots to survive together in a single hand before filling either gap.
+    private static boolean enclosedRests(ScorePageInterpretation score,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> placements) {
+        int bars = score.measures().size();
+        if (bars < 3 || bars > 24 || score.rests().size() < 4 || score.notes().size() > 1024
+                || score.openingPickup() || !score.multiRestGroups().isEmpty()
+                || score.meterChanges().size() > 1
+                || score.meterChanges().stream().anyMatch(m -> m.measureIndex() != 0 || m.numerator() != 2
+                        || m.denominator() != 4)
+                || !score.clockContextSource().meters().isEmpty()
+                || score.measures().stream().anyMatch(m -> m.cadenceQuarterBeats() != 0)) return false;
+        var rests = new ArrayList<List<ScoreRestEvent>>();
+        for (int m = 0; m < bars; m++) rests.add(new ArrayList<>());
+        for (var r : score.rests()) {
+            if (r.staffCount() != 2 || r.staffIndex() < 0 || r.staffIndex() > 1
+                    || r.isFullMeasure() || r.durationBeats() != .5) return false;
+            rests.get(r.measureIndex()).add(r);
+        }
+        int firstSlot = 0, secondSlot = 0, repeated = 0;
+        boolean complete = false;
+        var plan = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        for (int m = 0; m < bars; m++) {
+            boolean pickup = m == 0 && rests.get(m).isEmpty() && score.measures().get(0).right()
+                    - score.measures().get(0).left() < .65 * (score.measures().get(1).right()
+                    - score.measures().get(1).left());
+            if (!pickup && rests.get(m).isEmpty()) continue;
+            double first = -1, last = -1;
+            int[] count = new int[4];
+            for (var n : score.notes()) {
+                if (n.measureIndex() != m) continue;
+                if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1 || n.tupletDivisor() != 1
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.crossStaffBeam() || n.beamCount() != 1 || n.augmentationDots() != 0
+                        || n.leadingRestBeats() != 0 || n.tiedFromPrevious() || ScoreNoteTiming.grace(n)) return false;
+                double x = n.positionInMeasure();
+                boolean late = !pickup && x > .73 && x < .93;
+                if (pickup ? x < .55 : !late && x > .20) return false;
+                if (n.followingRestBeats() > (late || pickup ? 0 : 1)) return false;
+                if (late) {
+                    if (last < 0) last = x;
+                    if (Math.abs(x - last) > .055) return false;
+                } else {
+                    if (first < 0) first = x;
+                    if (Math.abs(x - first) > .055) return false;
+                }
+                count[2 * n.staffIndex() + (late ? 1 : 0)]++;
+                plan.put(n, new GrandStaffPulseClock.Placement(late ? 1.5 : 0, .5, 2));
+            }
+            if (count[0] < 2 || count[2] < 2 || !pickup && (count[1] < 2 || count[3] < 2)) return false;
+            if (pickup) continue;
+            int mask = 0;
+            for (var rest : rests.get(m)) {
+                double t = (rest.positionInMeasure() - first) * 3 / (last - first);
+                int slot = (int) Math.round(t);
+                if (slot < 1 || slot > 2 || Math.abs(t - slot) > .24) return false;
+                int bit = slot << (2 * rest.staffIndex());
+                if ((mask & bit) != 0) return false;
+                mask |= bit;
+            }
+            if ((mask & 5) != 0) firstSlot++;
+            if ((mask & 10) != 0) secondSlot++;
+            if ((mask & 3) == 3 || (mask & 12) == 12) complete = true;
+            repeated++;
+        }
+        if (!complete || firstSlot < 2 || secondSlot < 2 || repeated * 2 < bars) return false;
+        if (placements != null) placements.putAll(plan);
+        return true;
+    }
+
+
     static int resolve(ScorePageInterpretation score,
             Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> placements) {
+        if (enclosedRests(score, placements)) return 2;
         if (placements != null) repeatedOpening(score, placements);
         int count = score.measures().size();
         if (count < 2 || count > 4 || score.rests().size() < 4 || score.notes().size() > 256

@@ -186,6 +186,9 @@ final class PairedMetricalEvidence {
         if (!score.clockContextSource().meters().isEmpty()) return null;
         for (var row : readings) for (var reading : row)
             if (reading.matching(4) != null) return null;
+        if (score.rests().isEmpty()
+                && (dividedHalf(score.notes(), grouped, readings.length, 0)
+                || dividedHalf(score.notes(), grouped, readings.length, 1))) return meter(2);
         int closed = RestClosedPulses.resolve(score, null);
         if (closed != 0) return meter(closed);
         var silent = new HashSet<Lane>();
@@ -230,6 +233,62 @@ final class PairedMetricalEvidence {
         }
         return winner;
     }
+
+    // A half note sharing a staff with four opposed eighths gives the span
+    // independently of the other hand's two sixteenth-note groups.
+    private static boolean dividedHalf(List<ScoreNoteEvent> notes, Map<Lane, List<Integer>> grouped,
+            int bars, int slow) {
+        boolean clearFast = false, clearSlow = false;
+        for (int m = 0; m < bars; m++) {
+            var slowIds = grouped.get(new Lane(m, slow));
+            var fastIds = grouped.get(new Lane(m, 1 - slow));
+            if (slowIds == null || fastIds == null || slowIds.size() < 5 || fastIds.size() < 8) return false;
+            ScoreNoteEvent held = null;
+            for (int id : slowIds) {
+                var n = notes.get(id);
+                if (n.unbeamedDurationBeats() != 2 || n.beamCount() != 0) continue;
+                if (held != null || n.positionInMeasure() > .18f || n.stemDirection() == 0) return false;
+                held = n;
+            }
+            if (held == null) return false;
+            double end = 0;
+            for (int id : fastIds) end = Math.max(end, notes.get(id).positionInMeasure());
+            double step = (end - held.positionInMeasure()) / 7;
+            if (end < .80 || step < .09) return false;
+            for (var ids : List.of(slowIds, fastIds)) {
+                boolean fast = ids == fastIds;
+                int occupied = 0, damaged = 0, direction = fast ? 0 : -held.stemDirection();
+                for (int id : ids) {
+                    var n = notes.get(id);
+                    if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                            || n.tupletDivisor() != 1 || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
+                            || n.augmentationDots() != 0 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                            || NoteOrnament.tremoloBeams(n.articulations()) != 0) return false;
+                    if (n == held) continue;
+                    double offset = (n.positionInMeasure() - held.positionInMeasure()) / step;
+                    int slot = (int) Math.round(offset);
+                    if (slot < 0 || slot > 7 || Math.abs(offset - slot) > .24 || !fast && slot % 2 != 0) return false;
+                    if (n.stemDirection() != 0) {
+                        if (direction != 0 && n.stemDirection() != direction) return false;
+                        direction = n.stemDirection();
+                    }
+                    int depth = fast ? 2 : 1;
+                    if (n.beamCount() != depth) {
+                        if (n.beamCount() != depth - 1 || !fast && n.unbeamedDurationBeats() != 1) return false;
+                        damaged |= 1 << slot;
+                    }
+                    occupied |= 1 << slot;
+                }
+                if (direction == 0 || occupied != (fast ? 0xff : 0x55) || Integer.bitCount(damaged) > 1) return false;
+                if (damaged == 0) {
+                    if (fast) clearFast = true;
+                    else clearSlow = true;
+                }
+            }
+        }
+        return clearFast && clearSlow;
+    }
+
 
     private static Sequence sequence(List<ScoreNoteEvent> notes, List<Integer> ids) {
         if (ids.size() < 3 || ids.size() > 48) return null;

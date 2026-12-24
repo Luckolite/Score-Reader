@@ -288,11 +288,29 @@ final class PairedStaffHeader {
         return false;
     }
 
-    private static int signature(Strip a, Strip b, int limit, boolean flat) {
+    // The bar start can cross the final sharp of a dense key. Only let
+    // physical ink on both staves complete a strong ordered prefix. A meter
+    // boundary is never eligible, nor is a sign wholly after the start.
+    private static boolean cutSharp(Strip a, Strip b, int index, int limit, int left, int right,
+            Hit x, Hit y) {
+        if (Math.max(x.left, y.left) >= limit || Math.max(x.right, y.right) > limit + 10
+                || Math.min(x.right, y.right) < limit - 2 || Math.abs(x.left - y.left) > 4
+                || Math.min(x.score, y.score) < .47f || x.score + y.score < 1.08f
+                || Math.abs(x.left - left) > 3 || Math.abs(y.left - right) > 3) return false;
+        Hit u = a.rawAccidental(false, index, x.left), v = b.rawAccidental(false, index, y.left);
+        return Math.abs(u.left - x.left) <= 3 && Math.abs(v.left - y.left) <= 3
+                && Math.min(u.score, v.score) >= .56f && u.score + v.score >= 1.22f
+                && (Math.min(u.score, v.score) >= .65f || Math.min(x.score, y.score) >= .70f);
+    }
+
+    private static int signature(Strip a, Strip b, int limit, boolean flat, boolean barEdge) {
         int left = a.end, right = b.end, previous = -1, count = 0;
         float sum = 0;
         for (int i = 0; i < 7; i++) {
             Hit x = a.accidental(flat, i, left), y = b.accidental(flat, i, right);
+            if (barEdge && i >= 3 && sum >= 1.32f * i && Math.min(x.left, y.left) >= previous + 7
+                    && Math.max(x.right, y.right) > limit + 2
+                    && cutSharp(a, b, i, limit, left, right, x, y)) return i + 1;
             if (x.score < .44f || y.score < .44f || x.score + y.score < 1.13f
                     || Math.abs(x.left - y.left) > 4 || Math.max(x.right, y.right) > limit + 2
                     || (i > 0 && Math.min(x.left, y.left) < previous + (flat ? 5 : 7))) break;
@@ -472,6 +490,10 @@ final class PairedStaffHeader {
         var narrow = narrowOpeningCompound(a, b, origin, gap,
                 Math.round((x - origin) * 10 / gap), notes);
         if (narrow != null) return narrow;
+        if (a.clef < 0 && b.clef < 0) {
+            var inset = insetDigits(a, b, origin, gap, w, bar, notes);
+            if (inset != null) return inset;
+        }
         if (a.clef < 0 && b.clef < 0)
             return rawKey(labels, gray, w, h, origin, lines, gap, bar, notes);
         boolean complete = a.clef >= 0 && b.clef >= 0;
@@ -493,8 +515,8 @@ final class PairedStaffHeader {
                 if (num == 0) continue;
                 int den = a.digit(from, TOP + 30, true).agreed(b.digit(from, TOP + 30, true));
                 if (den == 0) continue;
-                int flats = complete ? signature(a, b, from, true) : 0;
-                int sharps = complete ? signature(a, b, from, false) : 0;
+                int flats = complete ? signature(a, b, from, true, false) : 0;
+                int sharps = complete ? signature(a, b, from, false, false) : 0;
                 int key = flats != 0 && sharps != 0 ? 0 : sharps - flats;
                 if (key == 0 && flats == 0 && sharps == 0 && !notes.isEmpty()
                         && initialClef(notes, 0) == ScoreNoteEvent.CLEF_TREBLE
@@ -514,7 +536,7 @@ final class PairedStaffHeader {
         // Interior systems normally repeat the key without repeating the meter.
         if (!complete) return rawKey(labels, gray, w, h, origin, lines, gap, bar, notes);
         int boundary = Math.round((x - origin) * 10 / gap);
-        int flats = signature(a, b, boundary, true), sharps = signature(a, b, boundary, false);
+        int flats = signature(a, b, boundary, true, false), sharps = signature(a, b, boundary, false, true);
         if ((flats > 0 && sharps > 0) || Math.max(flats, sharps) < 2)
             return rawKey(labels, gray, w, h, origin, lines, gap, bar, notes);
         return new Evidence(a.clef, b.clef, sharps - flats, null, x, x);
@@ -1499,5 +1521,58 @@ final class PairedStaffHeader {
                 score.clockContextSource().withoutUnownedNotes(aliases)).withOpeningPickup(true);
     }
 
+
+    // When the playable region starts on a key glyph, both copies of the
+    // stacked meter can fall outside the normal header search.
+    private static Evidence insetDigits(Strip a, Strip b, int origin, float gap, int width,
+            MeasureRegion bar, List<ScoreNoteEvent> notes) {
+        int boundary = Math.round((bar.left() * width - origin) * 10 / gap);
+        if (boundary < 25 || boundary > 90 || notes.isEmpty()) return null;
+        int start = -1, end = -1;
+        for (int x = boundary + 10; x < Math.min(COLS, boundary + 56); x++) {
+            if (Math.min(a.density[x], b.density[x]) >= 3) {
+                if (start < 0) start = x;
+                end = x;
+            } else if (start >= 0 && x - end > 3) {
+                if (start - boundary >= 15 && end - start >= 10 && end - start <= 22) {
+                    int num = a.digit(start, TOP + 10, false).agreed(b.digit(start, TOP + 10, false));
+                    int den = a.digit(start, TOP + 30, true).agreed(b.digit(start, TOP + 30, true));
+                    if (num < 2 || den != 4 && den != 8) return null;
+                    float margin = (start - boundary) * gap / 10;
+                    float span = width * (bar.right() - bar.left());
+                    if (insetOwners(notes, span, gap, margin, (end - start) * gap / 10))
+                        return new Evidence(-1, -1, 0, new ScoreMeterChange(0, num, den),
+                                bar.left() * width, origin + (end + 2) * gap / 10);
+                }
+                start = -1;
+            }
+        }
+        return null;
+    }
+
+    static boolean insetOwners(List<ScoreNoteEvent> notes, float span, float gap, float margin, float size) {
+        int keys = 0, offset = 0;
+        boolean digit = false, attack = false;
+        for (var n : notes) {
+            if (n.measureIndex() != 0) continue;
+            float dx = n.positionInMeasure() * span;
+            if (dx > margin + size + gap) {
+                attack |= n.stemDirection() != 0;
+                continue;
+            }
+            if (n.tiedFromPrevious() || n.augmentationDots() != 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor() != 1) return false;
+            if (dx < .65f * gap && n.staffStep() >= 4 && n.staffStep() <= 9) {
+                int bit = 1 << n.staffIndex();
+                if ((keys & bit) != 0) return false;
+                keys |= bit;
+                offset += n.staffIndex() == 0 ? n.staffStep() : -n.staffStep();
+            } else if (dx >= margin - .2f * gap && dx <= margin + size + .2f * gap
+                    && n.stemDirection() == 0 && n.beamCount() == 0 && n.boundaryTies() == 0) {
+                digit = true;
+            } else return false;
+        }
+        return keys == 3 && offset == 2 && digit && attack;
+    }
 
 }

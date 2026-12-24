@@ -472,4 +472,27 @@ public class PairedStaffHeaderTest {
         assertSame(wrong, PairedStaffHeader.repairContradictedShortMeter(wrong, null, List.of(first, second),
                 bars, labels, gray, W, H));
     }
+
+    @Test public void boundarySharpNeedsTwoIndependentPrintedCopies() {
+        int[] sharp = {0x80,0x80,0x84,0x84,0x84,0x284,0x3c4,0x3fc,0x3fe,0x1ff,0xff,0x8f,0x87,
+                0x84,0x84,0x384,0x3c4,0x3fc,0x3fe,0xff,0xdf,0x87,0x84,0x84,0x84,0x84,0x4,0x4};
+        Arrays.fill(gray, (byte) 255);
+        for (int top : new int[]{40, 140}) {
+            stamp(47, top - 1, BASS, 3);
+            stamp(83, top - 4, sharp, 3);
+            stamp(94, top + 11, sharp, 3);
+            stamp(105, top - 9, sharp, 3);
+            stamp(116, top + 6, sharp, 3);
+            for (int y = top; y <= top + 40; y += 10) {
+                Arrays.fill(gray, W * y + 40, W * (y + 1), (byte) 0);
+                Arrays.fill(labels, W * y + 40, W * (y + 1), (byte) 4);
+            }
+        }
+        for (int y = 40; y <= 180; y++) labels[W * y + 40] = 1;
+        assertEquals(4, PairedStaffHeader.read(labels, gray, W, H, bar(120)).fifths());
+        assertEquals(3, PairedStaffHeader.read(labels, gray, W, H, bar(115)).fifths());
+        // The segmentation still claims a sharp, but the lower raster is blank.
+        for (int y = 140; y < 180; y++) Arrays.fill(gray, W * y + 116, W * y + 127, (byte) 255);
+        assertEquals(3, PairedStaffHeader.read(labels, gray, W, H, bar(120)).fifths());
+    }
 }

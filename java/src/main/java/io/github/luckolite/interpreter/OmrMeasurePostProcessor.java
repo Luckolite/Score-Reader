@@ -3194,7 +3194,11 @@ final class OmrMeasurePostProcessor {
                                     lowerTop - lower.top, height);
                     if (!semantic || !work.pay(9L * 14 * depth, 0)) continue;
                     if (!faintConnectedAxis(gray, width, height, x, upperTop, upperBottom,
-                                    lowerTop, lowerBottom, reach, gap)) continue;
+                                    lowerTop, lowerBottom, reach, gap)
+                            && (labels[middle * width + x] != STEM_OR_REST
+                                    || !work.pay(10L * (2 * reach + 1) * depth, 0)
+                                    || !coveredLowerBar(labels, gray, width, height, x, upperTop, upperBottom,
+                                            lowerTop, lowerBottom, reach, gap))) continue;
                     if (!work.pay(7000, 2048)) return;
                     if (!horizontalStaffBeside(gray, width, height, x, upper.top,
                                     upper.gap, upper.slope, upper.track)
@@ -3245,6 +3249,52 @@ final class OmrMeasurePostProcessor {
             if (ink < (bottom - top + 1) * .22f) boundaries.remove(i);
         }
         system.boundaries = boundaries;
+    }
+
+
+    /** An inline clef may obscure one staff, but not the bar crossing the space above it.
+     * Prove a thin labelled connector from the opposite staff and its finite far end. */
+    static boolean coveredLowerBar(byte[] labels, byte[] gray, int width, int height, int x, int top, int upper,
+            int lower, int bottom, int reach, float gap) {
+        int middle = (upper + lower) / 2, at = middle * width + x;
+        if (top <= gap || bottom + gap >= height || x < 2 * reach || x + 2 * reach >= width
+                || upper <= top || lower >= bottom || lower - upper < gap * 4 || labels[at] != STEM_OR_REST
+                || (gray[at - 1] & 255) >= 165 || (gray[at + 1] & 255) >= 165) return false;
+        int inset = Math.max(2, Math.round(gap * .22f));
+        int start = top + inset, end = bottom - inset;
+        int between = lower - upper - 2 * inset - 1;
+        int tail = Math.round(gap * .8f);
+        for (int drift = -reach; drift <= reach; drift++) {
+            float slope = drift / (float) (bottom - top);
+            int open = 0, stem = 0, last = 0, far = 0, bar = 0, narrow = 0;
+            for (int y = start; y <= end; y++) {
+                int k = y * width + Math.round(x + (y - middle) * slope);
+                if ((gray[k] & 255) >= 165) {
+                    if (y <= lower) break;
+                    continue;
+                }
+                if (y <= upper + inset) {
+                    if ((gray[k - reach] & 255) >= 190 && (gray[k + reach] & 255) >= 190) bar++;
+                } else if (y < lower - inset) {
+                    if (labels[k] == STEM_OR_REST) stem++;
+                    if ((gray[k - reach] & 255) >= 190 && (gray[k + reach] & 255) >= 190) open++;
+                } else if (y > lower) {
+                    far++;
+                    if (y > end - tail) {
+                        last++;
+                        if ((gray[k - reach] & 255) >= 190 && (gray[k + reach] & 255) >= 190) narrow++;
+                    }
+                }
+            }
+            if (bar >= (upper - top) * .50f && open >= between * .76f && stem >= between * .75f
+                    && far >= (end - lower) * .54f && last >= tail * .80f
+                    && narrow >= tail * .28f
+                    && clearBeyondFaintBar(gray, width, x, middle, slope, top, gap, -1)
+                    && clearBeyondFaintBar(gray, width, x, middle, slope, bottom, gap, 1)
+                    && !ClosedHeadBarlineGuard.attached(gray, width, height,
+                            Math.round(x + (top - middle) * slope), top, upper, gap)) return true;
+        }
+        return false;
     }
 
 

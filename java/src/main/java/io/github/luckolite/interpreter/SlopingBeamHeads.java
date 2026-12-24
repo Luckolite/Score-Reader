@@ -18,6 +18,7 @@ final class SlopingBeamHeads {
         if (!(gap>=12 && gap<=28)) return notes;
         var drop=new BitSet();
         var fixed=new ArrayList<>(notes);
+        singleRails(notes, bars, ink, w, h, gap, drop);
         for (int i=0;i<notes.size();i++) {
             var a=notes.get(i);
             if (drop.get(i) || !plain(a) || a.stemDirection()!=1 || a.measureIndex()<0 || a.measureIndex()>=bars.size()) continue;
@@ -55,7 +56,11 @@ final class SlopingBeamHeads {
     }
 
     static boolean plain(ScoreNoteEvent n) {
-        return n.staffCount()==2 && n.staffIndex()==1 && n.kind()==ScoreNoteEvent.Kind.PITCHED
+        return n.staffIndex()==1 && regular(n);
+    }
+
+    private static boolean regular(ScoreNoteEvent n) {
+        return n.staffCount()==2 && n.kind()==ScoreNoteEvent.Kind.PITCHED
                 && n.visualSize()==ScoreNoteEvent.VisualSize.FULL && !n.tiedFromPrevious() && !n.crossStaffBeam()
                 && n.augmentationDots()==0 && n.tupletDivisor()==1 && n.leadingRestBeats()==0;
     }
@@ -112,4 +117,82 @@ final class SlopingBeamHeads {
             if(track[i]!=0 && Math.abs(line.at(start+i)-track[i])>.14f*gap)return null;
         return line;
     }
+    // A dark single beam can generate an apparent note at either stem.
+    // Require the printed shafts of both real notes, and continuous ink
+    // between them with paper on both sides of the sloping rail.
+    static boolean singleRail(byte[] ink, int w, int h, float gap, int ax, int ay, int bx, int by, int x, int y, int x2, int y2) {
+        int inset = Math.round(.35f * gap);
+        int left = ax + Math.round(.55f * gap), right = bx + Math.round(.55f * gap);
+        if (x2 < x + .6f * gap || x2 > right + .12f * gap || left < gap || right + gap >= w || y < 3 * gap || Math.max(ay, by) >= h
+                || Math.min(ay, by) < y + 1.65f * gap || Math.max(ay, by) > y + 5.8f * gap
+                || x < left - .18f * gap || x > right + .15f * gap) return false;
+        int edge = Math.round(.65f * gap), half = Math.round(.19f * gap);
+        int first = left + inset, last = right - inset, length = last - first + 1;
+        if (length < gap) return false;
+        for (int slope = -6; slope <= 6; slope++) {
+            if (Math.abs(slope) < 2) continue;
+            for (int d = -2; d <= 2; d++) {
+                var line = new Rail(x, y + d * gap * .10f, slope * .1f);
+                if (Math.abs(line.at(x2) - y2) > .2f * gap || line.at(left) < 0 || line.at(right) < 0) continue;
+                int upper = 0, lower = 0, dark = 0;
+                for (int col = first; col <= last; col++) {
+                    int center = line.at(col);
+                    if (center < edge || center + edge >= h) return false;
+                    int i = center * w + col;
+                    if ((ink[i] & 255) >= 165) break;
+                    if ((ink[i - w * half] & 255) < 165 && (ink[i + w * half] & 255) < 165) dark++;
+                    if ((ink[i - w * edge] & 255) >= 190) upper++;
+                    if ((ink[i + w * edge] & 255) >= 190) lower++;
+                    if (col == last && dark >= .95f * length && upper >= .58f * length && lower >= .58f * length
+                            && line.at(left) < ay - 1.8f * gap && line.at(right) < by - 1.8f * gap
+                            && stem(ink, w, ax, line.at(left), ay, gap)
+                            && stem(ink, w, bx, line.at(right), by, gap)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void singleRails(List<ScoreNoteEvent> notes, List<MeasureRegion> bars,
+            byte[] ink, int w, int h, float gap, BitSet drop) {
+        for (int i = 0; i < notes.size(); i++) {
+            var a = notes.get(i);
+            if (!regular(a) || a.stemDirection() != 1 || a.beamCount() != 1 || a.measureIndex() < 0
+                    || a.measureIndex() >= bars.size() || drop.get(i)) continue;
+            var bar = bars.get(a.measureIndex());
+            float span = (bar.right() - bar.left()) * w;
+            int ax = Math.round(bar.left() * w + a.positionInMeasure() * span);
+            for (int j = i + 1; j < notes.size() && j <= i + 8; j++) {
+                var b = notes.get(j);
+                if (b.measureIndex() != a.measureIndex()) break;
+                if (b.staffIndex() != a.staffIndex() || drop.get(j)) continue;
+                int bx = Math.round(bar.left() * w + b.positionInMeasure() * span);
+                if (bx - ax > 3.25f * gap) break;
+                if (!regular(b) || b.stemDirection() != 1 || b.beamCount() != 1
+                        || bx - ax < 1.8f * gap) continue;
+                int candidate = -1;
+                for (int k = i + 1; k <= Math.min(notes.size() - 1, j + 1); k++) {
+                    var n = notes.get(k);
+                    if (k == j || n.measureIndex() != a.measureIndex() || !regular(n) || n.staffIndex() != a.staffIndex() || n.stemDirection() > 0
+                            || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                            || n.boundaryTies() != 0 || n.followingRestBeats() != 0
+                            || n.harmonicSemitones() != 0 || n.openStringTouch() != null || n.octaveShift() != 0) continue;
+                    if (candidate < 0) {
+                        candidate = k;
+                        continue;
+                    }
+                    var first = notes.get(candidate);
+                    int x = Math.round(bar.left() * w + first.positionInMeasure() * span);
+                    int x2 = Math.round(bar.left() * w + n.positionInMeasure() * span);
+                    if (!singleRail(ink, w, h, gap, ax, Math.round(a.pageY() * h),
+                            bx, Math.round(b.pageY() * h), x, Math.round(first.pageY() * h),
+                            x2, Math.round(n.pageY() * h))) continue;
+                    drop.set(candidate);
+                    drop.set(k);
+                    break;
+                }
+            }
+        }
+    }
+
 }
