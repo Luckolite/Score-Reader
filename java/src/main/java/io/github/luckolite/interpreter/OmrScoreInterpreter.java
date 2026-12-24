@@ -2153,6 +2153,35 @@ final class OmrScoreInterpreter {
         localAccidentals.removeAll(
                 noteParentheses(gray, width, height, localAccidentals, heads, staffs));
         var separated = new IdentityHashMap<Component, WrittenAccidentalChoice>();
+        // A connected bar can widen a valid sharp beyond the classifier's input range.
+        for (var candidate : localAccidentals) {
+            var part = candidate.component;
+            if (candidate.label != OmrMeasurePostProcessor.CLEF_OR_KEY || part.maxX - part.minX < 12) continue;
+            var owner = nearestHeadStaff(staffs, part.centerY);
+            if (owner == null || owner.count < 2) continue;
+            int left = RepeatBarlineNoteAliases.afterRule(labels, gray, annotationGray, width, height,
+                    part.minX, part.maxX, part.minY, part.maxY, owner.top, owner.gap, owner.index, owner.count);
+            if (left < 0) continue;
+            var body = clefKeySlice(labels, width, part, left, part.maxX, null);
+            if (body == null) continue;
+            var split = new AccidentalCandidate(body, candidate.label);
+            float pitch = uprightSharpPitchCenter(labels, width, height, split, owner.gap, null, true);
+            if (!Float.isFinite(pitch)) continue;
+            Component target = null;
+            for (var head : heads) {
+                int distance = head.minX - body.maxX;
+                if (distance < 1 || distance > owner.gap * .7f
+                        || Math.abs(head.centerY - pitch) > owner.gap * .35f) continue;
+                if (target != null) {
+                    target = null;
+                    break;
+                }
+                target = head;
+            }
+            if (target != null) separated.put(target, separated.containsKey(target) ? null
+                    : new WrittenAccidentalChoice(ScoreNoteEvent.ACCIDENTAL_SHARP,
+                            body, target, 1, 1, false, true));
+        }
         for (var candidate : localAccidentals) {
             var ownerStaff = nearestHeadStaff(staffs, candidate.component.centerY);
             if (ownerStaff != null) separateStackedChordSigns(labels, width, height, candidate, heads, staffs, ownerStaff, separated);
@@ -11004,7 +11033,7 @@ final class OmrScoreInterpreter {
             for (int x = left; x <= right; x++) {
                 if (labels[y * width + x] != OmrMeasurePostProcessor.CLEF_OR_KEY) continue;
                 boolean rule = false;
-                for (int line = 0; line < 5; line++)
+                for (int line = 0; staff != null && line < 5; line++)
                     if (Math.abs(y - (staff.pitchBottom - line * staff.pitchGap))
                             <= staff.gap * .30f) rule = true;
                 if (rule) continue;
@@ -17127,6 +17156,10 @@ final class OmrScoreInterpreter {
                             spines = countHeaderFlatSpines(
                                     labels, gray, width, height, left, stop, staff, false, true);
                     }
+                    if (!firstInRow && clef == null && run.size() == 1
+                            && RepeatBarlineNoteAliases.ownsSignatureStem(gray, annotationRaw,
+                                    width, height, boundary, run.get(0).x, staff.top, staff.gap,
+                                    staff.index, staff.count)) continue;
                     flats = Math.max(flats, spines);
                     float headerPrefixLimit = left + staff.gap * 2.0f;
                     if (!signatureHeader && firstInRow && clef != null
@@ -50389,6 +50422,11 @@ final class OmrScoreInterpreter {
             AccidentalCandidate candidate,
             float gap,
             byte[] crossbarInk) {
+        return uprightSharpPitchCenter(labels, width, height, candidate, gap, crossbarInk, false);
+    }
+
+    private static float uprightSharpPitchCenter(byte[] labels, int width, int height,
+            AccidentalCandidate candidate, float gap, byte[] crossbarInk, boolean splitFromRule) {
         Component glyph = candidate.component;
         int glyphWidth = glyph.maxX - glyph.minX + 1;
         int glyphHeight = glyph.maxY - glyph.minY + 1;
@@ -50507,7 +50545,9 @@ final class OmrScoreInterpreter {
                 for (int col = low; col <= high; col++) {
                     if (!candidate.matches(labels[source + col])) continue;
                     if (top < 0) top = row;
-                    else if (row - bottom - 1 > maximumBlank) return Float.NaN;
+                    else if (row - bottom - 1 > maximumBlank
+                            && (!splitFromRule || !PrintedAccidentalSpinePolicy.interruptedByStaff(labels, candidate.label,
+                                    width, source, spine, glyphWidth, row - bottom - 1, gap))) return Float.NaN;
                     bottom = row;
                     if (++rowsWithInk == required) upperExtension = Math.max(upperExtension, row);
                     break;

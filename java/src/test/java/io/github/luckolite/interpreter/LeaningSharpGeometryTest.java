@@ -48,11 +48,15 @@ public class LeaningSharpGeometryTest {
     }
 
     private static float pitch(byte[] mask) throws Exception {
+        return pitch(mask, false);
+    }
+
+    private static float pitch(byte[] mask, boolean split) throws Exception {
         int area = 0, minX = W, maxX = -1, minY = H, maxY = -1;
         long sx = 0, sy = 0;
         for (int y = 0; y < H; y++)
             for (int x = 0; x < W; x++)
-                if (mask[y * W + x] != 0) {
+                if (mask[y * W + x] == OmrMeasurePostProcessor.CLEF_OR_KEY) {
                     area++;
                     minX = Math.min(minX, x);
                     maxX = Math.max(maxX, x);
@@ -70,6 +74,12 @@ public class LeaningSharpGeometryTest {
         Class<?> ac = Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate");
         Constructor<?> ca = ac.getDeclaredConstructors()[0];
         ca.setAccessible(true);
+        if (split) {
+            Method upright = OmrScoreInterpreter.class.getDeclaredMethod("uprightSharpPitchCenter",
+                    byte[].class, int.class, int.class, ac, float.class, byte[].class, boolean.class);
+            upright.setAccessible(true);
+            return (float) upright.invoke(null, mask, W, H, ca.newInstance(component, (byte) 3), 16f, null, true);
+        }
         Method method =
                 OmrScoreInterpreter.class.getDeclaredMethod(
                         "sharpPitchCenter", byte[].class, int.class, int.class, ac, float.class);
@@ -124,5 +134,20 @@ public class LeaningSharpGeometryTest {
         for (int y = 0; y < H; y++)
             for (int x = left; x < W; x++) clipped[y * W + x - left] = original[y * W + x];
         assertTrue(Float.isNaN(pitch(clipped)));
+    }
+
+    @Test public void onlyStaffInkCanBridgeAnInterruptedUpright() throws Exception {
+        byte[] plain = shape(0, 0);
+        float center = pitch(plain);
+        for (int row = 29; row < 34; row++) {
+            plain[row * W + 49] = 0;
+            plain[row * W + 50] = 0;
+        }
+        assertTrue(Float.isNaN(pitch(plain)));
+        for (int row = 29; row < 32; row++) {
+            Arrays.fill(plain, row * W + 45, row * W + 54, OmrMeasurePostProcessor.STAFF);
+        }
+        assertTrue(Float.isNaN(pitch(plain)));
+        assertEquals(center, pitch(plain, true), .01f);
     }
 }

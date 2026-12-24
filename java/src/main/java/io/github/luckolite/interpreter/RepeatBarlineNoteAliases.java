@@ -330,6 +330,47 @@ final class RepeatBarlineNoteAliases {
         return null;
     }
 
+    // A flat's upright cannot run through the full staff and into the gap
+    // between parts. Check adjacent columns on both rasters before vetoing it.
+    static boolean ownsSignatureStem(byte[] gray, byte[] raw, int w, int h, float boundary,
+            float x, float top, float gap, int index, int count) {
+        if (count < 2 || index < 0 || index >= count || !(gap >= 8 && gap <= 32)
+                || gray == null || raw == null || gray.length != (long) w * h || raw.length != gray.length
+                || !(Math.abs(x - boundary) <= gap)) return false;
+        int from = Math.round(top - (index == 0 ? 0 : 2 * gap));
+        int to = Math.round(top + (index == 0 ? 6 : 4) * gap);
+        int left = Math.round(x - .26f * gap), right = Math.round(x + .26f * gap);
+        if (from < 0 || to >= h || left < 0 || right >= w) return false;
+        int run = 0;
+        for (int col = left; col <= right; col++) {
+            if (ruleColumn(gray, w, col, from, to) && ruleColumn(raw, w, col, from, to)) {
+                if (++run >= Math.max(2, Math.round(.14f * gap))) return true;
+            } else run = 0;
+        }
+        return false;
+    }
+
+
+    // Find the thin join between a barline and an adjacent accidental.
+    static int afterRule(byte[] labels, byte[] gray, byte[] source, int width, int height,
+            int left, int right, int top, int bottom, float staffTop, float gap, int index, int count) {
+        if (!(gap >= 8 && gap <= 32) || right - left + 1 < 1.65f * gap || right - left + 1 > 2.65f * gap
+                || bottom - top + 1 < 2.2f * gap || bottom - top + 1 > 3.8f * gap
+                || labels == null || labels.length != (long) width * height
+                || left < 0 || right >= width || top < 0 || bottom >= height
+                || !ownsSignatureStem(gray, source, width, height, left, left, staffTop, gap, index, count))
+            return -1;
+        for (int x = left + Math.round(.3f * gap); x <= left + .92f * gap; x++) {
+            if (right - x < .93f * gap || right - x > 1.7f * gap) continue;
+            int support = 0;
+            for (int y = top; y <= bottom; y++)
+                if (labels[y * width + x] == OmrMeasurePostProcessor.CLEF_OR_KEY) support++;
+            if (support < .3f * gap) return x + 1;
+        }
+        return -1;
+    }
+
+
     private static boolean ruleColumn(byte[] gray, int width, int x, int top, int bottom) {
         int hits = 0;
         for (int y = top; y <= bottom; y++) if ((gray[y * width + x] & 255) < 150) hits++;

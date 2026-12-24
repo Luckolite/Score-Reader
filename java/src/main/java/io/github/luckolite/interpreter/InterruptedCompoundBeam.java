@@ -250,6 +250,8 @@ final class InterruptedCompoundBeam {
             var b = notes.get(active.get(1));
             var c = notes.get(active.get(2));
             var d = notes.get(active.get(3));
+            boolean propagatedFlat = c.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FLAT
+                    && d.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FLAT;
             for (int id : ids) {
                 var n = notes.get(id);
                 if (n.staffIndex() == a.staffIndex() && n.stemDirection() == 0) {
@@ -267,7 +269,9 @@ final class InterruptedCompoundBeam {
                 }
                 if ((n.boundaryTies() != 0 && n != a) || (n.followingRestBeats() != 0 && n != b)) return false;
                 if (n.staffIndex() == a.staffIndex() && (n.staffStep() != a.staffStep()
-                        || n.writtenAccidental() != 2 || n.augmentationDots() > (n == d ? 1 : 0))) return false;
+                        || n.writtenAccidental() != (propagatedFlat && (n == c || n == d)
+                                ? ScoreNoteEvent.ACCIDENTAL_FLAT : ScoreNoteEvent.ACCIDENTAL_FROM_KEY)
+                        || n.augmentationDots() > (n == d ? 1 : 0))) return false;
                 if (n.staffIndex() != a.staffIndex() && (n.stemDirection() != 0 || n.beamCount() != 0)) return false;
             }
             for (var r : page.rests()) {
@@ -289,6 +293,12 @@ final class InterruptedCompoundBeam {
             rest = (b.positionInMeasure() + c.positionInMeasure()) * .5f;
             if (!g.dot(left + d.positionInMeasure() * span, y, gap, d.staffStep())
                     || !g.interrupted(left + a.positionInMeasure() * span, x, left + rest * span, y, gap)) return false;
+            // The rest between the second and third attacks may have been
+            // assigned to both following notes as a carried accidental.
+            if (propagatedFlat && (!g.restTail(left + rest * span, y, gap)
+                    || !g.clearAbove(x, c.pageY() * g.h, gap)
+                    || !g.clearAbove(left + d.positionInMeasure() * span, y, gap))) return false;
+            falseFlat = propagatedFlat;
             lead = active;
             return true;
         }
@@ -309,14 +319,22 @@ final class InterruptedCompoundBeam {
                         || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
                         || page.clockContextSource().ownsNote(i)) return false;
                 var line = lines.get(k);
-                if (k == size - 1 && n.pageY() * g.h > line.bottom() + line.gap() * 1.4
-                        && g.dynamic(n, line, left + span * n.positionInMeasure())) aliases.set(i);
+                float x = left + span * n.positionInMeasure();
+                if (k == size - 1 && (n.pageY() * g.h > line.bottom() + line.gap() * 1.4
+                        && g.dynamic(n, line, x) || terminalWedge(g.ink, g.w, g.h, line, left + span, x, n)))
+                    aliases.set(i);
                 else parts.get(k).add(i);
             }
             float middle = 0, end = 0;
             for (int k = 0; k < size; k++) {
                 var row = parts.get(k);
                 row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+                if (row.size() == 4) {
+                    var contact = notes.get(row.get(0));
+                    var attack = notes.get(row.get(1));
+                    if (repeatContact(g.ink, g.w, g.h, lines.get(k), left, span, contact, attack))
+                        aliases.set(row.remove(0));
+                }
                 if (row.size() < 3) return false;
                 var a = notes.get(row.get(0));
                 var b = notes.get(row.get(1));
@@ -371,7 +389,7 @@ final class InterruptedCompoundBeam {
                         || (i < count - 1 && n.augmentationDots() > 0 && (i != count - 3
                         || n.augmentationDots() != 1 || g.dot(left + span * n.positionInMeasure(), n.pageY() * g.h,
                                 gap, n.staffStep())))
-                        || i < count - 1 && (n.beamCount() < 1 || n.beamCount() > 2
+                        || i < count - 1 && (n.beamCount() < 1 || n.beamCount() > (i == count - 2 ? 3 : 2)
                         || i == 0 && count == 4 && n.beamCount() == 2
                         && !g.singleOpening(left + span * n.positionInMeasure(),
                                 left + span * notes.get(lead.get(1)).positionInMeasure(), n.pageY() * g.h, gap))
@@ -405,6 +423,8 @@ final class InterruptedCompoundBeam {
                 }
             }
             var shortNote = notes.get(lead.get(count - 2));
+            if (shortNote.beamCount() == 3 && (!hasBeamAlias || !thinRuleBelowHook(
+                    g.ink, g.w, g.h, left + third * span, shortNote.pageY() * g.h, gap))) return false;
             falseFlat = shortNote.writtenAccidental() == -1 && last.writtenAccidental() == -1;
             for (int k = 0; k < count; k++)
                 if (notes.get(lead.get(k)).writtenAccidental() != (falseFlat && k >= count - 2 ? -1 : 2)) return false;
@@ -446,6 +466,91 @@ final class InterruptedCompoundBeam {
         return dots >= .2f*gap && dots <= .8f*gap;
     }
 
+    // When a beam tip was itself read as a head, check whether the
+    // supposed third hook is just the staff rule continuing past the shaft.
+    static boolean thinRuleBelowHook(byte[] ink, int w, int h, float x, float y, float gap) {
+        var raster = new Raster(ink, w, h);
+        for (float k = 1.4f; k <= 1.82f; k += .06f) {
+            float row = y - k * gap;
+            int clear = 0, thickness = 0;
+            for (int i = -4; i <= 4; i++) {
+                float u = x + (i * .09f - .1f) * gap;
+                if (raster.dark(u, row) && !raster.dark(u, row - .32f * gap)
+                        && !raster.dark(u, row + .32f * gap)) {
+                    clear++;
+                    thickness += strokeHeight(raster, u, row, gap);
+                }
+            }
+            if (clear >= 8 && raster.dark(x + 1.1f * gap, row)
+                    && raster.dark(x + 1.4f * gap, row)) {
+                // A coincident hook adds more ink than the continuation of the rule.
+                int beyond = strokeHeight(raster, x + 1.1f * gap, row, gap)
+                        + strokeHeight(raster, x + 1.4f * gap, row, gap);
+                if (thickness <= clear * (beyond * .5f + .13f * gap)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static int strokeHeight(Raster raster, float x, float y, float gap) {
+        int height = 1;
+        for (int d = 1; d <= .4f * gap && raster.dark(x, y - d); d++) height++;
+        for (int d = 1; d <= .4f * gap && raster.dark(x, y + d); d++) height++;
+        return height;
+    }
+
+    // A repeat rule touching its upper dot can look like a downstem.
+    // Only discard it if both dots and the following attack are independent.
+    static boolean repeatContact(byte[] ink, int w, int h, PlayingTechniqueDetector.Staff line,
+            float left, float span, ScoreNoteEvent n, ScoreNoteEvent attack) {
+        float gap = line.gap();
+        return n.stemDirection() == -1 && n.beamCount() > 0 && n.augmentationDots() == 0
+                && !n.tiedFromPrevious() && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && n.positionInMeasure() * span < gap
+                && Math.abs(n.pageY() * h - line.top() - 1.5f * gap) < .35f * gap
+                && repeatDots(ink, w, h, left, left + attack.positionInMeasure() * span,
+                        line.bottom() - 1.5f * gap, gap);
+    }
+
+    // An italic loop above a descending stroke, with no intervening ledger line.
+    static boolean lowLoop(byte[] ink, int w, int h, float x, float y, float bottom, float gap) {
+        if (y - bottom < 2 * gap || y - bottom > 3 * gap || x < gap || x + 1.5 * gap >= w) return false;
+        var r = new Raster(ink, w, h);
+        for (float k = .7f; k < 1.25f; k += .08f)
+            if (r.dark(x - .8f * gap, bottom + k * gap)) return false;
+        float center = x + .6f * gap;
+        if (!r.dark(x, y) || !r.dark(center, y - .5f * gap) || !r.dark(center, y - 1.5f * gap)) return false;
+        for (float k = .8f; k <= 1.21f; k += .1f) {
+            float row = y - k * gap;
+            if (r.dark(center, row) || !r.dark(x + .25f * gap, row) || !r.dark(x + 1.1f * gap, row)) return false;
+        }
+        return true;
+    }
+
+    // At the right edge the two arms can meet inside the old bar margin.
+    // Follow the opening from joined ink to blank paper between the arms.
+    static boolean terminalWedge(byte[] ink, int w, int h, PlayingTechniqueDetector.Staff line,
+            float end, float x, ScoreNoteEvent n) {
+        float gap = line.gap(), y = n.pageY() * h;
+        if (n.stemDirection() != 0 || n.beamCount() != 0 || n.writtenAccidental() != 2
+                || n.augmentationDots() != 0 || n.tiedFromPrevious() || n.staffStep() > -3
+                || end - x > 2 * gap || y < line.bottom() + gap || x + 1.4f * gap >= w) return false;
+        var raster = new Raster(ink, w, h);
+        for (int i = -2; i <= 2; i++) {
+            float mid = y + i * gap * .08f;
+            if (!raster.dark(x - 1.3f * gap, mid) || !raster.dark(x - .7f * gap, mid)
+                    || !raster.dark(x, mid)) continue;
+            int clear = 0;
+            for (int j = 6; j <= 13; j++) {
+                float u = x + j * gap * .1f;
+                if (!raster.dark(u, mid) && raster.dark(u, mid - .36f * gap)
+                        && raster.dark(u, mid + .36f * gap)) clear++;
+            }
+            if (clear >= 5) return true;
+        }
+        return false;
+    }
+
     private record Raster(byte[] ink, int w, int h) {
         boolean dark(float x, float y) {
             int i = Math.round(x), j = Math.round(y);
@@ -456,6 +561,10 @@ final class InterruptedCompoundBeam {
         // or two thin arms opening away from a joined tip.
         boolean dynamic(ScoreNoteEvent n, PlayingTechniqueDetector.Staff line, float x) {
             float gap = line.gap(), y = n.pageY() * h;
+            if (n.positionInMeasure() < .18 && n.stemDirection() == 1 && n.beamCount() == 1
+                    && !n.tiedFromPrevious() && n.augmentationDots() == 0
+                    && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    && lowLoop(ink, w, h, x, y, line.bottom(), gap)) return true;
             if (n.positionInMeasure() < .18 && (ScoreNoteTiming.grace(n) || n.stemDirection() == 0)) {
                 for (float j = .7f; j < 1.25f; j += .08f)
                     if (dark(x - gap * .8f, line.bottom() + j * gap)) return false;

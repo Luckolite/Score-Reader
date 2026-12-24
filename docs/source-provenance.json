@@ -5582,13 +5582,16 @@
     },
     "FadedNoteheadRecovery.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/FadedNoteheadRecovery.java",
-      "source_sha256": "9722ecedba9b5888a55f1c06370db25e5f5863d5f7c3b3185d6c4e66c939b7c3",
-      "source_normalized_sha256": "9722ecedba9b5888a55f1c06370db25e5f5863d5f7c3b3185d6c4e66c939b7c3",
-      "standalone_sha256": "f6be3fe74e58ffafd6795c2454077535484383f86b2703859abfa869f8d20628",
-      "review_note": "Global recognition/performance repairs; namespace-equivalent portable helpers and separately reviewed caller adapters. Original synthetic regressions; no private score assets.",
-      "reviewed_app_commit": "75008a026ef8857d7e649a8b64a00f7de672b63b",
+      "source_sha256": "5729dd936ab85dd3cc9a7cd37219dbcd5952b2b7f81644cde3be4dd22a53b1de",
+      "source_normalized_sha256": "3353797949fc112dbeb3caa2a533798db7f37ec2235c23b3d615d182441003a2",
+      "standalone_sha256": "ec30ba52c73bc1e84b806fbcb495a2d3ee8416e3da9075073434044fded14c7d",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of FadedNoteheadRecovery.",
+      "reviewed_app_commit": "2ea0af3e1a853a6ecabe9d2c10f85033b4ca6446",
       "seeded_flag_pocket_review_note": "Semantic admission uses existing flag-pocket geometry only when a recognized other head has an attached raw shaft matching the same column and direction. Legacy faded-recovery overload delegates with null owner, retaining its behavior. Eight original semantic-seed methods include independent grace shafts; both released curved/straight entrance classes pass. No thresholds, private raster/model/dependency or layout changes.",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/FadedNoteheadRecovery.java"
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/FadedNoteheadRecovery.java",
+      "standalone_normalized_sha256": "2477f63a013470362c3dad1a4ae23146b49709c53caf4763728a0fd42610ab5e",
+      "reviewed_source_state": "committed-app-source",
+      "sequence91_review": "Reviewed corresponding optical and timing changes in both implementations of FadedNoteheadRecovery."
     },
     "FadedUpStemNoteSupport.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/FadedUpStemNoteSupport.java",
@@ -8348,15 +8351,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "0fa2af765669d03a006acf72032c67e211478cdad57f2c150aa3341ea48b7bba",
+      "source_sha256": "5cd7328f22ca0eafdad6879ebc7995dcc8cb6b6136d53c53da47fef58d229829",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
-      "source_normalized_sha256": "b50a945a267fb21797254eab797eb2add1e87826d358fb420191716ab5058d27",
+      "review_note": "Both paths trim joined bar ink and require matching ruled support for one additional missing row in the upright. Retain the existing per-package crossbar loops.",
+      "source_normalized_sha256": "928b4f0846df437817e9003f4f398a16e5965772af6edc5bf168755e8ac89b88",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "bd58684e3961c7e2d02fc4d44bb402e903083d842bc120e5fe4e14d5ad47ea54",
+      "standalone_sha256": "0c56d37e92141702a588812f8d84fc3e67a457c17c5751da5bd6a037db0a564b",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "ad98f5a1a895a76bbb9f2610a2d5bb3974de2e39",
+      "reviewed_app_commit": "2ea0af3e1a853a6ecabe9d2c10f85033b4ca6446",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8367,7 +8370,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "e876964af4309fc4bf3b7342ae61851ee2d4d9f4fb74ac26b1f00a2343a96119",
+      "standalone_normalized_sha256": "542e515dec0f8110536e518b66c25d66fc0e2a90a45fbd2bc765fe1892c621e4",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8566,7 +8569,8 @@
       "sequence81_review": "Restore the app optical paths for a bass clef with a merged dot, a dot spanning broken staff rules and an opening rest in paired staves.",
       "sequence85_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
       "sequence86_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
-      "sequence88_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter."
+      "sequence88_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
+      "sequence91_review": "Both paths trim joined bar ink and require matching ruled support for one additional missing row in the upright. Retain the existing per-package crossbar loops."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -19369,15 +19373,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedAccidentalSpinePolicy.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedAccidentalSpinePolicy.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "6dcaee0a3a469859d9ff2f4e0cd3bafec73fffb8",
+      "reviewed_app_commit": "2ea0af3e1a853a6ecabe9d2c10f85033b4ca6446",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Compile-time choices retain platform-specific accidental ownership proofs.",
-      "source_sha256": "c062718ce6813ef9739e5b06f4999bd37f6779bf94354062d55be3cd36386a98",
-      "source_normalized_sha256": "c062718ce6813ef9739e5b06f4999bd37f6779bf94354062d55be3cd36386a98",
-      "standalone_sha256": "34164d5b7d4c41f88097eaca3ba0df3a168d0487d2a7876e994a09b8b0e3a6dc",
-      "standalone_normalized_sha256": "9b1cfa162abb9eeb28af96e126949cf4346f1646a6d69e582abb9d9c0624fec8",
-      "review_note": "Both recover dotted repeats. Standalone enables two additional spine passes for dotted sixths and beamed owners, where the app preserves sign ownership in the page guide.",
-      "paired_source_review": "Both recover dotted repeats. The standalone exporter also preserves proved dotted-sixth sharps and beamed sign owners. The guide decoder retains its existing accidental ownership policy and serialized printed marks."
+      "source_sha256": "45c1b2466994336c3edf9e09db2814739b3a8792da4d7bfe6226ca6a8d2145f3",
+      "source_normalized_sha256": "524d8386316f8995eaa8f48d3d4d44661131646a6069cb00b033759f04c9cca9",
+      "standalone_sha256": "465db6a9613d44a6b6400a9dc977f84ae93b7d87729d9ed41a1ea761b92b09fb",
+      "standalone_normalized_sha256": "78aa13da66e098860299b335151b24f194500cad740bced9cc3b09cd846bc807",
+      "review_note": "The staff crossing check is shared. The three pre-existing ownership switches retain their per-decoder values.",
+      "paired_source_review": "Both recover dotted repeats. The standalone exporter also preserves proved dotted-sixth sharps and beamed sign owners. The guide decoder retains its existing accidental ownership policy and serialized printed marks.",
+      "sequence91_review": "The staff crossing check is shared. The three pre-existing ownership switches retain their per-decoder values."
     },
     "SlashedGraceFlagScan.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SlashedGraceFlagScan.java",
@@ -19743,33 +19748,35 @@
     },
     "RepeatBarlineNoteAliases.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatBarlineNoteAliases.java",
-      "source_sha256": "40180c77b29a2227190920ae869c104f7247bdbd979bee05867addc932d42373",
-      "source_normalized_sha256": "d926e5ab76640d614275063641e274a1154303fdfcc8eed8fc40a73929edcf49",
+      "source_sha256": "ad377602b7cf9b6feb7dfab10aedd206f88ec318299115dec0f393549c9459b1",
+      "source_normalized_sha256": "714b0a68e05d84dba0bb8f20cbbee94b0b83318775e988e929eb43e70b9c1e05",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatBarlineNoteAliases.java",
-      "standalone_sha256": "b0ca09632e8679c9f557e0102c10308c8bbbaaaae6b70f22aaec21ec9a93fc7e",
-      "reviewed_app_commit": "52fbdeb553bc3bbd1befecd0f3181875d27a6455",
+      "standalone_sha256": "4ef49f6120b3534b98870462f1e6d15027c18a4fb0330c65c65dd06a6605a29b",
+      "reviewed_app_commit": "2ea0af3e1a853a6ecabe9d2c10f85033b4ca6446",
       "license": "Apache-2.0",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases.",
-      "standalone_normalized_sha256": "d0aaf1f697c06829f03f20a47ffdaa6073186d56664e5ad99ac586bd4a1a3c45",
+      "standalone_normalized_sha256": "83727520c6092d49ab36337e8f8bcfbfed9ff190972a5568cf287892916be5d3",
       "reviewed_source_state": "committed-app-source",
       "terminal_rule_and_full_chord_review": "Require aligned paired terminal rules, raw and prepared ink continuity, and absence of a notehead shoulder.",
       "sequence34_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases.",
-      "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases."
+      "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases.",
+      "sequence91_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases."
     },
     "RepeatBarlineNoteAliasesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatBarlineNoteAliasesTest.java",
-      "source_sha256": "bb2f914817981eca66c2d5f9fc52fa172cbf39fe3095068a556f087682d022c9",
-      "source_normalized_sha256": "c59f207b67f1599639ee1addec0c9c813fae924077852c65b20f0e2d5897856b",
+      "source_sha256": "186f44e42b8a24cd934022e1670bddde7f7202736237e01c67afeef68593ad54",
+      "source_normalized_sha256": "879c0831dd96a19dca110ff5054ba271ad4d0c285c1c6e8098dadbf702b8d50f",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RepeatBarlineNoteAliasesTest.java",
-      "standalone_sha256": "ea471f68a41abba8857eeae4bd80013c073ec636b3968ed8b8b81c6c5bfddf83",
-      "reviewed_app_commit": "52fbdeb553bc3bbd1befecd0f3181875d27a6455",
+      "standalone_sha256": "18bb0036dfddfc10b5e5f7073f1078f4ec431be786456cb71de077be76bcaebb",
+      "reviewed_app_commit": "2ea0af3e1a853a6ecabe9d2c10f85033b4ca6446",
       "license": "Apache-2.0",
       "review_note": "Procedural paired controls for RepeatBarlineNoteAliases.",
-      "standalone_normalized_sha256": "297978453bef5c4ab1b9376da8c0493c84f64eadefb056a99a1211d7233f3f0f",
+      "standalone_normalized_sha256": "2a9b037729884d4c93dc2ed2e51f0f780c2170e24ec41ea84dca3f1e197f47d8",
       "reviewed_source_state": "committed-app-source",
       "terminal_rule_and_full_chord_review": "Synthetic positive paired terminal rule and independent negative controls.",
       "sequence34_review": "Procedural paired controls for RepeatBarlineNoteAliases.",
-      "sequence44_review": "Procedural paired controls for RepeatBarlineNoteAliases."
+      "sequence44_review": "Procedural paired controls for RepeatBarlineNoteAliases.",
+      "sequence91_review": "Procedural paired controls for RepeatBarlineNoteAliases."
     },
     "FadedLowerLedgerAdmissionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FadedLowerLedgerAdmissionTest.java",
@@ -27527,33 +27534,35 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/InterruptedCompoundBeam.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/InterruptedCompoundBeam.java",
       "license": "Apache-2.0",
-      "source_sha256": "3cde9f6892badd1b870716bc15c9525a43d8bd14db202809221c89c4571ad38a",
-      "source_normalized_sha256": "da033a563ea94d7c3225db0b8bd418e21266b60dce58be9a44f96b8dc84a7acb",
-      "standalone_sha256": "1fa41adefe0099e3f030e12af52007be265308105dcb4265ec8b32d2152ba200",
-      "standalone_normalized_sha256": "78fe12426fb4e081066db47a631f1365ee2d690b66294adf114506900d315e77",
-      "reviewed_app_commit": "45f780eb43465bcf7e3db26a7222e0c26db94a7b",
+      "source_sha256": "4adc7d3d7af799cb5a8462873a8c820671f346c0982138b1abf751ae3ee43bbf",
+      "source_normalized_sha256": "a880772248937a25755c7866c34b96c816cab346052fc4fd51236e6c7b084a02",
+      "standalone_sha256": "5418201d5acd627061270f8fc6b20ed97ebd5687eb73d1f749e7dc634a0953ca",
+      "standalone_normalized_sha256": "a0d0c253759e4ebec005a8bbdb0bdd423fe247d624bd075d3e246e5ae9d5d4e2",
+      "reviewed_app_commit": "2ea0af3e1a853a6ecabe9d2c10f85033b4ca6446",
       "reviewed_source_state": "committed-app-source",
       "sequence49_review": "Reviewed corresponding optical and timing changes in both implementations of InterruptedCompoundBeam.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of InterruptedCompoundBeam.",
       "sequence51_review": "Reviewed corresponding optical and timing changes in both implementations of InterruptedCompoundBeam.",
       "sequence57_review": "Reviewed corresponding optical and timing changes in both implementations of InterruptedCompoundBeam.",
-      "sequence87_review": "Reviewed corresponding optical and timing changes in both implementations of InterruptedCompoundBeam."
+      "sequence87_review": "Reviewed corresponding optical and timing changes in both implementations of InterruptedCompoundBeam.",
+      "sequence91_review": "Reviewed corresponding optical and timing changes in both implementations of InterruptedCompoundBeam."
     },
     "InterruptedCompoundBeamTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/InterruptedCompoundBeamTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/InterruptedCompoundBeamTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "535f4f6abd77420576ba8668cbfb221801fc774a93230163cf63424fd0a28d9f",
-      "source_normalized_sha256": "92667b78032fb8382eaee1a7dac63438696b48de1bd1aaaacb320cc7b94e927e",
-      "standalone_sha256": "09d2026566417b212eccacbe021c3a9a1b9aef7663ee4cd056bf91c4a407d597",
-      "standalone_normalized_sha256": "9bdf5b1f077c3b20bc9cbc9913d3cd059e17ed6ac2ddf6ef002284cbf2619752",
-      "reviewed_app_commit": "45f780eb43465bcf7e3db26a7222e0c26db94a7b",
+      "source_sha256": "ee17dc938b1ad330297a0f968d1ddb28ea0c55a7bd6c182cf6b4dd58424a7615",
+      "source_normalized_sha256": "878943c5f62b77e4c342227ad0d736f0595987ed9bd9287ae21f88a5bc9dfcfb",
+      "standalone_sha256": "1f6de175ee393e0f26b78b4a3b44d3f5c93dd314048e50358ee1d20946dcddda",
+      "standalone_normalized_sha256": "2ed1a33d0135477b17339f0a01c20a1f85005c1a8d8fd8f737e86f7f8ae2ed8a",
+      "reviewed_app_commit": "2ea0af3e1a853a6ecabe9d2c10f85033b4ca6446",
       "reviewed_source_state": "committed-app-source",
       "sequence49_review": "Procedural paired controls for InterruptedCompoundBeam.",
       "review_note": "Procedural paired controls for InterruptedCompoundBeam.",
       "sequence51_review": "Procedural paired controls for InterruptedCompoundBeam.",
       "sequence57_review": "Procedural paired controls for InterruptedCompoundBeam.",
-      "sequence87_review": "Procedural paired controls for InterruptedCompoundBeam."
+      "sequence87_review": "Procedural paired controls for InterruptedCompoundBeam.",
+      "sequence91_review": "Procedural paired controls for InterruptedCompoundBeam."
     },
     "LedgerTupletInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LedgerTupletInk.java",
@@ -29640,6 +29649,32 @@
       "reviewed_source_state": "committed-app-source",
       "sequence90_review": "Procedural paired controls for SingleStemInk.",
       "review_note": "Procedural paired controls for SingleStemInk."
+    },
+    "FadedNoteheadRecoveryTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FadedNoteheadRecoveryTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FadedNoteheadRecoveryTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "b7bbf5bd789fa666473caf2066b98ec51420e9bed9c03ce4f815c74ec448c6c2",
+      "source_normalized_sha256": "a9b4ade3b152c9653ab43fbdaf591a2992c52980986176c56b510822acc895c4",
+      "standalone_sha256": "df01104e2047368d297c6140719200edeb08b33126389e4f78e93df524ef15b3",
+      "standalone_normalized_sha256": "00f516f4c3a38f7eb57afabd7914ece9a854a92c071421d8c3a1dbe2ed7ea18d",
+      "reviewed_app_commit": "2ea0af3e1a853a6ecabe9d2c10f85033b4ca6446",
+      "reviewed_source_state": "committed-app-source",
+      "sequence91_review": "Procedural paired controls for FadedNoteheadRecovery.",
+      "review_note": "Procedural paired controls for FadedNoteheadRecovery."
+    },
+    "LeaningSharpGeometryTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LeaningSharpGeometryTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LeaningSharpGeometryTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "ee43c4462bed437bebe7568741a4764c03104bfef047a47e1af0bc7147e934fd",
+      "source_normalized_sha256": "4e6f0bb0dd70fe5534fa0995b103447c198ab404212936b6a4e514db399120fb",
+      "standalone_sha256": "729c6c3af14d8ab99d1d2ab0d76cc56c2c8e130b54c6f0125b3fd98ed686f4dd",
+      "standalone_normalized_sha256": "60d0af10cb4bfd057dc2c58bedde3d7078ff59a3b7c02dc84d9c2411f5700349",
+      "reviewed_app_commit": "2ea0af3e1a853a6ecabe9d2c10f85033b4ca6446",
+      "reviewed_source_state": "committed-app-source",
+      "sequence91_review": "Procedural paired controls for LeaningSharpGeometry.",
+      "review_note": "Procedural paired controls for LeaningSharpGeometry."
     }
   },
   "finite_curved_approach_review": {
@@ -36763,6 +36798,12 @@
       "tools/guide-sources/fragments/measure-boundaries.java.inc": "0d50410cd2f2677b1db3637eafb20f02f89acae66075c1bd850f22715b37787f",
       "tools/guide-sources/templates/NativePageGuide.java.in": "e36815b7e0aa9dea5d67cc02ee74a92b2bda4eb2015e9647fbbfc3625d0fab71"
     },
+    "standalone_exports_sha256": {}
+  },
+  "sequence91_review": {
+    "scope": "Review rule crossings, local sharp ownership and beam evidence near repeated bars.",
+    "reviewed_app_commit": "2ea0af3e1a853a6ecabe9d2c10f85033b4ca6446",
+    "app_dependencies_sha256": {},
     "standalone_exports_sha256": {}
   }
 }

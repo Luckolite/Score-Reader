@@ -228,9 +228,38 @@ final class FadedNoteheadRecovery {
                 continue;
             if (flagPocketOnOwnedStem(labels, gray, width, height, left, upper, right, lower, gap))
                 continue;
+            if (closingRule(gray, width, height, right + 2, cy, gap)) continue;
             result.add(new Head(left - 2, upper - 2, right + 2, lower + 2));
         }
         return runs;
+    }
+
+    // A closed space between the two lowest rules and a shared bar can
+    // look like an outlined head. Require a continuous upright into the
+    // previous staff gap and three lines ending against blank paper.
+    static boolean closingRule(byte[] gray, int width, int height, int edge, int cy, float gap) {
+        int span = Math.round(6 * gap), side = Math.round(1.2f * gap);
+        if (cy < span || cy >= height || edge < side + 2 || edge + side + 2 >= width) return false;
+        for (int x = edge - 2; x <= edge + 2; x++) {
+            int count = 0;
+            for (int y = cy; y > cy - span; y--)
+                if ((gray[y * width + x] & 255) < 155) count++;
+            if (count < .96f * span) continue;
+            int terminated = 0;
+            for (int line = 0; line < 4; line++) {
+                int mid = cy - Math.round((line + .5f) * gap);
+                int radius = Math.round(.25f * gap);
+                boolean before = false, after = false;
+                for (int y = mid - radius; y <= mid + radius; y++) {
+                    int p = y * width + x;
+                    before |= (gray[p - side] & 255) < 155;
+                    after |= (gray[p + side] & 255) < 185;
+                }
+                if (before && !after) terminated++;
+            }
+            if (terminated >= 3) return true;
+        }
+        return false;
     }
 
     private static boolean nearbyHead(

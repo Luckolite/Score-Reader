@@ -166,4 +166,38 @@ public final class RepeatBarlineNoteAliasesTest {
         org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
                 lines, bar, g, g, W, H, 172, 182, 178, 125, 180));
     }
+
+    @Test public void onlySharedRuleInkCanDisqualifyASignatureStem() {
+        byte[] ink = new byte[W*H];
+        Arrays.fill(ink, (byte) 255);
+        for (int row=30; row<=94; row++)
+            Arrays.fill(ink, row*W+EDGE, row*W+EDGE+3, (byte) 20);
+        byte[] shortRule = ink.clone();
+        for (int row=95; row<=218; row++)
+            Arrays.fill(ink, row*W+EDGE, row*W+EDGE+3, (byte) 20);
+        assertEquals(false, RepeatBarlineNoteAliases.ownsSignatureStem(
+                ink, shortRule, W,H, EDGE,EDGE+3,30,16,0,2));
+        assertEquals(true, RepeatBarlineNoteAliases.ownsSignatureStem(
+                ink, ink, W,H, EDGE,EDGE+3,30,16,0,2));
+        assertEquals(true, RepeatBarlineNoteAliases.ownsSignatureStem(
+                ink, ink, W,H, EDGE,EDGE+3,154,16,1,2));
+        assertEquals(false, RepeatBarlineNoteAliases.ownsSignatureStem(
+                ink, ink, W,H, EDGE,EDGE+10,30,16,0,2));
+        assertEquals(false, RepeatBarlineNoteAliases.ownsSignatureStem(
+                ink, ink, W,H, EDGE,EDGE+3,30,16,0,1));
+    }
+
+    @Test public void retainOnlyTheAccidentalBeyondTheBarline() {
+        byte[] labels = new byte[W * H], ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 255);
+        for (int row = 30; row <= 218; row++)
+            Arrays.fill(ink, row * W + 160, row * W + 165, (byte) 20);
+        for (int row = 40; row <= 84; row++)
+            Arrays.fill(labels, row * W + 160, row * W + 192, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        assertEquals(-1, RepeatBarlineNoteAliases.afterRule(labels, ink, ink, W, H,
+                160, 191, 40, 84, 30, 16, 0, 2));
+        for (int row = 42; row <= 84; row++) labels[row * W + 168] = 0;
+        assertEquals(169, RepeatBarlineNoteAliases.afterRule(labels, ink, ink, W, H,
+                160, 191, 40, 84, 30, 16, 0, 2));
+    }
 }

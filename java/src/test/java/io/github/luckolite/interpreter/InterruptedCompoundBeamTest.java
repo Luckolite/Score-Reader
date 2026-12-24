@@ -53,6 +53,33 @@ public class InterruptedCompoundBeamTest {
         return InterruptedCompoundBeam.apply(s, ink, W, H, lines);
     }
 
+    @Test public void repeatRequiresBothDotsAnUprightAndAnIndependentAttack() {
+        Arrays.fill(ink, (byte) 255);
+        var line = lines.get(2);
+        var contact = note(2, 6, 2, 0).withStemDirection(-1);
+        var attack = note(2, 44, 0, 0);
+        block(20, 282, 23, 330);
+        block(30, 298, 35, 302);
+        assertFalse(InterruptedCompoundBeam.repeatContact(ink, W, H, line, 20, W, contact, attack));
+        block(30, 310, 35, 314);
+        assertTrue(InterruptedCompoundBeam.repeatContact(ink, W, H, line, 20, W, contact, attack));
+        assertFalse(InterruptedCompoundBeam.repeatContact(ink, W, H, line, 20, W, contact, note(2, 20, 0, 0)));
+        assertFalse(InterruptedCompoundBeam.repeatContact(ink, W, H, line, 20, W, note(2, 6, 2, 0), attack));
+        block(30, 288, 35, 300);
+        assertFalse(InterruptedCompoundBeam.repeatContact(ink, W, H, line, 20, W, contact, attack));
+    }
+
+    @Test public void lowLoopRequiresAClosedCounterAndAbsentLedger() {
+        block(50, 450, 54, 468);
+        block(51, 450, 64, 452);
+        block(51, 461, 64, 463);
+        assertFalse(InterruptedCompoundBeam.lowLoop(ink, W, H, 50, 468, 440, 12));
+        block(62, 450, 65, 463);
+        assertTrue(InterruptedCompoundBeam.lowLoop(ink, W, H, 50, 468, 440, 12));
+        block(38, 451, 61, 453);
+        assertFalse(InterruptedCompoundBeam.lowLoop(ink, W, H, 50, 468, 440, 12));
+    }
+
     @Test public void visibleShaftAndDotsCloseBothPulses() {
         var result = read(score(false));
         assertEquals(13, result.notes().size());
@@ -280,5 +307,57 @@ public class InterruptedCompoundBeamTest {
         assertEquals(2,fixed.notes().get(5).beamCount());
         block(46,47,60,54);
         assertEquals(page,read(page));
+    }
+
+    @Test public void soloCarriedFlatNeedsRestTailAndOpenSpaceAbove() {
+        block(203, 78, 209, 82);
+        var notes = List.of(note(0, 40, 1, 0), note(0, 86, 1, 0),
+                note(0, 160, 1, 0).withWrittenAccidental(-1),
+                note(0, 190, 0, 1).withWrittenAccidental(-1));
+        var page = new ScorePageInterpretation(score(false).measures(), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
+        assertSame(page, read(page));
+        block(125, 90, 129, 94);
+        var fixed = read(page);
+        assertEquals(1, fixed.rests().size());
+        assertEquals(2, fixed.notes().get(2).beamCount());
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_FROM_KEY, fixed.notes().get(2).writtenAccidental());
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_FROM_KEY, fixed.notes().get(3).writtenAccidental());
+        block(142, 54, 145, 80);
+        assertSame(page, read(page));
+    }
+
+    @Test public void onlyARuleWithSeparateBeamAliasCanExplainAnExtraFlag() {
+        var notes = new ArrayList<>(score(false).notes());
+        notes.set(4, note(0, 160, 3, 0));
+        var page = new ScorePageInterpretation(score(false).measures(), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
+        block(130, 61, 182, 63);
+        assertSame(page, read(page));
+        notes.add(new ScoreNoteEvent(0, 165f/W, 11, 0, 4, 44f/H, false, 0, 2, 2, 0));
+        var duplicate = new ScorePageInterpretation(page.measures(), notes)
+                .withMeterChanges(page.meterChanges());
+        var fixed = read(duplicate);
+        assertEquals(1, fixed.rests().size());
+        assertEquals(13, fixed.notes().size());
+        // A real short beam on the same row is thicker than the rule beyond the shaft.
+        block(151, 60, 166, 65);
+        assertSame(duplicate, read(duplicate));
+        block(151, 56, 166, 65);
+        assertSame(duplicate, read(duplicate));
+    }
+
+    @Test public void onlyAJoinedTipWithTwoOpeningArmsIsAnEdgeWedge() {
+        var line = lines.get(3);
+        var tip = new ScoreNoteEvent(0, 290f/W, -4, 3, 4, 465f/H, false, 0, 0, 2, 1);
+        block(272, 464, 291, 466);
+        block(297, 459, 309, 462);
+        assertFalse(InterruptedCompoundBeam.terminalWedge(ink, W, H, line, 310, 290, tip));
+        block(297, 468, 309, 471);
+        assertTrue(InterruptedCompoundBeam.terminalWedge(ink, W, H, line, 310, 290, tip));
+        assertFalse(InterruptedCompoundBeam.terminalWedge(ink, W, H, line, 325, 290, tip));
+        assertFalse(InterruptedCompoundBeam.terminalWedge(ink, W, H, line, 310, 290, tip.withStemDirection(1)));
+        block(297, 463, 309, 467);
+        assertFalse(InterruptedCompoundBeam.terminalWedge(ink, W, H, line, 310, 290, tip));
     }
 }
