@@ -33,6 +33,15 @@ final class BowlAccidental {
             int x = Math.round(bar.left() * w + n.positionInMeasure() * span);
             int y = Math.round(n.pageY() * h);
             int value = detect(labels, g, w, h, x, y, gap);
+            // A terminal beamed attack has no subsequent accidental to carry.
+            if (value == 0 && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    && n.beamCount() >= 2 && n.stemDirection() != 0 && !n.crossStaffBeam()
+                    && !ScoreNoteTiming.grace(n) && n.positionInMeasure() * span >= 2.5f * gap
+                    && brokenSharp(labels, g, w, h, x, y, gap)
+                    && notes.stream().noneMatch(other -> other != n && other.measureIndex() == n.measureIndex()
+                        && other.staffIndex() == n.staffIndex()
+                        && (n.positionInMeasure() - other.positionInMeasure()) * span < 2.5f * gap))
+                value = ScoreNoteEvent.ACCIDENTAL_SHARP;
             // An octave alone cannot disprove a chromatic alteration. Require
             // both an independently read flat and a matching chord member.
             if (contrary && (value != ScoreNoteEvent.ACCIDENTAL_FLAT || notes.stream().noneMatch(p ->

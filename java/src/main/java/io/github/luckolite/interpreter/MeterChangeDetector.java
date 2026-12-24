@@ -991,21 +991,33 @@ public final class MeterChangeDetector {
                 return false;
         }
         var copies = new ArrayList<Crop>(2);
+        var printed = new ArrayList<Crop>(2);
         for (var crop : crops) {
-            if (followingMeasure(crop, width, height, measures) != 0
-                    || !sixEightCopy(gray, width, crop, measures.get(0))
-                    || !precedesNotes(crop, labels, gray, width, height, 0, measures, notes))
+            if (followingMeasure(crop, width, height, measures) != 0) continue;
+            boolean topology = sixEightCopy(gray, width, crop, measures.get(0));
+            float gap = crop.gap();
+            float distance = Math.abs((crop.left()+crop.right())*.5f - measures.get(0).left()*width);
+            boolean nearBar = gap >= 10 && distance <= .85f*gap && crop.right()-crop.left() <= 2.7f*gap;
+            if ((!topology && !nearBar) || !precedesNotes(crop, labels, gray, width, height, 0, measures, notes))
                 continue;
             var font = MeterFontMatcher.readCrop(gray, width, height, crop);
-            if (font.text().isBlank() && font.topScore() >= .78f && font.bottomScore() >= .72f)
+            if (topology && font.text().isBlank() && font.topScore() >= .78f && font.bottomScore() >= .72f)
                 copies.add(crop);
+            if (nearBar && "6/8".equals(font.text()) && Math.min(font.topScore(), font.bottomScore()) >= .84f)
+                printed.add(crop);
         }
+        // A wider piano brace can put two independently legible numeral
+        // pairs beyond the range used for partially recognized counters.
+        return alignedSixEight(copies, false) || alignedSixEight(printed, true);
+    }
+
+    static boolean alignedSixEight(List<Crop> copies, boolean legible) {
         for (var top : copies)
             for (var bottom : copies) {
                 float gap = (top.gap() + bottom.gap()) * .5f;
                 float vertical = bottom.firstLine() - top.firstLine();
-                if (vertical >= gap * 6.5f && vertical <= gap * 11.5f
-                        && Math.abs(top.gap() - bottom.gap()) <= gap * .16f
+                if (vertical >= gap * 6.5f && vertical <= gap * (legible ? 15 : 11.5f)
+                        && Math.abs(top.gap() - bottom.gap()) <= gap * (legible ? .08f : .16f)
                         && Math.abs(top.left() + top.right() - bottom.left() - bottom.right()) <= gap * .8f)
                     return true;
             }

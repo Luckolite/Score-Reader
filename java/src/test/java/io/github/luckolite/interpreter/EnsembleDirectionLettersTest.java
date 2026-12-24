@@ -44,6 +44,18 @@ public class EnsembleDirectionLettersTest {
         assertSame(silent,EnsembleDirectionLetters.apply(silent,gray,W,H,rows));
     }
 
+    @Test public void twoHooksNeedAnIndependentBeamedUpstem() {
+        var l = new ScoreNoteEvent(0,.2f,-3,0,3,154f/H,false,0,0,2,1).withStemDirection(-1);
+        var r = new ScoreNoteEvent(0,.235f,-3,0,3,154f/H,false,0,1,2,0);
+        var n = new ScoreNoteEvent(0,.235f,1,0,3,122f/H,false,0,2,2,0).withStemDirection(1);
+        assertEquals(3,run(l,r,n).notes().size());
+        mark(142);
+        assertEquals(2,run(l,r).notes().size());
+        assertEquals(3,run(l,r.withStemDirection(-1),n).notes().size());
+        assertEquals(3,run(l.withFollowingRest(.5f),r,n).notes().size());
+        assertEquals(List.of(n),run(l,r,n).notes());
+    }
+
     private void mark(int y) {
         for (int v=0; v<45; v++) {
             int start=(y+v)*W+123-v/2;
@@ -63,6 +75,16 @@ public class EnsembleDirectionLettersTest {
     private ScorePageInterpretation run(ScoreNoteEvent... notes) {
         var p=new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)),List.of(notes));
         return EnsembleDirectionLetters.apply(p,gray,W,H,staffs);
+    }
+
+    @Test public void borrowedDoubleBeamNeedsAnIndependentUpperOwner() {
+        var lower = new ScoreNoteEvent(0,.2f,-3,0,3,154f/H,false,0,2,2,0);
+        var upper = new ScoreNoteEvent(0,.2f,1,0,3,122f/H,false,0,2,2,0).withStemDirection(1);
+        assertEquals(2,run(lower,upper).notes().size());
+        mark(142);
+        assertEquals(1,run(lower).notes().size());
+        assertEquals(List.of(upper),run(lower,upper).notes());
+        assertEquals(2,run(lower.withStemDirection(-1),upper).notes().size());
     }
 
     @Test public void slantedPairMustRecurOnIndependentStaves() {

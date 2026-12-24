@@ -83,7 +83,8 @@ final class GraceSignInk {
                 }
             }
         }
-        if (removed.isEmpty() && sharp.isEmpty()) return page;
+        if (removed.isEmpty() && sharp.isEmpty())
+            return compact(page,gray,w,h,staffs,rows.values());
         var fixed=new ArrayList<ScoreNoteEvent>();
         var owners=new ArrayList<Integer>();
         for (int i=0;i<notes.size();i++) if (!removed.get(i)) {
@@ -145,5 +146,117 @@ final class GraceSignInk {
             if (hits>=1.5f*height) uprights++;
         }
         return signs>=(full?.5f:.14f)*gap*gap && uprights>=.32f*gap;
+    }
+    // A compact beam can keep its last grace mark when the preceding stems
+    // lose theirs. Require every short shaft to reach the same isolated rail.
+    private static ScorePageInterpretation compact(ScorePageInterpretation page,byte[] g,int w,int h,
+            List<PlayingTechniqueDetector.Staff> staffs,java.util.Collection<List<Integer>> rows) {
+        if (staffs.size()<3 || page.meterChanges().size()!=1 || page.meterChanges().get(0).measureIndex()!=0
+                || page.meterChanges().get(0).quarterBeats()!=4)
+            return page;
+        var notes = page.notes();
+        lanes: for (var row:rows) {
+            if (row.size()<7 || row.size()>24) continue;
+            int tail = row.size()-1;
+            var end = notes.get(row.get(tail));
+            if (end.measureIndex()==0 && page.openingPickup() || end.crossStaffBeam() || end.tupletDivisor()!=1
+                    || end.kind()!=ScoreNoteEvent.Kind.PITCHED || end.visualSize()!=ScoreNoteEvent.VisualSize.FULL
+                    || end.leadingRestBeats()!=0 || end.followingRestBeats()!=0 || end.stemDirection()!=0 || end.beamCount()!=2 || end.tiedFromPrevious()
+                    || end.articulations()!=0 || end.boundaryTies()!=0 || end.augmentationDots()!=0
+                    || end.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || page.clockContextSource().ownsNote(row.get(tail))) continue;
+            var shortNote = notes.get(row.get(tail-1));
+            var dotted = notes.get(row.get(tail-2));
+            var grace = notes.get(row.get(tail-3));
+            if (shortNote.tupletDivisor()!=1 || dotted.tupletDivisor()!=1 || shortNote.crossStaffBeam()
+                    || dotted.crossStaffBeam() || ScoreNoteTiming.grace(shortNote) || ScoreNoteTiming.grace(dotted)
+                    || shortNote.stemDirection()!=1 || shortNote.beamCount()!=2 || shortNote.augmentationDots()!=0
+                    || dotted.stemDirection()!=1 || dotted.beamCount()!=1 || dotted.augmentationDots()!=1
+                    || !ScoreNoteTiming.grace(grace) || grace.beamCount()!=1) continue;
+            var bar = page.measures().get(end.measureIndex());
+            if (bar.cadenceQuarterBeats()!=0) continue;
+            int r = Math.round(staffs.get(end.staffIndex()).gap());
+            float span = (bar.right()-bar.left())*w;
+            if (r<10 || r>24 || Math.abs(end.positionInMeasure()-shortNote.positionInMeasure())*span>.7f*r)
+                continue;
+            int x = Math.round(bar.left()*w+end.positionInMeasure()*span);
+            int y = Math.round(end.pageY()*h), sy = Math.round(shortNote.pageY()*h);
+            if (sy-y<2.5f*r || sy-y>4.5f*r || y<2*r || sy+r>=h || x<2*r || x+2*r>=w
+                    || !hook(g,w,x,y,sy,r)) continue;
+            int first = tail-3;
+            while (first>0 && notes.get(row.get(first-1)).beamCount()==1) first--;
+            if (tail-3-first<2 || tail-3-first>7) continue;
+            double beats=0;
+            for (int k=0;k<first;k++) {
+                var p=notes.get(row.get(k));
+                if (p.tupletDivisor()!=1 || p.stemDirection()==0 || p.followingRestBeats()!=0
+                        || p.leadingRestBeats()!=0 || ScoreNoteTiming.grace(p)) continue lanes;
+                beats+=ScoreNoteTiming.writtenDurationBeats(p);
+            }
+            if (beats!=3) continue;
+            int len=tail-2-first;
+            int[] xs=new int[len], ys=new int[len];
+            for (int j=0;j<len;j++) {
+                int id=row.get(first+j);
+                var n=notes.get(id);
+                if (n.kind()!=ScoreNoteEvent.Kind.PITCHED || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL
+                        || n.stemDirection()<0 || n.tiedFromPrevious() || n.boundaryTies()!=0 || n.augmentationDots()!=0
+                        || n.tupletDivisor()!=1 || n.crossStaffBeam() || page.clockContextSource().ownsNote(id)
+                        || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0) continue lanes;
+                xs[j]=Math.round(bar.left()*w+n.positionInMeasure()*span);
+                ys[j]=Math.round(n.pageY()*h);
+            }
+            if (!rail(g,w,h,xs,ys,r)) continue;
+            var fixed = new ArrayList<>(notes);
+            for (int j=0;j<len;j++) {
+                int id=row.get(first+j);
+                var n=notes.get(id);
+                fixed.set(id,n.withStemDirection(1).withArticulations(n.articulations()|NoteOrnament.GRACE));
+            }
+            var drop=new BitSet();
+            drop.set(row.get(tail));
+            fixed.remove((int)row.get(tail));
+            return page.withNotes(fixed,java.util.stream.IntStream.range(0,notes.size()).filter(i->!drop.get(i)).boxed().toList())
+                    .withClockContextSource(page.clockContextSource().withoutUnownedNotes(drop));
+        }
+        return page;
+    }
+
+    static boolean hook(byte[] g,int w,int x,int y,int end,int r) {
+        for (int u=x-r/4;u<=x+r/4;u++) {
+            int solid=0, arm=0, clear=0;
+            for (int v=y;v<end;v++) if ((g[v*w+u]&255)<165) solid++;
+            for (int v=y-r/2;v<=y+r/2;v++) {
+                if ((g[v*w+u-r/2]&255)<165) arm++;
+                if ((g[v*w+u+r/2]&255)>=165) clear++;
+            }
+            if (solid>=.95f*(end-y) && arm>=.45f*r && clear>=.65f*r) return true;
+        }
+        return false;
+    }
+
+    static boolean rail(byte[] g,int w,int h,int[] xs,int[] ys,int r) {
+        int left=xs[0]+r/3, right=xs[xs.length-1]+r/3;
+        if (left<2*r || right+2*r>=w || right-left<3*r || right-left>16*r) return false;
+        for (int j=0;j<xs.length;j++)
+            if (xs[j]<2*r || xs[j]+2*r>=w || ys[j]<4*r || ys[j]>=h || j>0 && xs[j]-xs[j-1]<r) return false;
+        int rows=0;
+        axes: for (int v=ys[0]-3*r;v<ys[0]-r;v++) {
+            int count=0;
+            for (int x=left;x<=right;x++) if ((g[v*w+x]&255)<165) count++;
+            if (count<.96f*(right-left) || (g[v*w+left-r]&255)<165 || (g[v*w+right+r]&255)<165) continue;
+            for (int j=0;j<xs.length;j++) {
+                if (ys[j]-v<1.35f*r || ys[j]-v>3*r) continue axes;
+                int best=0;
+                for (int x=xs[j]+r/5;x<=xs[j]+r/2;x++) {
+                    int hits=0;
+                    for (int y=v;y<ys[j];y++) if ((g[y*w+x]&255)<165) hits++;
+                    best=Math.max(hits,best);
+                }
+                if (best<.94f*(ys[j]-v)) continue axes;
+            }
+            if (++rows>=.19f*r) return true;
+        }
+        return false;
     }
 }

@@ -19,6 +19,7 @@ final class EnsembleRestInk {
             if (s.count() >= 4 && s.top() >= h * bar.top() && s.bottom() <= h * bar.bottom()
                     && s.gap() >= 10 && s.gap() <= 32) lines.add(s);
         if (lines.size() < 4) return score;
+        score = parallelFlat(score, new Raster(gray, w, h), lines);
         score = dividedCommon(score, gray, w, h, lines);
         score = commonColumn(score, gray, w, h, lines);
         score = ledgerFlags(score, gray, w, h, lines);
@@ -102,7 +103,12 @@ final class EnsembleRestInk {
                     || n.tiedFromPrevious() || n.boundaryTies() != 0 || context.ownsNote(i)) continue;
             var staff = lines.get(n.staffIndex());
             if (n.beamCount() == 0) {
-                if (repeatedWholeRest(score, i, staff, image)) rejects.set(i);
+                if (repeatedWholeRest(score, i, staff, image)) {
+                    rejects.set(i);
+                    if (n.measureIndex() == 0)
+                        quarters.add(ScoreRestEvent.fullMeasure(0,n.positionInMeasure(),n.pageY(),
+                                .5f*staff.gap()/h,n.staffIndex(),n.staffCount()));
+                }
                 else if (closingQuarter(score, n, labels, image, staff.gap())) {
                     rejects.set(i);
                     for (int j = i-1; j >= 0; j--) {
@@ -186,12 +192,26 @@ final class EnsembleRestInk {
             PlayingTechniqueDetector.Staff staff, Raster image) {
         var n = page.notes().get(index);
         int m = n.measureIndex();
-        if (m <= 0 || m + 1 >= page.measures().size() || n.staffStep() < 5 || n.staffStep() > 6
+        if (m < 0 || m + 1 >= page.measures().size() || n.staffStep() < 5 || n.staffStep() > 6
                 || n.beamCount() != 0 || n.augmentationDots() != 0 || n.unbeamedDurationBeats() != 1
                 || n.tupletDivisor() != 1 || n.articulations() != 0 || n.crossStaffBeam()
                 || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.kind() != ScoreNoteEvent.Kind.PITCHED
                 || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) return false;
         var bar = page.measures().get(m);
+        // An isolated opening rest has no preceding copy. Require a single
+        // unowned mark and the dark block hanging from the second rule.
+        if (m == 0) {
+            if (page.openingPickup() || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || Math.abs(n.positionInMeasure()-.5f) > .1f || bar.cadenceQuarterBeats() != 0) return false;
+            for (var p : page.notes())
+                if (p != n && p.measureIndex() == 0 && p.staffIndex() == n.staffIndex()) return false;
+            for (var z : page.rests())
+                if (z.measureIndex() == 0 && z.staffIndex() == n.staffIndex()) return false;
+            float span = (bar.right()-bar.left()) * image.w;
+            int x = Math.round(bar.left()*image.w+n.positionInMeasure()*span);
+            int middle = Math.round((staff.top()+staff.bottom())*.5f);
+            return span > 8*staff.gap() && image.hanging(x,Math.round(n.pageY()*image.h),middle,staff.gap());
+        }
         var before = page.measures().get(m - 1);
         var after = page.measures().get(m + 1);
         float gap = staff.gap();
@@ -667,6 +687,90 @@ final class EnsembleRestInk {
         if (heading.cardinality() >= 2) rejects.or(found);
     }
 
+    // A flat can be labelled twice, once as the next note's accidental and
+    // once as a rest. Require its bowl and an independent simultaneous run.
+    static ScorePageInterpretation parallelFlat(ScorePageInterpretation page, Raster ink,
+            List<PlayingTechniqueDetector.Staff> lines) {
+        var notes = page.notes();
+        if (lines.size() > 16 || notes.size() > 1024 || page.rests().size() > 256) return page;
+        var context = page.clockContextSource();
+        var removed = new BitSet();
+        ArrayList<ScoreNoteEvent> edited = null;
+        for (int ri = 0; ri < page.rests().size(); ri++) {
+            var r = page.rests().get(ri);
+            if (r.durationBeats() != .25 || r.kind() != ScoreRestEvent.Kind.LITERAL
+                    || r.staffCount() != lines.size() || r.staffIndex() < 0 || r.staffIndex() >= lines.size()
+                    || r.measureIndex() < 0 || r.measureIndex() >= page.measures().size() || context.ownsRest(ri, r.measureIndex())) continue;
+            var bar = page.measures().get(r.measureIndex());
+            float gap = lines.get(r.staffIndex()).gap(), span = (bar.right()-bar.left()) * ink.w();
+            if (span < 8 * gap) continue;
+            var row = new ArrayList<Integer>();
+            for (int i = 0; i < notes.size(); i++) {
+                var n = notes.get(i);
+                if (n.measureIndex() == r.measureIndex() && n.staffCount() == r.staffCount()
+                        && n.staffIndex() == r.staffIndex()) row.add(i);
+            }
+            row.sort(java.util.Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            for (int j = 3; j < row.size(); j++) {
+                var last = notes.get(row.get(j));
+                var before = notes.get(row.get(j-1));
+                float distance = (last.positionInMeasure()-r.positionInMeasure()) * span;
+                if (last.beamCount() != 1 || last.stemDirection() == 0 || (last.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT
+                        && last.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY)
+                        || before.followingRestBeats() != .25f || before.positionInMeasure() >= r.positionInMeasure()
+                        || distance < .65f*gap || distance > 1.7f*gap
+                        || Math.abs(last.pageY()-r.pageY())*ink.h() > gap) continue;
+                int x = Math.round(bar.left()*ink.w()+r.positionInMeasure()*span);
+                int y = Math.round(last.pageY()*ink.h());
+                if (!ink.flat(x, y, gap) && !ink.flat(x, y+Math.round(.15f*gap), gap)) continue;
+                int peers = (1 << lines.size()) - 1;
+                int[] offsets = new int[lines.size()];
+                for (int k = j-3; k <= j; k++) {
+                    var n = notes.get(row.get(k));
+                    float step = k == j ? 0 : (notes.get(row.get(k+1)).positionInMeasure()-n.positionInMeasure()) * span;
+                    if (context.ownsNote(row.get(k)) || !plainBeam(n) || n.stemDirection() != last.stemDirection()
+                            || (k < j && (step < 1.5f*gap || step > 4*gap)) || (k == j-3 && n.beamCount() != 1)
+                            || (k < j-1 && n.followingRestBeats() != 0)) { peers = 0; break; }
+                    int matches = 0, conflicts = 0;
+                    for (var a : notes) {
+                        if (a.measureIndex() != n.measureIndex() || a.staffCount() != n.staffCount()
+                                || a.staffIndex() == n.staffIndex() || a.staffIndex() < 0 || a.staffIndex() >= lines.size()
+                                || Math.abs(a.positionInMeasure()-n.positionInMeasure())*span > .35f*gap) continue;
+                        int bit = 1 << a.staffIndex();
+                        int offset = a.staffStep() - n.staffStep();
+                        if (k == j-3) offsets[a.staffIndex()] = offset;
+                        if (offsets[a.staffIndex()] == offset && (matches & bit) == 0
+                                && plainBeam(a) && a.beamCount() == 1 && (k == j || a.followingRestBeats() == 0)
+                                && (k != j || last.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FLAT
+                                || a.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FLAT))
+                            matches |= bit;
+                        else conflicts |= bit;
+                    }
+                    peers &= matches & ~conflicts;
+                }
+                if (peers == 0) continue;
+                if (edited == null) edited = new ArrayList<>(notes);
+                edited.set(row.get(j-2), notes.get(row.get(j-2)).withBeamCount(1));
+                edited.set(row.get(j-1), before.withBeamCount(1).withFollowingRest(0));
+                edited.set(row.get(j), last.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FLAT));
+                removed.set(ri);
+                break;
+            }
+        }
+        if (edited == null) return page;
+        var rests = new ArrayList<ScoreRestEvent>();
+        for (int i = 0; i < page.rests().size(); i++) if (!removed.get(i)) rests.add(page.rests().get(i));
+        return page.withNotes(edited, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withRests(rests).withClockContextSource(context.withoutRestAliases(removed));
+    }
+
+    private static boolean plainBeam(ScoreNoteEvent n) {
+        return n.beamCount() >= 1 && n.beamCount() <= 2 && n.tupletDivisor() == 1
+                && n.leadingRestBeats() == 0 && n.augmentationDots() == 0 && !n.crossStaffBeam()
+                && (n.articulations() & NoteOrnament.GRACE) == 0 && n.visualSize() == ScoreNoteEvent.VisualSize.FULL;
+    }
+
+
     record Raster(byte[] g, int w, int h) {
         boolean ink(int x, int y) {
             return x >= 0 && x < w && y >= 0 && y < h && (g[y * w + x] & 255) < 165;
@@ -787,6 +891,20 @@ final class EnsembleRestInk {
             }
             return heads > 0 && heads < .42f*r*r && upper >= .28f*r && waist >= .15f*r
                     && lower >= .24f*r && hook >= .12f*r;
+        }
+
+        boolean hanging(int x, int y, int middle, float gap) {
+            if (Math.abs(y-middle+.75f*gap) > .65f*gap) return false;
+            int block = whole(x,middle,gap);
+            if (block < 0 || Math.abs(x-block) > .7f*gap) return false;
+            int r = Math.round(gap), solid = 0, clear = 0;
+            for (int v = y-r/2; v <= y+r/2; v++) {
+                int hits = 0;
+                for (int u = block-r/2; u <= block+r/2; u++) if (ink(u,v)) hits++;
+                if (hits >= .9f*r && !ink(block-r,v) && !ink(block+r,v)) solid++;
+                if (hits == 0 && v < y) clear++;
+            }
+            return solid >= .2f*r && clear > 0;
         }
 
         int whole(int x0, int middle, float gap) {

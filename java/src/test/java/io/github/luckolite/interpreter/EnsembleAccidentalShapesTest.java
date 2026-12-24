@@ -68,6 +68,29 @@ public class EnsembleAccidentalShapesTest {
         assertEquals(-1,fixed.get(3).writtenAccidental());
     }
 
+    @Test public void partiallyPrintedFlatNeedsIndependentAlignedSign() {
+        shape(256,400,false);
+        for(int y=373;y<378;y++) Arrays.fill(gray,y*W+222,y*W+226,(byte)255);
+        var target=note(256,2,4,2);
+        assertEquals(2,run(true,target).get(2).writtenAccidental());
+        assertEquals(-1,run(true,target,note(256,1,4,-1)).get(2).writtenAccidental());
+    }
+
+    @Test public void shortTopNaturalStillNeedsSeparateLowerTail() {
+        shape(256,400,true);
+        for(int y=373;y<390;y++) Arrays.fill(gray,y*W+222,y*W+226,(byte)255);
+        var target=note(256,2,4,1);
+        var peer=note(256,1,4,0);
+        assertEquals(1,run(true,target).get(2).writtenAccidental());
+        assertEquals(0,run(true,target,peer).get(2).writtenAccidental());
+        shape(256,240,true);
+        var undecided=note(256,1,4,2);
+        assertEquals(0,run(true,target,undecided).get(2).writtenAccidental());
+        assertEquals(0,run(true,undecided,target).get(3).writtenAccidental());
+        for(int y=410;y<421;y++) Arrays.fill(gray,y*W+222,y*W+230,(byte)0);
+        assertEquals(1,run(true,target,peer).get(2).writtenAccidental());
+    }
+
     @Test public void longRightStemMakesANatural() {
         shape(256,400,true);
         assertEquals(0,run(true,note(256,2,4,-1)).get(2).writtenAccidental());

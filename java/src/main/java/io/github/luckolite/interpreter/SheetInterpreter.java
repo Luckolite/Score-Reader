@@ -451,6 +451,7 @@ public final class SheetInterpreter {
         var physicalStaffs = pageAnalysis.physicalStaffs();
         noteOwners = SplitDyadHeads.apply(noteOwners, measures, physicalStaffs, labels, annotationGray, width, height);
         noteOwners = ChordStemContact.apply(noteOwners, measures, physicalStaffs, labels, annotationGray, width, height);
+        noteOwners = SlopingBeamHeads.apply(noteOwners, measures, physicalStaffs, annotationGray, width, height);
         noteOwners = InwardLedgerVoice.apply(noteOwners, measures, annotationGray, width, height);
         var contactedPedals = GlyphResources.pedals().reconcileStaffContact(
                 noteOwners, measures, physicalStaffs, gray, annotationGray, width, height);
@@ -590,6 +591,21 @@ public final class SheetInterpreter {
             for (var meter : meters) occupiedMeasures.add(meter.measureIndex());
             for (var meter : inferredMeters)
                 if (occupiedMeasures.add(meter.measureIndex())) meters.add(meter);
+        }
+        // The worker reads printed time from the original page. When paper
+        // whitening weakened the digits, retain an unambiguous opening
+        // reading that confirms the supplied clock without changing it.
+        if (ocr == null && physicalPage == 0 && firstMeasureNumber == 0
+                && physicalStaffs.size() >= 3 && annotationGray != gray && inheritedMeter != null
+                && meters.stream().noneMatch(m -> m.measureIndex() == 0)) {
+            for (var m : MeterFontMatcher.standaloneReadings(
+                    labels, annotationGray, width, height, measures, notes)) {
+                if (m.measureIndex() == 0 && m.numerator() == inheritedMeter.numerator()
+                        && m.denominator() == inheritedMeter.denominator()) {
+                    meters.add(m);
+                    break;
+                }
+            }
         }
         int dupleHeaderEnd = 0;
         if (headerRemoved && firstMeasureNumber == 0 && meters.stream().noneMatch(m -> m.measureIndex() == 0)) {

@@ -68,7 +68,7 @@ final class RepeatedRestBlocks {
             boolean alias=false;
             for (var n:page.notes()) if (n.staffIndex()==mark.hand && n.measureIndex()==mark.m
                     && Math.abs(bar.left()*w+n.positionInMeasure()*width-mark.x)<.68f*mark.gap
-                    && (weak(n) || shortBend(n,g,w,h,mark))) alias=true;
+                    && (weak(n) || shortBend(n,g,w,h,mark,Integer.bitCount(hands)>=3))) alias=true;
             if (!alias && !consensus) continue;
             boolean conflict=false;
             var found=new BitSet();
@@ -152,20 +152,27 @@ final class RepeatedRestBlocks {
                 page.clockContextSource().withoutUnownedNotes(drop).withoutRestAliases(omit).withRestCount(rests.size()));
     }
 
-    // A bend can carry a spurious single flag. A real ascending shaft reaches above the rest.
-    private static boolean shortBend(ScoreNoteEvent n, byte[] g, int w, int h, Mark mark) {
-        if (n.staffStep()!=2 || n.stemDirection()!=1 || n.beamCount()!=1 || !safe(n)
-                || n.crossStaffBeam() || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0) return false;
-        int from=Math.round(mark.y-2*mark.gap), to=Math.round(mark.y-.6f*mark.gap);
+    // A rest bend can carry a spurious flag. A real stem extends past the
+    // corresponding tip of the glyph, on the opposite side for a downstem.
+    private static boolean shortBend(ScoreNoteEvent n, byte[] g, int w, int h, Mark mark, boolean aligned) {
+        boolean down = n.staffStep()==5 && n.stemDirection()==-1 && (n.beamCount()==1 || n.beamCount()==2);
+        boolean low = aligned && n.staffStep()==1 && n.stemDirection()==1 && n.beamCount()==1;
+        boolean mid = aligned && n.staffStep()==3 && n.stemDirection()==0
+                && (n.beamCount()==2 || n.beamCount()==3);
+        if (!down && !mid && !low && (n.staffStep()!=2 || n.stemDirection()!=1 || n.beamCount()!=1)) return false;
+        if (!safe(n) || n.crossStaffBeam() || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0) return false;
+        int from=Math.round(mark.y+(down ? 1.25f : -2)*mark.gap);
+        int to=Math.round(mark.y+(down ? 2.55f : -.6f)*mark.gap);
         if (from<0 || to>=h) return false;
-        for (int x=mark.x; x<=mark.x+mark.gap && x<w; x++) {
+        for (int i=0; i<=mark.gap; i++) {
+            int x=down ? mark.x-i : mark.x+i;
+            if (x<0 || x>=w) return false;
             int dark=0;
             for (int y=from; y<to; y++) if ((g[y*w+x]&255)<165) dark++;
             if (dark>.8f*(to-from)) return false;
         }
         return true;
     }
-
     private static boolean weak(ScoreNoteEvent n) {
         return n.staffStep()==2 && n.beamCount()>0 && (n.stemDirection()==0 || (n.stemDirection()>0 && n.beamCount()>=2)) && safe(n);
     }

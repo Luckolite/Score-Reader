@@ -9,10 +9,70 @@ import java.util.List;
 final class LedgerOctaveHeads {
     private LedgerOctaveHeads() {}
 
+    // A small isolated eight below a held bass note lowers its pitch.
+    // A stemless fragment above it is removable only under a visible arch.
+    private static ScorePageInterpretation bassFigure(ScorePageInterpretation page, byte[] g, int w, int h,
+            float gap) {
+        if (!(gap >= 12 && gap <= 30)) return page;
+        var notes = page.notes();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != 2 || n.staffIndex() != 1 || n.staffStep() > -4 || n.octaveShift() != 0
+                    || n.stemDirection() != 1 || n.beamCount() != 0 || n.unbeamedDurationBeats() != 2
+                    || n.augmentationDots() != 0 || n.tupletDivisor() != 1 || n.crossStaffBeam()
+                    || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.harmonicSemitones() != 0
+                    || page.clockContextSource().ownsNote(i)) continue;
+            var bar = page.measures().get(n.measureIndex());
+            float span = (bar.right()-bar.left())*w;
+            int x = Math.round(bar.left()*w+n.positionInMeasure()*span), y = Math.round(n.pageY()*h);
+            int alias = -1, count = 0;
+            for (int j = 0; j < notes.size(); j++) {
+                var a = notes.get(j);
+                if (j == i || a.measureIndex() != n.measureIndex() || a.staffIndex() != 1) continue;
+                count++;
+                if (a.stemDirection() == 0 && a.beamCount() >= 2 && !a.tiedFromPrevious()
+                        && a.articulations() == 0 && !page.clockContextSource().ownsNote(j)
+                        && Math.abs(a.positionInMeasure()-n.positionInMeasure())*span < .8f*gap
+                        && arch(g, w, h, Math.round(bar.left()*w+a.positionInMeasure()*span),
+                                Math.round(a.pageY()*h), gap)) alias = j;
+            }
+            if (count != 1 || alias < 0) continue;
+            int[] digit = BassOctaveDigit.boundsAbove(g,w,h,Math.round(x-gap),Math.round(x+gap),y+2.4f*gap,gap);
+            if (digit == null || Math.abs(digit[0]+digit[2]*.5f-x) > .4f*gap || digit[1]-y < gap) continue;
+            var out = new ArrayList<>(notes);
+            var owners = new ArrayList<Integer>();
+            for (int k = 0; k < notes.size(); k++) if (k != alias) owners.add(k);
+            out.set(i, n.withOctaveShift(-1));
+            out.remove(alias);
+            var drop = new java.util.BitSet();
+            drop.set(alias);
+            return page.withNotes(out, owners)
+                    .withClockContextSource(page.clockContextSource().withoutUnownedNotes(drop));
+        }
+        return page;
+    }
+
+    private static boolean arch(byte[] g, int w, int h, int x, int y, float gap) {
+        if (x < 2*gap || x+2*gap >= w || y < 2*gap || y >= h || (g[y*w+x]&255) > 155) return false;
+        for (int side : new int[]{-1, 1}) {
+            int hits = 0;
+            for (int j = 0; j <= 10; j++) {
+                double t = j*Math.PI/20;
+                int u = Math.round(x+side*(float)Math.sin(t)*gap);
+                int v = Math.round(y-(float)Math.cos(t)*gap);
+                int d = Math.round((u-x)*.56f);
+                if ((g[v*w+u]&255) < 160 && (g[Math.round(y+(v-y)*.56f)*w+x+d]&255) > 175) hits++;
+            }
+            if (hits < 7) return false;
+        }
+        return true;
+    }
+
     static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] g, int w, int h,
             List<PlayingTechniqueDetector.Staff> staffs) {
         var notes = page.notes();
         if (staffs.size() != 2 || notes.size() > 512 || g == null || g.length != (long) w * h) return page;
+        page = bassFigure(page, g, w, h, staffs.get(1).gap());
         page = lowEntry(page, g, w, h, staffs.get(1));
         page = sharedOctave(page, g, w, h, staffs.get(0).gap());
         notes = page.notes();

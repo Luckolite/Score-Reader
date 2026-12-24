@@ -36,6 +36,14 @@ public class InterruptedPitchInkTest {
         for (int x = 63; x <= 83; x++) ink(x, 78 + Math.round((73 - x) * .32f), 1, 5);
         Arrays.fill(g, 69 * W, 72 * W, (byte) 255);
         assertTrue(BowlAccidental.brokenSharp(labels, g, W, H, 100, 70, 20));
+        var rows = java.util.List.of(new PlayingTechniqueDetector.Staff(10,90,20,0,2),
+                new PlayingTechniqueDetector.Staff(50,130,20,1,2));
+        var end = new ScoreNoteEvent(0, 100f/W, 2, 0, 2, 70f/H, false, 0, 2, 2, 0).withStemDirection(1);
+        var bars = java.util.List.of(new MeasureRegion(0,1,0,1));
+        var single = new ScorePageInterpretation(bars, java.util.List.of(end));
+        assertEquals(1,BowlAccidental.apply(single,labels,g,W,H,rows).notes().get(0).writtenAccidental());
+        var crowded = new ScorePageInterpretation(bars, java.util.List.of(end.withStaffStep(4),end));
+        assertEquals(2,BowlAccidental.apply(crowded,labels,g,W,H,rows).notes().get(0).writtenAccidental());
         Arrays.fill(labels, (byte) 0);
         assertFalse(BowlAccidental.brokenSharp(labels, g, W, H, 100, 70, 20));
     }

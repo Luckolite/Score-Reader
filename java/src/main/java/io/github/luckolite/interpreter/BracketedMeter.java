@@ -178,4 +178,40 @@ final class BracketedMeter {
         for (int y = low; y < high; y++) if ((gray[y*w+x]&255) < 165) ink++;
         return ink;
     }
+
+    // Each accidental has two shafts crossed by two bars. Locate the first
+    // sharp optically, then require the next two at their printed intervals.
+    static boolean sharpTriplet(byte[] gray, int w, int h, int edge, List<PlayingTechniqueDetector.Staff> lines) {
+        if (lines.size() < 4 || gray == null || gray.length != (long)w*h) return false;
+        int confirmed = 0;
+        for (var line : lines) {
+            float gap = line.gap();
+            if (!(gap >= 10 && gap <= 28) || edge < 7*gap || edge+gap >= w
+                    || line.top() < 5*gap || line.top()+6*gap >= h) return false;
+            boolean found = false;
+            for (int mid = Math.round(line.top()-2*gap); mid <= line.top()+gap && !found; mid++) {
+                int first = sharp(gray,w,edge-3.75f*gap,mid,gap,.6f);
+                if (first < 0) continue;
+                int second = sharp(gray,w,first+1.2f*gap,Math.round(mid+1.5f*gap),gap,.25f);
+                if (second < 0) continue;
+                int third = sharp(gray,w,second+1.2f*gap,Math.round(mid-.5f*gap),gap,.25f);
+                if (third > 0 && Math.abs(third-edge+1.3f*gap) < .45f*gap) found = true;
+            }
+            if (found) confirmed++;
+        }
+        return confirmed >= 3 && confirmed*4 >= lines.size()*3;
+    }
+
+    private static int sharp(byte[] gray,int w,float center,int mid,float gap,float tolerance) {
+        int half = Math.round(1.15f*gap);
+        for (int x = Math.round(center-tolerance*gap); x <= center+tolerance*gap; x++) {
+            for (int d = Math.round(.22f*gap); d <= .34f*gap; d++) {
+                if (vertical(gray,w,x-d,mid-half,mid+half) >= 2*gap
+                        && vertical(gray,w,x+d,mid-half,mid+half) >= 2*gap
+                        && bridge(gray,w,x-d,x+d,mid,gap,-1)
+                        && bridge(gray,w,x-d,x+d,mid,gap,1)) return x;
+            }
+        }
+        return -1;
+    }
 }

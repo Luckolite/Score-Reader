@@ -18,12 +18,13 @@ final class EnsembleAccidentalShapes {
         var fixed=new ArrayList<>(notes);
         var drop=new BitSet();
         boolean changed=false;
+        var pending=new BitSet();
         int matchingHands=0;
         for (int i=0; i<notes.size(); i++) {
             var n=notes.get(i);
             if (n.staffCount()!=staffs.size() || n.stemDirection()==0 || n.tiedFromPrevious() || n.boundaryTies()!=0
                     || n.kind()!=ScoreNoteEvent.Kind.PITCHED || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL
-                    || n.writtenAccidental()!=-1 && n.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || n.writtenAccidental()!=-1 && n.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY && n.writtenAccidental()!=1
                     || page.clockContextSource().ownsNote(i)) continue;
             var bar=page.measures().get(n.measureIndex());
             int r=Math.round(staffs.get(n.staffIndex()).gap());
@@ -31,6 +32,13 @@ final class EnsembleAccidentalShapes {
             int x=Math.round(bar.left()*w+n.positionInMeasure()*width), y=Math.round(n.pageY()*h);
             if (r<12 || r>30 || x<3*r || x>=w || y<2*r || y+2*r>=h) continue;
             int sign=shape(labels,g,w,x,y,r);
+            if (n.writtenAccidental()==ScoreNoteEvent.ACCIDENTAL_SHARP
+                    || sign==ScoreNoteEvent.ACCIDENTAL_FROM_KEY && n.writtenAccidental()==ScoreNoteEvent.ACCIDENTAL_FROM_KEY) {
+                int target=n.writtenAccidental()==ScoreNoteEvent.ACCIDENTAL_SHARP
+                        ? ScoreNoteEvent.ACCIDENTAL_NATURAL : ScoreNoteEvent.ACCIDENTAL_FLAT;
+                if (shape(labels,g,w,x,y,r,true)==target) pending.set(i);
+                continue;
+            }
             if (sign==ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
             if (sign==ScoreNoteEvent.ACCIDENTAL_FLAT && sign==n.writtenAccidental())
                 matchingHands |= 1<<n.staffIndex();
@@ -57,7 +65,26 @@ final class EnsembleAccidentalShapes {
         }
         // Validate against independent flat readings in the same print before
         // trusting partial bowls or correcting a natural.
-        if (Integer.bitCount(matchingHands)<2 || (!changed && drop.isEmpty())) return page;
+        if (Integer.bitCount(matchingHands)<2) return page;
+        // Consult only independent readings, including those made later in this pass.
+        for (int i=pending.nextSetBit(0); i>=0; i=pending.nextSetBit(i+1)) {
+            var n=notes.get(i);
+            var bar=page.measures().get(n.measureIndex());
+            float width=(bar.right()-bar.left())*w;
+            int target=n.writtenAccidental()==ScoreNoteEvent.ACCIDENTAL_SHARP
+                    ? ScoreNoteEvent.ACCIDENTAL_NATURAL : ScoreNoteEvent.ACCIDENTAL_FLAT;
+            for (int j=0;j<fixed.size();j++) {
+                var p=fixed.get(j);
+                if (pending.get(j) || drop.get(j) || p.measureIndex()!=n.measureIndex()
+                        || p.staffIndex()==n.staffIndex() || p.kind()!=ScoreNoteEvent.Kind.PITCHED
+                        || p.writtenAccidental()!=target || Math.abs(p.positionInMeasure()-n.positionInMeasure())*width
+                        >= .45f*staffs.get(n.staffIndex()).gap()) continue;
+                fixed.set(i,n.withWrittenAccidental(target));
+                changed=true;
+                break;
+            }
+        }
+        if (!changed && drop.isEmpty()) return page;
         var owners=new ArrayList<Integer>();
         var result=new ArrayList<ScoreNoteEvent>();
         for (int i=0;i<fixed.size();i++) if (!drop.get(i)) {
@@ -68,6 +95,11 @@ final class EnsembleAccidentalShapes {
     }
 
     private static int shape(byte[] labels,byte[] g,int w,int x,int y,int r) {
+        return shape(labels,g,w,x,y,r,false);
+    }
+
+    // A shorter left stroke is credible only with an aligned sign on another staff.
+    private static int shape(byte[] labels,byte[] g,int w,int x,int y,int r,boolean clipped) {
         int from=x-Math.round(2.4f*r),to=x-Math.round(.85f*r),support=0;
         for (int v=y-r;v<=y+.75f*r;v++)
             for (int u=from;u<to;u++) if (labels[v*w+u]==OmrMeasurePostProcessor.CLEF_OR_KEY) support++;
@@ -75,8 +107,8 @@ final class EnsembleAccidentalShapes {
         int total=0,members=0;
         for (int u=from;u<=x-1.4f*r;u++) {
             int gaps=0;
-            for (int v=y-Math.round(1.55f*r);v<y+r/2;v++) if ((g[v*w+u]&255)>=165) gaps++;
-            if (gaps<=1) {total+=u; members++;}
+            for (int v=y-Math.round((clipped && support>.95f*r*r ? .56f : 1.55f)*r);v<y+r/2;v++) if ((g[v*w+u]&255)>=165) gaps++;
+            if (gaps<=(clipped ? Math.round(.25f*r) : 1)) {total+=u; members++;}
         }
         if (members<2 || members>.65f*r) return ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
         int spine=Math.round(total/(float)members),solid=0,bowl=0,vertical=0;
@@ -89,7 +121,9 @@ final class EnsembleAccidentalShapes {
             }
             if (gaps==0) vertical++;
         }
-        if (solid<.15f*r*r || bowl<.05f*r*r) return ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+        if (solid<(clipped && vertical>=2 ? .10f : .15f)*r*r || bowl<.05f*r*r) return ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+        if (clipped && support>.95f*r*r && (density(g,w,spine,spine,y,r,.9f,1.4f)>.4f
+                || density(g,w,spine,spine,y,r,-1.4f,-1.0f)>.25f || vertical<2)) return ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
         if (vertical>=2 && support>.95f*r*r) return ScoreNoteEvent.ACCIDENTAL_NATURAL;
         return vertical==0 ? ScoreNoteEvent.ACCIDENTAL_FLAT : ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
     }
@@ -109,7 +143,7 @@ final class EnsembleAccidentalShapes {
             else continue;
             signed++;
         }
-        if (signed < 4 || Integer.bitCount(flatHands | naturalHands) < 2) return page;
+        if (signed < 3 || Integer.bitCount(flatHands | naturalHands) < 2) return page;
         var naturals = Integer.bitCount(naturalHands) < 3 || staffs.size() < 4 ? List.<ScoreNoteEvent>of()
                 : notes.stream().filter(n -> n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL).toList();
         List<ScoreNoteEvent> changes = null;
@@ -135,7 +169,11 @@ final class EnsembleAccidentalShapes {
                 if (Integer.bitCount(hands) < 3) continue;
             }
             int x = Math.round(bar.left()*w + width*n.positionInMeasure()), y = Math.round(n.pageY()*h);
-            int sign = upright(g,w,h,x,y,r);
+            int sign = signed >= 4 ? upright(g,w,h,x,y,r) : ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+            if (a == ScoreNoteEvent.ACCIDENTAL_FLAT && sign == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    && n.staffStep() < 0 && n.beamCount() >= 2 && n.stemDirection() > 0
+                    && upright(g,w,h,x,y,r+1) == 0 && upright(g,w,h,x,y,r+2) == 0)
+                sign = ScoreNoteEvent.ACCIDENTAL_NATURAL;
             if (sign == a || sign == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                     || a == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && sign != ScoreNoteEvent.ACCIDENTAL_NATURAL) continue;
             if (changes == null) changes = new ArrayList<>(notes);

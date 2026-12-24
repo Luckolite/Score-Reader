@@ -45,6 +45,17 @@ final class EnsembleDirectionLetters {
                     remove.set(i);
                 continue;
             }
+            // A detached low fragment can borrow both beams of the real head above.
+            // Require the complete slanted pair and an independent upstem in its column.
+            if (n.staffStep() <= -2 && n.staffStep() >= -5 && n.stemDirection() == 0
+                    && n.beamCount() == 2 && !n.crossStaffBeam() && n.harmonicSemitones() == 0
+                    && n.openStringTouch() == null && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
+                    && doubleF(g,w,h,x,y,gap) && notes.stream().anyMatch(a ->
+                        a.measureIndex() == n.measureIndex() && a.staffIndex() == n.staffIndex()
+                        && a.staffStep() >= n.staffStep() + 3 && a.stemDirection() == 1
+                        && a.beamCount() == n.beamCount() && a.kind() == ScoreNoteEvent.Kind.PITCHED
+                        && Math.abs(a.positionInMeasure()-n.positionInMeasure()) * (bar.right()-bar.left()) * w < .3f*gap))
+                remove.set(i);
             if (n.staffStep()<=-2 && n.staffStep()>=-5 && n.beamCount()<=1
                     && doubleF(g,w,h,x,y,gap)) {
                 dynamics.set(i);
@@ -59,6 +70,34 @@ final class EnsembleDirectionLetters {
             }
         }
         if (Integer.bitCount(hands)>=2) remove.or(dynamics);
+        else if (dynamics.cardinality() >= 2) {
+            // Both hooks of one italic pair can be read as heads. Require
+            // the stemless hook to borrow an independently beamed upstem.
+            for (int i = dynamics.nextSetBit(0); i >= 0; i = dynamics.nextSetBit(i+1)) {
+                var a = notes.get(i);
+                if (a.stemDirection() != -1 || a.beamCount() != 0 || a.unbeamedDurationBeats() != 1
+                        || !unmarked(a)) continue;
+                var bar = page.measures().get(a.measureIndex());
+                float width = (bar.right() - bar.left()) * w;
+                float gap = staffs.get(a.staffIndex()).gap();
+                for (int j = dynamics.nextSetBit(i+1); j >= 0; j = dynamics.nextSetBit(j+1)) {
+                    var b = notes.get(j);
+                    float dx = (b.positionInMeasure() - a.positionInMeasure()) * width;
+                    if (b.measureIndex() != a.measureIndex() || b.staffIndex() != a.staffIndex()
+                            || b.staffStep() != a.staffStep() || b.stemDirection() != 0 || b.beamCount() != 1
+                            || !unmarked(b) || dx < .85f*gap || dx > 1.75f*gap
+                            || Math.abs(b.pageY()-a.pageY())*h > .3f*gap) continue;
+                    if (notes.stream().anyMatch(n -> n.measureIndex() == b.measureIndex()
+                            && n.staffIndex() == b.staffIndex() && n.staffCount() == count
+                            && n.stemDirection() == 1 && n.beamCount() > 0 && n.staffStep() >= b.staffStep()+3
+                            && Math.abs(n.positionInMeasure()-b.positionInMeasure())*width < .3f*gap)) {
+                        remove.set(i);
+                        remove.set(j);
+                        break;
+                    }
+                }
+            }
+        }
         if (remove.isEmpty()) return page;
         var fixed=new ArrayList<ScoreNoteEvent>();
         var owners=new ArrayList<Integer>();
@@ -67,6 +106,11 @@ final class EnsembleDirectionLetters {
             owners.add(i);
         }
         return page.withNotes(fixed,owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(remove));
+    }
+
+    private static boolean unmarked(ScoreNoteEvent n) {
+        return n.leadingRestBeats() == 0 && n.followingRestBeats() == 0 && !n.crossStaffBeam()
+                && n.harmonicSemitones() == 0 && n.openStringTouch() == null;
     }
 
     // A staff rule can cut through the bowl. Follow both italic edges,

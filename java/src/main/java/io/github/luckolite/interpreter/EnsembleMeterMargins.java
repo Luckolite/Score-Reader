@@ -59,6 +59,28 @@ final class EnsembleMeterMargins {
             if (Integer.bitCount(heads) < count - 1 || Integer.bitCount(attacks) < count - 1) remove.clear();
         }
         if (!remove.isEmpty()) {
+            if (page.firstMeasureNumber() <= 1 && page.keyChanges().size() == 1
+                    && page.keyChanges().get(0).measureIndex() == 0
+                    && (page.keyChanges().get(0).fifths() == 2 || page.keyChanges().get(0).fifths() == 3)
+                    && BracketedMeter.sharpTriplet(g,w,h,left,staffs)) {
+                // Use all parts to register the common-time sign at the edge
+                // of the first bar, including parts without an intact outline.
+                float gap = staffs.get(0).gap();
+                columns: for (int dx = Math.round(.75f*gap); dx <= 1.8f*gap; dx++) {
+                    for (var line : staffs)
+                        if (!EnsembleRestInk.meterSign(g,w,h,left+dx,Math.round(line.top()),line.gap(),4))
+                            continue columns;
+                    for (int i = 0; i < notes.size(); i++) {
+                        var n = notes.get(i);
+                        if (n.measureIndex() == 0 && n.staffCount() == count && n.stemDirection() == 0
+                                && n.staffStep() >= 3 && n.staffStep() <= 5 && safe(page,i)
+                                && Math.abs(n.positionInMeasure()*width-dx) < gap) remove.set(i);
+                    }
+                    page = page.withKeyChanges(List.of(new ScoreKeyChange(0,3)))
+                            .withMeterChanges(List.of(new ScoreMeterChange(0,4,4)));
+                    break;
+                }
+            }
             // Dotted open heads struck together can lose their counter when the printed
             // dynamic touches the lower end of a stem.
             for (int i = 0; i < notes.size(); i++) {
@@ -103,6 +125,7 @@ final class EnsembleMeterMargins {
                 float x=w*(bar.left()+n.positionInMeasure()*(bar.right()-bar.left()));
                 float gap=staffs.get(n.staffIndex()).gap();
                 if (x>=pillar && x<=pillar+3.5f*gap && (n.beamCount()>=2
+                        || n.beamCount()==1 && n.positionInMeasure()>=.99f && n.staffStep()>=2 && n.staffStep()<=6
                         || x>=pillar+gap && n.beamCount()==0 && n.unbeamedDurationBeats()==1))
                     remove.set(i);
             }

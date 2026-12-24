@@ -424,6 +424,13 @@ public record ScorePageInterpretation(
                 slurSource, openingPickup, tremoloSource, multiRestGroups, beamSource);
     }
 
+    ScorePageInterpretation withKeyChanges(List<ScoreKeyChange> changes) {
+        return new ScorePageInterpretation(
+                measures, notes, firstMeasureNumber, changes, tempoChanges, meterChanges, rests,
+                techniqueChanges, dynamicChanges, playbackDirections, expressiveEvents, slurSource,
+                openingPickup, tremoloSource, multiRestGroups, beamSource, clockContextSource);
+    }
+
     ScorePageInterpretation withTempoChanges(List<ScoreTempoChange> changes) {
         return new ScorePageInterpretation(
                 measures, notes, firstMeasureNumber, keyChanges, changes, meterChanges, rests,

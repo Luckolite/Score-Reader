@@ -15,6 +15,9 @@ final class ShaftBeamInk {
         var notes = page.notes();
         if (notes.size() < 3 || notes.size() > 512 || gray == null || labels == null || w < 1 || h < 1
                 || gray.length != (long) w * h || labels.length != gray.length) return page;
+        page = chordValues(page, gray, w, h, staffs);
+        page = displaced(page, labels, gray, w, h, staffs);
+        notes = page.notes();
         var drop = new BitSet();
         int probes = 0;
         for (int i = 0; i < notes.size(); i++) {
@@ -73,6 +76,136 @@ final class ShaftBeamInk {
                 && p.beamCount() == 1 && (p.stemDirection() == dir || p.stemDirection() == 0)
                 && p.kind() == ScoreNoteEvent.Kind.PITCHED && p.visualSize() == ScoreNoteEvent.VisualSize.FULL
                 && rise > gap && rise < 8 * gap;
+    }
+
+    // The outer head of a widely spaced chord may miss a flag or borrow
+    // stray ink. Require two agreeing neighbors and a continuous common shaft.
+    private static ScorePageInterpretation chordValues(ScorePageInterpretation page, byte[] g, int w, int h,
+            List<PlayingTechniqueDetector.Staff> lines) {
+        var notes = page.notes();
+        ArrayList<ScoreNoteEvent> fixed = null;
+        var owners = new ArrayList<Integer>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (!down(n) || n.staffIndex() < 0 || n.staffIndex() >= lines.size()
+                    || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()
+                    || n.beamCount() != 3 && (n.beamCount() != 0 || n.unbeamedDurationBeats() != 1)
+                    || page.clockContextSource().ownsNote(i)) continue;
+            var bar = page.measures().get(n.measureIndex());
+            float gap = lines.get(n.staffIndex()).gap(), span = (bar.right()-bar.left())*w;
+            if (!(gap >= 12 && gap <= 30)) continue;
+            int x = Math.round(bar.left()*w+n.positionInMeasure()*span), y = Math.round(n.pageY()*h);
+            int tipMark = -1;
+            int top = y, bottom = y, count = 0, flags = n.beamCount() == 0 ? 1 : 0;
+            for (var a : notes) {
+                if (a == n || a.measureIndex() != n.measureIndex() || a.staffIndex() != n.staffIndex()
+                        || Math.abs(a.positionInMeasure()-n.positionInMeasure())*span > .35f*gap) continue;
+                // A detector can also center a stemless eighth on the beam itself.
+                // It neither votes for the chord value nor overrides an ink veto.
+                if (flags == 1 && tipMark < 0 && a.stemDirection() == 0 && a.beamCount() == 1
+                        && plain(a) && a.staffStep() < n.staffStep()) {
+                    tipMark = Math.round(a.pageY()*h);
+                    continue;
+                }
+                if (!down(a) || a.beamCount() != flags || flags == 0 && a.unbeamedDurationBeats() != 1
+                        || (flags == 0) != (a.staffStep() > n.staffStep())) { count = 0; break; }
+                count++;
+                top = Math.min(top, Math.round(a.pageY()*h));
+                bottom = Math.max(bottom, Math.round(a.pageY()*h));
+            }
+            if (count < 2 || bottom-top < 2*gap || bottom-top > 7*gap) continue;
+            var tip = shaft(g,w,h,x-.52f*gap,top/(float)h,Math.round(bottom+2.6f*gap),gap,-1);
+            if (tip == null || tipMark >= 0 && (tipMark-bottom < 1.5f*gap || Math.abs(tipMark-tip.y) > .8f*gap)
+                    || !confirmed(g,w,h,tip,bottom,gap,flags)) continue;
+            if (fixed == null) {
+                fixed = new ArrayList<>(notes);
+                for (int j = 0; j < notes.size(); j++) owners.add(j);
+            }
+            fixed.set(i, n.withBeamAndStem(flags, -1, flags == 0 ? 1 : 0));
+        }
+        return fixed == null ? page : page.withNotes(fixed, owners).withClockContextSource(page.clockContextSource());
+    }
+
+    private static boolean down(ScoreNoteEvent n) {
+        return n.stemDirection() < 0 && plain(n);
+    }
+
+    private static boolean plain(ScoreNoteEvent n) {
+        return n.augmentationDots() == 0 && n.tupletDivisor() == 1
+                && !n.crossStaffBeam() && !n.tiedFromPrevious() && n.boundaryTies() == 0 && n.articulations() == 0
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL;
+    }
+
+    private static boolean confirmed(byte[] g, int w, int h, Tip tip, int bottom, float gap, int flags) {
+        if (tip.x < gap || tip.x + 1.6f*gap >= w || tip.y >= h || tip.y-bottom < 1.6f*gap) return false;
+        int rail = 0, clear = 0;
+        for (int i = 0; i < .8f*gap; i++) {
+            int at = (tip.y-i)*w+tip.x;
+            if ((g[at+Math.round(.45f*gap)]&255) < 160 && (g[at+Math.round(1.4f*gap)]&255) < 160) rail++;
+            if ((g[at+Math.round(.45f*gap)]&255) > 180 && (g[at-Math.round(.45f*gap)]&255) > 180) clear++;
+        }
+        return flags == 0 ? clear >= .65f*gap : rail >= .45f*gap;
+    }
+
+    // In a descending chord the lower note of a second can lie across
+    // the shaft. Require both model pixels and a full-size, filled body.
+    private static ScorePageInterpretation displaced(ScorePageInterpretation page, byte[] labels,
+            byte[] g, int w, int h, List<PlayingTechniqueDetector.Staff> lines) {
+        var notes = page.notes();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (!down(n) || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.staffIndex() < 0
+                    || n.staffIndex() >= lines.size() || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()
+                    || page.clockContextSource().ownsNote(i) || n.octaveShift() != 0) continue;
+            float gap = lines.get(n.staffIndex()).gap();
+            var bar = page.measures().get(n.measureIndex());
+            float span = (bar.right()-bar.left())*w;
+            if (!(gap >= 12 && gap <= 30)) continue;
+            int x = Math.round(bar.left()*w + n.positionInMeasure()*span);
+            int y = Math.round(n.pageY()*h + gap*.5f);
+            if (x < 2*gap || x+gap >= w || y < gap || y+gap >= h) continue;
+            int u = x-Math.round(gap);
+            int body = 0, head = 0, area = 0;
+            int r = Math.round(.32f*gap);
+            for (int a = y-r; a <= y+r; a++) for (int b = u-r; b <= u+r; b++) {
+                if ((g[a*w+b]&255) < 160) body++;
+                if (labels[a*w+b] == OmrMeasurePostProcessor.NOTEHEAD) head++;
+                area++;
+            }
+            if (body < .85f*area || head < .15f*area) continue;
+            int shaft = 0;
+            for (int dx = Math.round(.4f*gap); dx <= .7f*gap; dx++) {
+                int hits = 0;
+                for (int v = y-r; v <= y+r; v++) if ((g[v*w+x-dx]&255) < 160) hits++;
+                shaft = Math.max(shaft, hits);
+            }
+            if (shaft < 2*r) continue;
+            int above = 0, below = 0;
+            boolean conflict = false;
+            for (var a : notes) {
+                if (a == n || a.staffIndex() != n.staffIndex() || n.measureIndex() != a.measureIndex()) continue;
+                float dx = (a.positionInMeasure()-n.positionInMeasure())*span;
+                if (dx < -1.8f*gap || dx > .45f*gap) continue;
+                if (dx < -.45f*gap || !down(a) || a.beamCount() != 0 || a.unbeamedDurationBeats() != 1
+                        || a.clefBottomDiatonic() != n.clefBottomDiatonic()) conflict = true;
+                float distance = (a.pageY()-n.pageY())*h;
+                if (Math.abs(distance - .5f*gap*(n.staffStep()-a.staffStep())) > .42f*gap) conflict = true;
+                if (a.staffStep() >= n.staffStep()+2) above++;
+                else if (a.staffStep() <= n.staffStep()-3) below++;
+                else conflict = true;
+            }
+            if (conflict || above == 0 || below == 0) continue;
+            var fixed = new ArrayList<>(notes);
+            var owners = new ArrayList<Integer>();
+            for (int k = 0; k < notes.size(); k++) owners.add(k);
+            fixed.add(i+1, new ScoreNoteEvent(n.measureIndex(), n.positionInMeasure(), n.staffStep()-1,
+                    n.staffIndex(), n.staffCount(), y/(float)h, false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY,
+                    1).withClef(n.clefBottomDiatonic()).withStemDirection(-1));
+            owners.add(i+1,-1);
+            return page.withNotes(fixed, owners)
+                    .withClockContextSource(page.clockContextSource().afterNoteInsertions(owners));
+        }
+        return page;
     }
 
     private record Tip(int x, int y) {}
@@ -146,6 +279,7 @@ final class ShaftBeamInk {
         int pad = Math.round(.18f * gap), near = 0, far = 0, n = 0, m = 0;
         for (int u = start + pad; u <= end - pad; u++) {
             int y = Math.round(line + slope * (u - start));
+            int tipMark = -1;
             int top = y, bottom = y;
             while (top > 0 && y - top < gap && (g[(top - 1) * w + u] & 255) < 165) top--;
             while (bottom + 1 < h && bottom - y < gap && (g[(bottom + 1) * w + u] & 255) < 165) bottom++;

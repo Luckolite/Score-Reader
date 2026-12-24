@@ -71,6 +71,24 @@ public class RepeatedRestBlocksTest {
         assertSame(p,run(p));
     }
 
+    @Test public void downstemBendCannotOwnSeparateDescendingShaft() {
+        notes.set(1,notes.get(1).withStaffStep(5).withStemDirection(-1));
+        assertEquals(6,run(score()).notes().size());
+        for (int y=86;y<=130;y++) gray[y*W+113]=0;
+        assertTrue(run(score()).notes().contains(notes.get(1)));
+    }
+
+    @Test public void alternateRestFragmentsNeedThreePrintedCopies() {
+        notes.set(1,notes.get(1).withStaffStep(1).withStemDirection(1).withBeamCount(1));
+        assertEquals(6,run(score()).notes().size());
+        notes.set(1,notes.get(1).withStaffStep(3).withStemDirection(0).withBeamCount(2));
+        assertEquals(6,run(score()).notes().size());
+        notes.set(1,notes.get(1).withBeamCount(3));
+        assertEquals(6,run(score()).notes().size());
+        for(int y=375;y<=425;y++) Arrays.fill(gray,y*W+100,y*W+140,(byte)255);
+        assertTrue(run(score()).notes().contains(notes.get(1)));
+    }
+
     @Test public void isolatedSingleFlagBendAndIndependentStem() {
         notes.set(1,notes.get(1).withStemDirection(1).withBeamCount(1));
         assertEquals(6,run(score()).notes().size());
