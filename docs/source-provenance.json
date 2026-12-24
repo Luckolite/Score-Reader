@@ -1992,15 +1992,16 @@
     },
     "CompoundBeamMeterTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundBeamMeterTest.java",
-      "source_sha256": "6c08069ae705c039b9d999267b13a83e6304987f04f1ff8aebace2e16ba76cfb",
-      "source_normalized_sha256": "6c08069ae705c039b9d999267b13a83e6304987f04f1ff8aebace2e16ba76cfb",
+      "source_sha256": "71bd695069cdfb063e236af6b27636958aef09e0161f84082d471262406b88b6",
+      "source_normalized_sha256": "bfbebdeeccf7d87519eb8ec960708fd6f2f07d7d987410b900ec616e61784942",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompoundBeamMeterTest.java",
-      "standalone_sha256": "3587b41f45e0f2ee673aeecdcc3689fa4d70426462b76bd98acbafec6ad4b4d2",
-      "standalone_normalized_sha256": "3587b41f45e0f2ee673aeecdcc3689fa4d70426462b76bd98acbafec6ad4b4d2",
+      "standalone_sha256": "b45a35fd8b7ea80819ded3d179d3bf12766b24cae756a0461ffe6cf78dc72fc6",
+      "standalone_normalized_sha256": "4c2b9d9c93e8187b9064055ec897023da1b86cbc22014c7ff971c468f4580237",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "b4c3a2e55b46554ff80f0c5bee5cbab1ba69fa47",
+      "reviewed_app_commit": "730e97cb5e80a1cbb012668b5bfaf69154d78902",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Matched synthetic regression and negative controls in the two readers."
+      "review_note": "Procedural paired controls for CompoundBeamMeter.",
+      "sequence104_review": "Procedural paired controls for CompoundBeamMeter."
     },
     "SustainedVoiceTimingTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SustainedVoiceTimingTest.java",
@@ -2818,16 +2819,16 @@
     },
     "GrandStaffPulseClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
-      "source_sha256": "ce8ac8d2eba012555048695cb69610b2868391e7a8d3623447a2f971838bfc32",
-      "source_normalized_sha256": "ce8ac8d2eba012555048695cb69610b2868391e7a8d3623447a2f971838bfc32",
+      "source_sha256": "b7cf203ec10627983cda55fe3a763a2ead9607249e6ec3ffb2ad3d52c58a2fd6",
+      "source_normalized_sha256": "ff13f2fcf646312c820b4dc273fe6c95f9da92b1029a5c739791f887c2f5e3ff",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "b6bdacdf4415bdafc89062a82298aa4ec8142913b5162227755348648b82ee8f",
-      "standalone_normalized_sha256": "b6bdacdf4415bdafc89062a82298aa4ec8142913b5162227755348648b82ee8f",
+      "standalone_sha256": "ab00a1c3b55ab2b73c0954fa2dc4742a1de4814144f9925c4acdfaec46c8efb8",
+      "standalone_normalized_sha256": "d636b8cf1338bf5ea1b6cbacedca6d314f43c6f0e943e78d7bdf002626b2449f",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "a33bebe248429b9d5c216a7bbefc9d949aa94b17",
+      "reviewed_app_commit": "730e97cb5e80a1cbb012668b5bfaf69154d78902",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock.",
+      "review_note": "Both packages allow the exact cropped 3/4 estimate to yield to resolved compound pairs. Android and native templates pass the provisional reading. Standalone checks compound evidence before its separate cropped fallback.",
       "regression_review": "Same recognition changes in both readers, verified on Windows and Android.",
       "dense_piano_review": "Identical after translating the package name.",
       "integrated_source_review": "The merged clock keeps disjoint stem runs together, reuses the proved three-against-two groups, and retains the new piano pulse handling. Both implementations match after namespace translation.",
@@ -2851,7 +2852,8 @@
       "sequence51_review": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock.",
       "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock.",
       "sequence88_review": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock.",
-      "sequence97_review": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock."
+      "sequence97_review": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock.",
+      "sequence104_review": "Both packages allow the exact cropped 3/4 estimate to yield to resolved compound pairs. Android and native templates pass the provisional reading. Standalone checks compound evidence before its separate cropped fallback."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -13308,12 +13310,12 @@
         "scope": "Unanchored measure-count split guard and raster wiring. Broader source differences remain subject to review."
       },
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
-      "source_sha256": "e36815b7e0aa9dea5d67cc02ee74a92b2bda4eb2015e9647fbbfc3625d0fab71",
-      "source_normalized_sha256": "d0d006f13dad5b97958e204c0e959f5ad5ba85c57f5f0fff770fbe26e2996f6c",
+      "source_sha256": "1d19df0df5488282c09275bae113469b3b775d6501cb785e4ef706033a0d00d4",
+      "source_normalized_sha256": "20f895567975ebfb840698cdd4f6e62dccce5df63017cb7057cdcb609f6d70e2",
       "standalone_sha256": "bfcebf47ea87ddc29abe48891b8d3671ed0936d353a59aebecd692f9f4075879",
       "license": "Apache-2.0",
-      "review_note": "Retain the original header for independent bracket recovery. Never restore a dismissed instrument-name column.",
-      "reviewed_app_commit": "17d5ad7a329cae60665e1f26578a184b96d1c197",
+      "review_note": "Native entry passes the exact provisional crop meter to the paired pulse resolver. Standalone SheetInterpreter already resolves pulse before Main suggests a cropped meter. Verified identical score fields with 6/8 in both decoders.",
+      "reviewed_app_commit": "730e97cb5e80a1cbb012668b5bfaf69154d78902",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13552,7 +13554,8 @@
       "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of NativePageGuide.java.",
       "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of NativePageGuide.java.",
       "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of NativePageGuide.java.",
-      "sequence90_review": "Retain the original header for independent bracket recovery. Never restore a dismissed instrument-name column."
+      "sequence90_review": "Retain the original header for independent bracket recovery. Never restore a dismissed instrument-name column.",
+      "sequence104_review": "Native entry passes the exact provisional crop meter to the paired pulse resolver. Standalone SheetInterpreter already resolves pulse before Main suggests a cropped meter. Verified identical score fields with 6/8 in both decoders."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -37083,6 +37086,16 @@
     "scope": "Recover a displaced second with its opposite stem or a lost hollow octave on a shared shaft.",
     "reviewed_app_commit": "9f96a8693318aacc04f4962e29675dae687c13c3",
     "app_dependencies_sha256": {},
+    "standalone_exports_sha256": {}
+  },
+  "sequence104_review": {
+    "scope": "Distinguish inferred cropped meter from explicit time in both generated entry points. Standalone evaluates the same paired beam ownership before any cropped fallback.",
+    "reviewed_app_commit": "730e97cb5e80a1cbb012668b5bfaf69154d78902",
+    "app_dependencies_sha256": {
+      "tools/guide-sources/templates/OmrMeasureAnalyzer.java.in": "4bba1447de413a848c7dbc82b56d2493ba089e0098d6308898b33a60b3b283c8",
+      "tools/guide-sources/templates/NativePageGuide.java.in": "1d19df0df5488282c09275bae113469b3b775d6501cb785e4ef706033a0d00d4",
+      "tools/guide-sources/fragments/guide-completion.java.inc": "18a0b430e23dc931781ba31b3a330d31e6451975db01519207dd93a8c1cedd3a"
+    },
     "standalone_exports_sha256": {}
   }
 }

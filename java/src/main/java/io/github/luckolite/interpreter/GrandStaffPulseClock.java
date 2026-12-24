@@ -112,14 +112,21 @@ final class GrandStaffPulseClock {
     /** Resolve missing bar length and recurring triplet subdivisions across a system. */
     static ScorePageInterpretation reconcile(ScorePageInterpretation score,
             int page, ScoreMeterChange initial) {
+        return reconcile(score, page, initial, null);
+    }
+
+    // An inferred three-quarter span is provisional. Only the same fallback
+    // object may yield to compound beaming, never a printed or inherited meter.
+    static ScorePageInterpretation reconcile(ScorePageInterpretation score,
+            int page, ScoreMeterChange initial, ScoreMeterChange cropped) {
         // Only the first page has a default clock rather than inherited context.
         if (page != 0 || (initial != null && (initial.numerator() != 4 || initial.denominator() != 4)))
             return score;
-        var metered = SharedSubdivisionGrid.apply(resolveMeter(score));
+        var metered = SharedSubdivisionGrid.apply(resolveMeter(score, cropped));
         return AlignedStaffDurations.apply(openingBalance(completeRestTriplets(openingRun(metered))));
     }
 
-    private static ScorePageInterpretation resolveMeter(ScorePageInterpretation score) {
+    private static ScorePageInterpretation resolveMeter(ScorePageInterpretation score, ScoreMeterChange cropped) {
         int count = score.measures().size();
         if (count < 2 || score.notes().size() < 12 || score.openingPickup()
                 || score.firstMeasureNumber() != 0 || score.meterChanges().size() > 1) return score;
@@ -173,6 +180,9 @@ final class GrandStaffPulseClock {
             }
         }
         if (!singleSystem) return recurringShortMeter(score, lanes);
+        if (printed != null && printed == cropped && printed.numerator() == 3
+                && consensus(lanes) == 3 && compoundPair(score, lanes))
+            return score.withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
         if (printed != null) return meteredThirds(score, lanes, printed.numerator());
         var held = sustainedClock(score, lanes);
         if (held != score) return held;
