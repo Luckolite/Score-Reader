@@ -31,6 +31,18 @@ public class EnsembleDupleHeaderTest {
         assertEquals(0,end((g,w,c)->c.firstLine()<100 ? "6/8" : ""));
     }
 
+    @Test public void marginalVotesNeedThreeIndependentStavesOnOneRaster() {
+        String weak = MeterGlyphMatcher.PARTIAL_SIX_EIGHT;
+        assertEquals(80, end((g,w,c) -> weak));
+        assertEquals(0, end((g,w,c) -> c.firstLine() > 100 ? weak : ""));
+        assertEquals(0, end((g,w,c) -> c.firstLine() > 100 ? weak : "2/4"));
+        byte[] source = labels.clone();
+        assertEquals(0, EnsembleDupleHeader.end(labels, labels, source, 200, 300, bars, lines,
+                (g,w,c) -> (c.firstLine() > 100) == (g == source) ? weak : ""));
+        assertEquals(0, EnsembleDupleHeader.end(labels, labels, source, 200, 300, bars, lines,
+                (g,w,c) -> g == source ? weak : "2/4"));
+    }
+
     @Test public void duplicateFrameNeverCorroboratesItself() {
         assertEquals(0,EnsembleDupleHeader.end(labels, labels, labels, 200, 300, bars,
                 List.of(lines.get(0),lines.get(0),lines.get(2)),(g,w,c)->"6/8"));

@@ -166,6 +166,9 @@ public final class MeterGlyphMatcher {
 
 
     /** Used only after the same complete numeral pair is proved on a second staff. */
+    // Internal vote only. Never publish a meter from a partial match alone.
+    static final String PARTIAL_SIX_EIGHT = "6/8?";
+
     Reading readPairedDuple(int[] pixels, int width, int height, int middle, int firstLine, float gap) {
         var upper = matches(pixels, width, height, 0, middle, firstLine, gap,
                 NUMERATORS, null, false);
@@ -183,7 +186,11 @@ public final class MeterGlyphMatcher {
                 && top.score() >= .80f && bottom.score() >= .71f
                 && top.score() - upper.runnerScore() >= .03f
                 && bottom.score() - lower.runnerScore() >= .045f;
-        return new Reading(compound ? "6/8" : "", top.score(), bottom.score());
+        boolean partial = top.value() == 6 && bottom.value() == 8
+                && top.score() >= .79f && bottom.score() >= .71f
+                && top.score() - upper.runnerScore() >= .02f
+                && bottom.score() - lower.runnerScore() >= .045f;
+        return new Reading(compound ? "6/8" : partial ? PARTIAL_SIX_EIGHT : "", top.score(), bottom.score());
     }
 
     /** Keep font confidence and require independent printed counters for the narrow six/eight tie. */

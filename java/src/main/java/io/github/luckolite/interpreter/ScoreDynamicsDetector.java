@@ -896,6 +896,25 @@ final class ScoreDynamicsDetector {
                 ownershipGray, paperProposals, null);
     }
 
+    // A repeated sign below the next staff can expose a page-wide floor estimate
+    // that cuts through the upper sign. Resolve it against the local rails and head.
+    private static boolean repeatedBelow(PlayingTechniqueDetector.Word word,
+            PlayingTechniqueDetector.Staff owner, List<PlayingTechniqueDetector.Word> words,
+            byte[] gray, int width, int height) {
+        if (owner.count() < 3 || owner.index() <= 0 || words.size() > 512
+                || !word.text().equals("p") || word.bottom() * height > owner.top() - owner.gap()
+                || gray == null || gray.length != (long) width * height) return false;
+        for (var peer : words) {
+            if (peer.text().equals(word.text()) && peer.top() * height >= owner.bottom()
+                    && peer.top() * height <= owner.bottom() + owner.gap() * 2
+                    && Math.abs(peer.left() - word.left()) * width <= owner.gap() / 2
+                    && Math.abs(peer.right() - word.right()) * width <= owner.gap() / 2
+                    && containsInk(peer, gray, width, height)) return true;
+        }
+        return false;
+    }
+
+
     // A staff crop and a glyph box may clip opposite edges of one italic piano.
     // Only an actual attack through that same connected body can displace a floating level.
     private static void reconcilePianoBoxes(
@@ -1058,6 +1077,16 @@ final class ScoreDynamicsDetector {
             if (PrintedDynamicNoteOwnership.containsOwnedMordent(
                     word, staffs, measures, notes, ownershipGray, width, height, original)) continue;
             var owner = directionFloors.owner(word.top() * height, word.bottom() * height);
+            if (owner != null && repeatedBelow(word, owner, words, ownershipGray, width, height)) {
+                var local = PrintedDirectionStaff.at(staffs, measures, notes, ownershipGray, width, height,
+                        (word.left() + word.right()) * width * .5f, word.top() * height, word.bottom() * height);
+                if (local != null && local.index() + 1 == owner.index() && local.count() == owner.count()
+                        && word.top() * height >= local.bottom() && word.top() * height < local.bottom() + local.gap()
+                        && containsInk(word, ownershipGray, width, height)) {
+                    var attack = slot((word.left() + word.right()) * .5f, local, measures, notes, width, height);
+                    if (attack != null && onsetKind(attack, local, notes) == 2) owner = local;
+                }
+            }
             if (owner == null)
                 owner =
                         PrintedDirectionStaff.at(

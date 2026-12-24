@@ -51,6 +51,7 @@ final class EnsembleDupleHeader {
         }
         if (center == 0) return 0;
         int copies = 0, originalCopies = 0, lastBottom = -1;
+        int partial = 0, originalPartial = 0;
         boolean alternate = source != null && source != gray && source.length == gray.length;
         for (var line : lines) {
             float g = line.gap();
@@ -65,14 +66,20 @@ final class EnsembleDupleHeader {
             var vote = reader.read(gray, w, crop);
             if ("2/4".equals(vote)) return 0;
             if ("6/8".equals(vote)) copies++;
+            else if (MeterGlyphMatcher.PARTIAL_SIX_EIGHT.equals(vote)) partial++;
             // Require both copies on the same raster. A duplicate view of one staff cannot corroborate it.
             if (alternate) {
                 var original = reader.read(source, w, crop);
                 if ("2/4".equals(original)) return 0;
                 if ("6/8".equals(original)) originalCopies++;
+                else if (MeterGlyphMatcher.PARTIAL_SIX_EIGHT.equals(original)) originalPartial++;
             }
         }
-        return copies >= 2 || originalCopies >= 2 ? center+Math.round(gap) : 0;
+        // Dark scan edges can narrow the margin between the six and the next
+        // candidate. Require another independent staff on the same raster.
+        boolean confirmed = copies >= 2 || originalCopies >= 2
+                || copies + partial >= 3 || originalCopies + originalPartial >= 3;
+        return confirmed ? center + Math.round(gap) : 0;
     }
 
     static ScorePageInterpretation suppressRests(ScorePageInterpretation page, int end, int width) {

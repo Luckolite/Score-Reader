@@ -18,7 +18,8 @@ final class PageHeadConsensus {
         if (!(gap >= 8 && gap <= 26) || labels == null || ink == null
                 || labels.length != (long) w * h || ink.length != labels.length
                 || w < 4 * gap || h < 4 * gap) return labels;
-        if (!repeatedCores(labels, ink, w, h, gap)) return labels;
+        int focus = coreRegion(labels, ink, w, h, gap);
+        if (focus == 0) return labels;
         int m = (int) Math.ceil(gap);
         int[] offsets = new int[169];
         int n = 0;
@@ -33,8 +34,15 @@ final class PageHeadConsensus {
         int diagonal = Math.round(.23f * gap) - Math.round(.22f * gap) * w;
         int budget = 500000;
         byte[] patch = new byte[n];
-        for (int y = m; y < h - m; y++) {
-            for (int p = y * w + m; p < y * w + w - m; p++) {
+        // With only one isolated core, scan a local window and verify its
+        // shaft independently before recovering even a very close match.
+        int radius = Math.round(.6f * gap);
+        int top = focus < 0 ? m : Math.max(m, focus / w - radius);
+        int bottom = focus < 0 ? h - m : Math.min(h - m, focus / w + radius + 1);
+        int left = focus < 0 ? m : Math.max(m, focus % w - radius);
+        int right = focus < 0 ? w - m : Math.min(w - m, focus % w + radius + 1);
+        for (int y = top; y < bottom; y++) {
+            for (int p = y * w + left; p < y * w + right; p++) {
                 if (labels[p] != 0 || (ink[p] & 255) >= 135
                         || (ink[p + side + skew] & 255) >= 155 || (ink[p - side - skew] & 255) >= 155
                         || (ink[p + diagonal] & 255) >= 155 || (ink[p - diagonal] & 255) >= 155
@@ -42,7 +50,9 @@ final class PageHeadConsensus {
                 if ((budget -= samples.size()) < 0) return labels;
                 if (claimed(labels, p, w, near)) continue;
                 for (int j = 0; j < n; j++) patch[j] = ink[p + offsets[j]];
-                int first = 22 * n, second = first, source = -1;
+                int limit = focus >= 0 ? 24 * n :
+                        SingleStemInk.supportsContact(labels, ink, w, h, p, gap) ? 35 * n : 22 * n;
+                int first = limit, second = first, source = -1;
                 for (var sample : samples) {
                     int error = 0;
                     for (int j = 0; j < n && error < second; j++)
@@ -53,7 +63,7 @@ final class PageHeadConsensus {
                         source = sample.center;
                     } else if (error < second) second = error;
                 }
-                if (second >= 22 * n) continue;
+                if (second >= limit) continue;
                 int j = matches.size() - 1;
                 for (; j >= 0; j--) {
                     int q = matches.get(j).center;
@@ -64,7 +74,14 @@ final class PageHeadConsensus {
                 if (matches.size() > 128) return labels;
             }
         }
-        if (matches.size() < 3) return labels;
+        if (focus < 0) {
+            // A slur or accidental can obscure a head rim. A shaft can confirm a
+            // partial match, but such contacts cannot establish their own consensus.
+            int strong = 0;
+            for (var item : matches) if (item.error < 22 * n) strong++;
+            if (strong < 3) return labels;
+        } else if (matches.size() != 1
+                || !SingleStemInk.supports(labels, ink, w, h, matches.get(0).center, gap)) return labels;
         byte[] out = labels.clone();
         int r = Math.round(.74f * gap);
         for (var match : matches) {
@@ -81,9 +98,8 @@ final class PageHeadConsensus {
         return out;
     }
 
-    // Look for multiple unlabelled, solid cores on a coarse grid before
-    // allocating a page atlas. A single gap is handled by the stem checks.
-    private static boolean repeatedCores(byte[] labels, byte[] ink, int w, int h, float gap) {
+    // Return -1 for a page search, 0 for no work, or a single supported core.
+    private static int coreRegion(byte[] labels, byte[] ink, int w, int h, float gap) {
         int step = Math.max(2, Math.round(.30f * gap));
         int u = Math.round(.22f * gap), v = u * w;
         int first = -1, second = -1;
@@ -99,13 +115,12 @@ final class PageHeadConsensus {
                 else if (Math.abs(first % w - x) >= gap || Math.abs(first / w - y) >= gap) {
                     if (second < 0) second = p;
                     else if (Math.abs(second % w - x) >= gap || Math.abs(second / w - y) >= gap)
-                        return true;
+                        return -1;
                 }
             }
         }
-        return false;
+        return second < 0 ? Math.max(0, first) : 0;
     }
-
 
     private static boolean claimed(byte[] labels, int center, int width, int radius) {
         for (int y = -radius; y <= radius; y++)

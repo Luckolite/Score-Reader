@@ -65,4 +65,16 @@ public class BracketedMeterTest {
         assertFalse(BracketedMeter.singleSharp(gray,W,H,249,lines));
         assertFalse(BracketedMeter.singleSharp(gray,W,H,249,List.of(lines.get(0), lines.get(0),lines.get(2))));
     }
+
+    @Test public void dividerCanTouchTheBracketOnlyForADiscardedNameColumn() {
+        for (int gap : new int[]{10, 16, 22}) {
+            int bar = 100, edge = Math.round(bar + 2.25f * gap);
+            assertEquals(edge, BracketedMeter.openingEdge(bar, bar + 1, gap, true));
+            assertEquals(-1, BracketedMeter.openingEdge(bar, bar, gap, true));
+            assertEquals(-1, BracketedMeter.openingEdge(bar, edge - 1, gap, false));
+            assertEquals(edge, BracketedMeter.openingEdge(bar, bar + 3 * gap, gap, false));
+            assertEquals(-1, BracketedMeter.openingEdge(bar, bar + 10 * gap, gap, false));
+        }
+        assertEquals(-1, BracketedMeter.openingEdge(100, 125, Float.NaN, true));
+    }
 }

@@ -375,7 +375,9 @@ public final class SheetInterpreter {
         measures = FingeringGuideBarlines.recover(measures, gray, annotationGray, width, height);
         var proposedHeader = measures;
         measures = HeaderMeterBoundary.recover(measures, labels, gray, width, height);
-        var bracketed = measures == proposedHeader ? BracketedMeter.recover(measures, labels, gray, annotationGray, width, height) : null;
+        // A trimmed name column may still carry the bracket needed to locate the meter.
+        var bracketed = BracketedMeter.recover(proposedHeader, labels, gray, annotationGray, width, height);
+        if (bracketed != null && bracketed.bars().size() > measures.size()) bracketed = null;
         if (bracketed != null) measures = bracketed.bars();
         boolean headerRemoved = proposedHeader != measures;
         measures = PairedBeamDivider.join(measures, labels, gray, annotationGray, width, height);

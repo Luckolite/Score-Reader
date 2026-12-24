@@ -37,14 +37,23 @@ final class BracketedMeter {
         var lines = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, restored);
         if (lines.size() < 3) return null;
         float g = lines.get(0).gap();
-        if (g < 8 || g > 40 || end - x < (narrow ? .25f*g : 4*g) || end - x > 9*g || x < 4*g) return null;
-        int edge = Math.round(x + 2.25f*g);
+        int edge = openingEdge(x, end, g, narrow);
         if (edge < 0 || target.right() > 1 || edge >= target.right()*w - 8*g) return null;
         restored.set(0, new MeasureRegion(edge / (float)w, target.right(), target.top(), target.bottom(), target.cadenceQuarterBeats()));
         if (source == null || source.length != labels.length) return null;
         lines = aligned(source,w,h,restored.get(0),lines);
         int digits = EnsembleDupleHeader.end(labels, gray, source, w, h, restored, lines);
         return digits > end ? new Result(List.copyOf(restored), digits, List.copyOf(lines)) : null;
+    }
+
+    // A proposed divider can fall immediately after the second bracket stroke.
+    // Only a discarded name column can move the left edge into the score.
+    // A full-width opening must retain every pixel from its original left edge.
+    static int openingEdge(int bracket, int end, float gap, boolean narrow) {
+        if (!(gap >= 8 && gap <= 40) || bracket < 4 * gap || end <= bracket
+                || end - bracket > 9 * gap) return -1;
+        int edge = Math.round(bracket + 2.25f * gap);
+        return narrow || edge <= end ? edge : -1;
     }
 
     private static int strongest(byte[] source, int width, int x, int right, int y, int radius) {
