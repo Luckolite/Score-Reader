@@ -5109,7 +5109,7 @@ final class OmrScoreInterpreter {
                 labels, gray, annotationGray, width, height);
         resolveNaturalOnDisplacedHalves(detected, writtenAccidentalChoices, sourceProvedNaturals,
                 labels, gray, annotationGray, width, height);
-        resolveBrokenNaturals(detected, writtenAccidentalChoices, labels, gray, annotationGray, width, height);
+        resolveBrokenNaturals(detected, writtenAccidentalChoices, sourceProvedNaturals, labels, gray, annotationGray, width, height);
         for (int i = 0; i < detected.size(); i++) {
             var note = detected.get(i);
             int accidental = note.event.writtenAccidental();
@@ -70507,6 +70507,7 @@ final class OmrScoreInterpreter {
     /** Two diagonal crossbars can survive a scan even when the natural's right stem breaks. */
     private static void resolveBrokenNaturals(List<DetectedNote> notes,
             IdentityHashMap<Object, WrittenAccidentalChoice> choices,
+            IdentityHashMap<Component, Component> proved,
             byte[] labels, byte[] gray, byte[] raw, int width, int height) {
         if (gray == raw || !sameRaster(gray, raw) || labels == null || labels.length != gray.length
                 || width <= 0 || height <= 0 || gray.length != (long) width * height) return;
@@ -70523,6 +70524,33 @@ final class OmrScoreInterpreter {
             if (!(gap >= 14 && gap <= 34 && x >= gap && x + gap < width
                     && y >= 2 * gap && y + 2 * gap < height
                     && n.head.centerX - x < 2.6f * gap)) continue;
+            // A long natural on the upper head can look like a flat on the
+            // lower one. A single printed sign must not own both notes.
+            if (Math.abs(y - g.centerY - gap) < .28f * gap && g.maxX < n.head.minX
+                    && g.maxY - g.minY >= 2.7f * gap) {
+                DetectedNote owner = null;
+                for (var peer : notes) {
+                    if (!upperNaturalOwner(n.event, peer.event, x, g.centerY, n.head.centerX,
+                            peer.head.centerX, peer.head.centerY, gap)) continue;
+                    if (owner != null) { owner = null; break; }
+                    owner = peer;
+                }
+                if (owner != null) {
+                    var upper = choices.get(owner.head);
+                    if (upper != null && !upper.ambiguous() && upper.glyph() == null
+                            && !proved.containsKey(owner.head) && !proved.containsKey(n.head)
+                            && StackedNaturalColumn.naturalWithDetachedFoot(labels, raw, gray, width, height,
+                                    g.minX, g.maxX, owner.head.centerY, gap)) {
+                        notes.set(i, new DetectedNote(n.event.withWrittenAccidental(
+                                ScoreNoteEvent.ACCIDENTAL_FROM_KEY), n.head, gap));
+                        choices.remove(n.head);
+                        choices.put(owner.head, new WrittenAccidentalChoice(
+                                ScoreNoteEvent.ACCIDENTAL_NATURAL, g, owner.head, 1, 1, false));
+                        proved.put(owner.head, g);
+                        continue;
+                    }
+                }
+            }
             boolean full = n.head.minX - g.maxX >= .28f * gap
                     && Math.abs(g.centerY - y) < .26f * gap && g.maxY - y > .82f * gap
                     && g.maxY - y < 1.45f * gap && y - g.minY > 1.12f * gap
@@ -70538,6 +70566,19 @@ final class OmrScoreInterpreter {
             notes.set(i, new DetectedNote(n.event.withWrittenAccidental(sign), n.head, gap));
             choices.put(n.head, pick.withAccidental(sign));
         }
+    }
+
+    static boolean upperNaturalOwner(ScoreNoteEvent low, ScoreNoteEvent high, float x, float y,
+            float lowX, float highX, float highY, float gap) {
+        return high.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL
+                && high.kind() == ScoreNoteEvent.Kind.PITCHED && high.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && high.measureIndex() == low.measureIndex() && high.staffIndex() == low.staffIndex()
+                && high.staffCount() == low.staffCount() && high.staffStep() == low.staffStep() + 2
+                && !high.tiedFromPrevious() && !low.tiedFromPrevious()
+                && !high.crossStaffBeam() && !low.crossStaffBeam()
+                && (high.articulations() & NoteOrnament.GRACE) == 0
+                && Math.abs(lowX - highX) < .25f * gap && Math.abs(highY - y) < .25f * gap
+                && highX - x >= .85f * gap && highX - x <= 2 * gap;
     }
 
     // A scan can lose the middle of the right post and leave just the

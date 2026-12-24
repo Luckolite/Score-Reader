@@ -85,7 +85,8 @@ final class ParallelSubdivisionClock {
         var reads = score.clockContextSource().meters();
         if (!reads.isEmpty() && (bars < 3 || meter == null || !unconfirmedCut(reads))) return null;
         var beams = new HashMap<Integer, Beam>();
-        for (var group : score.beamSource().resolve().groups()) {
+        var resolved = score.beamSource().resolve().groups();
+        for (var group : resolved) {
             if (group.columns().size() != 3 || !group.source().bridges().equals(List.of(1, 1))
                     || !group.source().hooks().isEmpty() || group.columns().stream().anyMatch(c -> !c.usable()))
                 continue;
@@ -96,6 +97,12 @@ final class ParallelSubdivisionClock {
             }
         }
         if (beams.size() < 6 * bars) return null;
+        // Both cut time and common time contain four quarter-note spans.
+        // Use the span for placement and retain the original signature.
+        if (reads.isEmpty() && (meter == null || meter.denominator() == 4 || meter.numerator() == 2)) {
+            var paired = pairedChords(score, beams, resolved, meter == null ? 4 : (int) meter.quarterBeats());
+            if (paired != null) return paired;
+        }
         var placements = new HashMap<Integer, GrandStaffPulseClock.Placement>();
         var triples = new HashSet<String>();
         int beats = 0;
@@ -111,6 +118,134 @@ final class ParallelSubdivisionClock {
         if (!reads.isEmpty() && beats != 3) return null;
         return new Fit(beats, placements, triples);
     }
+
+    // Unnumbered groups can alternate between hands. A written quarter in each
+    // measure establishes the beat, while both hands must independently witness
+    // three-column beams. Do not derive triplets from even spacing alone.
+    private static Fit pairedChords(ScorePageInterpretation score, Map<Integer, Beam> beams,
+            List<ScoreBeamSource.ResolvedGroup> resolved, int beats) {
+        if (beats < 2 || beats > 4 || beams.size() < 9 * score.measures().size()) return null;
+        var tails = new HashMap<Integer, Beam>();
+        for (var g : resolved) {
+            if (!g.source().hooks().isEmpty() || g.source().bridges().stream().anyMatch(v -> v != 1)
+                    || g.columns().stream().anyMatch(c -> !c.usable())) return null;
+            if (g.columns().size() == 3) continue;
+            if (g.columns().size() != 2) return null;
+            for (int j = 0; j < 2; j++) {
+                var tail = new Beam(g.source().id(), j + 1);
+                for (int owner : g.columns().get(j).owners())
+                    if (beams.containsKey(owner) || tails.put(owner, tail) != null) return null;
+            }
+        }
+        var placements = new HashMap<Integer, GrandStaffPulseClock.Placement>();
+        var triples = new HashSet<String>();
+        var used = new HashSet<String>();
+        var notes = score.notes();
+        for (int m = 0; m < score.measures().size(); m++) {
+            double first = 1, last = 0;
+            var ids = new ArrayList<Integer>();
+            for (int i = 0; i < notes.size(); i++) {
+                var n = notes.get(i);
+                if (n.measureIndex() != m) continue;
+                if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1 || n.crossStaffBeam()
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.augmentationDots() != 0 || n.beamCount() > 1 || n.leadingRestBeats() != 0
+                        || (n.articulations() & NoteOrnament.GRACE) != 0
+                        || n.tupletDivisor() != 1 && (n.tupletDivisor() != 3 || n.tupletNormalNotes() != 2))
+                    return null;
+                ids.add(i);
+                if (n.stemDirection() == 0) continue;
+                first = Math.min(first, n.positionInMeasure());
+                last = Math.max(last, n.positionInMeasure());
+            }
+            if (first > .22 || last < .78) return null;
+            double step = (last - first) / (3 * beats - 1);
+            var slots = new ArrayList<List<Integer>>();
+            for (int i = 0; i < beats * 6; i++) slots.add(new ArrayList<>());
+            for (int i : ids) {
+                var n = notes.get(i);
+                double offset = (n.positionInMeasure() - first) / step;
+                int tick = (int) Math.round(offset);
+                if (tick < 0 || tick >= beats * 3 || Math.abs(offset - tick) > .30) return null;
+                slots.get(n.staffIndex() * beats * 3 + tick).add(i);
+            }
+            var rests = new boolean[beats * 2];
+            for (var r : score.rests()) {
+                if (r.measureIndex() != m) continue;
+                double offset = (r.positionInMeasure() - first) / step - 1.5;
+                int beat = (int) Math.round(offset / 3);
+                if (r.staffCount() != 2 || r.staffIndex() < 0 || r.staffIndex() > 1 || r.isFullMeasure()
+                        || r.durationBeats() != .5 || beat < 0 || beat >= beats || Math.abs(offset - beat * 3) > .45
+                        || rests[r.staffIndex() * beats + beat]) return null;
+                rests[r.staffIndex() * beats + beat] = true;
+            }
+            boolean quarter = false, chord = false;
+            int hands = 0;
+            for (int b = 0; b < beats; b++) {
+                boolean linked = false;
+                for (int staff = 0; staff < 2; staff++) {
+                    int k = staff * beats + b;
+                    boolean triple = !slots.get(3 * k + 1).isEmpty();
+                    if (triple && rests[k] || triple != !slots.get(3 * k + 2).isEmpty()) return null;
+                    String group = null;
+                    boolean partial = false;
+                    Set<Integer> common = null;
+                    int direction = 0;
+                    for (int j = 0; j < (triple ? 3 : 1); j++) {
+                        var column = slots.get(3 * k + j);
+                        var pitches = new HashSet<Integer>();
+                        boolean stem = false;
+                        if (triple && column.size() > 1) chord = true;
+                        for (int index : column) {
+                            var n = notes.get(index);
+                            if (!pitches.add(n.staffStep()) || n.followingRestBeats() != (rests[k] ? .5f : 0)) return null;
+                            if (n.stemDirection() != 0) {
+                                if (direction != 0 && direction != n.stemDirection()) return null;
+                                direction = n.stemDirection();
+                                stem = true;
+                            }
+                            var beam = beams.get(index);
+                            if (beam == null && tails.containsKey(index)) {
+                                beam = tails.get(index);
+                                partial = true;
+                            }
+                            if (!triple) {
+                                if (beam != null || n.tupletDivisor() != 1 || (rests[k] ? n.beamCount() != 1
+                                        : n.beamCount() != 0 || n.unbeamedDurationBeats() != 1)) return null;
+                                if (!rests[k]) quarter = true;
+                            } else {
+                                if (n.beamCount() != 1) return null;
+                                if (beam != null) {
+                                    if (beam.column() != j || group != null && !group.equals(beam.id())) return null;
+                                    group = beam.id();
+                                }
+                            }
+                            placements.put(index, new GrandStaffPulseClock.Placement(
+                                    b + j / 3.0, triple ? 1.0 / 3 : rests[k] ? .5 : 1, beats));
+                        }
+                        if (!stem) return null;
+                        if (common == null) common = pitches;
+                        else common.retainAll(pitches);
+                    }
+                    if (!triple) continue;
+                    if (group == null || !used.add(group)) return null;
+                    // The opening column can lose its bridge to displaced seconds.
+                    // Two repeated chord tones and a surviving tail must still agree.
+                    if (partial) {
+                        if (b != 0 || common == null || common.size() < 2) return null;
+                    } else {
+                        triples.add(group);
+                        hands |= 1 << staff;
+                    }
+                    linked = true;
+                }
+                if (!linked) return null;
+            }
+            if (!quarter || !chord || hands != 3) return null;
+        }
+        return new Fit(beats, placements, triples);
+    }
+
 
     private static int measure(ScorePageInterpretation score, int bar, Map<Integer, Beam> beams,
             Map<Integer, GrandStaffPulseClock.Placement> placements, Set<String> triples) {

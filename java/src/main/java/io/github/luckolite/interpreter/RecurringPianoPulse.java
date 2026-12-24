@@ -33,12 +33,17 @@ final class RecurringPianoPulse {
     }
 
     private static List<Column> columns(List<ScoreNoteEvent> notes, int hand, boolean paired) {
+        return columns(notes, hand, paired, false);
+    }
+
+    private static List<Column> columns(List<ScoreNoteEvent> notes, int hand, boolean paired, boolean pedal) {
         List<Column> cols = new ArrayList<>();
         for (var n : notes) {
             if (hand >= 0 && n.staffIndex() != hand) continue;
             if (n.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(n)
                     || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tupletDivisor() != 1
-                    || NoteOrnament.tremoloBeams(n.articulations()) != 0 || n.unbeamedDurationBeats() > (paired ? 2 : 1)
+                    || !pedal && NoteOrnament.tremoloBeams(n.articulations()) != 0
+                    || n.unbeamedDurationBeats() > (paired ? 2 : 1)
                     || paired && (n.crossStaffBeam() || n.augmentationDots() > 1)
                     || !paired && n.augmentationDots() > 0 && n.beamCount() < 2
                     && !(hand < 0 && n == notes.get(notes.size() - 1) && n.augmentationDots() == 1)) return List.of();
@@ -48,6 +53,63 @@ final class RecurringPianoPulse {
         }
         return cols;
     }
+
+    // Each lower octave anchors two beats. The intervening rest, quarter chord
+    // and flagged reply independently close the same span as the upper pair.
+    static void octaveReplies(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, int beats,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if (beats < 4 || beats % 2 != 0 || rests.size() != beats / 2 || notes.size() < beats * 5) return;
+        for (var n : notes) if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
+                || NoteOrnament.tremoloBeams(n.articulations()) != 0 && n.stemDirection() != -1
+                || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.leadingRestBeats() != 0
+                || n.followingRestBeats() != 0 && (n.staffIndex() == 0 || n.followingRestBeats() != .5f)
+                || out.containsKey(n)) return;
+        var row = new ArrayList<>(notes);
+        row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        var upper = columns(row, 0, true);
+        var lower = columns(row, 1, true, true);
+        if (upper.size() != beats || lower.size() != 3 * beats / 2) return;
+        boolean dotted = false;
+        for (int p = 0; p < beats / 2; p++) {
+            var longChord = upper.get(2 * p);
+            var shortChord = upper.get(2 * p + 1);
+            var octave = lower.get(3 * p);
+            var inner = lower.get(3 * p + 1);
+            var reply = lower.get(3 * p + 2);
+            if (longChord.size() < 2 || !longChord.sameChord(upper.get(0)) || shortChord.size() < 2
+                    || longChord.stream().anyMatch(n -> n.beamCount() != 0 || n.unbeamedDurationBeats() != 1)
+                    || shortChord.stream().anyMatch(n -> n.beamCount() < 1 || n.beamCount() > 2 || n.augmentationDots() != 0)
+                    || octave.size() != 2 || Math.abs(octave.get(0).staffStep() - octave.get(1).staffStep()) != 7
+                    || octave.stream().noneMatch(n -> n.unbeamedDurationBeats() == 2)
+                    || octave.stream().anyMatch(n -> n.stemDirection() != -1 || n.beamCount() != 0
+                            || n.augmentationDots() != 0 || n.followingRestBeats() != 0)
+                    || inner.stream().filter(n -> n.stemDirection() > 0).count() * 2 < inner.size()
+                    || inner.size() < 2 || inner.stream().filter(n -> n.unbeamedDurationBeats() == 1).count() * 2 <= inner.size()
+                    || inner.stream().anyMatch(n -> n.unbeamedDurationBeats() > 1 || n.beamCount() > 1
+                            || n.augmentationDots() != 0 || n.followingRestBeats() != 0)
+                    || reply.stream().noneMatch(n -> n.stemDirection() > 0)
+                    || reply.size() < 2 || !reply.singles() || reply.stream().anyMatch(n -> n.augmentationDots() != 0)
+                    || Math.abs(longChord.x() - octave.x()) > .024f || Math.abs(shortChord.x() - reply.x()) > .024f)
+                return;
+            if (longChord.stream().filter(n -> n.augmentationDots() == 1).count() >= 2 && shortChord.singles())
+                dotted = true;
+            float start = octave.x(), span = reply.x() - start;
+            if (span < .75f / beats || span > 1.85f / beats || inner.x() < start + .19f * span
+                    || inner.x() > start + .56f * span || Math.abs(start - 2f * p / beats) > .55f / beats
+                    || rests.stream().noneMatch(r -> r.staffIndex() == 1 && r.staffCount() == 2
+                    && r.durationBeats() == .5 && !r.isFullMeasure() && Math.abs(r.positionInMeasure() - start) < .025))
+                return;
+        }
+        if (!dotted) return;
+        for (int p = 0; p < beats / 2; p++) {
+            assign(upper.get(2 * p), 2 * p, 1.5, beats, out);
+            assign(upper.get(2 * p + 1), 2 * p + 1.5, .5, beats, out);
+            assign(lower.get(3 * p), 2 * p, 2, beats, out);
+            assign(lower.get(3 * p + 1), 2 * p + .5, 1, beats, out);
+            assign(lower.get(3 * p + 2), 2 * p + 1.5, .5, beats, out);
+        }
+    }
+
 
     private static boolean regular(List<Column> cols, int count) {
         if (cols.size() != count) return false;

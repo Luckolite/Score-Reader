@@ -15,6 +15,7 @@ final class LayeredChordPulse {
             Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
         if (beats < 3 || beats > 6 || row.size() < 3 * beats - 1 || row.size() > 128) return;
         int count = row.get(0).staffCount();
+        if (count == 2) RecurringPianoPulse.octaveReplies(row, rests, beats, out);
         if (count < 3 || count > 12) return;
         if (rests.isEmpty()) sharedOpening(row, beats, count, out);
         int high = count - 2, low = count - 1;

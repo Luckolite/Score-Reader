@@ -3030,17 +3030,17 @@
     },
     "RecurringPianoPulse.java": {
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecurringPianoPulse.java",
-      "standalone_sha256": "87f3bba1656513a9fcba3cee309b5d67da1cae29f3bf9e2117414771c464d4b1",
-      "standalone_normalized_sha256": "2ea3b3ff6775f5d6b36c967862986ee00f5bc8ce9f66da5b18c0429c47009bf7",
+      "standalone_sha256": "9d42713b888a2b57534f6c380132b3b8b17022c4e7c063c1298b855cefd8dd7d",
+      "standalone_normalized_sha256": "32aba53d60cdfb5c21af6e15afb8b776b83af3d62677fe9190d92456be1c95bd",
       "license": "Apache-2.0",
       "development_source": "piano_timing_integration",
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RecurringPianoPulse.java",
-      "source_sha256": "d55866c2ea759ca6803435fd315b296291d8ce4e22653edfc6545c4f4687102d",
-      "source_normalized_sha256": "d1d627560a56bc8aa9a2addb58d852a633d02cac56f0a01eb61c1eaa6e3174ef",
-      "reviewed_app_commit": "9c4aeb4e1175707e9f2737d28e5e36af507b9571",
+      "source_sha256": "8c76f1c782ddbf3b583fdf559b5fba7d943e59b17a8c77dd6c70824df7219ff3",
+      "source_normalized_sha256": "3f549dc17962df8a75b31bf86dd685424a67fd5fb5e3f30f8a0a88acc5a93495",
+      "reviewed_app_commit": "d0467e4246c0107f8ad21d8a09367884533a3d8d",
       "reviewed_source_state": "committed-app-source",
       "parallel_subdivision_review": "Restored reviewed app source matching historical normalized hash and standalone implementation.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of RecurringPianoPulse.",
+      "review_note": "Keep coincident chord replies synchronized with a sustained octave under two independent stem directions.",
       "pulse24_review": "Recognize recurring offbeat voices with corroborated pedal duration.",
       "sequence31_review": "Reconcile dense eighth chords and rest-led sixths with repeated quarter anchors.",
       "sequence34_review": "Reviewed corresponding optical and timing changes in both implementations of RecurringPianoPulse.",
@@ -3048,7 +3048,8 @@
       "sequence36_review": "Reviewed corresponding optical and timing changes in both implementations of RecurringPianoPulse.",
       "sequence37_review": "Reviewed corresponding optical and timing changes in both implementations of RecurringPianoPulse.",
       "sequence38_review": "Reviewed corresponding optical and timing changes in both implementations of RecurringPianoPulse.",
-      "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of RecurringPianoPulse."
+      "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of RecurringPianoPulse.",
+      "sequence106_review": "Keep coincident chord replies synchronized with a sustained octave under two independent stem directions."
     },
     "RecurringPianoPulseTest.java": {
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RecurringPianoPulseTest.java",
@@ -8355,15 +8356,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "c6a04a93ef83a075674bafe11c35a52468ea18710d723fb24135cebf42e5119c",
+      "source_sha256": "d09dd04da5c4b7f7550d967298a45cf241d9a7f8b410f79589669131fc0b08d7",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Both paths check matching staff-relative flat sequences across the pair and distinguish a crowded chord accidental from a mid-bar signature.",
-      "source_normalized_sha256": "8d152413408340d8c5966ac16a172528a95c864841f7d4b9d1cc8300e2042d8c",
+      "review_note": "Verify natural ownership at adjacent chord thirds in both detectors. Reader records the independently proved source in its natural evidence map.",
+      "source_normalized_sha256": "86534b2eed84296da9f56afb700ad4c8aea21da09f8f4adb04dd903dc52b435f",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "e15c28d8de2d4edaba8059dd8ca7f423f2d9eb8f844a4e5a4d952af5e194568c",
+      "standalone_sha256": "88b03fae52b44037a8691cdad3b83cd8fd2c52a9e34d3f9f7d2afcebcabdf05e",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "8bb47339300f2bb6589f2af9ed97887de9bbfe4a",
+      "reviewed_app_commit": "d0467e4246c0107f8ad21d8a09367884533a3d8d",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8374,7 +8375,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "611939da67f137133289a3eae593d43cb4bbb9ca63fb40378676cde1b1e670be",
+      "standalone_normalized_sha256": "74c67d2cb0234ed73af5cd363a9bf690e03bad7296af8ed28438c6f92bd22c12",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8581,7 +8582,8 @@
       "sequence95_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
       "sequence99_review": "Both paths recognize matching bounded flat candidates only with the same original parent and tiny proven rule fragment. App passes typed candidate ancestry through an overload. Reader uses component ancestry. Ledger checks require an independently supported neighbor.",
       "sequence103_review": "The displaced pair fallback preserves the original stem search, then verifies the opposite direction with narrow shaft labels and ink on both planes. Matching seam logic on both paths.",
-      "sequence105_review": "Both paths check matching staff-relative flat sequences across the pair and distinguish a crowded chord accidental from a mid-bar signature."
+      "sequence105_review": "Both paths check matching staff-relative flat sequences across the pair and distinguish a crowded chord accidental from a mid-bar signature.",
+      "sequence106_review": "Verify natural ownership at adjacent chord thirds in both detectors. Reader records the independently proved source in its natural evidence map."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -23496,28 +23498,30 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParallelSubdivisionClock.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ParallelSubdivisionClock.java",
       "license": "Apache-2.0",
-      "source_sha256": "6bd2815219a00f4193e9c62542936d82277fc90becd0d1aaf2ade2ead51b2899",
-      "source_normalized_sha256": "6bd2815219a00f4193e9c62542936d82277fc90becd0d1aaf2ade2ead51b2899",
-      "standalone_sha256": "98ad5bde4206164ce0e10e4f25a1a335c78ca204122f70d7f34a8ffdc2654dfc",
-      "standalone_normalized_sha256": "98ad5bde4206164ce0e10e4f25a1a335c78ca204122f70d7f34a8ffdc2654dfc",
-      "reviewed_app_commit": "447f0f091d0804ff50078a485e02508f7ad3f094",
+      "source_sha256": "ca52272b1e050e4f443f87a44641c3e2d05bd89c08351f5bbf945e16068e52e8",
+      "source_normalized_sha256": "1bdeff938c0fbe86fd5c23ce65dbb726c73433d316e4e3ba06b337f08ebd6652",
+      "standalone_sha256": "650e138d86ff8818634aa8dbc63425a9e245a09c0a5f46360801f9fc1441e7b3",
+      "standalone_normalized_sha256": "d80e17789a7341363ad0c9754d39cb0afdb11bad2224c8adbe83cb10000469e0",
+      "reviewed_app_commit": "d0467e4246c0107f8ad21d8a09367884533a3d8d",
       "reviewed_source_state": "committed-app-source",
       "parallel_subdivision_review": "Recognize paired triplet beams inside independently sustained quarter beats with corroborated straight eighths.",
-      "review_note": "Allow independently closed triple bars to overrule only a single unbounded cut sign with no contradictory OCR readings.",
-      "sequence43_review": "Allow independently closed triple bars to overrule only a single unbounded cut sign with no contradictory OCR readings."
+      "review_note": "Resolve repeated paired triplet chords by complete duration and beam ownership in both implementations, preserving an explicit cut-time signature.",
+      "sequence43_review": "Allow independently closed triple bars to overrule only a single unbounded cut sign with no contradictory OCR readings.",
+      "sequence106_review": "Resolve repeated paired triplet chords by complete duration and beam ownership in both implementations, preserving an explicit cut-time signature."
     },
     "ParallelSubdivisionClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ParallelSubdivisionClockTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ParallelSubdivisionClockTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "94fb4c67c9b9b6d395116734953e8c05a68a46164cf79a048ca0eabf1b4cc75c",
-      "source_normalized_sha256": "94fb4c67c9b9b6d395116734953e8c05a68a46164cf79a048ca0eabf1b4cc75c",
-      "standalone_sha256": "dc4e178546a4c3c16cd99910f6ccb1b922c29b3d4be847cc83e4372ec522b46b",
-      "standalone_normalized_sha256": "dc4e178546a4c3c16cd99910f6ccb1b922c29b3d4be847cc83e4372ec522b46b",
-      "reviewed_app_commit": "f4062ea62410ca52f20ccf59a8dd4fe7309c7b03",
+      "source_sha256": "b822cc09ba3f402f52336691d9392d4a6f078b31510df0593d77419e17d9aab1",
+      "source_normalized_sha256": "b16581920fedf9b6ade4f74296cebbda421e1f0aa64913f0e8d7027789c08e31",
+      "standalone_sha256": "72ab4c9d8977c7376cd8452fd10dc13b5385ad4971faa0e52fa273d0b3d8d1ca",
+      "standalone_normalized_sha256": "35e1039a74bdce096150602e5d94e8d4928f3287b1316a945e6efd2f749fcdcb",
+      "reviewed_app_commit": "d0467e4246c0107f8ad21d8a09367884533a3d8d",
       "reviewed_source_state": "committed-app-source",
       "parallel_subdivision_review": "Both hands as the anchor, absent and reversed beams, explicit meter and later page controls.",
-      "review_note": "Both hands as the anchor, absent and reversed beams, explicit meter and later page controls."
+      "review_note": "Procedural paired controls for ParallelSubdivisionClock.",
+      "sequence106_review": "Procedural paired controls for ParallelSubdivisionClock."
     },
     "PairedChordSequence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedChordSequence.java",
@@ -25303,29 +25307,31 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LayeredChordPulse.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/LayeredChordPulse.java",
       "license": "Apache-2.0",
-      "source_sha256": "3c7669c70eed1dc921d84362460dcfb6c649188ed7c0ffa1af550b57637edcb3",
-      "source_normalized_sha256": "3c7669c70eed1dc921d84362460dcfb6c649188ed7c0ffa1af550b57637edcb3",
-      "standalone_sha256": "df33e4a19a88be9fb951833d1acfc84bce399131bc1688b4b3a6015764d5f32e",
-      "standalone_normalized_sha256": "df33e4a19a88be9fb951833d1acfc84bce399131bc1688b4b3a6015764d5f32e",
-      "reviewed_app_commit": "589dfad634d42cdabefb2b4fc46518186a777edf",
+      "source_sha256": "baea7ab1795d6b37f5b0418adf7b4e864dcb71dcf0ae689fb5bb1f2485044aef",
+      "source_normalized_sha256": "1e360bf15b969e2ea53ef4ee70fdb7b43ab6e21641ab170db01ff4054ea47628",
+      "standalone_sha256": "c143aa21fe8ef0b934fd7b5ae41c77a0ea6582c34720bf5d8e3f6ca365d98e5b",
+      "standalone_normalized_sha256": "5d8704d6822b24d60b5bf97d9f785d2ae1df8c85b38263e0c6d3b231649b2655",
+      "reviewed_app_commit": "d0467e4246c0107f8ad21d8a09367884533a3d8d",
       "reviewed_source_state": "committed-app-source",
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of LayeredChordPulse.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of LayeredChordPulse.",
-      "sequence42_review": "Reviewed corresponding optical and timing changes in both implementations of LayeredChordPulse."
+      "review_note": "Use the same rest-supported octave accompaniment clock in both runtimes.",
+      "sequence42_review": "Reviewed corresponding optical and timing changes in both implementations of LayeredChordPulse.",
+      "sequence106_review": "Use the same rest-supported octave accompaniment clock in both runtimes."
     },
     "LayeredChordPulseTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LayeredChordPulseTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LayeredChordPulseTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "c715a4cd55b957ec6551fe947fba0c739d442a077ea7dc2ec46676720bce8592",
-      "source_normalized_sha256": "c715a4cd55b957ec6551fe947fba0c739d442a077ea7dc2ec46676720bce8592",
-      "standalone_sha256": "2ce27717d880759c71e86ca339d811a64991f38f6f993a55432ab2014d9e81d7",
-      "standalone_normalized_sha256": "2ce27717d880759c71e86ca339d811a64991f38f6f993a55432ab2014d9e81d7",
-      "reviewed_app_commit": "589dfad634d42cdabefb2b4fc46518186a777edf",
+      "source_sha256": "331df34f2a21ae4036d13eec1aaf938fcc1875b18d2c83e9607693a4527430c0",
+      "source_normalized_sha256": "1b2eaf21a0ac6fadfd3b264e8dadbf4eb51d8f314ee7c72202fc54f8f882e8b6",
+      "standalone_sha256": "2882e2185984a4337786727030b7e7454d41dacd94f53a8a07490cab35bd4602",
+      "standalone_normalized_sha256": "c5865ceea6ff1a0a3185f8ecd07169cbca9733a5a8ea62bc531b6ddb1c60055a",
+      "reviewed_app_commit": "d0467e4246c0107f8ad21d8a09367884533a3d8d",
       "reviewed_source_state": "committed-app-source",
       "sequence40_review": "Procedural paired controls for LayeredChordPulse.",
       "review_note": "Procedural paired controls for LayeredChordPulse.",
-      "sequence42_review": "Procedural paired controls for LayeredChordPulse."
+      "sequence42_review": "Procedural paired controls for LayeredChordPulse.",
+      "sequence106_review": "Procedural paired controls for LayeredChordPulse."
     },
     "LedgerPitchInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LedgerPitchInk.java",
@@ -29923,6 +29929,19 @@
       "reviewed_source_state": "committed-app-source",
       "sequence105_review": "Procedural paired controls for RepeatedRestBeamClock.",
       "review_note": "Procedural paired controls for RepeatedRestBeamClock."
+    },
+    "ThirdNaturalOwnerTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ThirdNaturalOwnerTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ThirdNaturalOwnerTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "e333a517f2fb206f48dfa52121fd12f5baafe610764789ae4120950b2ae0c1d5",
+      "source_normalized_sha256": "6d0efdd251d988734b5f906fa0543a79812f25019c650396039c5585137e7869",
+      "standalone_sha256": "0dbe614da8d8f12f76228186d4f69820811f47de2782b9335c6c3aa2314af7e3",
+      "standalone_normalized_sha256": "adc1385b0bd7ebba7043e9aba0eb3ccaf57e3488cb0e98347ad6ea6e6ccd7b1c",
+      "reviewed_app_commit": "d0467e4246c0107f8ad21d8a09367884533a3d8d",
+      "reviewed_source_state": "committed-app-source",
+      "sequence106_review": "Procedural paired controls for ThirdNaturalOwner.",
+      "review_note": "Procedural paired controls for ThirdNaturalOwner."
     }
   },
   "finite_curved_approach_review": {
@@ -37162,5 +37181,11 @@
     "standalone_exports_sha256": {
       "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java": "e6be20556f12bf286cc66d14d26ee5ae45e2c8e8701dcf4019159c8f8427ffe1"
     }
+  },
+  "sequence106_review": {
+    "scope": "Verify repeated beamed subdivisions and chord timing independently of a second voice. Reject a displaced chord sign already owned by an upper natural.",
+    "reviewed_app_commit": "d0467e4246c0107f8ad21d8a09367884533a3d8d",
+    "app_dependencies_sha256": {},
+    "standalone_exports_sha256": {}
   }
 }

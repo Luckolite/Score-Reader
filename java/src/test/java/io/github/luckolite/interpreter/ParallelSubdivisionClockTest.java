@@ -71,4 +71,82 @@ public class ParallelSubdivisionClockTest {
         assertSame(score, ParallelSubdivisionClock.apply(score, 1, null));
         assertSame(score, ParallelSubdivisionClock.apply(score, 0, new ScoreMeterChange(0, 3, 4)));
     }
+
+    private static ScorePageInterpretation alternatingChords(boolean mirror, boolean omitRoot,
+                                                              boolean missingRest) {
+        return alternatingChords(mirror, omitRoot, missingRest, 3);
+    }
+
+    private static ScorePageInterpretation alternatingChords(boolean mirror, boolean omitRoot,
+                                                              boolean missingRest, int pulses) {
+        var bars = new ArrayList<MeasureRegion>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var rests = new ArrayList<ScoreRestEvent>();
+        var groups = new ArrayList<ScoreBeamSource.Group>();
+        for (int m = 0; m < 2; m++) {
+            bars.add(new MeasureRegion(.02f + .48f * m, .48f + .48f * m, .1f, .9f));
+            for (int hand = 0; hand < 2; hand++) {
+                int staff = mirror ? 1 - hand : hand;
+                float y = .25f + staff * .5f;
+                for (int b = 0; b < pulses; b++) {
+                    float x = .1f + .9f * b / pulses;
+                    if (hand == 1 && b == 0) {
+                        notes.add(note(m, x, staff, y, 0, 1, -1));
+                    } else if (hand == 0 && b == pulses - 1) {
+                        notes.add(note(m, x, staff, y, 1, 0, 1).withFollowingRest(.5f));
+                        if (!missingRest) rests.add(new ScoreRestEvent(m, x + .45f / pulses, y, .03f, staff, 2, .5f));
+                    } else {
+                        var columns = new ArrayList<ScoreBeamSource.Column>();
+                        for (int j = 0; j < 3; j++) {
+                            var owners = new ArrayList<ScoreBeamSource.Anchor>();
+                            for (int step : new int[]{1, 4}) {
+                                if (omitRoot && b == 0 && j == 0 && step == 1) continue;
+                                owners.add(new ScoreBeamSource.Anchor(0, notes.size()));
+                                notes.add(new ScoreNoteEvent(m, x + .3f / pulses * j, step, staff, 2, y, false,
+                                        0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(-1));
+                            }
+                            if (j != 0 || b != 0) columns.add(new ScoreBeamSource.Column(owners));
+                        }
+                        groups.add(new ScoreBeamSource.Group("chord-" + groups.size(), columns,
+                                b == 0 ? List.of(1) : List.of(1, 1), List.of()));
+                    }
+                }
+            }
+        }
+        return new ScorePageInterpretation(bars, notes).withRests(rests)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)))
+                .withBeamSource(ScoreBeamSource.capture(0, notes.size(), groups, List.of()));
+    }
+
+    @Test public void quarterSubdivisionsPreserveCutTime() {
+        var cut = List.of(new ScoreMeterChange(0, 2, 2));
+        var page = alternatingChords(false, false, false, 4).withMeterChanges(cut);
+        var result = ParallelSubdivisionClock.apply(page, 0, null);
+        assertEquals(cut, result.meterChanges());
+        assertEquals(72, result.notes().stream().filter(n -> n.tupletDivisor() == 3).count());
+    }
+
+    @Test public void chordTripletsRespectStraightNotesAndRestsOnEitherHand() {
+        for (boolean mirror : new boolean[]{false, true}) {
+            var score = alternatingChords(mirror, false, false);
+            var result = ParallelSubdivisionClock.apply(score, 0, null);
+            assertEquals(48, result.notes().stream().filter(n -> n.tupletDivisor() == 3).count());
+            assertEquals(score.rests(), result.rests());
+            var placed = new IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+            ParallelSubdivisionClock.place(result, placed);
+            assertEquals(result.notes().size(), placed.size());
+            for (var n : result.notes()) {
+                var p = placed.get(n);
+                assertEquals((n.positionInMeasure() - .1) / .3, p.onset(), 1e-5);
+                assertEquals(n.beamCount() == 0 ? 1 : n.followingRestBeats() > 0 ? .5 : 1.0 / 3, p.duration(), 1e-5);
+            }
+            for (var g : result.beamSource().groups()) if (g.columns().size() == 2) assertNull(g.tupletMark());
+        }
+    }
+
+    @Test public void aPartialBridgeRequiresRepeatedChordTonesAndIndependentClosure() {
+        for (var score : List.of(alternatingChords(false, true, false), alternatingChords(false, false, true),
+                alternatingChords(true, false, false).withMeterChanges(List.of(new ScoreMeterChange(0, 9, 8)))))
+            assertSame(score, ParallelSubdivisionClock.apply(score, 0, null));
+    }
 }
