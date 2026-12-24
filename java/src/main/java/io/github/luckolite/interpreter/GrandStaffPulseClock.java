@@ -1514,6 +1514,9 @@ final class GrandStaffPulseClock {
             if (meter != null && rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0)
                 IndependentStemLines.place(entry.getValue(), rests.get(bar), span, result);
+            if (meter != null && meter.denominator() == 4 && (span == 3 || span == 4)
+                    && bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                EnsemblePhrasePulse.quarterColumns(entry.getValue(), rests.getOrDefault(bar, List.of()), (int) span, result);
             if (bar > 0 && bar == score.measures().size() - 1
                     && score.measures().get(bar).cadenceQuarterBeats() == 0)
                 partialEnding(entry.getValue(), span, result, rests.getOrDefault(bar,List.of()));

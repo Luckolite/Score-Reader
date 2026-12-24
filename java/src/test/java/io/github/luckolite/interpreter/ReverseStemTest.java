@@ -42,6 +42,27 @@ public class ReverseStemTest {
         assertFalse(EnsembleBeamEnds.beamFoot(gray, W, H, 120, 105, 172, 20));
     }
 
+    @Test public void ensembleBeamNeedsBothNeighborsAndARealJunction() {
+        Arrays.fill(gray,(byte)255);
+        stretch(58,130);
+        stroke(116,11);
+        var bars = List.of(new MeasureRegion(0,1,0,1));
+        var staffs=List.of(new PlayingTechniqueDetector.Staff(20,100,20,0,3),
+                new PlayingTechniqueDetector.Staff(115,195,20,1,3),
+                new PlayingTechniqueDetector.Staff(215,295,20,2,3));
+        var left=new ScoreNoteEvent(0,55f/W,5,0,3,63f/H,false,0,1,2,0).withStemDirection(-1);
+        var right=new ScoreNoteEvent(0,120f/W,6,0,3,58f/H,false,0,1,2,0).withStemDirection(-1);
+        var foot=new ScoreNoteEvent(0,100f/W,0,0,3,120f/H,false,0,0,2,1).withStemDirection(1);
+        var page=new ScorePageInterpretation(bars,List.of(left,foot,right));
+        assertEquals(List.of(left,right),EnsembleBeamEnds.apply(page,gray,W,H,staffs).notes());
+        var single=new ScorePageInterpretation(bars,List.of(foot,right));
+        assertSame(single,EnsembleBeamEnds.apply(single,gray,W,H,staffs));
+        var chord=new ScorePageInterpretation(bars,List.of(left,foot,foot.withStaffStep(-2),right));
+        assertSame(chord,EnsembleBeamEnds.apply(chord,gray,W,H,staffs));
+        stretch(128,166);
+        assertSame(page,EnsembleBeamEnds.apply(page,gray,W,H,staffs));
+    }
+
     @Test public void protectsCoincidentOpposingVoiceAndRetainsOwner() {
         Arrays.fill(gray, (byte) 255);
         stretch(58, 140);

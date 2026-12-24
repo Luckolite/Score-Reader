@@ -53,7 +53,8 @@ final class EnsembleDirectionLetters {
                     && doubleF(g,w,h,x,y,gap) && notes.stream().anyMatch(a ->
                         a.measureIndex() == n.measureIndex() && a.staffIndex() == n.staffIndex()
                         && a.staffStep() >= n.staffStep() + 3 && a.stemDirection() == 1
-                        && a.beamCount() == n.beamCount() && a.kind() == ScoreNoteEvent.Kind.PITCHED
+                        && (a.beamCount() == n.beamCount() || a.beamCount() == 1 && detached(g,w,x,y,gap))
+                        && a.kind() == ScoreNoteEvent.Kind.PITCHED
                         && Math.abs(a.positionInMeasure()-n.positionInMeasure()) * (bar.right()-bar.left()) * w < .3f*gap))
                 remove.set(i);
             if (n.staffStep()<=-2 && n.staffStep()>=-5 && n.beamCount()<=1
@@ -153,6 +154,24 @@ final class EnsembleDirectionLetters {
         });
         return hits[0]>=2 && hits[1]>(strict ? 3.3f : 2.05f)*gap && (!strict || hits[2]>0);
     }
+
+    // Ink borrowed from an upper beam may have confused the flag count.
+    // Require a blank horizontal band separating the double forte from the chord.
+    private static boolean detached(byte[] g, int w, int x, int y, float gap) {
+        int half = Math.round(.7f*gap);
+        if (x < half || x+half >= w || y < gap || y >= g.length/w) return false;
+        int empty = 0;
+        rows: for (int v = y-Math.round(.85f*gap); v <= y-.35f*gap; v++) {
+            for (int u=x-half; u<=x+half; u++) if ((g[v*w+u]&255)<165) {
+                empty = 0;
+                continue rows;
+            }
+            if (++empty >= .1f*gap) return true;
+        }
+        return false;
+    }
+
+
 
     static boolean doubleF(byte[] g,int w,int h,int x,int y,float gap) {
         int l=Math.round(x-4.5f*gap),r=Math.round(x+3*gap);

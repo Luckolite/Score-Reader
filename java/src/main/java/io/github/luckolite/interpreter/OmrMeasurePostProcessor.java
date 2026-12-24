@@ -220,6 +220,11 @@ final class OmrMeasurePostProcessor {
             var retained = new ArrayList<>(boundaries);
             for (int i = 1; i < boundaries.size() - 1; i++) {
                 Integer cut = boundaries.get(i);
+                if (members.size() >= 4 && simultaneousBeams(
+                        members, labels, source, width, height, cut)) {
+                    retained.remove(cut);
+                    continue;
+                }
                 StaffRun owner = null;
                 for (var staff : members) {
                     if (!ownsBoundary(staff, cut)) continue;
@@ -258,6 +263,76 @@ final class OmrMeasurePostProcessor {
             }
             if (retained.size() != boundaries.size()) system.boundaries = List.copyOf(retained);
         }
+    }
+
+    // Paired beamed figures can align their stems at a nominal divider.
+    // Require continuous thick rails on two independent staves with no
+    // unaccounted divider. A true shared cut still wins a majority.
+    private static boolean simultaneousBeams(List<StaffRun> staffs, byte[] labels, byte[] ink,
+            int width, int height, int cut) {
+        int votes = 0, first = 0;
+        for (var staff : staffs) {
+            for (int bar : staff.boundaries) {
+                if (Math.abs(bar - cut) > .68f * staff.gap) continue;
+                // Aligned dividers in two voices are a stronger signal than beam thickness.
+                if (votes == 1 && Math.abs(first - bar) < .55f * staff.gap) return false;
+                if (++votes > 2) return false;
+                first = bar;
+                break;
+            }
+        }
+        if (votes == 0) return false;
+        int links = 0;
+        for (var staff : staffs) {
+            boolean owner = ownsBoundary(staff, cut);
+            boolean rail = railAtCut(staff, labels, ink, width, height, cut, owner);
+            if (owner && !rail) return false;
+            if (rail) links++;
+            if (owner) continue;
+            int reach = Math.round(staff.gap * .4f);
+            for (int x = cut - reach; x <= cut + reach; x++)
+                if (x > 0 && x < width - 1 && hasSourceDivider(labels, ink, width, height, x, staff))
+                    return false;
+        }
+        return links >= 2;
+    }
+
+    private static boolean railAtCut(StaffRun staff, byte[] labels, byte[] ink,
+            int width, int height, int cut, boolean owner) {
+        float g = staff.gap;
+        int reach = Math.round(1.3f * g), n = reach * 2 + 1;
+        if (g < 8 || g > 32 || cut < reach || cut >= width - reach) return false;
+        int start = Math.max(0, staff.top - Math.round(2 * g));
+        int end = Math.min(height - 1, staff.bottom + Math.round(2 * g));
+        int run = 0;
+        for (int y = start; y <= end; y++) {
+            int dark = 0, symbol = 0;
+            for (int p = y * width + cut - reach; p <= y * width + cut + reach; p++) {
+                if ((ink[p] & 255) < 155) dark++;
+                if (labels[p] == SYMBOL) symbol++;
+            }
+            if (dark < .96f * n || symbol < .64f * n) {
+                run = 0;
+                continue;
+            }
+            if (++run < .40f * g) continue;
+            if (!owner) return true;
+            int dir = y < (staff.top + staff.bottom) / 2 ? 1 : -1;
+            int row = dir > 0 ? y : y - run + 1;
+            int radius = Math.round(.7f * g);
+            for (int col = cut - radius; col <= cut + radius; col++) {
+                int stem = 0;
+                for (int dy = 1; dy < 2.6f * g; dy++) {
+                    int v = row + dy * dir;
+                    if (v < 0 || v >= height) break;
+                    int p = v * width + col;
+                    if ((ink[p] & 255) > 155) break;
+                    if (labels[p] == STEM_OR_REST) stem++;
+                }
+                if (stem >= 1.4f * g) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean doubleBeamAcrossCut(byte[] gray, int width, int height, StaffRun staff, int cut) {

@@ -13,6 +13,58 @@ import io.github.luckolite.interpreter.GrandStaffPulseClock.Placement;
 final class EnsemblePhrasePulse {
     private EnsemblePhrasePulse() {}
 
+    // A missing downbeat in one part must not shift its remaining quarters.
+    // Every attack column needs independent support in at least two parts.
+    static void quarterColumns(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, int beats,
+            Map<ScoreNoteEvent, Placement> out) {
+        if (beats < 3 || beats > 4 || row.size() < 2 * beats || row.size() > 32) return;
+        int count = row.get(0).staffCount();
+        if (count < 4 || count > 8) return;
+        float first = 1, last = 0;
+        for (var n : row) {
+            if (n.staffCount() != count || n.beamCount() != 0 || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.boundaryTies() != 0 || ScoreNoteTiming.grace(n)
+                    || n.unbeamedDurationBeats() != 1 && n.unbeamedDurationBeats() != 2
+                    || n.augmentationDots() != 0 && (n.augmentationDots() != 1 || n.unbeamedDurationBeats() != 2)) return;
+            first = Math.min(first, n.positionInMeasure());
+            last = Math.max(last, n.positionInMeasure());
+        }
+        float step = (last - first) / (beats - 1);
+        if (!(first < .26f && last > .68f && step >= .18f && step <= .42f)) return;
+        int[] columns = new int[beats], coverage = new int[beats];
+        float[] centers = new float[count * beats];
+        java.util.Arrays.fill(centers, -1);
+        int excluded = 0;
+        for (var r : rests) excluded |= 1 << r.staffIndex();
+        for (var n : row) {
+            int part = 1 << n.staffIndex();
+            float q = (n.positionInMeasure() - first) / step;
+            int beat = Math.round(q);
+            if (Math.abs(beat - q) > .30f || beat + n.unbeamedDurationBeats() + n.augmentationDots() > beats
+                    || n.tiedFromPrevious() && beat > 0) return;
+            int index = n.staffIndex() * beats + beat;
+            if (centers[index] >= 0 && Math.abs(q - centers[index]) > .08f) return;
+            if (centers[index] < 0) centers[index] = q;
+            columns[beat] |= part;
+            for (int t = beat; t < beat + n.unbeamedDurationBeats() + n.augmentationDots(); t++)
+                coverage[t] |= part;
+            if (n.unbeamedDurationBeats() != 1 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.tiedFromPrevious() || out.containsKey(n)) excluded |= part;
+        }
+        int eligible = ~excluded & ~columns[0], complete = columns[0];
+        for (int i = 0; i < beats; i++) {
+            if (Integer.bitCount(columns[i]) < 2) return;
+            complete &= coverage[i];
+            if (i > 0) eligible &= columns[i];
+        }
+        if (complete == 0 || Integer.bitCount(eligible) != 1) return;
+        for (var n : row) if ((eligible & (1 << n.staffIndex())) != 0) {
+            int beat = Math.round((n.positionInMeasure() - first) / step);
+            out.put(n, new Placement(beat, 1, beats));
+        }
+    }
+
     // Repeated quarter-eighth pairs form an independent line in compound
     // meter. The longer attacks may also coincide with dotted rests in
     // other parts. Require those shared anchors before restoring a lost flag.

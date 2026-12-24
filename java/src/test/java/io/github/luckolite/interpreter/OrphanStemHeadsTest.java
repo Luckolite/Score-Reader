@@ -107,4 +107,32 @@ public final class OrphanStemHeadsTest {
             assertTrue(OrphanStemHeads.find(p.labels, p.gray, SIZE, SIZE, List.of()).isEmpty());
         }
     }
+
+    @Test public void insideChordRequiresBothPartnerAndContinuingStem() {
+        for (int dir : new int[]{1, -1}) {
+            var p = new Page(16, dir);
+            p.oval();
+            int anchor = Y + dir * 32;
+            for (int i = 0; i <= 32; i++) {
+                int at = (Y + dir * i) * SIZE + p.stem;
+                p.gray[at] = 20;
+                p.labels[at] = OmrMeasurePostProcessor.STEM_OR_REST;
+            }
+            var found = new java.util.ArrayList<OrphanStemHeads.Head>();
+            OrphanStemHeads.interior(p.labels, p.gray, SIZE, SIZE, X, anchor, 16, found);
+            assertTrue(found.isEmpty());
+            p.labels[anchor * SIZE + X] = OmrMeasurePostProcessor.NOTEHEAD;
+            OrphanStemHeads.interior(p.labels, p.gray, SIZE, SIZE, X, anchor, 16, found);
+            assertEquals(1, found.size());
+            assertEquals(Y, found.get(0).y());
+            found.clear();
+            p.labels[Y * SIZE + X] = OmrMeasurePostProcessor.NOTEHEAD;
+            OrphanStemHeads.interior(p.labels, p.gray, SIZE, SIZE, X, anchor, 16, found);
+            assertTrue(found.isEmpty());
+            p.labels[Y * SIZE + X] = 0;
+            for (int i = 1; i <= 24; i++) p.gray[(Y - dir * i) * SIZE + p.stem] = (byte) 255;
+            OrphanStemHeads.interior(p.labels, p.gray, SIZE, SIZE, X, anchor, 16, found);
+            assertTrue(found.isEmpty());
+        }
+    }
 }

@@ -582,7 +582,16 @@ final class OmrScoreInterpreter {
         Map<Component, Integer> recoveredCreaseGraces = new HashMap<>();
         List<Component> recoveredGraceCaps = new ArrayList<>();
         recoverRunHeads(rawHeadComponents, symbolComponents, staffs, labels, gray, width, height);
-        for (var oval : OrphanStemHeads.find(labels, gray, width, height, staffs)) {
+        var recoveredOvals = new ArrayList<>(OrphanStemHeads.find(labels, gray, width, height, staffs));
+        for (var head : rawHeadComponents) {
+            var owner = nearestHeadStaff(staffs, head.centerY);
+            if (owner == null || head.area < .5f * owner.gap * owner.gap
+                    || head.area > 1.6f * owner.gap * owner.gap) continue;
+            OrphanStemHeads.interior(labels, annotationGray != null && annotationGray.length == gray.length
+                    ? annotationGray : gray, width, height, Math.round(head.centerX),
+                    Math.round(head.centerY), owner.gap, recoveredOvals);
+        }
+        for (var oval : recoveredOvals) {
             int x = oval.x(), y = oval.y();
             float gap = oval.gap();
             boolean claimed = false;

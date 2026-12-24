@@ -50,8 +50,24 @@ final class OpeningPickupContent {
                     && n.stemDirection() < 0 && !score.clockContextSource().ownsNote(j)) repair = j;
             else return score;
         }
-        if (eighths == 0 || left < .2f || right > .85f || right - left > .1f) return score;
-        for (boolean present : seen) if (!present) return score;
+        if (left < .2f || right > .85f || right - left > .1f) return score;
+        int empty = -1;
+        for (int i = 0; i < count; i++) if (!seen[i]) {
+            if (empty >= 0) return score;
+            empty = i;
+        }
+        if (empty < 0) {
+            if (eighths == 0) return score;
+        } else {
+            // A missed head must not turn an eighth pickup into a full bar.
+            // Check the empty staff independently and retain only recognized
+            // notes; the two rests and the surviving attack set the column.
+            if (count < 4 || rests < 2 || eighths == 0 && repair < 0) return score;
+            var line = staffs.get(empty);
+            float x = w * (bar.left() + span * (left + right) * .5f);
+            if (line.index() != empty || line.count() != count || !(line.gap() >= 10 && line.gap() <= 32)
+                    || !missingEighth(ink, raw, w, h, x, line)) return score;
+        }
         var notes = new java.util.ArrayList<>(score.notes());
         if (repair >= 0) {
             var note = score.notes().get(repair);
@@ -70,6 +86,34 @@ final class OpeningPickupContent {
         }
         return score.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
                 .withOpeningPickup(true).withClockContextSource(score.clockContextSource());
+    }
+
+    private static boolean missingEighth(byte[] g, byte[] raw, int w, int h, float x,
+            PlayingTechniqueDetector.Staff line) {
+        float gap = line.gap();
+        int delta = Math.round(gap * .35f), center = Math.round(x);
+        int found = -1;
+        for (int step = 0; step <= 8; step++) {
+            int y = Math.round(line.bottom() - .5f * step * gap);
+            for (int u = center - delta; u <= center + delta; u++) {
+                if (!downHook(g,w,h,u,y,gap) || !downHook(raw,w,h,u,y,gap)
+                        || !filled(g,w,u,y,gap) || !filled(raw,w,u,y,gap)) continue;
+                if (found >= 0) return false;
+                found = step;
+                break;
+            }
+        }
+        return found >= 0;
+    }
+
+    private static boolean filled(byte[] g, int w, int x, int y, float gap) {
+        if (y < gap) return false;
+        int dark = 0;
+        for (int i = -2; i <= 2; i++)
+            for (int j = -2; j <= 2; j++)
+                if ((g[(y + Math.round(.15f * j * gap)) * w + x + Math.round(.2f * i * gap)] & 255) < 150)
+                    dark++;
+        return dark >= 22;
     }
 
     static boolean downHook(byte[] ink, int w, int h, int x, int y, float gap) {

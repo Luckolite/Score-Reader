@@ -42,6 +42,10 @@ final class EnsembleBeamEnds {
             int x = Math.round(bar.left()*w + n.positionInMeasure()*width);
             int y = Math.round(n.pageY()*h);
             float r = staffs.get(n.staffIndex()).gap();
+            if (split && reverseFoot(notes,n,g,w,h,width,x,y,r)) {
+                remove.set(i);
+                continue;
+            }
             int anchor = -1;
             boolean dotted = false;
             float nearest = Float.MAX_VALUE;
@@ -354,6 +358,34 @@ final class EnsembleBeamEnds {
         return page.withNotes(fixed, owners).withClockContextSource(
                 page.clockContextSource().withoutUnownedNotes(remove));
     }
+
+    // A beam can acquire a spurious reverse stem at a downstem junction.
+    // Require downstems bracketing the candidate and a solid foot ending there.
+    private static boolean reverseFoot(List<ScoreNoteEvent> notes, ScoreNoteEvent n, byte[] g,
+            int w, int h, float width, int x, int y, float gap) {
+        if (n.crossStaffBeam() || n.tupletDivisor()!=1 || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0
+                || n.kind()!=ScoreNoteEvent.Kind.PITCHED || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL
+                || n.harmonicSemitones()!=0 || n.openStringTouch()!=null) return false;
+        ScoreNoteEvent left=null, right=null;
+        for (var other:notes) {
+            if (other==n || other.measureIndex()!=n.measureIndex() || other.staffIndex()!=n.staffIndex()) continue;
+            float dx=(other.positionInMeasure()-n.positionInMeasure())*width;
+            if (dx < -3.5f*gap || dx > 1.55f*gap) continue;
+            if (other.staffCount()!=n.staffCount() || other.stemDirection()!=-1 || other.beamCount()!=1
+                    || other.crossStaffBeam() || other.staffStep()<n.staffStep()+5
+                    || other.tupletDivisor()!=1 || Math.abs(dx)<.45f*gap) return false;
+            if (dx<0 && left==null) left=other;
+            else if (dx>0 && right==null) right=other;
+            else return false;
+        }
+        if (left==null || right==null || Math.abs(left.staffStep()-right.staffStep())>2) return false;
+        int target=x+Math.round((right.positionInMeasure()-n.positionInMeasure())*width);
+        if (!beamFoot(g,w,h,target,Math.round(right.pageY()*h),y,gap)
+                || x < 0 || x >= w || y < 0 || y >= h || (g[y*w+x]&255)>=155) return false;
+        return !counter(g,w,h,x,y,gap);
+    }
+
+
 
     static boolean beamFoot(byte[] gray, int w, int h, int x, int top, int y, float s) {
         if (x < 4*s || x >= w || top < 0 || y - top < 2.3f*s || y - top > 8*s || y + 3*s >= h) return false;

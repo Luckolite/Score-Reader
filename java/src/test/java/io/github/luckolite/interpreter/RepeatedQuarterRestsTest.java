@@ -104,4 +104,32 @@ public class RepeatedQuarterRestsTest {
         for (int i = 1; i < 6; i += 2) assertEquals(1, result.notes().get(i).followingRestBeats(), 0);
         assertSame(result, RepeatedQuarterRests.apply(result, labels, g, W, H, lines));
     }
+
+    @Test public void leaveIncompletePartUntouchedWhenAllClosingRestsAreVisible() {
+        var lines = new java.util.ArrayList<PlayingTechniqueDetector.Staff>();
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 4; i++) {
+            int middle = 60 + 120 * i;
+            lines.add(new PlayingTechniqueDetector.Staff(middle - 32, middle + 32, S, i, 4));
+            notes.add(new ScoreNoteEvent(0, .1f, 4, i, 4, (float) middle / H, false, 0, 0, 2, 2)
+                    .withFollowingRest(i == 0 ? 1 : 0));
+            if (i > 0) notes.add(new ScoreNoteEvent(0, .6f, 4, i, 4, (float) middle / H, false, 0, 0, 2, 1)
+                    .withFollowingRest(i == 1 ? .25f : 0));
+            if (i > 0) rest(544,middle);
+        }
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 2, 2)))
+                .withRests(List.of(new ScoreRestEvent(0,.85f,.12f,.1f,0,4,1),
+                        new ScoreRestEvent(0,.85f,.36f,.1f,1,4,.25)));
+        assertSame(page, RepeatedQuarterRests.closing(page,g,W,H,lines));
+        rest(544,60);
+        var result = RepeatedQuarterRests.closing(page,g,W,H,lines);
+        assertEquals(4,result.rests().size());
+        assertEquals(7,result.notes().size());
+        assertEquals(notes.get(0),result.notes().get(0));
+        assertEquals(page.rests().get(0),result.rests().get(0));
+        assertEquals(1,result.notes().get(2).followingRestBeats(),0);
+        var fewer = page.withRests(List.of(page.rests().get(1)));
+        assertSame(fewer,RepeatedQuarterRests.closing(fewer,g,W,H,lines));
+    }
 }

@@ -464,7 +464,7 @@ final class RepeatedQuarterRests {
                     continue measures;
                 slots[staff] = i;
             }
-            int fragment = -1;
+            int fragment = -1, incomplete = -1;
             var releases = new int[count];
             var centers = new int[count];
             float first = -1, last = -1;
@@ -492,9 +492,19 @@ final class RepeatedQuarterRests {
                             || n.boundaryTies() != 0 || ScoreNoteTiming.grace(n) || clock.ownsNote(i)) continue measures;
                     if (++attacks == 1) {
                         if (first < 0) first = n.positionInMeasure();
-                        if (n.unbeamedDurationBeats() != 2 || n.followingRestBeats() != 0
+                        if (n.unbeamedDurationBeats() != 2
                                 || span * Math.abs(n.positionInMeasure() - first) > .6 * gap) continue measures;
+                        if (n.followingRestBeats() != 0) {
+                            // One part may have lost its attack before a verified
+                            // closing quarter rest. Preserve that part untouched
+                            // and require three others to close independently.
+                            if (incomplete >= 0 || count < 4 || slots[k] < 0
+                                    || rests.get(slots[k]).durationBeats() != 1
+                                    || n.followingRestBeats() != 1) continue measures;
+                            incomplete = k;
+                        }
                     } else {
+                        if (incomplete == k) continue measures;
                         if (last < 0) last = n.positionInMeasure();
                         if (n.unbeamedDurationBeats() != 1 || span * Math.abs(n.positionInMeasure() - last) > .6 * gap
                                 || n.followingRestBeats() != 0 && (slots[k] < 0
@@ -502,14 +512,15 @@ final class RepeatedQuarterRests {
                         releases[k] = i;
                     }
                 }
-                if (attacks != 2 || (last - first) * span < 1.5f * gap
-                        || (anchor.positionInMeasure() - last) * span < 1.3f * gap) continue measures;
+                if (incomplete != k && (attacks != 2 || (last - first) * span < 1.5f * gap
+                        || (anchor.positionInMeasure() - last) * span < 1.3f * gap)) continue measures;
                 centers[k] = quarterAt(g, w, h, x, Math.round((line.top() + line.bottom()) / 2), gap);
                 if (centers[k] < 0) continue measures;
             }
             if (fragment >= 0) drop.set(fragment);
             for (int k = 0; k < count; k++) {
                 var line = staffs.get(k);
+                if (k == incomplete) continue;
                 notes.set(releases[k], notes.get(releases[k]).withFollowingRest(1));
                 var mark = new ScoreRestEvent(m, (centers[k] - bar.left() * w) / span,
                         (line.top() + line.bottom()) / (2 * h), 3 * line.gap() / h, k, count, 1);

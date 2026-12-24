@@ -88,6 +88,54 @@ final class OrphanStemHeads {
         return result;
     }
 
+    // A second chord member may sit halfway along a shaft, away from both endpoints.
+    static void interior(byte[] labels, byte[] ink, int width, int height, int x, int y,
+            float gap, List<Head> result) {
+        if (!(gap >= 8 && gap <= 26) || result.size() >= 256) return;
+        int margin = Math.round(1.5f * gap);
+        if (x < margin || x >= width - margin || y < margin || y >= height - margin
+                || labels[y * width + x] != OmrMeasurePostProcessor.NOTEHEAD) return;
+        for (int dir = -1; dir <= 1; dir += 2) {
+            int sx = x + dir * Math.round(.56f * gap);
+            int range = Math.round(.17f * gap);
+            int votes = 0, blank = 0;
+            for (int d = Math.round(.55f * gap); d < 5.6f * gap; d++) {
+                int row = y - dir * d;
+                if (row < 0 || row >= height) break;
+                int pos = row * width + sx;
+                boolean found = false;
+                for (int k = pos - range; k <= pos + range; k++) {
+                    if (labels[k] == OmrMeasurePostProcessor.STEM_OR_REST && (ink[k] & 255) < 200) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (found) {
+                    votes++;
+                    blank = 0;
+                } else if (++blank > .8f * gap) break;
+                if (d < 2.8f * gap || votes < .55f * d) continue;
+                int step = Math.round(2 * d / gap) - 3;
+                if (d != Math.round((step + 3) * .5f * gap)) continue;
+                int cy = y - dir * Math.round(.5f * step * gap);
+                if (cy < margin || cy >= height - margin
+                        || (ink[cy * width + x] & 255) >= 145
+                        || occupied(labels, width, x, cy, Math.round(.72f * gap), Math.round(.7f * gap)))
+                    continue;
+                int offset = Math.round(.18f * gap);
+                for (int k = 0; k <= 2 * offset; k++) {
+                    int dy = (k % 2 == 0) ? k / 2 : -(k + 1) / 2;
+                    if (oval(ink, width, x, cy + dy, dir * gap)
+                            && fill(ink, width, x, cy + dy, gap, -.36f, .36f, -.28f, .28f) >= .94f
+                            && !near(result, x, cy, gap)) {
+                        result.add(new Head(x, cy + dy, gap));
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
     private record Endpoint(int x, int y, int dir, float gap) {}
 
     private static void addExemplar(byte[] labels, int width, int x, int y, int dir, float gap,

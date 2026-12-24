@@ -87,6 +87,15 @@ public class EnsembleDirectionLettersTest {
         assertEquals(2,run(lower.withStemDirection(-1),upper).notes().size());
     }
 
+    @Test public void differentBeamCountRequiresADetachedSign() {
+        var lower = new ScoreNoteEvent(0,.2f,-3,0,3,154f/H,false,0,2,2,0);
+        var upper = new ScoreNoteEvent(0,.2f,1,0,3,122f/H,false,0,1,2,0).withStemDirection(1);
+        mark(142);
+        assertEquals(List.of(upper),run(lower,upper).notes());
+        for (int y=138;y<145;y++) gray[y*W+126]=0;
+        assertEquals(List.of(lower,upper),run(lower,upper).notes());
+    }
+
     @Test public void slantedPairMustRecurOnIndependentStaves() {
         var a=new ScoreNoteEvent(0,.2f,-3,0,3,154f/H,false,0,0,2,1);
         var b=new ScoreNoteEvent(0,.2f,-3,1,3,334f/H,false,0,0,2,1);
