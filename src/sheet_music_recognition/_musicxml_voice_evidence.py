@@ -381,6 +381,51 @@ def printed_parallel_sixteenth_voices(page, source_notes, clocks, beam_groups):
     return voices
 
 
+def opposed_tie_origins(notes, links, beamed):
+    """Separate two opposing stems tied into different written lengths."""
+    if len(links) < 2:
+        return {}
+    attacks = defaultdict(list)
+    for i, n in enumerate(notes):
+        if not n.get('grace'):
+            attacks[n['start']].append(i)
+
+    def aligned(up, down):
+        a, b = up['retainedTieHead'], down['retainedTieHead']
+        if not a or not b or up['retainedStemDirection'] != 1 or down['retainedStemDirection'] != -1:
+            return False
+        for event, head in ((up, a), (down, b)):
+            if (event.get('durationFallback') or event.get('retainedTremolo') or event.get('tupletActualNotes')
+                    or event.get('octaveShift') or event['retainedPrintedVoiceSide']
+                    or head.get('kind', 'PITCHED') != 'PITCHED' or head.get('visualSize', 'FULL') != 'FULL'
+                    or head.get('crossStaffBeam') or head.get('tupletDivisor', 1) != 1
+                    or type(head.get('staffStep')) is not int
+                    or type(head.get('positionInMeasure')) not in (int, float)
+                    or not 0 <= head['positionInMeasure'] <= 1):
+                return False
+        return (a['measureIndex'] == b['measureIndex'] and a['staffStep'] > b['staffStep']
+                and abs(a['positionInMeasure'] - b['positionInMeasure']) <= .01)
+
+    sides = {}
+    for current, prior in links.items():
+        up = notes[current]
+        row = attacks[up['start']]
+        if up['retainedStemDirection'] != 1 or len(row) != 2:
+            continue
+        other = row[0] if row[1] == current else row[1]
+        if other not in links:
+            continue
+        down = notes[other]
+        a, b = notes[prior], notes[links[other]]
+        if (up['end'] == down['end'] or a['start'] != b['start'] or len(attacks[a['start']]) != 2
+                or a['end'] != up['start'] or b['end'] != up['start']
+                or a['tie_stop'] or b['tie_stop'] or a['sourceIdentity'] in beamed or b['sourceIdentity'] in beamed
+                or not aligned(up, down) or not aligned(a, b)):
+            continue
+        sides[a['sourceIdentity']], sides[b['sourceIdentity']] = -1, 1
+    return sides
+
+
 def tied_eighth_voices(notes, links, bar_ends):
     """Separate a tied upper eighth from a simultaneous moving lower voice.
 

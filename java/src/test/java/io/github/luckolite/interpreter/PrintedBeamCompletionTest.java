@@ -267,6 +267,35 @@ public final class PrintedBeamCompletionTest {
                 staffs.subList(0, 3)));
     }
 
+    @Test public void opposingQuarterStemsDoNotOwnTheOtherVoicesDoubleBeam() {
+        var template = interleaved(false, false);
+        var notes = new ArrayList<>(template.notes());
+        var ink = pairedRaster();
+        for (int i = 0; i < 4; i++) {
+            int x = headX(i);
+            var upper = notes.get(i * 2);
+            notes.set(i * 2 + 1, new ScoreNoteEvent(0, upper.positionInMeasure(), -2, 0, 2,
+                    129f / (2 * HEIGHT), false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1)
+                    .withStemDirection(-1));
+            fill(ink, x - 7, x + 7, 125, 133, 0);
+            fill(ink, x - 10, x - 8, 129, 173, 0);
+        }
+        var score = new ScorePageInterpretation(template.measures(), notes).withBeamSource(template.beamSource());
+        var fixed = PrintedBeamCompletion.secondary(score, ink, ink.clone(), WIDTH, 2 * HEIGHT, PAIR);
+        assertEquals(score, fixed.withBeamSource(score.beamSource()));
+        assertEquals(1, fixed.beamSource().groups().size());
+        var group = fixed.beamSource().groups().get(0);
+        assertEquals(List.of(3, 3, 3), group.bridges());
+        for (int i = 0; i < 4; i++)
+            assertEquals(List.of(new ScoreBeamSource.Anchor(0, 2 * i)), group.columns().get(i).members());
+        var blank = ink.clone();
+        fill(blank, 20, 230, 18, 47, 255);
+        assertSame(score, PrintedBeamCompletion.secondary(score, ink, blank, WIDTH, 2 * HEIGHT, PAIR));
+        for (int i = 1; i < notes.size(); i += 2) notes.set(i, notes.get(i).withStemDirection(1));
+        var same = new ScorePageInterpretation(template.measures(), notes).withBeamSource(template.beamSource());
+        assertSame(same, PrintedBeamCompletion.secondary(same, ink, ink.clone(), WIDTH, 2 * HEIGHT, PAIR));
+    }
+
     @Test public void followsThePrintedStaffAcrossInterleavedHands() {
         var score = interleaved(false, false);
         var ink = pairedRaster();
@@ -434,6 +463,7 @@ public final class PrintedBeamCompletionTest {
         assertEquals(score, PrintedBeamCompletion.apply(score, thin, ink, WIDTH, HEIGHT * 2, PAIR));
         var split = chordScore(true);
         assertEquals(split, PrintedBeamCompletion.apply(split, ink, ink.clone(), WIDTH, HEIGHT * 2, PAIR));
+        assertEquals(split, PrintedBeamCompletion.secondary(split, ink, ink.clone(), WIDTH, HEIGHT * 2, PAIR));
     }
 
 

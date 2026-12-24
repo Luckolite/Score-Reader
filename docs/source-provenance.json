@@ -9211,13 +9211,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "20c3c26f4851c808a65012597d68828cab7dfc3a89ab4ae5234f39ecbc5f27bd",
-      "source_normalized_sha256": "20c3c26f4851c808a65012597d68828cab7dfc3a89ab4ae5234f39ecbc5f27bd",
+      "source_sha256": "8fdfbb103d8d8575421affecbf5e13754e4c56504fd9ec8a2d9f21afb8c55dbb",
+      "source_normalized_sha256": "8fdfbb103d8d8575421affecbf5e13754e4c56504fd9ec8a2d9f21afb8c55dbb",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "f7b72dda66b6cf8faf0e8236e7dcf4e679ce98e8f3187fef81a6a7131db05f24",
+      "standalone_sha256": "4e64bd5866ed05cf48264f7fec4ff27730d4f214783aa33513dc40e1a3a9f0be",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "2fa39a2302cacbb040f8790061fa50ab867b73f9",
-      "standalone_normalized_sha256": "f7b72dda66b6cf8faf0e8236e7dcf4e679ce98e8f3187fef81a6a7131db05f24",
+      "reviewed_app_commit": "ba2f00ba35d07bc6c7881056246647ee0ef7a093",
+      "standalone_normalized_sha256": "4e64bd5866ed05cf48264f7fec4ff27730d4f214783aa33513dc40e1a3a9f0be",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -9229,7 +9229,8 @@
       "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "sequence79_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "sequence80_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
-      "sequence81_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion."
+      "sequence81_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
+      "sequence82_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -9242,13 +9243,13 @@
     },
     "PrintedBeamCompletionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBeamCompletionTest.java",
-      "source_sha256": "ff1c4184291c0d0941439606ce14deb1f6810dbf216ce1078f732a262c06346c",
-      "source_normalized_sha256": "ff1c4184291c0d0941439606ce14deb1f6810dbf216ce1078f732a262c06346c",
+      "source_sha256": "0ab358ae4b6c16d1afbd488baff060611aa23dc6a0245d0952a02da05c3833ab",
+      "source_normalized_sha256": "0ab358ae4b6c16d1afbd488baff060611aa23dc6a0245d0952a02da05c3833ab",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedBeamCompletionTest.java",
-      "standalone_sha256": "9043080dc507c6c2dfb7efc4fe1d668800412b7fd4773cadf22b1353bf200f11",
+      "standalone_sha256": "d8b79b802d8ec1189b6ffa129d62b1a1ff3e9c1bdc6735681579f3e28aa6db63",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "2fa39a2302cacbb040f8790061fa50ab867b73f9",
-      "standalone_normalized_sha256": "9043080dc507c6c2dfb7efc4fe1d668800412b7fd4773cadf22b1353bf200f11",
+      "reviewed_app_commit": "ba2f00ba35d07bc6c7881056246647ee0ef7a093",
+      "standalone_normalized_sha256": "d8b79b802d8ec1189b6ffa129d62b1a1ff3e9c1bdc6735681579f3e28aa6db63",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
       "review_note": "Procedural paired controls for PrintedBeamCompletion.",
@@ -9257,7 +9258,8 @@
       "sequence72_review": "Procedural paired controls for PrintedBeamCompletion.",
       "sequence79_review": "Procedural paired controls for PrintedBeamCompletion.",
       "sequence80_review": "Procedural paired controls for PrintedBeamCompletion.",
-      "sequence81_review": "Procedural paired controls for PrintedBeamCompletion."
+      "sequence81_review": "Procedural paired controls for PrintedBeamCompletion.",
+      "sequence82_review": "Procedural paired controls for PrintedBeamCompletion."
     },
     "PrintedBeamContrastWitness.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamContrastWitness.java",
@@ -18520,13 +18522,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTempoBoundary.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedTempoBoundary.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "a66b5524f8d92b1737215cc9752b0da4a8a28df6",
+      "reviewed_app_commit": "ba2f00ba35d07bc6c7881056246647ee0ef7a093",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared tempo-column selection and directional geometry.",
-      "source_sha256": "6e4d8f21a10f8aa084e1db8097b63a756f92a59f7d9b1fd2600a5d877fe60cac",
-      "source_normalized_sha256": "6e4d8f21a10f8aa084e1db8097b63a756f92a59f7d9b1fd2600a5d877fe60cac",
-      "standalone_sha256": "de1caa85649b44d47d4aba8d4db1835a6f441831ba11e78997f7c080600a1e7b",
-      "standalone_normalized_sha256": "de1caa85649b44d47d4aba8d4db1835a6f441831ba11e78997f7c080600a1e7b"
+      "source_sha256": "2805dbed7ad00ff27b74f277196842bbb991e2c5a12846e1f180db3a9560a3a5",
+      "source_normalized_sha256": "c56181acbc95479ba18d452f3b9a1e5626bb8cb286f6e2d46b85a77a62dccc86",
+      "standalone_sha256": "6099e50d47e23a60b490f832f5975a83417dd9d33d7c3194923c07960d669b42",
+      "standalone_normalized_sha256": "c3eb4b971e5b4770d6b0474e072d6f09408b222ac0043f82be49e97bc4ebcb0c",
+      "sequence82_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedTempoBoundary.",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedTempoBoundary."
     },
     "ScoreNoteSourcePolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteSourcePolicy.java",
@@ -19372,16 +19376,17 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedExpressionRecognition.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedExpressionRecognition.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "180b872c0797ee8369b2758ead18d7681e6cad28",
+      "reviewed_app_commit": "ba2f00ba35d07bc6c7881056246647ee0ef7a093",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared optical expression and glyph-recognition pass.",
-      "source_sha256": "e56af9b22e5eba83e64eac6972017a2712c6ee814fa37cddf3e401e021bbe04f",
-      "source_normalized_sha256": "e56af9b22e5eba83e64eac6972017a2712c6ee814fa37cddf3e401e021bbe04f",
-      "standalone_sha256": "2a9b298c3fd64a739315b456ab677e5f66d5500a342c2d7437ff3ab669de5b8b",
-      "standalone_normalized_sha256": "2a9b298c3fd64a739315b456ab677e5f66d5500a342c2d7437ff3ab669de5b8b",
+      "source_sha256": "b02dd888af177688937b2543aae52d757e498834848203c4d7b76b5c668172b1",
+      "source_normalized_sha256": "518269f1ad0cff1b1fddbbc2f3cc19e7109985fb6ff9adec221017dfd3886bae",
+      "standalone_sha256": "a63de223bda5362fdda8edf2b7680c6e96e484e5191ce2d6609f698096ae638e",
+      "standalone_normalized_sha256": "79a5f5c0306ba79fdb6b6d99f8139169835f1a61f08d5034d163f487eda8ba50",
       "current_source_review": "Both readers bind isolated pizzicato below the staff and high arco above the staff to independently proved opposing written voices on one staff.",
       "piano_caption_review": "Verified identical implementation after namespace and line-ending normalization. Paired JVM checks cover piano text ownership and qualified dynamic captions. No new guide fields.",
-      "review_note": "Matched shared source after Java package normalization."
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedExpressionRecognition.",
+      "sequence82_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedExpressionRecognition."
     },
     "PrintedRepeatGlyphPolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatGlyphPolicy.java",
@@ -29259,6 +29264,19 @@
       "reviewed_source_state": "committed-app-source",
       "sequence81_review": "Procedural paired controls for EnsembleDirectionOwner.",
       "review_note": "Procedural paired controls for EnsembleDirectionOwner."
+    },
+    "OpeningTempoInkTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningTempoInkTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningTempoInkTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "150f818cd4bebf523a7bc221ab4c6b198dab771fbebd2725db26ff1f6907f67a",
+      "source_normalized_sha256": "150f818cd4bebf523a7bc221ab4c6b198dab771fbebd2725db26ff1f6907f67a",
+      "standalone_sha256": "c54b35069523009801a6013b9f7358feae8c03fedbf9c9b298d421e22fa83868",
+      "standalone_normalized_sha256": "c54b35069523009801a6013b9f7358feae8c03fedbf9c9b298d421e22fa83868",
+      "reviewed_app_commit": "ba2f00ba35d07bc6c7881056246647ee0ef7a093",
+      "reviewed_source_state": "committed-app-source",
+      "sequence82_review": "Procedural paired controls for OpeningTempoInk.",
+      "review_note": "Procedural paired controls for OpeningTempoInk."
     }
   },
   "finite_curved_approach_review": {
@@ -36310,5 +36328,18 @@
     "reviewed_app_commit": "2fa39a2302cacbb040f8790061fa50ab867b73f9",
     "app_dependencies_sha256": {},
     "standalone_exports_sha256": {}
+  },
+  "sequence82_review": {
+    "scope": "Confirm opposing stems against both rasters after rhythm repairs, preserve separate tied origins in both writers, and verify opening tempo placement from ink.",
+    "reviewed_app_commit": "ba2f00ba35d07bc6c7881056246647ee0ef7a093",
+    "app_dependencies_sha256": {
+      "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java": "82c5420b5e415eedd9430cdf4f2c56414f5ea410aecba46efec27b96b188c850",
+      "app/src/test/java/com/musicsheets/app/pdf/SheetMusicXmlBeamTest.java": "ff94eec17b4acce9267cc8504cfafa05aac8c3abb2ab87d3b54367265cd69553"
+    },
+    "standalone_exports_sha256": {
+      "src/sheet_music_recognition/musicxml.py": "a68b011b36a2224aed035d2de008d8033f34b76c8ef844df4fa4a278883dcf55",
+      "src/sheet_music_recognition/_musicxml_voice_evidence.py": "cea0cd353dafcc78d04bbe63216c8b96ea57071caee29f6ef551321fa394ed84",
+      "tests/test_musicxml_tied_voices.py": "f2eed2e23b17c1b7e9df9af496a693bcf7e1df62efb5ba70f28b01fb9b2500cb"
+    }
   }
 }

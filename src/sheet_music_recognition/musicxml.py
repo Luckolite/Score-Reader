@@ -23,7 +23,7 @@ from ._musicxml_elements import (
 )
 from ._musicxml_voice_evidence import (
     displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
-    opposed_beamed_voices, opposed_unisons, repeated_opposed_quarters, shared_head_voices,
+    opposed_tie_origins, opposed_beamed_voices, opposed_unisons, repeated_opposed_quarters, shared_head_voices,
     rest_led_columns, rest_led_continuations, terminal_opposed_quarter_voices, tied_eighth_voices, tied_half_voices,
 )
 from .beam_source import checked as checked_beams
@@ -675,11 +675,13 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 and tuplet_source.get('crossStaffBeam') is True and tuplet_source.get('beamCount') == 2
                 and all(k in n and n[k] == tuplet_source.get(k)
                         for k in ('measureIndex', 'staffIndex', 'staffCount')))
-            events[-1]['retainedPianoHead'] = (
-                tuplet_source if n.get('staffCount') == 2 and n.get('staffIndex') == 0
+            piano_head = (
+                tuplet_source if n.get('staffCount') == 2
                 and owner == note_index and len(source_notes) == len(page['events'])
                 and all(k in n and n[k] == tuplet_source.get(k)
                         for k in ('measureIndex', 'staffIndex', 'staffCount')) else None)
+            events[-1]['retainedPianoHead'] = piano_head if n.get('staffIndex') == 0 else None
+            events[-1]['retainedTieHead'] = piano_head
             pulse = n.get('boundedBeamPulse')
             if pulse is not None:
                 if (not isinstance(pulse, dict) or set(pulse) != {'beamCount', 'actual', 'normal'}
@@ -1201,6 +1203,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             retained_slur_ties.add((prior['sourceIdentity'], n['sourceIdentity']))
         ornament_export.bind_trill_waves(notes, tie_links)
         tied_order = tied_eighth_voices(notes, tie_links, bar_ends)
+        tied_order.update(opposed_tie_origins(notes, tie_links, beamed_owners))
         groups = defaultdict(list)
         for n in notes:
             if not n.get('grace', False):

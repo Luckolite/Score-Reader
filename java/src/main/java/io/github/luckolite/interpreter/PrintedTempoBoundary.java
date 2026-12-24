@@ -71,4 +71,54 @@ record PrintedTempoBoundary(int measure, PlayingTechniqueDetector.Staff staff, f
         for (var rest : score.rests()) if (rest.measureIndex() == measure) return true;
         return false;
     }
+
+    // A padded OCR box can start over the clef even when the first letter
+    // aligns with the opening bar. Retry only with the observed ink bounds.
+    static PrintedTempoBoundary paddedOpening(ScorePageInterpretation score,
+            List<PlayingTechniqueDetector.Staff> staffs, PlayingTechniqueDetector.Word word,
+            List<PlayingTechniqueDetector.Word> words, byte[] gray, int w, int h) {
+        if (staffs.size() < 3 || staffs.size() > 8 || score.measures().isEmpty()
+                || score.firstMeasureNumber() > 1 || gray == null || gray.length != (long)w*h
+                || w <= 0 || h <= 0 || !word.text().strip().matches("[A-Z][a-z]{3,15}[.]")
+                || score.tempoChanges().stream().anyMatch(change -> change.measureIndex() == 0)
+                || score.expressiveEvents().stream().anyMatch(e -> e.kind() == ScoreExpressiveEvent.Kind.TEMPO_MARKING)
+                || !(word.left() > 0 && word.right() < 1 && word.top() > 0 && word.bottom() < 1)) return null;
+        var staff = staffs.get(0);
+        float gap = staff.gap(), origin = score.measures().get(0).left()*w;
+        int left = Math.round(word.left()*w), right = Math.round(word.right()*w);
+        int top = Math.round(word.top()*h), bottom = Math.round(word.bottom()*h);
+        if (staff.index() != 0 || staff.count() != staffs.size() || !(gap >= 8 && gap <= 32)
+                || origin-left < 1.6f*gap || origin-left > 3*gap
+                || right-origin < 3*gap || right-left > 18*gap
+                || bottom < staff.top()-gap || bottom > staff.top()+.35f*gap
+                || bottom-top < 2*gap || bottom-top > 5.5f*gap
+                || score.notes().stream().noneMatch(n -> n.measureIndex() == 0)) return null;
+        // A neighboring title fragment or metronome indication rules out
+        // treating this as an isolated tempo label.
+        for (var other : words) {
+            if (other.equals(word) || other.bottom() <= word.top() || other.top() >= word.bottom()) continue;
+            if (other.left()*w < right+5*gap && other.right()*w > left-3*gap) return null;
+        }
+        int first = right, last = left, runs = 0, bottomInk = top;
+        boolean inside = false;
+        int stop = Math.min(bottom, Math.round(staff.top()-.25f*gap));
+        for (int x = left; x < right; x++) {
+            int hits = 0;
+            for (int y = top; y < stop; y++) if ((gray[y*w+x]&255) < 165) {
+                hits++;
+                bottomInk = Math.max(bottomInk,y);
+            }
+            boolean ink = hits >= .3f*gap;
+            if (ink && !inside) runs++;
+            if (ink) { first = Math.min(first,x); last = x; }
+            inside = ink;
+        }
+        if (runs < 3 || bottomInk < staff.top()-1.2f*gap || first-left < .45f*gap || first-left > 1.6f*gap
+                || last-first < .7f*(right-left)) return null;
+        var tight = new PlayingTechniqueDetector.Word(word.text(), first/(float)w, word.top(),
+                (last+1f)/w, (bottomInk+1f)/h, word.admission());
+        var boundary = tempoBarline(score, staffs, tight, gray, w, h, true);
+        return boundary != null && boundary.measure() == 0 && boundary.staff() == staff ? boundary : null;
+    }
+
 }

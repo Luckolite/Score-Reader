@@ -47,6 +47,26 @@ def export(page):
 
 
 class TiedVoiceTest(unittest.TestCase):
+    def test_opposed_ties_start_separately_only_when_both_continue(self):
+        for complete in (False, True):
+            notes, events = [], []
+            for i, duration in enumerate((2, 2, 1, .5)):
+                up = i % 2 == 0
+                base = dict(measureIndex=0, staffIndex=0, staffCount=2, tiedFromPrevious=i == 2 or i == 3 and complete)
+                notes.append(dict(base, positionInMeasure=.1 if i < 2 else .6, staffStep=6 if up else 2,
+                                  stemDirection=1 if up else -1, beamCount=int(duration == .5)))
+                events.append(dict(base, sourceNoteIndex=i, startBeat=0 if i < 2 else 2,
+                                   durationBeats=duration, midi=76 if up else 69))
+            bar, = export(dict(events=events, score=dict(notes=notes), measureBeats=[3]))
+            self.assertEqual(4, len(bar.findall('note[pitch]')))
+            self.assertEqual(0 if complete else 1, len(bar.findall('note/chord')))
+            if complete:
+                voices = {n.findtext('voice') for n in bar.findall('note[tie]')}
+                self.assertEqual(2, len(voices))
+                for voice in voices:
+                    self.assertEqual(['start', 'stop'], [n.find('tie').get('type')
+                                     for n in bar.findall('note[tie]') if n.findtext('voice') == voice])
+
     def test_tied_attack_keeps_the_releasing_voice_in_an_empty_bar(self):
         page = score()
         page['events'] = page['events'][:6]
