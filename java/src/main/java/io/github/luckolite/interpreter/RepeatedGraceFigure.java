@@ -137,6 +137,8 @@ final class RepeatedGraceFigure {
                 seed.add(n);
             }
             var start = seed.get(0);
+            if (start.measureIndex() < 0 || start.measureIndex() >= score.measures().size()) continue;
+            var seedBar = score.measures().get(start.measureIndex());
             var source = rows.get((long) start.measureIndex() << 32 | start.staffIndex());
             if (source == null) continue;
             int pos = source.indexOf(group.columns().get(0).owners().get(0));
@@ -156,7 +158,7 @@ final class RepeatedGraceFigure {
                             || tie.staffStep() != notes.get(row.get(j)).staffStep()
                             || before.beamCount() != 1 || before.augmentationDots() != 0
                             || ScoreNoteTiming.grace(before) || ScoreNoteTiming.writtenDurationBeats(tie) != 1
-                            || !sameTurn(notes, row, j, seed)
+                            || !sameTurn(notes, row, j, seed, seedBar, score.measures().get(m))
                             || row.subList(j - 2, j + seed.size()).stream().anyMatch(score.clockContextSource()::ownsNote))
                         continue;
                     edits.put(row.get(j - 2), before.withBeamAndStem(0, before.stemDirection(), 1));
@@ -175,8 +177,11 @@ final class RepeatedGraceFigure {
                 .withClockContextSource(score.clockContextSource());
     }
 
-    private static boolean sameTurn(List<ScoreNoteEvent> notes, List<Integer> row, int j, List<ScoreNoteEvent> seed) {
+    private static boolean sameTurn(List<ScoreNoteEvent> notes, List<Integer> row, int j, List<ScoreNoteEvent> seed,
+            MeasureRegion seedBar, MeasureRegion bar) {
         double beats = 0;
+        boolean relative = true, physical = true;
+        double width = bar.right() - bar.left(), original = seedBar.right() - seedBar.left();
         for (int i = 0; i < row.size(); i++) {
             var n = notes.get(row.get(i));
             if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam() || n.boundaryTies() != 0
@@ -192,7 +197,12 @@ final class RepeatedGraceFigure {
             var prev = notes.get(row.get(i - 1));
             double dx = n.positionInMeasure() - prev.positionInMeasure();
             double gap = seed.get(k).positionInMeasure() - seed.get(k - 1).positionInMeasure();
-            if (dx < .015 || dx > .11 || Math.abs(dx - gap) > .022
+            // Different bar boundaries can change every fractional gap in the same direction.
+            // Compare the complete figure in one coordinate system, never switch per interval.
+            relative &= Math.abs(dx - gap) <= .022;
+            physical &= width > 0 && original > 0 && gap > 0
+                    && Math.abs(dx * width - gap * original) <= .15 * gap * original;
+            if (dx < .015 || dx > .11 || !relative && !physical
                     || n.staffStep() - prev.staffStep() != seed.get(k).staffStep() - seed.get(k - 1).staffStep())
                 return false;
         }

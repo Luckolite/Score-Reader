@@ -54,6 +54,22 @@ final class GraceSignInk {
                     removed.set(id);
             }
         }
+        var restore = new BitSet();
+        var partial = new ArrayList<List<Integer>>();
+        if (!turns.isEmpty()) for (var row:rows.values()) {
+            for (int i=2;i+5<row.size();i++) {
+                var n=notes.get(row.get(i));
+                if (ScoreNoteTiming.grace(n) || !ScoreNoteTiming.grace(notes.get(row.get(i+3)))
+                        || !ScoreNoteTiming.grace(notes.get(row.get(i+4)))) continue;
+                var bar=page.measures().get(n.measureIndex());
+                if (!turn(notes,row,i,staffs.get(n.staffIndex()).gap(),w*(bar.right()-bar.left()))
+                        || !repeatedTurn(page,row,i,turns)) continue;
+                partial.add(row.subList(i,i+5));
+                for (int j=i;j<i+5;j++) restore.set(row.get(j));
+                break;
+            }
+        }
+        turns.addAll(partial);
         if (turns.size() <= 24) for (var run:turns) {
             int id=run.get(3);
             var n=notes.get(id);
@@ -84,17 +100,64 @@ final class GraceSignInk {
                 }
             }
         }
-        if (removed.isEmpty() && sharp.isEmpty())
+        if (removed.isEmpty() && sharp.isEmpty() && restore.isEmpty())
             return compact(page,gray,w,h,staffs,rows.values());
         var fixed=new ArrayList<ScoreNoteEvent>();
         var owners=new ArrayList<Integer>();
         for (int i=0;i<notes.size();i++) if (!removed.get(i)) {
             var n=notes.get(i);
+            if (restore.get(i)) n=n.withArticulations(n.articulations() | NoteOrnament.GRACE);
             fixed.add(sharp.get(i)?n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP):n);
             owners.add(i);
         }
         return page.withNotes(fixed,owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(removed));
     }
+
+    // A clipped grace beam can leave only the final small heads marked.
+    // Require a complete matching turn elsewhere and a full bar without the ornament.
+    private static boolean repeatedTurn(ScorePageInterpretation page, List<Integer> row, int first,
+            List<List<Integer>> examples) {
+        if (first < 2 || examples.isEmpty() || examples.size() > 24 || page.meterChanges().size()!=1
+                || page.meterChanges().get(0).measureIndex()!=0 || page.meterChanges().get(0).quarterBeats()!=4)
+            return false;
+        var notes=page.notes();
+        var start=notes.get(row.get(first));
+        var tie=notes.get(row.get(first-1));
+        int m=start.measureIndex();
+        var bar=page.measures().get(m);
+        if (!tie.tiedFromPrevious() || tie.staffStep()!=start.staffStep() || m==0 && page.openingPickup()
+                || bar.cadenceQuarterBeats()!=0) return false;
+        for (var rest:page.rests()) if (rest.measureIndex()==m && rest.staffIndex()==start.staffIndex()) return false;
+        double beats=0;
+        for (int i=0;i<row.size();i++) {
+            var n=notes.get(row.get(i));
+            if (n.tupletDivisor()!=1 || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0
+                    || n.crossStaffBeam() || n.kind()!=ScoreNoteEvent.Kind.PITCHED) return false;
+            if (i<first || i>=first+5) {
+                if (ScoreNoteTiming.grace(n)) return false;
+                beats+=ScoreNoteTiming.writtenDurationBeats(n);
+            } else if (n.augmentationDots()!=0 || n.stemDirection()<0 || page.clockContextSource().ownsNote(row.get(i))
+                    || !ScoreNoteTiming.grace(n) && (n.stemDirection()==0 || n.articulations()!=0))
+                return false;
+        }
+        if (beats!=4) return false;
+        sources: for (var example:examples) {
+            int other=notes.get(example.get(0)).measureIndex();
+            if (other==m) continue;
+            var ref=page.measures().get(other);
+            for (int i=1;i<5;i++) {
+                double dx=(notes.get(row.get(first+i)).positionInMeasure()
+                        - notes.get(row.get(first+i-1)).positionInMeasure())*(bar.right()-bar.left());
+                double gap=(notes.get(example.get(i)).positionInMeasure()
+                        - notes.get(example.get(i-1)).positionInMeasure())*(ref.right()-ref.left());
+                if (Math.abs(dx-gap)>.18*gap) continue sources;
+            }
+            return true;
+        }
+        return false;
+    }
+
+
 
     private static boolean turn(List<ScoreNoteEvent> notes,List<Integer> row,int start,float gap,float span) {
         var first=notes.get(row.get(start));

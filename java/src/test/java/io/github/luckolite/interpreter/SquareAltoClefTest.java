@@ -177,4 +177,17 @@ public class SquareAltoClefTest {
                     SquareAltoClef.historical(g, W, H, 150, 236, 20, STAFFS.get(0)));
         }
     }
+
+    @Test public void distantSharpNeedsItsOwnCrossbarsAndThePrecedingAltoClef() {
+        oldStyle(236);
+        ink(116, 181, 5, 51);
+        ink(128, 181, 5, 51);
+        assertFalse(SquareAltoClef.openingSharp(g, W, H, 54, 276, 20, 124, 180));
+        ink(112, 197, 24, 6);
+        ink(112, 211, 24, 6);
+        assertTrue(SquareAltoClef.openingSharp(g, W, H, 54, 276, 20, 124, 180));
+        assertFalse(SquareAltoClef.openingSharp(g, W, H, 54, 276, 20, 124, 150));
+        for (int y = 0; y < H; y++) Arrays.fill(g, y * W, y * W + 72, (byte) 255);
+        assertFalse(SquareAltoClef.openingSharp(g, W, H, 54, 276, 20, 124, 180));
+    }
 }

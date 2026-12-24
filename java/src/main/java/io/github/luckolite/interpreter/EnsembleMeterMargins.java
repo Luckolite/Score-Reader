@@ -10,6 +10,47 @@ import java.util.List;
 final class EnsembleMeterMargins {
     private EnsembleMeterMargins() {}
 
+    // A key accidental can split the opening region, leaving its edge inside
+    // the key. Use the first unstemmed column only to locate the printed marks.
+    private static int displacedHeader(ScorePageInterpretation page, byte[] g, byte[] raw, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs, int left, float width, int[] anchors) {
+        if (page.firstMeasureNumber() > 1 || page.openingPickup() || !page.meterChanges().isEmpty()
+                || page.keyChanges().size() != 1 || page.keyChanges().get(0).measureIndex() != 0
+                || page.keyChanges().get(0).fifths() != 3 || raw == null || raw.length != g.length) return -1;
+        int count = staffs.size(), mask = 0;
+        float gap = staffs.get(0).gap(), first = width;
+        for (var note : page.notes())
+            if (note.measureIndex() == 0) first = Math.min(first, note.positionInMeasure()*width);
+        if (!(first >= 3*gap && first <= 7*gap)) return -1;
+        for (int i=0; i<page.notes().size(); i++) {
+            var n = page.notes().get(i);
+            if (n.measureIndex() != 0 || n.positionInMeasure()*width > first+1.5f*gap) continue;
+            if (n.staffCount() != count || n.stemDirection() != 0 || !safe(page,i)
+                    || n.staffStep() < 2 || n.staffStep() > 6) return -1;
+            mask |= 1 << n.staffIndex();
+        }
+        if (Integer.bitCount(mask) != count) return -1;
+        var raster = new EnsembleRestInk.Raster(g,w,h);
+        var source = new EnsembleRestInk.Raster(raw,w,h);
+        int edge = left + Math.round(first - .6f*gap), center = 0;
+        for (var st : staffs) {
+            int y = Math.round((st.top()+st.bottom())*.5f);
+            int x = raster.header(edge,y,st.gap());
+            if (x <= 0 || Math.abs(x-source.header(edge,y,st.gap())) > .3f*gap) return -1;
+            anchors[st.index()] = x;
+            center += x;
+        }
+        if (!BracketedMeter.sharpTriplet(g,w,h,edge,staffs)) return -1;
+        center = Math.round(center/(float)count);
+        int signs = 0;
+        for (var st : staffs) {
+            if (Math.abs(anchors[st.index()]-center) > .5f*gap) return -1;
+            if (EnsembleRestInk.meterSign(g,w,h,center,Math.round(st.top()),st.gap(),4)) signs++;
+        }
+        return signs >= count-1 ? center : -1;
+    }
+
+
     static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] g, int w, int h,
             List<PlayingTechniqueDetector.Staff> staffs) {
         return apply(page, null, g, null, w, h, staffs);
@@ -39,6 +80,8 @@ final class EnsembleMeterMargins {
             int x = raster.header(left,y,s);
             if (x > 0) { signs++; anchors[staff.index()] = x; }
         }
+        int displaced = signs >= count-1 ? -1 : displacedHeader(page,g,original,w,h,staffs,left,width,anchors);
+        if (displaced > 0) signs = count;
         if (signs >= count - 1 && !page.openingPickup() && page.meterChanges().isEmpty()) {
             for (int i = 0; i < notes.size(); i++) {
                 var n = notes.get(i);
@@ -59,7 +102,8 @@ final class EnsembleMeterMargins {
             if (Integer.bitCount(heads) < count - 1 || Integer.bitCount(attacks) < count - 1) remove.clear();
         }
         if (!remove.isEmpty()) {
-            if (page.firstMeasureNumber() <= 1 && page.keyChanges().size() == 1
+            if (displaced > 0) page = page.withMeterChanges(List.of(new ScoreMeterChange(0,4,4)));
+            else if (page.firstMeasureNumber() <= 1 && page.keyChanges().size() == 1
                     && page.keyChanges().get(0).measureIndex() == 0
                     && (page.keyChanges().get(0).fifths() == 2 || page.keyChanges().get(0).fifths() == 3)
                     && BracketedMeter.sharpTriplet(g,w,h,left,staffs)) {

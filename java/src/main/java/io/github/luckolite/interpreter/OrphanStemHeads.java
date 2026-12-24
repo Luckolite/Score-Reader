@@ -17,6 +17,8 @@ final class OrphanStemHeads {
                 || ink.length != (long) width * height || labels.length != ink.length)
             return List.of();
         var result = new ArrayList<Head>();
+        var exemplars = new ArrayList<Endpoint>();
+        var unresolved = new ArrayList<Endpoint>();
         long budget = 2L * ink.length;
         for (int p = width; p < labels.length; p++) {
             if (labels[p] != OmrMeasurePostProcessor.STEM_OR_REST
@@ -63,17 +65,103 @@ final class OrphanStemHeads {
                         continue;
                     // A sloped beam endpoint can look just like a tilted head. A labelled
                     // head at the opposite end of that shaft owns it, even across staves.
-                    if (occupied(labels, width, x, far, Math.round(1.35f * g), Math.round(.95f * g))
-                            || occupied(labels, width, cx, cy, Math.round(g), Math.round(.8f * g)))
+                    if (occupied(labels, width, x, far, Math.round(1.35f * g), Math.round(.95f * g)))
                         continue;
+                    if (occupied(labels, width, cx, cy, Math.round(g), Math.round(.8f * g))) {
+                        if (exemplars.size() < 160 && labels[cy * width + cx] == OmrMeasurePostProcessor.NOTEHEAD
+                                && fill(ink, width, cx, cy, dir * g, -.30f, .30f, -.22f, .22f) >= .82f)
+                            addExemplar(labels, width, cx, cy, dir, g, exemplars);
+                        continue;
+                    }
                     if (oval(ink, width, cx, cy, dir * g)) {
                         var head = new Head(cx, cy, g);
                         if (!near(result, cx, cy, g)) result.add(head);
+                    } else if (unresolved.size() < 48
+                            && fill(ink, width, cx, cy, dir * g, -.30f, .30f, -.20f, .20f) >= .72f) {
+                        unresolved.add(new Endpoint(cx, cy, dir, g));
                     }
                 }
             }
         }
+        if (!unresolved.isEmpty() && exemplars.size() >= 2)
+            matchExemplars(ink, width, unresolved, exemplars, result);
         return result;
+    }
+
+    private record Endpoint(int x, int y, int dir, float gap) {}
+
+    private static void addExemplar(byte[] labels, int width, int x, int y, int dir, float gap,
+            List<Endpoint> exemplars) {
+        int span = Math.round(.85f * gap), rise = Math.round(.72f * gap);
+        int count = 0, sx = 0, sy = 0;
+        for (int dy = -rise; dy <= rise; dy++) {
+            int row = (y + dy) * width + x;
+            for (int dx = -span; dx <= span; dx++) {
+                if (labels[row + dx] != OmrMeasurePostProcessor.NOTEHEAD) continue;
+                count++;
+                sx += dx;
+                sy += dy;
+            }
+        }
+        if (count < gap * gap * .54f || count > gap * gap * 1.55f
+                || Math.abs(sx) > gap * count * .29f || Math.abs(sy) > gap * count * .29f) return;
+        int cx = x + Math.round((float) sx / count), cy = y + Math.round((float) sy / count);
+        for (var prior : exemplars)
+            if (Math.abs(cx - prior.x) < gap && Math.abs(cy - prior.y) < gap) return;
+        exemplars.add(new Endpoint(cx, cy, dir, gap));
+    }
+
+    // Compare independent printed heads on this page in stem-relative coordinates.
+    // Keep the bound on comparisons independent of page size and density.
+    private static void matchExemplars(byte[] ink, int width, List<Endpoint> unresolved,
+            List<Endpoint> exemplars, List<Head> result) {
+        var atlas = new byte[exemplars.size()][];
+        var patch = new byte[225];
+        int budget = 30000;
+        for (var point : unresolved) {
+            if (near(result, point.x, point.y, point.gap)) continue;
+            int best = 26 * patch.length;
+            Head choice = null;
+            int step = Math.max(1, Math.round(point.gap * .10f));
+            for (int dy = -2 * step; dy <= 2 * step; dy += step) {
+                for (int dx = -step; dx <= step; dx += step) {
+                    int x = point.x + dx, y = point.y + dy;
+                    readPatch(ink, width, x, y, point.dir * point.gap, patch);
+                    int first = best, second = best;
+                    for (int i = 0; i < exemplars.size(); i++) {
+                        var other = exemplars.get(i);
+                        if (Math.abs(other.gap - point.gap) > .12f * point.gap) continue;
+                        if (--budget < 0) return;
+                        if (atlas[i] == null) {
+                            atlas[i] = new byte[patch.length];
+                            readPatch(ink, width, other.x, other.y, other.dir * other.gap, atlas[i]);
+                        }
+                        int error = 0;
+                        byte[] reference = atlas[i];
+                        for (int j = 0; j < patch.length && error < second; j++)
+                            error += Math.abs((patch[j] & 255) - (reference[j] & 255));
+                        if (error >= second) continue;
+                        if (error < first) {
+                            second = first;
+                            first = error;
+                        } else second = error;
+                    }
+                    if (second < best) {
+                        best = second;
+                        choice = new Head(x, y, point.gap);
+                    }
+                }
+            }
+            if (choice != null) result.add(choice);
+        }
+    }
+
+    private static void readPatch(byte[] ink, int width, int x, int y, float unit, byte[] output) {
+        int index = 0;
+        for (int dy = -7; dy <= 7; dy++) {
+            int offset = (y + Math.round(dy * unit * .12f)) * width + x;
+            for (int dx = -7; dx <= 7; dx++) output[index++] = ink[offset + Math.round(dx * unit * .12f)];
+        }
     }
 
     private static boolean near(List<Head> heads, int x, int y, float gap) {

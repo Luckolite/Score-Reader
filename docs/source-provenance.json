@@ -8342,15 +8342,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "0b4170919d4d7f08be0906a3b170a3abea3fc8675c0567fbc91dcd5179da21d6",
+      "source_sha256": "383664c16ba2fb101d654c7d015db61d07645d5d81731c9f3365f79e8a27526b",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
-      "source_normalized_sha256": "d443521962588735b6820a3c50747e98e23a96214c4449903450b9e0c1751d53",
+      "source_normalized_sha256": "45d0127ea1fcda53255b48a0e9d393dd87f95f3a2bd5f535684bb7915e3851af",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "732904cb4daa13c7c2e8829a89dec234980a5845f66c830cc1d51b3ff8998725",
+      "standalone_sha256": "8b60b130c21ace753144d9dd982de482eeed6f239b6ad41015095dec5e31a32a",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "74735602b2d01072d7b7196f7b376f9f844ac5e3",
+      "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8361,7 +8361,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "e119333fe3ce2f9122a0c8913ded8056995aac22bdbde3d6c8993425f060815e",
+      "standalone_normalized_sha256": "fde930dec8d667960d212538b700c69e6952d726cb0d63e5ad19201b284d89c6",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8558,7 +8558,8 @@
       "sequence79_review": "Review upper ledger positions and beam masks against both sources. Keep printed F-clef curl rejection tied to an unambiguous bass sign.",
       "sequence80_review": "Align inherited sharp and whole ledger evidence. Keep boundary ties when the printed return path owns both heads.",
       "sequence81_review": "Restore the app optical paths for a bass clef with a merged dot, a dot spanning broken staff rules and an opening rest in paired staves.",
-      "sequence85_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter."
+      "sequence85_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
+      "sequence86_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -23923,18 +23924,19 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedGraceFigure.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatedGraceFigure.java",
       "license": "Apache-2.0",
-      "source_sha256": "7cf4da81042c31f591276406eeca874045200336a9bdfe5487a6da46d3f36341",
-      "source_normalized_sha256": "7cf4da81042c31f591276406eeca874045200336a9bdfe5487a6da46d3f36341",
-      "standalone_sha256": "3a69d834ccd8862c640dd2aca3f449a4ac7c3ce0535ae7a8a955947ca1128421",
-      "standalone_normalized_sha256": "3a69d834ccd8862c640dd2aca3f449a4ac7c3ce0535ae7a8a955947ca1128421",
-      "reviewed_app_commit": "68509e2254becbea8ec6af19c4ebf64d90fca809",
+      "source_sha256": "657594c972b946b787c5af1c0fdeb0e3a5975492c500ecc60f555a50cf93b596",
+      "source_normalized_sha256": "657594c972b946b787c5af1c0fdeb0e3a5975492c500ecc60f555a50cf93b596",
+      "standalone_sha256": "e1245f40c876cf0dbcb360398692198085c2a099b34da2e2bc78306a9aa445b4",
+      "standalone_normalized_sha256": "e1245f40c876cf0dbcb360398692198085c2a099b34da2e2bc78306a9aa445b4",
+      "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
       "reviewed_source_state": "committed-app-source",
       "sequence34_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedGraceFigure.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of RepeatedGraceFigure.",
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedGraceFigure.",
       "sequence45_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedGraceFigure.",
       "sequence46_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedGraceFigure.",
-      "sequence48_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedGraceFigure."
+      "sequence48_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedGraceFigure.",
+      "sequence86_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedGraceFigure."
     },
     "RepeatedGraceFigureTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatedGraceFigureTest.java",
@@ -25801,35 +25803,37 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SquareAltoClef.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SquareAltoClef.java",
       "license": "Apache-2.0",
-      "source_sha256": "699591bb7a6ca5aae791e4e74c14ad0bd1a515ebe365a513bc9119243a7182a2",
-      "source_normalized_sha256": "699591bb7a6ca5aae791e4e74c14ad0bd1a515ebe365a513bc9119243a7182a2",
-      "standalone_sha256": "268bec97d034a56fa7bd3e50fccfea5eb220203c48a50dd363a284a216491d4d",
-      "standalone_normalized_sha256": "268bec97d034a56fa7bd3e50fccfea5eb220203c48a50dd363a284a216491d4d",
-      "reviewed_app_commit": "0cca108aabf6f1406f76e97b022b638a3dad49c3",
+      "source_sha256": "9641bd9b5bafbab2924436825c24c0a772e6b17e0248f47c1985c428ae67f41c",
+      "source_normalized_sha256": "9641bd9b5bafbab2924436825c24c0a772e6b17e0248f47c1985c428ae67f41c",
+      "standalone_sha256": "33e9a7c4e83a44bf0bb371a6a37e6cabefab51282a0b9e604c0b0ceeb13a440d",
+      "standalone_normalized_sha256": "33e9a7c4e83a44bf0bb371a6a37e6cabefab51282a0b9e604c0b0ceeb13a440d",
+      "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
       "reviewed_source_state": "committed-app-source",
       "sequence42_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
       "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
       "sequence45_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
       "sequence52_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
-      "sequence84_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef."
+      "sequence84_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
+      "sequence86_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef."
     },
     "SquareAltoClefTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SquareAltoClefTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SquareAltoClefTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "f5025af622539dd1d80c75ba4415e85b1e07c51ea304a97fea89eee5781f2e97",
-      "source_normalized_sha256": "f5025af622539dd1d80c75ba4415e85b1e07c51ea304a97fea89eee5781f2e97",
-      "standalone_sha256": "1bb83f2b7b7820760d6a2ae8607199f9c8ab81a864e3179d463a525239561a4c",
-      "standalone_normalized_sha256": "1bb83f2b7b7820760d6a2ae8607199f9c8ab81a864e3179d463a525239561a4c",
-      "reviewed_app_commit": "0cca108aabf6f1406f76e97b022b638a3dad49c3",
+      "source_sha256": "d4bb12433a716bc6f4c71fd92c5ecefb36d085189104772501125e2b6708eeb2",
+      "source_normalized_sha256": "d4bb12433a716bc6f4c71fd92c5ecefb36d085189104772501125e2b6708eeb2",
+      "standalone_sha256": "1b8ac61dc15719dda11c9e9a88908c18908247e94e81bcf16286d9d9b481921e",
+      "standalone_normalized_sha256": "1b8ac61dc15719dda11c9e9a88908c18908247e94e81bcf16286d9d9b481921e",
+      "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
       "reviewed_source_state": "committed-app-source",
       "sequence42_review": "Procedural paired controls for SquareAltoClef.",
       "review_note": "Procedural paired controls for SquareAltoClef.",
       "sequence44_review": "Procedural paired controls for SquareAltoClef.",
       "sequence45_review": "Procedural paired controls for SquareAltoClef.",
       "sequence52_review": "Procedural paired controls for SquareAltoClef.",
-      "sequence84_review": "Procedural paired controls for SquareAltoClef."
+      "sequence84_review": "Procedural paired controls for SquareAltoClef.",
+      "sequence86_review": "Procedural paired controls for SquareAltoClef."
     },
     "StackedLyricOctaveTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StackedLyricOctaveTest.java",
@@ -27003,17 +27007,18 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/EnsembleMeterMargins.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/EnsembleMeterMargins.java",
       "license": "Apache-2.0",
-      "source_sha256": "e7373ed04a4527c7c79204d790e0dc133b9abe10913b38c51168f7a71778ce18",
-      "source_normalized_sha256": "e7373ed04a4527c7c79204d790e0dc133b9abe10913b38c51168f7a71778ce18",
-      "standalone_sha256": "12a4314b5ff4f48c7718b07d24c186bca81b7cbe77a63cbc10710b5ac4f340ec",
-      "standalone_normalized_sha256": "12a4314b5ff4f48c7718b07d24c186bca81b7cbe77a63cbc10710b5ac4f340ec",
-      "reviewed_app_commit": "114b622122982b8b160e675ddeb7eeb8119df12d",
+      "source_sha256": "e6afd7888eb76d700347d5d35724d03b018113a83cef66264fd4fdbf3e7a4c79",
+      "source_normalized_sha256": "e6afd7888eb76d700347d5d35724d03b018113a83cef66264fd4fdbf3e7a4c79",
+      "standalone_sha256": "3317f83d60fd4d70f48be243832dd3cc5139706a0772a6c30ad8cee93b68ffe5",
+      "standalone_normalized_sha256": "3317f83d60fd4d70f48be243832dd3cc5139706a0772a6c30ad8cee93b68ffe5",
+      "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
       "reviewed_source_state": "committed-app-source",
       "sequence48_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleMeterMargins.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of EnsembleMeterMargins.",
       "sequence52_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleMeterMargins.",
       "sequence54_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleMeterMargins.",
-      "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleMeterMargins."
+      "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleMeterMargins.",
+      "sequence86_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleMeterMargins."
     },
     "EnsembleMeterMarginsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleMeterMarginsTest.java",
@@ -28078,16 +28083,17 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GraceSignInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GraceSignInk.java",
       "license": "Apache-2.0",
-      "source_sha256": "e5b35552e2fb1418cb0de66ad9c883d15ca6c30a579df733d2fbd55aea040b10",
-      "source_normalized_sha256": "e5b35552e2fb1418cb0de66ad9c883d15ca6c30a579df733d2fbd55aea040b10",
-      "standalone_sha256": "d37c4e59399bd50648e625524fd18b54f88dda6312a918e06abdf32fedafcab0",
-      "standalone_normalized_sha256": "d37c4e59399bd50648e625524fd18b54f88dda6312a918e06abdf32fedafcab0",
-      "reviewed_app_commit": "13df934a9f0171360156f043ee8f5cab2fed059c",
+      "source_sha256": "8222924296634fb14755de3374d7e4a41c8e139cd31e3aafe7eccd3834ca676d",
+      "source_normalized_sha256": "8222924296634fb14755de3374d7e4a41c8e139cd31e3aafe7eccd3834ca676d",
+      "standalone_sha256": "3553d6dd594b6d8475fd0ffa7c9d9eb46d149c690b4bbc4e990a5f414eae641f",
+      "standalone_normalized_sha256": "3553d6dd594b6d8475fd0ffa7c9d9eb46d149c690b4bbc4e990a5f414eae641f",
+      "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
       "reviewed_source_state": "committed-app-source",
       "sequence53_review": "Reviewed corresponding optical and timing changes in both implementations of GraceSignInk.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of GraceSignInk.",
       "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of GraceSignInk.",
-      "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of GraceSignInk."
+      "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of GraceSignInk.",
+      "sequence86_review": "Reviewed corresponding optical and timing changes in both implementations of GraceSignInk."
     },
     "GraceSignInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/GraceSignInkTest.java",
@@ -29342,14 +29348,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OrphanStemHeads.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OrphanStemHeads.java",
       "license": "Apache-2.0",
-      "source_sha256": "36972cc837b17ef63c4fc9c87ebdbf8a9c103d86a9e08426431652f9401a7569",
-      "source_normalized_sha256": "36972cc837b17ef63c4fc9c87ebdbf8a9c103d86a9e08426431652f9401a7569",
-      "standalone_sha256": "ef500568ed8da3a26fd27c11876dd6ffa1f5ea3b24be86207bd13fb9bad2884f",
-      "standalone_normalized_sha256": "ef500568ed8da3a26fd27c11876dd6ffa1f5ea3b24be86207bd13fb9bad2884f",
-      "reviewed_app_commit": "74735602b2d01072d7b7196f7b376f9f844ac5e3",
+      "source_sha256": "4dd4eb8f64a99f87b2f5b1d791f9f90b809a3b09a36afe155ccb0c46ed7267a8",
+      "source_normalized_sha256": "4dd4eb8f64a99f87b2f5b1d791f9f90b809a3b09a36afe155ccb0c46ed7267a8",
+      "standalone_sha256": "94d6296f1404c44b7d504cfbf85d7eedc2635002d6b13f01302dddfd6ab9b5c2",
+      "standalone_normalized_sha256": "94d6296f1404c44b7d504cfbf85d7eedc2635002d6b13f01302dddfd6ab9b5c2",
+      "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
       "reviewed_source_state": "committed-app-source",
       "sequence85_review": "Reviewed corresponding optical and timing changes in both implementations of OrphanStemHeads.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of OrphanStemHeads."
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of OrphanStemHeads.",
+      "sequence86_review": "Reviewed corresponding optical and timing changes in both implementations of OrphanStemHeads."
     },
     "OrphanStemHeadsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OrphanStemHeadsTest.java",
@@ -29376,6 +29383,71 @@
       "reviewed_source_state": "committed-app-source",
       "sequence85_review": "Procedural paired controls for UnlabelledStemCut.",
       "review_note": "Procedural paired controls for UnlabelledStemCut."
+    },
+    "DisplacedHeaderTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedHeaderTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DisplacedHeaderTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "bfdff97ec8adfae8ec485681eeee78d88298e579c13647aee251cee4dc30d9f6",
+      "source_normalized_sha256": "bfdff97ec8adfae8ec485681eeee78d88298e579c13647aee251cee4dc30d9f6",
+      "standalone_sha256": "6fa8f34b6141e208c95908cf2a90432545e3b24dd486e68e73d1b19b0087480d",
+      "standalone_normalized_sha256": "6fa8f34b6141e208c95908cf2a90432545e3b24dd486e68e73d1b19b0087480d",
+      "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
+      "reviewed_source_state": "committed-app-source",
+      "sequence86_review": "Procedural paired controls for DisplacedHeader.",
+      "review_note": "Procedural paired controls for DisplacedHeader."
+    },
+    "GraceTurnSpacingTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/GraceTurnSpacingTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/GraceTurnSpacingTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "222c57f21f8bb9e9197d0a15c0d37f39dac92e678df800ef0f7f881bc072c519",
+      "source_normalized_sha256": "222c57f21f8bb9e9197d0a15c0d37f39dac92e678df800ef0f7f881bc072c519",
+      "standalone_sha256": "892a498a2c8a1e3df766d544caceb4bc0a2b5c5fe0c4bdc8fe0f94875db9ae22",
+      "standalone_normalized_sha256": "892a498a2c8a1e3df766d544caceb4bc0a2b5c5fe0c4bdc8fe0f94875db9ae22",
+      "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
+      "reviewed_source_state": "committed-app-source",
+      "sequence86_review": "Procedural paired controls for GraceTurnSpacing.",
+      "review_note": "Procedural paired controls for GraceTurnSpacing."
+    },
+    "HairpinTieGuard.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/HairpinTieGuard.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/HairpinTieGuard.java",
+      "license": "Apache-2.0",
+      "source_sha256": "e75cfbb059987dcd3e875c42086366c0a86e0da214c75e196e2399641e2133e1",
+      "source_normalized_sha256": "e75cfbb059987dcd3e875c42086366c0a86e0da214c75e196e2399641e2133e1",
+      "standalone_sha256": "46c8354b0d5d09ccdaaa22eb6c9934f1ac0ce5c9991db158a933232d104696fd",
+      "standalone_normalized_sha256": "46c8354b0d5d09ccdaaa22eb6c9934f1ac0ce5c9991db158a933232d104696fd",
+      "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
+      "reviewed_source_state": "committed-app-source",
+      "sequence86_review": "Reviewed corresponding optical and timing changes in both implementations of HairpinTieGuard.",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of HairpinTieGuard."
+    },
+    "HairpinTieGuardTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/HairpinTieGuardTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/HairpinTieGuardTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "1146d3a4e327e55ea1413900cfa592673452952b7fa83097b13a4da8b4bbb4c5",
+      "source_normalized_sha256": "1146d3a4e327e55ea1413900cfa592673452952b7fa83097b13a4da8b4bbb4c5",
+      "standalone_sha256": "04dae360b32116769c482366f863775bbb4247c3af5d096e528c0d314c51b99a",
+      "standalone_normalized_sha256": "04dae360b32116769c482366f863775bbb4247c3af5d096e528c0d314c51b99a",
+      "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
+      "reviewed_source_state": "committed-app-source",
+      "sequence86_review": "Procedural paired controls for HairpinTieGuard.",
+      "review_note": "Procedural paired controls for HairpinTieGuard."
+    },
+    "PageHeadExamplesTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PageHeadExamplesTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PageHeadExamplesTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "1a527a32c559278aa5b434007ac496a6f78458d67086a0dd6ba7846db7aa0790",
+      "source_normalized_sha256": "1a527a32c559278aa5b434007ac496a6f78458d67086a0dd6ba7846db7aa0790",
+      "standalone_sha256": "a480c1393c5e8a37bb6490a62f6d88465855c7dda9e13133d9a16f0b1cb48094",
+      "standalone_normalized_sha256": "a480c1393c5e8a37bb6490a62f6d88465855c7dda9e13133d9a16f0b1cb48094",
+      "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
+      "reviewed_source_state": "committed-app-source",
+      "sequence86_review": "Procedural paired controls for PageHeadExamples.",
+      "review_note": "Procedural paired controls for PageHeadExamples."
     }
   },
   "finite_curved_approach_review": {
@@ -36458,6 +36530,14 @@
     "reviewed_app_commit": "74735602b2d01072d7b7196f7b376f9f844ac5e3",
     "app_dependencies_sha256": {
       "tools/native-worker/decoder-sources.txt": "c7aaf4575936ce7e773c4fb6ac73bd9bf12cedc9ac62b1affc1dc2f8414ef476"
+    },
+    "standalone_exports_sha256": {}
+  },
+  "sequence86_review": {
+    "scope": "Compare independent printed heads within the page, verify clipped key and meter evidence, retain grace turns, reject diverging hairpin arms as ties.",
+    "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
+    "app_dependencies_sha256": {
+      "tools/native-worker/decoder-sources.txt": "65c78631937d09eb385f870b08f71ce8059acbf3a9c499cec6f559e06523d0dc"
     },
     "standalone_exports_sha256": {}
   }

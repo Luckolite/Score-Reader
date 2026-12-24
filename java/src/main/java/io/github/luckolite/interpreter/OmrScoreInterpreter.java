@@ -17148,7 +17148,13 @@ final class OmrScoreInterpreter {
                 if (strongest == 1
                         && clef == null
                         && !cancelledSignature
-                        && run.get(0).x - boundary > staff.gap * 3) continue;
+                        && run.get(0).x - boundary > staff.gap * 3
+                        && !(measureIndex == 0 && firstInRow && doubleBar && sharps == 1
+                            && run.size() == 1 && staff.count >= 3 && staff.index > 0
+                            && staff.index + 1 < staff.count
+                            && SquareAltoClef.openingSharp(repeatedSharpSource == null ? annotationRaw : repeatedSharpSource,
+                                    width, height, boundary,
+                                    staff.bottom, staff.gap, run.get(0).x, firstHead))) continue;
                 // Close accidentals on a chord are not a new key. Multiple glyphs
                 // need a boundary or the ordered fourth/fifth signature pattern.
                 if (!signatureHeader
@@ -70987,6 +70993,12 @@ final class OmrScoreInterpreter {
                         && !tieSurvivesOwnedFlatMask(labels, gray, width, height, staffs, previous, current, ownedFlat))
                     continue;
                 float gap = (previous.staffGap + current.staffGap) * .5f;
+
+                if (!printedLedgerTie && current.event.measureIndex() == previous.event.measureIndex()
+                        && Math.abs(previous.head.centerY - current.head.centerY) <= .18f * gap
+                        && HairpinTieGuard.onlyHairpin(guideGray, annotationGray, width, height,
+                                previous.head.centerX, current.head.centerX,
+                                (previous.head.centerY + current.head.centerY) * .5f, gap)) continue;
                 if (current.event.measureIndex() == previous.event.measureIndex() + 1
                         && current.event.staffStep() >= 14 && previous.event.staffStep() >= 14
                         && Math.abs(previous.head.centerY - current.head.centerY) <= .18f * gap) {

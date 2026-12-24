@@ -324,4 +324,37 @@ final class SquareAltoClef {
         }
         return true;
     }
+
+    // A bracket can move the estimated starting edge inside a split alto clef.
+    // Only extend the key window for a confirmed C clef and a separate F sharp.
+    static boolean openingSharp(byte[] ink, int w, int h, float edge, float bottom,
+            float gap, float sharp, float firstHead) {
+        if (ink == null || ink.length != (long) w * h || !(gap >= 10 && gap <= 40)
+                || !(sharp > edge + 3 * gap && sharp <= edge + 4.5f * gap
+                    && firstHead - sharp >= 2 * gap && sharp > gap && sharp < w - gap
+                    && bottom > 5 * gap && bottom < h - 2 * gap)
+                || historical(ink, w, h, edge, bottom - 2 * gap, gap, null) != ScoreNoteEvent.CLEF_ALTO)
+            return false;
+        int x = Math.round(sharp), y = Math.round(bottom - 3.5f * gap);
+        int wing = Math.round(.29f * gap);
+        int spines = 0, open = 0, upper = 0, lower = 0;
+        int margin = Math.round(.95f * gap), arm = Math.round(.5f * gap);
+        boolean upperArm = false, lowerArm = false;
+        for (int j = -Math.round(1.2f * gap); j <= 1.2f * gap; j++) {
+            int at = (y + j) * w + x;
+            if ((ink[at - wing] & 255) >= 165 || (ink[at + wing] & 255) >= 165) continue;
+            spines++;
+            if ((ink[at] & 255) > 170) open++;
+            if ((ink[at] & 255) < 140 && Math.abs(j) >= .2f * gap && Math.abs(j) < .85f * gap) {
+                if (j < 0) upper++; else lower++;
+                // Lines pass through the whole window. A crossbar ends beside the glyph.
+                if ((ink[at - margin] & 255) > 165 && (ink[at + margin] & 255) > 165
+                        && (ink[at - arm] & 255) < 140) {
+                    if (j < 0) upperArm = true;
+                    else lowerArm = true;
+                }
+            }
+        }
+        return upperArm && lowerArm && spines >= 2 * gap && open >= .55f * gap && upper >= .25f * gap && lower >= .25f * gap;
+    }
 }
