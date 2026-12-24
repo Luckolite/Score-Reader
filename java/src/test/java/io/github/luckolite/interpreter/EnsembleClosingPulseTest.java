@@ -5,6 +5,7 @@ package io.github.luckolite.interpreter;
 import static org.junit.Assert.*;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import org.junit.Test;
 
 public class EnsembleClosingPulseTest {
@@ -81,6 +82,39 @@ public class EnsembleClosingPulseTest {
                 assertEquals(5, out.size());
                 for (int i = 0; i < 5; i++) assertEquals(i * .5, out.get(row.get(2*i+1)).onset(), 0);
             } else assertTrue(out.isEmpty());
+        }
+    }
+
+    @Test public void missingRestMustNotEraseASixteenthPairOrPrintedSecondaryBeam() {
+        for (int variant = 0; variant < 6; variant++) {
+            var notes = new ArrayList<ScoreNoteEvent>();
+            for (int i = 0; i < 8; i++) {
+                float x = .05f + .12f * i;
+                notes.add(head(0, x - (i == 4 ? .029f : 0), 1, 0, 0));
+                if (i < 5) notes.add(head(1, x - (i == 4 ? .05f : 0),
+                        i == 3 || variant == 0 && i == 4 ? 2 : 1, 0, 0)
+                        .withFollowingRest(i == 4 ? .5f : 0));
+            }
+            var rests = List.of(new ScoreRestEvent(0, .65f, .4f, .02f, 1, 4, .5),
+                    new ScoreRestEvent(0, .77f, .4f, .02f, 1, 4, 1));
+            var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                    .withRests(rests).withMeterChanges(List.of(new ScoreMeterChange(0, 4, 4)));
+            if (variant != 0) {
+                int first = variant == 4 ? 6 : 7;
+                var group = new ScoreBeamSource.Group("beam", List.of(
+                        new ScoreBeamSource.Column(List.of(new ScoreBeamSource.Anchor(0, first))),
+                        new ScoreBeamSource.Column(List.of(new ScoreBeamSource.Anchor(0, first + 2)))),
+                        List.of(variant == 1 || variant >= 4 ? 3 : 1),
+                        variant == 2 ? List.of(new ScoreBeamSource.Hook(
+                                0, 2, ScoreBeamSource.Direction.FORWARD)) : List.of());
+                var beams = ScoreBeamSource.capture(0, notes.size(), List.of(group), List.of());
+                if (variant == 5) beams = beams.edited(List.of(0, 1, 2, 3, 4, 5, 7, 7, 9, 9, 10, 11, 12));
+                page = page.withBeamSource(beams);
+            }
+            try (var ignored = ScoreNoteTiming.beginTimingSession(page)) {
+                assertEquals(variant == 3 || variant == 4 ? .5 : .25,
+                        ScoreNoteTiming.resolvedWrittenDurationBeats(notes.get(7), notes, 4), 0);
+            }
         }
     }
 }

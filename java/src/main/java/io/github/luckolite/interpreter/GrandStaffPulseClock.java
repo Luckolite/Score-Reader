@@ -1504,7 +1504,7 @@ final class GrandStaffPulseClock {
                     && pairedOverPedal(entry.getValue(), rests.getOrDefault(bar, List.of()), result)) continue;
             if (span == 4 && (meter == null || meter.denominator() == 4) && bar >= 0
                     && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
-                EnsemblePhrasePulse.place(entry.getValue(), rests.getOrDefault(bar, List.of()), result);
+                EnsemblePhrasePulse.place(entry.getValue(), rests.getOrDefault(bar, List.of()), result, score);
             if (meter != null && meter.denominator() == 8 && meter.numerator() % 3 == 0
                     && bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
                 EnsemblePhrasePulse.compound(entry.getValue(), rests.getOrDefault(bar, List.of()), meter.numerator() / 3, result);

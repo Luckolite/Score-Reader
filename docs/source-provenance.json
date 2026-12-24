@@ -2818,13 +2818,13 @@
     },
     "GrandStaffPulseClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
-      "source_sha256": "29278b42caf0f8ab097a7fdec4ba859e553b0ad2c1c203fdf0af8060cab2707e",
-      "source_normalized_sha256": "29278b42caf0f8ab097a7fdec4ba859e553b0ad2c1c203fdf0af8060cab2707e",
+      "source_sha256": "ce8ac8d2eba012555048695cb69610b2868391e7a8d3623447a2f971838bfc32",
+      "source_normalized_sha256": "ce8ac8d2eba012555048695cb69610b2868391e7a8d3623447a2f971838bfc32",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "94b86c969fe4e4070eb0d5e3aba19e51be84068ac82b347d0fe3147155d742ca",
-      "standalone_normalized_sha256": "94b86c969fe4e4070eb0d5e3aba19e51be84068ac82b347d0fe3147155d742ca",
+      "standalone_sha256": "b6bdacdf4415bdafc89062a82298aa4ec8142913b5162227755348648b82ee8f",
+      "standalone_normalized_sha256": "b6bdacdf4415bdafc89062a82298aa4ec8142913b5162227755348648b82ee8f",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "ad98f5a1a895a76bbb9f2610a2d5bb3974de2e39",
+      "reviewed_app_commit": "a33bebe248429b9d5c216a7bbefc9d949aa94b17",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock.",
@@ -2850,7 +2850,8 @@
       "sequence45_review": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock.",
       "sequence51_review": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock.",
       "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock.",
-      "sequence88_review": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock."
+      "sequence88_review": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock.",
+      "sequence97_review": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -10289,20 +10290,21 @@
     },
     "PrintedRuleInkOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRuleInkOwnership.java",
-      "reviewed_app_commit": "147a38e12749567eac22a1c0f2413cbd262294c9",
+      "reviewed_app_commit": "a33bebe248429b9d5c216a7bbefc9d949aa94b17",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership.",
-      "source_sha256": "5e9ffc83c325018adac45200e984b2b1c9dcbf4db9f9a0337b1a092df88010d9",
-      "source_normalized_sha256": "a6329b0c6c9393326e5f7bfd5a540fe6e5d27713342f230fa596158021a53c61",
+      "source_sha256": "4ce7de1d3a0a80818ec4a8179415f353ca5a31c56590089661937a3872d465e7",
+      "source_normalized_sha256": "884c0e35e15cbfd18fca22f60729d1268afb32b80b91bf9bf890c7c5fde36209",
       "scoped_reviewed_app_commit": "0a805317ca2c737cba57a2596680cadfabc0627f",
       "reviewed_source_state": "committed-app-source",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRuleInkOwnership.java",
-      "standalone_sha256": "67e24fa0b2460d63006c8be9e9362f2e37af75f302c554b6adf2a37011931895",
-      "standalone_normalized_sha256": "6d66d961e20f7373d0d117c575dbbf9bcbb68a665f011c687bec467d70512c59",
+      "standalone_sha256": "90abeea51c2e36a89ce5634da6c52eff279488848773e1b1fdc307a435b9c2cf",
+      "standalone_normalized_sha256": "03c4470c6f960703f3b28f9d07b700b96697c8d9f18681e947f33ca2b29f61a2",
       "paired_source_review": "Both use the same narrow and standard rule tests. The standalone sampler reuses its center and support fields, whereas the app returns sample arrays. The paired rule, narrow-reference and ledger probes agree.",
       "sequence42_review": "Both platforms now use the same rule sampler and continuous-width check. The narrow and full sampling entry points remain distinct.",
       "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership.",
       "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership.",
-      "sequence96_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership."
+      "sequence96_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership.",
+      "sequence97_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership."
     },
     "PrintedServiceCreditMarks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/PrintedServiceCreditMarks.java",
@@ -25672,11 +25674,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/EnsemblePhrasePulse.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/EnsemblePhrasePulse.java",
       "license": "Apache-2.0",
-      "source_sha256": "001a105394b1105d64db4c0eb7a1dadc4cca61aa47c58937654e35fa954cdd0d",
-      "source_normalized_sha256": "001a105394b1105d64db4c0eb7a1dadc4cca61aa47c58937654e35fa954cdd0d",
-      "standalone_sha256": "95fef31540e972390ccdf8ee23f166b284fc39cc94877fba55c2fd15960ecf3e",
-      "standalone_normalized_sha256": "95fef31540e972390ccdf8ee23f166b284fc39cc94877fba55c2fd15960ecf3e",
-      "reviewed_app_commit": "ce865d3b12d36cefc96cf9cf1ce51531b8e31dc0",
+      "source_sha256": "dfd68d261833b53f34213443ac0f6a967876db02c03e52cac45bd483083ff671",
+      "source_normalized_sha256": "dfd68d261833b53f34213443ac0f6a967876db02c03e52cac45bd483083ff671",
+      "standalone_sha256": "4c8b014f11deeb678d9e8257c11a1e0d41157ddd2b514a567fb0363d531736ef",
+      "standalone_normalized_sha256": "4c8b014f11deeb678d9e8257c11a1e0d41157ddd2b514a567fb0363d531736ef",
+      "reviewed_app_commit": "a33bebe248429b9d5c216a7bbefc9d949aa94b17",
       "reviewed_source_state": "committed-app-source",
       "sequence42_review": "Reviewed corresponding optical and timing changes in both implementations of EnsemblePhrasePulse.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of EnsemblePhrasePulse.",
@@ -25686,7 +25688,8 @@
       "sequence47_review": "Reviewed corresponding optical and timing changes in both implementations of EnsemblePhrasePulse.",
       "sequence88_review": "Reviewed corresponding optical and timing changes in both implementations of EnsemblePhrasePulse.",
       "sequence92_review": "Reviewed corresponding optical and timing changes in both implementations of EnsemblePhrasePulse.",
-      "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of EnsemblePhrasePulse."
+      "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of EnsemblePhrasePulse.",
+      "sequence97_review": "Reviewed corresponding optical and timing changes in both implementations of EnsemblePhrasePulse."
     },
     "EnsemblePhrasePulseTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsemblePhrasePulseTest.java",
@@ -26203,16 +26206,17 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleClosingPulseTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/EnsembleClosingPulseTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "a23465618ef1a9b36787576b84457dff128ed221b481c23cfe37e4867e5d362e",
-      "source_normalized_sha256": "a23465618ef1a9b36787576b84457dff128ed221b481c23cfe37e4867e5d362e",
-      "standalone_sha256": "c04f1a3d1313905c5a3d8eaef6a05ef80a14d3af8e306855d2fa796ffa274205",
-      "standalone_normalized_sha256": "c04f1a3d1313905c5a3d8eaef6a05ef80a14d3af8e306855d2fa796ffa274205",
-      "reviewed_app_commit": "ce865d3b12d36cefc96cf9cf1ce51531b8e31dc0",
+      "source_sha256": "09bb6f9c4de4cd3ec56ee73f5f3931925ba98818976d11bfa20dd868d7d158d3",
+      "source_normalized_sha256": "09bb6f9c4de4cd3ec56ee73f5f3931925ba98818976d11bfa20dd868d7d158d3",
+      "standalone_sha256": "cc77e7d42dc8bc8cf7d0d907ea6bf1368f979bba9cda9301652a4c541675f913",
+      "standalone_normalized_sha256": "cc77e7d42dc8bc8cf7d0d907ea6bf1368f979bba9cda9301652a4c541675f913",
+      "reviewed_app_commit": "a33bebe248429b9d5c216a7bbefc9d949aa94b17",
       "reviewed_source_state": "committed-app-source",
       "sequence44_review": "Procedural paired controls for EnsembleClosingPulse.",
       "review_note": "Procedural paired controls for EnsembleClosingPulse.",
       "sequence92_review": "Procedural paired controls for EnsembleClosingPulse.",
-      "sequence94_review": "Procedural paired controls for EnsembleClosingPulse."
+      "sequence94_review": "Procedural paired controls for EnsembleClosingPulse.",
+      "sequence97_review": "Procedural paired controls for EnsembleClosingPulse."
     },
     "EnsembleCompoundMeterTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleCompoundMeterTest.java",
@@ -29761,15 +29765,16 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedRuleInkOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedRuleInkOwnershipTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "135eb347997235a0854e5b2902da8f35f596f0da0883cdf8f47dc749dcf47cf2",
-      "source_normalized_sha256": "c8b4417d9262b1dac0714db8a6d793dd992f68f54561a673e9fbe8bb890ac8f7",
-      "standalone_sha256": "f88689f3a70170de32151ac4485cd3ef47e4cdbfe78cb7519be6c1b598897335",
-      "standalone_normalized_sha256": "ff496c5403097a8c02f9885a1250816daecc85eb7e5947e50619d38b424d7b64",
-      "reviewed_app_commit": "147a38e12749567eac22a1c0f2413cbd262294c9",
+      "source_sha256": "4f408c572ab961755c1b070402d737fb6b94a035e11463b8634b63996489c850",
+      "source_normalized_sha256": "7b4648825fe87f0cc2760ab3fe8bb39502e8e3f379e7f5c390024a3ea4abc050",
+      "standalone_sha256": "c752486d374094ab01be56423d0fee2102be2d14060388b437ef605352af5309",
+      "standalone_normalized_sha256": "b6c27f11a6ba97543f820accef10ee3990e4c834b098690975058f58c048d868",
+      "reviewed_app_commit": "a33bebe248429b9d5c216a7bbefc9d949aa94b17",
       "reviewed_source_state": "committed-app-source",
       "sequence94_review": "Procedural paired controls for PrintedRuleInkOwnership.",
       "review_note": "Procedural paired controls for PrintedRuleInkOwnership.",
-      "sequence96_review": "Procedural paired controls for PrintedRuleInkOwnership."
+      "sequence96_review": "Procedural paired controls for PrintedRuleInkOwnership.",
+      "sequence97_review": "Procedural paired controls for PrintedRuleInkOwnership."
     },
     "RegionalStaffEdgeTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegionalStaffEdgeTest.java",
@@ -36941,6 +36946,12 @@
   "sequence96_review": {
     "scope": "Review staff projection tie-breaking, outer-rule continuity and clef cuts in short pickups.",
     "reviewed_app_commit": "147a38e12749567eac22a1c0f2413cbd262294c9",
+    "app_dependencies_sha256": {},
+    "standalone_exports_sha256": {}
+  },
+  "sequence97_review": {
+    "scope": "Review subdivision ownership and repeated ledger lines near stems.",
+    "reviewed_app_commit": "a33bebe248429b9d5c216a7bbefc9d949aa94b17",
     "app_dependencies_sha256": {},
     "standalone_exports_sha256": {}
   }

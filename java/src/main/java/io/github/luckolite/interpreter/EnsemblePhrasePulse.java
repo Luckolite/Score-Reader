@@ -214,7 +214,7 @@ final class EnsemblePhrasePulse {
     // A complete line fixes the opening beat even when the header takes up
     // part of the bar. Require every attack and every trailing rest to agree.
     private static void alignedEighths(Map<Integer, List<ScoreNoteEvent>> parts,
-            List<ScoreRestEvent> rests, Map<ScoreNoteEvent, Placement> out) {
+            List<ScoreRestEvent> rests, Map<ScoreNoteEvent, Placement> out, ScorePageInterpretation score) {
         for (var entry : parts.entrySet()) {
             var clock = entry.getValue();
             if (clock.size() != 8 || rests.stream().anyMatch(r -> r.staffIndex() == entry.getKey())
@@ -246,10 +246,40 @@ final class EnsemblePhrasePulse {
                     }
                     slot += (int) (2 * r.durationBeats());
                 }
-                if (slot == 8) for (int i = 0; i < size; i++)
+                if (slot != 8 || subdivided(line, score)) continue;
+                for (int i = 0; i < size; i++)
                     out.put(line.get(i), new Placement(i * .5, .5, 4));
             }
         }
+    }
+
+    // Only the shorter part is being retimed. A pair of sixteenths or a
+    // printed subdivision on that part may indicate an omitted rest.
+    private static boolean subdivided(List<ScoreNoteEvent> line, ScorePageInterpretation score) {
+        for (int i = 1; i < line.size(); i++)
+            if (line.get(i - 1).beamCount() == 2 && line.get(i).beamCount() == 2) return true;
+        if (score == null || score.beamSource().groups().isEmpty()) return false;
+        // Retain ambiguous ownership too. An edit can leave two notes with
+        // the same printed origin, which a resolved column cannot disambiguate.
+        var origins = score.beamSource().noteOrigins();
+        var anchors = new java.util.HashSet<ScoreBeamSource.Anchor>();
+        for (int i = 0; i < origins.size(); i++) {
+            var owner = score.notes().get(i);
+            for (var n : line)
+                if (owner == n) {
+                    origins.get(i).ifPresent(anchors::add);
+                    break;
+                }
+        }
+        if (anchors.isEmpty()) return false;
+        for (var group : score.beamSource().groups()) {
+            if (group.tupletMark() == null && group.hooks().isEmpty()
+                    && group.bridges().stream().allMatch(mask -> mask == 1)) continue;
+            for (var column : group.columns())
+                for (var member : column.members())
+                    if (anchors.contains(member)) return true;
+        }
+        return false;
     }
 
     private static boolean eighthRun(List<ScoreNoteEvent> line, double tail,
@@ -268,6 +298,11 @@ final class EnsemblePhrasePulse {
     }
 
     static void place(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, Map<ScoreNoteEvent, Placement> out) {
+        place(row, rests, out, null);
+    }
+
+    static void place(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            Map<ScoreNoteEvent, Placement> out, ScorePageInterpretation score) {
         if (row.size() < 9 || row.size() > 256 || row.get(0).staffCount() < 3) return;
         int count = row.get(0).staffCount();
         var parts = new HashMap<Integer, List<ScoreNoteEvent>>();
@@ -275,7 +310,7 @@ final class EnsemblePhrasePulse {
             if (n.staffCount() != count) return;
             parts.computeIfAbsent(n.staffIndex(), k -> new ArrayList<>()).add(n);
         }
-        if (!rests.isEmpty()) alignedEighths(parts, rests, out);
+        if (!rests.isEmpty()) alignedEighths(parts, rests, out, score);
         if (row.size() >= 48) parallelSixes(parts, rests, out);
         for (var r : rests) parts.remove(r.staffIndex());
         parts.values().removeIf(p -> p.size() < 4 || p.size() > 16 || p.stream().anyMatch(n ->

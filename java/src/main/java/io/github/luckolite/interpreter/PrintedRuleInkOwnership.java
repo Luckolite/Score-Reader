@@ -429,14 +429,23 @@ final class PrintedRuleInkOwnership {
             float staffTop, float gap, float slope, int threshold) {
         float phase = (center-staffTop)/gap;
         int rule = Math.round(phase);
+        if ((rule == -1 || rule == 5) && Math.abs(phase-rule) <= .18f && Math.abs(slope) <= .02f
+                && gap >= 12 && gap <= 30)
+            return pairedLedgers(g,w,h,x,center,rule == -1 ? staffTop : staffTop+4*gap,
+                    gap,rule == -1 ? 1 : -1,threshold);
         boolean outer = rule == 0 || rule == 4;
         int reach = Math.round(1.65f * gap), margin = Math.round(.12f * gap);
         if (!(gap >= 12 && gap <= 30 && Math.abs(slope) <= .06f && rule >= 0 && rule <= 4
-                && Math.abs(phase-rule) <= (outer ? .08f : .24f))
+                && Math.abs(phase-rule) <= (outer ? .20f : .24f))
                 || x < reach || x + reach >= w || center < 1.5f*gap || center + 1.5f*gap >= h) return false;
         // On an outer staff line both neighbors are on the same side. Require
         // the line itself to continue beyond both possible ends of the slash.
         if (outer && !FlagRootStaffRule.matches(g,w,h,Math.round(center),x,gap,threshold)) return false;
+        if (outer && Math.abs(phase-rule) > .08f) {
+            float[] local = PrintedDirectionStaff.printedRules(g,w,h,x,staffTop+4*gap,gap);
+            if (local == null || Math.abs(local[1]-gap) > .04f*gap
+                    || Math.abs(center - (local[0] - (4-rule)*local[1])) > .08f*gap) return false;
+        }
         float firstRule = rule == 0 ? center + 2*gap : center - gap;
         float secondRule = rule == 4 ? center - 2*gap : center + gap;
         if (!wideRule(g,w,h,x,firstRule,slope,threshold,reach,margin)
@@ -465,6 +474,41 @@ final class PrintedRuleInkOwnership {
                 }
             }
             if (b < .20f*gap || Math.abs(near/(float)a - far/(float)b) > .12f*gap) return false;
+        }
+        return true;
+    }
+
+    // Two short parallel ledger lines can cross the same stem. Their matching,
+    // asymmetric tips distinguish them from a slash written through the stem.
+    private static boolean pairedLedgers(byte[] g, int w, int h, int x, float center, float boundary,
+            float gap, int inward, int threshold) {
+        int r = Math.round(gap), y = Math.round(center), outer = Math.round(center-inward*gap);
+        if (x < 3*r || x + 3*r >= w || y < 3*r || y + 3*r >= h
+                || !wideRule(g,w,h,x,boundary,0,threshold,2*r,Math.round(.16f*gap))) return false;
+        int left = 0, right = 0;
+        for (int row : new int[]{y,outer}) {
+            int p = row*w + x, a = 0, b = 0;
+            if ((g[p]&255) >= threshold) return false;
+            while (a < r && (g[p-inward*(a+1)]&255) < threshold) a++;
+            while (b < 2*r && (g[p+inward*(b+1)]&255) < threshold) b++;
+            if (a < .55f*gap || a > .85f*gap || b < 1.25f*gap || b > 1.75f*gap
+                    || a+b < 1.95f*gap || left != 0 && (Math.abs(left-a) > .15f*gap
+                    || Math.abs(right-b) > .15f*gap)) return false;
+            left = a;
+            right = b;
+            int margin = Math.round(.32f*gap);
+            for (int k = -a+1; k < b; k++) {
+                if (Math.abs(k) < .35f*gap) continue;
+                int at = p + inward*k;
+                if ((g[at-margin*w]&255) < threshold || (g[at+margin*w]&255) < threshold
+                        || (g[at-w]&255) >= threshold && (g[at+w]&255) >= threshold) return false;
+            }
+        }
+        int reach = Math.round(1.1f*gap);
+        for (int i = -r; i <= reach; i++) {
+            int p = (y + i*inward)*w + x;
+            if ((g[p-1]&255) >= threshold && (g[p]&255) >= threshold && (g[p+1]&255) >= threshold)
+                return false;
         }
         return true;
     }

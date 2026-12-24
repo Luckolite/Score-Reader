@@ -264,4 +264,31 @@ public final class PrintedRuleInkOwnershipTest {
             assertFalse(PrintedRuleInkOwnership.heavyInterior(g, W, H, X, y-.5f, TOP, G, 0, 165));
         }
     }
+
+    @Test public void shiftedEdgeNeedsFullyRegisteredStaff() {
+        var g = heavyBand();
+        int bottom = TOP + 4*G;
+        assertTrue(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,bottom-.5f,TOP+1,G,0,165));
+        for (int y = TOP-3; y < TOP+3; y++)
+            Arrays.fill(g, y*W, y*W+W, (byte)255);
+        assertFalse(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,bottom-.5f,TOP+1,G,0,165));
+    }
+
+    @Test public void ledgerPairRequiresShaftMatchingTipsAndStaff() {
+        for (int direction : new int[]{1,-1}) {
+            byte[] g = new byte[W*H];
+            Arrays.fill(g,(byte)255);
+            int y = 112, top = direction == 1 ? y+G : y-5*G;
+            for (int i=-G; i<=2*G; i++) g[(y+i*direction)*W+X]=0;
+            for (int j=-1; j<=1; j++)
+                for (int i=-11; i<=24; i++) g[(y+j)*W+X+i*direction]=0;
+            Arrays.fill(g,(y+G*direction)*W+X-40,(y+G*direction)*W+X+41,(byte)0);
+            assertFalse(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,y,top,G,0,165));
+            for (int j=-1; j<=1; j++)
+                for (int i=-11; i<=24; i++) g[(y-G*direction+j)*W+X+i*direction]=0;
+            assertTrue(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,y,top,G,0,165));
+            g[(y+G/2*direction)*W+X]=(byte)255;
+            assertFalse(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,y,top,G,0,165));
+        }
+    }
 }
