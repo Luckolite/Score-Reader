@@ -1532,6 +1532,8 @@ public final class SheetInterpreter {
         if (complete != beforeSourceClock)
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
+        if (physicalPage == 0 && (inheritedMeter == null || inheritedMeter.numerator() == 4 && inheritedMeter.denominator() == 4))
+            complete = RepeatedRestBeamClock.apply(complete, annotationGray, width, height, staffs);
         complete = PrintedBeamCompletion.secondary(complete, gray, annotationGray, width, height, staffs);
         return new AnalyzedPage(
                 complete,

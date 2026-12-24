@@ -8355,15 +8355,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "9120f316ee35de442848ef437b30c9346693d0aa2ea9879fbba012277f6b9008",
+      "source_sha256": "c6a04a93ef83a075674bafe11c35a52468ea18710d723fb24135cebf42e5119c",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "The displaced pair fallback preserves the original stem search, then verifies the opposite direction with narrow shaft labels and ink on both planes. Matching seam logic on both paths.",
-      "source_normalized_sha256": "57b0cd5647c5ed791e806e87f46919707053691d28a3772fc20aaaf17f50f8bc",
+      "review_note": "Both paths check matching staff-relative flat sequences across the pair and distinguish a crowded chord accidental from a mid-bar signature.",
+      "source_normalized_sha256": "8d152413408340d8c5966ac16a172528a95c864841f7d4b9d1cc8300e2042d8c",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "7007d05463791e06263fdf1348add766385ff6183a4f4ee95496e8c7163975ff",
+      "standalone_sha256": "e15c28d8de2d4edaba8059dd8ca7f423f2d9eb8f844a4e5a4d952af5e194568c",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "9f96a8693318aacc04f4962e29675dae687c13c3",
+      "reviewed_app_commit": "8bb47339300f2bb6589f2af9ed97887de9bbfe4a",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8374,7 +8374,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "21e63eb06e4d4fcd8bd9f0181a45102e040ee06795c00fc0a43ef0e4e839dbfd",
+      "standalone_normalized_sha256": "611939da67f137133289a3eae593d43cb4bbb9ca63fb40378676cde1b1e670be",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8580,7 +8580,8 @@
       "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
       "sequence95_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
       "sequence99_review": "Both paths recognize matching bounded flat candidates only with the same original parent and tiny proven rule fragment. App passes typed candidate ancestry through an overload. Reader uses component ancestry. Ledger checks require an independently supported neighbor.",
-      "sequence103_review": "The displaced pair fallback preserves the original stem search, then verifies the opposite direction with narrow shaft labels and ink on both planes. Matching seam logic on both paths."
+      "sequence103_review": "The displaced pair fallback preserves the original stem search, then verifies the opposite direction with narrow shaft labels and ink on both planes. Matching seam logic on both paths.",
+      "sequence105_review": "Both paths check matching staff-relative flat sequences across the pair and distinguish a crowded chord accidental from a mid-bar signature."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -13312,10 +13313,10 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "1d19df0df5488282c09275bae113469b3b775d6501cb785e4ef706033a0d00d4",
       "source_normalized_sha256": "20f895567975ebfb840698cdd4f6e62dccce5df63017cb7057cdcb609f6d70e2",
-      "standalone_sha256": "bfcebf47ea87ddc29abe48891b8d3671ed0936d353a59aebecd692f9f4075879",
+      "standalone_sha256": "e6be20556f12bf286cc66d14d26ee5ae45e2c8e8701dcf4019159c8f8427ffe1",
       "license": "Apache-2.0",
-      "review_note": "Native entry passes the exact provisional crop meter to the paired pulse resolver. Standalone SheetInterpreter already resolves pulse before Main suggests a cropped meter. Verified identical score fields with 6/8 in both decoders.",
-      "reviewed_app_commit": "730e97cb5e80a1cbb012668b5bfaf69154d78902",
+      "review_note": "The repeated opening clock runs before secondary beam reconciliation on both paths. The guide generator includes the hook from its shared completion fragment. Standalone also checks the supplied meter.",
+      "reviewed_app_commit": "8bb47339300f2bb6589f2af9ed97887de9bbfe4a",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13327,7 +13328,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "486dc6ae6dea0861002214627ef5acf5425d6dc83875be7fc3e4f9ca9e75112f",
+      "standalone_normalized_sha256": "a27039129b59144107dcf500963c4557a6c25e671d1cd730a125837465d41ab1",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13555,7 +13556,8 @@
       "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of NativePageGuide.java.",
       "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of NativePageGuide.java.",
       "sequence90_review": "Retain the original header for independent bracket recovery. Never restore a dismissed instrument-name column.",
-      "sequence104_review": "Native entry passes the exact provisional crop meter to the paired pulse resolver. Standalone SheetInterpreter already resolves pulse before Main suggests a cropped meter. Verified identical score fields with 6/8 in both decoders."
+      "sequence104_review": "Native entry passes the exact provisional crop meter to the paired pulse resolver. Standalone SheetInterpreter already resolves pulse before Main suggests a cropped meter. Verified identical score fields with 6/8 in both decoders.",
+      "sequence105_review": "The repeated opening clock runs before secondary beam reconciliation on both paths. The guide generator includes the hook from its shared completion fragment. Standalone also checks the supplied meter."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -29869,6 +29871,58 @@
       "reviewed_source_state": "committed-app-source",
       "sequence103_review": "Procedural paired controls for TrebleHalfOctave.",
       "review_note": "Procedural paired controls for TrebleHalfOctave."
+    },
+    "PairedFlatHeader.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedFlatHeader.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedFlatHeader.java",
+      "license": "Apache-2.0",
+      "source_sha256": "9a63b8691f789048e425833272d5443ed97c6bb3ae7b9cd98a52454756e781ce",
+      "source_normalized_sha256": "9b007383f939fe6868bd3347ecb4afbaea01ae0566bcc4d3e63e0bd2f0585e44",
+      "standalone_sha256": "79e38f28f6442ecc7343ac237d1eb87bcd26099e18331e769a0504cc9e371793",
+      "standalone_normalized_sha256": "8ae2118a5583e0f7d54505a2bc27d13cdde5c023344634ecd458e7f3d857e828",
+      "reviewed_app_commit": "8bb47339300f2bb6589f2af9ed97887de9bbfe4a",
+      "reviewed_source_state": "committed-app-source",
+      "sequence105_review": "Reviewed corresponding optical and timing changes in both implementations of PairedFlatHeader.",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of PairedFlatHeader."
+    },
+    "RepeatedRestBeamClock.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedRestBeamClock.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatedRestBeamClock.java",
+      "license": "Apache-2.0",
+      "source_sha256": "02fe583bd320e64bf7f1511cf2f36f2f78ba8eb398954def44a9a9d6dae78b56",
+      "source_normalized_sha256": "dab668f8792ef52dc2ecab0016f677e734905fba4aee818fc0a70c242213077c",
+      "standalone_sha256": "6acb25216e0d86ee47b0d63d759eaf773e02877f58b67660932b0d254e2c3f57",
+      "standalone_normalized_sha256": "f3ca827c20e78bd34a6b0effe46eecc62c08a16962f9cdc2be61431c199982e3",
+      "reviewed_app_commit": "8bb47339300f2bb6589f2af9ed97887de9bbfe4a",
+      "reviewed_source_state": "committed-app-source",
+      "sequence105_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatedRestBeamClock.",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of RepeatedRestBeamClock."
+    },
+    "PairedFlatHeaderTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedFlatHeaderTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedFlatHeaderTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "f70ac829f1cacb3c6f207eb4d56202023a5042362feb0ccd4a4d1b01f4b754d6",
+      "source_normalized_sha256": "ea1fe415dc59db0ee7fd7e74b54f532223d9662121ba921901b370f45b2744c7",
+      "standalone_sha256": "21171610fe3a8de9ca5f43f99324a074e1e95127f32911664bb9c1c718b346bc",
+      "standalone_normalized_sha256": "b1a1e063160705c0d8666b6a69ba898fa6721ea0557ccbc124902cdbd3468632",
+      "reviewed_app_commit": "8bb47339300f2bb6589f2af9ed97887de9bbfe4a",
+      "reviewed_source_state": "committed-app-source",
+      "sequence105_review": "Procedural paired controls for PairedFlatHeader.",
+      "review_note": "Procedural paired controls for PairedFlatHeader."
+    },
+    "RepeatedRestBeamClockTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatedRestBeamClockTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RepeatedRestBeamClockTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "a0299b1a644849e0a64db2ee47b2df9000445b2a3c93fed76984a3596a3184af",
+      "source_normalized_sha256": "7caa9b7460c02e4211ca0e80fd6322cc9fa8147909f14adb26f8221a094aa315",
+      "standalone_sha256": "1ef8eb7241182505549c54f8c1bab2f25a9b2fa4e2648a4fffc3470e13dff7e3",
+      "standalone_normalized_sha256": "9776d53edabce9119cfb23bf4358ec460f92c229b9b28b3d4b5775a519494e71",
+      "reviewed_app_commit": "8bb47339300f2bb6589f2af9ed97887de9bbfe4a",
+      "reviewed_source_state": "committed-app-source",
+      "sequence105_review": "Procedural paired controls for RepeatedRestBeamClock.",
+      "review_note": "Procedural paired controls for RepeatedRestBeamClock."
     }
   },
   "finite_curved_approach_review": {
@@ -37097,5 +37151,16 @@
       "tools/guide-sources/fragments/guide-completion.java.inc": "18a0b430e23dc931781ba31b3a330d31e6451975db01519207dd93a8c1cedd3a"
     },
     "standalone_exports_sha256": {}
+  },
+  "sequence105_review": {
+    "scope": "Confirm paired flat positions and repeated rest-led clock evidence. Standalone checks the inherited meter before applying the same opening-page helper used by both guide entry points. Worker source list includes both dependencies.",
+    "reviewed_app_commit": "8bb47339300f2bb6589f2af9ed97887de9bbfe4a",
+    "app_dependencies_sha256": {
+      "tools/guide-sources/fragments/guide-completion.java.inc": "35e9d2b4c91e98665e6a323c1db7949b81a83c7fe165d31ca86372106f296feb",
+      "tools/native-worker/decoder-sources.txt": "2355760c68991604107098115ec9999d3cf2f840137477b533ab56cf7484e006"
+    },
+    "standalone_exports_sha256": {
+      "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java": "e6be20556f12bf286cc66d14d26ee5ae45e2c8e8701dcf4019159c8f8427ffe1"
+    }
   }
 }

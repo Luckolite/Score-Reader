@@ -17225,6 +17225,12 @@ final class OmrScoreInterpreter {
                             && SquareAltoClef.openingSharp(repeatedSharpSource == null ? annotationRaw : repeatedSharpSource,
                                     width, height, boundary,
                                     staff.bottom, staff.gap, run.get(0).x, firstHead))) continue;
+                // A close flat on a ledger note is a chord accidental. Pairwise
+                // intervals alone cannot distinguish it from a signature.
+                if (!firstInRow && clef == null && !doubleBar && !cancelledSignature
+                        && flats == 2 && run.size() == 2 && firstHead - run.get(1).x < staff.gap * 1.35f
+                        && ledgerFlatAtChord(labels, width, heads, staff, run.get(0).x, firstHead, recognized))
+                    continue;
                 // Close accidentals on a chord are not a new key. Multiple glyphs
                 // need a boundary or the ordered fourth/fifth signature pattern.
                 if (!signatureHeader
@@ -17427,6 +17433,16 @@ final class OmrScoreInterpreter {
                 }
                 if (witnesses >= 3 && witnesses*4 >= 3*staffs.size()) bestFifths = 3;
             }
+            if (measureIndex == 0 && bestVotes == 1 && courtesy == null && staffs.size() == 2
+                    && staffs.get(0).count == 2 && staffs.get(1).count == 2) {
+                int edge = Math.round(measure.left() * width);
+                var top = headerPrintedFrame(staffs.get(0), edge - 3 * staffs.get(0).gap);
+                var bottom = headerPrintedFrame(staffs.get(1), edge - 3 * staffs.get(1).gap);
+                int paired = PairedFlatHeader.count(labels, gray, width, height, edge,
+                        top.top, top.gap, bottom.top, bottom.gap);
+                if (paired > 0) bestFifths = -paired;
+            }
+
             // A damaged repeated header on one stave must not outvote the intact matching
             // header on another. Preserve the established key when support is tied.
             if (!result.isEmpty()) {
@@ -20361,6 +20377,19 @@ final class OmrScoreInterpreter {
             }
         }
         return run;
+    }
+
+    private static boolean ledgerFlatAtChord(byte[] labels, int width, List<Component> heads,
+            Staff staff, float x, float firstHead, Map<AccidentalCandidate, Float> recognized) {
+        var frame = headerPrintedFrame(staff, x);
+        for (var glyph : recognized.entrySet()) {
+            if (Math.abs(glyph.getValue() - x) > .1f * frame.gap) continue;
+            float center = flatPitchCenter(labels, width, glyph.getKey(), frame.gap);
+            for (var head : heads)
+                if (PairedFlatHeader.ledgerOwner(frame.bottom, frame.gap, center,
+                        glyph.getKey().component.maxX, firstHead, head.minX, head.centerY)) return true;
+        }
+        return false;
     }
 
     /** Adjacent key symbols follow fourths/fifths; a nearby note accidental need not. */
