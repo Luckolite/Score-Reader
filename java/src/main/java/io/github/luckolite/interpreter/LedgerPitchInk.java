@@ -171,7 +171,23 @@ final class LedgerPitchInk {
             run = 0;
             count++;
         }
-        return run == 0 && count == expected;
+        if (count != expected) return false;
+        if (run == 0) return true;
+
+        // The search can end in the first staff rule. Distinguish it from a
+        // second ledger by comparing its wings with the rule through the head.
+        if (outward || distance != 3 || run > maxRun || x < span || x + span >= w) return false;
+        int line = Math.round(previous * gap);
+        int edge = high - run + 1;
+        if (edge - line < .85f * gap || edge - line > 1.25f * gap) return false;
+        int head = (y - inward * line) * w + x;
+        int staff = (y - inward * high) * w + x;
+        int shortInk = 0, longInk = 0;
+        for (int j = -span; j <= span; j++) {
+            if ((g[head + j] & 255) < 170) shortInk++;
+            if ((g[staff + j] & 255) < 170) longInk++;
+        }
+        return shortInk <= .65f * (2 * span + 1) && longInk >= .88f * (2 * span + 1);
     }
 
     // A reduced-width first ledger can end just beyond the head. Its center

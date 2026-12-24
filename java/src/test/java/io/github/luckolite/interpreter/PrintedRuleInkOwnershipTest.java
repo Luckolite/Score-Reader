@@ -213,7 +213,39 @@ public final class PrintedRuleInkOwnershipTest {
         assertFalse(
                 PrintedRuleInkOwnership.matches(page(0, 150, 5), W, H, 1, 110, 114, TOP, G, 0, t));
         assertFalse(
-                PrintedRuleInkOwnership.matches(
-                        page(0, 150, 5), W, H, X, 110, 114, TOP, Float.MAX_VALUE, 0, t));
+                PrintedRuleInkOwnership.matches(page(0, 150, 5), W, H, X, 110, 114, TOP,
+                        Float.MAX_VALUE, 0, t));
+    }
+
+    private byte[] heavyBand() {
+        byte[] g = new byte[W * H];
+        Arrays.fill(g, (byte)255);
+        for (int line = 0; line < 5; line++)
+            for (int y = TOP + line*G - 3; y < TOP + line*G + 3; y++)
+                Arrays.fill(g, y*W+20, y*W+W-20, (byte)0);
+        for (int y = TOP; y < TOP + 4*G; y++) Arrays.fill(g, y*W+X-2, y*W+X+3, (byte)0);
+        return g;
+    }
+
+    private boolean ownsHeavyBand(byte[] g) {
+        return PrintedRuleInkOwnership.heavyInterior(g, W, H, X, TOP+2*G-.5f, TOP-4, G, 0, 165);
+    }
+
+    @Test public void driftedThickInterveningRuleMustExtendPastBothWings() {
+        var g = heavyBand();
+        assertTrue(ownsHeavyBand(g));
+        for (int y = TOP + 2*G - 4; y <= TOP + 2*G + 4; y++)
+            Arrays.fill(g, y*W+X+G+1, y*W+W, (byte)255);
+        assertFalse(ownsHeavyBand(g));
+    }
+
+    @Test public void printedSlashesAndIsolatedWingsRemain() {
+        var g = heavyBand();
+        stroke(g, 0, .35f, 16, 7);
+        assertFalse(ownsHeavyBand(g));
+        g = heavyBand();
+        for (int y = TOP + G - 4; y <= TOP + G + 4; y++)
+            Arrays.fill(g, y*W, y*W+W, (byte)255);
+        assertFalse(ownsHeavyBand(g));
     }
 }

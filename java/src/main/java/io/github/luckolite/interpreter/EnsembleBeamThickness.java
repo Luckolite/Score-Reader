@@ -51,14 +51,17 @@ final class EnsembleBeamThickness {
                     break;
                 }
                 if (p.stemDirection() == 0) {
-                    if (ghost >= 0 || p.beamCount() != 2 || p.tiedFromPrevious() || p.boundaryTies() != 0
+                    if (ghost >= 0 || p.tiedFromPrevious() || p.boundaryTies() != 0
                             || p.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                             || p.articulations() != 0 || page.clockContextSource().ownsNote(i)) valid = false;
                     ghost = i;
                 }
                 sum += 3 - p.beamCount();
             }
-            if (!valid || sum != units + 1) continue;
+            // A patch inside a thick beam can read as either an eighth or
+            // a sixteenth. The rest of the line must close without it.
+            int excess = ghost < 0 ? 1 : 3 - notes.get(ghost).beamCount();
+            if (!valid || sum != units + excess) continue;
             // Either one head is inside the beam or one shared beam was overlooked.
             // Require a single melody after excluding the possible alias.
             int prev = -1;
@@ -71,6 +74,13 @@ final class EnsembleBeamThickness {
             if (!valid) continue;
             if (ghost >= 0) {
                 var p = notes.get(ghost);
+                if (p.beamCount() == 1 && page.beamSource().noteOrigins().get(ghost).isPresent()) {
+                    var owner = page.beamSource().noteOrigins().get(ghost).get();
+                    var source = page.beamSource();
+                    if (source.detachedColumns().stream().anyMatch(c -> c.members().contains(owner))
+                            || source.groups().stream().anyMatch(group ->
+                                    group.columns().stream().anyMatch(c -> c.members().contains(owner)))) continue;
+                }
                 row.remove(Integer.valueOf(ghost));
                 for (int j = 0; j+1 < row.size(); j++) {
                     var a = notes.get(row.get(j));

@@ -23,6 +23,7 @@ final class EnsembleBeamEnds {
             page = RepeatedPhraseAliases.apply(page, g, w, h, staffs);
             return reverseStem(page, g, w, h, staffs);
         }
+        page = ruleHook(page, g, w, h, staffs);
         page = accidentalHook(page, g, w, h, staffs);
         page = isolated(page,g,w,h,staffs);
         var remove = new BitSet();
@@ -90,6 +91,89 @@ final class EnsembleBeamEnds {
             owners.add(i);
         }
         return page.withNotes(result,owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(remove));
+    }
+
+    // A rising primary beam can touch the top staff rule near its left end.
+    // Reject a suspected hook only if the rule continues through the shaft
+    // at both sides and the voice lacks exactly one sixteenth.
+    private static ScorePageInterpretation ruleHook(ScorePageInterpretation page, byte[] g,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var source = page.beamSource();
+        if (source.groups().stream().noneMatch(group -> !group.hooks().isEmpty())) return page;
+        var corrected = new java.util.HashSet<Integer>();
+        var groups = new ArrayList<>(source.groups());
+        var notes = new ArrayList<>(page.notes());
+        int at = -1;
+        for (var group : source.resolve().groups()) {
+            at++;
+            var beam = group.source();
+            if (group.columns().size() != 2 || group.bridgeMask(0) != 1 || beam.hooks().size() != 1
+                    || !beam.hooks().get(0).equals(new ScoreBeamSource.Hook(0, 2, ScoreBeamSource.Direction.FORWARD))
+                    || group.columns().get(0).source().members().size() != 1
+                    || group.columns().get(1).source().members().size() != 1) continue;
+            int i = group.columns().get(0).owners().get(0);
+            var a = notes.get(i);
+            var b = notes.get(group.columns().get(1).owners().get(0));
+            int m = a.measureIndex();
+            if (m < 0 || m >= page.measures().size() || b.measureIndex() != m || m == 0 && page.openingPickup()
+                    || page.measures().get(m).cadenceQuarterBeats() != 0 || a.staffCount() != staffs.size()
+                    || b.staffCount() != staffs.size() || a.staffIndex() != b.staffIndex()
+                    || a.beamCount() != 2 || b.beamCount() != 1 || a.stemDirection() != 1 || b.stemDirection() != 1
+                    || a.augmentationDots() != 0 || b.augmentationDots() != 0 || page.clockContextSource().ownsNote(i))
+                continue;
+            double remaining = 0;
+            for (var change : page.meterChanges()) if (change.measureIndex() <= m) remaining = change.quarterBeats();
+            float prior = -1;
+            for (var n : notes) {
+                if (n.measureIndex() != m || n.staffIndex() != a.staffIndex()) continue;
+                if (n.positionInMeasure() - prior < .02f || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.tiedFromPrevious()
+                        || n.boundaryTies() != 0 || ScoreNoteTiming.grace(n)
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0) {
+                    remaining = 0;
+                    break;
+                }
+                remaining -= ScoreNoteTiming.writtenDurationBeats(n);
+                prior = n.positionInMeasure();
+            }
+            if (remaining != .25 || page.rests().stream().anyMatch(r ->
+                    r.measureIndex() == m && r.staffIndex() == a.staffIndex())) continue;
+            var bar = page.measures().get(m);
+            float x = (bar.left() + a.positionInMeasure() * (bar.right() - bar.left())) * w;
+            var staff = staffs.get(a.staffIndex());
+            if ((b.positionInMeasure() - a.positionInMeasure()) * (bar.right() - bar.left()) * w < 2.5f * staff.gap()
+                    || !ruleBelow(g, w, h, x, a.pageY() * h, staff)) continue;
+            corrected.add(i);
+            notes.set(i, a.withBeamCount(1));
+            groups.set(at, new ScoreBeamSource.Group(beam.id(), beam.columns(), beam.bridges(), List.of()));
+        }
+        return corrected.isEmpty() ? page
+                : page.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                        .withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), source.noteOrigins()))
+                        .withClockContextSource(page.clockContextSource().withoutNoteObservations(corrected));
+    }
+
+    static boolean ruleBelow(byte[] g, int w, int h, float x, float y, PlayingTechniqueDetector.Staff staff) {
+        float gap = staff.gap();
+        var stem = PairedTremoloInk.stem(g, w, h, x, y, gap, 1);
+        if (stem == null || stem.x() < 1.3f * gap || stem.x() + 2 * gap >= w) return false;
+        int top = Math.round(staff.top());
+        if (top - stem.endY() < .85f * gap || top - stem.endY() > 1.22f * gap
+                || top < 2 * gap || top + .6f * gap >= h) return false;
+        int rules = 0, body = 0;
+        for (int v = top - Math.round(1.25f * gap); v <= top + .56f * gap; v++) {
+            int dark = 0;
+            for (int dx = Math.round(.26f * gap); dx <= .85f * gap; dx++)
+                if ((g[v*w + stem.x() + dx] & 255) < 155) dark++;
+            if (dark < .28f * gap) continue;
+            if (Math.abs(v - top) <= .2f * gap && dark < .5f * gap) continue;
+            if (Math.abs(v - top) <= .15f * gap
+                    && (g[v*w + stem.x() - Math.round(1.2f * gap)] & 255) < 155
+                    && (g[v*w + stem.x() + Math.round(1.8f * gap)] & 255) < 155) rules++;
+            else if (v > top) return false;
+            else body++;
+        }
+        return rules >= 2 && rules <= .3f * gap && body >= .45f * gap && body <= .9f * gap;
     }
 
     // An accidental between two upstems can look like a second beam.

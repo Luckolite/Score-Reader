@@ -422,4 +422,43 @@ final class PrintedRuleInkOwnership {
             return sorted[count - 1];
         }
     }
+
+    // Dense scans can leave a rule as thick as a short slash. Trace the same
+    // band beyond each possible endpoint and confirm a parallel rule on both sides.
+    static boolean heavyInterior(byte[] g, int w, int h, int x, float center,
+            float staffTop, float gap, float slope, int threshold) {
+        float phase = (center-staffTop)/gap;
+        if (!(phase >= .76f && phase <= 3.24f && Math.abs(phase-Math.round(phase)) <= .24f)) return false;
+        int reach = Math.round(1.65f * gap), margin = Math.round(.12f * gap);
+        if (gap < 12 || gap > 30 || Math.abs(slope) > .06f || x < reach || x + reach >= w
+                || center < 1.5f*gap || center + 1.5f*gap >= h
+                || !wideRule(g,w,h,x,center-gap,slope,threshold,reach,margin)
+                || !wideRule(g,w,h,x,center+gap,slope,threshold,reach,margin)) return false;
+        for (int d = -1; d <= 1; d += 2) {
+            int near = 0, far = 0, a = 0, b = 0;
+            for (int k = Math.round(.4f * gap); k <= reach; k++) {
+                int col = x + k*d;
+                float mid = center + k*d*slope;
+                int y = Math.round(mid), first = y, last = y;
+                if ((g[y*w+col]&255) >= threshold) return false;
+                while (first > mid-.55f*gap && (g[(first-1)*w+col]&255) < threshold) first--;
+                while (last < mid+.55f*gap && (g[(last+1)*w+col]&255) < threshold) last++;
+                int thickness = last-first+1;
+                int darkest = 255;
+                for (int row = first; row <= last; row++) darkest = Math.min(darkest, g[row*w+col]&255);
+                boolean level = darkest < 32 && Math.abs(first+last-2*mid) <= .22f*gap
+                        && thickness >= .22f*gap && thickness <= .50f*gap;
+                if (k <= gap) {
+                    if (!level) return false;
+                    near += thickness;
+                    a++;
+                } else if (k >= 1.06f*gap && level) {
+                    far += thickness;
+                    b++;
+                }
+            }
+            if (b < .20f*gap || Math.abs(near/(float)a - far/(float)b) > .12f*gap) return false;
+        }
+        return true;
+    }
 }

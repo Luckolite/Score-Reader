@@ -61,4 +61,26 @@ public class EnsembleClosingPulseTest {
         EnsemblePhrasePulse.compound(notes, rests, 4, out);
         assertTrue(out.isEmpty());
     }
+
+    @Test public void repeatedColumnsLeaveNoSpaceForAnExtraLeadingRest() {
+        for (int variant = 0; variant < 5; variant++) {
+            var row = new ArrayList<ScoreNoteEvent>();
+            for (int i = 0; i < 8; i++) {
+                float x = .14f + .115f * i;
+                row.add(head(0, x, i % 2 + 1, 0, 0));
+                if (i < 5) row.add(head(1, x + (variant == 1 && i == 1 ? .05f : 0),
+                        i == 2 ? 2 : 1, 0, 0).withFollowingRest(i == 4 && variant != 2 ? .5f : 0));
+            }
+            var rests = new ArrayList<ScoreRestEvent>();
+            rests.add(new ScoreRestEvent(0, .715f, .4f, .03f, 1, 4, .5));
+            if (variant != 3) rests.add(new ScoreRestEvent(0, .83f, .4f, .05f, 1, 4, 1));
+            if (variant == 4) rests.add(new ScoreRestEvent(0, .03f, .4f, .03f, 1, 4, .5));
+            var out = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+            EnsemblePhrasePulse.place(row, rests, out);
+            if (variant == 0) {
+                assertEquals(5, out.size());
+                for (int i = 0; i < 5; i++) assertEquals(i * .5, out.get(row.get(2*i+1)).onset(), 0);
+            } else assertTrue(out.isEmpty());
+        }
+    }
 }

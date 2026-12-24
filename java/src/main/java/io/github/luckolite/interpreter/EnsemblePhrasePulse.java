@@ -211,6 +211,62 @@ final class EnsemblePhrasePulse {
     }
 
 
+    // A complete line fixes the opening beat even when the header takes up
+    // part of the bar. Require every attack and every trailing rest to agree.
+    private static void alignedEighths(Map<Integer, List<ScoreNoteEvent>> parts,
+            List<ScoreRestEvent> rests, Map<ScoreNoteEvent, Placement> out) {
+        for (var entry : parts.entrySet()) {
+            var clock = entry.getValue();
+            if (clock.size() != 8 || rests.stream().anyMatch(r -> r.staffIndex() == entry.getKey())
+                    || !eighthRun(clock, 0, out)) continue;
+            double start = clock.get(0).positionInMeasure();
+            double step = (clock.get(7).positionInMeasure() - start) / 7;
+            if (start > .17 || step < .10 || step > .14) continue;
+            boolean regular = true;
+            for (int i = 0; i < 8; i++)
+                if (Math.abs(clock.get(i).positionInMeasure() - start - i * step) > step * .25) regular = false;
+            if (!regular) continue;
+            for (var part : parts.entrySet()) {
+                var line = part.getValue();
+                int size = line.size();
+                if (size < 3 || size > 7 || line.get(size - 1).followingRestBeats() == 0) continue;
+                var tail = rests.stream().filter(r -> r.staffIndex() == part.getKey())
+                        .sorted(Comparator.comparingDouble(ScoreRestEvent::positionInMeasure)).toList();
+                if (tail.isEmpty() || !eighthRun(line, tail.get(0).durationBeats(), out)) continue;
+                int slot = 0;
+                while (slot < size && Math.abs(line.get(slot).positionInMeasure()
+                        - clock.get(slot).positionInMeasure()) <= step * .18) slot++;
+                if (slot < size) continue;
+                for (var r : tail) {
+                    if (slot >= 8 || r.isFullMeasure() || r.staffCount() != line.get(0).staffCount()
+                            || r.durationBeats() != .5 && r.durationBeats() != 1 && r.durationBeats() != 2
+                            || Math.abs(r.positionInMeasure() - clock.get(slot).positionInMeasure()) > step * .36) {
+                        slot = -1;
+                        break;
+                    }
+                    slot += (int) (2 * r.durationBeats());
+                }
+                if (slot == 8) for (int i = 0; i < size; i++)
+                    out.put(line.get(i), new Placement(i * .5, .5, 4));
+            }
+        }
+    }
+
+    private static boolean eighthRun(List<ScoreNoteEvent> line, double tail,
+            Map<ScoreNoteEvent, Placement> out) {
+        int singles = 0;
+        for (int i = 0; i < line.size(); i++) {
+            var n = line.get(i);
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.crossStaffBeam() || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != (i + 1 == line.size() ? tail : 0)
+                    || n.beamCount() < 1 || n.beamCount() > 2 || n.stemDirection() == 0
+                    || n.augmentationDots() != 0 || n.unbeamedDurationBeats() != 0 || out.containsKey(n)) return false;
+            if (n.beamCount() == 1) singles++;
+        }
+        return singles * 2 >= line.size();
+    }
+
     static void place(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, Map<ScoreNoteEvent, Placement> out) {
         if (row.size() < 9 || row.size() > 256 || row.get(0).staffCount() < 3) return;
         int count = row.get(0).staffCount();
@@ -219,6 +275,7 @@ final class EnsemblePhrasePulse {
             if (n.staffCount() != count) return;
             parts.computeIfAbsent(n.staffIndex(), k -> new ArrayList<>()).add(n);
         }
+        if (!rests.isEmpty()) alignedEighths(parts, rests, out);
         if (row.size() >= 48) parallelSixes(parts, rests, out);
         for (var r : rests) parts.remove(r.staffIndex());
         parts.values().removeIf(p -> p.size() < 4 || p.size() > 16 || p.stream().anyMatch(n ->

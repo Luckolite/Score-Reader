@@ -2399,6 +2399,7 @@ final class OmrScoreInterpreter {
         var sharedFlaggedLedgers = java.util.Collections.newSetFromMap(new IdentityHashMap<Component, Boolean>());
         byte[] originalInk = annotationGray != null ? annotationGray : gray;
         boolean illustrated = PrintedPageArtworkPolicy.hasDistributedImageTexture(originalInk, width, height);
+        var printedRuleStrokes = new java.util.HashSet<Component>();
         var hookedHeads = new java.util.HashMap<Component, Float>();
         for (Component head : heads) {
             Staff closest = nearestHeadStaff(staffs, head.centerY);
@@ -3191,7 +3192,8 @@ final class OmrScoreInterpreter {
                             head, localPitch[0], localGap, beamedBassLedgerSpace)
                     : null;
             if (crossedLedgers != null) step = 15;
-            int[] tremolo = tremoloStrokeCounts(gray, width, height, head, rhythmStaff, heads, crossedLedgers);
+            int[] tremolo = tremoloStrokeCounts(gray, width, height, head, rhythmStaff, heads,
+                    crossedLedgers, staff.count >= 3 ? printedRuleStrokes : null);
             if (!unpitched && staff.count == 2 && staff.index == 1 && step == -4 && beamCount == 3
                     && tremolo.length == 6 && tremolo[5] == -1
                     && innerLedgerOwnsStemStroke(gray, annotationGray, width, height, head,
@@ -3535,6 +3537,7 @@ final class OmrScoreInterpreter {
                                     : Float.NaN,
                             rhythmStaff.pitchTrack,
                             printedPortatoOwners,
+                            beamCount == 1 && unbeamedDuration == 0 ? dotAccidentalSource : null,
                             beamCount == 2 && unbeamedDuration == 0 ? dotAccidentalSource : null,
                             beamCount == 0 && unbeamedDuration == ScoreNoteEvent.DURATION_QUARTER
                                     ? annotationGray : null);
@@ -4703,7 +4706,7 @@ final class OmrScoreInterpreter {
             }
             if (recoveredBeamCapGraces.contains(head))
                 event = event.withArticulations(event.articulations() | NoteOrnament.GRACE);
-            if (tremolo[0] > 0)
+            if (tremolo[0] > 0 && !printedRuleStrokes.contains(head))
                 event =
                         event.withArticulations(
                                 NoteOrnament.withTremolo(
@@ -4771,7 +4774,8 @@ final class OmrScoreInterpreter {
                                 staff, false, false, movingStem);
                     }
                     int[] partTremolo =
-                            tremoloStrokeCounts(gray, width, height, part, staff, heads);
+                            tremoloStrokeCounts(gray, width, height, part, staff, heads, null,
+                                    staff.count >= 3 ? printedRuleStrokes : null);
                     if (partIndex == 0 && partTremolo[0] > 0)
                         partBeams =
                                 reconcileTremoloBeams(gray, beamLabels, width, height, part, staff,
@@ -4837,7 +4841,7 @@ final class OmrScoreInterpreter {
                                                     ? ScoreNoteEvent.Kind.UNPITCHED
                                                     : ScoreNoteEvent.Kind.PITCHED)
                                     .withStemDirection(direction);
-                    if (partTremolo[0] > 0)
+                    if (partTremolo[0] > 0 && !printedRuleStrokes.contains(part))
                         separate =
                                 separate.withArticulations(
                                         NoteOrnament.withTremolo(0, partBeams + partTremolo[0]));
@@ -55018,7 +55022,7 @@ final class OmrScoreInterpreter {
             StaffPitchTrack sustainedTrack,
             java.util.Set<Component> portatoOwners) {
         return countAugmentationDots(candidates, head, gap, gray, width, height, hollowHead,
-                excluded, neighboringHeads, sustainedSlope, sustainedTrack, portatoOwners, null, null);
+                excluded, neighboringHeads, sustainedSlope, sustainedTrack, portatoOwners, null, null, null);
     }
 
     private static int countAugmentationDots(
@@ -55034,7 +55038,7 @@ final class OmrScoreInterpreter {
             float sustainedSlope,
             StaffPitchTrack sustainedTrack,
             java.util.Set<Component> portatoOwners,
-            DotAccidentalSource accidentalSource,
+            DotAccidentalSource eighthSource, DotAccidentalSource accidentalSource,
             byte[] original) {
         // Semantic boundaries can cut a tiny round island out of a slur, stem
         // or ledger line. When the page is available, require an isolated raw
@@ -55157,6 +55161,13 @@ final class OmrScoreInterpreter {
                             width, height, head, dot, neighboringHeads, gap)
                     && !followingHeadOwnsDotFragment(gray, accidentalSource == null ? null : accidentalSource.original,
                             width, height, head, dot, gap, neighboringHeads)) {
+                // A flat before the next eighth can leave a tiny dark island on the rule.
+                // Only apply the flat proof here, leaving the shorter-note checks separate.
+                if (eighthSource != null && followingFlatBowlOwnsDot(
+                        eighthSource, gray, width, height, dot, gap, neighboringHeads)) {
+                    accidentalDot = true;
+                    continue;
+                }
                 if (accidentalSource != null && (followingFlatBowlOwnsDot(
                             accidentalSource, gray, width, height, dot, gap, neighboringHeads)
                         || followingDoubleSharpOwnsDot(
@@ -55263,11 +55274,15 @@ final class OmrScoreInterpreter {
         if (source.original == null || source.original.length != (long) width * height || gray == null)
             return false;
         int owned = 0;
-        int samples = (dot.maxX - dot.minX + 1) * (dot.maxY - dot.minY + 1);
+        int area = (dot.maxX - dot.minX + 1) * (dot.maxY - dot.minY + 1);
+        int samples = area;
         for (int y = dot.minY; y <= dot.maxY; y++)
-            for (int x = dot.minX; x <= dot.maxX; x++)
-                if (source.labels[y * width + x] == OmrMeasurePostProcessor.CLEF_OR_KEY) owned++;
-        if (owned * 2 <= samples) return false;
+            for (int x = dot.minX; x <= dot.maxX; x++) {
+                byte label = source.labels[y * width + x];
+                if (label == OmrMeasurePostProcessor.CLEF_OR_KEY) owned++;
+                else if (label == OmrMeasurePostProcessor.STAFF) samples--;
+            }
+        if (owned * 2 <= samples || owned * 5 < area * 2) return false;
         for (var seed : source.candidates) {
             var bowl = seed.component;
             if (seed.label != OmrMeasurePostProcessor.CLEF_OR_KEY
@@ -57339,11 +57354,11 @@ final class OmrScoreInterpreter {
             Component head,
             Staff staff,
             List<Component> heads) {
-        return tremoloStrokeCounts(gray, width, height, head, staff, heads, null);
+        return tremoloStrokeCounts(gray, width, height, head, staff, heads, null, null);
     }
 
     private static int[] tremoloStrokeCounts(byte[] gray, int width, int height, Component head,
-            Staff staff, List<Component> heads, float[] crossedLedgers) {
+            Staff staff, List<Component> heads, float[] crossedLedgers, java.util.Set<Component> ruleStrokes) {
         if (staff.pitchTrack != null) {
             float[] local = staff.pitchTrack.at(head.centerX);
             float[] other = staff.pitchTrack.at(head.centerX + local[1]);
@@ -57358,9 +57373,9 @@ final class OmrScoreInterpreter {
                     slope,
                     heads,
                     staff.pitchTrack,
-                    crossedLedgers);
+                    crossedLedgers, ruleStrokes);
         }
-        return tremoloStrokeCounts(gray, width, height, head, staff.gap, staff.top, 0, heads, null, crossedLedgers);
+        return tremoloStrokeCounts(gray, width, height, head, staff.gap, staff.top, 0, heads, null, crossedLedgers, ruleStrokes);
     }
 
     private static int[] tremoloStrokeCounts(
@@ -57398,6 +57413,21 @@ final class OmrScoreInterpreter {
             List<Component> heads,
             StaffPitchTrack track,
             float[] crossedLedgers) {
+        return tremoloStrokeCounts(gray, width, height, head, gap, staffTop, staffSlope,
+                heads, track, crossedLedgers, null);
+    }
+
+    private static int[] tremoloStrokeCounts(
+            byte[] gray,
+            int width,
+            int height,
+            Component head,
+            float gap,
+            float staffTop,
+            float staffSlope,
+            List<Component> heads,
+            StaffPitchTrack track,
+            float[] crossedLedgers, java.util.Set<Component> ruleStrokes) {
         int[] empty = {0, 0};
         if (gray == null || head.maxX - head.minX + 1 < gap * .95f) return empty;
         // Shaded paper beyond the actual shaft must not connect nearby lettering.
@@ -57447,7 +57477,8 @@ final class OmrScoreInterpreter {
                 BeamInkThreshold.at(gray, width, height, stem[0], first, last, gap) + 5;
         java.util.Set<Long> strokeKeys = new java.util.HashSet<>(),
                 nearKeys = new java.util.HashSet<>();
-        int slashY = -1, run = 0;
+        float slashY = -1;
+        int run = 0;
         for (int y = first; y <= last + 1; y++) {
             boolean shortStroke =
                     y <= last
@@ -57594,7 +57625,7 @@ final class OmrScoreInterpreter {
                                     gray, width, height, stem[0], center, gap, strokeThreshold)) {
                         // A nearby staff rule can seed this same pair of wings twice.
                         long key = ((long) leftKey << 32) | (rightKey & 0xffffffffL);
-                        if (strokeKeys.add(key)) slashY = Math.round(center);
+                        if (strokeKeys.add(key)) slashY = center;
                         if ((stem[1] - center) * stem[2] >= -gap * .2f
                                 && (stem[1] - center) * stem[2]
                                         <= Math.max(4, Math.round(gap * 1.85f))) nearKeys.add(key);
@@ -57603,9 +57634,15 @@ final class OmrScoreInterpreter {
                 run = 0;
             }
         }
+        // Keep the observed crossing for stem and beam reconciliation. Only
+        // a separately proved staff rule may veto the performance mark.
+        if (ruleStrokes != null && strokeKeys.size() == 1
+                && PrintedRuleInkOwnership.heavyInterior(gray, width, height, stem[0], slashY,
+                        staffTop + staffSlope * (stem[0] - head.centerX), gap, staffSlope, strokeThreshold))
+            ruleStrokes.add(head);
         if (strokeKeys.size() == 1 && nearKeys.isEmpty())
             // The optional tail preserves the proved slash and its shaft for the beam check.
-            return new int[] {1, 0, slashY, stem[0], stem[1], stem[2]};
+            return new int[] {1, 0, Math.round(slashY), stem[0], stem[1], stem[2]};
         return strokeKeys.size() > 3 ? empty : new int[] {strokeKeys.size(), nearKeys.size()};
     }
 

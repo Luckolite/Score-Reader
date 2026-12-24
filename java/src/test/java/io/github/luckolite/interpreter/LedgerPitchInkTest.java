@@ -136,4 +136,20 @@ public class LedgerPitchInkTest {
         Arrays.fill(gray, 301 * W + X - 17, 301 * W + X + 18, (byte) 155);
         assertSame(source, LedgerPitchInk.apply(source, gray, W, H, staffs));
     }
+
+    @Test public void onlyAFullStaffRuleCanCloseTheFirstLedgerWindow() {
+        for (int step : new int[]{-3, 11}) {
+            int y = step < 0 ? 193 : 307;
+            int edge = step < 0 ? 170 : 330;
+            var source = score(step, y, false);
+            rule(y);
+            rule(edge);
+            assertSame(source, read(source));
+            for (int j = edge - 1; j <= edge + 1; j++)
+                Arrays.fill(gray, j * W + X - 60, j * W + X + 61, (byte) 0);
+            assertEquals(step < 0 ? -2 : 10, read(source).notes().get(0).staffStep());
+            Arrays.fill(gray, y * W + X - 60, y * W + X + 61, (byte) 0);
+            assertSame(source, read(source));
+        }
+    }
 }

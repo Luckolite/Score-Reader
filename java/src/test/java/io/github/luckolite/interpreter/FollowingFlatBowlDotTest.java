@@ -44,6 +44,15 @@ public final class FollowingFlatBowlDotTest {
         assertFalse(owns(gray, detached));
     }
 
+    @Test
+    public void rulePixelsCannotOutvoteTheBowlOrSupplyItsInk() throws Exception {
+        var fragment = component(15, 39, 41, 53, 57, 40f, 55f);
+        paint(labels, 39, 41, 53, 54, OmrMeasurePostProcessor.STAFF);
+        assertTrue(owns(gray, fragment));
+        paint(labels, 39, 41, 55, 56, OmrMeasurePostProcessor.STAFF);
+        assertFalse(owns(gray, fragment));
+    }
+
     private boolean owns(byte[] original, Object dot) throws Exception {
         var types = OmrScoreInterpreter.class;
         var head = component(120, 47, 63, 49, 61, 55f, 55f);

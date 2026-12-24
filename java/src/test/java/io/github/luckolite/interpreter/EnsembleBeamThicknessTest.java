@@ -63,6 +63,15 @@ public class EnsembleBeamThicknessTest {
         assertSame(result, apply(result));
     }
 
+    @Test public void shortRailPatchMustAccountForExactlyTheExcess() {
+        draw(160, -1, true, true);
+        var notes = new ArrayList<>(passage(0).notes());
+        notes.set(4, notes.get(4).withBeamCount(1));
+        assertEquals(8, apply(row(notes)).notes().size());
+        notes.set(7, notes.get(7).withBeamCount(1));
+        assertEquals(9, apply(row(notes)).notes().size());
+    }
+
     @Test public void preserveIndependentlyStemmedOctave() {
         draw(160, -1, true, true);
         var p = passage(1);
