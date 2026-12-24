@@ -96,7 +96,7 @@ final class RestBeforeEntrance {
     private static Entrance finalSixteenth(ScorePageInterpretation score, ScoreNoteEvent n,
             ScoreMeterChange initial, byte[] gray, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
         if (n.positionInMeasure() < .8 || n.beamCount() != 1 || n.stemDirection() != 1
-                || n.leadingRestBeats() != .5 || n.followingRestBeats() != 0 || n.tiedFromPrevious()
+                || n.leadingRestBeats() < .5 || n.followingRestBeats() != 0 || n.tiedFromPrevious()
                 || n.boundaryTies() != 0 || n.crossStaffBeam() || n.tupletDivisor() != 1
                 || n.augmentationDots() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
                 || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(n)
@@ -129,13 +129,25 @@ final class RestBeforeEntrance {
                 || Math.abs(n.positionInMeasure() - end - step * .5f) > .17f * step) return null;
         for (int i = 1; i < last; i++)
             if (Math.abs(line.get(i).positionInMeasure() - start - step * i) > step * .12) return null;
+        // An earlier quarter rest can already contribute to the recorded
+        // silence. Count it only once and only at a whole-beat onset in the
+        // independently spaced accompaniment.
         boolean anchor = false;
+        int quarters = 0;
         for (var r : score.rests()) {
             if (r.measureIndex() != bar || r.staffIndex() != 0) continue;
-            if (anchor || r.durationBeats() != .5 || Math.abs(r.positionInMeasure() - end + step) > step * .12)
-                return null;
-            anchor = true;
+            if (r.durationBeats() == 1 && !r.isFullMeasure()) {
+                int beat = Math.round((r.positionInMeasure()-start)/(2*step));
+                if (beat < 0 || beat >= meter.numerator()-1 || (quarters & (1 << beat)) != 0
+                        || Math.abs(r.positionInMeasure()-start-2*beat*step) > step*.12) return null;
+                quarters |= 1 << beat;
+            } else {
+                if (anchor || r.durationBeats() != .5 || Math.abs(r.positionInMeasure()-end+step) > step*.12)
+                    return null;
+                anchor = true;
+            }
         }
+        if (n.leadingRestBeats() != .5 + Integer.bitCount(quarters)) return null;
         float gap = staffs.get(0).gap();
         float x = w * (region.left() + (region.right() - region.left()) * end);
         float y = n.pageY() * h + (n.staffStep() - 4) * gap * .5f;

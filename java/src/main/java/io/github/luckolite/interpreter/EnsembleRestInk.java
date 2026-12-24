@@ -20,6 +20,7 @@ final class EnsembleRestInk {
                     && s.gap() >= 10 && s.gap() <= 32) lines.add(s);
         if (lines.size() < 4) return score;
         score = dividedCommon(score, gray, w, h, lines);
+        score = commonColumn(score, gray, w, h, lines);
         score = ledgerFlags(score, gray, w, h, lines);
         score = cutTime(score, gray, w, h, lines);
         score = RecurringEnsembleRhythm.apply(score, gray, w, h, lines);
@@ -340,6 +341,96 @@ final class EnsembleRestInk {
                 .withClockContextSource(context.withoutUnownedNotes(removedHead).withoutRestAliases(removedRest));
     }
 
+    // When the clef and key remain inside the first region, a printed common
+    // time column may split into only rest ink or only head fragments. Confirm
+    // the symbol on every staff before discarding either kind of observation.
+    private static ScorePageInterpretation commonColumn(ScorePageInterpretation page, byte[] gray,
+            int w, int h, List<PlayingTechniqueDetector.Staff> lines) {
+        if (page.firstMeasureNumber() > 1 || !page.meterChanges().isEmpty() || page.openingPickup()
+                || page.measures().size() < 2 || page.notes().size() > 1024 || lines.size() > 12) return page;
+        var bar = page.measures().get(0);
+        float span = (bar.right()-bar.left())*w, gap = lines.get(0).gap();
+        if (!(gap >= 10 && gap <= 28)) return page;
+        var context = page.clockContextSource();
+        var fragments = new BitSet();
+        var parts = new BitSet();
+        float sum = 0;
+        for (int i = 0; i < page.notes().size(); i++) {
+            var n = page.notes().get(i);
+            if (n.measureIndex() != 0 || n.positionInMeasure()*span > 4*gap) continue;
+            // Incoming optical shoulders can be part of the C itself.
+            if (n.staffCount() != lines.size() || n.staffIndex() < 0 || n.staffIndex() >= lines.size()
+                    || n.stemDirection() != 0 || n.beamCount() != 0
+                    || n.staffStep() < 3 || n.staffStep() > 5 || n.tiedFromPrevious() || (n.boundaryTies() & 12) != 0
+                    || n.articulations() != 0 || context.ownsNote(i)) return page;
+            sum += n.positionInMeasure()*span;
+            fragments.set(i);
+            parts.set(n.staffIndex());
+        }
+        int mark = -1;
+        for (int i = 0; i < page.rests().size(); i++) {
+            var r = page.rests().get(i);
+            if (r.measureIndex() != 0 || r.positionInMeasure()*span > 4*gap) continue;
+            if (!fragments.isEmpty() || mark >= 0 || r.staffCount() != lines.size() || r.durationBeats() != .5
+                    || r.pageHeight()*h < 1.7f*gap || context.ownsRest(i,0)) return page;
+            mark = i;
+            sum = r.positionInMeasure()*span;
+        }
+        if (mark < 0 && parts.cardinality() < 3) return page;
+        float offset = sum/Math.max(1,fragments.cardinality());
+        if (offset < 2*gap) return page;
+        for (int i = fragments.nextSetBit(0); i >= 0; i = fragments.nextSetBit(i+1))
+            if (Math.abs(page.notes().get(i).positionInMeasure()*span-offset) > .6f*gap) return page;
+        int center = Math.round(bar.left()*w+offset);
+        boolean confirmed = false;
+        columns: for (int dx = -Math.round(.25f*gap); dx <= .25f*gap; dx++) {
+            for (var line : lines)
+                if (!meterSign(gray,w,h,center+dx,Math.round(line.top()),line.gap(),4)) continue columns;
+            confirmed = true;
+            break;
+        }
+        if (!confirmed) return page;
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var owners = new ArrayList<Integer>();
+        var rests = new ArrayList<>(page.rests());
+        var removed = new BitSet();
+        int lead = -1;
+        if (mark >= 0) {
+            lead = rests.remove(mark).staffIndex();
+            removed.set(mark);
+        }
+        for (int i = 0; i < page.notes().size(); i++) {
+            if (fragments.get(i)) continue;
+            var n = page.notes().get(i);
+            if (n.measureIndex() == 0) {
+                if (n.positionInMeasure()*span-offset < 1.7f*gap) return page;
+                if (n.staffIndex() == lead) {
+                    if (n.leadingRestBeats() != .5 || context.ownsNote(i)) return page;
+                    n = n.withLeadingRest(0);
+                    lead = -1;
+                } else if (parts.get(n.staffIndex())) {
+                    for (var r : rests) if (r.measureIndex() == 0 && r.staffIndex() == n.staffIndex()
+                            && r.durationBeats() == .5 && r.positionInMeasure() < n.positionInMeasure())
+                        n = n.withLeadingRest(.5f);
+                    parts.clear(n.staffIndex());
+                }
+            }
+            notes.add(n);
+            owners.add(i);
+        }
+        if (lead >= 0) return page;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() != 0 || n.positionInMeasure()*span-offset > 5*gap
+                    || n.leadingRestBeats() != 0 || context.ownsNote(owners.get(i))) continue;
+            if (matchingHalf(notes,n,gap,span)
+                    && OpenChordHeads.splitPocket(gray,w,h,Math.round(bar.left()*w+n.positionInMeasure()*span),
+                            Math.round(n.pageY()*h),gap)) notes.set(i,n.withBeamAndStem(0,n.stemDirection(),2));
+        }
+        return page.withNotes(notes,owners).withRests(rests).withMeterChanges(List.of(new ScoreMeterChange(0,4,4)))
+                .withClockContextSource(context.withoutUnownedNotes(fragments).withoutRestAliases(removed));
+    }
+
     private static boolean matchingHalf(List<ScoreNoteEvent> notes, ScoreNoteEvent n, float gap, float span) {
         if (n.stemDirection() == 0 || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1
                 || n.augmentationDots() != 0 || n.tupletDivisor() != 1 || n.tiedFromPrevious()
@@ -366,6 +457,12 @@ final class EnsembleRestInk {
     // quarter rests. Use the repeated rest columns only to locate the signs.
     private static ScorePageInterpretation cutTime(ScorePageInterpretation page, byte[] gray,
             int w, int h, List<PlayingTechniqueDetector.Staff> lines) {
+        var initial = cutTime(page,gray,w,h,lines,false);
+        return initial == page ? cutTime(page,gray,w,h,lines,true) : initial;
+    }
+
+    private static ScorePageInterpretation cutTime(ScorePageInterpretation page, byte[] gray,
+            int w, int h, List<PlayingTechniqueDetector.Staff> lines, boolean inset) {
         if (page.firstMeasureNumber() > 1 || page.measures().size() < 2
                 || !page.meterChanges().isEmpty() && page.meterChanges().get(0).measureIndex() == 0) return page;
         var bar = page.measures().get(0);
@@ -379,7 +476,7 @@ final class EnsembleRestInk {
                     || r.staffIndex() < 0 || r.staffIndex() >= lines.size()) continue;
             var line = lines.get(r.staffIndex());
             float gap = line.gap();
-            if (span * r.positionInMeasure() > 1.6f * gap || r.pageHeight() * h < 2.4f * gap
+            if (span * r.positionInMeasure() > (inset ? 7.5f : 1.6f) * gap || r.pageHeight() * h < 2.4f * gap
                     || Math.abs(r.pageY() * h - (line.top() + line.bottom()) * .5f) > .92f * gap) continue;
             candidates.set(i);
             staffIds.set(r.staffIndex());
@@ -388,6 +485,16 @@ final class EnsembleRestInk {
         }
         if (staffIds.cardinality() < 3 || staffIds.cardinality() != candidates.cardinality()) return page;
         float cx = sum / candidates.cardinality();
+        if (inset) {
+            // The measured region can still include a key signature. Verify
+            // a single compact column before the first sounding attack.
+            float gap = lines.get(0).gap();
+            if (!(cx-left > 1.6f*gap)) return page;
+            for (int i = candidates.nextSetBit(0); i >= 0; i = candidates.nextSetBit(i+1))
+                if (Math.abs(left + span * page.rests().get(i).positionInMeasure() - cx) > .6f*gap) return page;
+            for (var n : page.notes())
+                if (n.measureIndex() == 0 && left + span * n.positionInMeasure() < cx - gap) return page;
+        }
         for (var line : lines) {
             int top = Math.round(line.top() + drift / candidates.cardinality());
             if (!cutSign(gray, w, h, Math.round(cx), top, line.gap())) return page;

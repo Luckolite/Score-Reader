@@ -55,7 +55,7 @@ final class RecurringEnsembleRhythm {
             removed.set(i);
         }
         if (marks.cardinality() < 3) return s;
-        int repaired = 0;
+        int repaired = 0, fragment = -1;
         float[] centers = {-1, -1};
         for (int staff = 0; staff < size; staff++) {
             var line = lines.get(staff);
@@ -63,6 +63,20 @@ final class RecurringEnsembleRhythm {
             var row = new ArrayList<Integer>();
             for (int i = 0; i < notes.size(); i++)
                 if (notes.get(i).measureIndex() == 0 && notes.get(i).staffIndex() == staff) row.add(i);
+            // One part can split the repeated cut sign into a stemless head
+            // instead of the tall rest seen on the other parts.
+            if (row.size() == 3 && !marks.get(staff) && fragment < 0) {
+                int id = row.get(0);
+                var n = notes.get(id);
+                if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.staffCount() != size || n.crossStaffBeam()
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tupletDivisor() != 1
+                        || n.stemDirection() != 0 || n.beamCount() != 0 || n.tiedFromPrevious() || n.boundaryTies() != 0
+                        || n.staffStep() < 3 || n.staffStep() > 5 || n.positionInMeasure()*span > gap
+                        || n.augmentationDots() != 0 || n.articulations() != 0 || clock.ownsNote(id)
+                        || !EnsembleRestInk.cutSign(ink,w,h,Math.round(left+n.positionInMeasure()*span),
+                                Math.round(line.top()),gap)) return s;
+                fragment = row.remove(0);
+            }
             if (row.size() != 2) return s;
             row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
             for (int k = 0; k < 2; k++) {
@@ -88,6 +102,13 @@ final class RecurringEnsembleRhythm {
         if (centers[1] - centers[0] < 2 * tolerance) return s;
         for (var r : s.rests()) if (r.measureIndex() == 0 && r.durationBeats() == .5
                 && Math.abs(left + span * r.positionInMeasure() - centers[0]) > tolerance) return s;
+        if (fragment >= 0) {
+            var drop = new BitSet();
+            drop.set(fragment);
+            notes.remove(fragment);
+            return s.withNotes(notes,IntStream.range(0,s.notes().size()).filter(i -> !drop.get(i)).boxed().toList())
+                    .withRests(rests).withClockContextSource(clock.withoutUnownedNotes(drop).withoutRestAliases(removed));
+        }
         return s.withNotes(notes, IntStream.range(0, notes.size()).boxed().toList()).withRests(rests)
                 .withClockContextSource(clock.withoutRestAliases(removed));
     }
@@ -122,7 +143,8 @@ final class RecurringEnsembleRhythm {
                 if (!col.usable() || col.owners().size() != 1 || col.source().members().size() != 1) continue beams;
                 int id = col.owners().get(0);
                 var n = notes.get(id);
-                if (n.beamCount() != (k == 2 ? 1 : Integer.bitCount(rails.get(0)))
+                if ((n.beamCount() != (k == 2 ? 1 : Integer.bitCount(rails.get(0)))
+                        && !(k == 1 && rails.get(0) == 7 && n.beamCount() == 2))
                         || n.augmentationDots() != (k == 2 ? 1 : 0) || score.clockContextSource().ownsNote(id))
                     continue beams;
             }
@@ -152,6 +174,15 @@ final class RecurringEnsembleRhythm {
             var bar = score.measures().get(n.measureIndex());
             if (bar.cadenceQuarterBeats() != 0 || !threeStripes(ink, w, h, bar, n, notes.get(a.get(1)),
                     staffs.get(n.staffIndex()).gap())) continue;
+            // A triple bridge can lose its final stripe at one stem only.
+            // Require the three printed beams in both copies before restoring it.
+            int end = b.get(1);
+            if (notes.get(end).beamCount() == 2) {
+                if (m.measureIndex() < 0 || m.measureIndex() >= score.measures().size()
+                        || !threeStripes(ink,w,h,score.measures().get(m.measureIndex()),m,notes.get(end),
+                                staffs.get(n.staffIndex()).gap())) continue;
+                edited.set(end,notes.get(end).withBeamCount(3));
+            }
             for (int k = 0; k < 2; k++) {
                 int id = group.columns().get(k).owners().get(0);
                 edited.set(id, notes.get(id).withBeamCount(3));
@@ -210,7 +241,7 @@ final class RecurringEnsembleRhythm {
                 if (group.columns().get(j).owners().get(0).intValue() != a.get(j)
                         || example.columns().get(j).owners().get(0).intValue() != b.get(j)) return false;
             } else if (ScoreNoteTiming.writtenDurationBeats(x) != ScoreNoteTiming.writtenDurationBeats(y)) return false;
-            span += ScoreNoteTiming.writtenDurationBeats(y);
+            span += j == 1 && y.beamCount() == 2 ? .125 : ScoreNoteTiming.writtenDurationBeats(y);
         }
         return span == 4;
     }

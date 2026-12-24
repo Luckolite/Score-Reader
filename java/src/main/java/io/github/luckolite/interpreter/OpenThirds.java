@@ -50,6 +50,18 @@ final class OpenThirds {
             int x = Math.round(bar.left()*w + anchor.positionInMeasure()*span), y = Math.round(anchor.pageY()*h);
             if (gap < 12 || gap > 28 || staff.index() != 0 || staff.count() != 2
                     || Math.abs((staff.bottom()-y)*2/gap-anchor.staffStep()) > 1.5f) continue;
+            if (!page.clockContextSource().ownsNote(i) && displacedSecond(notes, anchor, gray, w, h, x, y, gap, span)) {
+                if (result == null) {
+                    result = new ArrayList<>(notes.subList(0, i + 1));
+                    owners = new ArrayList<>(notes.size() + 1);
+                    for (int j = 0; j <= i; j++) owners.add(j);
+                }
+                result.add(new ScoreNoteEvent(anchor.measureIndex(), anchor.positionInMeasure(),
+                        anchor.staffStep() + 1, 0, 2, (y - gap * .5f) / h, false, 0, 0,
+                        ScoreNoteEvent.ACCIDENTAL_SHARP, 2).withClef(anchor.clefBottomDiatonic()).withStemDirection(1));
+                owners.add(-1);
+                continue;
+            }
             int mask = 1;
             boolean middle = anchor.stemDirection() == 1;
             int peers = 0;
@@ -102,6 +114,37 @@ final class OpenThirds {
         }
         if (result == null) return page;
         return page.withNotes(result, owners).withClockContextSource(page.clockContextSource().afterNoteInsertions(owners));
+    }
+
+    // A second above the bottom of an open chord sits across the upstem.
+    // Require its own slanted opening and an unclaimed sharp at its height.
+    private static boolean displacedSecond(List<ScoreNoteEvent> notes, ScoreNoteEvent low,
+            byte[] gray, int w, int h, int x, int y, float gap, float span) {
+        if (low.staffStep() >= 0 || low.stemDirection() != 1 || low.augmentationDots() != 0
+                || low.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || x < 4 * gap || x + 2 * gap >= w || y < 3 * gap || y >= h) return false;
+        boolean chord = false;
+        for (var n : notes) {
+            if (n == low || n.measureIndex() != low.measureIndex() || n.staffIndex() != low.staffIndex()) continue;
+            float dx = (n.positionInMeasure() - low.positionInMeasure()) * span;
+            if (Math.abs(dx) > 2.2f * gap) continue;
+            if (Math.abs(dx) > .7f * gap || n.staffStep() < low.staffStep() + 3
+                    || n.beamCount() != 0 || n.unbeamedDurationBeats() != 2 || n.stemDirection() != 1
+                    || n.augmentationDots() != 0 || n.tupletDivisor() != 1 || n.crossStaffBeam()) return false;
+            chord = true;
+        }
+        int cy = Math.round(y - .5f * gap);
+        if (!chord || !ScaleAccidental.sharp(gray, w, h, Math.round(x - 1.6f * gap), cy, gap)) return false;
+        int r = Math.round(.6f * gap);
+        for (int u = Math.round(x + .5f * gap); u < x + .9f * gap; u++) {
+            int ink = 0;
+            for (int j = cy - Math.round(1.6f * gap); j <= cy; j++)
+                if ((gray[j * w + u] & 255) < 160) ink++;
+            if (ink < 1.4f * gap) continue;
+            int cx = Math.round(u + .65f * gap);
+            if (WholeHeadPocketEvidence.slantedHalf(gray, w, h, cx-r, cy-r, cx+r, cy+r, gap)) return true;
+        }
+        return false;
     }
 
     // Tied whole-note thirds can lose one segmentation mask at the shared rule.

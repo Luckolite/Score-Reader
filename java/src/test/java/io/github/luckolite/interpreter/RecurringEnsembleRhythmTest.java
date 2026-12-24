@@ -87,4 +87,20 @@ public class RecurringEnsembleRhythmTest {
         assertEquals(List.of(7, 1), repaired.beamSource().groups().get(0).bridges());
         assertSame(repaired, read(repaired));
     }
+
+    @Test public void splitStemStripeNeedsInkOnBothMeasures() {
+        var score = repeat();
+        var notes = new ArrayList<>(score.notes());
+        notes.set(5, notes.get(5).withBeamCount(2));
+        score = score.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList());
+        stripe(170);
+        stripe(158);
+        stripe(146);
+        assertSame(score, read(score));
+        for (int y = 142; y < 176; y++)
+            System.arraycopy(ink, y * W + 37, ink, y * W + 337, 30);
+        var result = read(score);
+        for (int i : new int[] {0, 1, 4, 5}) assertEquals(3, result.notes().get(i).beamCount());
+        assertSame(result, read(result));
+    }
 }

@@ -170,7 +170,8 @@ final class EnsembleBeamThickness {
             var n = notes.get(target);
             int x = Math.round(bar.left()*w+n.positionInMeasure()*span), y = Math.round(n.pageY()*h);
             boolean dot = n.beamCount() == 0;
-            if (dot ? !raisedDot(g,w,h,x,y,gap) : n.stemDirection() != -1 || !bareStem(g,w,h,x,y,gap)) continue;
+            if (dot ? !raisedDot(g,w,h,x,y,gap) : n.stemDirection() == 1
+                    ? !bareUpstem(g,w,h,x,y,gap) : n.stemDirection() != -1 || !bareStem(g,w,h,x,y,gap)) continue;
             if (fixed == null) fixed = new ArrayList<>(notes);
             fixed.set(target, n.withBeamDotsAndStem(0, dot ? 1 : 0, n.stemDirection(), 1));
         }
@@ -194,6 +195,32 @@ final class EnsembleBeamThickness {
             total += ScoreNoteTiming.writtenDurationBeats(n);
         }
         return total;
+    }
+
+    // A rising slur may brush the middle of an upstem. A flag starts at its tip.
+    // Follow the shaft from the head and require a bare, narrow upper segment.
+    static boolean bareUpstem(byte[] ink, int w, int h, int x, int y, float gap) {
+        if (x < gap || x+2*gap >= w || y < 5*gap || y >= h) return false;
+        int reach = 0;
+        for (int j = Math.round(.6f*gap); j <= 4.5f*gap; j++) {
+            int row = (y-j)*w+x;
+            int hits = 0;
+            for (int dx = Math.round(.3f*gap); dx <= .84f*gap; dx++)
+                if ((ink[row+dx]&255) < 160) hits++;
+            if (hits == 0) break;
+            reach = j;
+        }
+        if (reach < 3.25f*gap || reach >= 4.4f*gap) return false;
+        int thin = 0;
+        for (int j = reach; j >= reach-.78f*gap; j--) {
+            int row = (y-j)*w+x;
+            if ((ink[row-Math.round(gap)]&255)<160 && (ink[row+Math.round(1.7f*gap)]&255)<160) continue;
+            int hits = 0;
+            for (int dx = 0; dx <= 1.55f*gap; dx++) if ((ink[row+dx]&255) < 160) hits++;
+            if (hits > .29f*gap) return false;
+            thin++;
+        }
+        return thin >= .45f*gap;
     }
 
     static boolean bareStem(byte[] ink, int w, int h, int x, int y, float gap) {

@@ -13,6 +13,8 @@ final class UnisonPhraseInk {
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange initial,
             byte[] gray, int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs.size() == 2 && gray != null && gray.length == (long) width * height && score.notes().size() <= 1024)
+            return paired(score, gray, width, height, staffs);
         if (gray == null || gray.length != (long) width * height || staffs.size() < 3
                 || score.openingPickup() || score.notes().size() > 4096) return score;
         var notes = score.notes();
@@ -65,6 +67,69 @@ final class UnisonPhraseInk {
                 score.tempoChanges(), score.meterChanges(), score.rests(), score.techniqueChanges(), score.dynamicChanges(),
                 score.playbackDirections(), score.expressiveEvents(), score.slurSource(), score.openingPickup(),
                 score.tremoloSource(), score.multiRestGroups(), score.beamSource(), clock.withoutNoteObservations(edits.keySet()));
+    }
+
+    private static ScorePageInterpretation paired(ScorePageInterpretation score, byte[] gray, int w, int h,
+            List<PlayingTechniqueDetector.Staff> lines) {
+        var notes = score.notes();
+        for (int i = 0; i < notes.size(); i++) {
+            var a = notes.get(i);
+            if (a.staffCount() != 2 || a.stemDirection() != 0 || a.augmentationDots() != 1
+                    || a.beamCount() != 0 || a.unbeamedDurationBeats() != 1 || a.tiedFromPrevious()
+                    || a.staffIndex() < 0 || a.staffIndex() > 1 || a.boundaryTies() != 0 || a.tupletDivisor() != 1
+                    || a.crossStaffBeam() || a.articulations() != 0 || a.leadingRestBeats() != 0
+                    || a.followingRestBeats() != 0 || score.clockContextSource().ownsNote(i)) continue;
+            var b = score.measures().get(a.measureIndex());
+            float x = w * (b.left() + a.positionInMeasure() * (b.right() - b.left()));
+            float y = h * a.pageY(), gap = lines.get(a.staffIndex()).gap();
+            if (!(gap >= 10 && gap <= 26) || !shaft(gray, w, h, x, y, gap, 1)
+                    || !shaft(gray, w, h, x, y, gap, -1)
+                    || !divided(score, a, w * (b.right() - b.left()), gap)) continue;
+            var edited = new ArrayList<>(notes);
+            edited.set(i, a.withStemDirection(1));
+            edited.add(i + 1, a.withStemDirection(-1));
+            var owners = new ArrayList<Integer>();
+            for (int j = 0; j < notes.size(); j++) owners.add(j);
+            owners.add(i + 1, -1);
+            return score.withNotes(edited, owners)
+                    .withClockContextSource(score.clockContextSource().afterNoteInsertions(owners));
+        }
+        return score;
+    }
+
+    private static boolean shaft(byte[] g, int w, int h, float x, float y, float gap, int direction) {
+        if (x < gap || x + gap >= w || y < 3*gap || y + 3*gap >= h) return false;
+        for (int d = Math.round(.35f * gap); d <= .75f * gap; d++) {
+            int u = Math.round(x) + direction * d;
+            int hits = 0;
+            for (int j = Math.round(.6f * gap); j <= 2.2f * gap; j++)
+                if ((g[(Math.round(y) - direction * j) * w + u] & 255) < 200) hits++;
+            if (hits >= 1.45f * gap) return true;
+        }
+        return false;
+    }
+
+    // When independent lines meet on one dotted head the stem detector can
+    // cancel the two opposite shafts. Check both voices before and after it.
+    private static boolean divided(ScorePageInterpretation score, ScoreNoteEvent shared, float span, float gap) {
+        float after = Float.MAX_VALUE;
+        int preceding = 0, following = 0;
+        for (var n : score.notes()) {
+            if (n == shared || n.measureIndex() != shared.measureIndex() || n.staffIndex() != shared.staffIndex()) continue;
+            if (n.staffCount() != 2 || n.stemDirection() == 0 || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || ScoreNoteTiming.grace(n)) return false;
+            float dx = (n.positionInMeasure() - shared.positionInMeasure()) * span;
+            if (Math.abs(dx) < gap) return false;
+            int bit = n.stemDirection() == 1 ? 1 : 2;
+            if (dx < 0) {
+                preceding |= bit;
+            } else {
+                if (after - dx > .45f * gap) following = 0;
+                after = Math.min(after, dx);
+                if (dx <= after + .45f * gap) following |= bit;
+            }
+        }
+        return preceding == 3 && following == 3;
     }
 
     // One unflagged quarter or one missing augmentation can leave a part

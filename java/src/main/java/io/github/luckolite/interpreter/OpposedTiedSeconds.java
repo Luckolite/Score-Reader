@@ -57,6 +57,71 @@ final class OpposedTiedSeconds {
             return page.withNotes(edited, owners)
                     .withClockContextSource(page.clockContextSource().afterNoteInsertions(owners));
         }
+        return dividedAttack(page, ink, lines);
+    }
+
+    // A dotted melody over an alternating sixteenth figure can swallow
+    // the first attack when the two heads touch on opposite shafts.
+    private static ScorePageInterpretation dividedAttack(ScorePageInterpretation page, Ink ink,
+            List<PlayingTechniqueDetector.Staff> lines) {
+        var notes = page.notes();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
+                    || n.stemDirection() != 1 || n.beamCount() != 2 || n.augmentationDots() != 1
+                    || n.tiedFromPrevious() || !plain(n.withoutAugmentationDots())
+                    || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()
+                    || page.clockContextSource().ownsNote(i)) continue;
+            float gap = lines.get(n.staffIndex()).gap();
+            var bar = page.measures().get(n.measureIndex());
+            float span = (bar.right() - bar.left()) * ink.w;
+            if (!(gap >= 11 && gap <= 28 && span >= 10 * gap)) continue;
+            var lower = new ArrayList<ScoreNoteEvent>();
+            boolean conflict = false;
+            int sharedFlag = -1;
+            for (int j = 0; j < notes.size(); j++) {
+                var p = notes.get(j);
+                if (n == p || n.measureIndex() != p.measureIndex() || p.staffIndex() != n.staffIndex()) continue;
+                if (!plain(p) || p.tiedFromPrevious() || p.positionInMeasure() <= n.positionInMeasure()
+                        || p.clefBottomDiatonic() != n.clefBottomDiatonic()) conflict = true;
+                if (p.stemDirection() != -1) continue;
+                if (p.beamCount() == 1 && lower.size() == 5 && !page.clockContextSource().ownsNote(j))
+                    sharedFlag = j;
+                else if (p.beamCount() != 2) conflict = true;
+                lower.add(p);
+            }
+            if (conflict || lower.size() < 7) continue;
+            // A separate eighth on the seventh lower attack closes the
+            // dotted-quarter value independently of the merged flags.
+            if (notes.stream().noneMatch(p -> p.measureIndex() == n.measureIndex()
+                    && p.staffIndex() == n.staffIndex() && p.stemDirection() == 1 && p.beamCount() == 1
+                    && Math.abs(p.positionInMeasure() - lower.get(5).positionInMeasure()) * span < .4f * gap))
+                continue;
+            var ref = lower.get(1);
+            if (n.staffStep() != ref.staffStep() + 1 || ref.staffStep() == lower.get(0).staffStep()) continue;
+            for (int j = 2; j < lower.size(); j++)
+                if (lower.get(j).staffStep() != lower.get(j % 2).staffStep()) conflict = true;
+            float x = bar.left() * ink.w + n.positionInMeasure() * span;
+            float y = n.pageY() * ink.h;
+            float dx = (lower.get(0).positionInMeasure() - n.positionInMeasure()) * span;
+            if (conflict || !ink.separate(x, y, gap, dx)) continue;
+            var edited = new ArrayList<>(notes);
+            if (sharedFlag >= 0) {
+                var shortNote = notes.get(sharedFlag);
+                if (lower.size() != 7 || !ink.doubleRail(
+                        bar.left() * ink.w + shortNote.positionInMeasure() * span, shortNote.pageY() * ink.h, gap))
+                    continue;
+                edited.set(sharedFlag, shortNote.withBeamCount(2));
+            }
+            edited.set(i, n.withBeamDotsAndStem(0, 1, 1, 1));
+            edited.add(i + 1, new ScoreNoteEvent(n.measureIndex(), n.positionInMeasure(), ref.staffStep(),
+                    n.staffIndex(), 2, (y + .25f * gap)/ink.h, false, 0, 2, ref.writtenAccidental(), 0)
+                    .withClef(n.clefBottomDiatonic()).withStemDirection(-1));
+            var owners = new ArrayList<Integer>();
+            for (int j = 0; j < notes.size(); j++) owners.add(j);
+            owners.add(i + 1, -1);
+            return page.withNotes(edited, owners).withClockContextSource(page.clockContextSource().afterNoteInsertions(owners));
+        }
         return page;
     }
 
@@ -68,6 +133,50 @@ final class OpposedTiedSeconds {
     }
 
     private record Ink(byte[] labels, byte[] gray, int w, int h) {
+        // A nearby upper eighth can lend its flag count to the lower note.
+        // Demand two thick dark bands separated by a white slit on both sides of its shaft.
+        boolean doubleRail(float x, float y, float gap) {
+            if (!(x > 2*gap && x + gap < w && y >= 0 && y + 5*gap < h)) return false;
+            for (int center = Math.round(y + 2.5f*gap); center < y + 4.4f*gap; center++) {
+                int left = 0, right = 0;
+                for (int i = -9; i <= 9; i++) {
+                    if (Math.abs(i) < 3) continue;
+                    int col = Math.round(x + (i*.1f - .55f)*gap);
+                    if ((gray[center*w+col]&255) < 175) continue;
+                    int near = Math.round(gap*.2f), far = Math.round(gap*.53f);
+                    if ((gray[(center-near)*w+col]&255) < 150 && (gray[(center-far)*w+col]&255) < 150
+                            && (gray[(center+near)*w+col]&255) < 150 && (gray[(center+far)*w+col]&255) < 150) {
+                        if (i < 0) left++; else right++;
+                    }
+                }
+                if (left >= 5 && right >= 5) return true;
+            }
+            return false;
+        }
+
+        boolean separate(float x, float y, float gap, float dx) {
+            if (x < 2*gap || x + dx + gap >= w || y < 4*gap || y + 5*gap >= h
+                    || dx < 2*gap || dx > 5*gap) return false;
+            for (int sign : new int[]{-1, 1}) {
+                int hits = 0, best = 0;
+                for (int u = 4; u <= 9; u++) for (int v = 1; v <= 4; v++) {
+                    int k = Math.round(y - sign*v*.1f*gap)*w + Math.round(x + sign*u*.1f*gap);
+                    if (labels[k] == OmrMeasurePostProcessor.NOTEHEAD && (gray[k]&255) < 160) hits++;
+                }
+                if (hits < 18) return false;
+                for (int u = Math.round(gap); u <= 1.55f*gap; u++) {
+                    int dark = 0;
+                    for (int j = 8; j <= 30; j++) {
+                        int k = Math.round(y - sign*j*.1f*gap)*w + Math.round(x) + sign*u;
+                        if ((gray[k]&255) < 160 || (gray[k+1]&255) < 160) dark++;
+                    }
+                    best = Math.max(best, dark);
+                }
+                if (best < 19) return false;
+            }
+            return beam(x, y, gap, dx, 1) && !beam(x, y, gap, dx, -1);
+        }
+
         boolean split(float x, float y, float g, float dx, float back) {
             if (!(x - back > 0 && x + dx < w - 1 && y > 4*g && y + 5*g < h - 1
                     && dx >= 2*g && dx <= 7*g && back > 6*g)) return false;

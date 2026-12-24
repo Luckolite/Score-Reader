@@ -42,7 +42,9 @@ final class ParallelClosingInk {
                     int id = line.get(3);
                     var n = notes.get(id);
                     var before = notes.get(line.get(1));
-                    if (n.tupletDivisor() != 3 || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT || n.staffStep() != before.staffStep()
+                    if (n.tupletDivisor() != 3 || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT
+                            && n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP
+                            || n.staffStep() != before.staffStep()
                             || before.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP) continue;
                     float x = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w;
                     float gap = staffs.get(n.staffIndex()).gap();
@@ -54,7 +56,10 @@ final class ParallelClosingInk {
                                 && Math.abs(n.positionInMeasure() - parallel.positionInMeasure()) < .03
                                 && Math.abs(before.positionInMeasure() - altered.positionInMeasure()) < .03
                                 && altered.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP
-                                && parallel.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL) doubled = true;
+                                && (parallel.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL
+                                || natural(labels,raw,ink,w,h,(bar.left()+parallel.positionInMeasure()
+                                        *(bar.right()-bar.left()))*w,parallel.pageY()*h,staffs.get(parallel.staffIndex()).gap())))
+                            doubled = true;
                     }
                     if (doubled && natural(labels, raw, ink, w, h, x, n.pageY() * h, gap)) {
                         notes.set(id, n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL));

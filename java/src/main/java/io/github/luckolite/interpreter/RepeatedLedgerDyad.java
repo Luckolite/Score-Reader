@@ -75,6 +75,7 @@ final class RepeatedLedgerDyad {
             }
         }
         lowerBeamHeads(page, labels, g, w, h, staffs, additions);
+        maskedThird(page, labels, g, w, h, staffs, additions);
         displacedTop(page, labels, g, w, h, staffs, additions);
         if (additions.isEmpty()) return page;
         var fixed=new ArrayList<>(notes);
@@ -292,6 +293,55 @@ final class RepeatedLedgerDyad {
             if (ink >= 1.52f * gap) return true;
         }
         return false;
+    }
+
+    // A full-height symbol mask can replace the center of a close triad.
+    // Require a printed head and a matching pitch already established in the bar.
+    private static void maskedThird(ScorePageInterpretation page, byte[] labels, byte[] g, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs, List<ScoreNoteEvent> additions) {
+        var notes = page.notes();
+        for (int i = 1; i < notes.size(); i++) {
+            var a = notes.get(i - 1);
+            var b = notes.get(i);
+            if (a.staffCount() != 2 || a.staffIndex() < 0 || a.staffIndex() > 1
+                    || a.measureIndex() < 0 || a.measureIndex() >= page.measures().size()
+                    || !same(a, b) || Math.abs(a.staffStep() - b.staffStep()) != 4
+                    || !plainQuarter(a) || !plainQuarter(b) || a.stemDirection() != b.stemDirection()
+                    || page.clockContextSource().ownsNote(i) || page.clockContextSource().ownsNote(i - 1)) continue;
+            var bar = page.measures().get(a.measureIndex());
+            float span = (bar.right() - bar.left()) * w;
+            float gap = .5f * Math.abs(a.pageY() - b.pageY()) * h;
+            if (!(gap >= 12 && gap <= 30) || Math.abs(gap - staffs.get(a.staffIndex()).gap()) > .15f * gap
+                    || Math.abs(a.positionInMeasure() - b.positionInMeasure()) * span > .2f * gap) continue;
+            int step = (a.staffStep() + b.staffStep()) / 2;
+            int x = Math.round(bar.left() * w + .5f * (a.positionInMeasure() + b.positionInMeasure()) * span);
+            int y = Math.round(.5f * (a.pageY() + b.pageY()) * h);
+            if (!head(labels, g, w, h, x, y, gap) || !clearPrefix(labels, w, h, x, y, y, gap)) continue;
+            int r = Math.round(.32f * gap), symbol = 0;
+            for (int v = y - r; v <= y + r; v++) for (int u = x - r; u <= x + r; u++)
+                if (labels[v*w + u] == OmrMeasurePostProcessor.SYMBOL) symbol++;
+            if (symbol < .55f * (2*r + 1) * (2*r + 1)) continue;
+            boolean reference = false, conflict = false;
+            for (var n : notes) {
+                if (n == a || n == b || !same(n, a)) continue;
+                float dx = (a.positionInMeasure() - n.positionInMeasure()) * span;
+                if (Math.abs(dx) < gap) conflict = true;
+                if (n.staffStep() != step || dx < gap) continue;
+                if (!plainQuarter(n)) conflict = true;
+                else if (Math.abs(n.pageY() * h - y) < .25f * gap) reference = true;
+            }
+            if (!reference || conflict) continue;
+            additions.add(new ScoreNoteEvent(a.measureIndex(), a.positionInMeasure(), step, a.staffIndex(), 2,
+                    y / (float) h, false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1)
+                    .withStemDirection(a.stemDirection()).withClef(a.clefBottomDiatonic()));
+        }
+    }
+
+    private static boolean plainQuarter(ScoreNoteEvent n) {
+        return eligible(n) && n.unbeamedDurationBeats() == 1 && n.beamCount() == 0 && n.stemDirection() != 0
+                && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && n.articulations() == 0
+                && !n.tiedFromPrevious() && !n.crossStaffBeam() && n.octaveShift() == 0
+                && n.harmonicSemitones() == 0 && n.openStringTouch() == null;
     }
 
     private static boolean same(ScoreNoteEvent n,ScoreNoteEvent p) {

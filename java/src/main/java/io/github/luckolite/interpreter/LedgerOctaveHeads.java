@@ -13,6 +13,9 @@ final class LedgerOctaveHeads {
             List<PlayingTechniqueDetector.Staff> staffs) {
         var notes = page.notes();
         if (staffs.size() != 2 || notes.size() > 512 || g == null || g.length != (long) w * h) return page;
+        page = lowEntry(page, g, w, h, staffs.get(1));
+        page = sharedOctave(page, g, w, h, staffs.get(0).gap());
+        notes = page.notes();
         float s = staffs.get(1).gap();
         if (!(s >= 12 && s <= 34)) return page;
         ArrayList<ScoreNoteEvent> fixed = null;
@@ -88,6 +91,189 @@ final class LedgerOctaveHeads {
         }
         return fixed == null ? page : page.withNotes(fixed, owners)
                 .withClockContextSource(page.clockContextSource().afterNoteInsertions(owners));
+    }
+
+    // An octave crossing the midpoint can be split between the hands.
+    // The lower head must terminate the upper shaft below three short rules.
+    private static ScorePageInterpretation sharedOctave(ScorePageInterpretation page, byte[] g, int w, int h,
+            float gap) {
+        if (page.rests().isEmpty() || !(gap >= 12 && gap <= 32)) return page;
+        var notes = page.notes();
+        ArrayList<ScoreRestEvent> rests = null;
+        ArrayList<ScoreNoteEvent> fixed = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var low = notes.get(i);
+            if (low.staffIndex() != 1 || low.staffStep() <= 8 || !quarter(low)
+                    || low.measureIndex() < 0 || low.measureIndex() >= page.measures().size()
+                    || page.clockContextSource().ownsNote(i)) continue;
+            var bar = page.measures().get(low.measureIndex());
+            float span = (bar.right() - bar.left()) * w;
+            int owner = -1;
+            boolean conflict = false;
+            for (int j = 0; j < notes.size(); j++) {
+                var n = notes.get(j);
+                if (i == j || n.measureIndex() != low.measureIndex()
+                        || Math.abs(n.positionInMeasure() - low.positionInMeasure()) * span > .7f * gap) continue;
+                if (owner != -1 || !quarter(n) || n.staffIndex() != 0 || n.staffStep() != 0
+                        || page.clockContextSource().ownsNote(j)) conflict = true;
+                owner = j;
+            }
+            if (conflict || owner < 0) continue;
+            var upper = notes.get(owner);
+            float distance = (low.pageY() - upper.pageY()) * h;
+            if (Math.abs(distance - gap * 3.5f) > .4f * gap) continue;
+            int x = Math.round(bar.left() * w + low.positionInMeasure() * span);
+            int y = Math.round(upper.pageY() * h);
+            float spacing = distance / 3.5f;
+            int cy = detect(g, w, h, x, y, spacing, -7, false, true);
+            if (cy < 0 || Math.abs(cy - low.pageY() * h) > .25f * gap) continue;
+            int rules = 0;
+            for (int k = 1; k <= 3; k++) {
+                int center = Math.round(y + k * spacing);
+                for (int v = center - Math.round(.18f * gap); v <= center + .18f * gap; v++) {
+                    if (rule(g, w, x, v, spacing, true)) {
+                        rules++;
+                        break;
+                    }
+                }
+            }
+            if (rules != 3) continue;
+            // Moving the head exposes a gap in the other part. Require
+            // the missing quarter rest to match one in the same bar.
+            int prior = -1;
+            for (int j = i - 1; j >= 0; j--) {
+                var p = notes.get(j);
+                if (p.measureIndex() != low.measureIndex()) break;
+                if (p.staffIndex() == 1) {
+                    if (quarter(p) && !page.clockContextSource().ownsNote(j)) prior = j;
+                    break;
+                }
+            }
+            if (prior < 0 || low.positionInMeasure() <= notes.get(prior).positionInMeasure()) continue;
+            ScoreRestEvent rest = null;
+            boolean duplicate = false;
+            for (var r : page.rests()) {
+                if (r.measureIndex() != low.measureIndex() || r.staffIndex() != 1) continue;
+                if (Math.abs(r.positionInMeasure() - low.positionInMeasure()) * span < gap) duplicate = true;
+                if (r.durationBeats() != 1) continue;
+                int u = Math.round(bar.left() * w + r.positionInMeasure() * span);
+                int v = Math.round(r.pageY() * h);
+                if (RepeatedQuarterRests.restCopy(g, w, h, u, v, x, v, Math.round(.9f * gap)))
+                    rest = new ScoreRestEvent(low.measureIndex(), low.positionInMeasure(), r.pageY(), r.pageHeight(), 1, 2, 1);
+            }
+            if (duplicate || rest == null) continue;
+            if (rests == null) rests = new ArrayList<>(page.rests());
+            rests.add(rest);
+            if (fixed == null) fixed = new ArrayList<>(notes);
+            fixed.set(prior, notes.get(prior).withFollowingRest(1));
+            fixed.set(i, new ScoreNoteEvent(low.measureIndex(), low.positionInMeasure(), -7, 0, 2, low.pageY(),
+                    false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1)
+                    .withStemDirection(1).withClef(upper.clefBottomDiatonic()));
+        }
+        if (fixed == null) return page;
+        var owners = new ArrayList<Integer>(fixed.size());
+        for (int i = 0; i < fixed.size(); i++) owners.add(i);
+        return page.withNotes(fixed, owners).withRests(rests)
+                .withClockContextSource(page.clockContextSource().withRestCount(rests.size()));
+    }
+
+    private static boolean quarter(ScoreNoteEvent n) {
+        return n.staffCount() == 2 && n.kind() == ScoreNoteEvent.Kind.PITCHED
+                && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && n.stemDirection() == 1
+                && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1 && n.augmentationDots() == 0
+                && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && n.tupletDivisor() == 1
+                && n.boundaryTies() == 0 && !n.tiedFromPrevious() && !n.crossStaffBeam() && n.octaveShift() == 0
+                && n.articulations() == 0 && n.harmonicSemitones() == 0 && n.openStringTouch() == null
+                && (n.staffIndex() == 0 || n.leadingRestBeats() == 0 && n.followingRestBeats() == 0);
+    }
+
+    // Recover a low flagged entry before a printed eighth rest. Use
+    // the upper voice for horizontal registration only. The lower staff
+    // must supply the full ladder, shaft, flag, head and cancellation.
+    private static ScorePageInterpretation lowEntry(ScorePageInterpretation page, byte[] g, int w, int h,
+            PlayingTechniqueDetector.Staff staff) {
+        float gap = staff.gap();
+        if (!(gap >= 12 && gap <= 28 && staff.bottom() + 4*gap < h)) return page;
+        var notes = page.notes();
+        for (var rest : page.rests()) {
+            int m = rest.measureIndex();
+            if (rest.staffCount() != 2 || rest.staffIndex() != 1 || rest.durationBeats() != .5
+                    || m < 0 || m >= page.measures().size()) continue;
+            var bar = page.measures().get(m);
+            float span = (bar.right() - bar.left()) * w;
+            if (span < 8 * gap) continue;
+            int first = -1, bass = -1;
+            boolean conflict = false;
+            for (int j = 0; j < notes.size(); j++) {
+                var p = notes.get(j);
+                if (p.measureIndex() != m) continue;
+                if (p.staffIndex() == 1 && bass == -1) bass = j;
+                if (p.positionInMeasure() >= rest.positionInMeasure() - gap / span) continue;
+                if (first == -1) first = j;
+                if (p.staffCount() != 2 || p.staffIndex() != 0 || p.beamCount() != 1 || p.augmentationDots() != 0
+                        || p.tupletDivisor() != 1 || p.leadingRestBeats() != 0
+                        || (p.positionInMeasure() - notes.get(first).positionInMeasure()) * span > .3f * gap)
+                    conflict = true;
+            }
+            if (first < 0 || bass < 0 || conflict) continue;
+            var entry = notes.get(first);
+            var after = notes.get(bass);
+            if (after.leadingRestBeats() != .5f || after.clefBottomDiatonic() < 0
+                    || page.clockContextSource().ownsNote(bass)
+                    || after.positionInMeasure() <= rest.positionInMeasure()) continue;
+            int x = Math.round(bar.left() * w + entry.positionInMeasure() * span);
+            if (x < 3*gap || x + 3*gap >= w || staff.bottom() < 3*gap) continue;
+            for (int k = 1; k <= 6; k++) {
+                float level = staff.bottom() + k * gap;
+                if (level + 2*gap >= h) break;
+                boolean found = false;
+                for (int v = Math.round(level - .32f * gap); v <= level + .32f * gap; v++)
+                    if (rule(g, w, x, v, gap, true)) found = true;
+                if (!found) break;
+                if (k < 3) continue;
+                int center = Math.round(level + .5f*gap);
+                for (int y = center - Math.round(.2f * gap); y <= center + .2f * gap; y++) {
+                    if (sign(g, w, x, y, gap, false) < 0) continue;
+                    if (!FilledSparseBeamHead.completeInterior(g, w, h, x, y, gap)
+                            || ink(g, w, x, y, gap, 0, .8f) || ink(g, w, x, y, gap, -.8f, 0)
+                            || !flagged(g, w, x, y, Math.round(staff.bottom()), gap)) continue;
+                    var fixed = new ArrayList<>(notes);
+                    fixed.set(bass, after.withLeadingRest(0));
+                    int index = first;
+                    while (index < notes.size() && notes.get(index).measureIndex() == m
+                            && notes.get(index).positionInMeasure() <= entry.positionInMeasure()) index++;
+                    fixed.add(index, new ScoreNoteEvent(m, entry.positionInMeasure(), -2*k-1, 1, 2, y/(float)h,
+                            false, 0, 1, ScoreNoteEvent.ACCIDENTAL_NATURAL, 0)
+                            .withStemDirection(1).withClef(after.clefBottomDiatonic()).withFollowingRest(.5f));
+                    var owners = new ArrayList<Integer>();
+                    for (int j = 0; j < notes.size(); j++) owners.add(j);
+                    owners.add(index, -1);
+                    return page.withNotes(fixed, owners)
+                            .withClockContextSource(page.clockContextSource().afterNoteInsertions(owners));
+                }
+            }
+        }
+        return page;
+    }
+
+    private static boolean flagged(byte[] g, int w, int x, int y, int bottom, float gap) {
+        int length = y - bottom;
+        for (int u = x + Math.round(.35f * gap); u <= x + .8f * gap; u++) {
+            int shaft = 0;
+            for (int j = 0; j < length; j++) {
+                int p = (bottom+j)*w + u;
+                if ((g[p]&255)<155 || (g[p+1]&255)<155 || (g[p-1]&255)<155) shaft++;
+            }
+            if (shaft < .9f * length) continue;
+            int curved = 0;
+            for (int j = -7; j <= 7; j++) {
+                int v = bottom + Math.round(.1f*j*gap);
+                for (int a = u + Math.round(.5f*gap); a <= u + 1.15f*gap; a++)
+                    if ((g[v*w+a]&255) < 155) { curved++; break; }
+            }
+            if (curved >= 12) return true;
+        }
+        return false;
     }
 
     static int detect(byte[] g, int w, int h, int x, int y, float s, int step, boolean open) {

@@ -14,8 +14,10 @@ final class RepeatedQuarterRests {
         var notes = page.notes();
         if (staffs.size() < 3 || notes.size() > 1024 || g == null || labels == null
                 || g.length != (long) w * h || labels.length != g.length) return page;
+        page = releasedQuarter(page,g,w,h,staffs);
         page = closing(page, g, w, h, staffs);
         page = leadingPair(page, g, w, h, staffs);
+        page = sparseTriple(page, g, w, h, staffs);
         notes = page.notes();
         for (int i = 0; i < notes.size(); i++) {
             var alias = notes.get(i);
@@ -173,6 +175,131 @@ final class RepeatedQuarterRests {
                 page.clockContextSource().withoutUnownedNotes(remove).withRestCount(rests.size()));
     }
 
+    // A tall hooked rest can survive only as a tiny beamed head. Require the
+    // same printed contour at independently detected rests on two staves.
+    private static ScorePageInterpretation sparseTriple(ScorePageInterpretation page, byte[] g, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        if (page.meterChanges().size() != 1 || page.meterChanges().get(0).measureIndex() != 0
+                || page.meterChanges().get(0).quarterBeats() != 3 || page.rests().size() > 256) return page;
+        var notes = new ArrayList<>(page.notes());
+        var rests = new ArrayList<>(page.rests());
+        var drop = new java.util.BitSet();
+        var clock = page.clockContextSource();
+        var raster = new EnsembleRestInk.Raster(g, w, h);
+        boolean changed = false;
+        int budget = 128;
+        rows: for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            int lane = n.staffIndex(), m = n.measureIndex();
+            if (lane < 0 || lane >= staffs.size() || n.staffCount() != staffs.size() || clock.ownsNote(i)
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.crossStaffBeam() || n.articulations() != 0 || n.augmentationDots() != 0
+                    || n.tupletDivisor() != 1 || n.tiedFromPrevious() || n.boundaryTies() != 0
+                    || n.leadingRestBeats() != 0) continue;
+            boolean ledger = n.stemDirection() == -1 && n.staffStep() >= 12 && n.beamCount() == 2
+                    && n.positionInMeasure() < .25f;
+            if (!ledger && (n.stemDirection() != 0 || n.staffStep() < 4 || n.staffStep() > 6
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY)) continue;
+            var line = staffs.get(lane);
+            var bar = page.measures().get(m);
+            float gap = line.gap(), width = (bar.right()-bar.left())*w;
+            if (!(gap >= 10 && gap <= 25 && width > 10*gap) || bar.cadenceQuarterBeats() != 0) continue;
+            int x = Math.round(bar.left()*w + n.positionInMeasure()*width);
+            int y = Math.round((line.top()+line.bottom())*.5f);
+            ScoreNoteEvent peer = null;
+            for (var p : notes) if (p != n && p.staffIndex() == lane && p.measureIndex() == m) {
+                if (peer != null || p.stemDirection() == 0 || p.beamCount() != 0 || p.augmentationDots() != 0
+                        || Math.abs(n.positionInMeasure()-p.positionInMeasure())*width < 2.5f*gap) continue rows;
+                peer = p;
+            }
+            if (ledger) {
+                if (peer != null || !bareLedger(g,w,h,x,Math.round(n.pageY()*h),y,Math.round(gap))) continue;
+                int id = -1;
+                for (int j = 0; j < page.rests().size(); j++) {
+                    var z = page.rests().get(j);
+                    if (z.measureIndex() != m || z.staffIndex() != lane) continue;
+                    if (id >= 0 || clock.ownsRest(j,m) || z.positionInMeasure() < .6f
+                            || z.kind() != ScoreRestEvent.Kind.LITERAL || z.pageHeight()*h < 2.5f*gap) continue rows;
+                    id = j;
+                }
+                if (id < 0) continue;
+                var z = rests.get(id);
+                int end = Math.round(bar.left()*w+z.positionInMeasure()*width);
+                int mid = quarterAt(g,w,h,(x+end)/2,y,gap);
+                if (mid < 0 || end-x < 6*gap || quarterAt(g,w,h,end,y,gap) < 0
+                        || !restCopy(g,w,h,mid,y,end,y,Math.round(gap))) continue;
+                notes.set(i,n.withBeamAndStem(0,-1,1).withFollowingRest(2));
+                rests.set(id,new ScoreRestEvent(m,z.positionInMeasure(),z.pageY(),z.pageHeight(),lane,staffs.size(),1));
+                rests.add(new ScoreRestEvent(m,(mid-bar.left()*w)/width,z.pageY(),z.pageHeight(),lane,staffs.size(),1));
+                changed = true;
+                continue;
+            }
+            if (peer == null) {
+                if (n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.staffStep() < 5
+                        || Math.abs(n.positionInMeasure()-.5f)*width > gap) continue;
+                int block = raster.whole(Math.round((bar.left()+bar.right())*.5f*w),y,gap);
+                if (block < 0 || Math.abs(x-block) > gap*.65f) continue;
+                boolean match = false;
+                for (var z : page.rests()) if (z.staffIndex() == lane) {
+                    if (z.measureIndex() == m) continue rows;
+                    if (z.durationBeats() != 4 || Math.abs(z.positionInMeasure()-.5f) > .1f) continue;
+                    var b = page.measures().get(z.measureIndex());
+                    int center = Math.round((b.left()+b.right())*.5f*w);
+                    int other = raster.whole(center,y,gap);
+                    if (other >= 0 && Math.abs(other-center) <= gap) match = true;
+                }
+                if (!match) continue;
+                drop.set(i);
+                rests.add(new ScoreRestEvent(m,(block-bar.left()*w)/width,(y-.75f*gap)/h,.5f*gap/h,lane,staffs.size(),4));
+                continue;
+            }
+            if (n.beamCount() < 2 || n.positionInMeasure() > .55f
+                    || peer.unbeamedDurationBeats() != 1 && peer.unbeamedDurationBeats() != 2) continue;
+            var support = new java.util.BitSet();
+            for (var z : page.rests()) {
+                if (z.staffIndex() < 0 || z.staffIndex() >= staffs.size() || support.get(z.staffIndex())
+                        || z.staffCount() != staffs.size() || z.kind() != ScoreRestEvent.Kind.LITERAL
+                        || z.pageHeight()*h < 2.5f*gap || z.pageHeight()*h > 3.7f*gap) continue;
+                var b = page.measures().get(z.measureIndex());
+                int u = Math.round((b.left()+z.positionInMeasure()*(b.right()-b.left()))*w);
+                int v = Math.round(z.pageY()*h);
+                if (Math.abs(u-x) < 2*gap && Math.abs(v-y) < 2*gap) continue;
+                if (--budget < 0) break rows;
+                if (!restCopy(g,w,h,u,v,x,y,Math.round(gap)) || quarterAt(g,w,h,u,v,gap) < 0) continue;
+                support.set(z.staffIndex());
+                if (support.cardinality() >= 2) {
+                    drop.set(i);
+                    rests.add(new ScoreRestEvent(m,n.positionInMeasure(),(float)y/h,z.pageHeight(),lane,staffs.size(),1));
+                    break;
+                }
+            }
+        }
+        if (!changed && drop.isEmpty()) return page;
+        var keep = java.util.stream.IntStream.range(0,notes.size()).filter(i -> !drop.get(i)).boxed().toList();
+        return page.withNotes(keep.stream().map(notes::get).toList(),keep).withRests(rests)
+                .withClockContextSource(clock.withoutUnownedNotes(drop).withRestCount(rests.size()));
+    }
+
+    // Distinguish a bare ledger shaft from a shaft carrying flags. Skip the
+    // printed horizontal staff rules, but require white on each side below.
+    static boolean bareLedger(byte[] g, int w, int h, int x, int y, int middle, int r) {
+        if (r < 10 || r > 25 || x < 2*r || x+2*r >= w || y < 0 || middle+2*r >= h
+                || middle-y < 4*r || middle-y > 7*r) return false;
+        for (int v = middle-2*r; v <= middle+r/2; v++) {
+            int through = 0;
+            for (int u = x-r; u <= x+r; u++) if ((g[v*w+u]&255) < 165) through++;
+            if (through >= 1.8f*r) continue;
+            if (through > .35f*r || v > middle+r/4 && through > 0) return false;
+        }
+        for (int u = x-3*r/4; u <= x-r/3; u++) {
+            int solid = 0;
+            for (int v = y+r; v < middle-r/4; v++) if ((g[v*w+u]&255) < 165) solid++;
+            if (solid >= .93f*(middle-r/4-y-r)) return true;
+        }
+        return false;
+    }
+
+
     static boolean restCopy(byte[] g,int w,int h,int x,int y,int u,int v,int r) {
         if (r < 10 || r > 25 || Math.min(x,u) < 2*r || Math.max(x,u)+2*r >= w
                 || Math.min(y,v) < 3*r || Math.max(y,v)+3*r >= h) return false;
@@ -221,6 +348,79 @@ final class RepeatedQuarterRests {
                 && !ink(g, w, x, y, s, 0, .75f) && !ink(g, w, x, y, s, 0, -.75f);
     }
 
+    // A final quarter rest can disappear completely. Cross-check the missing
+    // beat against an uninterrupted eighth-note line and a printed peer rest.
+    private static ScorePageInterpretation releasedQuarter(ScorePageInterpretation page,byte[] g,int w,int h,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        if (page.meterChanges().size() != 1 || page.meterChanges().get(0).measureIndex() != 0
+                || page.meterChanges().get(0).quarterBeats() != 4 || staffs.size() > 12
+                || page.rests().size() > 512 || page.notes().size() > 512) return page;
+        var notes = page.notes();
+        var rows = new java.util.HashMap<Integer,List<ScoreNoteEvent>>();
+        for (var n : notes) {
+            if (n.staffCount() != staffs.size() || n.staffIndex() < 0 || n.staffIndex() >= staffs.size()
+                    || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()) return page;
+            rows.computeIfAbsent(n.measureIndex()*16+n.staffIndex(), k -> new ArrayList<>()).add(n);
+        }
+        for (int id = 0; id < notes.size(); id++) {
+            var n = notes.get(id);
+            if (n.staffCount() != staffs.size() || n.stemDirection() == 0 || n.unbeamedDurationBeats() != 1
+                    || n.positionInMeasure() < .45f || n.positionInMeasure() > .7f
+                    || n.beamCount() != 0 || page.clockContextSource().ownsNote(id)) continue;
+            int m = n.measureIndex(), u = n.staffIndex();
+            if (m == 0 && page.openingPickup()) continue;
+            var bar = page.measures().get(m);
+            if (bar.cadenceQuarterBeats() != 0) continue;
+            var line = staffs.get(u);
+            float gap = line.gap(), span = (bar.right()-bar.left())*w;
+            if (!(gap >= 10 && gap <= 25 && span > 12*gap)) continue;
+            var own = rows.get(m*16+u);
+            if (own.size() != 5 || own.get(4) != n) continue;
+            var peer = rows.get(m*16+u+1);
+            if (!alignedRelease(own,peer,span,gap)) {
+                peer = rows.get(m*16+u-1);
+                if (!alignedRelease(own,peer,span,gap)) continue;
+            }
+            ScoreRestEvent sample = null;
+            for (var r : page.rests()) if (r.measureIndex() == m) {
+                if (r.staffIndex() == u) { sample = null; break; }
+                if (r.durationBeats() == 1 && r.kind() == ScoreRestEvent.Kind.LITERAL
+                        && r.pageHeight()*h >= 2*gap) sample = r;
+            }
+            if (sample == null) continue;
+            int x = Math.round(bar.left()*w+span*peer.get(6).positionInMeasure());
+            int y = Math.round((line.top()+line.bottom())*.5f);
+            if (!restCopy(g,w,h,Math.round(bar.left()*w+span*sample.positionInMeasure()),
+                    Math.round(sample.pageY()*h),x,y,Math.round(gap))) continue;
+            var rests = new ArrayList<>(page.rests());
+            rests.add(new ScoreRestEvent(m,peer.get(6).positionInMeasure(),(float)y/h,3*gap/h,u,staffs.size(),1));
+            var fixed = new ArrayList<>(notes);
+            fixed.set(id,n.withFollowingRest(1));
+            return page.withNotes(fixed,java.util.stream.IntStream.range(0,notes.size()).boxed().toList())
+                    .withRests(rests).withClockContextSource(page.clockContextSource().withRestCount(rests.size()));
+        }
+        return page;
+    }
+
+    static boolean alignedRelease(List<ScoreNoteEvent> own,List<ScoreNoteEvent> peer,float span,float gap) {
+        if (peer == null || own.size() != 5 || peer.size() != 8) return false;
+        for (var row : List.of(own,peer)) {
+            float prior = -1;
+            for (int i = 0; i < row.size(); i++) {
+                var n = row.get(i);
+                if (n.stemDirection() == 0 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || n.tupletDivisor() != 1 || n.crossStaffBeam() || n.augmentationDots() != 0
+                        || ScoreNoteTiming.grace(n) || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || (n.positionInMeasure()-prior)*span < gap
+                        || Math.abs(n.positionInMeasure()-peer.get(i).positionInMeasure())*span > .5f*gap
+                        || ScoreNoteTiming.writtenDurationBeats(n) != (row == own && i == 4 ? 1 : .5))
+                    return false;
+                prior = n.positionInMeasure();
+            }
+        }
+        return true;
+    }
+
     // One isolated rest can be assigned a short flag value, shifting every
     // part to the right. Require matching releases and printed quarter signs
     // on all lines before extending a partial rest column.
@@ -236,6 +436,7 @@ final class RepeatedQuarterRests {
         var notes = new ArrayList<>(page.notes());
         var rests = new ArrayList<>(page.rests());
         var seen = new java.util.BitSet();
+        var drop = new java.util.BitSet();
         var clock = page.clockContextSource();
         measures: for (var anchor : page.rests()) {
             int m = anchor.measureIndex();
@@ -258,6 +459,7 @@ final class RepeatedQuarterRests {
                     continue measures;
                 slots[staff] = i;
             }
+            int fragment = -1;
             var releases = new int[count];
             var centers = new int[count];
             float first = -1, last = -1;
@@ -268,6 +470,17 @@ final class RepeatedQuarterRests {
                 for (int i = 0; i < notes.size(); i++) {
                     var n = notes.get(i);
                     if (n.measureIndex() != m || n.staffIndex() != k) continue;
+                    if (fragment < 0 && attacks == 2 && slots[k] < 0 && n.stemDirection() == 0
+                            && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.staffCount() == count && !n.crossStaffBeam()
+                            && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && n.tupletDivisor() == 1
+                            && n.augmentationDots() == 0 && n.beamCount() == 2 && n.staffStep() >= 3 && n.staffStep() <= 5
+                            && !n.tiedFromPrevious() && n.boundaryTies() == 0 && n.articulations() == 0
+                            && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                            && Math.abs(n.positionInMeasure()-anchor.positionInMeasure())*span < .55f*gap
+                            && !clock.ownsNote(i)) {
+                        fragment = i;
+                        continue;
+                    }
                     if (n.staffCount() != count || n.kind() != ScoreNoteEvent.Kind.PITCHED
                             || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.beamCount() != 0
                             || n.leadingRestBeats() != 0 || n.augmentationDots() != 0 || n.tiedFromPrevious()
@@ -289,6 +502,7 @@ final class RepeatedQuarterRests {
                 centers[k] = quarterAt(g, w, h, x, Math.round((line.top() + line.bottom()) / 2), gap);
                 if (centers[k] < 0) continue measures;
             }
+            if (fragment >= 0) drop.set(fragment);
             for (int k = 0; k < count; k++) {
                 var line = staffs.get(k);
                 notes.set(releases[k], notes.get(releases[k]).withFollowingRest(1));
@@ -297,6 +511,11 @@ final class RepeatedQuarterRests {
                 if (slots[k] < 0) rests.add(mark);
                 else rests.set(slots[k], mark);
             }
+        }
+        if (!drop.isEmpty()) {
+            var keep = java.util.stream.IntStream.range(0,notes.size()).filter(i -> !drop.get(i)).boxed().toList();
+            return page.withNotes(keep.stream().map(notes::get).toList(),keep).withRests(rests)
+                    .withClockContextSource(clock.withoutUnownedNotes(drop).withRestCount(rests.size()));
         }
         return rests.equals(page.rests()) ? page : page.withNotes(notes,
                 java.util.stream.IntStream.range(0, notes.size()).boxed().toList()).withRests(rests)

@@ -28,6 +28,13 @@ final class UnsupportedStaffMarks {
             float width=(bar.right()-bar.left())*w, gap=staff.gap();
             if (!(gap>=12 && gap<=30 && width>6*gap)) continue;
             int x=Math.round(bar.left()*w+n.positionInMeasure()*width), y=Math.round(n.pageY()*h);
+            if (n.stemDirection() == 0 && n.beamCount() == 0
+                    && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    && (n.unbeamedDurationBeats() == 1 || n.unbeamedDurationBeats() == 4)
+                    && outsideRun(notes, n, g, w, h, x, y, gap, width)) {
+                drop.set(i);
+                continue;
+            }
             if (x<gap || y<gap || x+gap>=w || y+gap>=h) continue;
             if (n.stemDirection() == 0 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1
                     && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
@@ -78,6 +85,49 @@ final class UnsupportedStaffMarks {
         }
         return page.withNotes(fixed,owners).withRests(rests).withClockContextSource(
                 page.clockContextSource().withoutUnownedNotes(drop).withRestCount(rests.size()));
+    }
+
+    // A word above the top part or a dynamic below the bass may resemble a
+    // head. Require a missing ledger rule and a separate, continuous run of
+    // regular beamed attacks spanning the entire bar.
+    static boolean outsideRun(List<ScoreNoteEvent> notes, ScoreNoteEvent mark,
+            byte[] g, int w, int h, int x, int y, float gap, float span) {
+        int step = mark.staffStep();
+        boolean above = mark.staffIndex() == 0 && step >= 10;
+        boolean below = mark.staffIndex() == mark.staffCount()-1 && step <= -2;
+        if (!above && !below || (step & 1) != 0 || y < 0 || y >= h
+                || mark.leadingRestBeats() != 0 || mark.followingRestBeats() != 0) return false;
+        int lines = (above ? step-8 : -step)/2;
+        if (lines > 4) return false;
+        int ledger = Math.round(y + (above ? 1 : -1)*(lines-1)*gap);
+        int r = Math.round(.9f*gap), d = Math.round(.2f*gap);
+        if (ledger < d || ledger+d >= h || x < r || x+r >= w) return false;
+        for (int row = ledger-d; row <= ledger+d; row++) {
+            int hits = 0;
+            for (int u = x-r; u <= x+r; u++) if ((g[row*w+u]&255) < 165) hits++;
+            if (hits >= 1.48f*gap) return false;
+        }
+        float last = -1, shortest = Float.MAX_VALUE, longest = 0;
+        int count = 0;
+        for (var p : notes) {
+            if (p == mark || p.measureIndex() != mark.measureIndex() || p.staffIndex() != mark.staffIndex()) continue;
+            if (p.staffCount() != mark.staffCount() || p.beamCount() < 1 || p.beamCount() > 2
+                    || p.stemDirection() == 0 || p.augmentationDots() != 0 || p.crossStaffBeam()
+                    || p.tupletDivisor() != 1 || p.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || p.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(p)) return false;
+            float at = p.positionInMeasure();
+            if (Math.abs(at-mark.positionInMeasure())*span < gap && Math.abs(p.staffStep()-step) < 3)
+                return false;
+            if (count == 0 && at > .18f) return false;
+            if (count > 0) {
+                float dx = (at-last)*span;
+                shortest = Math.min(shortest,dx);
+                longest = Math.max(longest,dx);
+            }
+            count++;
+            last = at;
+        }
+        return count >= 6 && last >= .84f && shortest >= 1.5f*gap && longest <= shortest*1.65f;
     }
 
     // A hanging letter can touch the top staff. Require a row of

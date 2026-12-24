@@ -36,6 +36,16 @@ final class ParallelClosingFigures {
                 line.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
                 if (line.size() == 6 && cadence(notes, line)) lines.add(line);
             }
+            if (parts.size() >= 3) {
+                for (var line : parts.values()) if (line.size() == 3
+                        && notes.get(line.get(1)).unbeamedDurationBeats() == 2
+                        && !s.clockContextSource().ownsNote(line.get(1))) {
+                    for (var peer : parts.values()) if (peer != line && alignedQuarters(notes,rests,line,peer)) {
+                        changed = true;
+                        break;
+                    }
+                }
+            }
             if (lines.size() == 2 && parallel(notes, lines.get(0), lines.get(1))) {
                 int a = rest(rests, notes, lines.get(0)), b = rest(rests, notes, lines.get(1));
                 if (a >= 0 && b >= 0 && (rests.get(a).durationBeats() == .75 || rests.get(b).durationBeats() == .75)) {
@@ -66,6 +76,58 @@ final class ParallelClosingFigures {
         }
         return !changed ? s : s.withNotes(notes, IntStream.range(0, notes.size()).boxed().toList())
                 .withRests(rests).withClockContextSource(s.clockContextSource());
+    }
+
+    // Two parts enter after aligned rests and move in parallel. In a four-beat
+    // measure a single apparent half between those quarters overlaps the last
+    // attack. Require agreement on every column and a complete companion rhythm.
+    static boolean alignedQuarters(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            List<Integer> line, List<Integer> peer) {
+        if (line.size() != 3 || peer.size() != 3 || !clean(notes,line) || !clean(notes,peer)) return false;
+        var first = notes.get(line.get(0));
+        var other = notes.get(peer.get(0));
+        if (first.leadingRestBeats() != 1 || other.leadingRestBeats() != 1 && other.leadingRestBeats() != .25f)
+            return false;
+        for (int j = 0; j < 3; j++) {
+            var n = notes.get(line.get(j));
+            var p = notes.get(peer.get(j));
+            if (Math.abs(n.positionInMeasure()-p.positionInMeasure()) > .03
+                    || n.staffStep()-first.staffStep() != p.staffStep()-other.staffStep()
+                    || j > 0 && (n.leadingRestBeats() != 0 || p.leadingRestBeats() != 0)
+                    || n.followingRestBeats() != 0 || p.followingRestBeats() != 0
+                    || n.augmentationDots() != 0 || p.augmentationDots() != 0
+                    || n.beamCount() != 0 || p.beamCount() != 0
+                    || n.unbeamedDurationBeats() != (j == 1 ? 2 : 1) || p.unbeamedDurationBeats() != 1)
+                return false;
+        }
+        int left = -1, right = -1;
+        for (int i = 0; i < rests.size(); i++) {
+            var r = rests.get(i);
+            if (r.measureIndex() != first.measureIndex()) continue;
+            if (r.staffIndex() == first.staffIndex()) {
+                if (left >= 0 || r.durationBeats() != 1 || r.positionInMeasure() >= first.positionInMeasure()) return false;
+                left = i;
+            } else if (r.staffIndex() == other.staffIndex()) {
+                if (right >= 0 || r.durationBeats() != other.leadingRestBeats()
+                        || r.positionInMeasure() >= other.positionInMeasure()) return false;
+                right = i;
+            }
+        }
+        if (left < 0 || right < 0) return false;
+        var a = rests.get(left);
+        var b = rests.get(right);
+        if (Math.abs(a.positionInMeasure()-b.positionInMeasure()) > .03 || a.kind() != ScoreRestEvent.Kind.LITERAL
+                || b.kind() != ScoreRestEvent.Kind.LITERAL || Math.abs(a.pageHeight()-b.pageHeight()) > a.pageHeight()*.15f)
+            return false;
+        if (b.durationBeats() != 1) {
+            rests.set(right,new ScoreRestEvent(b.measureIndex(), b.positionInMeasure(), b.pageY(), b.pageHeight(),
+                    b.staffIndex(), b.staffCount(), 1));
+            notes.set(peer.get(0),other.withLeadingRest(1));
+        }
+        int id = line.get(1);
+        var n = notes.get(id);
+        notes.set(id,n.withBeamAndStem(0,n.stemDirection(),1));
+        return true;
     }
 
     private static boolean clean(List<ScoreNoteEvent> notes, List<Integer> ids) {

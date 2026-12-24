@@ -55,4 +55,32 @@ public class CroppedEntranceTest {
         assertSame(shortLine, read(shortLine, true));
         assertSame(plain, read(plain, false));
     }
+
+    private ScorePageInterpretation withQuarter(float at, float leading, boolean duplicate) {
+        var s = page(false, false);
+        var notes = new ArrayList<>(s.notes());
+        notes.set(0, notes.get(0).withLeadingRest(leading));
+        var r = new ScoreRestEvent(0, at, .12f, .13f, 0, 2, 1);
+        var rests = new ArrayList<>(s.rests());
+        rests.add(r);
+        if (duplicate) rests.add(r);
+        return new ScorePageInterpretation(s.measures(), notes).withMeterChanges(s.meterChanges()).withRests(rests);
+    }
+
+    @Test public void countsAnAlignedOpeningQuarterOnce() {
+        var page = withQuarter(.12f, 1.5f, false);
+        var result = read(page, true);
+        assertEquals(1.75, result.notes().get(0).leadingRestBeats(), 0);
+        assertEquals(2, result.notes().get(0).beamCount());
+        assertEquals(3, result.rests().size());
+        assertSame(result, read(result, true));
+    }
+
+    @Test public void requiresConsistentRestEvidence() {
+        for (var page : List.of(withQuarter(.34f, 1.5f, false), withQuarter(.12f, .5f, false),
+                withQuarter(.12f, 1.5f, true)))
+            assertSame(page, read(page, true));
+        var normal = withQuarter(.12f, 1.5f, false);
+        assertSame(normal, read(normal, false));
+    }
 }
