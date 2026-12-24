@@ -22,9 +22,12 @@ final class DividedEighthDyads {
     // or transferring the rhythm of the same pair of chords.
     static void repeated(ScorePageInterpretation score, Map<Integer, List<ScoreNoteEvent>> rows,
                          Map<Integer, List<ScoreRestEvent>> rests, Map<ScoreNoteEvent, Placement> out) {
-        if (score.meterChanges().size() != 1 || score.openingPickup() || rests.size() < 3) return;
+        if (score.meterChanges().size() != 1 || score.openingPickup()) return;
         var meter = score.meterChanges().get(0);
-        if (meter.measureIndex() != 0 || meter.numerator() != 3 || meter.denominator() != 8) return;
+        if (meter.measureIndex()!=0) return;
+        boolean duple=meter.numerator()==2 && meter.denominator()==4;
+        if (duple && score.beamSource().groups().isEmpty()) return;
+        if (!duple && (rests.size()<3 || meter.numerator()!=3 || meter.denominator()!=8)) return;
         var pairs = new java.util.IdentityHashMap<ScoreNoteEvent, ScoreNoteEvent>();
         for (var g : score.beamSource().resolve().groups()) {
             if (g.columns().size() != 2 || g.bridgeMask(0) != 1 || !g.source().hooks().isEmpty()) continue;
@@ -32,6 +35,15 @@ final class DividedEighthDyads {
             var b = g.columns().get(1);
             if (a.usable() && b.usable() && a.owners().size() == 1 && b.owners().size() == 1)
                 pairs.put(score.notes().get(a.owners().get(0)), score.notes().get(b.owners().get(0)));
+        }
+        if (duple) {
+            pairs.forEach((first,last) -> {
+                int m=first.measureIndex();
+                if (m==last.measureIndex() && m>=0 && m<score.measures().size()
+                        && score.measures().get(m).cadenceQuarterBeats()==0 && !rests.containsKey(m))
+                    closingSecond(rows.get(m),first,last,out);
+            });
+            return;
         }
         var clean = new ArrayList<Figure>();
         var damaged = new ArrayList<Figure>();
@@ -178,5 +190,44 @@ final class DividedEighthDyads {
         result.put(line.get(0), new Placement(0, .5, 1.5f));
         for (int i = 1; i < line.size(); i++)
             result.put(line.get(i), new Placement(.5 + (i - 1) * .25, .25, 1.5f));
+    }
+    // Two beamed eighths must fit the final quarter, even when the first
+    // is moved sideways to clear a second in an opposing chord. Prove
+    // both quarter attacks in both hands and the printed two-head beam.
+    private static void closingSecond(List<ScoreNoteEvent> row, ScoreNoteEvent first,
+            ScoreNoteEvent last, Map<ScoreNoteEvent, Placement> out) {
+        if (row==null || row.size()<7 || row.size()>32 || first.staffIndex()!=last.staffIndex()
+                || first.beamCount()!=1 || last.beamCount()!=1 || first.stemDirection()==0
+                || first.stemDirection()!=last.stemDirection() || first.positionInMeasure()<.5f
+                || last.positionInMeasure()<.75f || last.positionInMeasure()-first.positionInMeasure()<.1f
+                || out.containsKey(first) || out.containsKey(last)) return;
+        int opening=0, closing=0;
+        boolean adjacent=false;
+        float left=Float.NaN, right=Float.NaN;
+        for (var n:row) {
+            if (n.staffCount()!=2 || n.staffIndex()<0 || n.staffIndex()>1 || n.tupletDivisor()!=1
+                    || n.augmentationDots()!=0 || n.crossStaffBeam() || n.kind()!=ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(n)
+                    || NoteOrnament.tremoloBeams(n.articulations())!=0 || n.leadingRestBeats()!=0
+                    || n.followingRestBeats()!=0) return;
+            if (n==first || n==last) continue;
+            if (n.beamCount()!=0 || n.unbeamedDurationBeats()!=1) return;
+            float x=n.positionInMeasure();
+            if (x<.25f) {
+                if (Float.isNaN(left)) left=x;
+                if (Math.abs(x-left)>.04f) return;
+                opening |= 1<<n.staffIndex();
+            } else {
+                if (Float.isNaN(right)) right=x;
+                float delta=first.positionInMeasure()-x;
+                if (Math.abs(x-right)>.04f || delta<.03f || delta>.19f) return;
+                closing |= 1<<n.staffIndex();
+                if (n.staffIndex()==first.staffIndex() && n.stemDirection()==-first.stemDirection()
+                        && Math.abs(n.staffStep()-first.staffStep())==1) adjacent=true;
+            }
+        }
+        if (opening!=3 || closing!=3 || !adjacent || right-left<.31f || right-left>.6f) return;
+        out.put(first,new Placement(1,.5,2));
+        out.put(last,new Placement(1.5,.5,2));
     }
 }

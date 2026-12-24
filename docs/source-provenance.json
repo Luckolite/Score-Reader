@@ -23719,16 +23719,17 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DividedEighthDyads.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DividedEighthDyads.java",
       "license": "Apache-2.0",
-      "source_sha256": "78ecad9659bada6d7660dd8757994d7d8f6162a8986b42b5f4036fae12218679",
-      "source_normalized_sha256": "78ecad9659bada6d7660dd8757994d7d8f6162a8986b42b5f4036fae12218679",
-      "standalone_sha256": "14ef77e1175399c59c55a0198afc080654d9bb1efc83cd301d3298252010de70",
-      "standalone_normalized_sha256": "14ef77e1175399c59c55a0198afc080654d9bb1efc83cd301d3298252010de70",
-      "reviewed_app_commit": "52fbdeb553bc3bbd1befecd0f3181875d27a6455",
+      "source_sha256": "a262cbbd937f41615e824d11c713298fa3f6db93cde43613380c986e57982489",
+      "source_normalized_sha256": "a262cbbd937f41615e824d11c713298fa3f6db93cde43613380c986e57982489",
+      "standalone_sha256": "f2fe7e5253d92d8dde6a1fcac9d3ebcc57ffc73cf7ff7edd1dda4f162dca340a",
+      "standalone_normalized_sha256": "f2fe7e5253d92d8dde6a1fcac9d3ebcc57ffc73cf7ff7edd1dda4f162dca340a",
+      "reviewed_app_commit": "d8f09143e3d61ea30a702d82e6502a94e3bf80b7",
       "reviewed_source_state": "committed-app-source",
       "sequence34_review": "Reviewed corresponding optical and timing changes in both implementations of DividedEighthDyads.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of DividedEighthDyads.",
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of DividedEighthDyads.",
-      "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of DividedEighthDyads."
+      "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of DividedEighthDyads.",
+      "sequence74_review": "Reviewed corresponding optical and timing changes in both implementations of DividedEighthDyads."
     },
     "DividedEighthDyadsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DividedEighthDyadsTest.java",
@@ -29100,6 +29101,19 @@
       "reviewed_source_state": "committed-app-source",
       "sequence72_review": "Procedural paired controls for TallFollowingStaccato.",
       "review_note": "Procedural paired controls for TallFollowingStaccato."
+    },
+    "DisplacedEighthPairTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedEighthPairTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DisplacedEighthPairTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "810bdf00a45444a57f1f9082077860c90037fcd4878f74b122d2c1934468e402",
+      "source_normalized_sha256": "810bdf00a45444a57f1f9082077860c90037fcd4878f74b122d2c1934468e402",
+      "standalone_sha256": "075101be04b6af5524423fd888d276977062e3cbecc4fa425d4c241ac1ebd4e5",
+      "standalone_normalized_sha256": "075101be04b6af5524423fd888d276977062e3cbecc4fa425d4c241ac1ebd4e5",
+      "reviewed_app_commit": "d8f09143e3d61ea30a702d82e6502a94e3bf80b7",
+      "reviewed_source_state": "committed-app-source",
+      "sequence74_review": "Procedural paired controls for DisplacedEighthPair.",
+      "review_note": "Procedural paired controls for DisplacedEighthPair."
     }
   },
   "finite_curved_approach_review": {
@@ -36058,5 +36072,20 @@
       "tools/guide-sources/templates/NativePageGuide.java.in": "e36815b7e0aa9dea5d67cc02ee74a92b2bda4eb2015e9647fbbfc3625d0fab71"
     },
     "standalone_exports_sha256": {}
+  },
+  "sequence74_review": {
+    "scope": "Retain a printed primary beam across a literal short rest. Keep independently beamed stems separate at coincident attacks and anchor an eighth pair to the opposing quarter.",
+    "reviewed_app_commit": "d8f09143e3d61ea30a702d82e6502a94e3bf80b7",
+    "app_dependencies_sha256": {
+      "app/src/main/java/com/musicsheets/app/pdf/MusicXmlBeams.java": "216c5840b75a4e816bd37b0d395e1096bb7ec95579d04a6f204b66d14b8d63ad",
+      "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java": "e690eabd79e89b9c8665458c50acfbf880975145cb8d0a7c6c2e6941f724eda6",
+      "app/src/test/java/com/musicsheets/app/pdf/SheetMusicXmlBeamTest.java": "dad34c7241c9517eeb43060b4663ba3077d90910ae4eb9f60fa48554514adb3c"
+    },
+    "standalone_exports_sha256": {
+      "src/sheet_music_recognition/beam_export.py": "f0431838b6d68b374e48a59953dc1e4539d2daf732d82996b482f2e7afb370e0",
+      "src/sheet_music_recognition/musicxml.py": "ce172fe543c58d9b18b0e2d3f89b64e0dcbd32d50963c05727ed93e636e8ce9a",
+      "tests/test_musicxml_beams.py": "3422ae7feb7d6272b71d743951bf11f150cdefac29fc6b567d1a96a84fd0b0ee",
+      "src/sheet_music_recognition/_musicxml_voice_evidence.py": "d1ac482552f374267d24408a746ea49259d6d6dd2af8f8b9035f157b38d4bb6c"
+    }
   }
 }

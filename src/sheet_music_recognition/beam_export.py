@@ -106,14 +106,17 @@ class WrittenColumn:
     start: int
     end: int
     grace_position: tuple[int, bool, int] | None = None
+    printed_rest_start: int | None = None
 
     @property
     def levels(self):
         return _BEAM_LEVELS.get(self.node.findtext('type'), 0)
 
-    def precedes(self, other):
+    def precedes(self, other, mask):
         if self.end != other.start:
-            return False
+            # Only a retained primary beam can span a literal short rest.
+            return (mask == 1 and self.grace_position is None and other.grace_position is None
+                    and self.end < other.start and other.printed_rest_start == self.end)
         if self.grace_position is None:
             return other.grace_position is None
         principal, after, position = self.grace_position
@@ -127,7 +130,7 @@ def write(groups, rendered_columns):
         for mask, left, right in zip(bridges, columns, columns[1:]):
             if (left is None or right is None or left.part != right.part
                     or left.bar != right.bar or left.voice != right.voice
-                    or not left.precedes(right)):
+                    or not left.precedes(right, mask)):
                 joins.append(0)
                 continue
             joins.append(mask & ((1 << min(left.levels, right.levels)) - 1))

@@ -23,8 +23,8 @@ from ._musicxml_elements import (
 )
 from ._musicxml_voice_evidence import (
     displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
-    opposed_unisons, repeated_opposed_quarters, shared_head_voices, rest_led_columns, rest_led_continuations,
-    terminal_opposed_quarter_voices, tied_eighth_voices, tied_half_voices,
+    opposed_beamed_voices, opposed_unisons, repeated_opposed_quarters, shared_head_voices,
+    rest_led_columns, rest_led_continuations, terminal_opposed_quarter_voices, tied_eighth_voices, tied_half_voices,
 )
 from .beam_source import checked as checked_beams
 from .fall_off_notation import MARK as FALL_OFF_MARK
@@ -634,6 +634,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         printed_voice_sides.update(terminal_opposed_quarter_voices(page, source_notes, written_clocks))
         printed_voice_sides.update(printed_parallel_sixteenth_voices(page, source_notes, written_clocks, groups))
         shared_sides = opposed_unisons(page, source_notes, written_clocks)
+        shared_sides.update(opposed_beamed_voices(page, source_notes, written_clocks, groups))
         shared_sides.update(shared_head_voices(page, source_notes, written_clocks, measure_starts))
         printed_voice_sides.update(shared_sides)
         parallel_lower_rest = parallel_lower_rest_owners(page, source_notes, written_clocks)
@@ -1467,6 +1468,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                         pair_edges[start, end] = 'start'
                         pair_edges[next_start, next_end] = 'stop'
                 for (start, end), chord in ordered:
+                    printed_rest_start = None
                     if start in nested:
                         rest, _ = nested[start]
                         if cursor != rest:
@@ -1478,7 +1480,15 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                         if start - cursor == 2 * DIVISIONS and any(n['parallelLowerRest'] for n in chord):
                             emit_note(measure, start - cursor, voice, fragment_end=start, rest_symbols=rest_symbols)
                         else:
+                            # A padding rest or a split gap must never reconnect a beam.
+                            before = len(measure)
+                            literal = ((cursor, start) in gap_options['printed_rests']
+                                       and (cursor, start) not in claimed_rests)
                             emit_rest_gap(measure, cursor, start, voice, rest_symbols, literal_edges, **gap_options)
+                            if (literal and len(measure) == before + 1 and measure[-1].tag == 'note'
+                                    and measure[-1].find('rest') is not None and measure[-1].get('print-object') != 'no'
+                                    and measure[-1].findtext('type') in ('eighth', '16th')):
+                                printed_rest_start = cursor
                     fragment_start = start
                     source_stem = _chord_stem(chord)
                     for duration in duration_parts(end-start, chord):
@@ -1554,7 +1564,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                             for head in chord)):
                                 owners = frozenset(head['sourceIdentity'] for head in chord)
                                 rendered_beam_columns[owners] = beam_export.WrittenColumn(
-                                    emitted, part_id, index, voice, start, end)
+                                    emitted, part_id, index, voice, start, end, printed_rest_start=printed_rest_start)
                         emit_graces(measure, index, chord, True, fragment_end, bar['key']<0)
                         fragment_start = fragment_end
                     cursor = end

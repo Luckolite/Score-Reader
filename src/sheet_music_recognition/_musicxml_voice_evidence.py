@@ -10,6 +10,54 @@ from .musicxml_notation import DIVISIONS, ticks
 from .rest_kinds import rest_kind
 
 
+def opposed_beamed_voices(page, source_notes, clocks, groups):
+    """Do not fold an independently beamed stem into a simultaneous chord."""
+    singles, chords = set(), set()
+    for columns, bridges, _ in groups:
+        for column in columns:
+            if len(column) > 1:
+                chords.update(column)
+        for left, right, mask in zip(columns, columns[1:], bridges):
+            if left and right and mask & 1:
+                singles.update(left + right)
+    singles.difference_update(chords)
+    if not singles:
+        return {}
+    attacks = defaultdict(list)
+    for i, event in enumerate(page['events']):
+        start, duration, grace = clocks[i]
+        lane = tuple(event.get(k) for k in ('measureIndex', 'staffIndex', 'staffCount'))
+        if not grace and duration > 0 and all(type(k) is int for k in lane):
+            attacks[lane, start, duration].append(i)
+    sides = {}
+    for (lane, _, _), pair in attacks.items():
+        if len(pair) != 2 or singles.isdisjoint(pair) or not chords.isdisjoint(pair):
+            continue
+        heads = {}
+        for i in pair:
+            owner = page['events'][i].get('sourceNoteIndex')
+            if type(owner) is not int or not 0 <= owner < len(source_notes):
+                break
+            note = source_notes[owner]
+            x, y = note.get('positionInMeasure'), note.get('pageY')
+            stem = note.get('stemDirection')
+            if (type(stem) is not int or abs(stem) != 1 or type(note.get('staffStep')) is not int
+                    or (note.get('measureIndex'), note.get('staffIndex'), note.get('staffCount')) != lane
+                    or note.get('kind', 'PITCHED') != 'PITCHED' or note.get('crossStaffBeam')
+                    or note.get('visualSize', 'FULL') != 'FULL' or note.get('beamCount') not in (1, 2)
+                    or note.get('articulations', 0) & (1 << 15 | 7 << 16)
+                    or type(x) not in (float, int) or type(y) not in (float, int)
+                    or not (0 <= x <= 1 and 0 < y <= 1)):
+                break
+            heads[stem] = (i, x, y, note['staffStep'])
+        if len(heads) == 2:
+            i, x, y, step = heads[1]
+            j, other_x, other_y, other_step = heads[-1]
+            if abs(x - other_x) <= .01 and y < other_y and step > other_step:
+                sides[i], sides[j] = -1, 1
+    return sides
+
+
 def opposed_unisons(page, source_notes, clocks):
     """Separate two printed voices at one head without assigning nearby chords."""
     heads = defaultdict(list)
