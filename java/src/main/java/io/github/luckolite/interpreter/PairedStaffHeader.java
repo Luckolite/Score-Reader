@@ -933,6 +933,28 @@ final class PairedStaffHeader {
     }
 
 
+    // An already recognized key releases the header's ownership of notes, but
+    // the paired glyphs can still contradict a single cropped numeral.
+    static List<ScoreMeterChange> repairContradictedShortMeter(
+            List<ScoreMeterChange> meters, Evidence evidence, List<ScoreNoteEvent> notes,
+            List<MeasureRegion> bars, byte[] labels, byte[] gray, int w, int h) {
+        if (evidence != null && evidence.meter() != null)
+            return repairContradictedShortMeter(meters, evidence, notes);
+        if (bars.size() < 2 || notes.isEmpty() || meters.isEmpty()) return meters;
+        var first = meters.stream().filter(m -> m.measureIndex() == 0).findFirst().orElse(null);
+        if (first == null || first.numerator() != 1 || first.quarterBeats() > 1) return meters;
+        var bar = bars.get(0);
+        float mid = (bar.top() + bar.bottom()) * .5f;
+        for (var b : bars) if (b.top() >= mid || b.bottom() <= mid) return meters;
+        for (var n : notes) if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return meters;
+        if (labels == null || gray == null || w <= 0 || h <= 0 || labels.length != (long) w*h
+                || gray.length != labels.length) return meters;
+        var printed = read(labels, gray, w, h, bar);
+        if (printed == null || printed.upper() < 0 || printed.lower() < 0 || printed.right() <= printed.left())
+            return meters;
+        return repairContradictedShortMeter(meters, printed, notes);
+    }
+
     /** Two matching printed copies can disprove a tiny reading that cannot contain
      * independently recognized notes in consecutive bars. Preserve other conflicts. */
     static List<ScoreMeterChange> repairContradictedShortMeter(

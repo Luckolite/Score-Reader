@@ -19,6 +19,31 @@ public class EnsembleDirectionLettersTest {
         Arrays.fill(gray,(byte)255);
     }
 
+    @Test public void isolatedPianoNeedsLevelBowlAndSlopingDescender() {
+        var n = new ScoreNoteEvent(0,.5f,0,0,2,130f/H,false,0,0,2,1);
+        var b = List.of(new MeasureRegion(0,1,0,1));
+        var lower = new ScoreNoteEvent(0,.54f,2,1,2,290f/H,false,0,0,2,1);
+        var notes = List.of(n, lower);
+        var rows = List.of(new PlayingTechniqueDetector.Staff(50,130,20,0,2),
+                new PlayingTechniqueDetector.Staff(230,310,20,1,2));
+        var p = new ScorePageInterpretation(b, notes, 1, List.of(), List.of(), List.of(), List.of(), List.of(),
+                List.of(new ScoreDynamicChange(0,.53f,0,2,0,.53f,-8,0,false,false)));
+        for (int j = -4; j <= 24; j++) {
+            int l = (130+j)*W + 287 - Math.round(j*.36f);
+            Arrays.fill(gray,l-3,l+4,(byte)0);
+            Arrays.fill(gray,l+13,l+21,(byte)0);
+            if (j <= -2 || j >= 22) Arrays.fill(gray,l,l+15,(byte)0);
+        }
+        assertSame(p,EnsembleDirectionLetters.apply(p,gray,W,H,rows));
+        for (int j = 25; j <= 40; j++) {
+            int l = (130+j)*W + 287 - Math.round(j*.36f);
+            Arrays.fill(gray,l-3,l+4,(byte)0);
+        }
+        assertEquals(List.of(lower),EnsembleDirectionLetters.apply(p,gray,W,H,rows).notes());
+        var silent = new ScorePageInterpretation(b,notes);
+        assertSame(silent,EnsembleDirectionLetters.apply(silent,gray,W,H,rows));
+    }
+
     private void mark(int y) {
         for (int v=0; v<45; v++) {
             int start=(y+v)*W+123-v/2;

@@ -16,6 +16,7 @@ final class OverlappingWholeSeconds {
         if (staffs.size()!=2 || gray==null || gray.length!=(long)w*h || page.notes().size()>1024) return page;
         float gap=staffs.get(0).gap();
         if (!(gap>=12 && gap<=32) || staffs.get(0).count()!=2 || staffs.get(0).index()!=0) return page;
+        page = sharedWall(page, gray, w, h, staffs);
         var notes=page.notes();
         var pairs=new ArrayList<Pair>();
         for (int i=0; i<notes.size(); i++) {
@@ -104,6 +105,51 @@ final class OverlappingWholeSeconds {
         return fifths!=0 && ScoreTiePitchGuard.writtenMidi(step, accidental, fifths)
                 ==ScoreTiePitchGuard.writtenMidi(step, ACCIDENTAL_FROM_KEY, fifths);
     }
+
+    // A displaced whole-note second shares a dark wall. A dot inferred
+    // inside that wall cannot lengthen only the lower note of the chord.
+    private static ScorePageInterpretation sharedWall(ScorePageInterpretation page, byte[] gray,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = page.notes();
+        ArrayList<ScoreNoteEvent> edits = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var low = notes.get(i);
+            if (low.augmentationDots() != 1 || low.unbeamedDurationBeats() != 4 || low.stemDirection() != 0
+                    || low.staffCount() != 2 || low.staffIndex() < 0 || low.staffIndex() >= 2
+                    || low.tiedFromPrevious() || low.boundaryTies() != 0 || low.tupletDivisor() != 1
+                    || low.positionInMeasure() > .25f || page.clockContextSource().ownsNote(i)) continue;
+            var bar = page.measures().get(low.measureIndex());
+            float gap = staffs.get(low.staffIndex()).gap(), span = (bar.right()-bar.left())*w;
+            if (!(gap >= 12 && gap <= 32)) continue;
+            int x = Math.round(bar.left()*w + low.positionInMeasure()*span), y = Math.round(low.pageY()*h);
+            for (var high : notes) {
+                if (high.measureIndex() != low.measureIndex() || high.staffIndex() != low.staffIndex()
+                        || high.staffStep() != low.staffStep()+1 || high.unbeamedDurationBeats() != 4
+                        || high.augmentationDots() != 0 || high.stemDirection() != 0 || high.tiedFromPrevious()
+                        || high.boundaryTies() != 0 || high.tupletDivisor() != 1) continue;
+                float dx = (high.positionInMeasure()-low.positionInMeasure())*span;
+                float dy = y-high.pageY()*h;
+                if (dx < .65f*gap || dx > 1.4f*gap || dy < .3f*gap || dy > .85f*gap) continue;
+                int wall = doubleOval(gray, w, h, Math.round(x + dx/2 + 2.55f*gap), y, gap);
+                if (wall <= x || wall >= x+dx) continue;
+                // A real dot beyond the second head must survive, including in compound time.
+                int left = Math.round(x+dx+1.1f*gap), right = Math.round(x+dx+2*gap);
+                int radius = Math.round(.25f*gap);
+                if (right >= w || y < radius || y+radius >= h) continue;
+                int marks = 0;
+                for (int v = y-radius; v <= y+radius; v++) for (int u = left; u <= right; u++)
+                    if ((gray[v*w+u]&255) < 170) marks++;
+                if (marks > 1) continue;
+                if (edits == null) edits = new ArrayList<>(notes);
+                edits.set(i, low.withBeamDotsAndStem(0, 0, 0, 4));
+                break;
+            }
+        }
+        return edits == null ? page : page.withNotes(edits,
+                java.util.stream.IntStream.range(0, notes.size()).boxed().toList()).withClockContextSource(page.clockContextSource());
+    }
+
+
 
     private static boolean plain(ScoreNoteEvent n) {
         return n.staffCount()==2 && n.staffIndex()==0 && n.beamCount()==0 && n.augmentationDots()==0

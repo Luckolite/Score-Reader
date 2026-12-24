@@ -9,12 +9,126 @@ import java.util.List;
 /** Stacked open heads sharing a shaft, including a ledger note whose mask vanished. */
 final class OpenThirds {
     private OpenThirds() {}
+    // Across a bar line a repeated chord can expose an open head split by
+    // a staff rule. Require the printed natural and verify the lower tie separately.
+    private static ScorePageInterpretation continuedThird(ScorePageInterpretation page, byte[] gray,
+            int w, int h, PlayingTechniqueDetector.Staff line) {
+        float gap = line.gap();
+        if (!(gap >= 12 && gap <= 28)) return page;
+        var notes = page.notes();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffIndex() != 0 || n.staffCount() != 2 || n.stemDirection() != 1 || n.beamCount() != 0
+                    || n.unbeamedDurationBeats() != 2 || n.augmentationDots() != 0 || n.tiedFromPrevious()
+                    || n.positionInMeasure() < .3f || n.measureIndex() < 0 || n.measureIndex()+1 >= page.measures().size()) continue;
+            var bar = page.measures().get(n.measureIndex());
+            float span = (bar.right()-bar.left()) * w;
+            int x = Math.round(bar.left()*w + span*n.positionInMeasure()), y = Math.round(n.pageY()*h);
+            int low = -1, next = -1, high = -1, continued = -1;
+            boolean conflict = false;
+            for (int j = 0; j < notes.size(); j++) {
+                var a = notes.get(j);
+                if (a.staffIndex() != 0 || i == j) continue;
+                int step = a.staffStep()-n.staffStep();
+                if (a.measureIndex() == n.measureIndex() && (a.positionInMeasure()-n.positionInMeasure())*span > -.6f*gap) {
+                    if (step == -4 && Math.abs(a.positionInMeasure()-n.positionInMeasure())*span < .5f*gap) low = j;
+                    else conflict = true;
+                }
+                if (a.measureIndex() == n.measureIndex()+1 && a.positionInMeasure() < .22f) {
+                    if (step == 0) next = j;
+                    else if (step == 2) high = j;
+                    else if (step == -4) continued = j;
+                    else conflict = true;
+                }
+            }
+            if (conflict || low < 0 || next < 0 || high < 0 || continued < 0) continue;
+            var root = notes.get(low);
+            var target = notes.get(continued);
+            var above = notes.get(high);
+            var start = page.measures().get(target.measureIndex());
+            float nextSpan = (start.right()-start.left())*w;
+            if (page.clockContextSource().ownsNote(i) || page.clockContextSource().ownsNote(continued)
+                    || n.boundaryTies() != 0 || target.boundaryTies() != 0
+                    || Math.abs(above.pageY()*h-y+gap) > .42f*gap
+                    || root.tupletDivisor() != n.tupletDivisor() || target.tiedFromPrevious()
+                    || target.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || root.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT
+                    || Math.abs(root.pageY()-target.pageY())*h > .35f*gap
+                    || Math.abs(target.positionInMeasure()-above.positionInMeasure())*nextSpan > .45f*gap
+                    || Math.abs(target.positionInMeasure()-notes.get(next).positionInMeasure())*nextSpan > .45f*gap)
+                continue;
+            for (var a : List.of(n, root, target, above, notes.get(next)))
+                if (a.unbeamedDurationBeats() != 2 || a.stemDirection() != 1 || a.beamCount() != 0
+                        || a.clefBottomDiatonic() != n.clefBottomDiatonic() || a.boundaryTies() != 0
+                        || a.kind() != ScoreNoteEvent.Kind.PITCHED || a.crossStaffBeam()
+                        || a.visualSize() != ScoreNoteEvent.VisualSize.FULL || a.tiedFromPrevious()) conflict = true;
+            if (conflict || !splitOpening(gray, w, h, x, Math.round(y-gap), gap)) continue;
+            int end = Math.round(start.left()*w + target.positionInMeasure()*nextSpan);
+            boolean arc = lowerArc(gray, w, h, x, end, Math.round(root.pageY()*h), gap);
+
+            var edited = new ArrayList<>(notes);
+            if (arc) edited.set(continued, target.withIncomingTie(root.writtenAccidental()));
+            edited.add(i+1, new ScoreNoteEvent(n.measureIndex(), n.positionInMeasure(), n.staffStep()+2,
+                    0, 2, (y-gap)/h, false, 0, 0, ScoreNoteEvent.ACCIDENTAL_NATURAL, 2)
+                    .withClef(n.clefBottomDiatonic()).withStemDirection(1).withTupletRatio(n.tupletDivisor(),n.tupletNormalNotes()));
+            var owners = new ArrayList<Integer>();
+            for (int k = 0; k < notes.size(); k++) owners.add(k);
+            owners.add(i+1, -1);
+            return page.withNotes(edited, owners)
+                    .withClockContextSource(page.clockContextSource().afterNoteInsertions(owners));
+        }
+        return page;
+    }
+
+    // The staff rule can split the hollow head. Its bright lobes should
+    // sit on opposite sides of the center, between dark outer walls.
+    private static boolean splitOpening(byte[] g, int w, int h, int x, int y, float gap) {
+        if (x < 3*gap || y < 2*gap || x+gap >= w || y+3*gap >= h) return false;
+        for (int u = x-Math.round(.4f*gap); u <= x+.4f*gap; u++)
+            if ((g[y*w+u]&255) > 165) return false;
+        for (int sign : new int[]{-1, 1}) {
+            int hits = 0;
+            for (int j = Math.round(.13f*gap); j <= .36f*gap; j++) {
+                int a = (y - sign*j)*w + x;
+                if ((g[a+sign*Math.round(.2f*gap)]&255) > 180
+                        && (g[a-sign*Math.round(.45f*gap)]&255) < 160
+                        && (g[a+sign*Math.round(.63f*gap)]&255) < 160) hits++;
+            }
+            if (hits < 2) return false;
+        }
+        for (int u = Math.round(x - 1.5f*gap); u <= x-gap; u++)
+            for (int v = y; v <= y + .36f*gap; v++)
+                if (SoftPrintedGlyph.natural(g, w, h, u, v, gap*1.3f)) return true;
+        return false;
+    }
+
+    private static boolean lowerArc(byte[] g, int w, int h, int x, int end, int y, float gap) {
+        if (x < 0 || end >= w || end-x < 5*gap || y < gap || y+3*gap >= h) return false;
+        for (float rise = .85f; rise <= 1.5f; rise += .1f) {
+            int hits = 0;
+            for (int j = 1; j < 20; j++) {
+                float t = j / 20f;
+                int u = Math.round(x + t*(end-x));
+                int v = Math.round(y + (.65f + rise*4*t*(1-t))*gap);
+                int d = Math.round(.38f*gap);
+                if ((g[(v-d)*w+u]&255) < 175 || (g[(v+d)*w+u]&255) < 175) continue;
+                for (int k = -2; k <= 2; k++) if ((g[(v+k)*w+u]&255) < 145) {
+                    hits++;
+                    break;
+                }
+            }
+            if (hits >= 15) return true;
+        }
+        return false;
+    }
+
     private record Pocket(float x, float y) {}
 
     static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] gray, int w, int h,
             List<PlayingTechniqueDetector.Staff> staffs) {
         if (gray == null || gray.length != (long) w*h || staffs.size() != 2 || page.notes().size() > 1024)
             return page;
+        page = continuedThird(page, gray, w, h, staffs.get(0));
         page = filledThird(page, gray, w, h, staffs);
         var notes = page.notes();
         ArrayList<ScoreNoteEvent> result = null;

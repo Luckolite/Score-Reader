@@ -375,7 +375,7 @@ final class RestClosedPulses {
             if (n.staffIndex() != hand) continue;
             if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                     || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.augmentationDots() != 0
-                    || n.leadingRestBeats() != 0 || n.tiedFromPrevious() || n.boundaryTies() != 0
+                    || n.leadingRestBeats() != 0 || n.boundaryTies() != 0
                     || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0
                     || out.containsKey(n)) return;
             lane.add(n);
@@ -384,7 +384,7 @@ final class RestClosedPulses {
         lane.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
         var silence = new ArrayList<>(rests);
         silence.sort(Comparator.comparingDouble(ScoreRestEvent::positionInMeasure));
-        int i = 0, own = 0, votes = 0;
+        int i = 0, own = 0, votes = 0, previous = 0;
         var plan = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
         for (int beat = 0; beat < beats; beat++) {
             if (i == lane.size()) return;
@@ -402,6 +402,16 @@ final class RestClosedPulses {
             int first = i, stem = 0, quarters = 0;
             while (i < lane.size() && lane.get(i).positionInMeasure() - x <= .035) {
                 var n = lane.get(i++);
+                if (n.tiedFromPrevious()) {
+                    if (!shortBeat || !hasRest) return;
+                    int matching = 0;
+                    for (int k = previous; k < first; k++) {
+                        var p = lane.get(k);
+                        if (p.beamCount() == 0 && p.diatonicPitchIdentity() == n.diatonicPitchIdentity()
+                                && p.writtenAccidental() == n.writtenAccidental()) matching++;
+                    }
+                    if (matching != 1) return;
+                }
                 if (n.followingRestBeats() != (hasRest ? .5 : 0) || stem * n.stemDirection() < 0) return;
                 if (n.stemDirection() != 0) stem = n.stemDirection();
                 if (!shortBeat && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1) quarters++;
@@ -409,6 +419,7 @@ final class RestClosedPulses {
                 plan.put(n, new GrandStaffPulseClock.Placement(beat, shortBeat ? .5 : 1, beats));
             }
             if (!shortBeat && (i - first < 2 || quarters * 2 < i - first)) return;
+            previous = first;
             votes += quarters;
         }
         if (i == lane.size() && own > 0 && votes > beats / 2) out.putAll(plan);

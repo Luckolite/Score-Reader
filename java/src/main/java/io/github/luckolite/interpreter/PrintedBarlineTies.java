@@ -20,6 +20,7 @@ final class PrintedBarlineTies {
     static ScorePageInterpretation ensemble(ScorePageInterpretation score, byte[] gray, byte[] raw,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
         if (staffs.size() < 3 || staffs.size() > 8 || staffs.get(0).count() != staffs.size()) return score;
+        score = EnsembleAccidentalShapes.recheck(score, gray, width, height, staffs);
         return capture(score, gray, raw, width, height, staffs, staffs.size());
     }
 
@@ -124,10 +125,13 @@ final class PrintedBarlineTies {
                                 || !supportedPitch(raw, gray, width, height, x2, y2, gap, from.staffStep(), .62f))
                             continue;
                     }
+                    // In a small ensemble print, a one-pixel phase change can
+                    // skip the crest of a thin tie carrying an explicit sign.
+                    boolean fine = count > 2 && carry && gap < 16;
                     if (isLong ? !longTrace(x1, y1, x2, y2, gap, 1, raw, gray, width)
                                     && !longTrace(x1, y1, x2, y2, gap, -1, raw, gray, width)
-                            : !trace(x1, y1, x2, y2, gap, 1, raw, gray, width)
-                                    && !trace(x1, y1, x2, y2, gap, -1, raw, gray, width)) continue;
+                            : !trace(x1, y1, x2, y2, gap, 1, raw, gray, width, fine)
+                                    && !trace(x1, y1, x2, y2, gap, -1, raw, gray, width, fine)) continue;
                     if (out == null) out = new ArrayList<>(notes);
                     out.set(j, to.withStaffStep(from.staffStep()).withIncomingTie(sign));
                     if (carry) carryThroughTies(out, after, to, sign);
@@ -267,13 +271,13 @@ final class PrintedBarlineTies {
     // Sample both images along the same arc. The apex must return to clear paper
     // at both shoulders, so a staff rule alone cannot establish a tie.
     private static boolean trace(float x1, float y1, float x2, float y2, float gap, int side,
-            byte[] raw, byte[] gray, int width) {
+            byte[] raw, byte[] gray, int width, boolean fine) {
         int radius = Math.max(1, Math.round(.097f * gap));
         int edge = Math.round(.27f * gap) * width;
-        for (int height = 0; height <= 9; height++) {
-            float bend = .92f + .12f * height;
-            for (int base = 0; base <= 10; base++) {
-                float offset = -.25f + .12f * base;
+        for (int height = 0; height <= 18; height += fine ? 1 : 2) {
+            float bend = .92f + .06f * height;
+            for (int base = 0; base <= 20; base += fine ? 1 : 2) {
+                float offset = -.25f + .06f * base;
                 if (offset + bend < .8f) continue;
                 int misses = 0, isolated = 0, clearLeft = 0, clearRight = 0;
                 for (int i = 0; i < 31; i++) {

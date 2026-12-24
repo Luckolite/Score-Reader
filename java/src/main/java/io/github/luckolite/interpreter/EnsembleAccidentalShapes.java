@@ -93,4 +93,83 @@ final class EnsembleAccidentalShapes {
         if (vertical>=2 && support>.95f*r*r) return ScoreNoteEvent.ACCIDENTAL_NATURAL;
         return vertical==0 ? ScoreNoteEvent.ACCIDENTAL_FLAT : ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
     }
+
+    // A natural has a second upright extending below the head. A flat has
+    // an open space below the bowl. Check the printed tails independently
+    // of the symbol mask when this print contains several explicit signs.
+    static ScorePageInterpretation recheck(ScorePageInterpretation page, byte[] g, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = page.notes();
+        if (staffs.size() < 3 || staffs.size() > 8 || notes.size() > 1024 || g == null
+                || w < 1 || h < 1 || g.length != (long)w*h) return page;
+        int signed = 0, naturalHands = 0, flatHands = 0;
+        for (var n : notes) {
+            if (n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FLAT) flatHands |= 1 << n.staffIndex();
+            else if (n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL) naturalHands |= 1 << n.staffIndex();
+            else continue;
+            signed++;
+        }
+        if (signed < 4 || Integer.bitCount(flatHands | naturalHands) < 2) return page;
+        var naturals = Integer.bitCount(naturalHands) < 3 || staffs.size() < 4 ? List.<ScoreNoteEvent>of()
+                : notes.stream().filter(n -> n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL).toList();
+        List<ScoreNoteEvent> changes = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != staffs.size() || n.stemDirection() == 0 || n.tiedFromPrevious()
+                    || n.boundaryTies() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || page.clockContextSource().ownsNote(i))
+                continue;
+            int a = n.writtenAccidental();
+            if (a != -1 && a != 0 && a != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
+            var bar = page.measures().get(n.measureIndex());
+            int r = Math.round(staffs.get(n.staffIndex()).gap());
+            float width = w*(bar.right()-bar.left());
+            if (a == ScoreNoteEvent.ACCIDENTAL_FROM_KEY) {
+                if (naturals.isEmpty()) continue;
+                int hands = 0;
+                for (var p : naturals) {
+                    if (p.measureIndex() == n.measureIndex() && p.staffIndex() != n.staffIndex()
+                            && Math.abs(n.positionInMeasure()-p.positionInMeasure())*width < .55f*r)
+                        hands |= 1 << p.staffIndex();
+                }
+                if (Integer.bitCount(hands) < 3) continue;
+            }
+            int x = Math.round(bar.left()*w + width*n.positionInMeasure()), y = Math.round(n.pageY()*h);
+            int sign = upright(g,w,h,x,y,r);
+            if (sign == a || sign == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || a == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && sign != ScoreNoteEvent.ACCIDENTAL_NATURAL) continue;
+            if (changes == null) changes = new ArrayList<>(notes);
+            changes.set(i,n.withWrittenAccidental(sign));
+        }
+        return changes == null ? page : page.withNotes(changes,
+                java.util.stream.IntStream.range(0,notes.size()).boxed().toList())
+                .withClockContextSource(page.clockContextSource());
+    }
+
+    static int upright(byte[] g, int w, int h, int x, int y, int r) {
+        int sign = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+        if (r < 10 || r > 28 || x < 3*r || x >= w || y < 2*r || y+2*r >= h) return sign;
+        for (int l = x-Math.round(2.05f*r); l < x-Math.round(1.4f*r); l++) {
+            if (density(g,w,l,l,y,r,-1.5f,-.45f) < .82f) continue;
+            for (int t = l+Math.round(.4f*r); t < Math.min(l+Math.round(.72f*r), x-Math.round(.8f*r)); t++) {
+                if (density(g,w,t,t,y,r,.55f,1.58f) > .86f && density(g,w,l,l,y,r,.85f,1.48f) < .5f
+                        && density(g,w,t,t,y,r,-1.5f,-1) < .51f && density(g,w,l,t,y,r,.3f,.78f) > .5f
+                        && density(g,w,l,t,y,r,-.8f,-.3f) > .5f) return ScoreNoteEvent.ACCIDENTAL_NATURAL;
+                if (density(g,w,l,l,y,r,-1.6f,.13f) < .9f || density(g,w,t,t,y,r,-.38f,.02f) < .6f
+                        || density(g,w,l+2,t,y,r,-.53f,.25f) <= .4f || density(g,w,l+2,t,y,r,-1.28f,-.62f) >= .47f
+                        || density(g,w,l+2,t,y,r,.24f,.73f) <= .26f) continue;
+                int u = l;
+                while (u <= t && density(g,w,u,u,y,r,.78f,1.66f) < .5f) u++;
+                if (u > t) sign = ScoreNoteEvent.ACCIDENTAL_FLAT;
+            }
+        }
+        return sign;
+    }
+
+    private static float density(byte[] g,int w,int l,int t,int y,int r,float start,float stop) {
+        int hits = 0, from = y + Math.round(start*r), to = y + Math.round(stop*r);
+        for (int v = from; v < to; v++)
+            for (int u = l; u <= t; u++) if ((g[v*w+u]&255) < 165) hits++;
+        return (float)hits/((to-from)*(t-l+1));
+    }
 }

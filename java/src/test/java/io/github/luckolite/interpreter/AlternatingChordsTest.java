@@ -39,6 +39,17 @@ public class AlternatingChordsTest {
         assertEquals(3, result.get(row.get(6)).onset(), 0);
     }
 
+    @Test public void tiedEighthMustMatchOneQuarterBeforePrintedRest() {
+        var row = new java.util.ArrayList<>(line(0));
+        var target = row.get(3).withStaffStep(2).withIncomingTie(ScoreNoteEvent.ACCIDENTAL_FROM_KEY);
+        row.set(3, target);
+        assertEquals(1, resolve(row, .44f).get(target).onset(), 0);
+        row.set(3, target.withStaffStep(5));
+        assertTrue(resolve(row, .44f).isEmpty());
+        row.set(3, target.withWrittenAccidental(1));
+        assertTrue(resolve(row, .44f).isEmpty());
+    }
+
     @Test public void preserveConflictingPulses() {
         assertTrue(resolve(line(1), .44f).isEmpty());
         assertTrue(resolve(line(0), .51f).isEmpty());

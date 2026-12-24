@@ -454,4 +454,22 @@ public class PairedStaffHeaderTest {
         for (int y = 138; y < 178; y++) Arrays.fill(gray, W * y + 108, W * y + 120, (byte) 255);
         assertNull(PairedStaffHeader.opening(score, measures, labels, gray, W, H));
     }
+
+    @Test public void matchingKeyDoesNotHideContradictedMeter() {
+        header(true, false);
+        var opening = bar(124);
+        var next = new MeasureRegion(.92f, .98f, opening.top(), opening.bottom());
+        var bars = List.of(opening, next);
+        var wrong = List.of(new ScoreMeterChange(0, 1, 4));
+        var first = new ScoreNoteEvent(0, .2f, 3, 0, 2, .3f, false, 0, 0, 0, 2);
+        var second = new ScoreNoteEvent(1, .2f, 4, 1, 2, .7f, false, 0, 0, 0, 2);
+        assertEquals(List.of(new ScoreMeterChange(0, 3, 4)),
+                PairedStaffHeader.repairContradictedShortMeter(wrong, null, List.of(first, second),
+                        bars, labels, gray, W, H));
+        assertSame(wrong, PairedStaffHeader.repairContradictedShortMeter(wrong, null, List.of(first),
+                bars, labels, gray, W, H));
+        Arrays.fill(labels, 120 * W, labels.length, (byte) 0);
+        assertSame(wrong, PairedStaffHeader.repairContradictedShortMeter(wrong, null, List.of(first, second),
+                bars, labels, gray, W, H));
+    }
 }

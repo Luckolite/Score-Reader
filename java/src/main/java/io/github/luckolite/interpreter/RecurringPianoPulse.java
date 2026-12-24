@@ -530,11 +530,17 @@ final class RecurringPianoPulse {
         }
         if (cols.size() != 8 || cols.get(0).x() > .2 || Math.abs(cols.get(4).x() - .5) > .12
                 || cols.get(7).x() < .82) return;
-        int intact = 0;
+        int intact = 0, missing = 0;
         for (int base : new int[]{0, 4}) {
             var dotted = cols.get(base);
-            if (dotted.size() < 2 || dotted.stream().anyMatch(n -> n.augmentationDots() != 1
+            if (dotted.size() < 2 || dotted.stream().anyMatch(n -> n.augmentationDots() > 1
                     || n.tupletDivisor() != 1 || n.beamCount() == 0 && n.unbeamedDurationBeats() != 1)) return;
+            for (var n : dotted) if (n.augmentationDots() == 0) {
+                if (++missing > 1 || n.stemDirection() == 0 || n.beamCount() != 0
+                        || dotted.stream().noneMatch(o -> o.staffStep() > n.staffStep())
+                        || dotted.stream().noneMatch(o -> o.staffStep() < n.staffStep())
+                        || dotted.stream().anyMatch(o -> o.stemDirection() * n.stemDirection() < 0)) return;
+            }
             var first = cols.get(base + 1);
             if (first.x() - dotted.x() < .13 || !first.sameChord(cols.get(base + 3))
                     || !first.sameChord(cols.get(1))) return;

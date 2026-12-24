@@ -14,7 +14,7 @@ final class EnsembleDirectionLetters {
             List<PlayingTechniqueDetector.Staff> staffs) {
         var notes=page.notes();
         int count=staffs.size();
-        if (count<3 || count>8 || notes.size()>1024 || g==null || w<1 || h<1 || g.length!=(long)w*h) return page;
+        if (count<2 || count==2 && page.dynamicChanges().isEmpty() || count>8 || notes.size()>1024 || g==null || w<1 || h<1 || g.length!=(long)w*h) return page;
         var remove=new BitSet();
         var dynamics=new BitSet();
         int hands=0;
@@ -30,6 +30,21 @@ final class EnsembleDirectionLetters {
             if (!(gap>=12 && gap<=30)) continue;
             int x=Math.round(w*(bar.left()+n.positionInMeasure()*(bar.right()-bar.left())));
             int y=Math.round(n.pageY()*h);
+            if (count == 2) {
+                if (n.staffIndex() == 0 && n.staffStep() <= 1 && n.stemDirection() == 0
+                        && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1 && !n.crossStaffBeam()
+                        && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0 && n.harmonicSemitones() == 0
+                        && n.openStringTouch() == null && n.octaveShift() == 0 && !n.compactOpening()
+                        && italicPiano(g, w, h, x, y, gap)
+                        && notes.stream().noneMatch(p -> p != n && p.staffIndex() == n.staffIndex()
+                            && p.measureIndex() == n.measureIndex())
+                        && page.dynamicChanges().stream().anyMatch(d -> d.staffCount() == 2
+                            && d.staffIndex() == n.staffIndex() && d.measureIndex() == n.measureIndex()
+                            && d.direction() == 0 && d.decibels() == -8
+                            && Math.abs(d.positionInMeasure() - n.positionInMeasure()) * (bar.right() - bar.left()) * w < 3 * gap))
+                    remove.set(i);
+                continue;
+            }
             if (n.staffStep()<=-2 && n.staffStep()>=-5 && n.beamCount()<=1
                     && doubleF(g,w,h,x,y,gap)) {
                 dynamics.set(i);
@@ -52,6 +67,31 @@ final class EnsembleDirectionLetters {
             owners.add(i);
         }
         return page.withNotes(fixed,owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(remove));
+    }
+
+    // A staff rule can cut through the bowl. Follow both italic edges,
+    // then require just the descending left stroke below the baseline.
+    private static boolean italicPiano(byte[] ink, int w, int h, int x, int y, float gap) {
+        if (x < 2 * gap || x + gap >= w || y < gap || y + 2.5f * gap >= h) return false;
+        int bowl = 0, tail = 0;
+        for (int j = 1; j <= 19; j++) {
+            int start = Math.round(y + j * .1f * gap) * w + Math.round(x - j * .036f * gap);
+            if ((ink[start - Math.round(.65f * gap)] & 255) > 155) continue;
+            boolean right = (ink[start + Math.round(.2f * gap)] & 255) < 155;
+            boolean center = (ink[start - Math.round(.25f * gap)] & 255) < 155;
+            if (j <= 9 && right && !center) bowl++;
+            if (j >= 14 && !right && !center) tail++;
+        }
+        if (bowl < 5 || tail < 5) return false;
+        for (int edge : new int[]{-2, 12}) {
+            boolean closed = false;
+            for (int j = edge - 2; j <= edge + 2; j++) {
+                int u = Math.round(x - (j * .036f + .25f) * gap);
+                if ((ink[Math.round(y + j * .1f * gap) * w + u] & 255) < 155) closed = true;
+            }
+            if (!closed) return false;
+        }
+        return true;
     }
 
     static boolean word(byte[] g,int w,int h,int x,int y,float gap,boolean strict) {

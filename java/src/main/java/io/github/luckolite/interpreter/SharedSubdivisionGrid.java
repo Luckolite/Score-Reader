@@ -349,6 +349,7 @@ final class SharedSubdivisionGrid {
         double step = (last - first) / (count - 1);
         if (step <= 0 || first > step * 1.6 || 1 - last > step * 1.6) return;
         int[] seen = new int[count], beams = new int[2], stems = new int[2];
+        ScoreNoteEvent priorHead = null;
         int dots = 0;
         for (var n : sorted) {
             if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
@@ -359,6 +360,14 @@ final class SharedSubdivisionGrid {
                     || n.beamCount() > 2) return;
             double at = (n.positionInMeasure() - first) / step;
             int i = (int) Math.round(at), hand = n.staffIndex();
+            if (i > 0 && i < count - 1 && hand == 0 && seen[i] == 1 && n.stemDirection() == -1
+                    && n.beamCount() == 2 && n.augmentationDots() == 0 && priorHead != null
+                    && priorHead.positionInMeasure() == n.positionInMeasure()
+                    && priorHead.staffIndex() == 0 && priorHead.staffStep() == n.staffStep()
+                    && priorHead.stemDirection() == 1 && priorHead.beamCount() == 2
+                    && priorHead.augmentationDots() == 0 && priorHead.writtenAccidental() == n.writtenAccidental())
+                hand = 1;
+            priorHead = n;
             if (Math.abs(i - at) > .24 || (seen[i] & (1 << hand)) != 0) return;
             seen[i] |= 1 << hand;
             dots += n.augmentationDots();

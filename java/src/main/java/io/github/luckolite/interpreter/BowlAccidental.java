@@ -21,16 +21,26 @@ final class BowlAccidental {
         ArrayList<ScoreNoteEvent> fixed = null;
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
+            boolean contrary = n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP
+                    && n.staffStep() <= -2 && n.stemDirection() == 1 && n.beamCount() == 1;
             if (n.staffCount() != 2 || n.tiedFromPrevious() || n.boundaryTies() != 0
                     || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                     || (n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
-                        && n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT)) continue;
+                        && n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT && !contrary)) continue;
             var bar = score.measures().get(n.measureIndex());
             float span = (bar.right() - bar.left()) * w;
             float gap = staffs.get(n.staffIndex()).gap();
             int x = Math.round(bar.left() * w + n.positionInMeasure() * span);
             int y = Math.round(n.pageY() * h);
             int value = detect(labels, g, w, h, x, y, gap);
+            // An octave alone cannot disprove a chromatic alteration. Require
+            // both an independently read flat and a matching chord member.
+            if (contrary && (value != ScoreNoteEvent.ACCIDENTAL_FLAT || notes.stream().noneMatch(p ->
+                    p.measureIndex() == n.measureIndex() && p.staffIndex() == n.staffIndex()
+                    && p.clefBottomDiatonic() == n.clefBottomDiatonic() && p.staffStep() == n.staffStep() + 7
+                    && p.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FLAT
+                    && p.stemDirection() == n.stemDirection() && p.beamCount() == n.beamCount()
+                    && Math.abs(p.positionInMeasure() - n.positionInMeasure()) * span < .35f * gap))) continue;
             boolean displaced = value == FLAT_WITH_NATURAL;
             if (displaced) {
                 if (notes.stream().noneMatch(p -> p.measureIndex() == n.measureIndex()
@@ -43,7 +53,7 @@ final class BowlAccidental {
             fixed.set(i, n.withWrittenAccidental(value));
             if (displaced) carrySecond(notes, fixed, i, labels, w, h, bar, gap);
             else if (value == ScoreNoteEvent.ACCIDENTAL_FLAT)
-                carryRepeatedFlat(fixed, i, labels, w, h, bar, gap);
+                carryRepeatedFlat(fixed, i, labels, w, h, bar, gap, contrary);
         }
         if (fixed == null) return score;
         return score.withNotes(fixed, IntStream.range(0, notes.size()).boxed().toList())
@@ -54,6 +64,11 @@ final class BowlAccidental {
     // attack in the same register. Stop at any possible new printed sign.
     static void carryRepeatedFlat(List<ScoreNoteEvent> notes, int owner, byte[] labels,
             int w, int h, MeasureRegion bar, float gap) {
+        carryRepeatedFlat(notes, owner, labels, w, h, bar, gap, false);
+    }
+
+    private static void carryRepeatedFlat(List<ScoreNoteEvent> notes, int owner, byte[] labels,
+            int w, int h, MeasureRegion bar, float gap, boolean correctedSharp) {
         var first = notes.get(owner);
         if (!(gap >= 6 && gap <= 48) || first.stemDirection() == 0) return;
         float span = (bar.right() - bar.left()) * w;
@@ -65,6 +80,7 @@ final class BowlAccidental {
             if (n.clefBottomDiatonic() != first.clefBottomDiatonic()) return;
             if (n.staffStep() != first.staffStep()) continue;
             if (n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    && !(correctedSharp && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP)
                     || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                     || n.stemDirection() != first.stemDirection() || n.boundaryTies() != 0
                     || (n.positionInMeasure() - previous) * span < 1.6f * gap) return;

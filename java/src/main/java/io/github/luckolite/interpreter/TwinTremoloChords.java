@@ -9,7 +9,7 @@ import java.util.List;
 final class TwinTremoloChords {
     private TwinTremoloChords() {}
 
-    private record Duo(int first, int last, int topStep, int rightStep,
+    private record Duo(int first, int last, int retained, int topStep, int rightStep,
                        float x, float topY, FloatingTremoloStrokes.Mark mark) {}
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange inherited,
@@ -41,7 +41,7 @@ final class TwinTremoloChords {
                 if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                         || n.crossStaffBeam() || n.tiedFromPrevious() || i != 0 && n.boundaryTies() != 0 || n.articulations() != 0
                         || n.tupletDivisor() != 1 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
-                        || n.augmentationDots() != 0 || n.octaveShift() != 0) { ends.clear(); break; }
+                        || n.augmentationDots() != 0 && (n.augmentationDots() != 1 || n.stemDirection() != 0 || n.unbeamedDurationBeats() != 2) || n.octaveShift() != 0 || score.clockContextSource().ownsNote(ids.get(i))) { ends.clear(); break; }
                 if (n.stemDirection() == 1 && n.unbeamedDurationBeats() == 2 && n.beamCount() == 0) ends.add(i);
             }
             if (ends.size() != 2 || ends.get(1) != ids.size() - 1) continue;
@@ -60,6 +60,12 @@ final class TwinTremoloChords {
             boolean natural = right.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                     && StackedNaturalColumn.naturalBesideSixth(labels, ink, ink, w, h,
                             rx - gap, right.pageY() * h + .5f * gap, gap);
+            if (!natural && right.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    && (a.retained >= 0 || b.retained >= 0)) {
+                // The second hollow center may fall a pixel above the shaft.
+                natural = StackedNaturalColumn.naturalBesideSixth(labels, ink, ink, w, h,
+                        rx - gap, right.pageY() * h + .57f * gap, gap);
+            }
             var edited = new ArrayList<ScoreNoteEvent>();
             var owners = new ArrayList<Integer>();
             var pairs = new ArrayList<ScoreTremoloSource.Pair>();
@@ -80,7 +86,7 @@ final class TwinTremoloChords {
                     edited.add(new ScoreNoteEvent(m, position, d.topStep, 1, 2, d.topY / h, false,
                             0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 2).withClef(n.clefBottomDiatonic())
                             .withStemDirection(1));
-                    owners.add(-1);
+                    owners.add(d.retained);
                 } else if (i == d.last) {
                     int end = edited.size();
                     var endNote = n.withStaffStep(d.rightStep);
@@ -97,13 +103,22 @@ final class TwinTremoloChords {
                             ScoreTremoloSource.ClockPolicy.SHARED_DURATION));
                 }
             }
-            if (m + 1 < score.measures().size()) continuation(edited, m + 1, score.measures().get(m + 1),
+            if (m + 1 < score.measures().size() && !ownsBass(score, m+1)) continuation(edited, m + 1, score.measures().get(m + 1),
                     labels, ink, w, h, gap, pairs);
             return score.withNotes(edited, owners)
                     .withTremoloSource(ScoreTremoloSource.capture(0, edited.size(), pairs))
                     .withClockContextSource(score.clockContextSource().afterNoteInsertions(owners));
         }
         return score;
+    }
+
+    private static boolean ownsBass(ScorePageInterpretation score, int measure) {
+        for (int i = 0; i < score.notes().size(); i++) {
+            var n = score.notes().get(i);
+            if (n.measureIndex() == measure && n.staffIndex() == 1 && score.clockContextSource().ownsNote(i))
+                return true;
+        }
+        return false;
     }
 
     // A following bar can have both upper half notes intact, with a moving
@@ -117,7 +132,8 @@ final class TwinTremoloChords {
             if (n.measureIndex() != measure || n.staffIndex() != 1) continue;
             if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                     || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.articulations() != 0
-                    || n.augmentationDots() != 0 || n.leadingRestBeats() != 0 || n.boundaryTies() != 0)
+                    || (n.augmentationDots() != 0 && (n.augmentationDots() != 1 || n.beamCount() != 1 || n.stemDirection() != 0))
+                    || n.leadingRestBeats() != 0 || n.boundaryTies() != 0)
                 return;
             if (n.stemDirection() <= 0) {
                 if (n.followingRestBeats() != 0) return;
@@ -133,9 +149,12 @@ final class TwinTremoloChords {
         var bass = notes.get(held.get(1));
         var end = notes.get(held.get(2));
         var release = notes.get(ids.get(3));
-        if (firstBass.tiedFromPrevious() || bass.tiedFromPrevious() || !end.tiedFromPrevious()
+        boolean splitFlag = bass.beamCount() == 1 && bass.augmentationDots() == 1
+                && end.beamCount() == 0 && end.unbeamedDurationBeats() == 1
+                && bass.stemDirection() == 0 && end.stemDirection() == 0;
+        if (firstBass.augmentationDots() != 0 || end.augmentationDots() != 0 || firstBass.tiedFromPrevious() || bass.tiedFromPrevious() || !end.tiedFromPrevious()
                 || firstBass.unbeamedDurationBeats() != 2 || firstBass.beamCount() != 0
-                || bass.beamCount() != 2 || end.beamCount() != 1 || release.followingRestBeats() != .5f
+                || !splitFlag && (bass.beamCount() != 2 || end.beamCount() != 1) || release.followingRestBeats() != .5f
                 || bass.staffStep() != firstBass.staffStep() || bass.staffStep() != end.staffStep()
                 || bass.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                 || end.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
@@ -145,6 +164,8 @@ final class TwinTremoloChords {
                 || end.positionInMeasure() >= release.positionInMeasure() - .018) return;
         var found = new ArrayList<ScoreTremoloSource.Pair>();
         float unit = (bar.right() - bar.left()) * w;
+        if (splitFlag && !downFlag(ink, w, h, bar.left()*w + unit*end.positionInMeasure(),
+                end.pageY()*h, gap)) return;
         for (int id : held) {
             var n = notes.get(id);
             float x = bar.left() * w + unit * n.positionInMeasure();
@@ -173,12 +194,36 @@ final class TwinTremoloChords {
                     ScoreTremoloSource.ClockPolicy.SHARED_DURATION));
         }
         notes.set(held.get(0), firstBass.withStemDirection(-1));
-        notes.set(held.get(1), bass.withBeamAndStem(0, -1, 1));
-        notes.set(held.get(2), end.withStemDirection(-1).withFollowingRest(.5f));
+        notes.set(held.get(1), bass.withBeamDotsAndStem(0, 0, -1, 1));
+        notes.set(held.get(2), end.withBeamAndStem(1, -1, 0).withFollowingRest(.5f));
         notes.set(ids.get(3), release.withFollowingRest(0));
         pairs.addAll(found);
     }
 
+
+    // A detached lower eighth has a second ink trace bowing away
+    // from its stem, then returning to the same shaft at the tip.
+    static boolean downFlag(byte[] ink, int w, int h, float x, float y, float gap) {
+        if (!(gap >= 12 && gap <= 32 && x >= 0 && x + 2*gap < w && y >= 0 && y + 3.5f*gap < h)) return false;
+        for (float dx = .35f; dx <= .8f; dx += .05f) {
+            int stem = Math.round(x+dx*gap), straight = 0, separated = 0, joined = 0;
+            for (int j = 8; j <= 30; j++) {
+                int offset = Math.round(y + gap*j*.1f)*w + stem;
+                if ((ink[offset]&255) >= 160) continue;
+                straight++;
+                if (j < 18 && (ink[offset+Math.round(.4f*gap)]&255) >= 160) {
+                    for (int i = Math.round(.65f*gap); i <= gap*1.08f; i++) {
+                        if ((ink[offset+i]&255) >= 160) continue;
+                        separated++;
+                        break;
+                    }
+                }
+                if (j >= 21 && (ink[offset+Math.round(.28f*gap)]&255) < 160) joined++;
+            }
+            if (straight >= 20 && separated >= 6 && joined >= 5) return true;
+        }
+        return false;
+    }
 
     private static Duo read(List<ScoreNoteEvent> notes, List<Integer> ids, int from, int end,
             MeasureRegion bar, byte[] labels, byte[] ink, int w, int h, float gap) {
@@ -186,23 +231,31 @@ final class TwinTremoloChords {
         var low = notes.get(ids.get(from));
         int next = from + 1;
         while (next < end && notes.get(ids.get(next)).staffStep() != low.staffStep() - 1) next++;
-        if (next == end) return null;
-        var fragment = notes.get(ids.get(next));
+        boolean intact = next == end;
+        if (intact && (low.stemDirection() != -1 || low.unbeamedDurationBeats() != 2 || low.beamCount() != 0)) return null;
+        var fragment = intact ? low : notes.get(ids.get(next));
         var right = notes.get(ids.get(end));
-        if (low.staffStep() != fragment.staffStep() + 1 || low.stemDirection() > 0
+        if ((!intact && (low.staffStep() != fragment.staffStep() + 1 || low.stemDirection() > 0
                 || fragment.stemDirection() != 0 || fragment.beamCount() == 0
-                || low.writtenAccidental() != fragment.writtenAccidental()
-                || low.clefBottomDiatonic() != right.clefBottomDiatonic()) return null;
+                || low.writtenAccidental() != fragment.writtenAccidental() && fragment.writtenAccidental() != 2))
+                || low.clefBottomDiatonic() != right.clefBottomDiatonic() || low.augmentationDots() != 0 || right.augmentationDots() != 0) return null;
         float unit = (bar.right() - bar.left()) * w;
         float x = bar.left() * w + unit * (low.positionInMeasure() + fragment.positionInMeasure()) * .5f;
         float y = low.pageY() * h;
         if (x < 3 * gap || x + 3 * gap >= w || y < 6 * gap || y + 4 * gap >= h) return null;
         // Unrelated attacks must veto the repair. Only a faint, stemless
         // fragment below a held head can belong to the pedal lettering.
+        int retained = -1;
         for (int i = from + 1; i < end; i++) {
             if (i == next) continue;
             var n = notes.get(ids.get(i));
             float nx = bar.left() * w + unit * n.positionInMeasure(), ny = n.pageY() * h;
+            if (retained < 0 && n.stemDirection() == 0 && n.unbeamedDurationBeats() == 2 && n.beamCount() == 0
+                    && n.writtenAccidental()==2 && n.clefBottomDiatonic()==low.clefBottomDiatonic()
+                    && Math.abs(nx-x)<gap*.55f && ny<y-gap) {
+                retained = ids.get(i);
+                continue;
+            }
             if (Math.abs(nx - x) > 2.2f * gap || ny < y + 2.5f * gap || ny + gap >= h
                     || n.stemDirection() != 0 || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                     || aperture(ink, w, nx, ny, gap) >= gap * gap * .02) return null;
@@ -241,7 +294,9 @@ final class TwinTremoloChords {
                 || DottedOpenChordInk.stem(ink, w, h, rx, rightY - gap * 1.3f, rightY, gap, 1) < 0
                 || DottedOpenChordInk.stem(ink, w, h, x, y, y + gap * 2, gap, -1) < 0
                 && DottedOpenChordInk.stem(ink, w, h, x, y, y + gap * 2, gap, 1) < 0) return null;
-        return new Duo(ids.get(from), ids.get(end), low.staffStep() + step, low.staffStep() + offset,
+        if (retained >= 0 && (notes.get(retained).staffStep()!=low.staffStep()+step
+                || Math.abs(notes.get(retained).pageY()*h-top)>gap*.4f)) return null;
+        return new Duo(ids.get(from), ids.get(end), retained, low.staffStep() + step, low.staffStep() + offset,
                 x, y - step * gap / 2, mark);
     }
 

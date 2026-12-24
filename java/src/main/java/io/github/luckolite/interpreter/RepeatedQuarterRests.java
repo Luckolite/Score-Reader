@@ -18,6 +18,7 @@ final class RepeatedQuarterRests {
         page = closing(page, g, w, h, staffs);
         page = leadingPair(page, g, w, h, staffs);
         page = sparseTriple(page, g, w, h, staffs);
+        page = middleQuarters(page, g, w, h, staffs);
         notes = page.notes();
         for (int i = 0; i < notes.size(); i++) {
             var alias = notes.get(i);
@@ -546,5 +547,76 @@ final class RepeatedQuarterRests {
 
     private static boolean ink(byte[] g, int w, int u, int v, float s, float dx, float dy) {
         return (g[(v + Math.round(s * dy)) * w + u + Math.round(s * dx)] & 255) < 155;
+    }
+
+    // Two quarter-note columns in triple meter leave one middle beat. Read
+    // every printed hook before promoting a lone, short rest to that beat.
+    private static ScorePageInterpretation middleQuarters(ScorePageInterpretation page, byte[] g, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        int count = staffs.size();
+        if (count < 4 || count > 8 || page.meterChanges().size() != 1 || page.rests().size() > 256
+                || page.meterChanges().get(0).measureIndex() != 0 || page.meterChanges().get(0).numerator() != 3
+                || page.meterChanges().get(0).denominator() != 4) return page;
+        var clock = page.clockContextSource();
+        List<ScoreNoteEvent> notes = null;
+        var rests = new ArrayList<>(page.rests());
+        anchors: for (int id = 0; id < page.rests().size(); id++) {
+            var z = page.rests().get(id);
+            int m = z.measureIndex();
+            if (z.staffCount() != count || z.durationBeats() >= 1 || z.positionInMeasure() < .33f
+                    || z.positionInMeasure() > .61f || z.kind() != ScoreRestEvent.Kind.LITERAL
+                    || clock.ownsRest(id,m) || m == 0 && page.openingPickup()) continue;
+            for (var r : page.rests()) if (r != z && r.measureIndex() == m) continue anchors;
+            var bar = page.measures().get(m);
+            float width = (bar.right()-bar.left())*w, gap = staffs.get(z.staffIndex()).gap();
+            if (bar.cadenceQuarterBeats() != 0 || width < 7*gap || z.pageHeight()*h < 2.3f*gap) continue;
+            int x = Math.round(bar.left()*w+z.positionInMeasure()*width);
+            int before = 0, after = 0;
+            float first = 0, last = 0;
+            var released = new ArrayList<Integer>();
+            for (int i = 0; i < page.notes().size(); i++) {
+                var n = page.notes().get(i);
+                if (n.measureIndex() != m) continue;
+                if (n.staffCount() != count || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.stemDirection() == 0
+                        || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.tupletDivisor() != 1
+                        || n.augmentationDots() != 0 || n.tiedFromPrevious() || n.boundaryTies() != 0
+                        || n.leadingRestBeats() != 0 || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
+                        || (n.followingRestBeats() != 0 && n.followingRestBeats() != z.durationBeats()) || clock.ownsNote(i)) continue anchors;
+                float dx = (n.positionInMeasure()-z.positionInMeasure())*width;
+                if (Math.abs(dx) < 2*gap) continue anchors;
+                if (dx < 0) {
+                    if (before != 0 && Math.abs(first-dx) > .55f*gap) continue anchors;
+                    if (before == 0) first = dx;
+                    before |= 1 << n.staffIndex();
+                    released.add(i);
+                } else {
+                    if (after != 0 && Math.abs(last-dx) > .55f*gap) continue anchors;
+                    if (after == 0) last = dx;
+                    after |= 1 << n.staffIndex();
+                }
+            }
+            if (before != (1<<count)-1 || after != before || Math.abs(first+last) > gap) continue;
+            int[] centers = new int[count];
+            for (int k = 0; k < count; k++) {
+                var line = staffs.get(k);
+                if (line.index() != k || line.count() != count || !(line.gap() >= 10 && line.gap() <= 28))
+                    continue anchors;
+                centers[k] = quarterAt(g,w,h,x,Math.round((line.top()+line.bottom())*.5f),line.gap());
+                if (centers[k] < 0) continue anchors;
+            }
+            if (notes == null) notes = new ArrayList<>(page.notes());
+            for (int i : released) notes.set(i,notes.get(i).withFollowingRest(1));
+            for (int k = 0; k < count; k++) {
+                var line = staffs.get(k);
+                var mark = new ScoreRestEvent(m,(centers[k]-w*bar.left())/width,(line.top()+line.bottom())/(2*h),
+                        3*line.gap()/h,k,count,1);
+                if (k == z.staffIndex()) rests.set(id,mark);
+                else rests.add(mark);
+            }
+        }
+        return notes == null ? page : page.withNotes(notes,
+                java.util.stream.IntStream.range(0,notes.size()).boxed().toList()).withRests(rests)
+                .withClockContextSource(clock.withRestCount(rests.size()));
     }
 }

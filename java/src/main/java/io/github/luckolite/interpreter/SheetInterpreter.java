@@ -449,6 +449,8 @@ public final class SheetInterpreter {
                 wholeMeterAlias.notes(), measures, labels, gray, annotationGray, width, height);
         var noteOwners = tripleRuns.retain(tripleAlias.notes(), labels, gray, annotationGray, width, height);
         var physicalStaffs = pageAnalysis.physicalStaffs();
+        noteOwners = SplitDyadHeads.apply(noteOwners, measures, physicalStaffs, labels, annotationGray, width, height);
+        noteOwners = ChordStemContact.apply(noteOwners, measures, physicalStaffs, labels, annotationGray, width, height);
         noteOwners = InwardLedgerVoice.apply(noteOwners, measures, annotationGray, width, height);
         var contactedPedals = GlyphResources.pedals().reconcileStaffContact(
                 noteOwners, measures, physicalStaffs, gray, annotationGray, width, height);
@@ -623,7 +625,7 @@ public final class SheetInterpreter {
             }
         }
         meters = new java.util.ArrayList<>(
-                PairedStaffHeader.repairContradictedShortMeter(meters, pairedHeader, notes));
+                PairedStaffHeader.repairContradictedShortMeter(meters, pairedHeader, notes, measures, labels, gray, width, height));
         meters.sort(java.util.Comparator.comparingInt(ScoreMeterChange::measureIndex));
         notes =
                 SixteenthBeamRailAlias.removeClosedOctaveAliases(

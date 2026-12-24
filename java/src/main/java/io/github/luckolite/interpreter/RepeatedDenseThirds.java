@@ -23,6 +23,11 @@ final class RepeatedDenseThirds {
             var bar = page.measures().get(upper.measureIndex());
             float gap = staffs.get(upper.staffIndex()).gap();
             if (!(gap>=10 && gap<=36)) continue;
+            if (sharedMiddle(page, upper, labels, gray, w, h, gap)) {
+                if (fixed == null) fixed = new ArrayList<>(notes);
+                fixed.set(i, upper.withStaffStep(upper.staffStep()+1).withArticulations(0).withBeamAndStem(0, 1, 1));
+                continue;
+            }
             float span = (bar.right()-bar.left())*w;
             while (start<i && notes.get(start).measureIndex()<upper.measureIndex()) start++;
             for (int j=start; j<notes.size(); j++) {
@@ -60,6 +65,33 @@ final class RepeatedDenseThirds {
         if (fixed == null) return page;
         return page.withNotes(fixed,IntStream.range(0,notes.size()).boxed().toList())
                 .withClockContextSource(page.clockContextSource());
+    }
+
+    // A shared ledger line through a full-size middle head can resemble a grace
+    // slash. Require the same lower third in another written attack.
+    private static boolean sharedMiddle(ScorePageInterpretation page, ScoreNoteEvent n,
+            byte[] labels, byte[] gray, int w, int h, float gap) {
+        if (n.articulations() != (NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH)
+                || n.stemDirection() != 1 || n.beamCount() != 1 || n.staffStep() >= 0
+                || n.augmentationDots() != 0 || n.tupletDivisor() != 1 || n.crossStaffBeam()
+                || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) return false;
+        var bar = page.measures().get(n.measureIndex());
+        float span = (bar.right()-bar.left()) * w;
+        int x = Math.round(bar.left()*w + n.positionInMeasure()*span), y = Math.round(n.pageY()*h);
+        if (!solid(labels, gray, w, h, x, y, gap)) return false;
+        boolean low = false, high = false;
+        for (var a : page.notes()) {
+            if (a == n || !same(a,n) || a.measureIndex() != n.measureIndex()
+                    || Math.abs(n.positionInMeasure()-a.positionInMeasure())*span > .35f*gap) continue;
+            if (!eligible(a) || a.beamCount() != 0 || a.unbeamedDurationBeats() != 1
+                    || a.augmentationDots() != 0 || a.stemDirection() != 1 || a.crossStaffBeam()
+                    || a.tupletDivisor() != 1) return false;
+            float dy = (a.pageY()*h-y)/gap;
+            if (a.staffStep() == n.staffStep()-1 && dy > .8f && dy < 1.6f) low = true;
+            else if (a.staffStep() == n.staffStep()+3 && dy < -.8f && dy > -1.6f) high = true;
+            else return false;
+        }
+        return low && high && peer(page, n, n.staffStep(), gap, w);
     }
 
     private static boolean eligible(ScoreNoteEvent n) {

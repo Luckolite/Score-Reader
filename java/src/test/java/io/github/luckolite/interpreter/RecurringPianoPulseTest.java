@@ -264,6 +264,20 @@ public class RecurringPianoPulseTest {
         assertEquals(1.0 / 6, slots.get(row.get(2)).duration(), .0001);
         assertEquals(23.0 / 6, slots.get(row.get(15)).onset(), .0001);
         slots.clear();
+        // One quarter head between two dotted members of a common stem.
+        var middle = row.get(0).withStaffStep(3).withBeamDotsAndStem(0, 0, 1, 1);
+        row.add(1, middle);
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertEquals(17, slots.size());
+        assertEquals(1.5, slots.get(middle).duration(), .0001);
+        slots.clear();
+        row.set(1, middle.withStemDirection(-1));
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertTrue(slots.isEmpty());
+        row.set(1, middle.withStaffStep(6));
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertTrue(slots.isEmpty());
+        row.remove(1);
         row.set(6, row.get(6).withStaffStep(3));
         RecurringPianoPulse.place(rows, Map.of(), slots, false);
         assertTrue(slots.isEmpty());
