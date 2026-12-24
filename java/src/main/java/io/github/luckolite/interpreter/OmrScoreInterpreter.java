@@ -24996,6 +24996,18 @@ final class OmrScoreInterpreter {
                     lower.pitchGap, lowerRules, upper.pitchGap, upperRules, 5, localLeft, localRight))
                 lower.ledgerStepOffset = -10;
         }
+        if (staffs.isEmpty() && !measures.isEmpty()) {
+            var frame = IsolatedStaffFrame.find(labels, gray, width, height);
+            if (frame != null && frame.enclosed(width)) {
+                Staff recovered = new Staff(frame.top(), frame.bottom(), frame.gap());
+                if (alignedWithMeasureRow(recovered, measures, height)) {
+                    recovered.pitchSlope = frame.slope();
+                    recovered.pitchTrack = StaffPitchTrack.linear(width, frame.bottom(), frame.gap(), frame.slope());
+                    recovered.printedPhase = true;
+                    staffs.add(recovered);
+                }
+            }
+        }
         addClippedStaff(staffs, labels, gray, width, height, measures);
         assignSystemPositions(staffs, measures, height);
         return staffs;

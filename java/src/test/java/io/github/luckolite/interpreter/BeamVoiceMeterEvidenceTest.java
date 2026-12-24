@@ -48,4 +48,47 @@ public class BeamVoiceMeterEvidenceTest {
                 ScoreBeamSource.capture(0, notes.size(), groups, List.of()));
         return literalRest ? result.withRests(List.of(new ScoreRestEvent(3,.1f,.3f,.04f,0,2,.5))) : result;
     }
+
+    @Test public void aSingleStaffRequiresEveryBeamAndAFullOrderedClock() {
+        for (int beats : new int[]{2, 3}) {
+            var row = single(beats, false);
+            var result = BeamVoiceMeterEvidence.apply(row, 0, 1600, 240);
+            assertEquals(List.of(new ScoreMeterChange(0, beats, 4)), result.meterChanges());
+            assertEquals(row.notes(), result.notes());
+            assertEquals(row.beamSource(), result.beamSource());
+            var altered = single(beats, true);
+            assertSame(altered, BeamVoiceMeterEvidence.apply(altered, 0, 1600, 240));
+            var marked = row.withMeterChanges(List.of(new ScoreMeterChange(0, 4, 4)));
+            assertSame(marked, BeamVoiceMeterEvidence.apply(marked, 0, 1600, 240));
+            var interrupted = row.withRests(List.of(new ScoreRestEvent(0, .4f, .4f, .1f, 0, 1, .5)));
+            assertSame(interrupted, BeamVoiceMeterEvidence.apply(interrupted, 0, 1600, 240));
+        }
+    }
+
+    private static ScorePageInterpretation single(int beats, boolean reversed) {
+        var bars = new ArrayList<MeasureRegion>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var groups = new ArrayList<ScoreBeamSource.Group>();
+        for (int m = 0; m < 3; m++) {
+            bars.add(new MeasureRegion(.04f + .3f * m, .32f + .3f * m, .2f, .8f));
+            for (int b = 0; b < beats; b++) {
+                var columns = new ArrayList<ScoreBeamSource.Column>();
+                for (int j = 0; j < 4; j++) {
+                    float x = (.5f + 4 * b + j) / (4 * beats);
+                    var owners = new ArrayList<ScoreBeamSource.Anchor>();
+                    for (int a = 0; a <= (j % 2); a++) {
+                        owners.add(new ScoreBeamSource.Anchor(0, notes.size()));
+                        notes.add(new ScoreNoteEvent(m, x, 2 + 2 * a, 0, 1, .5f - .08f * a,
+                                false, 0, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(-1));
+                    }
+                    columns.add(new ScoreBeamSource.Column(owners));
+                }
+                if (reversed && m == 1 && b == 0) Collections.reverse(columns);
+                groups.add(new ScoreBeamSource.Group("beat-" + groups.size(), columns,
+                        List.of(3, 3, 3), List.of()));
+            }
+        }
+        return new ScorePageInterpretation(bars, notes)
+                .withBeamSource(ScoreBeamSource.capture(0, notes.size(), groups, List.of()));
+    }
 }

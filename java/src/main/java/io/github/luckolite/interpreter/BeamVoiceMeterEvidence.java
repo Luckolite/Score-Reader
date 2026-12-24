@@ -8,7 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Repeated, complete source-beamed voices can recover the omitted meter of a cropped grand staff. */
+/** Repeated, complete source-beamed voices can recover the omitted meter of a cropped system. */
 final class BeamVoiceMeterEvidence {
     private BeamVoiceMeterEvidence() {}
 
@@ -17,11 +17,12 @@ final class BeamVoiceMeterEvidence {
         if (page > 0 || height <= 0 || width < 2L * height || !score.meterChanges().isEmpty()
                 || bars < 3 || bars > 24 || score.openingPickup() || !score.multiRestGroups().isEmpty()
                 || score.notes().size() > 4096 || score.notes().isEmpty()
-                || score.notes().stream().anyMatch(n -> n.staffCount() != 2)
                 || score.measures().stream().anyMatch(m -> m.cadenceQuarterBeats() != 0)) return score;
         float middle = (score.measures().get(0).top() + score.measures().get(0).bottom()) * .5f;
         if (score.measures().stream().anyMatch(m -> m.top() >= middle || m.bottom() <= middle)) return score;
 
+        if (score.notes().get(0).staffCount() == 1) return singleStaff(score, bars);
+        if (score.notes().stream().anyMatch(n -> n.staffCount() != 2)) return score;
         var trusted = new HashSet<Integer>();
         for (var group : score.beamSource().resolve().groups()) {
             if (group.source().tupletMark() != null || !group.source().hooks().isEmpty()
@@ -124,5 +125,63 @@ final class BeamVoiceMeterEvidence {
         }
         if (first > .25f || last + .5 / total < .78 || last + .5 / total > 1.28) return 0;
         return total;
+    }
+
+    // A single extracted staff has no opposing lane to corroborate its
+    // duration. Require every printed attack to belong to a complete beat.
+    private static ScorePageInterpretation singleStaff(ScorePageInterpretation score, int bars) {
+        var notes = score.notes();
+        var source = score.beamSource();
+        if (!score.rests().isEmpty() || !score.clockContextSource().meters().isEmpty()
+                || source.groups().size() % bars != 0 || !source.detachedColumns().isEmpty()) return score;
+        int beats = source.groups().size() / bars;
+        if (beats != 2 && beats != 3) return score;
+        var claimed = new java.util.BitSet(notes.size());
+        var attacks = new ArrayList<List<double[]>>();
+        for (int i = 0; i < bars; i++) attacks.add(new ArrayList<>());
+        for (var group : source.resolve().groups()) {
+            if (group.source().tupletMark() != null || !group.source().hooks().isEmpty()
+                    || group.columns().size() != 4 || !group.source().bridges().equals(List.of(3, 3, 3))) return score;
+            var x = new double[4];
+            int bar = -1, direction = 0;
+            for (int j = 0; j < x.length; j++) {
+                var col = group.columns().get(j);
+                if (!col.usable()) return score;
+                double left = 1, right = 0;
+                for (int id : col.owners()) {
+                    var n = notes.get(id);
+                    if (claimed.get(id) || n.staffCount() != 1 || n.staffIndex() != 0 || n.crossStaffBeam()
+                            || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                            || ScoreNoteTiming.grace(n) || n.beamCount() != 2 || n.augmentationDots() != 0
+                            || n.tupletDivisor() != 1 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                            || n.measureIndex() < 0 || n.measureIndex() >= bars
+                            || bar >= 0 && n.measureIndex() != bar) return score;
+                    if (n.stemDirection() != 0) {
+                        if (direction != 0 && n.stemDirection() != direction) return score;
+                        direction = n.stemDirection();
+                    }
+                    bar = n.measureIndex();
+                    claimed.set(id);
+                    left = Math.min(left, n.positionInMeasure());
+                    right = Math.max(right, n.positionInMeasure());
+                }
+                if (right - left > .035) return score;
+                x[j] = (left + right) / 2;
+            }
+            if (direction == 0 || bar < 0) return score;
+            attacks.get(bar).add(x);
+        }
+        if (claimed.cardinality() != notes.size()) return score;
+        for (var line : attacks) {
+            if (line.size() != beats) return score;
+            line.sort(Comparator.comparingDouble(xs -> xs[0]));
+            double first = line.get(0)[0], last = line.get(beats - 1)[3];
+            if (first > .2 || last < .8) return score;
+            double unit = (last - first) / (4 * beats - 1);
+            int index = 0;
+            for (var beat : line) for (double x : beat)
+                if (Math.abs(x - first - index++ * unit) > .35 * unit) return score;
+        }
+        return score.withMeterChanges(List.of(new ScoreMeterChange(0, beats, 4)));
     }
 }

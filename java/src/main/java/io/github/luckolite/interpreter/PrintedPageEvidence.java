@@ -30,7 +30,9 @@ final class PrintedPageEvidence {
                     || ((letterboxed || fullFrame)
                             && RawStaffLineDetector.detect(sourceGray, width, height).isEmpty()
                             && (letterboxed || sourceGray == gray
-                                    || RawStaffLineDetector.detect(gray, width, height).isEmpty())))
+                                    || RawStaffLineDetector.detect(gray, width, height).isEmpty())
+                            && (letterboxed || !IsolatedStaffFrame.confirmsRow(
+                                    score.measures(), sourceGray, width, height))))
                 return new ScorePageInterpretation(List.of(), List.of());
         } else if (isLetterboxedArtwork(sourceGray, width, height)
                 && RawStaffLineDetector.detect(sourceGray, width, height).isEmpty()) {

@@ -1622,7 +1622,80 @@ final class OmrMeasurePostProcessor {
                         origins);
             }
         }
+        repairIsolatedRow(result, labels, gray, width, height, origins);
         return result;
+    }
+
+    private static void repairIsolatedRow(List<StaffRun> staffs, byte[] labels, byte[] gray,
+            int width, int height, SelectedMeasureOrigins origins) {
+        if (staffs.size() > 1) return;
+        var frame = IsolatedStaffFrame.find(labels, gray, width, height);
+        if (frame == null) return;
+        var printed = frame.dividers();
+        int first = printed.get(0), last = printed.get(printed.size() - 1);
+        float gap = frame.gap();
+        var prior = staffs.isEmpty() ? null : staffs.get(0);
+        if (prior == null || prior.gap < gap * .55f) {
+            if (!frame.enclosed(width)) return;
+            for (int i = 1; i < printed.size(); i++)
+                if (printed.get(i) - printed.get(i - 1) < 3 * gap) return;
+            var track = StaffPitchTrack.linear(width, frame.bottom(), gap, frame.slope());
+            var fresh = new StaffRun(frame.top(), frame.bottom(), gap, first, last,
+                    new ArrayList<>(printed), frame.slope(), track);
+            if (origins != null) {
+                int[] rows = new int[5];
+                for (int i = 0; i < rows.length; i++) rows[i] = Math.round(frame.top() + i * gap);
+                origins.born(fresh, rows, gap, first, last, frame.slope(), track);
+            }
+            staffs.clear();
+            staffs.add(fresh);
+            return;
+        }
+        if (Math.abs(prior.gap - gap) > gap * .14f || Math.abs(prior.top - frame.top()) > gap * .35f
+                || Math.abs(prior.bottom - frame.bottom()) > gap * .35f || prior.boundaries.size() < 3)
+            return;
+        var bars = new ArrayList<>(prior.boundaries);
+        int shared = 0, left = prior.left;
+        for (int x : printed) if (bars.stream().anyMatch(b -> Math.abs(b - x) < .6f * gap)) shared++;
+        if (first < .12f * width && Math.abs(first - prior.left) > .6f * gap
+                && Math.abs(first - prior.left) < 3 * gap) shared++;
+        if (shared < 2) return;
+        // Exclude an exterior spine only when the real opening rule is independently present.
+        if (frame.enclosed(width) && Math.abs(first - bars.get(1)) < gap * .5f
+                && bars.get(1) - bars.get(0) < 5 * gap && bars.get(0) < gap
+                && clearBracket(gray, width, frame)) {
+            bars.remove(0);
+            left = bars.get(0);
+        }
+        for (int x : printed) {
+            int j = 0;
+            while (j < bars.size() && bars.get(j) < x) j++;
+            if (j == 0 || j == bars.size() || x - bars.get(j - 1) < 5 * gap
+                    || bars.get(j) - x < 5 * gap) continue;
+            bars.add(j, x);
+        }
+        if (!bars.equals(prior.boundaries)) replaceStaff(staffs, 0, new StaffRun(prior.top, prior.bottom,
+                prior.gap, left, prior.right, bars, prior.slope, prior.track), origins);
+    }
+
+    // Thin bracket strokes also collect clef labels. The decisive evidence is
+    // a long spine and a full-height strip of paper where rules would cross.
+    private static boolean clearBracket(byte[] gray, int w, IsolatedStaffFrame.Frame frame) {
+        float gap = frame.gap();
+        int end = frame.dividers().get(0), shift = Math.round((end - .5f * w) * frame.slope());
+        int top = frame.top() + shift, bottom = frame.bottom() + shift;
+        int margin = Math.round(.72f * gap);
+        boolean spine = false;
+        int blank = 0;
+        for (int x = 0; x < end; x++) {
+            int dark = 0;
+            for (int y = top - margin; y <= bottom + margin; y++) if ((gray[y * w + x] & 255) < 160) dark++;
+            if (dark > 5 * gap) spine = true;
+            if (spine && dark <= 1) {
+                if (++blank >= .7f * gap) return true;
+            } else blank = 0;
+        }
+        return false;
     }
 
     private static StaffRun preserveClosedRegionalTail(byte[] labels, byte[] gray, int width, int height,
