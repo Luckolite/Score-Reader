@@ -157,9 +157,59 @@ final class SixteenthBeamRailAlias {
                 alias = ownedAlias(row, bar, gray, raw, width, height);
             }
             if (alias == null) alias = lowerChordRailAlias(row, bar, gray, raw, width, height);
+            if (alias == null) alias = rectangularRail(row, bar, gray, raw, width, height);
             if (alias != null) removed.add(alias);
         }
         return removed.isEmpty() ? notes : notes.stream().filter(note -> !removed.contains(note)).toList();
+    }
+
+    // A false head on a thick rail has a long rectangular footprint with
+    // paper above and below. Require both attacks and their common beam.
+    private static ScoreNoteEvent rectangularRail(List<ScoreNoteEvent> row, MeasureRegion bar,
+            byte[] gray, byte[] raw, int w, int h) {
+        float span = (bar.right() - bar.left()) * w;
+        if (row.size() > 96) return null;
+        for (var n : row) {
+            if (n.staffCount() != 2 || n.octaveShift() != 0 || n.stemDirection() != 0 || n.beamCount() < 2 || n.tupletDivisor() != 1
+                    || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.crossStaffBeam()
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.articulations() != 0 || n.augmentationDots() != 0 || ScoreNoteTiming.grace(n)) continue;
+            int x = Math.round(bar.left() * w + span * n.positionInMeasure());
+            int y = Math.round(n.pageY() * h);
+            for (var p : row) {
+                int stem = p.stemDirection();
+                int steps = (n.staffStep() - p.staffStep()) * stem;
+                if (p.staffIndex() != n.staffIndex() || steps < 4 || steps > 9 || p.beamCount() != 1) continue;
+                float gap = 2 * stem * (p.pageY() - n.pageY()) * h / steps;
+                if (!(gap >= 11 && gap <= 32)
+                        || Math.abs(p.positionInMeasure() - n.positionInMeasure()) * span > .28f * gap) continue;
+                for (var q : row) {
+                    float advance = (q.positionInMeasure() - p.positionInMeasure()) * span;
+                    if (q.staffIndex() != n.staffIndex() || q.stemDirection() != stem || q.beamCount() != 1
+                            || advance < 1.4f * gap || advance > 4 * gap || Math.abs(p.staffStep() - q.staffStep()) > 2)
+                        continue;
+                    if (bareBeam(gray, w, h, x, y, gap, stem, advance)
+                            && bareBeam(raw, w, h, x, y, gap, stem, advance)) return n;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean bareBeam(byte[] g, int w, int h, int x, int y, float gap, int stem, float advance) {
+        int left = Math.round(x - .4f * gap);
+        int right = Math.round(x + advance + (.55f * stem - .1f) * gap);
+        if (x < gap || x + gap >= w || left < 0 || right >= w || y < gap || y + gap >= h) return false;
+        int edge = Math.round(.5f * gap);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            int dark = 0;
+            for (int i = -edge; i <= edge; i++) if ((g[(y + sign * edge) * w + x + i] & 255) < 170) dark++;
+            if (dark > .28f * (2 * edge + 1)) return false;
+        }
+        for (int j = y - Math.round(.21f * gap); j <= y + Math.round(.21f * gap); j++)
+            for (int i = left; i <= right; i++) if ((g[j * w + i] & 255) >= 170) return false;
+        return true;
     }
 
     /** A broad lower beam can masquerade as a bar-adjacent ledger head. */

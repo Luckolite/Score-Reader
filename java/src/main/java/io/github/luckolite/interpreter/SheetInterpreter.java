@@ -1419,6 +1419,7 @@ public final class SheetInterpreter {
         complete = LedgerPitchInk.apply(complete, annotationGray, width, height, staffs);
         complete = HollowStaffPitch.apply(complete, annotationGray, width, height, staffs);
         complete = HollowChordInk.apply(complete, labels, annotationGray, width, height, staffs);
+        complete = OpenChordColumn.apply(complete, annotationGray, width, height, staffs);
         complete = EdgeHeadInk.apply(complete, annotationGray, width, height, staffs);
         complete = SharpChordAlias.apply(complete, annotationGray, width, height, staffs);
         complete = NaturalCancellation.apply(complete, gray, annotationGray, width, height, staffs);
@@ -1447,6 +1448,9 @@ public final class SheetInterpreter {
         complete = EnsembleRestInk.apply(complete, labels, gray, width, height, staffs);
         complete = DividedPedalInk.apply(complete, gray, width, height, staffs);
         complete = OpposedTriplets.apply(complete, annotationGray, width, height, staffs);
+        complete = OpenChordHeads.pairedDyads(complete, gray, annotationGray, width, height, staffs, physicalPage);
+        complete = OpenThirds.apply(complete, annotationGray, width, height, staffs);
+        complete = OpeningPickupContent.pairedChord(complete, physicalPage, gray, annotationGray, width, height, staffs);
         if (complete != beforeSourceClock)
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());

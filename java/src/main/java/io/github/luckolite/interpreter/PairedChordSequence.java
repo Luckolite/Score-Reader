@@ -417,6 +417,38 @@ final class PairedChordSequence {
 
 
 
+    // The second half may divide into quarters beneath the closing chord.
+    // The sustained voices in both hands must agree on the midpoint.
+    private static void closingHalves(List<ScoreNoteEvent> tail, Map<ScoreNoteEvent, Placement> out) {
+        if (tail.size() < 6) return;
+        float middle = tail.get(0).positionInMeasure();
+        if (middle < .4f || middle > .62f) return;
+        var last = tail.get(tail.size() - 1);
+        int[] counts = new int[2];
+        int[] stems = new int[2];
+        boolean divided = false;
+        for (var n : tail) {
+            if (n.beamCount() != 0 || n.stemDirection() == 0 || n.augmentationDots() != 0) return;
+            if (n == last) {
+                if (n.unbeamedDurationBeats() != 1 || n.positionInMeasure() < .7f
+                        || n.positionInMeasure() - middle < .16f) return;
+                break;
+            }
+            if (n.positionInMeasure() - middle > .045f) return;
+            int hand = n.staffIndex();
+            if (n.unbeamedDurationBeats() == 1) {
+                if (divided || hand != last.staffIndex() || n.stemDirection() != last.stemDirection()) return;
+                divided = true;
+            } else if (n.unbeamedDurationBeats() == 2) {
+                if (stems[hand] != 0 && stems[hand] != n.stemDirection()) return;
+                stems[hand] = n.stemDirection();
+                counts[hand]++;
+            } else return;
+        }
+        if (!divided || counts[0] < 2 || counts[1] < 2 || stems[last.staffIndex()] != -last.stemDirection()) return;
+        for (var n : tail) out.put(n, new Placement(n == last ? 3 : 2, n.unbeamedDurationBeats(), 4));
+    }
+
     // A displaced second can sit beyond the normal chord window. Both
     // hands must agree on the opening duration before widening it.
     private static boolean openingHalves(List<ScoreNoteEvent> row, Map<ScoreNoteEvent, Placement> out, int beats) {
@@ -440,6 +472,7 @@ final class PairedChordSequence {
         }
         if (!displaced || counts[0] < 2 || counts[1] < 2) return false;
         for (int i = 0; i < end; i++) out.put(row.get(i), new Placement(0, 2, beats));
+        if (beats == 4) closingHalves(row.subList(end, row.size()), out);
         return true;
     }
 }

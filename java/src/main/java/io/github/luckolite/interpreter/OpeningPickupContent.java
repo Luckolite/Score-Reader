@@ -6,6 +6,110 @@ import java.util.List;
 
 /** Complete silent bars veto a numbering-only pickup without guessing ambiguous contents. */
 final class OpeningPickupContent {
+    // A short first bar can hold a single chord against an equal span of rests.
+    // Keep its members on one attack even when the head centers are staggered.
+    static ScorePageInterpretation pairedChord(ScorePageInterpretation score, int page, byte[] ink, byte[] raw,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (page != 0 || score.openingPickup() || score.firstMeasureNumber() > 1 || staffs.size() != 2
+                || score.measures().size() < 3 || score.rests().isEmpty()) return score;
+        var bar = score.measures().get(0);
+        var next = score.measures().get(1);
+        if (bar.cadenceQuarterBeats() != 0 || !WrittenThreeBeatSpans.sameRow(bar, next)
+                || bar.right() - bar.left() > .55f * (next.right() - next.left())) return score;
+        var opening = score.notes().stream().filter(n -> n.measureIndex() == 0).limit(7).toList();
+        if (opening.size() < 2 || opening.size() > 6) return score;
+        var first = opening.get(0);
+        double d = ScoreNoteTiming.writtenDurationBeats(first);
+        float x = first.positionInMeasure();
+        if (first.staffIndex() < 0 || first.staffIndex() > 1 || first.stemDirection() == 0
+                || x < .35f || x > .85f || d != .5 && d != 1.5) return score;
+        var meter = score.meterChanges().stream().filter(m -> m.measureIndex() == 0).findFirst().orElse(null);
+        if (meter == null || d > meter.quarterBeats() / 2) return score;
+        for (var n : opening) {
+            if (n.staffCount() != 2 || n.staffIndex() != first.staffIndex() || n.crossStaffBeam()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.stemDirection() != first.stemDirection() || n.tupletDivisor() != 1
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || n.tiedFromPrevious()
+                    || (n.boundaryTies() & ~3) != 0 || ScoreNoteTiming.grace(n)
+                    || Math.abs(n.positionInMeasure() - x) > .025f || ScoreNoteTiming.writtenDurationBeats(n) != d)
+                return score;
+        }
+        var rests = score.rests().stream().filter(r -> r.measureIndex() == 0).limit(3).toList();
+        if (rests.size() != (d == .5 ? 1 : 2)) return score;
+        ScoreRestEvent peer = null, outside = null;
+        for (var r : rests) {
+            if (r.staffCount() != 2 || r.kind() != ScoreRestEvent.Kind.LITERAL || r.durationBeats() != .5)
+                return score;
+            if (r.staffIndex() == 1 - first.staffIndex()) peer = r;
+            else outside = r;
+        }
+        if (peer == null) return score;
+        if (d == .5) {
+            if (Math.abs(peer.positionInMeasure() - x) > .035f) return score;
+        } else {
+            if (outside == null || outside.positionInMeasure() > .12f || outside.pageY() <= bar.bottom()
+                    || peer.positionInMeasure() < x + .2f || first.staffIndex() != 1 || meter.denominator() != 8
+                    || ink == null || raw == null || ink.length != (long) w * h || raw.length != ink.length) return score;
+            int index = score.rests().indexOf(outside);
+            var source = score.clockContextSource();
+            if (index >= source.restCount() || source.ownsRest(index, 0)) return score;
+            var staff = staffs.get(0);
+            int cx = Math.round(w * (bar.left() + (bar.right() - bar.left()) * x));
+            if (!(staff.gap() >= 10 && staff.gap() <= 32)) return score;
+            int tolerance = Math.round(.15f * staff.gap());
+            float top = Float.NaN;
+            for (int i = -tolerance; i <= tolerance; i++) {
+                float edge = staff.top() + i;
+                if (quarter(ink, w, h, cx, edge, staff.gap()) && quarter(raw, w, h, cx, edge, staff.gap()))
+                    top = edge;
+            }
+            if (!Float.isFinite(top)) return score;
+            var replacement = new java.util.ArrayList<>(score.rests());
+            replacement.remove(index);
+            replacement.add(new ScoreRestEvent(0, x, (top + 1.5f * staff.gap()) / h,
+                    3 * staff.gap() / h, 0, 2, 1));
+            var removed = new java.util.BitSet();
+            removed.set(index);
+
+            score = score.withRests(replacement).withClockContextSource(
+                    source.withoutRestAliases(removed).withRestCount(replacement.size()));
+        }
+        var notes = new java.util.ArrayList<>(score.notes());
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() == 0) notes.set(i, n.withPositionInMeasure(x).withBoundaryTies(0));
+        }
+        return score.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withOpeningPickup(true).withClockContextSource(score.clockContextSource());
+    }
+
+    // Sample between the staff lines. A thin entry expands twice, first at the
+    // diagonal and then at the lower hook, and the tip curls back to the left.
+    private static boolean quarter(byte[] g, int w, int h, int x, float top, float gap) {
+
+        if (x < gap + 1 || x + gap + 1 >= w) return false;
+        float[] centers = new float[5];
+        int k = 0;
+        for (float level : new float[]{.45f, 1.28f, 1.75f, 2.37f, 2.77f}) {
+            int y = Math.round(top + level * gap);
+            if (y < 1 || y + 1 >= h) return false;
+            int count = 0, sum = 0;
+            for (int line = y - 1; line <= y + 1; line++) {
+                for (int dx = -Math.round(gap); dx <= gap; dx++) if ((g[line * w + x + dx] & 255) < 155) {
+                    count++;
+                    sum += dx;
+                }
+            }
+            float width = count / (3 * gap);
+            if (k == 1 || k == 3) {
+                if (width < .44f || width > 1.1f) return false;
+            } else if (width < .07f || width > .45f) return false;
+            centers[k++] = sum / (count * gap);
+        }
+        return centers[0] > centers[1] + .06f && centers[2] > centers[3] && centers[4] < centers[3] - .06f;
+    }
+
+
     /** A verified paired header can precede a narrow, explicitly silent first bar. */
     static boolean provesPairedRestPickup(
             ScorePageInterpretation score, ScoreMeterChange ownedOpening, int physicalPage) {

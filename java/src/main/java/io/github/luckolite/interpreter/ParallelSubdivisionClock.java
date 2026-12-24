@@ -52,16 +52,38 @@ final class ParallelSubdivisionClock {
         fit.placements().forEach((i, placement) -> result.put(score.notes().get(i), placement));
     }
 
+    // The raster fallback can report a cut sign without locating it. Empty
+    // retries of that crop provide no independent corroboration. Preserve
+    // every bounded reading, disagreement and explicit source observation.
+    static boolean unconfirmedCut(List<ScoreClockContextSource.MeterRead> reads) {
+        boolean candidate = false;
+        for (var m : reads) {
+            if (m.measure() != 0 || m.sampledMembers() != 0 || !m.sampledSha256().isEmpty()) return false;
+            if (m.route() == ScoreClockContextSource.MeterRoute.UNREAD_CANDIDATE
+                    && m.status() == ScoreClockContextSource.Status.UNREAD && !m.originalProducerAccepted()
+                    && m.text().isEmpty() && m.votes() == 0 && m.numerator() == 0 && m.denominator() == 0)
+                continue;
+            if (candidate || m.route() != ScoreClockContextSource.MeterRoute.RASTER_UNBOUNDED
+                    || m.status() != ScoreClockContextSource.Status.UNKNOWN || m.bounds().known()
+                    || !m.originalProducerAccepted() || m.votes() != 1 || !m.text().equals("2/2")
+                    || m.numerator() != 2 || m.denominator() != 2) return false;
+            candidate = true;
+        }
+        return candidate;
+    }
+
     private static Fit solve(ScorePageInterpretation score) {
         int bars = score.measures().size();
         var notes = score.notes();
         if (bars < 2 || bars > 16 || score.openingPickup() || notes.size() > 2048
                 || score.meterChanges().size() > 1 || score.beamSource().groups().size() < 2 * bars
-                || !score.multiRestGroups().isEmpty() || !score.clockContextSource().meters().isEmpty()
+                || !score.multiRestGroups().isEmpty()
                 || score.measures().stream().anyMatch(m -> m.cadenceQuarterBeats() != 0)) return null;
         var meter = score.meterChanges().isEmpty() ? null : score.meterChanges().get(0);
         if (meter != null && (meter.measureIndex() != 0 || meter.denominator() != 4
                 && meter.denominator() != 2)) return null;
+        var reads = score.clockContextSource().meters();
+        if (!reads.isEmpty() && (bars < 3 || meter == null || !unconfirmedCut(reads))) return null;
         var beams = new HashMap<Integer, Beam>();
         for (var group : score.beamSource().resolve().groups()) {
             if (group.columns().size() != 3 || !group.source().bridges().equals(List.of(1, 1))
@@ -86,6 +108,7 @@ final class ParallelSubdivisionClock {
         // independently closed measures. Other printed meters remain authoritative.
         if (meter != null && meter.quarterBeats() != beats
                 && (meter.numerator() != 2 || meter.denominator() != 2 || bars < 3)) return null;
+        if (!reads.isEmpty() && beats != 3) return null;
         return new Fit(beats, placements, triples);
     }
 
