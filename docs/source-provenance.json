@@ -8222,6 +8222,18 @@
       "sequence30_review": "Check paired meter evidence before requiring a key change in a narrow preview.",
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor."
     },
+    "HollowSecondChordTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/HollowSecondChordTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/HollowSecondChordTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "source_sha256": "3c9bbf35b7ae235f42ce191efe809b5b73b43fde8c1414c679774f410621e061",
+      "source_normalized_sha256": "3c9bbf35b7ae235f42ce191efe809b5b73b43fde8c1414c679774f410621e061",
+      "standalone_sha256": "152cb4f0fc43f7d6907699d38a2b5b18d77d134a3e1607b54085369031928823",
+      "standalone_normalized_sha256": "152cb4f0fc43f7d6907699d38a2b5b18d77d134a3e1607b54085369031928823",
+      "reviewed_app_commit": "5e7246e6508484302655aa4c4996c065a70d5c58",
+      "review_note": "Paired synthetic controls cover filled and hollow head separation, missing shaft or ink, curved strokes versus actual dots, and unique middle tie ownership."
+    },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
       "ledger_joined_natural_review": {
@@ -8308,15 +8320,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "4794438621b5b2b4e7c37e07154f2ee88f05a4c837d4f23faebd1d440207db9f",
+      "source_sha256": "f9f3b03bb11f4d24400dd80e27cd8c567f90af3bbe66d567fe51a07a9eca50f9",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
-      "source_normalized_sha256": "a0dc2e44aa384b8fe68d70af6544a18cd6da8ff621d535b1c980702e17da2f07",
+      "review_note": "Reviewed paired compact filled and hollow triad separation using existing labels and raw shared-stem ink. Both preserve compact bow geometry for augmentation-dot exclusion and own the middle tie only with both outer ties. Existing platform-specific accidental callbacks retain their order and arguments.",
+      "source_normalized_sha256": "f9f3b03bb11f4d24400dd80e27cd8c567f90af3bbe66d567fe51a07a9eca50f9",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "0ca376989f69cc0dce5c7add629b39d7733beade2c9484d8cd98a826c3c61d29",
+      "standalone_sha256": "b4f1666d3b76c6c8ced8c4f4eea317751aaa658929ae96bc17bb8a0cc1c0ada8",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "09c89554e01b99e9f93984e67f861de127911fb2",
+      "reviewed_app_commit": "5e7246e6508484302655aa4c4996c065a70d5c58",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8327,7 +8339,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "f65d98f9db52c28557e6b91c24f4b4aae23375eff1e2d8135b102340c389665c",
+      "standalone_normalized_sha256": "b4f1666d3b76c6c8ced8c4f4eea317751aaa658929ae96bc17bb8a0cc1c0ada8",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {

@@ -397,6 +397,8 @@ final class OmrScoreInterpreter {
         long[] ledgerHalfUnisonWork = {64_000_000L};
         var openingBassFlagHeads = new IdentityHashMap<Component, OpeningBassFlagHead>();
         var recoveredThirdPartners = new IdentityHashMap<Component, Component>();
+        var compactChords = new IdentityHashMap<Component, CompactSecondTriad>();
+        var compactMiddleBows = new IdentityHashMap<Component, List<Component>>();
         for (Component original : rawHeadComponents) {
             var exactSplit =
                     splitStackedHeads(
@@ -407,6 +409,14 @@ final class OmrScoreInterpreter {
                             List.of(original),
                             staffs,
                             memberCollector);
+            if (exactSplit.size() == 1 && exactSplit.get(0) == original) {
+                var chord = splitCompactSecondTriad(labels, gray, width, height, original,
+                        nearestHeadStaff(staffs, original.centerY), memberCollector);
+                if (chord != null) {
+                    exactSplit = chord.heads();
+                    for (var child : exactSplit) compactChords.put(child, chord);
+                }
+            }
             if (exactSplit.size() == 1 && exactSplit.get(0) == original) {
                 var bridged = splitMergedBeamedThird(
                         labels, gray, width, height, original, staffs, rawHeadComponents, memberCollector);
@@ -3413,6 +3423,16 @@ final class OmrScoreInterpreter {
                                     rhythmStaff.top, localGap, 170))
                     && attachedRawStem(gray, width, height, head, localGap) == null)
                 continue;
+            List<Component> dotExclusions = accidentalInk;
+            var compactChord = compactChords.get(head);
+            if (compactChord != null) {
+                var bows = compactChordDotBows(symbolComponents, labels, gray, width, dotAnchor, dotGap);
+                if (!bows.isEmpty()) {
+                    dotExclusions = new ArrayList<>(accidentalInk);
+                    dotExclusions.addAll(bows);
+                    if (head == compactChord.heads().get(1)) compactMiddleBows.put(head, bows);
+                }
+            }
             int augmentationDots =
                     countAugmentationDots(
                             dotCandidates,
@@ -3422,7 +3442,7 @@ final class OmrScoreInterpreter {
                             width,
                             height,
                             unbeamedDuration >= ScoreNoteEvent.DURATION_HALF,
-                            accidentalInk,
+                            dotExclusions,
                             heads,
                             unbeamedDuration == ScoreNoteEvent.DURATION_HALF
                                     ? hollowSlope
@@ -5024,19 +5044,15 @@ final class OmrScoreInterpreter {
         var accidentalCarryOwners = new IdentityHashMap<Component, Component>();
         resolveDisplacedLedgerSharps(detected, gray, annotationGray, width, height);
         var tieSources = new IdentityHashMap<Component, Component>();
-        List<DetectedNote> joined =
-                applyAccidentalState(
-                        markTieContinuations(
-                                tieLabels,
-                                tieGray,
-                                width,
-                                height,
-                                restoreUpperLedgerTiePitches(removeSplitDuplicates(detected), upperLedgerTies,
-                                        ledgerQuarterTies),
-                                staffs, gray, annotationGray, ledgerQuarterTies, tieSources,
-                                recoveredThirdFlatInk(recoveredThirdPartners, writtenAccidentalChoices, clefKeyMembers)),
-                        beamedThirdNaturals.keySet(), sharpFragments.keySet(), flatBowls.keySet(),
-                        accidentalCarryOwners);
+        var withTies = markTieContinuations(
+                tieLabels, tieGray, width, height,
+                restoreUpperLedgerTiePitches(removeSplitDuplicates(detected), upperLedgerTies, ledgerQuarterTies),
+                staffs, gray, annotationGray, ledgerQuarterTies, tieSources,
+                recoveredThirdFlatInk(recoveredThirdPartners, writtenAccidentalChoices, clefKeyMembers));
+        retainCompactMiddleTies(withTies, compactChords, compactMiddleBows, tieSources);
+        List<DetectedNote> joined = applyAccidentalState(
+                withTies, beamedThirdNaturals.keySet(), sharpFragments.keySet(), flatBowls.keySet(),
+                accidentalCarryOwners);
         retainSlurredLedgerLeads(joined, rawHeadComponents, measures, gray, annotationGray,
                 width, height, paleOpeningGraceHeads);
         logHeadCoverage(staffs, rawHeadComponents, headComponents, heads, demotedDotHeads, joined);
@@ -5927,6 +5943,8 @@ final class OmrScoreInterpreter {
                     .contains("OWNED_INTERRUPTED_HIGH_BASS_TRIPLE")) printedDirection = -1;
             if (openingBassFlagHeads.containsKey(printed.head)) printedDirection = -1;
             if (splitTripleGraceHeads.contains(printed.head)) printedDirection = 1;
+            var compactChord = compactChords.get(printed.head);
+            if (compactChord != null) printedDirection = compactChord.stemDirection();
             if (compactBassHalfSeconds.contains(printed.head)) {
                 var event = tiedNotes.get(i);
                 var bar = measures.get(event.measureIndex());
@@ -21854,6 +21872,127 @@ final class OmrScoreInterpreter {
         }
         if (lineage != null) lineage.commit(parts);
         return parts;
+    }
+
+    private record CompactSecondTriad(List<Component> heads, int stemDirection) {}
+
+    /** A middle head displaced to the other side of a common stem can join both outer heads. */
+    private static CompactSecondTriad splitCompactSecondTriad(
+            byte[] labels, byte[] gray, int width, int height, Component head, Staff staff,
+            ExactComponentMembers.Collector membership) {
+        if (gray == null || staff == null) return null;
+        float gap = staff.pitchGap;
+        int wide = head.maxX - head.minX + 1, tall = head.maxY - head.minY + 1;
+        if (gap < 5 || wide < 2.2f * gap || wide > 3.2f * gap
+                || tall < 1.65f * gap || tall > 2.35f * gap) return null;
+
+        int middle = (head.minX + head.maxX) / 2;
+        int offset = Math.max(1, Math.round(gap * .23f));
+        int length = Math.round(gap * 1.7f);
+        int midY = (head.minY + head.maxY) / 2;
+        for (int direction : new int[] {-1, 1}) {
+            int y = direction < 0 ? head.minY : head.maxY;
+            if (y + direction * length < 0 || y + direction * length >= height) continue;
+            int step = -direction;
+            int x = middle + step * offset;
+            for (; Math.abs(x - middle) <= offset; x -= step) {
+                int owned = 0;
+                for (int d = 1; d <= length; d++) {
+                    int pixel = (y + direction * d) * width + x;
+                    if (labels[pixel] == OmrMeasurePostProcessor.STEM_OR_REST
+                            && (gray[pixel] & 255) < 165) owned++;
+                }
+                if (owned < length * .9f) continue;
+                int cut = direction < 0 ? x : x - 1;
+                var doubled = horizontalHeadSlice(labels, width, head,
+                        direction < 0 ? head.minX : cut + 1, direction < 0 ? cut : head.maxX);
+                var center = horizontalHeadSlice(labels, width, head,
+                        direction < 0 ? cut + 1 : head.minX, direction < 0 ? head.maxX : cut);
+                if (doubled == null || center == null) continue;
+                var upper = componentSlice(labels, width, doubled, head.minY, midY);
+                var lower = componentSlice(labels, width, doubled, midY + 1, head.maxY);
+                if (upper == null || lower == null
+                        || Math.abs(upper.centerX - lower.centerX) > .22f * gap
+                        || (center.centerX - (upper.centerX + lower.centerX) * .5f) * step < .75f * gap
+                        || center.centerY - upper.centerY < .32f * gap
+                        || center.centerY - upper.centerY > .68f * gap
+                        || lower.centerY - center.centerY < .32f * gap
+                        || lower.centerY - center.centerY > .68f * gap) continue;
+
+                var parts = List.of(upper, center, lower);
+                if (parts.stream().anyMatch(p -> !plausibleHead(p, gap)
+                        || p.maxX - p.minX + 1 < .85f * gap
+                        || p.maxX - p.minX + 1 > 1.8f * gap)) continue;
+                boolean open = parts.stream().allMatch(p -> printedOpenOval(labels, gray, width, height, p, gap)
+                        && hasRawUnisonHollowCore(gray, width, height, p));
+                boolean filled = !open && parts.stream().allMatch(p -> printedFilledOval(gray, width, p, gap)
+                        && !hasRawUnisonHollowCore(gray, width, height, p));
+                if (!open && !filled) continue;
+                if (membership == null) return new CompactSecondTriad(parts, step);
+                var lineage = membership.beginSplit(head, labels, width);
+                var retained = List.of(
+                        componentSlice(labels, width, doubled, head.minY, midY, lineage, true),
+                        componentSlice(labels, width, center, head.minY, head.maxY, lineage, true),
+                        componentSlice(labels, width, doubled, midY + 1, head.maxY, lineage, true));
+                return new CompactSecondTriad(retained, step);
+            }
+        }
+        return null;
+    }
+
+    /** Two already owned outer ties fix the attack pair for the displaced interior bow. */
+    private static void retainCompactMiddleTies(List<DetectedNote> notes,
+            Map<Component, CompactSecondTriad> chords, Map<Component, List<Component>> middleBows,
+            Map<Component, Component> tieSources) {
+        if (middleBows.isEmpty() || tieSources.isEmpty()) return;
+        var owners = new IdentityHashMap<Component, Integer>();
+        for (int i = 0; i < notes.size(); i++) {
+            var head = notes.get(i).head;
+            if (chords.containsKey(head)) owners.merge(head, i, (first, duplicate) -> -1);
+        }
+        for (var entry : middleBows.entrySet()) {
+            var beginChord = chords.get(entry.getKey());
+            var from = beginChord.heads();
+            int middle = owners.getOrDefault(from.get(1), -1);
+            if (middle < 0 || owners.getOrDefault(from.get(0), -1) < 0
+                    || owners.getOrDefault(from.get(2), -1) < 0) continue;
+            CompactSecondTriad target = null;
+            for (var claim : tieSources.entrySet()) {
+                if (claim.getValue() != from.get(0)) continue;
+                var group = chords.get(claim.getKey());
+                if (group == null || claim.getKey() != group.heads().get(0)
+                        || tieSources.get(group.heads().get(2)) != from.get(2)) continue;
+                if (target != null) {
+                    target = null;
+                    break;
+                }
+                target = group;
+            }
+            if (target == null) continue;
+            var to = target.heads();
+            int end = owners.getOrDefault(to.get(1), -1);
+            if (end <= middle || owners.getOrDefault(to.get(0), -1) < 0
+                    || owners.getOrDefault(to.get(2), -1) < 0) continue;
+            var first = notes.get(middle);
+            var last = notes.get(end);
+            var a = first.event;
+            var b = last.event;
+            if (b.tiedFromPrevious() || a.staffIndex() != b.staffIndex() || a.staffCount() != b.staffCount()
+                    || a.measureIndex() != b.measureIndex() || a.staffStep() != b.staffStep()
+                    || a.clefBottomDiatonic() != b.clefBottomDiatonic()
+                    || a.octaveShift() != b.octaveShift() || a.writtenAccidental() != b.writtenAccidental()
+                    || a.kind() != ScoreNoteEvent.Kind.PITCHED || b.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || a.crossStaffBeam() || b.crossStaffBeam() || a.positionInMeasure() >= b.positionInMeasure()
+                    || ScoreNoteTiming.grace(a) || ScoreNoteTiming.grace(b)) continue;
+            float gap = (first.staffGap + last.staffGap) * .5f;
+            int startEdge = first.head.maxX;
+            int nextColumn = Math.min(to.get(0).minX, to.get(2).minX);
+            if (entry.getValue().stream().noneMatch(bow ->
+                    Math.abs(bow.minX - startEdge) <= .52f * gap
+                            && Math.abs(bow.maxX - nextColumn) <= .52f * gap)) continue;
+            notes.set(end, new DetectedNote(b.withIncomingTie(a.writtenAccidental()), last.head, last.staffGap));
+            tieSources.put(last.head, first.head);
+        }
     }
 
     /** A displaced second can connect a complete filled chord into one wide mask. */
@@ -54285,6 +54424,49 @@ final class OmrScoreInterpreter {
                 return true;
         }
         return false;
+    }
+
+    /** A compact chord's narrow returning bow can otherwise contribute a round-looking dark core. */
+    private static List<Component> compactChordDotBows(List<Component> symbols, byte[] labels,
+            byte[] gray, int width, Component head, float gap) {
+        var bows = new ArrayList<Component>();
+        for (var symbol : symbols) {
+            int span = symbol.maxX - symbol.minX + 1;
+            int rise = symbol.maxY - symbol.minY + 1;
+            if (symbol.minX < head.maxX || symbol.minX - head.maxX > gap * 2
+                    || Math.abs(symbol.centerY - head.centerY) > gap * .7f
+                    || span < gap * 1.2f || span > gap * 2.5f
+                    || rise < gap * .22f || rise > gap * .75f) continue;
+            int left = symbol.minX + Math.round(span * .14f);
+            int right = symbol.maxX - Math.round(span * .14f);
+            float first = Float.NaN, last = Float.NaN, middle = Float.NaN;
+            int highest = 0, lowest = Integer.MAX_VALUE;
+            for (int x = left; x <= right; x++) {
+                int top = symbol.maxY + 1, bottom = symbol.minY - 1, ink = 0;
+                for (int y = symbol.minY; y <= symbol.maxY; y++) {
+                    int at = y * width + x;
+                    if (labels[at] != OmrMeasurePostProcessor.SYMBOL || (gray[at] & 255) >= 165) continue;
+                    top = Math.min(top, y);
+                    bottom = y;
+                    ink++;
+                }
+                if (ink == 0 || bottom - top + 1 != ink) {
+                    middle = Float.NaN;
+                    break;
+                }
+                float y = (top + bottom) * .5f;
+                if (x == left) first = y;
+                if (x == right) last = y;
+                if (x == (left + right) / 2) middle = y;
+                highest = Math.max(highest, ink);
+                lowest = Math.min(lowest, ink);
+            }
+            if (highest <= gap * .43f && highest - lowest <= gap * .29f
+                    && Math.abs(first - last) <= gap * .16f
+                    && (middle > Math.max(first, last) + gap * .11f
+                            || middle < Math.min(first, last) - gap * .11f)) bows.add(symbol);
+        }
+        return bows;
     }
 
     private static int countAugmentationDots(
