@@ -12,13 +12,14 @@ import java.util.Map;
 final class BeamSubdivisionConsensus {
     private BeamSubdivisionConsensus() {}
 
-    static ScorePageInterpretation apply(ScorePageInterpretation score) {
+    static ScorePageInterpretation apply(ScorePageInterpretation score, boolean openingPage) {
         if (score.beamSource().groups().isEmpty()) return score;
         var source = score.beamSource().resolve();
         var notes = score.notes();
         var changes = new HashMap<Integer, ScoreNoteEvent>();
         for (var group : source.groups()) {
-            finalPair(score, group, changes);
+            secondaryBridge(score, group, changes);
+            if (!openingPage) continue;
             int size = group.columns().size();
             if (size > 8 || !group.source().hooks().isEmpty()
                     || group.source().bridges().stream().anyMatch(mask -> mask != 1)) continue;
@@ -39,37 +40,74 @@ final class BeamSubdivisionConsensus {
         return score.withNotes(revised, owners).withClockContextSource(clock.withoutNoteObservations(changes.keySet()));
     }
 
-    // A secondary bridge joins both ends. If only its last head inherited
-    // the bridge, check the longer spacing of the preceding eighth too.
-    private static void finalPair(ScorePageInterpretation score, ScoreBeamSource.ResolvedGroup group,
+    // A double beam can corroborate a missing subdivision when other complete
+    // attacks independently retain both levels.
+    private static void secondaryBridge(ScorePageInterpretation score, ScoreBeamSource.ResolvedGroup group,
             Map<Integer, ScoreNoteEvent> changes) {
-        var cols = group.columns();
-        if (cols.size() != 3 || group.bridgeMask(0) != 1 || group.bridgeMask(1) != 3
-                || !group.source().hooks().isEmpty()) return;
-        var x = new float[3];
-        ScoreNoteEvent first = null;
-        for (int i = 0; i < 3; i++) {
-            var c = cols.get(i);
-            if (!c.usable() || c.owners().size() != c.source().members().size()) return;
-            x[i] = score.notes().get(c.owners().get(0)).positionInMeasure();
-            for (int id : c.owners()) {
-                var n = score.notes().get(id);
-                if (first == null) first = n;
-                if (!ordinary(n) || n.tupletDivisor() != 1 || n.stemDirection() == 0
-                        || n.measureIndex() != first.measureIndex() || n.staffIndex() != first.staffIndex()
-                        || n.stemDirection() != first.stemDirection() || n.beamCount() != (i == 2 ? 2 : 1)
-                        || Math.abs(n.positionInMeasure() - x[i]) > .012) return;
+        var columns = group.columns();
+        int count = columns.size();
+        if (count < 3 || count > 4 || !group.source().hooks().isEmpty()
+                || group.source().tupletMark() != null) return;
+        int firstBridge = group.bridgeMask(0), lastBridge = group.bridgeMask(count - 2);
+        boolean continuous = firstBridge == 3 && lastBridge == 3
+                && (count == 3 || group.bridgeMask(1) == 3);
+        boolean firstPair = count == 3 && firstBridge == 3 && lastBridge == 1;
+        boolean lastPair = count == 3 && firstBridge == 1 && lastBridge == 3;
+        if (!continuous && !firstPair && !lastPair) return;
+
+        var notes = score.notes();
+        var first = notes.get(columns.get(0).owners().get(0));
+        if (first.stemDirection() == 0) return;
+        var positions = new float[count];
+        int missing = -1;
+        for (int i = 0; i < count; i++) {
+            var column = columns.get(i);
+            if (!column.usable() || column.owners().size() != column.source().members().size()) return;
+            var head = notes.get(column.owners().get(0));
+            positions[i] = head.positionInMeasure();
+            for (int id : column.owners()) {
+                var note = notes.get(id);
+                if (!ordinaryHead(note) || note.tupletDivisor() != 1
+                        || (note.leadingRestBeats() != 0 && (i != 0 || head.beamCount() == 1))
+                        || (note.followingRestBeats() != 0 && (i != count - 1 || head.beamCount() == 1))
+                        || note.measureIndex() != first.measureIndex() || note.staffIndex() != first.staffIndex()
+                        || note.stemDirection() != first.stemDirection() || note.beamCount() != head.beamCount()
+                        || Math.abs(note.positionInMeasure() - positions[i]) > .012) return;
             }
+            int expected = continuous || (firstPair ? i != 2 : i != 0) ? 2 : 1;
+            if (head.beamCount() == expected) continue;
+            if (missing >= 0 || expected != 2 || head.beamCount() != 1 || (!continuous && i != 1)) return;
+            missing = i;
         }
-        float step = x[2] - x[1];
-        if (step < .025 || x[1] - x[0] < 1.2 * step || x[1] - x[0] > 2.4 * step) return;
-        for (int id : cols.get(1).owners()) changes.put(id, score.notes().get(id).withBeamCount(2));
+        if (missing < 0) return;
+
+        if (continuous) {
+            // A falsely extended secondary beam is common at the ends of three attacks.
+            if (count == 3 && (missing == 0 || missing == 2)) return;
+            double step = (positions[count - 1] - positions[0]) / (count - 1);
+            if (step < .025) return;
+            for (int i = 1; i < count; i++)
+                if (Math.abs(positions[i] - positions[i - 1] - step) > .18 * step) return;
+        } else {
+            float left = positions[1] - positions[0], right = positions[2] - positions[1];
+            float shorter = firstPair ? left : right, longer = firstPair ? right : left;
+            int heads = columns.get(1).owners().size();
+            boolean matchingChords = heads > 1 && columns.get(0).owners().size() == heads
+                    && columns.get(2).owners().size() == heads;
+            if (shorter < .025 || longer < (matchingChords ? .9 : 1.2) * shorter
+                    || longer > 3 * shorter) return;
+        }
+        for (int id : columns.get(missing).owners()) changes.put(id, notes.get(id).withBeamCount(2));
     }
 
     private static boolean ordinary(ScoreNoteEvent n) {
+        return ordinaryHead(n) && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0;
+    }
+
+    private static boolean ordinaryHead(ScoreNoteEvent n) {
         return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
                 && !ScoreNoteTiming.grace(n) && !n.crossStaffBeam() && n.augmentationDots() == 0
-                && n.unbeamedDurationBeats() == 0 && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
+                && n.unbeamedDurationBeats() == 0
                 && NoteOrnament.tremoloBeams(n.articulations()) == 0 && !n.tiedFromPrevious();
     }
 

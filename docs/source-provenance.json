@@ -23461,14 +23461,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamSubdivisionConsensus.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BeamSubdivisionConsensus.java",
       "license": "Apache-2.0",
-      "source_sha256": "7f8125015f4e404119ca490f271ee70ea7767a1aaf120c847e547246394010e4",
-      "source_normalized_sha256": "1371f66052e302d551bdc74279bc00ec0c505a019ee0260c07c3587ba2588eef",
-      "standalone_sha256": "041c2757fe39b117708b2527b18e2256942cc72c06f6ce09ce772e2ce3c9ba2b",
-      "standalone_normalized_sha256": "d534ac3e4f8534b994af0754aa78a4cd0178cb1b5ebfa8c29e57e95e2ac599ef",
-      "reviewed_app_commit": "497ae0ccaaa303767b333958715cb83209b4a259",
+      "source_sha256": "3c495ed8d26df53009b73afc7d4688c77e89b4fa69a869a937f4b4d8d2c208e9",
+      "source_normalized_sha256": "3c495ed8d26df53009b73afc7d4688c77e89b4fa69a869a937f4b4d8d2c208e9",
+      "standalone_sha256": "484912fdac29bc9428371be3d20dcab45918df4f5c96364d2303d8e374b9ed74",
+      "standalone_normalized_sha256": "484912fdac29bc9428371be3d20dcab45918df4f5c96364d2303d8e374b9ed74",
+      "reviewed_app_commit": "aff7e48a17b38a444972b601f748d92553221766",
       "reviewed_source_state": "committed-app-source",
       "sequence31_review": "Require uninterrupted primary beam ownership and independent rhythmic closure before changing conflicting durations.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of BeamSubdivisionConsensus.",
+      "review_note": "Keep opening-page single-beam heuristics local and apply independently corroborated secondary bridges on any page.",
       "sequence38_review": "Reviewed corresponding optical and timing changes in both implementations of BeamSubdivisionConsensus."
     },
     "AlignedEighthVoice.java": {
@@ -23514,14 +23514,14 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BeamSubdivisionConsensusTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BeamSubdivisionConsensusTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "5f6d4c0c51afa3b47a6a3ec7c9803705023894cf147b73f25cef05d1c9f5c137",
-      "source_normalized_sha256": "e4c042422bf4a6db2e87ef5fbd3e418b858d60f60b658ae1ba551aa01156c8fc",
-      "standalone_sha256": "4d169e86c73e00a455b46b83efebf887db256af3c7d537dd863d0f5495c04ad8",
-      "standalone_normalized_sha256": "1ba9c1982ffeb52efe674f89b59ae80b3940b5886f2084ecb87910346f90f2c5",
-      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
+      "source_sha256": "80a3bdbd9afe7a311d234458954e1e1c866bf48b52726ef156c52690643b3467",
+      "source_normalized_sha256": "80a3bdbd9afe7a311d234458954e1e1c866bf48b52726ef156c52690643b3467",
+      "standalone_sha256": "635638f0a1fdb08f84e4ce09acf6b31d53d520af51ce60c596305aaa8f50d15c",
+      "standalone_normalized_sha256": "635638f0a1fdb08f84e4ce09acf6b31d53d520af51ce60c596305aaa8f50d15c",
+      "reviewed_app_commit": "aff7e48a17b38a444972b601f748d92553221766",
       "reviewed_source_state": "committed-app-source",
       "sequence31_review": "Synthetic controls for BeamSubdivisionConsensus.",
-      "review_note": "Synthetic controls for BeamSubdivisionConsensus."
+      "review_note": "Review shared synthetic controls for fully owned chords, conflicting stems, dotted attacks, falsely extended bridges and later-page completion."
     },
     "AlignedEighthVoiceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/AlignedEighthVoiceTest.java",
@@ -32108,5 +32108,13 @@
       "src/sheet_music_recognition/musicxml.py": "9d8ae866052891ab5b52f333bb4ebe4378c3306a935f1091d79740a1503d4705",
       "tests/test_musicxml.py": "1896a58288f9eb29e3aa88fc388f780567a36faa961f8dd77c72512a91a3bf12"
     }
+  },
+  "retained_secondary_bridge_review": {
+    "app_commit": "aff7e48a17b38a444972b601f748d92553221766",
+    "source_path": "tools/guide-sources/fragments/guide-completion.java.inc",
+    "source_normalized_sha256": "12f329e3d3318116e9947e122c8c60271ebb01190006068dd2109efd0f949a18",
+    "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
+    "standalone_normalized_sha256": "79fa949a6139aca946812e43a3c8ff45fa417f975ace284dbb51d633ae7f2180",
+    "review_note": "Reviewed generated Android and Windows completion and the matching standalone call. All pass physical page zero only to the original single-beam checks."
   }
 }
