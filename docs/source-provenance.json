@@ -8314,7 +8314,7 @@
       "source_sha256": "f8452bb5ac90235d784b5bfb358e9f24619852641f35788f0bb6615d67de391d",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
+      "review_note": "Reviewed paired compact filled and hollow triad separation using existing labels and raw shared-stem ink. Both preserve compact bow geometry for augmentation-dot exclusion and own the middle tie only with both outer ties. Existing platform-specific accidental callbacks retain their order and arguments.",
       "source_normalized_sha256": "f8452bb5ac90235d784b5bfb358e9f24619852641f35788f0bb6615d67de391d",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
       "standalone_sha256": "b37fee376c96764cc467b517bba16343e74d8163f97cd9571f34e75cae0b654b",
@@ -9510,11 +9510,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamSource.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamSource.java",
       "license": "Apache-2.0",
-      "review_note": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "source_sha256": "968a27c5d8ddb55169fe6e1be0d457aaed447b6eece00cc6fb13f6102ba01b4b",
-      "source_normalized_sha256": "968a27c5d8ddb55169fe6e1be0d457aaed447b6eece00cc6fb13f6102ba01b4b",
-      "standalone_sha256": "41ba54b92fc8881fe401de316323739a11947f5c40e983ed3cfa9d11d48c39d8",
-      "reviewed_app_commit": "0cf259e74d8ade0988d37977247b435d62b1cc35",
+      "review_note": "Reuse exact primary strip witness and raw/faint ink in both shaft-adjacent secondary beam slots. Clearance is recorded only for complete primary-only groups with marked independent attacks.",
+      "source_sha256": "781ce1a90c93f341c14bb004de6812ba14f4ab1ec4fb157cb2b1384687747398",
+      "source_normalized_sha256": "781ce1a90c93f341c14bb004de6812ba14f4ab1ec4fb157cb2b1384687747398",
+      "standalone_sha256": "1fe531ce93e7d2c5c2a9dcc69a197e0eb42c30fdbefdd5a4d35e435d81f745a7",
+      "reviewed_app_commit": "69d72acb51431f52de75188a1324ef9985172620",
       "faint_literal_pixel_review": {
         "documentation": "docs/recognition/beams/faint-beam-pixel-evidence.md",
         "reviewed_app_base_commit": "48c8c6157fe509d2d5bd3d32f275b1862ff5e921",
@@ -9553,7 +9553,7 @@
       },
       "local_phase_uniqueness_review": "docs/recognition/beams/local-frame-phase-uniqueness.md",
       "local_phase_uniqueness_app_commit": "de946d8968fa588ae7273095b0d175d48811b924",
-      "standalone_normalized_sha256": "41ba54b92fc8881fe401de316323739a11947f5c40e983ed3cfa9d11d48c39d8",
+      "standalone_normalized_sha256": "1fe531ce93e7d2c5c2a9dcc69a197e0eb42c30fdbefdd5a4d35e435d81f745a7",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "reviewed_app_state": "Identical dense-page predicate, supplemental capture and retention of unambiguous existing beam origins.",
       "recognition127_review_note": "Opaque same-capture head/shaft/terminal-beam evidence for distant carets; exact attack/rival handling and unchanged95percent/caretlimits. Semantics-exact period/dash word-context index. Namespace-only Java port, original synthetic identity/rival/limit/oracle controls; no models or layouts changed.",
@@ -10029,16 +10029,16 @@
     },
     "PrintedPageEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedPageEvidence.java",
-      "source_sha256": "6ddb94f9354e487343472f5eac92c638a01f1c151f108a564d70e038d7c0a95a",
-      "reviewed_app_commit": "84f2342205f108a94cd95acba6ecb0b593eabdae",
-      "source_normalized_sha256": "eecfb035b40436ba0b457bed23a8a0e70f3f47904cb9b28fa1ea2b665eeaa597",
+      "source_sha256": "864fc7ba1b3e8e52a9a385825981a5638617da6b6cd49defeaf2abdaa79b11d3",
+      "reviewed_app_commit": "a9563c68368f15dfa8a1fc34cefbc5caa6ae51f9",
+      "source_normalized_sha256": "864fc7ba1b3e8e52a9a385825981a5638617da6b6cd49defeaf2abdaa79b11d3",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedPageEvidence.java",
-      "standalone_sha256": "d1de2768d933cc3296862c76a3c7ce362e4989b26d7d3656a84fef95e129fad7",
-      "review_note": "The extended artwork policy used by the app can retain tilted staves on textured paper. The standalone adapter already retains these pages.",
+      "standalone_sha256": "dd690caa2a2e9ed9ac10de593b5881a92bc03225f446b6e807a4b15c24f42d06",
+      "review_note": "Use the common landscape photo check only when neither original nor prepared raster has straight or stepped staff evidence.",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "shared_detector_review": "Namespace-equivalent letterbox and staffless-page evidence; Android and the worker retain the imported illustration screen in PrintedPageArtworkPolicy.",
-      "standalone_normalized_sha256": "866c55a223f69de00fd74281531728044913ad08160ffd76122071221a32ea8c",
+      "standalone_normalized_sha256": "dd690caa2a2e9ed9ac10de593b5881a92bc03225f446b6e807a4b15c24f42d06",
       "sequence36_review": "The extended artwork policy used by the app can retain tilted staves on textured paper. The standalone adapter already retains these pages."
     },
     "PrintedParenthesisDetector.java": {
@@ -23474,14 +23474,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamSubdivisionConsensus.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BeamSubdivisionConsensus.java",
       "license": "Apache-2.0",
-      "source_sha256": "7f8125015f4e404119ca490f271ee70ea7767a1aaf120c847e547246394010e4",
-      "source_normalized_sha256": "1371f66052e302d551bdc74279bc00ec0c505a019ee0260c07c3587ba2588eef",
-      "standalone_sha256": "041c2757fe39b117708b2527b18e2256942cc72c06f6ce09ce772e2ce3c9ba2b",
-      "standalone_normalized_sha256": "d534ac3e4f8534b994af0754aa78a4cd0178cb1b5ebfa8c29e57e95e2ac599ef",
-      "reviewed_app_commit": "497ae0ccaaa303767b333958715cb83209b4a259",
+      "source_sha256": "9fb8bd76530a7b8a8cbebc5dadb9283e21d29b7cdc34e8bf80c496d80f458318",
+      "source_normalized_sha256": "9fb8bd76530a7b8a8cbebc5dadb9283e21d29b7cdc34e8bf80c496d80f458318",
+      "standalone_sha256": "5b69f221d6995b56d0d6b51481b201af4af5a1220e689380fd28654494d68efc",
+      "standalone_normalized_sha256": "5b69f221d6995b56d0d6b51481b201af4af5a1220e689380fd28654494d68efc",
+      "reviewed_app_commit": "69d72acb51431f52de75188a1324ef9985172620",
       "reviewed_source_state": "committed-app-source",
       "sequence31_review": "Require uninterrupted primary beam ownership and independent rhythmic closure before changing conflicting durations.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of BeamSubdivisionConsensus.",
+      "review_note": "Apply only the validated one-level reduction to the same retained owners, protecting previous clock premises and reusing the observation invalidation path.",
       "sequence38_review": "Reviewed corresponding optical and timing changes in both implementations of BeamSubdivisionConsensus."
     },
     "AlignedEighthVoice.java": {
@@ -23527,14 +23527,14 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BeamSubdivisionConsensusTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BeamSubdivisionConsensusTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "5f6d4c0c51afa3b47a6a3ec7c9803705023894cf147b73f25cef05d1c9f5c137",
-      "source_normalized_sha256": "e4c042422bf4a6db2e87ef5fbd3e418b858d60f60b658ae1ba551aa01156c8fc",
-      "standalone_sha256": "4d169e86c73e00a455b46b83efebf887db256af3c7d537dd863d0f5495c04ad8",
-      "standalone_normalized_sha256": "1ba9c1982ffeb52efe674f89b59ae80b3940b5886f2084ecb87910346f90f2c5",
-      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
+      "source_sha256": "80a3bdbd9afe7a311d234458954e1e1c866bf48b52726ef156c52690643b3467",
+      "source_normalized_sha256": "80a3bdbd9afe7a311d234458954e1e1c866bf48b52726ef156c52690643b3467",
+      "standalone_sha256": "635638f0a1fdb08f84e4ce09acf6b31d53d520af51ce60c596305aaa8f50d15c",
+      "standalone_normalized_sha256": "635638f0a1fdb08f84e4ce09acf6b31d53d520af51ce60c596305aaa8f50d15c",
+      "reviewed_app_commit": "aff7e48a17b38a444972b601f748d92553221766",
       "reviewed_source_state": "committed-app-source",
       "sequence31_review": "Synthetic controls for BeamSubdivisionConsensus.",
-      "review_note": "Synthetic controls for BeamSubdivisionConsensus."
+      "review_note": "Review shared synthetic controls for fully owned chords, conflicting stems, dotted attacks, falsely extended bridges and later-page completion."
     },
     "AlignedEighthVoiceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/AlignedEighthVoiceTest.java",
@@ -24394,14 +24394,14 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SteppedStaffPaperTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SteppedStaffPaperTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "540fa438b6a390fec2544e3b0de3df6662fe579ff55a431505924ce5a1cb7d19",
-      "source_normalized_sha256": "540fa438b6a390fec2544e3b0de3df6662fe579ff55a431505924ce5a1cb7d19",
-      "standalone_sha256": "b151570bcc536d21f3623480415da869ac32d8d2ac2aa87efb43c1348931117b",
-      "standalone_normalized_sha256": "b151570bcc536d21f3623480415da869ac32d8d2ac2aa87efb43c1348931117b",
-      "reviewed_app_commit": "84f2342205f108a94cd95acba6ecb0b593eabdae",
+      "source_sha256": "73b6cf5e07bb3781ce602b7b6e9551861b6e9c8f0906ab57b61df7abf1a1cf8b",
+      "source_normalized_sha256": "73b6cf5e07bb3781ce602b7b6e9551861b6e9c8f0906ab57b61df7abf1a1cf8b",
+      "standalone_sha256": "4da8775be23435ceecffc7964f693da9526d026967d3c4103ce8c42dbbd3d944",
+      "standalone_normalized_sha256": "4da8775be23435ceecffc7964f693da9526d026967d3c4103ce8c42dbbd3d944",
+      "reviewed_app_commit": "a9563c68368f15dfa8a1fc34cefbc5caa6ae51f9",
       "reviewed_source_state": "committed-app-source",
       "sequence36_review": "Both adapters retain the five-line control. The four-line artwork rejection applies only with extended screening.",
-      "review_note": "Both adapters retain the five-line control. The four-line artwork rejection applies only with extended screening."
+      "review_note": "Synthetic landscape controls keep complete stepped staves even with sparse notes, and reject four-rule artwork."
     },
     "CompactChordEndTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactChordEndTest.java",
@@ -25465,6 +25465,42 @@
       "reviewed_app_commit": "7995478d53c4659d91574bc3e989d18642b01ab8",
       "license": "Apache-2.0",
       "detached_staff_grouping_review": "Both measure processors require the same independent upper-staff evidence before attaching a detached row to the connected piano staves. They accept repeated interrupted barline ink or bounded printed text-row evidence appropriate to complete or cropped systems. The existing shared bar-grid and lower-connector proof remains required."
+    },
+    "HollowSecondChordTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/HollowSecondChordTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/HollowSecondChordTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "source_sha256": "3c9bbf35b7ae235f42ce191efe809b5b73b43fde8c1414c679774f410621e061",
+      "source_normalized_sha256": "3c9bbf35b7ae235f42ce191efe809b5b73b43fde8c1414c679774f410621e061",
+      "standalone_sha256": "152cb4f0fc43f7d6907699d38a2b5b18d77d134a3e1607b54085369031928823",
+      "standalone_normalized_sha256": "152cb4f0fc43f7d6907699d38a2b5b18d77d134a3e1607b54085369031928823",
+      "reviewed_app_commit": "5e7246e6508484302655aa4c4996c065a70d5c58",
+      "review_note": "Paired synthetic controls cover filled and hollow head separation, missing shaft or ink, curved strokes versus actual dots, and unique middle tie ownership."
+    },
+    "PrintedBeamIntakeTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBeamIntakeTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedBeamIntakeTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "source_sha256": "c8961540299014252a78e6385dfd5ec1393e4d609ab298856db672a2265bc9a3",
+      "source_normalized_sha256": "c8961540299014252a78e6385dfd5ec1393e4d609ab298856db672a2265bc9a3",
+      "standalone_sha256": "441f1bc0cbe3a0afe7a7e573e0f27f9ac6218bced2c1545d4c0aa28dc10547c0",
+      "standalone_normalized_sha256": "441f1bc0cbe3a0afe7a7e573e0f27f9ac6218bced2c1545d4c0aa28dc10547c0",
+      "reviewed_app_commit": "69d72acb51431f52de75188a1324ef9985172620",
+      "review_note": "Paired synthetic controls exercise the full intake path and preserve a genuine printed secondary hook. Older package-specific controls remain intact."
+    },
+    "PrintedPageArtworkPolicy.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedPageArtworkPolicy.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedPageArtworkPolicy.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "source_sha256": "d60f1e6807b16ce43889300e36503647b11e6cd5b5811203776559c09df2c222",
+      "source_normalized_sha256": "834e750f2e442071e8a414c6179a33febb84b658ec49047fe6717bd4127c22d9",
+      "standalone_sha256": "7d30dde418c941bec220c114e3a044e31fad1c10d44931ddadd3f4326e6dc527",
+      "standalone_normalized_sha256": "7d30dde418c941bec220c114e3a044e31fad1c10d44931ddadd3f4326e6dc527",
+      "reviewed_app_commit": "a9563c68368f15dfa8a1fc34cefbc5caa6ae51f9",
+      "review_note": "The standalone reader ports the landscape test and its texture and matte helpers verbatim. The app retains its separate full-frame, side-panel and square-image heuristics."
     }
   },
   "finite_curved_approach_review": {
@@ -32209,5 +32245,13 @@
       "src/sheet_music_recognition/musicxml.py": "9d8ae866052891ab5b52f333bb4ebe4378c3306a935f1091d79740a1503d4705",
       "tests/test_musicxml.py": "1896a58288f9eb29e3aa88fc388f780567a36faa961f8dd77c72512a91a3bf12"
     }
+  },
+  "retained_secondary_bridge_review": {
+    "app_commit": "aff7e48a17b38a444972b601f748d92553221766",
+    "source_path": "tools/guide-sources/fragments/guide-completion.java.inc",
+    "source_normalized_sha256": "12f329e3d3318116e9947e122c8c60271ebb01190006068dd2109efd0f949a18",
+    "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
+    "standalone_normalized_sha256": "79fa949a6139aca946812e43a3c8ff45fa417f975ace284dbb51d633ae7f2180",
+    "review_note": "Reviewed generated Android and Windows completion and the matching standalone call. All pass physical page zero only to the original single-beam checks."
   }
 }

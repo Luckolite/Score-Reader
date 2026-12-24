@@ -101,4 +101,31 @@ public final class PrintedPageEvidenceTest {
         }
         return gray;
     }
+    @Test
+    public void highContrastWidePhotoNeedsABlackFrameBeforeRejectingNotes() {
+        var score = scoreWithHead();
+        byte[] photo = new byte[WIDTH * HEIGHT];
+        var noise = new java.util.Random(19);
+        for (int y = 40; y < HEIGHT - 40; y++) {
+            for (int x = 0; x < WIDTH; x++) {
+                int tone = x < 156 ? 18 : x < 407 ? 65 + noise.nextInt(125) : 248;
+                photo[y * WIDTH + x] = (byte) tone;
+            }
+        }
+        assertEquals(0, PrintedPageEvidence.rejectStafflessPage(
+                score, paper(), photo, WIDTH, HEIGHT, false).notes().size());
+        // Printed rails from the prepared raster take priority over the photo classification.
+        byte[] printed = paper();
+        for (int line = 0; line < 5; line++) {
+            int row = (105 + 14 * line) * WIDTH;
+            Arrays.fill(printed, row + 60, row + 540, (byte) 0);
+        }
+        assertSame(score, PrintedPageEvidence.rejectStafflessPage(
+                score, printed, photo, WIDTH, HEIGHT, false));
+        // Removing either border leaves insufficient evidence for this high-contrast case.
+        Arrays.fill(photo, 0, 40 * WIDTH, (byte) 250);
+        assertSame(score, PrintedPageEvidence.rejectStafflessPage(
+                score, paper(), photo, WIDTH, HEIGHT, false));
+    }
+
 }

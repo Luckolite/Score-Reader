@@ -27,17 +27,19 @@ final class PrintedPageEvidence {
                             || PrintedPageArtworkPolicy.hasFramedImageTexture(sourceGray, width, height));
             if (PrintedPageArtworkPolicy.hasIllustrationBetweenSidePanels(sourceGray, width, height)
                     || PrintedPageArtworkPolicy.isFullBleedSquarePhoto(sourceGray, width, height)
-                    || ((letterboxed || fullFrame || PrintedPageArtworkPolicy.isLandscapeArtwork(sourceGray, width, height))
+                    || ((letterboxed || fullFrame)
                             && RawStaffLineDetector.detect(sourceGray, width, height).isEmpty()
                             && (letterboxed || sourceGray == gray
-                                    || RawStaffLineDetector.detect(gray, width, height).isEmpty())
-                            // Resampling can move a thin staff rule between adjacent rows.
-                            // Only relax the landscape texture test for complete five-line evidence.
-                            && (letterboxed || fullFrame || score.notes().size() < 5
-                                    || RawStaffLineDetector.detectDeskewed(sourceGray, width, height).isEmpty())))
+                                    || RawStaffLineDetector.detect(gray, width, height).isEmpty())))
                 return new ScorePageInterpretation(List.of(), List.of());
         } else if (isLetterboxedArtwork(sourceGray, width, height)
                 && RawStaffLineDetector.detect(sourceGray, width, height).isEmpty()) {
+            return new ScorePageInterpretation(List.of(), List.of());
+        }
+        // A tilted or resampled score may have no straight five-line projection.
+        if (PrintedPageArtworkPolicy.isLandscapeArtwork(sourceGray, width, height)
+                && !hasStaff(sourceGray, width, height)
+                && (sourceGray == gray || !hasStaff(gray, width, height))) {
             return new ScorePageInterpretation(List.of(), List.of());
         }
         // A silent printed bar still needs its staff; ordinarily the decoder's raster
@@ -45,6 +47,11 @@ final class PrintedPageEvidence {
         return score.notes().isEmpty() && RawStaffLineDetector.detect(gray, width, height).isEmpty()
                 ? new ScorePageInterpretation(List.of(), List.of())
                 : score;
+    }
+
+    private static boolean hasStaff(byte[] raster, int width, int height) {
+        return !RawStaffLineDetector.detect(raster, width, height).isEmpty()
+                || !RawStaffLineDetector.detectDeskewed(raster, width, height).isEmpty();
     }
 
     private static boolean isLetterboxedArtwork(byte[] gray, int width, int height) {

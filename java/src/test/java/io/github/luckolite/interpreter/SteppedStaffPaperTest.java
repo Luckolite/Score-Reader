@@ -40,6 +40,15 @@ public class SteppedStaffPaperTest {
         var s = score();
         var g = page(4);
         var result = PrintedPageEvidence.rejectStafflessPage(s,g,g,W,H,false);
-        assertEquals(PrintedPageArtworkPolicy.EXTENDED_SCREENING ? 0 : 6, result.notes().size());
+        assertEquals(0, result.notes().size());
+    }
+
+    @Test public void aSparseScoreKeepsSteppedRulesOnEitherRaster() {
+        var full = score();
+        var sparse = new ScorePageInterpretation(full.measures(), List.of(full.notes().get(0)));
+        var photo = page(0);
+        var printed = page(5);
+        assertSame(sparse, PrintedPageEvidence.rejectStafflessPage(sparse, photo, printed, W, H, false));
+        assertSame(sparse, PrintedPageEvidence.rejectStafflessPage(sparse, printed, photo, W, H, false));
     }
 }

@@ -1435,7 +1435,7 @@ public final class SheetInterpreter {
             complete = PairedMetricalEvidence.apply(complete, physicalPage, width, height);
         complete = ParallelSubdivisionClock.apply(complete, physicalPage, inheritedMeter);
         complete = AlignedTupletPulses.reconcile(complete, physicalPage, inheritedMeter);
-        if (physicalPage == 0) complete = BeamSubdivisionConsensus.apply(complete);
+        complete = BeamSubdivisionConsensus.apply(complete, physicalPage == 0);
         complete = RepeatedGraceFigure.betweenBeams(complete, labels, width, height);
         complete = DottedHalfDyads.apply(complete, gray, annotationGray, width, height, staffs);
         complete = RepeatedPhraseDots.apply(complete);
