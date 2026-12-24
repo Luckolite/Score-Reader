@@ -79,7 +79,7 @@ final class DottedSlurEnding {
     }
 
     // Exclude the upper rail. In small scans its ink can merge with the top of the dot.
-    private static boolean dot(byte[] ink, int w, int h, float x, float y, float gap) {
+    static boolean dot(byte[] ink, int w, int h, float x, float y, float gap) {
         int left = Math.round(x + .82f * gap), right = Math.round(x + 2f * gap);
         int top = Math.round(y - .76f * gap), bottom = Math.round(y - .20f * gap);
         if (left < 0 || right >= w || top < 0 || bottom >= h) return false;

@@ -17,7 +17,57 @@ final class OpenChordHeads {
                 || source.length != prepared.length) return score;
         score = splitSeconds(score, source, width, height, staffs);
         if (prepared == source) return score;
-        return recover(score, prepared, source, width, height, staffs, false, false);
+        score = recover(score, prepared, source, width, height, staffs, false, false);
+        return sharedEighths(score, prepared, source, width, height, staffs);
+    }
+
+    // A ledger line through a solid oval can give one head a spurious half value.
+    // A true half cannot share an eighth's shaft, but opposing voices may overlap.
+    private static ScorePageInterpretation sharedEighths(ScorePageInterpretation score, byte[] prepared,
+            byte[] source, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs.size() != 2 || score.notes().size() > 1024) return score;
+        var notes = score.notes();
+        List<ScoreNoteEvent> changes = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.unbeamedDurationBeats() != 2 || n.beamCount() != 0 || n.staffCount() != 2
+                    || n.measureIndex() < 0 || n.measureIndex() >= score.measures().size()
+                    || n.staffIndex() < 0 || n.staffIndex() >= staffs.size() || !ordinary(n)) continue;
+            var region = score.measures().get(n.measureIndex());
+            float gap = staffs.get(n.staffIndex()).gap();
+            if (gap < 10 || gap > 30) continue;
+            float px = x(region, n, w), py = n.pageY() * h;
+            for (int j = Math.max(0, i - 6); j <= Math.min(notes.size() - 1, i + 6); j++) {
+                var peer = notes.get(j);
+                if (peer.measureIndex() != n.measureIndex() || peer.staffIndex() != n.staffIndex()
+                        || peer.staffCount() != n.staffCount() || peer.beamCount() != 1
+                        || peer.stemDirection() != n.stemDirection() || !ordinary(peer)
+                        || Math.abs(x(region, peer, w) - px) > .2f * gap) continue;
+                float other = peer.pageY() * h;
+                if (!solidOnShaft(prepared, w, h, px, py, other, gap, n.stemDirection())
+                        || !solidOnShaft(source, w, h, px, py, other, gap, n.stemDirection())) continue;
+                if (changes == null) changes = new ArrayList<>(notes);
+                changes.set(i, n.withBeamAndStem(1, n.stemDirection(), 0));
+                break;
+            }
+        }
+        return changes == null ? score : score.withNotes(changes, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
+    }
+
+    private static boolean ordinary(ScoreNoteEvent n) {
+        return n.stemDirection() != 0 && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.augmentationDots() == 0
+                && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && n.tupletDivisor() == 1
+                && !n.crossStaffBeam() && !ScoreNoteTiming.grace(n);
+    }
+
+    static boolean solidOnShaft(byte[] ink, int w, int h, float x, float y, float other, float gap, int dir) {
+        float top = Math.min(y, other), bottom = Math.max(y, other);
+        if (bottom - top < .8f * gap || bottom - top > 4.5f * gap
+                || !FilledSparseBeamHead.completeInterior(ink, w, h, x, y, gap)) return false;
+        if (dir > 0) top -= gap * 1.5f;
+        else bottom += gap * 1.5f;
+        return DottedOpenChordInk.stem(ink, w, h, x, top, bottom, gap, dir) >= 0;
     }
 
     // Revisit dyads after late head restorations in the opposite part.

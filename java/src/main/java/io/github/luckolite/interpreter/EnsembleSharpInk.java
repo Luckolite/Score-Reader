@@ -1,0 +1,152 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.List;
+
+/** Distinguish sharp crossbars from small heads by matching another printed sharp on the page. */
+final class EnsembleSharpInk {
+    private EnsembleSharpInk() {}
+
+    static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] labels, byte[] gray,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = page.notes();
+        if (staffs.size() < 3 || notes.size() > 512 || gray == null || labels == null
+                || gray.length != (long) w * h || labels.length != gray.length) return page;
+        var rejected = new BitSet();
+        var marks = new BitSet();
+        var context = page.clockContextSource();
+        for (int i = 0; i < notes.size(); i++) {
+            var target = notes.get(i);
+            if (!plain(target, staffs.size()) || target.beamCount() == 0 || target.stemDirection() == 0
+                    || ScoreNoteTiming.grace(target) || target.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
+            float gap = staffs.get(target.staffIndex()).gap();
+            if (!(gap >= 11 && gap <= 32)) continue;
+            var bar = page.measures().get(target.measureIndex());
+            float width = (bar.right() - bar.left()) * w;
+            int top = -1, bottom = -1;
+            boolean conflict = false;
+            for (int j = 0; j < notes.size(); j++) {
+                var alias = notes.get(j);
+                if (i == j || alias.staffIndex() != target.staffIndex()
+                        || alias.measureIndex() != target.measureIndex()) continue;
+                float dx = (target.positionInMeasure() - alias.positionInMeasure()) * width / gap;
+                if (dx < -.6f || dx > 1.95f) continue;
+                int delta = alias.staffStep() - target.staffStep();
+                boolean grace = ScoreNoteTiming.grace(alias) && alias.beamCount() >= 2
+                        && alias.articulations() == (NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH);
+                if (dx < 1.05f || !plain(alias, staffs.size()) || Math.abs(delta) != 1
+                        || alias.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || (alias.articulations() != 0 && !grace) || context.ownsNote(j) || marks.get(j)
+                        || Math.abs((target.pageY() - alias.pageY()) * h / gap - delta * .5f) > .25f) {
+                    conflict = true;
+                    break;
+                }
+                if (delta == 1 && top < 0) top = j;
+                else if (delta == -1 && bottom < 0) bottom = j;
+                else conflict = true;
+            }
+            if (conflict || top < 0 || rejected.get(i)) continue;
+            var upper = notes.get(top);
+            if (bottom < 0 && upper.stemDirection() != 0 && !ScoreNoteTiming.grace(upper)) continue;
+            if (bottom >= 0 && Math.abs(upper.positionInMeasure() - notes.get(bottom).positionInMeasure())
+                    * width > .25f * gap) continue;
+            int x = Math.round(bar.left() * w + upper.positionInMeasure() * width);
+            int y = Math.round(target.pageY() * h);
+            if (ScoreNoteTiming.grace(upper)) {
+                int support = 0;
+                if (x < gap || x + gap >= w || y < 2 * gap || y + 2 * gap >= h) continue;
+                for (int v = y - Math.round(gap); v <= y + gap; v++)
+                    for (int u = x - Math.round(.6f*gap); u <= x + .6f*gap; u++)
+                        if (labels[v*w+u] == OmrMeasurePostProcessor.CLEF_OR_KEY) support++;
+                if (support < .4f * gap * gap) continue;
+            }
+            if (!confirmed(page, labels, gray, w, h, staffs, target, x, y, gap)) continue;
+            rejected.set(top);
+            if (bottom >= 0) rejected.set(bottom);
+            marks.set(i);
+            // Carry only across a clear interval with no intervening cancellation.
+            for (int j = i + 1; j < notes.size(); j++) {
+                var next = notes.get(j);
+                if (next.measureIndex() != target.measureIndex() || next.staffIndex() != target.staffIndex()
+                        || next.staffStep() != target.staffStep()) continue;
+                if (!plain(next, staffs.size()) || next.clefBottomDiatonic() != target.clefBottomDiatonic()
+                        || next.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || next.stemDirection() == 0 || next.positionInMeasure() <= target.positionInMeasure()) break;
+                int u = Math.round(bar.left() * w + next.positionInMeasure() * width);
+                int v = Math.round(next.pageY() * h);
+                if (!clear(labels, gray, w, h, u, v, gap)) break;
+                marks.set(j);
+            }
+        }
+        if (rejected.isEmpty()) return page;
+        var fixed = new ArrayList<ScoreNoteEvent>();
+        var owners = new ArrayList<Integer>();
+        for (int i = 0; i < notes.size(); i++) if (!rejected.get(i)) {
+            var n = notes.get(i);
+            fixed.add(marks.get(i) ? n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP) : n);
+            owners.add(i);
+        }
+        return page.withNotes(fixed, owners).withClockContextSource(context.withoutUnownedNotes(rejected));
+    }
+
+    private static boolean clear(byte[] labels, byte[] g, int w, int h, int x, int y, float gap) {
+        if (x < 2 * gap || x >= w || y < gap || y + gap >= h) return false;
+        int dark = 0, count = 0;
+        for (int v = y - Math.round(.95f * gap); v <= y + .95f * gap; v++)
+            for (int u = x - Math.round(1.8f * gap); u <= x - .8f * gap; u++) {
+                int p = v*w + u;
+                if (labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY) return false;
+                if ((g[p] & 255) < 155) dark++;
+                count++;
+            }
+        return dark < .32f * count;
+    }
+
+    private static boolean plain(ScoreNoteEvent n, int count) {
+        return n.staffCount() == count && n.kind() == ScoreNoteEvent.Kind.PITCHED
+                && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && n.tupletDivisor() == 1
+                && n.augmentationDots() == 0 && n.octaveShift() == 0 && !n.crossStaffBeam()
+                && !n.tiedFromPrevious() && n.boundaryTies() == 0;
+    }
+
+    private static boolean confirmed(ScorePageInterpretation page, byte[] labels, byte[] g, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs, ScoreNoteEvent target, int x, int y, float gap) {
+        if (x < gap || x + gap >= w || y < 2*gap || y + 2*gap >= h) return false;
+        for (var example : page.notes()) {
+            if (example.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP
+                    || ScoreNoteTiming.grace(example) || (example.staffStep() - target.staffStep()) % 2 != 0
+                    || example.stemDirection() == 0
+                    || !plain(example, staffs.size())
+                    || Math.abs(staffs.get(example.staffIndex()).gap() - gap) > .08f * gap) continue;
+            var bar = page.measures().get(example.measureIndex());
+            int ex = Math.round((bar.left() + example.positionInMeasure() * (bar.right() - bar.left())) * w);
+            int ey = Math.round(example.pageY() * h);
+            if (ex < 3*gap || ex >= w || ey < 2*gap || ey + 2*gap >= h
+                    || (Math.abs(ex-x) < 3*gap && Math.abs(ey-y) < 2*gap)) continue;
+            for (int cx = ex - Math.round(1.2f * gap); cx >= ex - 1.8f * gap; cx--)
+                if (similar(labels, g, w, x, y, cx, ey, gap)) return true;
+        }
+        return false;
+    }
+
+    static boolean similar(byte[] labels, byte[] g, int w, int x, int y, int cx, int cy, float gap) {
+        int rx = Math.round(.65f*gap), ry = Math.round(1.45f*gap);
+        int size = (2*rx+1)*(2*ry+1);
+        int labeled = 0, ink = 0, mismatch = 0, above = 0, below = 0;
+        for (int v = -ry; v <= ry; v++) for (int u = -rx; u <= rx; u++) {
+            int p = (cy+v)*w + cx+u;
+            if (labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY) labeled++;
+            boolean model = (g[p]&255) < 155;
+            if (model) ink++;
+            boolean sample = (g[(y+v)*w+x+u]&255) < 155;
+            if (sample != model && ++mismatch > .18f * size) return false;
+            if (sample && v < -.9f*gap) above++;
+            if (sample && v > .9f*gap) below++;
+        }
+        return labeled >= .08f*gap*gap && ink > .28f*size && ink < .79f*size
+                && above > .12f*gap*gap && below > .12f*gap*gap;
+    }
+}

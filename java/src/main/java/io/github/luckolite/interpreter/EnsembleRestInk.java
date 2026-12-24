@@ -19,6 +19,7 @@ final class EnsembleRestInk {
             if (s.count() >= 4 && s.top() >= h * bar.top() && s.bottom() <= h * bar.bottom()
                     && s.gap() >= 10 && s.gap() <= 32) lines.add(s);
         if (lines.size() < 4) return score;
+        score = ParallelRestFigures.recover(score, labels, w, h, lines);
         int[] marks = new int[lines.size()];
         var image = new Raster(gray, w, h);
         int support = 0;

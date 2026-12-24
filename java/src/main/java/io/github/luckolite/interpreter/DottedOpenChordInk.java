@@ -21,6 +21,7 @@ final class DottedOpenChordInk {
                 || source.length != prepared.length) return score;
         score = releaseDotColumn(score, prepared, source, width, height, staffs);
         score = sharedDots(score, prepared, source, width, height, staffs);
+        score = ensembleDot(score, prepared, source, width, height, staffs);
         var notes = score.notes();
         List<ScoreNoteEvent> changed = null;
         var measures = score.measures();
@@ -272,6 +273,61 @@ final class DottedOpenChordInk {
         return false;
     }
 
+
+    // A dot touching a rule may be absorbed by it. Only complete a quarter
+    // when another part supplies the three adjacent eighth-note intervals.
+    private static ScorePageInterpretation ensembleDot(ScorePageInterpretation page, byte[] prepared,
+            byte[] raw, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = page.notes();
+        if (staffs.size() < 3 || notes.size() > 1024) return page;
+        List<ScoreNoteEvent> edits = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != staffs.size() || n.staffIndex() < 0 || n.staffIndex() >= staffs.size()
+                    || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()
+                    || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.augmentationDots() != 0
+                    || n.stemDirection() == 0 || n.positionInMeasure() > .22f || n.followingRestBeats() != 0
+                    || n.tupletDivisor() != 1 || n.staffStep() % 2 == 0 || !regular(n)) continue;
+            float g = staffs.get(n.staffIndex()).gap();
+            if (g < 10 || g > 30) continue;
+            var bar = page.measures().get(n.measureIndex());
+            float span = (bar.right() - bar.left()) * w;
+            if (!threeIntervals(notes, n, span, g)) continue;
+            float x = x(bar, n, w), y = n.pageY() * h;
+            for (int dx = Math.round(g); dx <= 2.25f * g; dx++) {
+                if (!spaceDot(raw, w, h, x + dx, y, g) || !spaceDot(prepared, w, h, x + dx, y, g)) continue;
+                if (edits == null) edits = new ArrayList<>(notes);
+                edits.set(i, n.withBeamDotsAndStem(0, 1, n.stemDirection(), 1));
+                break;
+            }
+        }
+        return edits == null ? page : page.withNotes(edits, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(page.clockContextSource());
+    }
+
+    static boolean threeIntervals(List<ScoreNoteEvent> notes, ScoreNoteEvent n, float span, float gap) {
+        ScoreNoteEvent next = null;
+        for (var peer : notes) {
+            if (peer == n || peer.measureIndex() != n.measureIndex() || peer.staffIndex() != n.staffIndex()) continue;
+            if (peer.positionInMeasure() <= n.positionInMeasure()) return false;
+            if (next == null || peer.positionInMeasure() < next.positionInMeasure()) next = peer;
+        }
+        if (next == null || next.beamCount() != 1 || next.augmentationDots() != 0 || !regular(next)) return false;
+        float stride = (next.positionInMeasure() - n.positionInMeasure()) * span / 3;
+        if (stride < 1.5f * gap || stride > 5 * gap) return false;
+        int[] mask = new int[n.staffCount()];
+        for (var peer : notes) {
+            int staff = peer.staffIndex();
+            if (peer.measureIndex() != n.measureIndex() || staff < 0 || staff >= mask.length || staff == n.staffIndex()
+                    || peer.beamCount() != 1 || peer.augmentationDots() != 0 || !regular(peer)) continue;
+            float dx = (peer.positionInMeasure() - n.positionInMeasure()) * span;
+            int pulse = Math.round(dx / stride);
+            if (pulse < 0 || pulse > 4 || Math.abs(dx - pulse * stride) > .42f * gap) continue;
+            mask[staff] |= 1 << pulse;
+            if (mask[staff] == 31) return true;
+        }
+        return false;
+    }
 
     private static boolean spaceDot(byte[] g, int w, int h, float x, float y, float gap) {
         int cx = Math.round(x), cy = Math.round(y), radius = Math.round(gap * .35f);

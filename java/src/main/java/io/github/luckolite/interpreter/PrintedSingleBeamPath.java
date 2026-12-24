@@ -284,4 +284,51 @@ final class PrintedSingleBeamPath {
         }
         return true;
     }
+
+    // A sharp on the next note can put two short horizontal strokes on
+    // what appears to be a second shaft. Require both labelled spines.
+    static boolean sharpShaft(byte[] labels, int w, int h, int x, int tip, float gap, float nextX, float nextY) {
+        if (labels == null || w <= 0 || h <= 0 || labels.length != (long) w * h
+                || !(gap >= 9 && gap <= 32) || nextX - x < gap || nextX - x > 2.5f * gap
+                || nextY - tip < .7f * gap || nextY - tip > 1.8f * gap) return false;
+        int top = Math.round(nextY - gap), bottom = Math.round(nextY + gap);
+        if (top < 0 || bottom >= h || x < 0 || x + gap >= w) return false;
+        int extent = bottom - top + 1;
+        for (int offset = 0; offset < gap; offset++) {
+            int key = 0, stem = 0;
+            for (int y = top; y <= bottom; y++) {
+                byte label = labels[y * w + x + offset];
+                if (label == OmrMeasurePostProcessor.CLEF_OR_KEY) key++;
+                if (label == OmrMeasurePostProcessor.STEM_OR_REST) stem++;
+            }
+            boolean spine = key >= .80f * extent && stem <= .08f * extent;
+            if (offset == 0 && !spine) return false;
+            if (offset >= .35f * gap && spine) return true;
+        }
+        return false;
+    }
+
+    // Thick inclined rails can touch one staff rule. Require a continuous
+    // primary and a clear strip where a secondary beam would have to run.
+    static boolean singleInclined(byte[] ink, int w, int h, int[] a, int[] b, float gap, float top) {
+        if (ink == null || w <= 0 || h <= 0 || ink.length != (long) w * h || a == null || b == null
+                || a.length < 3 || b.length < 3 || a[2] != 1 || b[2] != 1 || !(gap >= 9 && gap <= 32)
+                || a[0] < 0 || b[0] >= w || a[0] >= b[0] || b[1] < 2 * gap || a[1] >= h) return false;
+        int span = b[0] - a[0], rise = a[1] - b[1];
+        if (span < 2 * gap || span > 4 * gap || rise < .48f * gap || rise > gap
+                || secondaryHook(ink, w, h, a, b, gap, top)) return false;
+        int margin = Math.round(.27f * gap);
+        for (int dx = margin; dx <= span - margin; dx++) {
+            int y = a[1] - Math.round((float) rise * dx / span);
+            int at = y * w + a[0] + dx;
+            for (int off = Math.round(.16f * gap); off <= .65f * gap; off++)
+                if ((ink[at - off * w] & 255) > 165) return false;
+            int clear = 0;
+            for (int off = Math.round(1.02f * gap); off <= 1.61f * gap; off++)
+                if ((ink[at - off * w] & 255) > 175) clear++;
+            if (clear < .29f * gap) return false;
+        }
+        return true;
+    }
+
 }

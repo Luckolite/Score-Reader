@@ -46,17 +46,22 @@ final class EnsembleRestShapes {
                     if ((gray[at] & 255) < 165) ink++;
                 }
                 if (ink < .45f * area) return true;
+                boolean clipped = false;
                 if (shortBody) {
                     if (bands[0] + bands[1] + bands[2] < .64f * area || bands[5] > .16f * area
                             || bands[4] + bands[5] < .12f * area) return true;
                 } else if (area < .86f * gap * gap || bands[0] > .14f * area || bands[4] < .22f * area
                         || bands[2] < .16f * area || bands[3] >= bands[4] * .78f
-                        || bands[5] > .2f * area) return true;
+                        || bands[5] > .2f * area) {
+                    if (!clippedQuarter(bands, area, gap)) return true;
+                    clipped = true;
+                }
                 for (int m = 0; m < bars.size(); m++) {
                     var bar = bars.get(m);
                     if (x <= bar.left() * w || x >= bar.right() * w || y <= bar.top() * h || y >= bar.bottom() * h) continue;
                     float span = (bar.right() - bar.left()) * w;
                     float pos = (x - bar.left() * w) / span;
+                    if (clipped && !alignedQuarters(revised, m, staff, pos, span, gap)) return true;
                     for (var n : notes)
                         if (n.measureIndex() == m && n.staffIndex() == staff.index()
                                 && Math.abs(n.positionInMeasure() - pos) * span < .8f * gap) return true;
@@ -92,6 +97,26 @@ final class EnsembleRestShapes {
         if (revised.equals(rests)) return rests;
         revised.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex).thenComparingDouble(ScoreRestEvent::positionInMeasure));
         return List.copyOf(revised);
+    }
+
+    // A clipped tip shifts the six height bands. Two distinct matching rests
+    // in the same column still corroborate a broad upper and lower turn.
+    static boolean clippedQuarter(int[] bands, int area, float gap) {
+        return area >= .86f * gap * gap && bands[0] <= .21f * area && bands[1] >= .19f * area
+                && bands[2] <= .16f * area && bands[3] + bands[4] >= .37f * area
+                && bands[5] <= .14f * area;
+    }
+
+    private static boolean alignedQuarters(List<ScoreRestEvent> rests, int bar, Staff staff,
+            float pos, float span, float gap) {
+        int first = -1;
+        for (var r : rests) {
+            if (r.measureIndex() != bar || r.staffCount() != staff.count() || r.staffIndex() == staff.index()
+                    || r.durationBeats() != 1 || Math.abs(r.positionInMeasure() - pos) * span > .68f * gap) continue;
+            if (first >= 0 && first != r.staffIndex()) return true;
+            first = r.staffIndex();
+        }
+        return false;
     }
 
     private static boolean dotted(byte[] gray, int w, int h, float x, float y, float gap) {

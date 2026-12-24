@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
-/** Resolve contradictory values on adjacent copies of a printed unison phrase. */
+/** Resolve contradictory values using aligned ensemble parts and printed stem evidence. */
 final class UnisonPhraseInk {
     private UnisonPhraseInk() {}
     private record Row(int measure, int staff) {}
@@ -22,8 +22,9 @@ final class UnisonPhraseInk {
             if (n.staffCount() != staffs.size()) return score;
             rows.computeIfAbsent(new Row(n.measureIndex(), n.staffIndex()), k -> new ArrayList<>()).add(i);
         }
-        for (var r : score.rests()) rows.remove(new Row(r.measureIndex(), r.staffIndex()));
         var edits = new HashMap<Integer, ScoreNoteEvent>();
+        closeParts(score, initial, rows, edits, gray, width, height, staffs);
+        for (var r : score.rests()) rows.remove(new Row(r.measureIndex(), r.staffIndex()));
         for (var entry : rows.entrySet()) {
             var row = entry.getKey();
             var a = entry.getValue();
@@ -64,6 +65,106 @@ final class UnisonPhraseInk {
                 score.tempoChanges(), score.meterChanges(), score.rests(), score.techniqueChanges(), score.dynamicChanges(),
                 score.playbackDirections(), score.expressiveEvents(), score.slurSource(), score.openingPickup(),
                 score.tremoloSource(), score.multiRestGroups(), score.beamSource(), clock.withoutNoteObservations(edits.keySet()));
+    }
+
+    // One unflagged quarter or one missing augmentation can leave a part
+    // half a beat short while the other voices still agree on its attacks.
+    private static void closeParts(ScorePageInterpretation score, ScoreMeterChange initial,
+            HashMap<Row, List<Integer>> rows, HashMap<Integer, ScoreNoteEvent> edits,
+            byte[] ink, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = score.notes();
+        var rests = new HashMap<Row, List<ScoreRestEvent>>();
+        for (var r : score.rests())
+            rests.computeIfAbsent(new Row(r.measureIndex(), r.staffIndex()), k -> new ArrayList<>()).add(r);
+        for (var entry : rows.entrySet()) {
+            var key = entry.getKey();
+            var line = entry.getValue();
+            if (line.size() != 4 || key.measure < 0 || key.measure >= score.measures().size()) continue;
+            var bar = score.measures().get(key.measure);
+            var meter = initial;
+            for (var m : score.meterChanges()) if (m.measureIndex() <= key.measure) meter = m;
+            if (bar.cadenceQuarterBeats() != 0 || meter != null && meter.quarterBeats() != 4) continue;
+            var a = notes.get(line.get(0));
+            var b = notes.get(line.get(1));
+            var c = notes.get(line.get(2));
+            var d = notes.get(line.get(3));
+            if (!simple(line, notes) || b.unbeamedDurationBeats() != 1 || b.augmentationDots() != 0
+                    || c.unbeamedDurationBeats() != 1 || d.beamCount() != 1 || d.augmentationDots() != 0
+                    || a.augmentationDots() != 0 || a.tiedFromPrevious() || a.positionInMeasure() > .18f) continue;
+            var silence = rests.getOrDefault(key, List.of());
+            if (silence.size() > 1 || !silence.isEmpty() && (silence.get(0).durationBeats() != .5
+                    || silence.get(0).positionInMeasure() <= d.positionInMeasure())) continue;
+            float gap = staffs.get(key.staff).gap();
+            if (!(gap >= 9 && gap <= 32)) continue;
+            if (a.beamCount() == 1 && a.stemDirection() == -1
+                    && c.augmentationDots() + silence.size() == 1
+                    && pairedQuarters(key, line, rows, notes, staffs.size())
+                    && unflagged(ink, w, h, bar, a, gap)) {
+                edits.put(line.get(0), a.withBeamAndStem(0, -1, 1));
+            } else if (a.unbeamedDurationBeats() == 1 && c.augmentationDots() == 0 && silence.isEmpty()
+                    && d.positionInMeasure() > .8f && d.positionInMeasure() - c.positionInMeasure() > .24f
+                    && dot(ink, w, h, bar, c, gap)) {
+                edits.put(line.get(2), c.withBeamDotsAndStem(0, 1, c.stemDirection(), 1));
+            }
+        }
+    }
+
+    private static boolean simple(List<Integer> ids, List<ScoreNoteEvent> notes) {
+        float previous = -1;
+        for (int i : ids) {
+            var n = notes.get(i);
+            if (n.positionInMeasure() - previous < .09f || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.stemDirection() == 0 || n.leadingRestBeats() != 0 || ScoreNoteTiming.grace(n)
+                    || n.followingRestBeats() != 0 && i != ids.get(ids.size() - 1)) return false;
+            previous = n.positionInMeasure();
+        }
+        return true;
+    }
+
+    private static boolean pairedQuarters(Row key, List<Integer> line, HashMap<Row, List<Integer>> rows,
+            List<ScoreNoteEvent> notes, int count) {
+        for (int staff = 0; staff < count; staff++) {
+            var peer = rows.get(new Row(key.measure, staff));
+            if (peer == null || peer == line || peer.size() != 4 || !simple(peer, notes)) continue;
+            boolean match = true;
+            for (int i = 0; i < 4; i++) {
+                var a = notes.get(line.get(i));
+                var b = notes.get(peer.get(i));
+                if (Math.abs(a.positionInMeasure() - b.positionInMeasure()) > .035f
+                        || ScoreNoteTiming.writtenDurationBeats(b) != (i == 0 ? 1 : ScoreNoteTiming.writtenDurationBeats(a)))
+                    match = false;
+            }
+            if (match) return true;
+        }
+        return false;
+    }
+
+    private static boolean unflagged(byte[] ink, int w, int h, MeasureRegion bar, ScoreNoteEvent n, float gap) {
+        float x = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w;
+        int y = Math.round(n.pageY() * h);
+        if (x < gap || x + gap >= w || y < 0 || y + 3.3f * gap >= h) return false;
+        int best = 0;
+        for (int i = Math.round(x - .8f * gap); i <= x - .3f * gap; i++) {
+            int shaft = 0;
+            for (int j = 0; j < 2.25f * gap; j++) if ((ink[(y + j) * w + i] & 255) < 155) shaft++;
+            best = Math.max(best, shaft);
+        }
+        int clear = 0;
+        for (int j = Math.round(1.25f * gap); j <= 2.52f * gap; j++) {
+            int dark = 0;
+            for (int i = Math.round(x - .23f * gap); i <= x + .63f * gap; i++)
+                if ((ink[(y + j) * w + i] & 255) < 155) dark++;
+            if (dark < .12f * gap) clear++;
+        }
+        return best > 1.85f * gap && clear > .84f * gap;
+    }
+
+    private static boolean dot(byte[] ink, int w, int h, MeasureRegion bar, ScoreNoteEvent n, float gap) {
+        if ((n.staffStep() & 1) != 0) return false;
+        float x = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w;
+        float y = n.pageY() * h;
+        return DottedSlurEnding.dot(ink, w, h, x, y, gap);
     }
 
     private static boolean unison(List<ScoreNoteEvent> notes, List<Integer> a, List<Integer> b) {

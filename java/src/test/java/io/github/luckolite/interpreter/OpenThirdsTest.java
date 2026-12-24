@@ -48,4 +48,12 @@ public class OpenThirdsTest {
         assertEquals(1, read(paper(4, false), 0).notes().size());
         assertEquals(2, read(paper(4, true), 0, -3).notes().size());
     }
+
+    @Test public void recoverTopOnlyFromTwoLowerHeadsAndThreeCounters() {
+        var page = read(paper(3, true), -2, -4);
+        assertEquals(List.of(-4,-2,0), page.notes().stream().map(ScoreNoteEvent::staffStep).sorted().toList());
+        assertEquals(3, page.clockContextSource().noteCount());
+        assertEquals(2, read(paper(3, false), -2, -4).notes().size());
+        assertEquals(2, read(paper(2, true), -2, -4).notes().size());
+    }
 }

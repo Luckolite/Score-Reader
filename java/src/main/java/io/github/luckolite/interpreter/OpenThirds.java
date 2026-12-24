@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Four open heads sharing a shaft, including a ledger note whose mask vanished. */
+/** Stacked open heads sharing a shaft, including a ledger note whose mask vanished. */
 final class OpenThirds {
     private OpenThirds() {}
     private record Pocket(float x, float y) {}
@@ -27,7 +27,7 @@ final class OpenThirds {
             if (anchor.staffCount() != 2 || anchor.staffIndex() != 0 || anchor.stemDirection() == 0
                     || anchor.beamCount() != 0 || anchor.unbeamedDurationBeats() != 2
                     || anchor.kind() != ScoreNoteEvent.Kind.PITCHED || anchor.visualSize() != ScoreNoteEvent.VisualSize.FULL
-                    || anchor.staffStep() > 4 || anchor.staffStep() < 0 || anchor.tupletDivisor() != 1
+                    || anchor.staffStep() > 4 || anchor.staffStep() < -3 || anchor.tupletDivisor() != 1
                     || anchor.tiedFromPrevious() || anchor.crossStaffBeam() || anchor.octaveShift() != 0
                     || anchor.boundaryTies() != 0 || anchor.augmentationDots() > 1) continue;
             var staff = staffs.get(0);
@@ -38,26 +38,46 @@ final class OpenThirds {
             if (gap < 12 || gap > 28 || staff.index() != 0 || staff.count() != 2
                     || Math.abs((staff.bottom()-y)*2/gap-anchor.staffStep()) > 1.5f) continue;
             int mask = 1;
+            boolean middle = anchor.stemDirection() == 1;
+            int peers = 0;
             for (var peer : notes) {
                 if (peer == anchor || peer.measureIndex() != anchor.measureIndex() || peer.staffIndex() != 0
                         || Math.abs(peer.positionInMeasure()-anchor.positionInMeasure())*span > .85f*gap
                         || peer.pageY()*h < y-1.3f*gap || peer.pageY()*h > y+4.1f*gap) continue;
                 int delta = anchor.staffStep()-peer.staffStep();
+                peers++;
+                if (delta != 2 || peer.beamCount() != 0 || peer.unbeamedDurationBeats() != 2
+                        || peer.stemDirection() < 0 || peer.augmentationDots() != anchor.augmentationDots()
+                        || peer.tiedFromPrevious() || peer.boundaryTies() != 0 || peer.octaveShift() != 0
+                        || peer.crossStaffBeam() || peer.tupletDivisor() != 1
+                        || Math.abs(peer.pageY()*h-y-gap) > .48f*gap) middle = false;
                 if (delta < 2 || delta > 6 || delta%2 != 0 || peer.unbeamedDurationBeats() != 2
                         || peer.stemDirection() != anchor.stemDirection() || peer.augmentationDots() != anchor.augmentationDots()
                         || Math.abs(peer.pageY()*h-y-.5f*delta*gap) > .65f*gap) {
                     mask = 15;
-                    break;
+                    continue;
                 }
                 mask |= 1 << (delta / 2);
             }
-            if (mask == 15) continue;
-            var row = counters(gray, w, h, x, y, gap, anchor.stemDirection());
+            var row = middle && peers == 1
+                    ? counters(gray, w, h, x, y-Math.round(gap), gap, 1, 3) : List.<Pocket>of();
+            if (row.isEmpty()) {
+                if (mask == 15 || anchor.staffStep() < 0) continue;
+                row = counters(gray, w, h, x, y, gap, anchor.stemDirection());
+            }
             if (row.isEmpty()) continue;
             if (result == null) {
                 result = new ArrayList<>(notes.subList(0, i + 1));
                 owners = new ArrayList<>(notes.size() + 3);
                 for (int j = 0; j <= i; j++) owners.add(j);
+            }
+            if (row.size() == 3) {
+                result.add(new ScoreNoteEvent(anchor.measureIndex(), anchor.positionInMeasure(),
+                        anchor.staffStep()+2, 0, 2, row.get(0).y/h, false, anchor.augmentationDots(), 0,
+                        ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 2).withClef(anchor.clefBottomDiatonic())
+                        .withStemDirection(anchor.stemDirection()));
+                owners.add(-1);
+                continue;
             }
             for (int j=1; j<4; j++) if ((mask & (1 << j)) == 0) {
                 result.add(new ScoreNoteEvent(anchor.measureIndex(), anchor.positionInMeasure(),
@@ -73,16 +93,21 @@ final class OpenThirds {
 
     // Count enclosed white regions after verifying a continuous shaft on the expected side.
     static List<Pocket> counters(byte[] gray, int w, int h, int x, int y, float gap, int direction) {
+        return counters(gray, w, h, x, y, gap, direction, 4);
+    }
+
+    private static List<Pocket> counters(byte[] gray, int w, int h, int x, int y, float gap,
+            int direction, int count) {
         int r = Math.round(gap);
         if (x < 2*r || x+2*r >= w || y < r || y+5*r >= h) return List.of();
         boolean shaft = false;
         for (int dx=r/2; dx<=.84f*gap; dx++) {
             int ink = 0;
-            for (int i=0; i<3*r; i++) {
+            for (int i=0; i<(count-1)*r; i++) {
                 int p = (y+i)*w+x+direction*dx;
                 if ((gray[p-1]&255)<165 || (gray[p]&255)<165 || (gray[p+1]&255)<165) ink++;
             }
-            if (ink > 2.75f*r) shaft = true;
+            if (ink > (count-1.25f)*r) shaft = true;
         }
         if (!shaft) return List.of();
         int left=x-2*r, top=y-r, cols=4*r, rows=6*r;
@@ -114,10 +139,10 @@ final class OpenThirds {
             float cx=left+(float)sx/n;
             if (Math.abs(cx-x)<.42f*gap) pockets.add(new Pocket(cx,top+(float)sy/n));
         }
-        if (pockets.size()!=4) return List.of();
+        if (pockets.size()!=count) return List.of();
         pockets.sort(Comparator.comparingDouble(Pocket::y));
         if (Math.abs(pockets.get(0).y-y)>.4f*gap) return List.of();
-        for (int i=1; i<4; i++) {
+        for (int i=1; i<count; i++) {
             float distance = pockets.get(i).y-pockets.get(i-1).y;
             if (distance<.72f*gap || distance>1.42f*gap
                     || Math.abs(pockets.get(i).x-pockets.get(i-1).x)>.32f*gap) return List.of();

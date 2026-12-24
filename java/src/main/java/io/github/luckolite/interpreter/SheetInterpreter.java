@@ -1449,6 +1449,11 @@ public final class SheetInterpreter {
         complete = PairedChordHeads.repeatedQuarters(complete, width, staffs);
         complete = JoinedTremoloStrokes.ensemble(complete, gray, annotationGray, width, height, staffs);
         complete = EnsembleRestInk.apply(complete, labels, gray, width, height, staffs);
+        complete = EnsembleSharpInk.apply(complete, labels, gray, width, height, staffs);
+        complete = RestEntryInk.apply(complete, gray, width, height, staffs);
+        complete = EnsembleBeamThickness.apply(complete, gray, width, height, staffs);
+        complete = RestingRowGrace.apply(complete, gray, width, height, staffs);
+        complete = LedgerOctaveHeads.apply(complete, gray, width, height, staffs);
         complete = RepeatedQuarterRests.apply(complete, labels, gray, width, height, staffs);
         if (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)
             complete = HollowCadence.apply(complete, labels, gray, width, height, staffs);

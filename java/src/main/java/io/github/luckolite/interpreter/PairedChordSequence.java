@@ -63,6 +63,7 @@ final class PairedChordSequence {
                 lane.add(new Attack(n.positionInMeasure()));
             lane.get(lane.size() - 1).add(n);
         }
+        if (!tremolo && (splitQuarter(a, b, beats, out) || splitQuarter(b, a, beats, out))) return;
         if (!tremolo && (displacedSecond(a, b, beats, out) || displacedSecond(b, a, beats, out))) return;
         if (row.size() < beats * 4) {
             // A provisional common-time clock can precede inferred duple meter.
@@ -94,6 +95,63 @@ final class PairedChordSequence {
         if (a.size() == b.size()) sustained(a, b, out);
         else if (a.size() > b.size()) mixed(a, b, out);
         else mixed(b, a, out);
+    }
+
+    // Opposed stems at an adjacent second may be offset far enough to
+    // resemble consecutive attacks. Require a repeated split chord and a
+    // separately closed dotted rhythm in the other hand.
+    private static boolean splitQuarter(List<Attack> hand, List<Attack> other, int beats,
+            Map<ScoreNoteEvent, Placement> out) {
+        if (beats < 3 || hand.size() != other.size() + 2 || other.size() < 3 || other.size() > 6)
+            return false;
+        var plan = new java.util.IdentityHashMap<ScoreNoteEvent, Placement>();
+        double pulse = 0;
+        int j = 0;
+        boolean divided = false, displaced = false;
+        for (int i = 0; i < other.size(); i++) {
+            if (j >= hand.size()) return false;
+            var anchor = other.get(i);
+            var a = hand.get(j++);
+            if (!a.aligned(anchor)) return false;
+            double duration = uniformLength(anchor);
+            double shortValue = uniformLength(a);
+            if (duration <= 0 || shortValue <= 0) return false;
+            if (duration == 1.5 && shortValue == 1 && anchor.notes.size() >= 2 && oppositeSecond(a, a)) {
+                if (divided || j >= hand.size()) return false;
+                var extra = hand.get(j++);
+                if (uniformLength(extra) != .5 || extra.notes.size() != 1) return false;
+                plan.put(extra.notes.get(0), new Placement(pulse + 1, .5, beats));
+                divided = true;
+            } else if (duration == 1 && shortValue == 1 && divided && !displaced && a.notes.size() == 1
+                    && anchor.notes.size() >= 2 && i + 1 < other.size() && j < hand.size()) {
+                var neighbor = hand.get(j++);
+                if (neighbor.notes.size() < 2 || uniformLength(neighbor) != 1 || neighbor.left - a.left > .085
+                        || other.get(i + 1).left - neighbor.left < .12 || !oppositeSecond(a, neighbor))
+                    return false;
+                for (var n : neighbor.notes) plan.put(n, new Placement(pulse, 1, beats));
+                displaced = true;
+            } else if (duration != shortValue) return false;
+            for (var n : anchor.notes) plan.put(n, new Placement(pulse, duration, beats));
+            for (var n : a.notes) plan.put(n, new Placement(pulse, shortValue, beats));
+            pulse += duration;
+        }
+        if (!displaced || j != hand.size() || !(pulse == beats || beats == 4 && pulse == 3)) return false;
+        out.putAll(plan);
+        return true;
+    }
+
+    private static double uniformLength(Attack a) {
+        double length = ScoreNoteTiming.writtenDurationBeats(a.notes.get(0));
+        for (var n : a.notes)
+            if (n.tiedFromPrevious() || n.boundaryTies() != 0 || ScoreNoteTiming.writtenDurationBeats(n) != length)
+                return 0;
+        return length;
+    }
+
+    private static boolean oppositeSecond(Attack a, Attack b) {
+        for (var n : a.notes) for (var m : b.notes)
+            if (n.stemDirection() * m.stemDirection() < 0 && Math.abs(n.staffStep() - m.staffStep()) == 1) return true;
+        return false;
     }
 
     // A displaced second can split a beamed chord into two apparent attacks.

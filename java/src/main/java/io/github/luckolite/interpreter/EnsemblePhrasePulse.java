@@ -175,6 +175,7 @@ final class EnsemblePhrasePulse {
                         || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0));
         for (var part : parts.values()) part.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
         for (var e : parts.entrySet()) {
+            closeDottedPhrase(e.getValue(), parts, out);
             var line = new ArrayList<>(e.getValue());
             if (!line.removeIf(n -> n.unbeamedDurationBeats() == 4 && n.beamCount() == 0
                     && n.stemDirection() == 0 && n.positionInMeasure() < .25f)
@@ -184,6 +185,39 @@ final class EnsemblePhrasePulse {
                 if (peer == null) continue;
                 if (mirror(line, peer, out) || response(line, peer, parts, out)) break;
             }
+        }
+    }
+
+    // A lost final flag leaves a quarter crossing a barline even though
+    // the parallel part has the same attacks and complete written values.
+    private static void closeDottedPhrase(List<ScoreNoteEvent> line, Map<Integer, List<ScoreNoteEvent>> parts,
+            Map<ScoreNoteEvent, Placement> out) {
+        if (line.size() < 4) return;
+        int last = line.size() - 1;
+        var end = line.get(last);
+        if (end.positionInMeasure() < .8f || end.unbeamedDurationBeats() != 1 || end.beamCount() != 0
+                || end.stemDirection() == 0 || end.augmentationDots() != 0 || end.tiedFromPrevious()
+                || end.boundaryTies() != 0 || line.get(last - 1).augmentationDots() != 1) return;
+        double beats = 0;
+        float previous = -1;
+        for (var n : line) {
+            if (n.positionInMeasure() - previous < .05f || n.stemDirection() == 0) return;
+            previous = n.positionInMeasure();
+            beats += ScoreNoteTiming.writtenDurationBeats(n);
+        }
+        if (beats != 4.5) return;
+        peers: for (var peer : parts.values()) {
+            if (peer == line || peer.size() != line.size() || peer.get(last).beamCount() != 1
+                    || peer.get(last).augmentationDots() != 0) continue;
+            for (int i = 0; i <= last; i++) {
+                var n = line.get(i);
+                var p = peer.get(i);
+                if (Math.abs(n.positionInMeasure() - p.positionInMeasure()) > .035f || p.stemDirection() == 0
+                        || i < last && ScoreNoteTiming.writtenDurationBeats(n) != ScoreNoteTiming.writtenDurationBeats(p))
+                    continue peers;
+            }
+            out.put(end, new Placement(3.5, .5, 4));
+            return;
         }
     }
 
