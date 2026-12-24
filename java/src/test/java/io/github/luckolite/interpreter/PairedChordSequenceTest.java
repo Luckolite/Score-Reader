@@ -83,6 +83,15 @@ public class PairedChordSequenceTest {
         }
     }
 
+    @Test public void lateEighthCannotReuseAStemlessNeighborsBeat() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (float x : new float[]{.02f, .26f, .556f, .58f, .636f, .716f, .8f, .92f, .98f})
+            notes.add(new ScoreNoteEvent(0, x, 0, 0, 1, .3f, false, 0, 1,
+                    ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0));
+        assertEquals(3.5, ScoreNoteTiming.beatInMeasure(notes.get(7), notes, 4), 0);
+        assertEquals(3.75, ScoreNoteTiming.beatInMeasure(notes.get(8), notes, 4), 0);
+    }
+
     @Test public void lateEighthRequiresSpaceAndNoFollowingAttack() {
         var notes = new ArrayList<ScoreNoteEvent>();
         chord(notes, 0, 3, .5, 1);

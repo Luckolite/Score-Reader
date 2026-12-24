@@ -1171,7 +1171,10 @@ public final class ScoreNoteTiming {
             } else if (gap * span >= .32 && gap * span <= .92 && plainEighth(n)) {
                 if (voiceBeatInMeasure(n, notes, span) >= span - .5) return onset;
                 previous = true;
-            } else if (gap * span < .32 && n.stemDirection() != 0) return onset;
+            } else if (gap * span < .32) {
+                // A missing stem does not free a beat already occupied by a separate attack.
+                if (n.stemDirection() != 0 || voiceBeatInMeasure(n, notes, span) >= span - .5) return onset;
+            }
         }
         return previous ? span - .5 : onset;
     }

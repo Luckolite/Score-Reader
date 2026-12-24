@@ -12234,17 +12234,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "ca174a7a9a026694da668843b88978467ac804b18b9f54f6c36e0ed0fa8e6a8b",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of ScoreNoteTiming.",
-      "source_normalized_sha256": "44f37895885d114ac22cd73371681e393c25ec564da92f20b37698f83d98c103",
+      "source_sha256": "420ffc883f17a2705c3c3e5f586bbb1d8be61573afe4773c33b7c9424288e261",
+      "review_note": "The same occupied-onset check in both decoders keeps a final eighth from merging with a closer attack whose stem is missing.",
+      "source_normalized_sha256": "95a25bfd3f7c1eaf5d1501c8f774aa98474c990b22b5dcd514bf2ffb657f1d63",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "5d8898e2e13e4af092e92de84aa4fcfa5ec41c9519f13bbf077153eae2e8ce6c",
-      "reviewed_app_commit": "13df934a9f0171360156f043ee8f5cab2fed059c",
+      "standalone_sha256": "b57f1c2f6f55d60dfd42d982709b6a6579b84df481c9ea34626faf40a0656341",
+      "reviewed_app_commit": "8ee79f80c08e40c0f0955369599280cc94c61c8a",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "849314c8f228f8f759aa514a9d02497b89e8f5dc13aca6a4b1fe2f03f635341a",
+      "standalone_normalized_sha256": "9bd35a2fe45005b652bfda92243806c995c71c6e7f7950faee8abc8016a6082a",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -12270,7 +12270,8 @@
       "sequence30_review": "Reject a late terminal eighth when there is room on the preceding subdivision. Existing adapter differences preserved.",
       "sequence34_review": "Both timing implementations consult the closing attack proof after cross-staff placement, preserving independent durations and tremolos.",
       "sequence42g_review": "Checked both grace-prefix fallback paths. An incomplete metrical voice after removal of a grace-led rest cannot independently prove the terminal eighth grid.",
-      "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreNoteTiming."
+      "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreNoteTiming.",
+      "sequence101_review": "The same occupied-onset check in both decoders keeps a final eighth from merging with a closer attack whose stem is missing."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -23536,16 +23537,17 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedChordSequenceTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedChordSequenceTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "2af2abbbbd7b95763e4102742460e6819bff7cb2755c14b0364508515b895cb2",
-      "source_normalized_sha256": "4c8352924ab52518262a2a664eeec2084dc5b8d2a12414ff9a60786b003242e0",
-      "standalone_sha256": "8d2f7433524eb74e8202881add32c3e3e4033e93c0c6bee4dcc7eaa9d6bd6519",
-      "standalone_normalized_sha256": "697b5fe6522aeed588f937924c6692d47c1c5c124c4b6dbea4c7b1260d668cd9",
-      "reviewed_app_commit": "b1b2a9df42c2c0822e3e704cb101542e95235da8",
+      "source_sha256": "fcffa31986bd83ecacd9c378b32b8e5849dd9b7850756788a2a70926c19bea43",
+      "source_normalized_sha256": "a367d88e661b6b8ab0d71bb86676ec5dae87844dc79495118629ee6a9b9a8c5f",
+      "standalone_sha256": "9b0af0c23f088563c6d6d4face421a9fac27d1b8ae8f2055b3e3f473eb2d33a1",
+      "standalone_normalized_sha256": "50d26c9932bead4890bdac280d242a3d1b2107fcbd3d83d83af2250b8e00d626",
+      "reviewed_app_commit": "8ee79f80c08e40c0f0955369599280cc94c61c8a",
       "reviewed_source_state": "committed-app-source",
       "sequence29_review": "Positive and conflicting evidence controls for PairedChordSequence.",
-      "review_note": "Synthetic controls for PairedChordSequence.",
+      "review_note": "Procedural paired controls for PairedChordSequence.",
       "sequence30_review": "Synthetic evidence and rejection cases for PairedChordSequence.",
-      "sequence31_review": "Synthetic controls for PairedChordSequence."
+      "sequence31_review": "Synthetic controls for PairedChordSequence.",
+      "sequence101_review": "Procedural paired controls for PairedChordSequence."
     },
     "RestClosedPulses.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RestClosedPulses.java",
@@ -37015,5 +37017,11 @@
       "src/sheet_music_recognition/musicxml.py": "f78f1a665839e52589292eb068bdd43c560e6fc55db195b07bf7227095025446",
       "tests/test_musicxml_shared_head_voices.py": "7977dfb6c076c574599e298fda1864a15e6622c59333ebde6aa57c7ff1cd4460"
     }
+  },
+  "sequence101_review": {
+    "scope": "Protect separate closing attacks in both clocks, including the stemless overfull case.",
+    "reviewed_app_commit": "8ee79f80c08e40c0f0955369599280cc94c61c8a",
+    "app_dependencies_sha256": {},
+    "standalone_exports_sha256": {}
   }
 }
