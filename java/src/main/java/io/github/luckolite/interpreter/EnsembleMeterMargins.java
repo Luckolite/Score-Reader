@@ -1,0 +1,116 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.List;
+
+/** Use agreement between independent parts to reject meter and barline fragments. */
+final class EnsembleMeterMargins {
+    private EnsembleMeterMargins() {}
+
+    static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] g, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        int count = staffs.size();
+        if (count < 4 || count > 8 || page.notes().size() > 1024 || page.measures().isEmpty()
+                || g == null || w < 1 || h < 1 || g.length != (long) w*h) return page;
+        for (int i = 0; i < count; i++) {
+            var s = staffs.get(i);
+            if (s.index() != i || s.count() != count || !(s.gap() >= 10 && s.gap() <= 26)) return page;
+        }
+        var remove = new BitSet();
+        var replace = new BitSet();
+        var raster = new EnsembleRestInk.Raster(g,w,h);
+        var notes = page.notes();
+        var first = page.measures().get(0);
+        int heads = 0, signs = 0, attacks = 0;
+        int left = Math.round(first.left()*w);
+        float width = (first.right()-first.left())*w;
+        int[] anchors = new int[count];
+        for (var staff : staffs) {
+            float s = staff.gap();
+            int y = Math.round((staff.top()+staff.bottom())*.5f);
+            int x = raster.header(left,y,s);
+            if (x > 0) { signs++; anchors[staff.index()] = x; }
+        }
+        if (signs >= count - 1 && !page.openingPickup() && page.meterChanges().isEmpty()) {
+            for (int i = 0; i < notes.size(); i++) {
+                var n = notes.get(i);
+                if (n.staffCount() != count || n.measureIndex() != 0) continue;
+                int hand = n.staffIndex();
+                float s = staffs.get(hand).gap();
+                int x = Math.round(left + n.positionInMeasure()*width);
+                int origin = anchors[hand];
+                if (x > origin + 1.5f*s) {
+                    if (n.stemDirection() != 0) attacks |= 1 << hand;
+                    continue;
+                }
+                if (n.stemDirection() != 0 || n.staffStep() < 2 || n.staffStep() > 6
+                        || Math.abs(x-origin) > 1.2f*s || !safe(page,i)) continue;
+                remove.set(i);
+                heads |= 1 << hand;
+            }
+            if (Integer.bitCount(heads) < count - 1 || Integer.bitCount(attacks) < count - 1) remove.clear();
+        }
+        if (!remove.isEmpty()) {
+            // Dotted open heads struck together can lose their counter when the printed
+            // dynamic touches the lower end of a stem.
+            for (int i = 0; i < notes.size(); i++) {
+                var n = notes.get(i);
+                if (page.clockContextSource().ownsNote(i) || n.boundaryTies() != 0 || n.staffCount() != count || n.measureIndex() != 0 || n.stemDirection() != -1
+                        || n.augmentationDots() != 1 || n.beamCount() != 1 || n.tiedFromPrevious()) continue;
+                float s = staffs.get(n.staffIndex()).gap();
+                int peers = 0;
+                for (var p : notes)
+                    if (p.measureIndex() == 0 && p.staffIndex() != n.staffIndex() && p.augmentationDots() == 1
+                            && p.unbeamedDurationBeats() == 2 && p.beamCount() == 0
+                            && Math.abs(p.positionInMeasure()-n.positionInMeasure())*width < .5f*s)
+                        peers |= 1 << p.staffIndex();
+                if (Integer.bitCount(peers) >= 2 && open(g,w,h,Math.round(left+n.positionInMeasure()*width),
+                        Math.round(n.pageY()*h),s)) replace.set(i);
+            }
+        }
+        int last = page.measures().size()-1;
+        var bar = page.measures().get(last);
+        int right = Math.round(bar.right()*w);
+        int top = Math.round(staffs.get(0).top()), bottom = Math.round(staffs.get(count-1).bottom());
+        if (right >= 0 && right < w && top >= 0 && bottom < h && bottom-top > 16 * staffs.get(0).gap()) {
+            int hits = 0;
+            for (int v = top; v <= bottom; v++) if ((g[v*w+right] & 255) < 155) hits++;
+            if (hits >= .83f*(bottom-top)) for (int i = 0; i < notes.size(); i++) {
+                var n = notes.get(i);
+                if (n.measureIndex() != last || n.staffCount() != count || n.beamCount() < 2
+                        || n.staffStep() < 1 || n.staffStep() > 7 || !safe(page,i)) continue;
+                float gap = staffs.get(n.staffIndex()).gap();
+                if ((1 - n.positionInMeasure())*(bar.right()-bar.left())*w < .24f*gap) remove.set(i);
+            }
+        }
+        if (remove.isEmpty()) return page;
+        var fixed = new ArrayList<ScoreNoteEvent>();
+        var owners = new ArrayList<Integer>();
+        for (int i = 0; i < notes.size(); i++) if (!remove.get(i)) {
+            var n = notes.get(i);
+            fixed.add(replace.get(i) ? n.withBeamAndStem(0,-1,2) : n);
+            owners.add(i);
+        }
+        return page.withNotes(fixed,owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(remove));
+    }
+
+    private static boolean safe(ScorePageInterpretation page, int i) {
+        var n = page.notes().get(i);
+        return !n.tiedFromPrevious() && n.boundaryTies() == 0 && n.articulations() == 0
+                && n.augmentationDots() == 0 && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && !page.clockContextSource().ownsNote(i);
+    }
+
+    static boolean open(byte[] g, int w, int h, int x, int y, float gap) {
+        if (x < gap || x + gap >= w || y < gap || y + gap >= h) return false;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            float s = sign * gap;
+            int row = (y + Math.round(.25f*s))*w+x;
+            if ((g[row - Math.round(.25f*s)] & 255) < 155 || (g[row + Math.round(.25f*s)] & 255) > 155) return false;
+        }
+        return true;
+    }
+}

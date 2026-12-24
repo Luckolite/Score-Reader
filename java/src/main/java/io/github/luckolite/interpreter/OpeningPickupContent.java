@@ -6,10 +6,102 @@ import java.util.List;
 
 /** Complete silent bars veto a numbering-only pickup without guessing ambiguous contents. */
 final class OpeningPickupContent {
+    // A short pickup can have one attack or one eighth rest in each part.
+    // A missed flag needs both the matching duration in every other part and a printed hook.
+    private static ScorePageInterpretation ensemblePickup(ScorePageInterpretation score,
+            byte[] ink, byte[] raw, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        int count = staffs.size();
+        if (count < 3 || count > 16 || score.measures().size() < 3 || score.meterChanges().isEmpty()
+                || score.meterChanges().get(0).measureIndex() != 0 || score.meterChanges().get(0).quarterBeats() < 2)
+            return score;
+        var bar = score.measures().get(0);
+        var next = score.measures().get(1);
+        float span = bar.right() - bar.left();
+        if (bar.cadenceQuarterBeats() != 0 || !WrittenThreeBeatSpans.sameRow(bar, next)
+                || span <= 0 || span > .48f * (next.right() - next.left())) return score;
+        boolean[] seen = new boolean[count];
+        float left = 1, right = 0;
+        int rests = 0, eighths = 0, repair = -1;
+        for (var rest : score.rests()) {
+            if (rest.measureIndex() != 0) continue;
+            int i = rest.staffIndex();
+            if (rest.staffCount() != count || i < 0 || i >= count || seen[i]
+                    || rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .5) return score;
+            left = Math.min(left, rest.positionInMeasure());
+            right = Math.max(right, rest.positionInMeasure());
+            seen[i] = true;
+            rests++;
+        }
+        if (rests == 0) return score;
+        for (int j = 0; j < score.notes().size(); j++) {
+            var n = score.notes().get(j);
+            if (n.measureIndex() != 0) continue;
+            int i = n.staffIndex();
+            if (n.staffCount() != count || i < 0 || i >= count || seen[i] || n.tiedFromPrevious()
+                    || (n.boundaryTies() & ~3) != 0 || n.tupletDivisor() != 1 || n.augmentationDots() != 0 || n.crossStaffBeam()
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || n.stemDirection() == 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || ScoreNoteTiming.grace(n)) return score;
+            left = Math.min(left, n.positionInMeasure());
+            right = Math.max(right, n.positionInMeasure());
+            seen[i] = true;
+            if (n.beamCount() == 1) eighths++;
+            else if (repair == -1 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1
+                    && n.stemDirection() < 0 && !score.clockContextSource().ownsNote(j)) repair = j;
+            else return score;
+        }
+        if (eighths == 0 || left < .2f || right > .85f || right - left > .1f) return score;
+        for (boolean present : seen) if (!present) return score;
+        var notes = new java.util.ArrayList<>(score.notes());
+        if (repair >= 0) {
+            var note = score.notes().get(repair);
+            var staff = staffs.get(note.staffIndex());
+            float gap = staff.gap();
+            int x = Math.round(w * (bar.left() + span * note.positionInMeasure()));
+            int y = Math.round(h * note.pageY());
+            if (staff.index() != note.staffIndex() || staff.count() != count
+                    || !downHook(ink, w, h, x, y, gap) || !downHook(raw, w, h, x, y, gap)) return score;
+            notes.set(repair, note.withBeamAndStem(1, -1, 0));
+        }
+        // Incoming tie shoulders cannot link to a prior page at the document opening.
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() == 0 && n.boundaryTies() != 0) notes.set(i, n.withBoundaryTies(0));
+        }
+        return score.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withOpeningPickup(true).withClockContextSource(score.clockContextSource());
+    }
+
+    static boolean downHook(byte[] ink, int w, int h, int x, int y, float gap) {
+        if (ink == null || ink.length != (long) w * h || !(gap >= 8 && gap <= 36)
+                || x < gap || x + gap >= w || y < 0 || y + 3 * gap >= h) return false;
+        int stem = 0, tip = 0, bend = 0, root = 0;
+        for (int j = Math.round(gap); j <= 3 * gap; j++) {
+            int row = (y + j) * w + x;
+            if ((ink[row + Math.round(.9f * gap)] & 255) < 150) continue;
+            boolean shaft = false, curve = false;
+            for (int k = Math.round(.45f * gap); k <= .8f * gap; k++)
+                if ((ink[row - k] & 255) < 150) shaft = true;
+            if (!shaft) continue;
+            stem++;
+            float offset = j < 1.8f * gap ? .45f : j < 2.4f * gap ? .1f : -.32f;
+            int center = row + Math.round(offset * gap);
+            for (int k = -Math.round(.17f * gap); k <= Math.round(.17f * gap); k++)
+                if ((ink[center + k] & 255) < 150) curve = true;
+            if (!curve) continue;
+            if (j < 1.8f * gap) tip++;
+            else if (j < 2.4f * gap) bend++;
+            else root++;
+        }
+        return stem >= 1.2f * gap && tip >= .25f * gap && bend >= .16f * gap && root >= .25f * gap;
+    }
+
     // A short first bar can hold a single chord against an equal span of rests.
     // Keep its members on one attack even when the head centers are staggered.
     static ScorePageInterpretation pairedChord(ScorePageInterpretation score, int page, byte[] ink, byte[] raw,
             int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (page == 0 && !score.openingPickup() && score.firstMeasureNumber() <= 1 && staffs.size() >= 3)
+            return ensemblePickup(score, ink, raw, w, h, staffs);
         if (page != 0 || score.openingPickup() || score.firstMeasureNumber() > 1 || staffs.size() != 2
                 || score.measures().size() < 3 || score.rests().isEmpty()) return score;
         var bar = score.measures().get(0);

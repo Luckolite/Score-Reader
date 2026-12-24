@@ -373,6 +373,7 @@ public final class SheetInterpreter {
         measures = ClosingDyadBarlines.join(measures, labels, gray, annotationGray, width, height);
         measures = ArpeggioBarline.join(measures, gray, annotationGray, width, height);
         measures = FingeringGuideBarlines.recover(measures, gray, annotationGray, width, height);
+        measures = HeaderMeterBoundary.recover(measures, labels, gray, width, height);
         measures = PairedBeamDivider.join(measures, labels, gray, annotationGray, width, height);
         measures = ContinuousBeamDivider.join(measures, labels, gray, annotationGray, width, height);
         var beforeHarmonicJoin = measures;
@@ -1408,6 +1409,7 @@ public final class SheetInterpreter {
         complete = DottedOpenChordInk.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
         complete = PairedPrintedTriplets.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
         complete = PairedWrittenTriplets.apply(complete, inheritedMeter);
+        complete = ParallelClosingInk.apply(complete, labels, gray, annotationGray, width, height, staffs);
         if (complete != beforeFinalRhythm || complete.openingPickup())
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
@@ -1442,6 +1444,7 @@ public final class SheetInterpreter {
         complete = AlignedTupletPulses.reconcile(complete, physicalPage, inheritedMeter);
         if (physicalPage == 0) complete = BeamSubdivisionConsensus.apply(complete);
         complete = RepeatedGraceFigure.betweenBeams(complete, labels, width, height);
+        complete = ParallelBarValues.apply(complete, labels, gray, width, height);
         complete = DottedHalfDyads.apply(complete, gray, annotationGray, width, height, staffs);
         complete = UnisonPhraseInk.apply(complete, inheritedMeter, annotationGray, width, height, staffs);
         complete = RepeatedPhraseDots.apply(complete);
@@ -1449,11 +1452,15 @@ public final class SheetInterpreter {
         complete = PairedChordHeads.repeatedQuarters(complete, width, staffs);
         complete = JoinedTremoloStrokes.ensemble(complete, gray, annotationGray, width, height, staffs);
         complete = EnsembleRestInk.apply(complete, labels, gray, width, height, staffs);
+        complete = EnsembleMeterMargins.apply(complete, gray, width, height, staffs);
+        complete = EnsembleRestColumns.apply(complete, gray, width, height, staffs);
+        complete = EnsembleBeamEnds.apply(complete, gray, width, height, staffs);
         complete = EnsembleSharpInk.apply(complete, labels, gray, width, height, staffs);
         complete = RestEntryInk.apply(complete, gray, width, height, staffs);
         complete = EnsembleBeamThickness.apply(complete, gray, width, height, staffs);
         complete = RestingRowGrace.apply(complete, gray, width, height, staffs);
         complete = LedgerOctaveHeads.apply(complete, gray, width, height, staffs);
+        if (physicalPage == 0) complete = PairedMeterCopies.apply(complete, gray, width, height, staffs);
         complete = RepeatedQuarterRests.apply(complete, labels, gray, width, height, staffs);
         if (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)
             complete = HollowCadence.apply(complete, labels, gray, width, height, staffs);

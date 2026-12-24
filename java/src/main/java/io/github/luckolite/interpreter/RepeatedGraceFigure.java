@@ -112,10 +112,99 @@ final class RepeatedGraceFigure {
     }
 
 
+    // A compact ornamental beam may recur at another pitch after the same
+    // tied rhythm. Match its contour, spacing and the time left in the bar.
+    static ScorePageInterpretation afterTie(ScorePageInterpretation score) {
+        if (score.notes().size() > 512 || score.beamSource().groups().isEmpty()
+                || score.meterChanges().stream().anyMatch(m -> m.quarterBeats() != 4)
+                || score.notes().stream().noneMatch(ScoreNoteTiming::grace)) return score;
+        var notes = score.notes();
+        var rows = new HashMap<Long, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            rows.computeIfAbsent((long) n.measureIndex() << 32 | n.staffIndex(), k -> new ArrayList<>()).add(i);
+        }
+        for (var r : score.rests()) rows.remove((long) r.measureIndex() << 32 | r.staffIndex());
+        for (var row : rows.values()) row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+        var edits = new HashMap<Integer, ScoreNoteEvent>();
+        examples: for (var group : score.beamSource().resolve().groups()) {
+            if (group.columns().size() < 4 || group.columns().size() > 8) continue;
+            var seed = new ArrayList<ScoreNoteEvent>();
+            for (var c : group.columns()) {
+                if (!c.usable() || c.owners().size() != 1) continue examples;
+                var n = notes.get(c.owners().get(0));
+                if (!ScoreNoteTiming.grace(n) || n.beamCount() != 1 || n.crossStaffBeam()) continue examples;
+                seed.add(n);
+            }
+            var start = seed.get(0);
+            var source = rows.get((long) start.measureIndex() << 32 | start.staffIndex());
+            if (source == null) continue;
+            int pos = source.indexOf(group.columns().get(0).owners().get(0));
+            if (pos < 2 || !notes.get(source.get(pos - 1)).tiedFromPrevious()
+                    || notes.get(source.get(pos - 1)).staffStep() != start.staffStep()) continue;
+            for (var row : rows.values()) {
+                if (row.size() < seed.size() + 3 || row.size() > 24) continue;
+                var first = notes.get(row.get(0));
+                int m = first.measureIndex();
+                if (m < 0 || m >= score.measures().size() || first.staffIndex() != seed.get(0).staffIndex()
+                        || m == seed.get(0).measureIndex() || m == 0 && score.openingPickup()
+                        || score.measures().get(m).cadenceQuarterBeats() != 0) continue;
+                for (int j = 2; j + seed.size() < row.size(); j++) {
+                    var before = notes.get(row.get(j - 2));
+                    var tie = notes.get(row.get(j - 1));
+                    if (!tie.tiedFromPrevious() || tie.staffStep() != before.staffStep()
+                            || tie.staffStep() != notes.get(row.get(j)).staffStep()
+                            || before.beamCount() != 1 || before.augmentationDots() != 0
+                            || ScoreNoteTiming.grace(before) || ScoreNoteTiming.writtenDurationBeats(tie) != 1
+                            || !sameTurn(notes, row, j, seed)
+                            || row.subList(j - 2, j + seed.size()).stream().anyMatch(score.clockContextSource()::ownsNote))
+                        continue;
+                    edits.put(row.get(j - 2), before.withBeamAndStem(0, before.stemDirection(), 1));
+                    for (int id : row.subList(j, j + seed.size())) {
+                        var n = notes.get(id);
+                        edits.put(id, n.withBeamCount(1).withArticulations(n.articulations() | NoteOrnament.GRACE));
+                    }
+                    break;
+                }
+            }
+        }
+        if (edits.isEmpty()) return score;
+        var revised = new ArrayList<>(notes);
+        edits.forEach(revised::set);
+        return score.withNotes(revised, java.util.stream.IntStream.range(0, revised.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
+    }
+
+    private static boolean sameTurn(List<ScoreNoteEvent> notes, List<Integer> row, int j, List<ScoreNoteEvent> seed) {
+        double beats = 0;
+        for (int i = 0; i < row.size(); i++) {
+            var n = notes.get(row.get(i));
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam() || n.boundaryTies() != 0
+                    || n.tupletDivisor() != 1 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0) return false;
+            if (i < j || i >= j + seed.size()) {
+                if (!ScoreNoteTiming.grace(n)) beats += i == j - 2 ? 1 : ScoreNoteTiming.writtenDurationBeats(n);
+                continue;
+            }
+            int k = i - j;
+            if (n.beamCount() < 2 || n.beamCount() > 3 || n.augmentationDots() != 0 || n.tiedFromPrevious()
+                    || n.articulations() != 0 || n.stemDirection() * seed.get(k).stemDirection() < 0) return false;
+            if (k == 0) continue;
+            var prev = notes.get(row.get(i - 1));
+            double dx = n.positionInMeasure() - prev.positionInMeasure();
+            double gap = seed.get(k).positionInMeasure() - seed.get(k - 1).positionInMeasure();
+            if (dx < .015 || dx > .11 || Math.abs(dx - gap) > .022
+                    || n.staffStep() - prev.staffStep() != seed.get(k).staffStep() - seed.get(k - 1).staffStep())
+                return false;
+        }
+        return beats == 4;
+    }
+
+
     // A small, isolated head between complete beams can consume written
     // time when its flag is mistaken for an ordinary eighth. Require a
     // closed bar without it and compare both neighboring head areas.
     static ScorePageInterpretation betweenBeams(ScorePageInterpretation score, byte[] labels, int w, int h) {
+        score = afterTie(score);
         score = parallelPickups(score, labels, w, h);
         score = repeatedEighths(score, labels, w, h);
         if (labels == null || labels.length != (long) w * h || score.meterChanges().size() > 1
@@ -195,7 +284,7 @@ final class RepeatedGraceFigure {
                 .withClockContextSource(score.clockContextSource().withoutNoteObservations(edits.keySet()));
     }
 
-    private static int area(ScoreNoteEvent n, MeasureRegion bar, byte[] labels, int w, int h, int radius) {
+    static int area(ScoreNoteEvent n, MeasureRegion bar, byte[] labels, int w, int h, int radius) {
         int x = Math.round((bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w);
         int y = Math.round(n.pageY() * h);
         if (x < radius || x + radius >= w || y < radius || y + radius >= h) return 0;

@@ -20,6 +20,7 @@ final class PairedWrittenTriplets {
     private PairedWrittenTriplets() {}
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange inherited) {
+        score = ParallelClosingFigures.apply(score, inherited);
         score = RepeatedTripletOpening.apply(score, inherited);
         score = handoff(score, inherited);
         score = nestedDivisions(score, inherited);

@@ -97,12 +97,88 @@ final class TwinTremoloChords {
                             ScoreTremoloSource.ClockPolicy.SHARED_DURATION));
                 }
             }
+            if (m + 1 < score.measures().size()) continuation(edited, m + 1, score.measures().get(m + 1),
+                    labels, ink, w, h, gap, pairs);
             return score.withNotes(edited, owners)
                     .withTremoloSource(ScoreTremoloSource.capture(0, edited.size(), pairs))
                     .withClockContextSource(score.clockContextSource().afterNoteInsertions(owners));
         }
         return score;
     }
+
+    // A following bar can have both upper half notes intact, with a moving
+    // lower voice. Require fresh stroke evidence for each pair independently.
+    static void continuation(List<ScoreNoteEvent> notes, int measure, MeasureRegion bar,
+            byte[] labels, byte[] ink, int w, int h, float gap, List<ScoreTremoloSource.Pair> pairs) {
+        var ids = new ArrayList<Integer>();
+        var held = new ArrayList<Integer>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() != measure || n.staffIndex() != 1) continue;
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.articulations() != 0
+                    || n.augmentationDots() != 0 || n.leadingRestBeats() != 0 || n.boundaryTies() != 0)
+                return;
+            if (n.stemDirection() <= 0) {
+                if (n.followingRestBeats() != 0) return;
+                held.add(i);
+                continue;
+            }
+            if (n.tiedFromPrevious() || n.beamCount() != 0 || n.unbeamedDurationBeats() != 2
+                    || ids.size() != 3 && n.followingRestBeats() != 0) return;
+            ids.add(i);
+        }
+        if (ids.size() != 4 || held.size() != 3 || bar.cadenceQuarterBeats() != 0) return;
+        var firstBass = notes.get(held.get(0));
+        var bass = notes.get(held.get(1));
+        var end = notes.get(held.get(2));
+        var release = notes.get(ids.get(3));
+        if (firstBass.tiedFromPrevious() || bass.tiedFromPrevious() || !end.tiedFromPrevious()
+                || firstBass.unbeamedDurationBeats() != 2 || firstBass.beamCount() != 0
+                || bass.beamCount() != 2 || end.beamCount() != 1 || release.followingRestBeats() != .5f
+                || bass.staffStep() != firstBass.staffStep() || bass.staffStep() != end.staffStep()
+                || bass.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || end.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || Math.abs(firstBass.positionInMeasure() - notes.get(ids.get(0)).positionInMeasure()) > .018
+                || Math.abs(bass.positionInMeasure() - notes.get(ids.get(2)).positionInMeasure()) > .018
+                || end.positionInMeasure() < bass.positionInMeasure() + .10
+                || end.positionInMeasure() >= release.positionInMeasure() - .018) return;
+        var found = new ArrayList<ScoreTremoloSource.Pair>();
+        float unit = (bar.right() - bar.left()) * w;
+        for (int id : held) {
+            var n = notes.get(id);
+            float x = bar.left() * w + unit * n.positionInMeasure();
+            float y = n.pageY() * h;
+            if (DottedOpenChordInk.stem(ink, w, h, x, y, y + gap * 2, gap, 1) < 0) return;
+        }
+        for (int i = 0; i < ids.size(); i += 2) {
+            int a = ids.get(i), b = ids.get(i + 1);
+            var first = notes.get(a);
+            var last = notes.get(b);
+            if (first.staffStep() <= bass.staffStep() || last.staffStep() <= bass.staffStep()
+                    || Math.abs(first.positionInMeasure() - (.10 + i * .25)) > .12
+                    || Math.abs(last.positionInMeasure() - (.35 + i * .25)) > .12) return;
+            float x = bar.left() * w + unit * first.positionInMeasure();
+            float rx = bar.left() * w + unit * last.positionInMeasure();
+            float y = first.pageY() * h;
+            if (rx - x < 4 * gap || rx - x > 9 * gap) return;
+            var mark = FloatingTremoloStrokes.find(labels, ink, w, h, Math.round(x - gap), Math.round(rx + gap),
+                    Math.round(y - 4 * gap), Math.round(y + 2 * gap), gap);
+            if (mark == null || mark.left() < x + .7 * gap || mark.right() > rx + .85 * gap) return;
+            var box = new ScoreTremoloSource.Evidence(0, mark.left() / (float) w, mark.top() / (float) h,
+                    mark.right() / (float) w, mark.bottom() / (float) h);
+            found.add(new ScoreTremoloSource.Pair("detached:" + a,
+                    List.of(new ScoreTremoloSource.Anchor(0, a)),
+                    List.of(new ScoreTremoloSource.Anchor(0, b)), 3, List.of(box),
+                    ScoreTremoloSource.ClockPolicy.SHARED_DURATION));
+        }
+        notes.set(held.get(0), firstBass.withStemDirection(-1));
+        notes.set(held.get(1), bass.withBeamAndStem(0, -1, 1));
+        notes.set(held.get(2), end.withStemDirection(-1).withFollowingRest(.5f));
+        notes.set(ids.get(3), release.withFollowingRest(0));
+        pairs.addAll(found);
+    }
+
 
     private static Duo read(List<ScoreNoteEvent> notes, List<Integer> ids, int from, int end,
             MeasureRegion bar, byte[] labels, byte[] ink, int w, int h, float gap) {

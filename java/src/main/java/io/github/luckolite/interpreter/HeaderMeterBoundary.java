@@ -1,0 +1,70 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.List;
+
+/** A column of repeated time signatures can be mistaken for a bar before a pickup. */
+final class HeaderMeterBoundary {
+    private HeaderMeterBoundary() {}
+
+    static List<MeasureRegion> recover(List<MeasureRegion> bars, byte[] labels, byte[] gray, int w, int h) {
+        if (bars.size() < 3 || w < 1 || h < 1 || labels == null || gray == null
+                || labels.length != (long) w * h || gray.length != labels.length) return bars;
+        var lead = bars.get(0);
+        var pickup = bars.get(1);
+        var next = bars.get(2);
+        float span = next.right() - next.left();
+        if (span <= 0 || lead.cadenceQuarterBeats() != 0
+                || lead.right() - lead.left() >= .65f * span
+                || pickup.right() - pickup.left() >= .65f * span
+                || lead.right() > pickup.left() || pickup.right() > next.left()
+                || Math.abs(lead.top() - next.top()) > .02f || Math.abs(lead.bottom() - next.bottom()) > .02f
+                || Math.abs(lead.top() - pickup.top()) > .02f || Math.abs(lead.bottom() - pickup.bottom()) > .02f)
+            return bars;
+        int l = Math.round(lead.left() * w), r = Math.round(pickup.left() * w);
+        int top = Math.round(lead.top() * h), bottom = Math.round(lead.bottom() * h);
+        if (!headerOnly(labels, w, h, l, r, top, bottom)) return bars;
+
+        float seam = (lead.right() + pickup.left()) * w / 2;
+        String meter = null;
+        int first = -1;
+        boolean repeated = false;
+        for (var crop : MeterChangeDetector.candidates(labels, gray, w, h)) {
+            float gap = crop.gap();
+            if (!(gap >= 6 && gap <= 48) || crop.top() < top || crop.bottom() > bottom
+                    || Math.abs((crop.left() + crop.right()) / 2f - seam) > gap
+                    || crop.left() < l + gap || crop.right() > pickup.right() * w - 2 * gap) continue;
+            var reading = MeterFontMatcher.readCrop(gray, w, h, crop);
+            if (reading.text().isBlank() || reading.topScore() < .84f || reading.bottomScore() < .84f) continue;
+            if (meter == null) {
+                meter = reading.text();
+                first = crop.firstLine();
+            } else if (!meter.equals(reading.text())) return bars;
+            else if (Math.abs(first - crop.firstLine()) > 5 * gap) repeated = true;
+        }
+        // Rebuild source ownership from the remaining regions, before assigning indices.
+        return repeated ? List.copyOf(bars.subList(1, bars.size())) : bars;
+    }
+
+    static boolean headerOnly(byte[] labels, int w, int h, int l, int r, int top, int bottom) {
+        if (l < 0 || r > w || top < 0 || bottom > h || r - l < 12 || bottom - top < 40) return false;
+        int key = 0, symbols = 0, heads = 0, vertical = 0;
+        for (int y = top; y < bottom; y++) {
+            for (int i = y * w + l, end = y * w + r; i < end; i++) {
+                switch (labels[i]) {
+                    case OmrMeasurePostProcessor.CLEF_OR_KEY -> key++;
+                    case OmrMeasurePostProcessor.SYMBOL -> symbols++;
+                    case OmrMeasurePostProcessor.NOTEHEAD -> {
+                        // Small fragments inside a digit may carry a head label.
+                        if (i - y * w < r - (r - l) / 3) return false;
+                        heads++;
+                    }
+                    case OmrMeasurePostProcessor.STEM_OR_REST -> vertical++;
+                }
+            }
+        }
+        int height = bottom - top;
+        return key >= height && symbols >= height && heads <= height / 16 && vertical <= height / 16;
+    }
+}

@@ -22,7 +22,7 @@ final class LedgerPitchInk {
             int inward = step < 0 ? 1 : -1;
             if (n.staffCount() != staffs.size() || n.staffIndex() < 0 || n.staffIndex() >= staffs.size()
                     || staffs.get(n.staffIndex()).index() != n.staffIndex()
-                    || n.stemDirection() != inward || n.tiedFromPrevious() || n.crossStaffBeam()
+                    || n.tiedFromPrevious() || n.crossStaffBeam()
                     || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                     || ScoreNoteTiming.grace(n))
                 continue;
@@ -32,7 +32,10 @@ final class LedgerPitchInk {
             int x = Math.round(w * (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())));
             int y = Math.round(h * n.pageY());
             int target;
-            if (distance >= 3 && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+            int depth = step <= -4 && distance <= 6 && n.staffCount() == 2 ? lowerDepth(gray, w, h, x, y, gap, distance) : 0;
+            if (depth > 0) target = -depth;
+            else if (n.stemDirection() != inward || distance > 7) continue;
+            else if (distance >= 3 && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                     && (confirmed(gray, w, h, x, y, gap, inward, distance, false)
                     || (distance == 4 && n.beamCount() > 0 && staffs.size() >= 3
                     && shortLedger(gray, w, h, x, y, gap, inward)))) target = step + inward;
@@ -58,6 +61,68 @@ final class LedgerPitchInk {
     // A one-step correction changes a line to a space or vice versa. Require
     // every ledger on the staff side. An outward shift also needs a full
     // staff line beyond the short ledgers to establish the outer pitch.
+    // Count short printed rules up to the first full staff rule. Wider spacing
+    // between ledger lines can make a regular staff grid read a step too low.
+    static int lowerDepth(byte[] g, int w, int h, int x, int y, float gap, int distance) {
+        int max = Math.round((distance * .5f + .4f) * gap);
+        int wing = Math.round(2.25f * gap);
+        if (distance < 4 || distance > 6 || gap < 11 || gap > 30
+                || y < max + 4.4f * gap || y + gap >= h || x < wing || x + wing >= w) return 0;
+        int near = Math.round(.58f * gap), full = Math.round(1.6f * gap);
+        int rows = 0, lines = 0;
+        float first = -1, last = -1;
+        boolean wide = false;
+        for (int dy = -Math.round(.38f * gap); dy <= max; dy++) {
+            int at = (y - dy) * w + x;
+            int a = 0, b = 0;
+            while (a < full && (g[at - a - 1] & 255) < 170) a++;
+            while (b < full && (g[at + b + 1] & 255) < 170) b++;
+            boolean rule = false;
+            if (Math.max(a, b) == full) {
+                int across = 0;
+                for (int dx = -wing; dx <= wing; dx++) if ((g[at + dx] & 255) < 170) across++;
+                rule = across > .90f * (2 * wing + 1);
+            }
+            if (rule || Math.min(a, b) >= near && a + b >= 1.63f * gap && (g[at] & 255) < 170) {
+                if (++rows > .48f * gap) return 0;
+                if (rule) wide = true;
+                continue;
+            }
+            if (rows == 0) continue;
+            if (rows == 1) { rows = 0; wide = false; continue; }
+            float offset = (dy - (rows + 1) * .5f) / gap;
+            if (lines > 0 && (offset - last < .84f || offset - last > 1.64f)) return 0;
+            if (wide) {
+                if (lines == 0 || offset - last < 1.03f || offset < 1.82f) return 0;
+                int depth = lines * 2 + (first > .44f ? 1 : 0);
+                if (depth >= distance || depth < distance - 2 || depth < 3) return 0;
+                int center = y - Math.round(offset * gap), band = Math.round(.2f * gap);
+                for (int line = 1; line <= 4; line++) {
+                    int expected = center - Math.round(line * gap);
+                    int hits = 0;
+                    for (int dx = -wing; dx <= wing; dx++) {
+                        for (int dy2 = -band; dy2 <= band; dy2++) {
+                            if ((g[(expected + dy2) * w + x + dx] & 255) >= 170) continue;
+                            hits++;
+                            break;
+                        }
+                    }
+                    if (hits < .86f * (2 * wing + 1)) return 0;
+                }
+                return depth;
+            }
+            if (lines == 0) {
+                if (offset < -.18f || offset > 1.02f || offset > .19f && offset < .48f) return 0;
+                first = offset;
+            }
+            lines++;
+            last = offset;
+            rows = 0;
+        }
+        return 0;
+    }
+
+
     private static boolean confirmed(byte[] g, int w, int h, int x, int y, float gap,
             int inward, int distance, boolean outward) {
         boolean onLine = distance % 2 == 1;

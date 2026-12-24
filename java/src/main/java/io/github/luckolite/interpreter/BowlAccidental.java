@@ -42,10 +42,49 @@ final class BowlAccidental {
             if (fixed == null) fixed = new ArrayList<>(notes);
             fixed.set(i, n.withWrittenAccidental(value));
             if (displaced) carrySecond(notes, fixed, i, labels, w, h, bar, gap);
+            else if (value == ScoreNoteEvent.ACCIDENTAL_FLAT)
+                carryRepeatedFlat(fixed, i, labels, w, h, bar, gap);
         }
         if (fixed == null) return score;
         return score.withNotes(fixed, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
+    }
+
+    // A flat recovered from ink late in recognition also applies to a later
+    // attack in the same register. Stop at any possible new printed sign.
+    static void carryRepeatedFlat(List<ScoreNoteEvent> notes, int owner, byte[] labels,
+            int w, int h, MeasureRegion bar, float gap) {
+        var first = notes.get(owner);
+        if (!(gap >= 6 && gap <= 48) || first.stemDirection() == 0) return;
+        float span = (bar.right() - bar.left()) * w;
+        float previous = first.positionInMeasure();
+        for (int j = owner + 1; j < notes.size(); j++) {
+            var n = notes.get(j);
+            if (n.measureIndex() != first.measureIndex()) return;
+            if (n.staffIndex() != first.staffIndex()) continue;
+            if (n.clefBottomDiatonic() != first.clefBottomDiatonic()) return;
+            if (n.staffStep() != first.staffStep()) continue;
+            if (n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.stemDirection() != first.stemDirection() || n.boundaryTies() != 0
+                    || (n.positionInMeasure() - previous) * span < 1.6f * gap) return;
+            if (!clearPrefix(labels, w, h, n, bar, gap)) return;
+            notes.set(j, n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FLAT));
+            previous = n.positionInMeasure();
+        }
+    }
+
+    private static boolean clearPrefix(byte[] labels, int w, int h, ScoreNoteEvent n,
+            MeasureRegion bar, float gap) {
+        float span = (bar.right() - bar.left()) * w;
+        int x = Math.round(bar.left() * w + n.positionInMeasure() * span);
+        int y = Math.round(n.pageY() * h);
+        if (x < 3 * gap || x >= w || y < 2 * gap || y + gap >= h) return false;
+        int ink = 0;
+        for (int v = y - Math.round(1.5f * gap); v <= y + .8f * gap; v++)
+            for (int u = x - Math.round(2.4f * gap); u <= x - .72f * gap; u++)
+                if (labels[v * w + u] == OmrMeasurePostProcessor.CLEF_OR_KEY) ink++;
+        return ink < .12f * gap * gap;
     }
 
     // The flat belongs to the lower member of a second. Its next attack
@@ -66,14 +105,8 @@ final class BowlAccidental {
                     || notes.stream().noneMatch(p -> p.measureIndex() == n.measureIndex()
                             && p.staffIndex() == n.staffIndex() && p.staffStep() == n.staffStep() + 1
                             && Math.abs(p.positionInMeasure() - n.positionInMeasure()) * span < .35f * gap)) return;
-            int x = Math.round(bar.left() * w + n.positionInMeasure() * span);
-            int y = Math.round(n.pageY() * h);
-            if (x < 3 * gap || x >= w || y < 2 * gap || y + gap >= h) return;
-            int ink = 0;
-            for (int v = y - Math.round(1.5f * gap); v <= y + .8f * gap; v++)
-                for (int u = x - Math.round(2.4f * gap); u <= x - .72f * gap; u++)
-                    if (labels[v * w + u] == OmrMeasurePostProcessor.CLEF_OR_KEY) ink++;
-            if (ink < .12f * gap * gap) fixed.set(j, n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FLAT));
+            if (clearPrefix(labels, w, h, n, bar, gap))
+                fixed.set(j, n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FLAT));
             return;
         }
     }

@@ -18,7 +18,8 @@ final class OpenChordHeads {
         score = splitSeconds(score, source, width, height, staffs);
         if (prepared == source) return score;
         score = recover(score, prepared, source, width, height, staffs, false, false);
-        return sharedEighths(score, prepared, source, width, height, staffs);
+        score = sharedEighths(score, prepared, source, width, height, staffs);
+        return beamThroughHalf(score, prepared, source, width, height, staffs);
     }
 
     // A ledger line through a solid oval can give one head a spurious half value.
@@ -53,6 +54,65 @@ final class OpenChordHeads {
         }
         return changes == null ? score : score.withNotes(changes, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
+    }
+
+    // A worn patch in a filled oval can mimic a half note. An unbroken beam
+    // joined to both shafts fixes its value independently of the head fill.
+    private static ScorePageInterpretation beamThroughHalf(ScorePageInterpretation page,
+            byte[] prepared, byte[] source, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs.size() < 3 || page.notes().size() > 1024) return page;
+        var notes = page.notes();
+        List<ScoreNoteEvent> changed = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != staffs.size() || n.staffIndex() < 0 || n.staffIndex() >= staffs.size()
+                    || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()
+                    || n.unbeamedDurationBeats() != 2 || n.beamCount() != 0 || !ordinary(n)) continue;
+            var bar = page.measures().get(n.measureIndex());
+            float gap = staffs.get(n.staffIndex()).gap();
+            if (!(gap >= 10 && gap <= 32)) continue;
+            var line = new ArrayList<ScoreNoteEvent>();
+            for (var peer : notes)
+                if (peer.measureIndex() == n.measureIndex() && peer.staffIndex() == n.staffIndex()) line.add(peer);
+            if (line.size() < 5 || line.size() > 16 || line.stream().anyMatch(p -> p != n
+                    && (!ordinary(p) || p.beamCount() != 1 || p.stemDirection() != n.stemDirection()))) continue;
+            line.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            int pos = line.indexOf(n);
+            if (pos <= 0 || pos + 1 == line.size()) continue;
+            float px = x(bar, n, w), py = n.pageY() * h;
+            var left = line.get(pos - 1);
+            var right = line.get(pos + 1);
+            if (Math.abs(x(bar, left, w) + x(bar, right, w) - 2 * px) > gap * .45f) continue;
+            for (var peer : List.of(left, right)) {
+                float qx = x(bar, peer, w), qy = peer.pageY() * h;
+                if (!joinedShafts(source, w, h, px, py, qx, qy, gap, n.stemDirection())
+                        || !joinedShafts(prepared, w, h, px, py, qx, qy, gap, n.stemDirection())) continue;
+                if (changed == null) changed = new ArrayList<>(notes);
+                changed.set(i, n.withBeamAndStem(1, n.stemDirection(), 0));
+                break;
+            }
+        }
+        return changed == null ? page : page.withNotes(changed, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(page.clockContextSource());
+    }
+
+    static boolean joinedShafts(byte[] ink, int w, int h, float x, float y, float qx, float qy, float gap, int dir) {
+        if (Math.abs(x - qx) < 1.45f * gap || Math.abs(x - qx) > 4 * gap) return false;
+        float level = dir > 0 ? Math.min(y, qy) : Math.max(y, qy);
+        int rows = 0;
+        for (int i = Math.round(2.4f * gap); i <= 4.3f * gap; i++) {
+            int at = Math.round(level) - i * dir;
+            if (at < 0 || at >= h) return false;
+            int left = Math.round(Math.min(x, qx) + dir * gap * .55f), right = Math.round(Math.max(x, qx) + dir * gap * .55f);
+            if (left < 0 || right >= w) return false;
+            int dark = 0;
+            for (int col = left; col <= right; col++) if ((ink[at * w + col] & 255) < 160) dark++;
+            if (dark < .91f * (right - left + 1)) rows = 0;
+            else if (++rows >= .36f * gap)
+                return DottedOpenChordInk.stem(ink, w, h, x, Math.min(y, at), Math.max(y, at), gap, dir) >= 0
+                        && DottedOpenChordInk.stem(ink, w, h, qx, Math.min(qy, at), Math.max(qy, at), gap, dir) >= 0;
+        }
+        return false;
     }
 
     private static boolean ordinary(ScoreNoteEvent n) {
@@ -174,7 +234,7 @@ final class OpenChordHeads {
         return true;
     }
 
-    private static boolean splitPocket(byte[] gray, int width, int height, int x, int y, float gap) {
+    static boolean splitPocket(byte[] gray, int width, int height, int x, int y, float gap) {
         int side = Math.round(.72f * gap), radius = Math.round(.35f * gap);
         if (x < side || x + side >= width || y < radius || y + radius >= height) return false;
         int lines = 0;

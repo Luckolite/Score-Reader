@@ -34,17 +34,13 @@ final class JoinedTremoloStrokes {
                     continue;
                 }
             }
-            if (!joined(pair.source(), a, b)
-                    && !(pair.source().strokes() == 3 && pair.source().first().size() == 1
-                    && pair.source().second().size() == 1 && endpoint(a) && endpoint(b)
-                    && pair.source().clockPolicy() == ScoreTremoloSource.ClockPolicy.SHARED_DURATION
-                    && a.stemDirection() == b.stemDirection())) continue;
+            if (!joined(pair.source(), a, b)) continue;
             for (int dir : new int[] {a.stemDirection(), -a.stemDirection()}) {
                 var lane = new java.util.ArrayList<ScoreNoteEvent>();
                 for (var n : notes) {
                     if (n.staffIndex() != a.staffIndex() || n.staffCount() != a.staffCount()
                             || n.measureIndex() != a.measureIndex()) continue;
-                    if (!regular(n)) {
+                    if (!regular(n) && !(pair.source().strokes() == 3 && trailingTie(n, a))) {
                         lane.clear();
                         break;
                     }
@@ -64,6 +60,7 @@ final class JoinedTremoloStrokes {
         double span = lane.get(0).leadingRestBeats(), duration = 0;
         for (int i = 0; i < lane.size(); i++) {
             var n = lane.get(i);
+            if (n.followingRestBeats() > 0 && i + 1 != lane.size()) return;
             double beats = advances.getOrDefault(n, ScoreNoteTiming.writtenDurationBeats(n));
             if (!Double.isFinite(beats) || beats <= 0) return;
             if (n.positionInMeasure() - x > .018f) {
@@ -73,7 +70,7 @@ final class JoinedTremoloStrokes {
             } else if (beats != duration) return;
             starts[i] = span;
         }
-        span += duration;
+        span += duration + lane.get(lane.size() - 1).followingRestBeats();
         for (int i = 0; i < lane.size(); i++) pulses.put(lane.get(i), new Pulse(starts[i], span));
     }
 
@@ -216,7 +213,7 @@ final class JoinedTremoloStrokes {
 
     static boolean joined(ScoreTremoloSource.Pair pair, ScoreNoteEvent a, ScoreNoteEvent b) {
         return pair.clockPolicy() == ScoreTremoloSource.ClockPolicy.SHARED_DURATION
-                && pair.strokes() == 2 && pair.first().size() == 1 && pair.second().size() == 1
+                && (pair.strokes() == 2 || pair.strokes() == 3) && pair.first().size() == 1 && pair.second().size() == 1
                 && endpoint(a) && endpoint(b) && a.stemDirection() == b.stemDirection();
     }
 
@@ -224,6 +221,18 @@ final class JoinedTremoloStrokes {
         return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
                 && n.stemDirection() != 0 && !n.crossStaffBeam() && n.tupletDivisor() == 1
                 && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0;
+    }
+
+    static boolean counterVoice(ScoreTremoloSource.Pair pair, ScoreNoteEvent a, ScoreNoteEvent b,
+            ScoreNoteEvent other) {
+        return joined(pair, a, b) && other.stemDirection() == -a.stemDirection()
+                && (pair.strokes() == 2 ? regular(other) : trailingTie(other, a));
+    }
+
+    private static boolean trailingTie(ScoreNoteEvent n, ScoreNoteEvent owner) {
+        return n.tiedFromPrevious() && n.stemDirection() == -owner.stemDirection()
+                && n.followingRestBeats() == .5 && n.beamCount() == 1 && n.augmentationDots() == 0
+                && regular(n.withFollowingRest(0));
     }
 
     static boolean endpoint(ScoreNoteEvent n) {
