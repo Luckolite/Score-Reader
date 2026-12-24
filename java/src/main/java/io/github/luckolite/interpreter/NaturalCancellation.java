@@ -31,7 +31,9 @@ final class NaturalCancellation {
             var bar = score.measures().get(n.measureIndex());
             float x = w * (bar.left() + n.positionInMeasure() * (bar.right() - bar.left()));
             float gap = staffs.get(n.staffIndex()).gap();
-            if (!confirmed(gray, raw, w, h, x, n.pageY() * h, gap)) continue;
+            if (!confirmed(gray, raw, w, h, x, n.pageY() * h, gap)
+                    && !repeatedSharp(notes, i, gray, raw, w, h, w * (bar.right() - bar.left()), x, gap))
+                continue;
             if ((n.staffStep() < 0 || n.staffStep() > 8)
                     && !pairedNatural(notes, n, gap, w * (bar.right() - bar.left()))) continue;
             if (updated == null) updated = new ArrayList<>(notes);
@@ -53,6 +55,28 @@ final class NaturalCancellation {
                     && Math.abs(peer.staffStep() - n.staffStep()) == 7
                     && Math.abs(peer.positionInMeasure() - n.positionInMeasure()) * span < .45f * gap)
                 return true;
+        }
+        return false;
+    }
+
+    // An off-centre head can shift the search across a staff rule. The previous
+    // attack on the same written step provides a second estimate of the row.
+    static boolean repeatedSharp(List<ScoreNoteEvent> notes, int index, byte[] gray, byte[] raw,
+            int w, int h, float span, float x, float gap) {
+        var current = notes.get(index);
+        if (current.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP || current.beamCount() == 0
+                || current.staffStep() < 0 || current.staffStep() > 8 || current.stemDirection() == 0) return false;
+        for (int i = index - 1; i >= 0 && index - i <= 16; i--) {
+            var prior = notes.get(i);
+            if (prior.measureIndex() != current.measureIndex()) break;
+            if (prior.staffIndex() != current.staffIndex() || prior.staffStep() != current.staffStep()) continue;
+            float dx = (current.positionInMeasure() - prior.positionInMeasure()) * span;
+            float dy = Math.abs(prior.pageY() - current.pageY()) * h;
+            return prior.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP
+                    && prior.beamCount() == current.beamCount() && prior.stemDirection() == current.stemDirection()
+                    && prior.clefBottomDiatonic() == current.clefBottomDiatonic()
+                    && dx > gap * 2 && dx < gap * 12 && dy > gap * .07f && dy < gap * .23f
+                    && confirmed(gray, raw, w, h, x, prior.pageY() * h, gap);
         }
         return false;
     }

@@ -104,4 +104,37 @@ public class EnsembleRestInkTest {
         assertEquals(4,heading(3,false,false).notes().size());
         assertEquals(5,heading(3,true,true).notes().size());
     }
+
+    private static ScorePageInterpretation compactOpening(int signatures, int rests) {
+        byte[] gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        var staffs = new ArrayList<PlayingTechniqueDetector.Staff>();
+        var silent = new ArrayList<ScoreRestEvent>();
+        for (int i = 0; i < 4; i++) {
+            int y = 100 + i * 180;
+            staffs.add(new PlayingTechniqueDetector.Staff(y - 40, y + 40, 20, i, 4));
+            if (i < signatures) {
+                fill(gray, 56, y - 16, 64, y + 16, (byte) 0);
+                fill(gray, 76, y - 16, 84, y - 4, (byte) 0);
+            }
+            if (i > 0 && i <= rests) silent.add(new ScoreRestEvent(0, .6f, (float)y/H, .04f, i, 4, .5));
+        }
+        var notes = List.of(
+                new ScoreNoteEvent(0, .02f, 4, 0, 4, 100f/H, false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1),
+                new ScoreNoteEvent(0, .02f, 4, 1, 4, 280f/H, false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1),
+                new ScoreNoteEvent(0, .62f, 2, 0, 4, 120f/H, false, 0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0)
+                        .withStemDirection(1));
+        var bars = List.of(new MeasureRegion(.1f, .3f, 0, 1), new MeasureRegion(.32f, .92f, 0, 1));
+        var score = new ScorePageInterpretation(bars, notes).withRests(silent);
+        return EnsembleRestInk.apply(score, new byte[gray.length], gray, W, H, staffs);
+    }
+
+    @Test public void requiresCompletePickupAndEveryCommonTimeSign() {
+        var result = compactOpening(4, 3);
+        assertEquals(1, result.notes().size());
+        assertTrue(result.openingPickup());
+        assertEquals(3, compactOpening(3, 3).notes().size());
+        assertEquals(3, compactOpening(4, 2).notes().size());
+    }
+
 }

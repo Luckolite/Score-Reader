@@ -227,10 +227,60 @@ final class SixteenthBeamRailAlias {
             }
             if (alias == null) alias = lowerChordRailAlias(row, bar, gray, raw, width, height);
             if (alias == null) alias = rectangularRail(row, bar, gray, raw, width, height);
+            if (alias == null) alias = ensembleRail(row, bar, gray, raw, width, height);
             if (alias != null) removed.add(alias);
         }
         return removed.isEmpty() ? notes : notes.stream().filter(note -> !removed.contains(note)).toList();
     }
+
+    // A double beam can swallow the upper staff line and produce a
+    // stemless chord member at its right endpoint. The lower member owns
+    // the stem. Require an uninterrupted rectangular rail in both images.
+    private static ScoreNoteEvent ensembleRail(List<ScoreNoteEvent> row, MeasureRegion bar,
+            byte[] gray, byte[] raw, int w, int h) {
+        if (row.size() > 128) return null;
+        float span = (bar.right() - bar.left()) * w;
+        for (var n : row) {
+            if (n.staffCount() < 3 || n.stemDirection() != 0 || n.beamCount() != 2
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.augmentationDots() != 0
+                    || n.boundaryTies() != 0 || n.tiedFromPrevious() || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
+                    || n.octaveShift() != 0 || n.harmonicSemitones() != 0 || n.tupletDivisor() != 1) continue;
+            for (var p : row) {
+                int steps = n.staffStep() - p.staffStep();
+                if (p.staffIndex() != n.staffIndex() || p.stemDirection() != 1 || p.beamCount() != 1
+                        || p.articulations() != n.articulations() || steps < 5 || steps > 10) continue;
+                float gap = 2 * (p.pageY() - n.pageY()) * h / steps;
+                if (!(gap >= 10 && gap <= 32)
+                        || Math.abs(n.positionInMeasure() - p.positionInMeasure()) * span > .22f * gap) continue;
+                int x = Math.round(bar.left() * w + span * n.positionInMeasure());
+                int y = Math.round(n.pageY() * h);
+                for (var q : row) {
+                    float advance = (n.positionInMeasure() - q.positionInMeasure()) * span;
+                    if (q.staffIndex() != n.staffIndex() || q.stemDirection() != 1 || q.beamCount() != 2
+                            || advance < 2 * gap || advance > 4 * gap) continue;
+                    if (railEnd(gray, w, h, x, y, gap) && railEnd(raw, w, h, x, y, gap)) return n;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean railEnd(byte[] gray, int width, int height, int x, int y, float gap) {
+        int left = Math.round(x - 1.25f * gap), right = Math.round(x + .35f * gap);
+        int radius = Math.round(.8f * gap);
+        if (left < 0 || right >= width || y < radius || y + radius >= height) return false;
+        int fullRows = 0;
+        for (int j = -radius; j <= radius; j++) {
+            int ink = 0;
+            for (int i = left; i <= right; i++)
+                if ((gray[(y + j) * width + i] & 255) < 150) ink++;
+            if (Math.abs(j) == radius && ink > (right - left + 1) * .15f) return false;
+            if (ink >= (right - left + 1) * .93f) fullRows++;
+        }
+        return fullRows >= 1.05f * gap;
+    }
+
 
     // A false head on a thick rail has a long rectangular footprint with
     // paper above and below. Require both attacks and their common beam.

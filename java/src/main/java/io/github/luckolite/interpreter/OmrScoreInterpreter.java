@@ -2570,10 +2570,13 @@ final class OmrScoreInterpreter {
             boolean upperSpaceAtBeamBoundary = physicalStaff != null
                     && upperSpaceAtDoubleBeamEdge(labels, gray, annotationGray, width, height,
                             head, physicalStaff, staff, staffs, heads);
+            Component displacedLedger = null;
             if (!paleBassFlag && !unpitched && physicalStaff != null && !roundedLedgerGraces.contains(head)
                     && !accidentalGraces.contains(head)
-                    && unsupportedCompactLowerHead(gray, annotationGray, width, height, head, physicalStaff))
-                continue;
+                    && unsupportedCompactLowerHead(gray, annotationGray, width, height, head, physicalStaff)) {
+                displacedLedger = displacedLedgerOwner(gray, annotationGray, width, height, head, physicalStaff, heads);
+                if (displacedLedger == null) continue;
+            }
             float ledgerClearance = 1.8f;
             // An undersized detached head-like mark near the staff has no shaft to
             // establish notation ownership. Its printed ledger must do so.
@@ -2585,6 +2588,7 @@ final class OmrScoreInterpreter {
                                     && head.area <= physicalStaff.pitchGap * physicalStaff.pitchGap * .5f)
                             || (head.maxX - head.minX + 1 <= physicalStaff.pitchGap * 1.35f
                                     && hasOpenCenter(labels, gray, width, height, head, physicalStaff.pitchGap)))
+                    && displacedLedger == null
                     && attachedRawStem(gray, width, height, head, physicalStaff.pitchGap) == null)
                 ledgerClearance = .95f;
             int stackedLedgerStep = unpitched || physicalStaff == null || annotationGray == null || gray == null
@@ -4808,6 +4812,10 @@ final class OmrScoreInterpreter {
             if (secondBeams == 1 && seconds.size() == 2
                     && displacedSecondDoubleFlag(beamLabels, gray, annotationGray, width, height,
                             head, rhythmStaff)) secondBeams = 2;
+            if (displacedLedger != null && seconds.isEmpty()) {
+                float delta = (displacedLedger.centerX - head.centerX) / width / (measure.right() - measure.left());
+                event = event.withPositionInMeasure(position + delta).withStemDirection(1);
+            }
             if (seconds.isEmpty()) detected.add(new DetectedNote(event, head, staff.gap));
             else
                 for (Component part : seconds) {
@@ -33011,6 +33019,43 @@ final class OmrScoreInterpreter {
     }
 
     /** A small patch just outside the staff needs a head core, shaft, or printed ledger. */
+    // A note printed to the right of a shaft can lose its outer half in the
+    // semantic mask. Require two normal heads sharing that shaft on the left.
+    private static Component displacedLedgerOwner(byte[] gray, byte[] raw, int width, int height,
+            Component seed, Staff staff, List<Component> heads) {
+        float gap = staff.pitchGap;
+        if (gap < 10 || gap > 28 || seed.area < .16f * gap * gap || seed.area > .52f * gap * gap
+                || Math.abs(seed.centerY - staff.pitchBottom - 1.5f * gap) > .3f * gap) return null;
+        Component lower = null, upper = null;
+        for (var peer : heads) {
+            float dx = seed.centerX - peer.centerX, dy = peer.centerY - seed.centerY;
+            if (dx < .65f * gap || dx > 1.35f * gap || peer.maxX - peer.minX + 1 < .8f * gap
+                    || peer.area < .45f * gap * gap) continue;
+            if (dy > .3f * gap && dy < .8f * gap) lower = peer;
+            if (dy < -.6f * gap && dy > -1.25f * gap) upper = peer;
+        }
+        if (lower == null || upper == null || Math.abs(lower.centerX - upper.centerX) > .25f * gap
+                || Math.abs(lower.centerY - upper.centerY - 1.5f * gap) > .25f * gap) return null;
+        return ledgerSecondInk(gray, width, height, upper.centerX, upper.centerY, seed.centerX, seed.centerY, gap)
+                && ledgerSecondInk(raw, width, height, upper.centerX, upper.centerY, seed.centerX, seed.centerY, gap)
+                ? lower : null;
+    }
+
+    static boolean ledgerSecondInk(byte[] gray, int width, int height, float x, float y,
+            float seedX, float seedY, float gap) {
+        int shaft = DottedOpenChordInk.stem(gray, width, height, x, y - 2.5f * gap, y, gap, 1);
+        if (shaft < 0 || shaft >= seedX || seedX + gap >= width || seedY + gap >= height || seedY < gap)
+            return false;
+        int fullRows = 0;
+        for (int dy = 0; dy < .55f * gap; dy++) {
+            int dark = 0;
+            for (int dx = 0; dx < .55f * gap; dx++)
+                if ((gray[(Math.round(seedY) + dy) * width + Math.round(seedX) + dx] & 255) < 155) dark++;
+            if (dark >= .42f * gap) fullRows++;
+        }
+        return fullRows >= .38f * gap;
+    }
+
     private static boolean unsupportedCompactLowerHead(
             byte[] gray, byte[] source, int width, int height, Component head, Staff staff) {
         if (gray == null || source == null) return false;

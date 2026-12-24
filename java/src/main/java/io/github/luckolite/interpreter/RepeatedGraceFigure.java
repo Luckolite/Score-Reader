@@ -116,6 +116,7 @@ final class RepeatedGraceFigure {
     // time when its flag is mistaken for an ordinary eighth. Require a
     // closed bar without it and compare both neighboring head areas.
     static ScorePageInterpretation betweenBeams(ScorePageInterpretation score, byte[] labels, int w, int h) {
+        score = parallelPickups(score, labels, w, h);
         score = repeatedEighths(score, labels, w, h);
         if (labels == null || labels.length != (long) w * h || score.meterChanges().size() > 1
                 || score.beamSource().groups().size() < 2) return score;
@@ -338,5 +339,72 @@ final class RepeatedGraceFigure {
         }
         if (grace < 2 || hands != 3 || ((masks[0] | masks[1]) & 6) != 6) return Double.NaN;
         return 1.5 * (int) (3 * target.positionInMeasure());
+    }
+
+    // A reduced opening flag can be mistaken for an extra eighth. Require
+    // parallel attacks in separate parts and a full bar without either flag.
+    private static ScorePageInterpretation parallelPickups(ScorePageInterpretation score,
+            byte[] labels, int w, int h) {
+        if (labels == null || labels.length != (long) w * h || score.meterChanges().size() != 1
+                || score.notes().size() > 1024) return score;
+        var meter = score.meterChanges().get(0);
+        if (meter.measureIndex() != 0) return score;
+        var notes = score.notes();
+        record Entry(int id, float attack, float principal) {}
+        var candidates = new HashMap<Integer, List<Entry>>();
+        var context = score.clockContextSource();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() < 3 || n.positionInMeasure() > .12f || n.beamCount() != 1
+                    || n.stemDirection() != 1 || n.augmentationDots() != 0 || n.tiedFromPrevious()
+                    || n.articulations() != 0 || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || context.ownsNote(i)) continue;
+            var bar = score.measures().get(n.measureIndex());
+            if (bar.cadenceQuarterBeats() != 0) continue;
+            float width = w * (bar.right() - bar.left());
+            double beats = 0;
+            ScoreNoteEvent principal = null;
+            boolean simple = true;
+            float prior = n.positionInMeasure();
+            for (var other : notes) {
+                if (n == other || other.measureIndex() != n.measureIndex() || other.staffIndex() != n.staffIndex()) continue;
+                if ((other.positionInMeasure() - prior) * width < 5 || other.staffCount() != n.staffCount()
+                        || other.crossStaffBeam() || ScoreNoteTiming.grace(other)) {
+                    simple = false;
+                    break;
+                }
+                if (principal == null) principal = other;
+                beats += ScoreNoteTiming.writtenDurationBeats(other);
+                prior = other.positionInMeasure();
+            }
+            if (!simple || principal == null || principal.tiedFromPrevious()
+                    || principal.beamCount() != 0 || principal.unbeamedDurationBeats() < 1) continue;
+            for (var rest : score.rests()) {
+                if (rest.measureIndex() != n.measureIndex() || rest.staffIndex() != n.staffIndex()) continue;
+                if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.positionInMeasure() <= prior) simple = false;
+                beats += rest.durationBeats();
+            }
+            if (!simple || Math.abs(beats - meter.quarterBeats()) > .01) continue;
+            float delta = (principal.positionInMeasure() - n.positionInMeasure()) * width;
+            if (delta < 12 || delta > 60) continue;
+            int radius = Math.round(.45f * delta);
+            int small = area(n, bar, labels, w, h, radius);
+            int normal = area(principal, bar, labels, w, h, radius);
+            if (small < 12 || small * 5 < normal || small * 5 > normal * 3) continue;
+            candidates.computeIfAbsent(n.measureIndex(), k -> new ArrayList<>())
+                    .add(new Entry(i, n.positionInMeasure() * width, principal.positionInMeasure() * width));
+        }
+        var edits = new HashMap<Integer, ScoreNoteEvent>();
+        for (var row : candidates.values()) for (var a : row) for (var b : row) {
+            var note = notes.get(a.id());
+            if (note.staffIndex() != notes.get(b.id()).staffIndex() && Math.abs(a.attack() - b.attack()) <= 3
+                    && Math.abs(a.principal() - b.principal()) <= 4)
+                edits.put(a.id(), note.withArticulations(NoteOrnament.GRACE));
+        }
+        if (edits.isEmpty()) return score;
+        var revised = new ArrayList<>(notes);
+        edits.forEach(revised::set);
+        return score.withNotes(revised, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(context.withoutNoteObservations(edits.keySet()));
     }
 }

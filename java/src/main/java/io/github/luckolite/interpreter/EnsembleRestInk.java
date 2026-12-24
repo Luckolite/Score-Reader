@@ -29,6 +29,7 @@ final class EnsembleRestInk {
             if (marks[i] >= 0 && Math.abs(marks[i]-left) <= s.gap()) support++;
         }
         var rejects = new BitSet();
+        boolean pickup = support == lines.size() && commonPickup(score, marks, lines, w, h, rejects);
         var removedRests = new BitSet();
         var context = score.clockContextSource();
         int[] opening = new int[3];
@@ -113,11 +114,72 @@ final class EnsembleRestInk {
             }
             score = score.withNotes(notes, owners);
         }
+        if (pickup) score = score.withOpeningPickup(true);
         return score.withClockContextSource(context.withoutUnownedNotes(rejects).withoutRestAliases(removedRests));
     }
 
     // Repeated centered whole rests on the upper part isolate the heading above
     // them. Any possible sounding note, including a grace or cue, vetoes removal.
+    // Repeated common time may be read as a chord before a one-note
+    // pickup. Require every part to agree on a separate eighth slot.
+    private static boolean commonPickup(ScorePageInterpretation score, int[] marks,
+            List<PlayingTechniqueDetector.Staff> lines, int width, int height, BitSet rejects) {
+        if (score.firstMeasureNumber() > 1 || score.measures().size() < 2) return false;
+        var bar = score.measures().get(0);
+        float span = (bar.right() - bar.left()) * width, left = bar.left() * width;
+        float gap = lines.get(0).gap();
+        if (span < 4 * gap || span > 10 * gap || bar.cadenceQuarterBeats() != 0) return false;
+        for (var meter : score.meterChanges())
+            if (meter.measureIndex() == 0 && (meter.numerator() != 4 || meter.denominator() != 4)) return false;
+        int count = marks.length;
+        var aliases = new BitSet();
+        var slots = new BitSet();
+        var rows = new BitSet();
+        int attacks = 0;
+        float low = Float.POSITIVE_INFINITY, high = 0;
+        for (int i = 0; i < count; i++)
+            if (lines.get(i).index() != i || lines.get(i).count() != count
+                    || Math.abs(marks[i] - left) > .6f * gap) return false;
+        for (int i = 0; i < score.notes().size(); i++) {
+            var n = score.notes().get(i);
+            if (n.measureIndex() != 0) continue;
+            int s = n.staffIndex();
+            if (n.staffCount() != count || s < 0 || s >= count || n.tiedFromPrevious()
+                    || n.boundaryTies() != 0 || n.augmentationDots() != 0 || n.tupletDivisor() != 1
+                    || ScoreNoteTiming.grace(n) || n.crossStaffBeam()) return false;
+            float x = left + n.positionInMeasure() * span;
+            if (n.stemDirection() == 0 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1
+                    && Math.abs(x - marks[s]) < .65f * gap && n.staffStep() >= 3 && n.staffStep() <= 5
+                    && Math.abs(n.pageY() * height - (lines.get(s).top() + lines.get(s).bottom()) * .5f) < gap
+                    && !score.clockContextSource().ownsNote(i)) {
+                aliases.set(i);
+                rows.set(s);
+                continue;
+            }
+            if (n.beamCount() != 1 || n.stemDirection() == 0 || n.leadingRestBeats() != 0
+                    || n.followingRestBeats() != 0 || slots.get(s)) return false;
+            attacks++;
+            slots.set(s);
+            low = Math.min(low, x);
+            high = Math.max(high, x);
+        }
+        if (rows.cardinality() < 2 || attacks == 0 || attacks == count) return false;
+        for (var r : score.rests()) {
+            if (r.measureIndex() != 0) continue;
+            int s = r.staffIndex();
+            if (r.staffCount() != count || s < 0 || s >= count || slots.get(s) || r.durationBeats() != .5)
+                return false;
+            slots.set(s);
+            float x = left + r.positionInMeasure() * span;
+            low = Math.min(low, x);
+            high = Math.max(high, x);
+        }
+        if (slots.cardinality() != count || low - left < 2 * gap || high - low > gap) return false;
+        rejects.or(aliases);
+        return true;
+    }
+
+
     private static void silentOpening(ScorePageInterpretation page, byte[] labels, Raster image,
             PlayingTechniqueDetector.Staff upper, int[] marks, BitSet rejects) {
         if (upper.index() != 0) return;

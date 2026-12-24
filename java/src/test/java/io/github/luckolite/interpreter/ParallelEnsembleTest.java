@@ -40,6 +40,26 @@ public class ParallelEnsembleTest {
         assertTrue(out.isEmpty());
     }
 
+    @Test public void completeLiteralRestsCloseSparsePartOnTheSameGrid() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var out = new IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        for (int s = 0; s < 2; s++)
+            for (int i = 0; i < 24; i++)
+                notes.add(note(.04f + i * .04f, 3 + i % 2, s, 2));
+        notes.add(note(.04f, 2, 2, 1));
+        var last = note(.76f, 3, 2, 0);
+        notes.add(last);
+        var rests = List.of(new ScoreRestEvent(0, .16f, .8f, .05f, 2, 3, .5),
+                new ScoreRestEvent(0, .28f, .8f, .05f, 2, 3, 1),
+                new ScoreRestEvent(0, .52f, .8f, .05f, 2, 3, 1));
+        EnsemblePhrasePulse.place(notes, rests, out);
+        assertEquals(3, out.get(last).onset(), 0);
+        out.clear();
+        EnsemblePhrasePulse.place(notes, rests.subList(0, 2), out);
+        assertFalse(out.containsKey(last));
+    }
+
+
     private static ScorePageInterpretation example(boolean split, boolean detached) {
         byte[] image = new byte[W * H];
         Arrays.fill(image, (byte) 255);

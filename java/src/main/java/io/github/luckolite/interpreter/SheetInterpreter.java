@@ -1427,6 +1427,7 @@ public final class SheetInterpreter {
         complete = CrowdedSharp.apply(complete, annotationGray, width, height);
         complete = OctaveSignInk.apply(complete, annotationGray, width, height);
         complete = BowlAccidental.apply(complete, labels, annotationGray, width, height, staffs);
+        complete = StaggeredChordSigns.apply(complete, gray, width, height, staffs);
         complete = TwinHeaderInk.apply(complete, annotationGray, width, height, staffs);
         complete = ScaleAccidental.apply(complete, annotationGray, width, height, staffs);
         complete = OverlaidThirds.apply(complete, annotationGray, width, height, staffs);
@@ -1448,6 +1449,9 @@ public final class SheetInterpreter {
         complete = PairedChordHeads.repeatedQuarters(complete, width, staffs);
         complete = JoinedTremoloStrokes.ensemble(complete, gray, annotationGray, width, height, staffs);
         complete = EnsembleRestInk.apply(complete, labels, gray, width, height, staffs);
+        complete = RepeatedQuarterRests.apply(complete, labels, gray, width, height, staffs);
+        if (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)
+            complete = HollowCadence.apply(complete, labels, gray, width, height, staffs);
         complete = DividedPedalInk.apply(complete, gray, width, height, staffs);
         complete = OpposedTriplets.apply(complete, annotationGray, width, height, staffs);
         complete = OpenChordHeads.pairedDyads(complete, gray, annotationGray, width, height, staffs, physicalPage);

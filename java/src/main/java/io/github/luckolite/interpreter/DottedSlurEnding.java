@@ -13,10 +13,11 @@ final class DottedSlurEnding {
 
     private record Lane(int measure, int staff, int count) {}
 
-    static List<ScoreNoteEvent> recover(List<ScoreNoteEvent> notes, List<MeasureRegion> measures,
+    static List<ScoreNoteEvent> recover(List<ScoreNoteEvent> original, List<MeasureRegion> measures,
             List<PlayingTechniqueDetector.Staff> staffs, byte[] ink, int width, int height) {
         if (ink == null || width < 1 || height < 1 || (long) width * height != ink.length
-                || notes.size() < 4 || staffs.isEmpty()) return notes;
+                || original.size() < 4 || staffs.isEmpty()) return original;
+        var notes = repeatedDots(original, measures, staffs, ink, width, height);
         var lanes = new HashMap<Lane, List<Integer>>();
         for (var n : notes)
             if (n.beamCount() == 1 && n.augmentationDots() == 1 && n.stemDirection() > 0)
@@ -113,4 +114,102 @@ final class DottedSlurEnding {
         }
         return longest > .8f * gap;
     }
+
+    // Adjacent bars can repeat a long-short ending with the printed dot
+    // well beyond the normal search radius. Require both marks and the same
+    // half-beat deficit against an independent staff in each bar.
+    private static List<ScoreNoteEvent> repeatedDots(List<ScoreNoteEvent> notes,
+            List<MeasureRegion> measures, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] ink, int w, int h) {
+        if (staffs.size() < 3 || measures.size() < 2) return notes;
+        var rows = new HashMap<Lane, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() == staffs.size() && !ScoreNoteTiming.grace(n))
+                rows.computeIfAbsent(new Lane(n.measureIndex(), n.staffIndex(), n.staffCount()),
+                        k -> new ArrayList<>()).add(i);
+        }
+        var durations = new HashMap<Lane, Double>();
+        for (var entry : rows.entrySet()) {
+            float previous = -1;
+            double beats = 0;
+            for (int index : entry.getValue()) {
+                var n = notes.get(index);
+                if (n.positionInMeasure() <= previous + .04f || n.crossStaffBeam()
+                        || n.tupletDivisor() != 1 || n.kind() != ScoreNoteEvent.Kind.PITCHED) {
+                    beats = 0;
+                    break;
+                }
+                previous = n.positionInMeasure();
+                beats += ScoreNoteTiming.writtenDurationBeats(n);
+            }
+            if (beats > 0) durations.put(entry.getKey(), beats);
+        }
+        var verified = new HashMap<Lane, Integer>();
+        for (var entry : durations.entrySet()) {
+            var lane = entry.getKey();
+            var row = rows.get(lane);
+            double beats = entry.getValue();
+            if (row.size() < 3 || beats % 1 != .5 || lane.staff < 0 || lane.staff >= staffs.size()) continue;
+            var last = notes.get(row.get(row.size() - 1));
+            int id = row.get(row.size() - 2);
+            var n = notes.get(id);
+            if (last.beamCount() != 1 || last.augmentationDots() != 0 || last.positionInMeasure() < .75f
+                    || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.augmentationDots() != 0
+                    || (n.staffStep() & 1) != 0 || n.stemDirection() == 0) continue;
+            boolean supported = false;
+            for (int i = 0; i < lane.count; i++)
+                if (durations.getOrDefault(new Lane(lane.measure, i, lane.count), 0.) == beats + .5)
+                    supported = true;
+            if (!supported) continue;
+            var bar = measures.get(lane.measure);
+            float gap = staffs.get(lane.staff).gap(), span = (bar.right() - bar.left()) * w;
+            if (!(gap >= 10 && gap <= 35 && (last.positionInMeasure() - n.positionInMeasure()) * span > 3 * gap)) continue;
+            float x = w * bar.left() + span * n.positionInMeasure(), y = n.pageY() * h;
+            if (isolatedDot(ink, w, h, x, y, gap)) verified.put(lane, id);
+        }
+        ArrayList<ScoreNoteEvent> changed = null;
+        for (var entry : verified.entrySet()) {
+            var lane = entry.getKey();
+            var next = new Lane(lane.measure + 1, lane.staff, lane.count);
+            if (!verified.containsKey(next) || !durations.get(lane).equals(durations.get(next))) continue;
+            if (changed == null) changed = new ArrayList<>(notes);
+            for (int id : new int[]{entry.getValue(), verified.get(next)}) {
+                var n = notes.get(id);
+                changed.set(id, n.withBeamDotsAndStem(0, 1, n.stemDirection(), 1));
+            }
+        }
+        return changed == null ? notes : changed;
+    }
+
+    private static boolean isolatedDot(byte[] ink, int w, int h, float x, float y, float gap) {
+        int left = Math.round(x + .8f * gap), right = Math.round(x + 2.3f * gap);
+        int top = Math.round(y - .91f * gap), bottom = Math.round(y - .23f * gap);
+        if (left < 0 || right >= w || top < 0 || bottom >= h) return false;
+        int first = -1, min = bottom, max = top, pixels = 0;
+        for (int i = left; i <= right; i++) {
+            int column = 0;
+            for (int j = top; j <= bottom; j++) {
+                if ((ink[j * w + i] & 255) >= 145) continue;
+                min = Math.min(min, j);
+                max = Math.max(max, j);
+                column++;
+            }
+            if (column != 0) {
+                if (first < 0) first = i;
+                pixels += column;
+            } else if (first >= 0) {
+                int dx = i - first, dy = max - min + 1;
+                if (first > left && dx >= .23f * gap && dx < .61f * gap
+                        && dy >= .23f * gap && dy <= .64f * gap && Math.abs(dx - dy) <= .2f * gap
+                        && pixels >= .65f * dx * dy && pixels >= .09f * gap * gap) return true;
+                first = -1;
+                pixels = 0;
+                min = bottom;
+                max = top;
+            }
+        }
+        return false;
+    }
+
 }

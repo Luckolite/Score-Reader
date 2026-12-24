@@ -143,4 +143,27 @@ public final class PianoSharpCarryTest {
         Arrays.fill(labels, 0, 180 * W, (byte) 0);
         assertSame(original, PianoSharpCarry.apply(original, labels, ink, ink.clone(), W, H, m -> {}));
     }
+
+    @Test public void displacedSecondMovesSharpColumnButNotItsOwner() {
+        var offset = head(0, 72, 4).withBeamAndStem(0, 0, 1);
+        var low = head(0, 100, 0).withBeamAndStem(0, -1, 1);
+        var high = head(0, 100, 5).withBeamAndStem(0, -1, 1);
+        var repeat = head(0, 230, 0).withBeamAndStem(0, -1, 1);
+        var peer = head(0, 218, 4).withBeamAndStem(0, -1, 1);
+        var chord = score(List.of(offset, low, high, peer, repeat));
+        sharp(42, 190);
+        var labels = new byte[ink.length];
+        for (int row = 155; row < 225; row++)
+            Arrays.fill(labels, row * W + 30, row * W + 57, (byte) OmrMeasurePostProcessor.CLEF_OR_KEY);
+        var result = PianoSharpCarry.apply(chord, labels, ink, ink.clone(), W, H, m -> {});
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, result.notes().get(1).writtenAccidental());
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, result.notes().get(4).writtenAccidental());
+        assertEquals(high, result.notes().get(2));
+        assertEquals(offset, result.notes().get(0));
+        var plain = score(List.of(low, high, peer, repeat));
+        assertSame(plain, PianoSharpCarry.apply(plain, labels, ink, ink.clone(), W, H, m -> {}));
+        var blank = new byte[ink.length];
+        Arrays.fill(blank, (byte) 255);
+        assertSame(chord, PianoSharpCarry.apply(chord, labels, blank, ink, W, H, m -> {}));
+    }
 }

@@ -102,4 +102,36 @@ public class DottedOpeningBeamHooksTest {
         for (int y = top; y <= bottom; y++)
             Arrays.fill(raw, y * WIDTH + left, y * WIDTH + right + 1, (byte) 0);
     }
+
+    @Test
+    public void restoresThirdBridgeOnlyWithClosedBarAndBothImages() {
+        var notes = List.of(down(50, 4, 1, 1), down(98, 5, 2, 0), down(130, 6, 2, 0),
+                down(185, 4, 0, 0), down(240, 5, 0, 0), down(290, 6, 0, 0));
+        var group = new ScoreBeamSource.Group("bridges", List.of(column(0), column(1), column(2)),
+                List.of(1, 3), List.of());
+        var beams = ScoreBeamSource.capture(0, notes.size(), List.of(group), List.of());
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withBeamSource(beams);
+        byte[] raw = new byte[WIDTH * HEIGHT];
+        Arrays.fill(raw, (byte) 255);
+        fill(raw, 88, 90, 88, 155);
+        fill(raw, 120, 122, 80, 155);
+        fill(raw, 89, 121, 146, 155);
+        fill(raw, 89, 121, 131, 140);
+        byte[] two = raw.clone();
+        fill(raw, 89, 121, 116, 125);
+        var result = DottedOpeningBeamHooks.apply(score, raw, raw, WIDTH, HEIGHT);
+        assertEquals(List.of(1, 7), result.beamSource().groups().get(0).bridges());
+        assertEquals(3, result.notes().get(1).beamCount());
+        assertEquals(3, result.notes().get(2).beamCount());
+        assertSame(score, DottedOpeningBeamHooks.apply(score, raw, two, WIDTH, HEIGHT));
+        var shorter = score.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)));
+        assertSame(shorter, DottedOpeningBeamHooks.apply(shorter, raw, raw, WIDTH, HEIGHT));
+    }
+
+    private static ScoreNoteEvent down(int x, int step, int beams, int dots) {
+        return new ScoreNoteEvent(0, x / (float) WIDTH, step, 0, 1, (128f - step * 8) / HEIGHT, false,
+                dots, beams, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, beams == 0 ? 1 : 0).withStemDirection(-1);
+    }
+
 }
