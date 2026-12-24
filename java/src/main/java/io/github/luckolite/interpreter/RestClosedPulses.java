@@ -97,6 +97,7 @@ final class RestClosedPulses {
         }
         if (columns.size() < 2) return null;
         var notes = score.notes().stream().filter(n -> n.measureIndex() == bar)
+                .filter(n -> n.staffIndex() == hand || !ScoreNoteTiming.grace(n))
                 .sorted(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure)).toList();
         Column last = null;
         for (var n : notes) {

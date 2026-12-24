@@ -13,10 +13,11 @@ final class GraceSignInk {
 
     static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] labels, byte[] gray,
             int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs.size()<2 || staffs.size()>12 || page.notes().size()>1024 || labels==null || gray==null
+                || w<1 || h<1 || labels.length!=(long)w*h || gray.length!=labels.length) return page;
+        if (staffs.size()==2) page=ledgerTurns(page,gray,w,h,staffs.get(1).gap());
         var notes = page.notes();
-        if (staffs.size()<2 || staffs.size()>12 || notes.size()>1024 || labels==null || gray==null
-                || w<1 || h<1 || labels.length!=(long)w*h || gray.length!=labels.length
-                || notes.stream().noneMatch(ScoreNoteTiming::grace)) return page;
+        if (notes.stream().noneMatch(ScoreNoteTiming::grace)) return page;
         record Part(int measure,int staff) {}
         var rows = new HashMap<Part,List<Integer>>();
         for (int i=0;i<notes.size();i++) {
@@ -258,5 +259,112 @@ final class GraceSignInk {
             if (++rows>=.19f*r) return true;
         }
         return false;
+    }
+    private record Turn(int index, ScoreNoteEvent first) {}
+
+    private static ScorePageInterpretation ledgerTurns(ScorePageInterpretation page, byte[] gray,
+            int width, int height, float gap) {
+        var notes=page.notes();
+        var turns=new ArrayList<Turn>();
+        for(int i=0; i<notes.size(); i++) {
+            var n=notes.get(i);
+            if (n.staffCount()!=2 || n.staffIndex()!=1 || n.staffStep()<0 || n.staffStep()>3
+                    || n.stemDirection()!=-1 || n.beamCount()!=2 || n.articulations()!=0
+                    || n.tupletDivisor()!=1 || n.augmentationDots()!=0 || n.tiedFromPrevious()
+                    || n.boundaryTies()!=0 || n.crossStaffBeam() || n.octaveShift()!=0
+                    || n.kind()!=ScoreNoteEvent.Kind.PITCHED || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL
+                    || n.measureIndex()<0 || n.measureIndex()>=page.measures().size()
+                    || page.clockContextSource().ownsNote(i)) continue;
+            var bar=page.measures().get(n.measureIndex());
+            float span=(bar.right()-bar.left())*width;
+            if (span<12*gap) continue;
+            int x=Math.round(bar.left()*width+span*n.positionInMeasure());
+            int y=Math.round(n.pageY()*height);
+            int cx=smallOctave(gray,width,height,x,y,gap);
+            if(cx<0 || cx<bar.left()*width) continue;
+            boolean principal=false, conflict=false;
+            for (var p:notes) {
+                if (p==n || p.measureIndex()!=n.measureIndex() || p.staffIndex()!=1) continue;
+                float dx=(p.positionInMeasure()-n.positionInMeasure())*span/gap;
+                if (dx < (cx-x)/gap-.45f || dx>2.3f) continue;
+                if (dx<1.25f) conflict=true;
+                else if (p.staffStep()==n.staffStep()-7 && p.stemDirection()==-1
+                        && p.beamCount()==1 && !ScoreNoteTiming.grace(p)
+                        && p.writtenAccidental()==ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        && Math.abs((p.pageY()-n.pageY())*height/gap-3.5f)<.3f) principal=true;
+            }
+            if (principal && !conflict)
+                turns.add(new Turn(i,new ScoreNoteEvent(n.measureIndex(),(cx-bar.left()*width)/span,
+                        n.staffStep()-7,1,2,(y+3.48f*gap)/height,false,0,2,
+                        ScoreNoteEvent.ACCIDENTAL_FROM_KEY,0).withClef(n.clefBottomDiatonic())
+                        .withStemDirection(-1).withArticulations(NoteOrnament.GRACE)));
+        }
+        if(turns.size()<2) return page;
+        var fixed=new ArrayList<ScoreNoteEvent>();
+        var owners=new ArrayList<Integer>();
+        var changed=new java.util.HashSet<Integer>();
+        for(int i=0;i<notes.size();i++) {
+            var n=notes.get(i);
+            for (var turn:turns) if(turn.index()==i && turns.stream().anyMatch(t ->
+                    t.first().measureIndex()!=turn.first().measureIndex()
+                    && t.first().staffStep()==turn.first().staffStep()
+                    && Math.abs(t.first().positionInMeasure()-turn.first().positionInMeasure())<.05f)) {
+                fixed.add(turn.first());
+                owners.add(-1);
+                n=n.withArticulations(NoteOrnament.GRACE);
+                changed.add(i);
+            }
+            fixed.add(n);
+            owners.add(i);
+        }
+        if(changed.isEmpty())return page;
+        var clock=page.clockContextSource().withoutNoteObservations(changed);
+        return page.withNotes(fixed,owners).withClockContextSource(clock.afterNoteInsertions(owners));
+    }
+    // Reduced downstem octave turns have a short double beam below the
+    // ledger lines. Locate its left stem and the small head attached to it.
+    static int smallOctave(byte[] g, int w, int h, int x, int y, float gap) {
+        if (!(gap >= 12 && gap <= 30) || x < 3*gap || x+gap >= w || y < gap || y+6.5f*gap >= h) return -1;
+        int cy = Math.round(y+3.48f*gap);
+        for (int u = x-Math.round(2.3f*gap); u <= x-1.5f*gap; u++) {
+            int stem=0;
+            for (int j=0; j<17; j++) {
+                int p = Math.round(cy+(.3f+.08f*j)*gap)*w+u;
+                if ((g[p]&255)<155 || (g[p+1]&255)<155) stem++;
+            }
+            if (stem < 14) {
+                // A worn fine stem can survive only at the beam junction.
+                int joined=0;
+                for(int j=0; j<15; j++) {
+                    int p=(cy+Math.round((1.45f+.06f*j)*gap))*w+u;
+                    if ((g[p]&255)<155 || (g[p+1]&255)<155) joined++;
+                }
+                if (joined<13) continue;
+            }
+            int cx = u+Math.round(.29f*gap);
+            int dark=0, rim=0;
+            for (int j=-2; j<=2; j++) {
+                int offset = Math.round(.07f*j*gap);
+                if ((g[cy*w+cx+offset]&255)<155) dark++;
+                if ((g[(cy+offset)*w+cx]&255)<155) dark++;
+                if ((g[(cy+offset)*w+cx+Math.round(.47f*gap)]&255)<155) rim++;
+                if ((g[(cy+offset)*w+cx-Math.round(.47f*gap)]&255)<155) rim++;
+            }
+            if (dark < 9 || rim > 2) continue;
+            int paired=0;
+            for (int j=0; j<7; j++) {
+                int col=u+Math.round((.48f+.14f*j)*gap), first=0, second=0;
+                boolean white=false;
+                for(int v=cy+Math.round(.68f*gap);v<cy+2.8f*gap;v++) {
+                    if ((g[v*w+col]&255) < 155) {
+                        if (white) second++; else first++;
+                    } else if (second>0) break;
+                    else if (first>0) white=true;
+                }
+                if (first>=.24f*gap && first<=.56f*gap && second>=.24f*gap && second<=.56f*gap) paired++;
+            }
+            if (paired >= 6) return cx;
+        }
+        return -1;
     }
 }

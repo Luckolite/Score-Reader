@@ -81,15 +81,18 @@ final class LedgerOctaveHeads {
         ArrayList<ScoreNoteEvent> fixed = null;
         ArrayList<Integer> owners = null;
         int offset = 0;
+        var corrected = new java.util.HashSet<Integer>();
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
             boolean signed = n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP
                     || n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL;
+            boolean lowFlag = !signed && n.staffStep() <= -2 && n.beamCount() == 1
+                    && n.stemDirection() == 1 && n.articulations() == 0 && n.unbeamedDurationBeats() == 0;
             if (signed && (n.staffStep() > 0 || n.stemDirection() != 1 || n.articulations() != 0
                     || page.clockContextSource().ownsNote(i))) continue;
             if (n.staffCount() != 2 || n.staffIndex() != 1 || n.staffStep() > 4 || n.staffStep() < -4
                     || n.harmonicSemitones() != 0 || n.openStringTouch() != null
-                    || (n.beamCount() != 0 && !(signed && n.beamCount() == 1))
+                    || (n.beamCount() != 0 && !lowFlag && !(signed && n.beamCount() == 1))
                     || n.stemDirection() < 0 || n.augmentationDots() != 0
                     || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.octaveShift() != 0
                     || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
@@ -121,7 +124,10 @@ final class LedgerOctaveHeads {
             }
             if (conflict || (lower < 0 && (n.stemDirection() == 0 || n.unbeamedDurationBeats() == 4))) continue;
             int target = n.staffStep() - 7;
-            int cy = detect(g, w, h, x, y, s, target, n.beamCount() == 0 && n.unbeamedDurationBeats() != 1, signed);
+            if (lowFlag && (lower >= 0 || page.clockContextSource().ownsNote(i)
+                    || !doubleFlag(g,w,h,x,y,s))) continue;
+            int cy = lowFlag ? flaggedOctave(g, w, h, x, y, s, target)
+                    : detect(g, w, h, x, y, s, target, n.beamCount() == 0 && n.unbeamedDurationBeats() != 1, signed);
             if (cy < 0) continue;
             if (signed) {
                 if (x < 3*s || y < s) continue;
@@ -144,13 +150,20 @@ final class LedgerOctaveHeads {
                 var partner = new ScoreNoteEvent(n.measureIndex(), n.positionInMeasure(), target,
                         1, 2, (float)cy/h, false, 0, n.beamCount(), n.writtenAccidental(),
                         n.unbeamedDurationBeats()).withClef(n.clefBottomDiatonic()).withStemDirection(1);
+                if (lowFlag) {
+                    fixed.set(i+offset, n.withBeamAndStem(2,1));
+                    partner = partner.withBeamAndStem(2,1);
+                    corrected.add(i);
+                }
                 offset++;
                 fixed.add(i + offset, partner);
                 owners.add(i + offset, -1);
             }
         }
-        return fixed == null ? page : page.withNotes(fixed, owners)
-                .withClockContextSource(page.clockContextSource().afterNoteInsertions(owners));
+        if (fixed == null) return page;
+        var source = page.clockContextSource();
+        if (!corrected.isEmpty()) source = source.withoutNoteObservations(corrected);
+        return page.withNotes(fixed, owners).withClockContextSource(source.afterNoteInsertions(owners));
     }
 
     // An octave crossing the midpoint can be split between the hands.
@@ -334,6 +347,55 @@ final class LedgerOctaveHeads {
             if (curved >= 12) return true;
         }
         return false;
+    }
+
+    // Two descending flag strokes rise from the same shaft at different
+    // heights. Sample both diagonals and the paper between them so staff
+    // rules, a single curved flag, and a solid beam cannot supply the vote.
+    static boolean doubleFlag(byte[] g, int w, int h, int x, int y, float gap) {
+        if (x < gap || x+2*gap >= w || y < 5*gap || y >= h) return false;
+        for (int u = x + Math.round(.4f*gap); u <= x+.72f*gap; u++) {
+            int first = y-Math.round(4*gap), end = y-Math.round(.3f*gap);
+            int top = first;
+            while (top < end && (g[top*w+u]&255) >= 155) top++;
+            if (top > y-3*gap || top < first+2) continue;
+            int shaft = 0;
+            for (int v=top; v<end; v++) if ((g[v*w+u]&255)<155) shaft++;
+            if (shaft < .93f*(end-top)) continue;
+            int flags=0, paper=0;
+            for (int i=3; i<=12; i++) {
+                int xx = u+Math.round(.06f*i*gap);
+                int yy = top+Math.round((.12f+.078f*i)*gap);
+                if (inkColumn(g,w,xx,yy,2)>0 && inkColumn(g,w,xx,yy+Math.round(.9f*gap),2)>0)
+                    flags++;
+                if ((g[(yy+Math.round(.45f*gap))*w+xx]&255)>175) paper++;
+            }
+            if (flags>=8 && paper>=6) return true;
+        }
+        return false;
+    }
+
+    // Engraved ledger lines can be spaced farther apart than the staff.
+    // Accept a flagged bass octave only with three distinct ruling strokes,
+    // continuous shaft and a solid head below the last stroke.
+    static int flaggedOctave(byte[] g, int w, int h, int x, int y, float s, int target) {
+        if (x < 2*s || x+2*s >= w || y < 0 || y+5*s >= h) return -1;
+        int first = target % 2 == 0 ? 1 : 2;
+        for (int j = first; j <= 6; j += 2) {
+            boolean found = false;
+            int row = Math.round(y + .5f*j*s);
+            for (int v = row-Math.round(.22f*s); v <= row+.22f*s; v++)
+                if (rule(g,w,x,v,s,false)) {
+                    found = true;
+                    break;
+                }
+            if (!found) return -1;
+        }
+        for (int i = 0; i <= 4; i++) {
+            int cy = detect(g,w,h,x,y,s*(1f+.03f*i),target,false);
+            if (cy >= 0 && cy-y <= 3.92f*s) return cy;
+        }
+        return -1;
     }
 
     static int detect(byte[] g, int w, int h, int x, int y, float s, int step, boolean open) {

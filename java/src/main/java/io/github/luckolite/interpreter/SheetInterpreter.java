@@ -1530,6 +1530,7 @@ public final class SheetInterpreter {
         if (complete != beforeSourceClock)
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
+        complete = PrintedBeamCompletion.secondary(complete, gray, annotationGray, width, height, staffs);
         return new AnalyzedPage(
                 complete,
                 clockAnalysis.notes(),

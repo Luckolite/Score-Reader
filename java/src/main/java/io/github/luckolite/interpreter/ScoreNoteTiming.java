@@ -695,12 +695,42 @@ public final class ScoreNoteTiming {
             int count,
             int members,
             boolean trailing,
-            boolean bothSides) {
+            boolean bothSides, boolean octaveTurn) {
         private GracePlayback {
             if (count > 0 && principal != null && principal.kind() == ScoreNoteEvent.Kind.UNPITCHED)
                 throw new IllegalArgumentException(
                         "Unpitched grace ownership requires an explicit realization");
         }
+    }
+
+    // In a chord with opposed stems a small octave turn belongs to the
+    // voice it returns to. Optical x ordering can put the other voice first.
+    static ScoreNoteEvent turnOwner(ScoreNoteEvent first, List<ScoreNoteEvent> prefix,
+            List<ScoreNoteEvent> voice) {
+        if (prefix.size()!=2 || first.staffCount()!=2) return first;
+        var a=prefix.get(0);
+        var b=prefix.get(1);
+        if (a.stemDirection()==0 || a.stemDirection()!=b.stemDirection()
+                || Math.abs(a.staffStep()-b.staffStep())!=7 || a.positionInMeasure()>=b.positionInMeasure())
+            return first;
+        ScoreNoteEvent owner=null;
+        for (var n:voice) {
+            if (grace(n) || n.staffStep()!=a.staffStep() || n.stemDirection()!=a.stemDirection()
+                    || Math.abs(n.positionInMeasure()-first.positionInMeasure())>SAME_ONSET_POSITION) continue;
+            if (owner!=null) return first;
+            owner=n;
+        }
+        return owner==null ? first : owner;
+    }
+
+    private static double turnDelay(ScoreNoteEvent target, List<ScoreNoteEvent> notes,
+            GrandStaffPulseClock.Placement pulse) {
+        if (target.staffCount()!=2 || target.stemDirection()==0 || notes==null) return 0;
+        var session=SESSION.get();
+        if (session==null || session.metrical(notes)==notes) return 0;
+        var context=gracePlayback(target,notes);
+        if (context == null || context.principal != target || !context.octaveTurn) return 0;
+        return Math.min(.25,pulse.duration()*.25);
     }
 
     private static GracePlayback gracePlayback(ScoreNoteEvent target, List<ScoreNoteEvent> notes) {
@@ -715,7 +745,8 @@ public final class ScoreNoteTiming {
         List<ScoreNoteEvent> prefix = new ArrayList<>();
         ScoreNoteEvent prior = null;
         GracePlayback prefixContext = null;
-        for (ScoreNoteEvent note : measureVoice(target, notes)) {
+        var voice = measureVoice(target, notes);
+        for (ScoreNoteEvent note : voice) {
             if (grace(note)) {
                 prefix.add(note);
                 continue;
@@ -726,7 +757,7 @@ public final class ScoreNoteTiming {
                                     && !grace(target)
                             || prefix.contains(target)))
                 prefixContext =
-                        graceGroup(metrical, note, prefix, target, false);
+                        graceGroup(metrical, turnOwner(note, prefix, voice), prefix, target, false);
             prefix.clear();
             prior = note;
         }
@@ -734,12 +765,12 @@ public final class ScoreNoteTiming {
                 && prior != null
                 && (prefix.contains(target) || prior.equals(target))) {
             if (prefixContext != null && prior.equals(target))
-                return new GracePlayback(metrical, prior, -1, -1, prefixContext.count, 1, false, true);
+                return new GracePlayback(metrical, prior, -1, -1, prefixContext.count, 1, false, true, false);
             return graceGroup(metrical, prior, prefix, target, true);
         }
         return prefixContext != null
                 ? prefixContext
-                : new GracePlayback(metrical, null, -1, -1, 0, 1, false, false);
+                : new GracePlayback(metrical, null, -1, -1, 0, 1, false, false, false);
     }
 
     /** Chord members share a grace attack while retaining distinct source ordinals. */
@@ -755,7 +786,12 @@ public final class ScoreNoteTiming {
             }
             first = end;
         }
-        return new GracePlayback(metrical, principal, index, attack, count, members, trailing, false);
+        boolean octave = !trailing && prefix.size() == 2 && count == 2
+                && prefix.get(0).staffStep() == principal.staffStep()
+                && Math.abs(prefix.get(1).staffStep() - principal.staffStep()) == 7
+                && prefix.get(0).stemDirection() == principal.stemDirection()
+                && prefix.get(1).stemDirection() == principal.stemDirection();
+        return new GracePlayback(metrical, principal, index, attack, count, members, trailing, false, octave);
     }
 
     static boolean sameGraceColumn(ScoreNoteEvent a, ScoreNoteEvent b) {
@@ -941,7 +977,7 @@ public final class ScoreNoteTiming {
         var joinedPulse = timing == null ? null : timing.joinedPulses.get(target);
         if (joinedPulse != null && joinedPulse.span() == beatsPerMeasure) return joinedPulse.onset();
         var grandStaffPulse = grandStaffPulsePlacement(target, beatsPerMeasure);
-        if (grandStaffPulse != null) return grandStaffPulse.onset();
+        if (grandStaffPulse != null) return grandStaffPulse.onset()+turnDelay(target,notes,grandStaffPulse);
         var restLed = restPulse(target, beatsPerMeasure);
         if (restLed != null) return restLed.onset();
         var pulse = opposedPulse(target, beatsPerMeasure);
@@ -1242,7 +1278,7 @@ public final class ScoreNoteTiming {
         if (session != null && session.restWitnessedBeamDurations.contains(target))
             return advanceDurationBeats(target);
         var grandStaffPulse = grandStaffPulsePlacement(target, beatsPerMeasure);
-        if (grandStaffPulse != null) return grandStaffPulse.duration();
+        if (grandStaffPulse != null) return grandStaffPulse.duration()-turnDelay(target,notes,grandStaffPulse);
         if (restPulse(target, beatsPerMeasure) != null) return writtenDurationBeats(target);
         var pulse = opposedPulse(target, beatsPerMeasure);
         if (pulse != null) return pulse.duration();

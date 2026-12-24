@@ -232,7 +232,14 @@ public final class PrintedBeamCompletionTest {
             if (i > 0) tail.add(new ScoreBeamSource.Column(List.of(origins.get(i).get())));
         }
         var first = notes.get(0);
-        notes.set(0, new ScoreNoteEvent(0, first.positionInMeasure(), -2, 0, 2, 129f / (2 * HEIGHT),
+        int y = flags == 2 ? 145 : 129;
+        if (flags == 2) {
+            // An independent quarter occupies the space below the first bridge.
+            notes.set(1, new ScoreNoteEvent(0, first.positionInMeasure() + 25f / 217, -2, 0, 2,
+                    129f / (2 * HEIGHT), false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1)
+                    .withStemDirection(-1));
+        }
+        notes.set(0, new ScoreNoteEvent(0, first.positionInMeasure(), flags == 2 ? -4 : -2, 0, 2, y / (2f * HEIGHT),
                 false, 0, flags, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(1));
         var fragment = new ScoreBeamSource.Group("tail", tail, List.of(mask, mask), List.of());
         var score = new ScorePageInterpretation(original.measures(), notes)
@@ -240,8 +247,12 @@ public final class PrintedBeamCompletionTest {
         var ink = pairedRaster();
         fill(ink, 0, WIDTH - 1, 0, 47, 255);
         fill(ink, headX(0) - 8, headX(0) + 10, 98, 107, 255);
-        fill(ink, headX(0) - 7, headX(0) + 7, 125, 133, 0);
-        for (int i = 0; i < 4; i++) fill(ink, headX(i) + 8, headX(i) + 10, 19, i == 0 ? 129 : 48, 0);
+        fill(ink, headX(0) - 7, headX(0) + 7, y - 4, y + 4, 0);
+        if (flags == 2) {
+            fill(ink, headX(0) + 18, headX(0) + 32, 125, 133, 0);
+            fill(ink, headX(0) + 15, headX(0) + 17, 129, 176, 0);
+        }
+        for (int i = 0; i < 4; i++) fill(ink, headX(i) + 8, headX(i) + 10, 19, i == 0 ? y : 48, 0);
         fill(ink, headX(0) + 8, headX(3) + 10, 16, 22, 0);
         if (flags == 2) fill(ink, headX(0) + 8, headX(3) + 10, 29, 35, 0);
         var fixed = PrintedBeamCompletion.apply(score, ink, ink.clone(), WIDTH, HEIGHT * 2, PAIR);

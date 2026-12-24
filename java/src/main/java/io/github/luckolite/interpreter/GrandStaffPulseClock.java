@@ -1403,6 +1403,12 @@ final class GrandStaffPulseClock {
     // with a separately stemmed beam run, preserve the printed durations
     // even if the current meter has time left over.
     static void partialEnding(List<ScoreNoteEvent> row, float span, Map<ScoreNoteEvent, Placement> out) {
+        partialEnding(row,span,out,List.of());
+    }
+
+    static void partialEnding(List<ScoreNoteEvent> row, float span,
+            Map<ScoreNoteEvent, Placement> out, List<ScoreRestEvent> rests) {
+        if (rests.size()>1) return;
         if (span <= 2 || row.size() < 6 || row.size() > 16) return;
         ScoreNoteEvent anchor = null;
         for (var n : row) {
@@ -1446,6 +1452,17 @@ final class GrandStaffPulseClock {
             onset += length;
         }
         if (onset != 2) return;
+        // A quarter rest may complete the held voice while the other
+        // continues. Require its own staff, vertical side and release beat.
+        if (!rests.isEmpty()) {
+            var rest=rests.get(0);
+            if (rest.staffCount()!=2 || rest.staffIndex()!=held.staffIndex() || rest.durationBeats()!=1
+                    || (held.pageY()-rest.pageY())*held.stemDirection()<=0) return;
+            boolean aligned=false;
+            for (var n:moving) if (plan.get(n).onset()==1 && n.stemDirection()==-held.stemDirection()
+                    && Math.abs(n.positionInMeasure()-rest.positionInMeasure())<.035f) aligned=true;
+            if (!aligned) return;
+        }
         // A separate stemless mark must align unambiguously with an attack.
         for (var n : row) {
             if (n == anchor || n.stemDirection() != 0) continue;
@@ -1497,9 +1514,9 @@ final class GrandStaffPulseClock {
             if (meter != null && rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0)
                 IndependentStemLines.place(entry.getValue(), rests.get(bar), span, result);
-            if (bar > 0 && bar == score.measures().size() - 1 && !rests.containsKey(bar)
+            if (bar > 0 && bar == score.measures().size() - 1
                     && score.measures().get(bar).cadenceQuarterBeats() == 0)
-                partialEnding(entry.getValue(), span, result);
+                partialEnding(entry.getValue(), span, result, rests.getOrDefault(bar,List.of()));
             // Older interpretations retain beam owners without the inferred ratio.
             // Use the same proof as recognition, including all four bass pulses.
             if (entry.getValue().size() == 18 && !rests.containsKey(bar)
