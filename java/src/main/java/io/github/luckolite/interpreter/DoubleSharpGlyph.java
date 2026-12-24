@@ -97,7 +97,8 @@ final class DoubleSharpGlyph {
         for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
                 if ((gray[(top + y) * width + left + x] & 255) < threshold) ink[y * w + x] = 1;
-        if (matches(ink, w, h, 0, 0, w - 1, h - 1, (byte) 1, gap)) return true;
+        if (matches(ink, w, h, 0, 0, w - 1, h - 1, (byte) 1, gap))
+            return !detachedCenter(ink, w, h, gap);
         // Small crosses can have their waist filled by a staff rule. The rule
         // must independently continue on BOTH sides, and both open arm notches remain.
         if (w < gap * .55f || h < gap * .55f || w > h * 1.5f || h > w * 1.5f) return false;
@@ -128,6 +129,32 @@ final class DoubleSharpGlyph {
             if (l >= reach * .9f && r >= reach * .9f) return true;
         }
         return false;
+    }
+
+    /** Two detached staff lines can fill the four corners around an augmentation dot. */
+    static boolean detachedCenter(byte[] ink, int w, int h, float gap) {
+        int upper = -1, lower = h;
+        boolean topRail = false, bottomRail = false;
+        for (int y = 0; y < h; y++) {
+            int count = 0;
+            for (int x = 0; x < w; x++) count += ink[y*w + x];
+            if (y < h/2) {
+                if (count >= w*.85f) topRail = true;
+                if (topRail && count == 0) upper = y;
+            } else {
+                if (lower == h && count == 0) lower = y;
+                if (lower < h && count >= w*.85f) bottomRail = true;
+            }
+        }
+        if (!bottomRail || upper < 0 || lower-upper-1 > gap*.6f) return false;
+        int left = w, right = -1;
+        for (int y = upper+1; y < lower; y++)
+            for (int x = 0; x < w; x++)
+                if (ink[y*w + x] != 0) {
+                    left = Math.min(left, x);
+                    right = Math.max(right, x);
+                }
+        return left <= w/2 && right >= w/2 && right-left+1 <= gap*.6f;
     }
 
     /** A compact cross may include a short spur from an adjoining ledger or shaft. */

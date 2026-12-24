@@ -199,6 +199,68 @@ public final class PrintedBeamCompletionTest {
         assertEquals(fixed, PrintedBeamCompletion.apply(fixed, ink, ink.clone(), WIDTH, 2 * HEIGHT, PAIR));
     }
 
+    @Test public void singleRasterRequiresAnEntireIsolatedEighthBeam() {
+        var original = interleaved(false, false);
+        var notes = new ArrayList<>(original.notes());
+        for (int i = 0; i < notes.size(); i += 2)
+            notes.set(i, notes.get(i).withBeamAndStem(1, 1));
+        var score = new ScorePageInterpretation(original.measures(), notes)
+                .withBeamSource(original.beamSource());
+        var ink = pairedRaster();
+        fill(ink, headX(0) + 8, headX(3) + 10, 40, 46, 255);
+        var fixed = PrintedBeamCompletion.apply(score, ink, ink, WIDTH, HEIGHT * 2, PAIR);
+        assertEquals(1, fixed.beamSource().groups().size());
+        assertEquals(List.of(1, 1, 1), fixed.beamSource().groups().get(0).bridges());
+        assertEquals(score, fixed.withBeamSource(score.beamSource()));
+        assertSame(fixed, PrintedBeamCompletion.apply(fixed, ink, ink, WIDTH, HEIGHT * 2, PAIR));
+        fill(ink, headX(3) + 10, headX(3) + 32, 26, 32, 0);
+        assertSame(score, PrintedBeamCompletion.apply(score, ink, ink, WIDTH, HEIGHT * 2, PAIR));
+    }
+
+    @Test public void tallStemCanFinishAFragmentOnlyWithTwoContinuousShafts() {
+        for (int flags : List.of(1, 2)) checkTallStem(flags);
+    }
+
+    private static void checkTallStem(int flags) {
+        int mask = (1 << flags) - 1;
+        var original = interleaved(false, false);
+        var notes = new ArrayList<>(original.notes());
+        var origins = original.beamSource().noteOrigins();
+        var tail = new ArrayList<ScoreBeamSource.Column>();
+        for (int i = 0; i < notes.size(); i += 2) {
+            notes.set(i, notes.get(i).withBeamAndStem(flags, 1));
+            if (i > 0) tail.add(new ScoreBeamSource.Column(List.of(origins.get(i).get())));
+        }
+        var first = notes.get(0);
+        notes.set(0, new ScoreNoteEvent(0, first.positionInMeasure(), -2, 0, 2, 129f / (2 * HEIGHT),
+                false, 0, flags, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(1));
+        var fragment = new ScoreBeamSource.Group("tail", tail, List.of(mask, mask), List.of());
+        var score = new ScorePageInterpretation(original.measures(), notes)
+                .withBeamSource(new ScoreBeamSource(List.of(fragment), List.of(), origins));
+        var ink = pairedRaster();
+        fill(ink, 0, WIDTH - 1, 0, 47, 255);
+        fill(ink, headX(0) - 8, headX(0) + 10, 98, 107, 255);
+        fill(ink, headX(0) - 7, headX(0) + 7, 125, 133, 0);
+        for (int i = 0; i < 4; i++) fill(ink, headX(i) + 8, headX(i) + 10, 19, i == 0 ? 129 : 48, 0);
+        fill(ink, headX(0) + 8, headX(3) + 10, 16, 22, 0);
+        if (flags == 2) fill(ink, headX(0) + 8, headX(3) + 10, 29, 35, 0);
+        var fixed = PrintedBeamCompletion.apply(score, ink, ink.clone(), WIDTH, HEIGHT * 2, PAIR);
+        assertEquals(List.of(mask, mask, mask), fixed.beamSource().groups().get(0).bridges());
+        assertEquals(score, fixed.withBeamSource(score.beamSource()));
+        // A nearby independent stroke must not extend the outer shaft.
+        var crossing = ink.clone();
+        fill(crossing, headX(0) + 6, headX(0) + 12, 4, 12, 0);
+        assertEquals(fixed, PrintedBeamCompletion.apply(score, crossing, crossing.clone(), WIDTH, HEIGHT * 2, PAIR));
+        if (flags == 2) {
+            var missing = ink.clone();
+            fill(missing, headX(0) + 13, headX(1) + 3, 28, 36, 255);
+            assertEquals(score, PrintedBeamCompletion.apply(score, ink, missing, WIDTH, HEIGHT * 2, PAIR));
+        }
+        var broken = ink.clone();
+        fill(broken, headX(0) + 7, headX(0) + 11, 40, 58, 255);
+        assertEquals(score, PrintedBeamCompletion.apply(score, ink, broken, WIDTH, HEIGHT * 2, PAIR));
+    }
+
     @Test public void chordOrDetachedOwnershipBreaksTheRun() {
         var ink = pairedRaster();
         for (var score : List.of(interleaved(true, false), interleaved(false, true))) {

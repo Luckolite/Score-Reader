@@ -234,7 +234,8 @@ public record ScorePageInterpretation(
                 openingPickup,
                 source,
                 multiRestGroups,
-                beamSource);
+                beamSource,
+                clockContextSource);
     }
 
     /** Legacy callers do not carry independent opening-number proof. */
@@ -284,7 +285,8 @@ public record ScorePageInterpretation(
                 proof,
                 tremoloSource,
                 multiRestGroups,
-                beamSource);
+                beamSource,
+                clockContextSource);
     }
 
     public ScorePageInterpretation(
@@ -331,7 +333,8 @@ public record ScorePageInterpretation(
                 openingPickup,
                 tremoloSource,
                 multiRestGroups,
-                beamSource);
+                beamSource,
+                clockContextSource);
     }
 
     /** Explicit source owners preserve original printed endpoints through a note edit. */
@@ -414,7 +417,8 @@ public record ScorePageInterpretation(
                 openingPickup,
                 tremoloSource,
                 multiRestGroups,
-                beamSource);
+                beamSource,
+                clockContextSource);
     }
 
     ScorePageInterpretation withRests(List<ScoreRestEvent> replacement) {
@@ -455,7 +459,8 @@ public record ScorePageInterpretation(
                 openingPickup,
                 tremoloSource,
                 multiRestGroups,
-                beamSource);
+                beamSource,
+                clockContextSource);
     }
 
     public ScorePageInterpretation(

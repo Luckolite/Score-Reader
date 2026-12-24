@@ -313,6 +313,7 @@ final class OpenThirds {
     private static ScorePageInterpretation filledThird(ScorePageInterpretation page, byte[] gray, int w, int h,
             List<PlayingTechniqueDetector.Staff> staffs) {
         var notes = page.notes();
+        var replaced = new java.util.HashSet<Integer>();
         ArrayList<ScoreNoteEvent> fixed = null;
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
@@ -358,12 +359,14 @@ final class OpenThirds {
             }
             if (conflict || mask != 31 || next < 2) continue;
             if (fixed == null) fixed = new ArrayList<>(notes);
+            replaced.add(i);
             fixed.set(i, n.withStaffStep(-1).withBeamAndStem(0, 1, 1));
         }
         if (fixed == null) return page;
         var owners = new ArrayList<Integer>(notes.size());
         for (int i = 0; i < notes.size(); i++) owners.add(i);
-        return page.withNotes(fixed, owners);
+        return page.withNotes(fixed, owners)
+                .withClockContextSource(page.clockContextSource().withoutNoteObservations(replaced));
     }
 
     private static boolean upright(ScoreNoteEvent n) {

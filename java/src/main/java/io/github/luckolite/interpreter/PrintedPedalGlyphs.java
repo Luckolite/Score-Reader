@@ -105,6 +105,11 @@ final class PrintedPedalGlyphs {
                         source = pedalStartHead(original, width, height, x, y, staff, staffs, measures, true);
                         decoder = source == null ? null
                                 : pedalStartHead(gray, width, height, x, y, staff, staffs, measures, true);
+                        if (source == null && note.staffStep() <= -5 && note.staffCount() == 2) {
+                            source = repeatedPedalTail(original, width, height, x, y, staff, measures);
+                            decoder = source == null ? null
+                                    : repeatedPedalTail(gray, width, height, x, y, staff, measures);
+                        }
                     } else if (touching) {
                         source = staffContactMark(original, width, height, x, y, staff);
                         decoder = original == gray ? source : source == null ? null
@@ -393,6 +398,50 @@ final class PrintedPedalGlyphs {
     }
 
     /** An ornate script below the bass staff can have its first curl labelled a note. */
+    // A stemless flag pair may occupy the lowercase d of a printed pedal
+    // instruction. Require another independent copy with the same capital.
+    Mark repeatedPedalTail(byte[] ink, int width, int height, float x, float y,
+            PlayingTechniqueDetector.Staff staff, List<MeasureRegion> measures) {
+        float gap = staff.gap();
+        if (gap < 12 || gap > 28) return null;
+        float center = (staff.top() + staff.bottom()) * .5f / height;
+        int left = width, right = 0;
+        for (var m : measures) {
+            if (center < m.top() || center > m.bottom()) continue;
+            left = Math.min(left, Math.round(m.left() * width));
+            right = Math.max(right, Math.round(m.right() * width));
+        }
+        if (left >= right || right - left > 6000) return null;
+        int top = Math.max(0, Math.round(y - 2.5f * gap));
+        int bottom = Math.min(height, Math.round(y + 1.6f * gap));
+        var components = new PrintedInkComponents();
+        var parts = new ArrayList<Part>();
+        if (!components.scan(ink, width, Math.max(0, left), top, Math.min(width, right), bottom, 175,
+                (l,t,r,b,count) -> {
+                    int w = r-l, h = b-t;
+                    if (t > top && b < bottom && h >= 1.6f*gap && h <= 2.5f*gap
+                            && w >= 1.35f*h && w <= 1.7f*h && count >= .32f*w*h && count <= .55f*w*h)
+                        parts.add(new Part(l,t,r,b,count));
+                    return parts.size() <= 16;
+                })) return null;
+        for (var target : parts) {
+            int w = target.r-target.l, h = target.b-target.t;
+            if (x < target.l+.70f*w || x > target.l+.86f*w
+                    || y < target.t+.53f*h || y > target.t+.8f*h
+                    || !pedalCurls(ink,width,target,components,.46f)) continue;
+            var mark = templates.templateMatch(ink, width,
+                    new PortableNoteOrnaments.Bounds(target.l, target.t, target.r, target.b));
+            if (mark.kind() != 1 || mark.score() < .4f || mark.margin() < .13f) continue;
+            for (var peer : parts) {
+                if (Math.abs(peer.l-target.l) < 5*gap || Math.abs(peer.t-target.t) > gap
+                        || !pedalCurls(ink,width,peer,components,.46f)
+                        || scriptAgreement(ink,width,peer,target) < .83f) continue;
+                return new Mark(1,target.l,target.t,target.r,target.b,mark.score());
+            }
+        }
+        return null;
+    }
+
     private Mark pedalStartHead(byte[] ink, int width, int height, float x, float y,
             PlayingTechniqueDetector.Staff staff, List<PlayingTechniqueDetector.Staff> staffs,
             List<MeasureRegion> measures, boolean requireConnected) {
@@ -857,8 +906,13 @@ final class PrintedPedalGlyphs {
 
     private static boolean hasOrnatePedalCurls(byte[] gray, int width, Part body,
             PrintedInkComponents components) {
+        return pedalCurls(gray, width, body, components, .39f);
+    }
+
+    private static boolean pedalCurls(byte[] gray, int width, Part body,
+            PrintedInkComponents components, float extent) {
         int w = (int) ((body.r - body.l) * .43f);
-        int h = (int) ((body.b - body.t) * .39f);
+        int h = (int) ((body.b - body.t) * extent);
         byte[] paper = new byte[w * h];
         for (int threshold : new int[] {165, 145, 125}) {
             for (int y = 0; y < h; y++)

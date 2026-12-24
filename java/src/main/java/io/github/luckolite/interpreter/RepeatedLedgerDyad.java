@@ -14,6 +14,7 @@ final class RepeatedLedgerDyad {
         var notes = page.notes();
         if (staffs.size()!=2 || notes.size()>512 || g==null || labels==null || w<1 || h<1
                 || g.length!=(long)w*h || g.length!=labels.length) return page;
+        page = repeatedTop(page,g,w,h,staffs);
         page = flatUnderSecond(page, labels, g, w, h, staffs);
         notes = page.notes();
         var additions = new ArrayList<ScoreNoteEvent>();
@@ -380,5 +381,84 @@ final class RepeatedLedgerDyad {
         }
         int area=(2*r+1)*(2*r+1);
         return dark>.89f*area && support>.60f*area;
+    }
+
+    // Where engraving stretches the spacing beyond the staff, compare a
+    // repeated chord in the same bar. The lower heads must match, and the
+    // upper heads must agree in height relative to each of those anchors.
+    private static ScorePageInterpretation repeatedTop(ScorePageInterpretation page, byte[] g, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = page.notes();
+        List<ScoreNoteEvent> changes = null;
+        int budget = 16;
+        for (int i=0; i<notes.size(); i++) {
+            var n=notes.get(i);
+            if (n.staffCount()!=2 || n.staffStep()<12 || (n.staffStep()&1)!=0 || n.stemDirection()!=-1
+                    || n.beamCount()!=1 || !eligible(n) || n.tiedFromPrevious() || n.crossStaffBeam()
+                    || n.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY || page.clockContextSource().ownsNote(i))
+                continue;
+            float gap=staffs.get(n.staffIndex()).gap();
+            var bar=page.measures().get(n.measureIndex());
+            float span=w*(bar.right()-bar.left());
+            if (!(gap>=10 && gap<=32 && span>=6*gap)) continue;
+            int x = Math.round(bar.left()*w + n.positionInMeasure()*span);
+            int y = Math.round(n.pageY()*h);
+            if (!spaceAbove(g,w,h,x,y,Math.round(gap))) continue;
+            for (var p : notes) {
+                if (p.staffIndex()!=n.staffIndex() || p.measureIndex()!=n.measureIndex() || !eligible(p)
+                        || p.staffStep()!=n.staffStep()-1 || p.stemDirection()!=-1 || p.beamCount()!=n.beamCount()
+                        || p.clefBottomDiatonic()!=n.clefBottomDiatonic() || p.tiedFromPrevious() || p.crossStaffBeam()
+                        || p.writtenAccidental()!=n.writtenAccidental() || p.positionInMeasure()>=n.positionInMeasure()
+                        || (n.positionInMeasure()-p.positionInMeasure())*span < 3*gap
+                        || Math.abs(n.pageY()-p.pageY())*h > .18f*gap) continue;
+                if (--budget < 0) return page;
+                if (!sameColumn(notes,n,p,h,span,gap)) continue;
+                if (changes==null) changes=new ArrayList<>(notes);
+                changes.set(i,n.withStaffStep(p.staffStep()));
+                break;
+            }
+        }
+        return changes==null ? page : page.withNotes(changes,
+                java.util.stream.IntStream.range(0,notes.size()).boxed().toList())
+                .withClockContextSource(page.clockContextSource());
+    }
+
+    static boolean sameColumn(List<ScoreNoteEvent> notes, ScoreNoteEvent target, ScoreNoteEvent model,
+            int h, float span, float gap) {
+        int distinct=0, count=0, matches=0;
+        for (var a : notes) {
+            if (a.staffIndex()!=target.staffIndex() || a.measureIndex()!=target.measureIndex()) continue;
+            if (a!=model && Math.abs(a.positionInMeasure()-model.positionInMeasure())*span < .35f*gap) count++;
+            if (a==target || Math.abs(a.positionInMeasure()-target.positionInMeasure())*span >= .35f*gap) continue;
+            if (a.staffStep()>=model.staffStep() || a.stemDirection()!=-1 || !eligible(a)
+                    || a.beamCount()!=target.beamCount() || a.crossStaffBeam()) return false;
+            int interval=model.staffStep()-a.staffStep();
+            if (interval>12 || (distinct & (1<<interval))!=0) return false;
+            float dy=(a.pageY()-target.pageY())*h;
+            if (dy<gap*(interval*.5f-.15f) || dy>gap*(interval*.65f+.1f)) return false;
+            distinct |= 1<<interval;
+            for (var b : notes) {
+                if (b.staffIndex()!=model.staffIndex() || b.measureIndex()!=model.measureIndex()
+                        || b.staffStep()!=a.staffStep() || b.beamCount()!=a.beamCount() || b.stemDirection()!=-1
+                        || Math.abs(b.positionInMeasure()-model.positionInMeasure())*span >= .35f*gap) continue;
+                if (Math.abs((b.pageY()-model.pageY())*h-dy)>.16f*gap || !eligible(b)) return false;
+                matches++;
+                break;
+            }
+        }
+        return count>=2 && matches==count && matches==Integer.bitCount(distinct);
+    }
+
+    static boolean spaceAbove(byte[] g,int w,int h,int x,int y,int r) {
+        if (x<r || x+r>=w || y<r || y+r>=h) return false;
+        int rows=0;
+        for (int v=y-r/4; v<=y+.8f*r; v++) {
+            int hits=0;
+            for (int u=x-r; u<=x+r; u++) if ((g[v*w+u]&255)<160) hits++;
+            if (hits<1.65f*r) continue;
+            if (v<=y+.28f*r) return false;
+            rows++;
+        }
+        return rows>=2;
     }
 }

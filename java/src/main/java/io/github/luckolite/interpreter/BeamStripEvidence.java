@@ -7,11 +7,12 @@ final class BeamStripEvidence {
     private BeamStripEvidence() {}
 
     static boolean strip(byte[] gray, byte[] raw, int width, int height, float cx, float cy, float gap) {
-        if (!(gap >= 8) || raw == null || gray == null || raw == gray || raw.length != gray.length
+        if (!(gap >= 8) || raw == null || gray == null || raw.length != gray.length
                 || gray.length != (long) width * height) return false;
         int x = Math.round(cx), y = Math.round(cy);
         if (x < 1.6f * gap || y < 1.8f * gap || x + 1.6f * gap >= width || y + 1.8f * gap >= height
                 || (gray[y * width + x] & 255) > 150) return false;
+        if (raw == gray) return betweenStems(gray, width, height, x, y, gap);
         // A central strip must reach past an isolated head on both sides.
         if (outerInk(gray, width, x, y, gap, -1) && outerInk(gray, width, x, y, gap, 1)) {
             for (int step = 0; step <= 6; step++) {
@@ -44,6 +45,39 @@ final class BeamStripEvidence {
                         && straight(raw, width, x + dx, centerY, gap, slope)
                         && connectedStem(gray, raw, width, x, y, side, slope, gap)) return true;
             }
+        }
+        return false;
+    }
+
+    // A single raster cannot corroborate a strip. Require two terminal shafts
+    // on the same side and white space along both edges of a level beam.
+    private static boolean betweenStems(byte[] ink, int w, int h, int x, int y, float gap) {
+        if (!(gap >= 12 && gap <= 32) || x < 4 * gap || x + 4 * gap >= w
+                || y < 2.6f * gap || y + 2.6f * gap >= h) return false;
+        int center = y * w + x, edge = w * Math.round(.65f * gap), core = w * Math.round(.25f * gap);
+        if ((ink[center - edge] & 255) < 170 || (ink[center + edge] & 255) < 170
+                || (ink[center - core] & 255) >= 150 || (ink[center + core] & 255) >= 150) return false;
+        for (int side = -1; side <= 1; side += 2) {
+            for (int direction = -1; direction <= 1; direction += 2) {
+                if (!terminal(ink, w, center, gap, side, direction, .3f, .68f)) continue;
+                if (terminal(ink, w, center, gap, -side, direction, 2, 3.7f)
+                        && straightAt(ink, w, x - side * Math.round(gap), y, gap, 0, 150)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean terminal(byte[] ink, int w, int center, float gap, int side, int direction,
+            float min, float max) {
+        int span = Math.round(gap * 2), end = Math.round(gap * max);
+        for (int i = 1; i <= end; i++) {
+            int p = center + side * i;
+            if ((ink[p] & 255) >= 150) return false;
+            if (i < min * gap || (ink[p - direction * w * Math.round(.8f * gap)] & 255) < 170
+                    || (ink[p + direction * w * span] & 255) >= 150) continue;
+            int j = 1;
+            while (j < span && (ink[p + direction * w * j] & 255) < 150) j++;
+            if (j == span) return true;
         }
         return false;
     }

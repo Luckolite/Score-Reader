@@ -50,7 +50,7 @@ final class CrowdedSharp {
             changed.set(i, n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP));
         }
         return changed == null ? score : score.withNotes(changed, java.util.stream.IntStream.range(
-                0, notes.size()).boxed().toList());
+                0, notes.size()).boxed().toList()).withClockContextSource(score.clockContextSource());
     }
 
     static boolean printed(byte[] g, int w, int h, int x, int y, int gap) {

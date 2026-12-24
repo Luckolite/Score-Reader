@@ -65,6 +65,30 @@ public class HollowStemPairsTest {
         assertSame(fixed, apply(fixed, ink));
     }
 
+    private static ScoreNoteEvent anchored(int m, int hand, int step, int y, boolean tie) {
+        return new ScoreNoteEvent(m, tie ? .24f : .25f, step, hand, 2, y/(float)H,
+                tie,0,0,ScoreNoteEvent.ACCIDENTAL_FROM_KEY,tie ? 1 : 2)
+                .withStemDirection(tie ? 0 : 1)
+                .withClef(hand == 0 ? ScoreNoteEvent.CLEF_TREBLE : ScoreNoteEvent.CLEF_BASS);
+    }
+
+    @Test public void tiedFragmentNeedsBothOriginalAnchorsAndMatchingOutlines() {
+        var base=score(false,false);
+        var ink=page(true,false,false);
+        var row=List.of(note(0,0),anchored(1,0,1,180,false),anchored(1,1,10,320,false),anchored(2,1,10,320,true));
+        var p=base.withNotes(row,List.of(0,-1,1,2));
+        var result=apply(p,ink);
+        assertEquals(11,result.notes().size());
+        assertEquals(11,result.clockContextSource().noteCount());
+        assertTrue(result.notes().get(7).tiedFromPrevious());
+        assertSame(result,apply(result,ink));
+        assertSame(p,apply(p,page(true,false,true)));
+        var wrong=new ArrayList<>(row);
+        wrong.set(1,wrong.get(1).withStaffStep(0));
+        var conflict=base.withNotes(wrong,List.of(0,-1,1,2));
+        assertSame(conflict,apply(conflict,ink));
+    }
+
     @Test public void doNotOverwriteSilenceOrAnExistingVoice() {
         var ink = page(true, false, false);
         var silent = score(true, false);

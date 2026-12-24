@@ -1082,6 +1082,11 @@ final class OmrScoreInterpreter {
                 sharpCrossbarHeads(gray, width, height, rawHeadComponents, staffs);
         List<Component> notationHeads = new ArrayList<>(rawHeadComponents);
         notationHeads.removeAll(sharpBars);
+        if (staffs.size() == 2 && !measures.isEmpty()) {
+            var strips = techniqueGeometry(staffs);
+            notationHeads.removeIf(head -> StaffGlyphContact.alias(labels, width, height, head.area,
+                    head.centerX, head.centerY, measures.get(0), strips));
+        }
         notationHeads.removeIf(head -> bassClefBulbHead(
                 labels, gray, annotationGray, width, height, head, staffs, rawClefGlyphs));
         notationHeads.removeIf(
