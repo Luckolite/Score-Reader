@@ -3266,13 +3266,15 @@ final class OmrMeasurePostProcessor {
         int tail = Math.round(gap * .8f);
         for (int drift = -reach; drift <= reach; drift++) {
             float slope = drift / (float) (bottom - top);
-            int open = 0, stem = 0, last = 0, far = 0, bar = 0, narrow = 0;
+            int open = 0, stem = 0, last = 0, far = 0, bar = 0, narrow = 0, missingLower = 0, longestMissingLower = 0;
             for (int y = start; y <= end; y++) {
                 int k = y * width + Math.round(x + (y - middle) * slope);
                 if ((gray[k] & 255) >= 165) {
                     if (y <= lower) break;
+                    longestMissingLower = Math.max(longestMissingLower, ++missingLower);
                     continue;
                 }
+                missingLower = 0;
                 if (y <= upper + inset) {
                     if ((gray[k - reach] & 255) >= 190 && (gray[k + reach] & 255) >= 190) bar++;
                 } else if (y < lower - inset) {
@@ -3286,7 +3288,8 @@ final class OmrMeasurePostProcessor {
                     }
                 }
             }
-            if (bar >= (upper - top) * .50f && open >= between * .76f && stem >= between * .75f
+            if (longestMissingLower >= Math.max(2, Math.round(gap * .2f))
+                    && bar >= (upper - top) * .50f && open >= between * .76f && stem >= between * .75f
                     && far >= (end - lower) * .54f && last >= tail * .80f
                     && narrow >= tail * .28f
                     && clearBeyondFaintBar(gray, width, x, middle, slope, top, gap, -1)
@@ -3623,10 +3626,14 @@ final class OmrMeasurePostProcessor {
         int edge = Math.round(gap * 1.3f);
         if (bottom - top < edge * 3) return false;
         int radius = Math.max(1, Math.round(gap * .45f));
-        for (int column = Math.max(0, x - radius); column <= Math.min(width - 1, x + radius); column++) {
+        int flank = Math.max(3, Math.round(gap * .65f));
+        for (int column = Math.max(flank, x - radius); column <= Math.min(width - 1 - flank, x + radius); column++) {
             int first = 0, last = 0, middle = 0;
             for (int y = top; y <= bottom; y++) {
-                if ((gray[y * width + column] & 255) >= RAW_BARLINE_DARK) continue;
+                int row = y * width, ink = gray[row + column] & 255;
+                if (ink >= RAW_BARLINE_DARK
+                        || (gray[row + column - flank] & 255) < ink + 24
+                        || (gray[row + column + flank] & 255) < ink + 24) continue;
                 if (y < top + edge) first++;
                 else if (y > bottom - edge) last++;
                 else middle++;
