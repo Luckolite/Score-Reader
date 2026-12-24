@@ -12129,17 +12129,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "3443fcf7fe01e066ce774de9b96b035f0193b88212b68c99d8eec111382b1b4d",
-      "review_note": "Both timing implementations consult the closing attack proof after cross-staff placement, preserving independent durations and tremolos.",
-      "source_normalized_sha256": "64bede667e7f2e9dd242a2349cfdd7e5631515a0d45700a9e1d52dd4b6421c9b",
+      "source_sha256": "ef8bd59c51291d013bfdc5d0bf44acc6788dd0166c9495ad9bfedf848b67def7",
+      "review_note": "Checked both grace-prefix fallback paths. An incomplete metrical voice after removal of a grace-led rest cannot independently prove the terminal eighth grid.",
+      "source_normalized_sha256": "8d11c9451f45df94524de009b5967cdd4a7bd3a68836c4659d7255a05c494f7c",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "97c0476fde89cead8ef3d0d5ef1a64a2530a1d9cf57a289e26b814b9a8d15a93",
-      "reviewed_app_commit": "47180d9a0205d05650a5338b24574db12ae5a2da",
+      "standalone_sha256": "d6e62af06c6c58e62234b5598170a01ec002d79c9cd6c34c39875c643e0b3907",
+      "reviewed_app_commit": "dd555a70b350230ecee265d1ac52cf34f8a1e53a",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "93a1a254ae7631ddd9c9870225d2ce342367867f44210e780f4c5985859d559a",
+      "standalone_normalized_sha256": "949ea4f23d29d611d54c1fb5a6fad8e3de1ab400360ac12c510f8cd2f97495cc",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -12163,7 +12163,8 @@
       "dotted_chord_and_rest_beam_review": "Retain literal secondary-beam written durations when an independently printed opposed rest exactly covers the complete beam run.",
       "printed_nonuplet_review": "Dedicated source-owned nonuplet clock provides the exact 1/9 quarter-beat duration, eight opposed attacks and the aligned following chord. Existing thirty-second timing is unchanged.",
       "sequence30_review": "Reject a late terminal eighth when there is room on the preceding subdivision. Existing adapter differences preserved.",
-      "sequence34_review": "Both timing implementations consult the closing attack proof after cross-staff placement, preserving independent durations and tremolos."
+      "sequence34_review": "Both timing implementations consult the closing attack proof after cross-staff placement, preserving independent durations and tremolos.",
+      "sequence42g_review": "Checked both grace-prefix fallback paths. An incomplete metrical voice after removal of a grace-led rest cannot independently prove the terminal eighth grid."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -32429,5 +32430,11 @@
       "src/sheet_music_recognition/_musicxml_voice_evidence.py": "951e40e6e67f88988648a619fdb8748773ee04114389f326b1e6fe5c6f8a7136",
       "tests/test_opposed_triplets.py": "9f2f4684fe19900d12a22253c25bb9cf8e71db99b53521aaefc96ceb0bb2f86e"
     }
+  },
+  "sequence42g_review": {
+    "scope": "Preserve incomplete grace-led timing without weakening closed-bar placement",
+    "reviewed_app_commit": "dd555a70b350230ecee265d1ac52cf34f8a1e53a",
+    "app_dependencies_sha256": {},
+    "standalone_exports_sha256": {}
   }
 }
