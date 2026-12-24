@@ -221,6 +221,24 @@ final class WholeHeadPocketEvidence {
         }
         return false;
     }
+    /** Confirms a small open fragment inside one much taller printed glyph. */
+    static boolean tallOpenGlyphFragment(byte[] gray, int width, int height,
+            int minX, int minY, int maxX, int maxY, float centerX, float centerY, int area, float gap) {
+        if (gray == null || gray.length != (long) width * height || !(gap >= 7 && gap <= 28)) return false;
+        int radius = Math.round(gap * 2.4f);
+        int x = Math.round(centerX), y = Math.round(centerY);
+        int left = x - radius, right = x + radius + 1, top = y - radius, bottom = y + radius + 1;
+        if (left < 0 || right > width || top < 0 || bottom > height) return false;
+        int pad = Math.max(2, Math.round(gap * .42f));
+        if (hasEnclosedOpening(gray, width, height, minX - pad, minY - pad, maxX + pad, maxY + pad,
+                centerX, centerY, gap)) return false;
+        return !new PrintedInkComponents().scan(gray, width, left, top, right, bottom, 150,
+                (x0, y0, x1, y1, count) -> !(x0 > left && y0 > top && x1 < right && y1 < bottom
+                        && x0 <= minX + 1 && x1 > maxX - 1
+                        && y0 <= minY + 1 && y1 > maxY - 1
+                        && y1 - y0 >= gap * 1.8f && x1 - x0 >= gap * .85f && count >= 2 * area));
+    }
+
     // Two half-note counters on opposite sides of one ledger can be
     // fragmented into a stemless whole and a falsely flagged neighbour.
     static boolean ledgerThird(byte[] gray, int width, int height, float cx, float cy, float gap) {

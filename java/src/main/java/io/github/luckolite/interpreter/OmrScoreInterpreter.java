@@ -3150,6 +3150,14 @@ final class OmrScoreInterpreter {
                     detectPrintedValue(
                             labels, gray, width, height, head, staff.gap, beamCount, heads,
                             annotationGray);
+            if (!unpitched && printedValue.exit() == PrintedValueExit.OPEN_WITHOUT_STEM_WHOLE
+                    && (step < -3 || step > 11)
+                    && head.maxX - head.minX + 1 <= localGap * .82f
+                    && head.maxY - head.minY + 1 <= localGap * .72f
+                    && hasTallOpenGlyphFragment(gray, width, height, head, localGap)
+                    && (annotationGray == gray
+                            || hasTallOpenGlyphFragment(annotationGray, width, height, head, localGap)))
+                continue;
             printedValueRoutes.put(head, printedValue);
             int provedHalfShaft = unlabelledHalfShafts.getOrDefault(head, 0);
             if (hollowThirdStep != 0) {
@@ -39253,6 +39261,13 @@ final class OmrScoreInterpreter {
         return w >= gap * .9f && w <= gap * 1.4f
                 && h >= gap * .9f && h <= gap * 1.4f
                 && shape.area >= gap * gap * .46f;
+    }
+
+    private static boolean hasTallOpenGlyphFragment(byte[] gray, int width, int height,
+            Component head, float gap) {
+        return WholeHeadPocketEvidence.tallOpenGlyphFragment(gray, width, height,
+                head.minX, head.minY, head.maxX, head.maxY, head.centerX, head.centerY, head.area, gap)
+                && attachedRawStem(gray, width, height, head, gap) == null;
     }
 
     private static PrintedValueDecision detectPrintedValue(

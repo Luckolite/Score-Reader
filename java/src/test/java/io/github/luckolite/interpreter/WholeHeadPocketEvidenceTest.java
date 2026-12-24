@@ -108,6 +108,28 @@ public class WholeHeadPocketEvidenceTest {
 
 
     @Test
+    public void openFragmentNeedsAConnectedTallGlyphAndAnOpenCenter() {
+        int width = 72, height = 72;
+        byte[] gray = new byte[width * height];
+        java.util.Arrays.fill(gray, (byte) 255);
+        for (int y = 24; y <= 45; y++) {
+            int right = (y < 27 || y >= 40) ? 35 : 25;
+            for (int x = 22; x <= right; x++) gray[y * width + x] = 30;
+        }
+        assertTrue(WholeHeadPocketEvidence.tallOpenGlyphFragment(
+                gray, width, height, 29, 40, 35, 45, 32, 42, 23, 9));
+        for (int y = 41; y <= 43; y++)
+            for (int x = 30; x <= 33; x++) gray[y * width + x] = (byte) 255;
+        assertFalse(WholeHeadPocketEvidence.tallOpenGlyphFragment(
+                gray, width, height, 29, 40, 35, 45, 32, 42, 23, 9));
+        java.util.Arrays.fill(gray, (byte) 255);
+        for (int y = 40; y <= 45; y++)
+            for (int x = 29; x <= 35; x++) gray[y * width + x] = 30;
+        assertFalse(WholeHeadPocketEvidence.tallOpenGlyphFragment(
+                gray, width, height, 29, 40, 35, 45, 32, 42, 23, 9));
+    }
+
+    @Test
     public void filledGlyphsRejected() throws Exception {
         for (int s : new int[] {32, 48, 64, 80})
             assertFalse("size" + s, glyph(0xe0a4, s, true, true));
