@@ -10290,21 +10290,22 @@
     },
     "PrintedRuleInkOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRuleInkOwnership.java",
-      "reviewed_app_commit": "a33bebe248429b9d5c216a7bbefc9d949aa94b17",
+      "reviewed_app_commit": "91b38383fb96c0a3b08df4c7db3b28e2929e9f5c",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership.",
-      "source_sha256": "4ce7de1d3a0a80818ec4a8179415f353ca5a31c56590089661937a3872d465e7",
-      "source_normalized_sha256": "884c0e35e15cbfd18fca22f60729d1268afb32b80b91bf9bf890c7c5fde36209",
+      "source_sha256": "1062aa3501e1dcf7bebcdd7442215eede594bc5b32c7fcd04ad0fb55ed35ed71",
+      "source_normalized_sha256": "2ae1380508540ee190af4f8c8f42cc1e1d2f24595579baa433011e093c5b1475",
       "scoped_reviewed_app_commit": "0a805317ca2c737cba57a2596680cadfabc0627f",
       "reviewed_source_state": "committed-app-source",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRuleInkOwnership.java",
-      "standalone_sha256": "90abeea51c2e36a89ce5634da6c52eff279488848773e1b1fdc307a435b9c2cf",
-      "standalone_normalized_sha256": "03c4470c6f960703f3b28f9d07b700b96697c8d9f18681e947f33ca2b29f61a2",
+      "standalone_sha256": "55eff1eb2ae30ee0541e7cc207c0fd35127e0de649dffa6f87b30e5f5781718b",
+      "standalone_normalized_sha256": "8aadbfee42ed4683c687a04e8c1e4130763cfb64cfb414dc1ae6a918d075cb5e",
       "paired_source_review": "Both use the same narrow and standard rule tests. The standalone sampler reuses its center and support fields, whereas the app returns sample arrays. The paired rule, narrow-reference and ledger probes agree.",
       "sequence42_review": "Both platforms now use the same rule sampler and continuous-width check. The narrow and full sampling entry points remain distinct.",
       "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership.",
       "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership.",
       "sequence96_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership.",
-      "sequence97_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership."
+      "sequence97_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership.",
+      "sequence98_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedRuleInkOwnership."
     },
     "PrintedServiceCreditMarks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/PrintedServiceCreditMarks.java",
@@ -11170,17 +11171,17 @@
     },
     "RegionalStaffSeeds.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RegionalStaffSeeds.java",
-      "source_sha256": "458d12cdbcc97c5ab66dd3600b45fbb266963e41b4a6fd00ab6399e127daeedb",
-      "source_normalized_sha256": "dad437668ddd8b7edc904ad2126557ddf2e944364a0a5657705f4c6124bd99fd",
+      "source_sha256": "64c45d1029b5e6a62a79f866339db9ae8a44b138ea3c66b8a0ab7739487b43c0",
+      "source_normalized_sha256": "e619a728977b6301c9a5966072246c581e87af2410bc99ea9c02fc8486363c92",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of RegionalStaffSeeds.",
-      "standalone_sha256": "fc7e979d20780aeea0c5c05358c94a49089dd3169d4e037a96f2c310cbf2975e",
+      "standalone_sha256": "5cf7b8d1d530ff7e261ae6dd902485665d4e436c12466cd3219afe2b5b7ee465",
       "license": "Apache-2.0",
       "scoped_reviewed_app_commit": "ad7ef113893dde7b2ab1aedfe377146525c37c52",
       "reviewed_app_state": "Recognition83 reviewed and committed; APK deferred during active goal.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RegionalStaffSeeds.java",
-      "standalone_normalized_sha256": "3b4e380a6b96718eb6c4dc6f534254c262108bb9ddf61d94748fce6e580c522c",
-      "reviewed_app_commit": "147a38e12749567eac22a1c0f2413cbd262294c9",
+      "standalone_normalized_sha256": "12289d3e680972cb1915269e2bf8eb28813a8c7185d6d161be08401f8c4822ec",
+      "reviewed_app_commit": "91b38383fb96c0a3b08df4c7db3b28e2929e9f5c",
       "app_optimization_port_review": "Reuses packed label counts and deskew projection in the app's existing regional recovery.",
       "regional_strip_tracking_review": {
         "reviewed_app_commit": "f6a88ca6d0dbc1f5a8a76b42557b084af60ae5ab",
@@ -11195,7 +11196,8 @@
       "shared_detector_review": "Namespace-equivalent regional evidence. The rule proof uses bounded row scans and stops after both ink requirements are met.",
       "parallel_interpreter_review": "Verified app/worker and standalone equality after the shared staff, meter crop and optical-grace moves.",
       "page_tuplet_miss_review": "Reuse only negative numeral geometry within the bound read-only page raster. Ownership failures remain caller-specific and are reevaluated.",
-      "sequence96_review": "Reviewed corresponding optical and timing changes in both implementations of RegionalStaffSeeds."
+      "sequence96_review": "Reviewed corresponding optical and timing changes in both implementations of RegionalStaffSeeds.",
+      "sequence98_review": "Reviewed corresponding optical and timing changes in both implementations of RegionalStaffSeeds."
     },
     "RepeatedCreditLetterConsensus.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/RepeatedCreditLetterConsensus.java",
@@ -18071,14 +18073,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffLabelProjection.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffLabelProjection.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "31bd420fbdb8a5d855e4db53bde3e7c9bcafd437",
-      "reviewed_source_state": "committed",
+      "reviewed_app_commit": "91b38383fb96c0a3b08df4c7db3b28e2929e9f5c",
+      "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Verified app/worker and standalone equality after the shared staff, meter crop and optical-grace moves.",
-      "source_sha256": "9994a1d98ac0dbeffb2a530a5eddbab0b3f5537724019bccd1ad20e32fb2c546",
-      "source_normalized_sha256": "9994a1d98ac0dbeffb2a530a5eddbab0b3f5537724019bccd1ad20e32fb2c546",
-      "standalone_sha256": "00ad0be90091158b09637c41dd6284bbe72f70db6e7329c7e7bc87054186fc36",
-      "standalone_normalized_sha256": "00ad0be90091158b09637c41dd6284bbe72f70db6e7329c7e7bc87054186fc36",
-      "tilted_staff_projection_review": "Project only pixels below 170 with the existing packed grayscale reader. Stop the continuity scan once a quarter-width run is proven or impossible. Preserve float rounding and the 180 cutoff."
+      "source_sha256": "52cdf9087e1e463de872cb030fe215f80a450899cec7c32121fddf39fca5f043",
+      "source_normalized_sha256": "6f88ea5c8d2f762998d78509d2699e6af5ca375f8f531c25cda3206d93674c6a",
+      "standalone_sha256": "153708016138e719ed9dd2f916aec76f70b2294b532e6294008c4cdd5d642053",
+      "standalone_normalized_sha256": "df4810c8fa18e027a0b5fd7e9351066174d216aa1c4bf8389b50cc033187bc3e",
+      "tilted_staff_projection_review": "Project only pixels below 170 with the existing packed grayscale reader. Stop the continuity scan once a quarter-width run is proven or impossible. Preserve float rounding and the 180 cutoff.",
+      "sequence98_review": "Reviewed corresponding optical and timing changes in both implementations of StaffLabelProjection.",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of StaffLabelProjection."
     },
     "PrintedStaffRuleEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedStaffRuleEvidence.java",
@@ -29765,16 +29769,17 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedRuleInkOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedRuleInkOwnershipTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "4f408c572ab961755c1b070402d737fb6b94a035e11463b8634b63996489c850",
-      "source_normalized_sha256": "7b4648825fe87f0cc2760ab3fe8bb39502e8e3f379e7f5c390024a3ea4abc050",
-      "standalone_sha256": "c752486d374094ab01be56423d0fee2102be2d14060388b437ef605352af5309",
-      "standalone_normalized_sha256": "b6c27f11a6ba97543f820accef10ee3990e4c834b098690975058f58c048d868",
-      "reviewed_app_commit": "a33bebe248429b9d5c216a7bbefc9d949aa94b17",
+      "source_sha256": "c9831f11929880f5e394f4e433c3152d63eb13e5c16b59b5fb6ef7bf1096831f",
+      "source_normalized_sha256": "bb3460cf7d9aedad32b478b6543d9454239ea5510ed6fd79c0335224ddc2f56a",
+      "standalone_sha256": "1cfe2c1d4bdaf6bb3760f77b1f808011ce4e25d3c5b0f3e5b561174ab8fbb303",
+      "standalone_normalized_sha256": "eb3e240460d23c209574fa59bb9fbd6c1b3de08726bd7408fadac86bd04f8d52",
+      "reviewed_app_commit": "91b38383fb96c0a3b08df4c7db3b28e2929e9f5c",
       "reviewed_source_state": "committed-app-source",
       "sequence94_review": "Procedural paired controls for PrintedRuleInkOwnership.",
       "review_note": "Procedural paired controls for PrintedRuleInkOwnership.",
       "sequence96_review": "Procedural paired controls for PrintedRuleInkOwnership.",
-      "sequence97_review": "Procedural paired controls for PrintedRuleInkOwnership."
+      "sequence97_review": "Procedural paired controls for PrintedRuleInkOwnership.",
+      "sequence98_review": "Procedural paired controls for PrintedRuleInkOwnership."
     },
     "RegionalStaffEdgeTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegionalStaffEdgeTest.java",
@@ -29788,6 +29793,19 @@
       "reviewed_source_state": "committed-app-source",
       "sequence96_review": "Procedural paired controls for RegionalStaffEdge.",
       "review_note": "Procedural paired controls for RegionalStaffEdge."
+    },
+    "RegionalSlopeEvidenceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegionalSlopeEvidenceTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegionalSlopeEvidenceTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "4cc4f66397e57a1e3d88e59931500d536d6057ef3ba2715b8ae6a2ae3ad6c71b",
+      "source_normalized_sha256": "4cc4f66397e57a1e3d88e59931500d536d6057ef3ba2715b8ae6a2ae3ad6c71b",
+      "standalone_sha256": "eb156ac5a2d8ea9fbc7eecbb131b46e5a0b25c3f9cde8bf9684d75f25c166432",
+      "standalone_normalized_sha256": "eb156ac5a2d8ea9fbc7eecbb131b46e5a0b25c3f9cde8bf9684d75f25c166432",
+      "reviewed_app_commit": "91b38383fb96c0a3b08df4c7db3b28e2929e9f5c",
+      "reviewed_source_state": "committed-app-source",
+      "sequence98_review": "Procedural paired controls for RegionalSlopeEvidence.",
+      "review_note": "Procedural paired controls for RegionalSlopeEvidence."
     }
   },
   "finite_curved_approach_review": {
@@ -36952,6 +36970,12 @@
   "sequence97_review": {
     "scope": "Review subdivision ownership and repeated ledger lines near stems.",
     "reviewed_app_commit": "a33bebe248429b9d5c216a7bbefc9d949aa94b17",
+    "app_dependencies_sha256": {},
+    "standalone_exports_sha256": {}
+  },
+  "sequence98_review": {
+    "scope": "Review local staff slope evidence and wide staff bands.",
+    "reviewed_app_commit": "91b38383fb96c0a3b08df4c7db3b28e2929e9f5c",
     "app_dependencies_sha256": {},
     "standalone_exports_sha256": {}
   }

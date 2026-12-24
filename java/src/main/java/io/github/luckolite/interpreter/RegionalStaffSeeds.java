@@ -423,12 +423,26 @@ final class RegionalStaffSeeds {
         int localHeight = last - first;
         if (localHeight <= 0) return;
         int offset = first * width;
-        float slope = StaffLabelProjection.estimateStaffSlope(labels, offset, width, localHeight);
+        float[] alternate = new float[1];
+        float slope = StaffLabelProjection.regionalSlope(labels, offset, width, localHeight, alternate);
         int[] projection = new int[localHeight];
         StaffLabelProjection.projectStaffLabels(labels, offset, width, localHeight, slope, projection);
-        for (var lines :
-                RawStaffLineDetector.detectFromStrength(
-                        projection, Math.max(10, width / 80), localHeight)) {
+        int minimum = Math.max(10, width / 80);
+        var frames = RawStaffLineDetector.detectFromStrength(projection, minimum, localHeight);
+        if (alternate[0] != 0 && frames.size() == 1) {
+            int[] other = new int[localHeight];
+            StaffLabelProjection.projectStaffLabels(labels, offset, width, localHeight, alternate[0], other);
+            var proposed = RawStaffLineDetector.detectFromStrength(other, minimum, localHeight);
+            // Keep the original angle if the endpoints already agree or
+            // the alternative changes scale rather than translating the frame.
+            if (proposed.size() == 1 && translated(frames.get(0), proposed.get(0))
+                    && preferInkSlope(gray, offset, width, localHeight, slope, alternate[0])) {
+                projection = other;
+                frames = proposed;
+                slope = alternate[0];
+            }
+        }
+        for (var lines : frames) {
             lines = alignLowerRule(lines, projection, gray, width, first, slope);
             Seed candidate =
                     new Seed(lines.top() + first, lines.bottom() + first, lines.gap(), slope);
@@ -447,6 +461,33 @@ final class RegionalStaffSeeds {
                     && fivePrintedRules(gray, width, height, lines.rows(), first, lines.gap(), slope))
                 result.add(new Evidence(candidate, lines.rows(), first));
         }
+    }
+
+    static boolean translated(RawStaffLineDetector.StaffLines a, RawStaffLineDetector.StaffLines b) {
+        int shift = b.top() - a.top();
+        return Math.abs(shift) == 1 && b.bottom() - a.bottom() == shift;
+    }
+
+    // A symbol crossing a rule can move a nearly tied projection by one
+    // angular step. Compare the two deskewed ink profiles only for that tie.
+    static boolean preferInkSlope(byte[] gray, int offset, int width, int height,
+            float chosen, float other) {
+        int[] a = new int[height], b = new int[height];
+        for (int x = 0; x < width; x++) {
+            int u = Math.round(chosen * (x - width * .5f));
+            int v = Math.round(other * (x - width * .5f));
+            for (int y = 0, p = offset + x; y < height; y++, p += width) {
+                if ((gray[p] & 255) >= 150) continue;
+                if (y >= u && y - u < height) a[y - u]++;
+                if (y >= v && y - v < height) b[y - v]++;
+            }
+        }
+        long first = 0, second = 0;
+        for (int y = 0; y < height; y++) {
+            first += (long) a[y] * a[y];
+            second += (long) b[y] * b[y];
+        }
+        return second > first * 1.01;
     }
 
     // Contact with a symbol can move the semantic peak of the last rule.

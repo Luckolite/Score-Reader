@@ -446,6 +446,8 @@ final class PrintedRuleInkOwnership {
             if (local == null || Math.abs(local[1]-gap) > .04f*gap
                     || Math.abs(center - (local[0] - (4-rule)*local[1])) > .08f*gap) return false;
         }
+        if (!outer && Math.abs(phase-rule) <= .06f && Math.abs(slope) <= .02f
+                && continuousCore(g,w,h,x,center,gap,rule,threshold)) return true;
         float firstRule = rule == 0 ? center + 2*gap : center - gap;
         float secondRule = rule == 4 ? center - 2*gap : center + gap;
         if (!wideRule(g,w,h,x,firstRule,slope,threshold,reach,margin)
@@ -509,6 +511,47 @@ final class PrintedRuleInkOwnership {
             int p = (y + i*inward)*w + x;
             if ((g[p-1]&255) >= threshold && (g[p]&255) >= threshold && (g[p+1]&255) >= threshold)
                 return false;
+        }
+        return true;
+    }
+
+    // A blurred staff line can merge into a neighboring head farther out.
+    // Require an unbroken horizontal core wider than a slash, blank shoulders
+    // and comparable contrast inside and outside both possible slash tips.
+    private static boolean continuousCore(byte[] g, int w, int h, int x, float center, float gap,
+            int rule, int threshold) {
+        int span = Math.round(2*gap), y = Math.round(center), rim = Math.round(.32f*gap);
+        if (x < span || x+span >= w || y < rim || y+rim >= h) return false;
+        int first = -1;
+        for (int dy=-2; dy<=2; dy++) {
+            int p = (y+dy)*w+x;
+            int k = -span;
+            while (k<=span && (g[p+k]&255) < threshold) k++;
+            if (k > span) {
+                if (first < 0) first = dy+2;
+                if (dy+2-first == 2) break;
+            } else first = -1;
+        }
+        if (first < 0 || first > 2) return false;
+        int rails = 0;
+        for (int line=0; line<=4; line++) if (line != rule
+                && wideRule(g,w,h,x,center+(line-rule)*gap,0,threshold,span,Math.round(.14f*gap))) rails++;
+        if (rails < 3) return false;
+        for (int side : new int[]{-1,1}) {
+            int inner = 0, outer = 0, samples = 0;
+            for (int d = Math.round(.4f*gap); d <= .94f*gap; d++) {
+                int at = y*w+x+side*d;
+                if ((g[at-rim*w]&255) < threshold || (g[at+rim*w]&255) < threshold) return false;
+                int a = 255, b = 255;
+                for (int yy=first-2; yy<=first; yy++) {
+                    a = Math.min(a,g[at+yy*w]&255);
+                    b = Math.min(b,g[at+yy*w+side*Math.round(gap)]&255);
+                }
+                inner += a;
+                outer += b;
+                samples++;
+            }
+            if (outer-inner > 24*samples || inner > 80*samples) return false;
         }
         return true;
     }

@@ -291,4 +291,28 @@ public final class PrintedRuleInkOwnershipTest {
             assertFalse(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,y,top,G,0,165));
         }
     }
+
+    @Test public void blurredHorizontalCoreNeedsUnbrokenInkAndConsistentContrast() {
+        var g = heavyBand();
+        for (int y = TOP+2*G-3; y < TOP+2*G+3; y++) Arrays.fill(g, y*W, y*W+W, (byte)50);
+        assertTrue(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,TOP+2*G-.5f,TOP,G,0,165));
+        for (int y = TOP+2*G-3; y < TOP+2*G+3; y++) Arrays.fill(g, y*W+X+G+1, y*W+W, (byte)125);
+        assertFalse(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,TOP+2*G-.5f,TOP,G,0,165));
+        for (int y = TOP+2*G-3; y < TOP+2*G+3; y++) g[y*W+X-2*G]=(byte)255;
+        assertFalse(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,TOP+2*G-.5f,TOP,G,0,165));
+    }
+
+    @Test public void solidRuleCannotHideAnObliqueMarkOrInferMissingParallelLines() {
+        byte[] g = heavyBand();
+        int y = TOP+2*G;
+        stroke(g, 0, .42f, 17, 8);
+        assertFalse(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,y-.5f,TOP,G,0,165));
+        g = heavyBand();
+        for (int row = y-3; row < y+3; row++) Arrays.fill(g, row*W, row*W+W, (byte)50);
+        for (int row = TOP-4; row <= TOP+4; row++) {
+            Arrays.fill(g, row*W, row*W+W, (byte)255);
+            Arrays.fill(g, (row+4*G)*W, (row+4*G+1)*W, (byte)255);
+        }
+        assertFalse(PrintedRuleInkOwnership.heavyInterior(g,W,H,X,y-.5f,TOP,G,0,165));
+    }
 }
