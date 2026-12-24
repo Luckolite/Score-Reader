@@ -118,4 +118,110 @@ public class InterruptedCompoundBeamTest {
         block(199, 42, 205, 65);
         assertSame(page, read(page));
     }
+
+    @Test public void printedRestIsReusedAndFirstTieIsPreserved() {
+        block(203, 78, 209, 82);
+        var notes = List.of(note(0, 40, 1, 0).withBoundaryTies(2),
+                note(0, 86, 2, 0).withFollowingRest(.25f), note(0, 160, 2, 0), note(0, 190, 0, 0));
+        var rest = new ScoreRestEvent(0, .39f, .15f, .05f, 0, 4, .25);
+        var page = new ScorePageInterpretation(score(false).measures(), notes)
+                .withRests(List.of(rest)).withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
+        var result = read(page);
+        assertEquals(1, result.notes().get(1).beamCount());
+        assertEquals(2, result.notes().get(0).boundaryTies());
+        assertEquals(List.of(rest), result.rests());
+        assertSame(result, read(result));
+        var conflict = page.withRests(List.of(rest,rest));
+        assertSame(conflict, read(conflict));
+    }
+
+    @Test public void onlyTheUnownedBeamTipIsRemoved() {
+        block(203, 78, 209, 82);
+        var tip = new ScoreNoteEvent(0, 165f/W, 11, 0, 4, 44f/H, false, 0, 2, 2, 0);
+        var notes = new ArrayList<>(List.of(note(0, 40, 1, 0), note(0, 86, 1, 0),
+                note(0, 160, 1, 0), note(0, 190, 0, 0), tip));
+        var page = new ScorePageInterpretation(score(false).measures(), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
+        assertEquals(4,read(page).notes().size());
+        notes.set(4,tip.withBoundaryTies(2));
+        var tied = new ScorePageInterpretation(score(false).measures(), notes)
+                .withMeterChanges(page.meterChanges());
+        assertSame(tied, read(tied));
+    }
+
+    @Test public void verticalFlatStrokeProtectsAlteredNotes() {
+        var notes = new ArrayList<>(score(false).notes());
+        notes.set(4, notes.get(4).withWrittenAccidental(-1));
+        notes.set(5, notes.get(5).withWrittenAccidental(-1));
+        var page = new ScorePageInterpretation(score(false).measures(), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
+        assertSame(page, read(page));
+        block(125, 90, 129, 94);
+        assertEquals(13, read(page).notes().size());
+        block(142, 54, 145, 80);
+        assertSame(page, read(page));
+    }
+
+    private ScorePageInterpretation restPair(boolean secondHook, boolean dotted) {
+        Arrays.fill(ink, (byte)255);
+        if (dotted) block(44, 78, 48, 82);
+        for (int x : new int[]{200, 261}) {
+            if (x == 261 && !secondHook) break;
+            block(x-6, 74, x-3, 79);
+            block(x+3, 74, x+6, 79);
+            block(x-4, 79, x+4, 81);
+            block(x-2, 81, x+2, 94);
+        }
+        var notes = List.of(note(0, 32, 1, 0), note(1, 90, 0, 0), note(0, 133, 1, 0),
+                new ScoreNoteEvent(0, 261f/W, 6, 0, 4, 74f/H, false, 0, 1, 2, 0));
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
+    }
+
+    @Test public void twoPrintedHooksCloseTheDottedPulse() {
+        var result = read(restPair(true, true));
+        assertEquals(3, result.notes().size());
+        assertEquals(1, result.notes().get(0).augmentationDots());
+        assertEquals(0, result.notes().get(0).beamCount());
+        assertEquals(2, result.rests().size());
+        for (var r : result.rests()) assertEquals(.5, r.durationBeats(), 0);
+        assertSame(result, read(result));
+    }
+
+    @Test public void preservesUnconfirmedTail() {
+        var single = restPair(false, true);
+        assertSame(single, read(single));
+        var plain = restPair(true, false);
+        assertSame(plain, read(plain));
+    }
+
+    @Test public void recordsOnlyOpticallyConfirmedUpstem() {
+        var notes = new ArrayList<>(score(false).notes());
+        notes.set(notes.size()-1, note(3, 277, 1, 0).withStemDirection(0));
+        var page = new ScorePageInterpretation(score(false).measures(), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
+        assertSame(page, read(page));
+        block(282, 378, 285, 408);
+        var result = read(page);
+        assertEquals(1, result.notes().get(result.notes().size()-1).stemDirection());
+    }
+
+    @Test public void isolatedPairRequiresAnUnflaggedShaftAndBothRests() {
+        restPair(false, true);
+        var other = new ScoreNoteEvent(1, .1f, 5, 1, 4, 190f/H, false, 0, 0, 2, 1);
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1),
+                new MeasureRegion(0, 1, 0, 1)), List.of(note(0, 32, 1, 0), note(0, 133, 1, 0),
+                other, other.withPositionInMeasure(.5f))).withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
+        block(38, 40, 40, 76);
+        assertSame(page, read(page));
+        block(239, 74, 242, 79);
+        block(248, 74, 251, 79);
+        block(241, 79, 249, 81);
+        block(243, 81, 247, 94);
+        var result = read(page);
+        assertEquals(1, result.notes().get(0).augmentationDots());
+        assertEquals(0, result.notes().get(0).beamCount());
+        Arrays.fill(ink, 40 * W, 73 * W, (byte)255);
+        assertSame(page, read(page));
+    }
 }

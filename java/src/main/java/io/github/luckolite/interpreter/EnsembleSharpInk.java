@@ -31,6 +31,11 @@ final class EnsembleSharpInk {
             if (!(gap >= 11 && gap <= 32)) continue;
             var bar = page.measures().get(target.measureIndex());
             float width = (bar.right() - bar.left()) * w;
+            if (leavingTie(notes,target,width,gap) && forkedSharp(labels,gray,w,h,
+                    Math.round(bar.left()*w+target.positionInMeasure()*width),Math.round(target.pageY()*h),gap)) {
+                marks.set(i);
+                continue;
+            }
             int top = -1, bottom = -1;
             boolean conflict = false;
             for (int j = 0; j < notes.size(); j++) {
@@ -86,7 +91,7 @@ final class EnsembleSharpInk {
                 marks.set(j);
             }
         }
-        if (rejected.isEmpty()) return page;
+        if (rejected.isEmpty() && marks.isEmpty()) return page;
         var fixed = new ArrayList<ScoreNoteEvent>();
         var owners = new ArrayList<Integer>();
         for (int i = 0; i < notes.size(); i++) if (!rejected.get(i)) {
@@ -224,6 +229,39 @@ final class EnsembleSharpInk {
             return page.withNotes(fixed, owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(drop));
         }
         return page;
+    }
+
+    // The upper crossbar can blend into the bottom staff rule. Require both
+    // prongs above and below the sign to distinguish a sharp from a natural.
+    static boolean forkedSharp(byte[] labels, byte[] g, int w, int h, int x, int y, float gap) {
+        if (x < 3*gap || x >= w || y < 2*gap || y+2*gap >= h) return false;
+        for (int cx = x-Math.round(1.25f*gap); cx >= x-1.9f*gap; cx--) {
+            if (!crossbars(labels,g,w,cx,y,gap)) continue;
+            int spines = 0;
+            for (int side : new int[]{-1,1}) {
+                for (int u = Math.round(.2f*gap); u <= .48f*gap; u++) {
+                    int col = cx+side*u, dark = 0;
+                    for (int v = Math.round(.85f*gap); v <= 1.35f*gap; v++) {
+                        if ((g[(y-v)*w+col]&255) < 165 && (g[(y+v)*w+col]&255) < 165) dark++;
+                    }
+                    if (dark >= .30f*gap) { spines++; break; }
+                }
+            }
+            if (spines == 2) return true;
+        }
+        return false;
+    }
+
+    private static boolean leavingTie(List<ScoreNoteEvent> notes, ScoreNoteEvent n, float span, float gap) {
+        if (n.beamCount() != 1 || n.stemDirection() != 1 || n.positionInMeasure() < .7f) return false;
+        ScoreNoteEvent previous = null;
+        for (var p : notes) {
+            if (p == n || p.measureIndex() != n.measureIndex() || p.staffIndex() != n.staffIndex()) continue;
+            if ((n.positionInMeasure()-p.positionInMeasure())*span < 3*gap) return false;
+            if (previous == null || p.positionInMeasure() > previous.positionInMeasure()) previous = p;
+        }
+        return previous != null && previous.tiedFromPrevious() && previous.staffStep() == n.staffStep()+1
+                && previous.clefBottomDiatonic() == n.clefBottomDiatonic();
     }
 
     private static boolean crossbars(byte[] labels, byte[] g, int w, int x, int y, float gap) {

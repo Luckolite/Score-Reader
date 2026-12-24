@@ -29,6 +29,26 @@ final class UnsupportedStaffMarks {
             if (!(gap>=12 && gap<=30 && width>6*gap)) continue;
             int x=Math.round(bar.left()*w+n.positionInMeasure()*width), y=Math.round(n.pageY()*h);
             if (x<gap || y<gap || x+gap>=w || y+gap>=h) continue;
+            if (n.stemDirection() == 0 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1
+                    && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    && n.staffIndex() == 0 && n.staffStep() > 8 && n.staffStep() <= 11
+                    && notes.stream().noneMatch(p -> p != n && p.staffIndex() == 0 && p.measureIndex() == n.measureIndex())
+                    && rests.stream().noneMatch(p -> p.staffIndex() == 0 && p.measureIndex() == n.measureIndex())
+                    && descender(labels, x, y, w, gap)) {
+                int middle = Math.round(.5f * (staff.top() + staff.bottom()));
+                for (var rest : page.rests()) {
+                    if (!rest.isFullMeasure() || rest.measureIndex() != n.measureIndex() || rest.staffIndex() == 0)
+                        continue;
+                    int center = Math.round(bar.left() * w + rest.positionInMeasure() * width);
+                    int block = raster.whole(center, middle, gap);
+                    if (block < 0 || Math.abs(block - center) > .7f * gap
+                            || block < bar.left()*w + gap || block > bar.right()*w - gap) continue;
+                    rests.add(ScoreRestEvent.fullMeasure(n.measureIndex(), (block - bar.left()*w) / width,
+                            (middle - .7f*gap) / h, .6f*gap / h, 0, n.staffCount()));
+                    drop.set(i);
+                    break;
+                }
+            }
             if (n.stemDirection()==0 && n.beamCount()==0 && n.unbeamedDurationBeats()==1
                     && n.writtenAccidental()==ScoreNoteEvent.ACCIDENTAL_FROM_KEY && n.staffStep()>=4 && n.staffStep()<=6
                     && Math.abs(n.positionInMeasure()-.5f)*width<gap
@@ -58,6 +78,25 @@ final class UnsupportedStaffMarks {
         }
         return page.withNotes(fixed,owners).withRests(rests).withClockContextSource(
                 page.clockContextSource().withoutUnownedNotes(drop).withRestCount(rests.size()));
+    }
+
+    // A hanging letter can touch the top staff. Require a row of
+    // symbols on both sides above a small, incomplete notehead mask.
+    private static boolean descender(byte[] labels, int x, int y, int w, float gap) {
+        int r = Math.round(gap);
+        if (x < 3*r || x + 3*r >= w || y < 3*r) return false;
+        int core = 0, left = 0, right = 0;
+        for (int v = y - r/2; v <= y + r/2; v++)
+            for (int u = x - r/2; u <= x + r/2; u++)
+                if (labels[v*w+u] == OmrMeasurePostProcessor.NOTEHEAD) core++;
+        if (core >= .38f * r * r) return false;
+        for (int v = y - 3*r; v <= y - r; v++) {
+            for (int u = r/2; u <= 3*r; u++) {
+                if (labels[v*w+x-u] == OmrMeasurePostProcessor.SYMBOL) left++;
+                if (labels[v*w+x+u] == OmrMeasurePostProcessor.SYMBOL) right++;
+            }
+        }
+        return left > 1.6f*r*r && right > 1.6f*r*r;
     }
 
     private static boolean flag(byte[] labels,byte[] g,int w,int x,int y,float gap) {

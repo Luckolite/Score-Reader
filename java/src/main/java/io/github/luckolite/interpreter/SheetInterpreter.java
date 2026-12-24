@@ -375,6 +375,8 @@ public final class SheetInterpreter {
         measures = FingeringGuideBarlines.recover(measures, gray, annotationGray, width, height);
         var proposedHeader = measures;
         measures = HeaderMeterBoundary.recover(measures, labels, gray, width, height);
+        var bracketed = measures == proposedHeader ? BracketedMeter.recover(measures, labels, gray, annotationGray, width, height) : null;
+        if (bracketed != null) measures = bracketed.bars();
         boolean headerRemoved = proposedHeader != measures;
         measures = PairedBeamDivider.join(measures, labels, gray, annotationGray, width, height);
         measures = ContinuousBeamDivider.join(measures, labels, gray, annotationGray, width, height);
@@ -435,6 +437,7 @@ public final class SheetInterpreter {
                         score, measures, labels, gray, width, height, recognizedRests);
         var pairedHeader = PairedStaffHeader.opening(score, measures, labels, gray, annotationGray, width, height);
         score = PairedStaffHeader.recover(score, pairedHeader);
+        score = BracketedMeter.keys(score, bracketed, annotationGray, width, height);
         var openingMeter = MeterChangeDetector.captureOpeningMeterAlias(
                 labels, gray, annotationGray, width, height, measures, score.notes(), score.rests());
         if (pairedHeader != null)
@@ -588,7 +591,7 @@ public final class SheetInterpreter {
         }
         int dupleHeaderEnd = 0;
         if (headerRemoved && firstMeasureNumber == 0 && meters.stream().noneMatch(m -> m.measureIndex() == 0)) {
-            int edge = EnsembleDupleHeader.end(labels, gray, annotationGray, width, height, measures, physicalStaffs);
+            int edge = bracketed != null && measures.get(0).equals(bracketed.bars().get(0)) ? bracketed.digits() : EnsembleDupleHeader.end(labels, gray, annotationGray, width, height, measures, physicalStaffs);
             if (edge > 0) {
                 dupleHeaderEnd = edge;
                 meters.add(new ScoreMeterChange(0, 6, 8));

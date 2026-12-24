@@ -35,6 +35,7 @@ final class InterruptedCompoundBeam {
         var notes = new ArrayList<>(page.notes());
         var rests = new ArrayList<>(page.rests());
         var removed = new BitSet();
+        boolean changed = false;
         for (var entry : rows.entrySet()) {
             int m = entry.getKey();
             if (m < 0 || m >= page.measures().size() || (m == 0 && page.openingPickup())
@@ -43,14 +44,37 @@ final class InterruptedCompoundBeam {
             float span = (bar.right() - bar.left()) * w;
             if (!(span > 0)) continue;
             var pulse = new Pulse(raster, lines, bar.left() * w, span);
-            if (!pulse.solo(page, entry.getValue()) && (occupied.get(m) || !pulse.read(page, entry.getValue())))
+            if (pulse.closingPair(page, entry.getValue(), notes)) {
+                changed = true;
                 continue;
+            }
+            if (!occupied.get(m) && pulse.trailingRests(page, entry.getValue(), notes, rests, removed)) {
+                changed = true;
+                continue;
+            }
+            if (!pulse.solo(page, entry.getValue())) {
+                if (occupied.get(m)) continue;
+                pulse.aliases.clear();
+                pulse.existing = false;
+                if (!pulse.read(page, entry.getValue())) continue;
+            }
+            changed = true;
             for (var row : pulse.support) {
+                var first = notes.get(row.get(0));
+                var held = notes.get(row.get(1));
+                if (first.staffStep() == 3 && first.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FLAT
+                        && held.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FLAT && held.tiedFromPrevious()
+                        && repeatDots(ink,w,h,bar.left()*w,bar.left()*w+span*first.positionInMeasure(),
+                                first.pageY()*h,lines.get(first.staffIndex()).gap())) {
+                    notes.set(row.get(0),first.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY));
+                    notes.set(row.get(1),held.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY));
+                }
                 for (int k = 0; k < 3; k++) {
                     int index = row.get(k);
                     var n = notes.get(index);
-                    notes.set(index, n.withBeamDotsAndStem(k == 2 ? 1 : 0, k == 0 ? 1 : 0, n.stemDirection(),
-                            k == 2 ? 0 : 1));
+                    // A missing direction survives read() only with a verified upstem.
+                    notes.set(index, n.withBeamDotsAndStem(k == 2 ? 1 : 0, k == 0 ? 1 : 0,
+                            n.stemDirection() == 0 ? 1 : n.stemDirection(), k == 2 ? 0 : 1));
                 }
             }
             removed.or(pulse.aliases);
@@ -63,10 +87,14 @@ final class InterruptedCompoundBeam {
             notes.set(shortNote, notes.get(shortNote).withBeamCount(2));
             int close = pulse.lead.get(pulse.lead.size() - 1);
             notes.set(close, notes.get(close).withBeamDotsAndStem(0, 1, 1, 1));
-            rests.add(new ScoreRestEvent(m, pulse.rest, second.pageY() - lines.get(second.staffIndex()).gap() / h,
+            if (pulse.falseFlat) {
+                notes.set(shortNote, notes.get(shortNote).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY));
+                notes.set(close, notes.get(close).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY));
+            }
+            if (!pulse.existing) rests.add(new ScoreRestEvent(m, pulse.rest, second.pageY() - lines.get(second.staffIndex()).gap() / h,
                     2f * lines.get(second.staffIndex()).gap() / h, second.staffIndex(), count, .25));
         }
-        if (rests.size() == page.rests().size()) return page;
+        if (!changed) return page;
         var owners = new ArrayList<Integer>();
         for (int j = 0; j < notes.size(); j++) if (!removed.get(j)) owners.add(j);
         owners.sort(Comparator.comparingInt((Integer i) -> notes.get(i).measureIndex())
@@ -85,12 +113,95 @@ final class InterruptedCompoundBeam {
         final List<List<Integer>> support = new ArrayList<>();
         List<Integer> lead;
         float first, rest;
+        boolean existing, falseFlat;
 
         Pulse(Raster raster, List<PlayingTechniqueDetector.Staff> lines, float left, float span) {
             g = raster;
             this.lines = lines;
             this.left = left;
             this.span = span;
+        }
+
+        // In a lone part a stray flag shortens a dotted beat. Check the bare
+        // shaft and both printed rests completing the second beat.
+        boolean closingPair(ScorePageInterpretation page, List<Integer> row, List<ScoreNoteEvent> notes) {
+            if (row.size() != 2) return false;
+            int first = row.get(0);
+            var a = notes.get(first);
+            var b = notes.get(row.get(1));
+            int staff = a.staffIndex();
+            if (staff < 0 || staff >= lines.size() || a.positionInMeasure() >= .2f
+                    || b.positionInMeasure() <= .32f || b.positionInMeasure() >= .56f) return false;
+            for (int id : row) {
+                var n = notes.get(id);
+                if (n.staffIndex() != staff || n.staffCount() != lines.size() || n.stemDirection() == 0
+                        || n.beamCount() != 1 || n.augmentationDots() != 0 || n.tupletDivisor() != 1
+                        || n.boundaryTies() != 0 || n.tiedFromPrevious() || n.crossStaffBeam()
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || ScoreNoteTiming.grace(n)
+                        || page.clockContextSource().ownsNote(id)) return false;
+            }
+            for (var r : page.rests())
+                if (r.measureIndex() == a.measureIndex() && r.staffIndex() == staff) return false;
+            var line = lines.get(staff);
+            float gap = line.gap(), x = left + span * a.positionInMeasure(), y = a.pageY() * g.h;
+            if (!g.dot(x, y, gap, a.staffStep()) || !g.bareStem(x, y, gap, a.stemDirection())) return false;
+            float start = left + span * b.positionInMeasure() + 2 * gap;
+            float end = left + span - gap;
+            for (float v = line.top() + .6f * gap; v < line.top() + 1.6f * gap; v++) {
+                for (float u = start; u < end - 2 * gap; u++) {
+                    if (!g.restHook(u, v, gap)) continue;
+                    for (float t = u + 2 * gap; t < Math.min(end, u + 5 * gap); t++) {
+                        if (!g.restHook(t, v, gap)) continue;
+                        notes.set(first, a.withBeamDotsAndStem(0, 1, a.stemDirection(), 1));
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // A hanging eighth rest can be read as a stemless flagged head on the fourth line.
+        // Require a second copy, an independently printed dot and a complete compound bar.
+        boolean trailingRests(ScorePageInterpretation page, List<Integer> row, List<ScoreNoteEvent> notes,
+                List<ScoreRestEvent> rests, BitSet removed) {
+            for (int id : row) {
+                var tail = notes.get(id);
+                int staff = tail.staffIndex();
+                if (staff < 0 || staff >= lines.size() || tail.staffCount() != lines.size()
+                        || tail.staffStep() != 6 || tail.positionInMeasure() < .72f || tail.stemDirection() != 0
+                        || tail.beamCount() != 1 || tail.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || tail.tupletDivisor() != 1 || tail.augmentationDots() != 0 || tail.boundaryTies() != 0
+                        || tail.articulations() != 0 || tail.tiedFromPrevious() || tail.crossStaffBeam()
+                        || page.clockContextSource().ownsNote(id)) continue;
+                int first = -1, second = -1, count = 0;
+                for (int j : row) {
+                    var n = notes.get(j);
+                    if (n.staffIndex() != staff || j == id) continue;
+                    count++;
+                    if (n.staffCount() != lines.size() || n.stemDirection() == 0 || n.beamCount() != 1
+                            || n.augmentationDots() != 0 || n.tupletDivisor() != 1 || n.followingRestBeats() != 0
+                            || n.leadingRestBeats() != 0 || ScoreNoteTiming.grace(n)) continue;
+                    if (n.positionInMeasure() < .2f) first = j;
+                    if (n.positionInMeasure() > .32f && n.positionInMeasure() < .56f) second = j;
+                }
+                if (count != 2 || first < 0 || second < 0) continue;
+                var opening = notes.get(first);
+                float gap = lines.get(staff).gap(), y = tail.pageY() * g.h;
+                float x = left + span * tail.positionInMeasure();
+                if (!g.dot(left + span * opening.positionInMeasure(), opening.pageY()*g.h, gap, opening.staffStep())
+                        || !g.restHook(x, y, gap)) continue;
+                float low = Math.max(x-5*gap, left + span * notes.get(second).positionInMeasure() + 2*gap);
+                for (float prior = x-2*gap; prior >= low; prior--) {
+                    if (!g.restHook(prior, y, gap)) continue;
+                    notes.set(first, opening.withBeamDotsAndStem(0, 1, opening.stemDirection(), 1));
+                    removed.set(id);
+                    for (float center : new float[]{prior, x})
+                        rests.add(new ScoreRestEvent(tail.measureIndex(), (center-left)/span, tail.pageY(),
+                                2*gap/g.h, staff, lines.size(), .5));
+                    return true;
+                }
+            }
+            return false;
         }
 
         // A lone active part has no shared onset grid. Require all four heads,
@@ -101,12 +212,12 @@ final class InterruptedCompoundBeam {
             var active = new ArrayList<Integer>();
             for (int id : ids) {
                 var n = notes.get(id);
-                if (n.stemDirection() == 0 && n.beamCount() == 0) continue;
+                if (n.stemDirection() == 0) continue;
                 if (n.staffCount() != lines.size() || n.staffIndex() < 0 || n.staffIndex() >= lines.size()
                         || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                         || n.stemDirection() != 1 || n.crossStaffBeam() || n.tupletDivisor() != 1
-                        || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.leadingRestBeats() != 0
-                        || n.followingRestBeats() != 0 || ScoreNoteTiming.grace(n)
+                        || n.tiedFromPrevious() || n.leadingRestBeats() != 0
+                        || (n.followingRestBeats() != 0 && n.followingRestBeats() != .25f) || ScoreNoteTiming.grace(n)
                         || page.clockContextSource().ownsNote(id)) return false;
                 active.add(id);
             }
@@ -118,13 +229,34 @@ final class InterruptedCompoundBeam {
             var d = notes.get(active.get(3));
             for (int id : ids) {
                 var n = notes.get(id);
-                if (n.staffIndex() == a.staffIndex() && (n.stemDirection() == 0 || n.staffStep() != a.staffStep()
+                if (n.staffIndex() == a.staffIndex() && n.stemDirection() == 0) {
+                    float gap = lines.get(a.staffIndex()).gap();
+                    if (!aliases.isEmpty() || n.staffStep() - c.staffStep() != 6 || n.beamCount() != 2
+                            || n.staffCount() != lines.size() || n.tiedFromPrevious() || n.crossStaffBeam()
+                            || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.augmentationDots() != 0
+                            || n.tupletDivisor() != 1 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                            || Math.abs((c.pageY()-n.pageY()) * g.h / gap - 3) > .35f
+                            || n.boundaryTies() != 0 || n.articulations() != 0 || n.writtenAccidental() != 2
+                            || page.clockContextSource().ownsNote(id)
+                            || Math.abs(n.positionInMeasure()-c.positionInMeasure()) * span > .8f*gap) return false;
+                    aliases.set(id);
+                    continue;
+                }
+                if ((n.boundaryTies() != 0 && n != a) || (n.followingRestBeats() != 0 && n != b)) return false;
+                if (n.staffIndex() == a.staffIndex() && (n.staffStep() != a.staffStep()
                         || n.writtenAccidental() != 2 || n.augmentationDots() > (n == d ? 1 : 0))) return false;
-                if (n.staffIndex() != a.staffIndex() && n.stemDirection() != 0) return false;
+                if (n.staffIndex() != a.staffIndex() && (n.stemDirection() != 0 || n.beamCount() != 0)) return false;
             }
-            for (var r : page.rests())
-                if (r.measureIndex() == a.measureIndex() && r.staffIndex() == a.staffIndex()) return false;
-            if (a.beamCount() != 1 || b.beamCount() != 2 || c.beamCount() != 1
+            for (var r : page.rests()) {
+                if (r.measureIndex() != a.measureIndex() || r.staffIndex() != a.staffIndex()) continue;
+                if (existing || r.staffCount() != lines.size() || r.durationBeats() != .25 || b.followingRestBeats() != .25f
+                        || r.positionInMeasure() <= b.positionInMeasure() || r.positionInMeasure() >= c.positionInMeasure())
+                    return false;
+                existing = true;
+            }
+            if (!existing && b.followingRestBeats() != 0) return false;
+            if (existing && b.beamCount() == 1 && c.beamCount() == 2 && d.augmentationDots() == 1) return false;
+            if (a.beamCount() != 1 || b.beamCount() < 1 || b.beamCount() > 2 || c.beamCount() < 1 || c.beamCount() > 2
                     || d.beamCount() != 0 || d.unbeamedDurationBeats() != 1) return false;
             float gap = lines.get(a.staffIndex()).gap(), y = d.pageY() * g.h;
             if ((b.positionInMeasure() - a.positionInMeasure()) * span < 2 * gap
@@ -183,6 +315,7 @@ final class InterruptedCompoundBeam {
                         || b.beamCount() > 1 && !g.bareStem(left + b.positionInMeasure() * span, b.pageY() * g.h, gap, b.stemDirection())
                         || b.augmentationDots() > 0 || c.augmentationDots() > 0
                         || a.stemDirection() == 0 || b.stemDirection() == 0 || c.stemDirection() == 0
+                        && (c.beamCount() != 1 || !g.shaft(left + span * c.positionInMeasure(), c.pageY() * g.h, gap))
                         || !g.dot(left + span * a.positionInMeasure(), a.pageY() * g.h, gap, a.staffStep())) return false;
                 if (!support.isEmpty() && (Math.abs(first - a.positionInMeasure()) * span > gap * .55
                         || Math.abs(middle - b.positionInMeasure()) * span > gap * .55
@@ -203,7 +336,7 @@ final class InterruptedCompoundBeam {
                     || !g.bareStem(close, last.pageY() * g.h, gap, 1))) return false;
             for (int id : lead) {
                 var n = notes.get(id);
-                if (n.staffStep() != last.staffStep() && (ScoreNoteTiming.grace(n) || n.stemDirection() == 0)
+                if ((ScoreNoteTiming.grace(n) || n.stemDirection() == 0 || n.stemDirection() == -1 && n.staffStep() - last.staffStep() == 2)
                         && n.positionInMeasure() > first && n.positionInMeasure() < middle) aliases.set(id);
             }
             lead.removeIf(aliases::get);
@@ -215,8 +348,8 @@ final class InterruptedCompoundBeam {
                         || (i < count - 1 && n.augmentationDots() > 0 && (i != count - 3
                         || n.augmentationDots() != 1 || g.dot(left + span * n.positionInMeasure(), n.pageY() * g.h,
                                 gap, n.staffStep())))
-                        || i < count - 1 && n.beamCount() != (i == count - 2 ? 2 : 1)
-                        || ScoreNoteTiming.grace(n) || n.writtenAccidental() != 2) return false;
+                        || i < count - 1 && (n.beamCount() < 1 || n.beamCount() > (i >= count-3 ? 2 : 1))
+                        || ScoreNoteTiming.grace(n)) return false;
             }
             float second = notes.get(lead.get(count - 3)).positionInMeasure();
             float third = notes.get(lead.get(count - 2)).positionInMeasure();
@@ -224,20 +357,67 @@ final class InterruptedCompoundBeam {
                     || (second - first) * span < 2 * gap || (third - second) * span < 3 * gap
                     || (middle - third) * span < 1.7 * gap) return false;
             rest = (second + third) * .5f;
+            boolean hasRestAlias = false, hasBeamAlias = false;
             for (int id : ids) {
                 if (!aliases.get(id)) continue;
                 var n = notes.get(id);
                 if (n.staffIndex() != last.staffIndex()) continue;
                 float dy = (last.pageY() - n.pageY()) * g.h / gap;
-                boolean ornament = ScoreNoteTiming.grace(n) && dy > .55 && dy < 1.7
+                boolean ornament = (ScoreNoteTiming.grace(n) && dy > -.15 || n.stemDirection() == -1 && dy > .75) && dy < 1.7
                         && Math.abs(n.positionInMeasure() - rest) * span < gap;
                 boolean beam = n.stemDirection() == 0 && dy > 2.3 && dy < 3.8
                         && Math.abs(n.positionInMeasure() - third) * span < gap;
-                if (!ornament && !beam) return false;
+                if (n.tiedFromPrevious() || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || n.augmentationDots() != 0 || !ornament && !beam) return false;
+                if (ornament) {
+                    if (hasRestAlias || !g.restTail(left + span * rest, last.pageY() * g.h, gap)) return false;
+                    hasRestAlias = true;
+                }
+                if (beam) {
+                    if (hasBeamAlias) return false;
+                    hasBeamAlias = true;
+                }
             }
+            var shortNote = notes.get(lead.get(count - 2));
+            falseFlat = shortNote.writtenAccidental() == -1 && last.writtenAccidental() == -1;
+            for (int k = 0; k < count; k++)
+                if (notes.get(lead.get(k)).writtenAccidental() != (falseFlat && k >= count - 2 ? -1 : 2)) return false;
+            if (falseFlat && (!g.restTail(left + rest * span, last.pageY() * g.h, gap)
+                    || !g.clearAbove(left + third * span, shortNote.pageY() * g.h, gap)
+                    || !g.clearAbove(left + middle * span, last.pageY() * g.h, gap))) return false;
             return g.interrupted(left + first * span, left + third * span, left + rest * span,
                     last.pageY() * g.h, gap);
         }
+    }
+
+    // Repeat dots next to a barline can look like a flat when crossed by a
+    // rule. Verify both dots, the bare space above them and the clear interval
+    // between the repeat and the first head. A real flat has an upright.
+    static boolean repeatDots(byte[] g, int w, int h, float left, float x, float y, float gap) {
+        if (!(gap >= 10 && gap <= 30 && x-left >= 3*gap && x-left <= 5*gap)
+                || left < gap || x >= w || y < 3*gap || y+gap >= h) return false;
+        int shaft = 0;
+        for (int u = Math.round(left); u <= left+.5f*gap; u++) {
+            int hits = 0;
+            for (int v = Math.round(y-2.3f*gap); v <= y+gap*.8f; v++)
+                if ((g[v*w+u]&255) < 150) hits++;
+            if (hits > 2.9f*gap) shaft++;
+        }
+        if (shaft < .14f*gap) return false;
+        int dots = 0;
+        for (int u = Math.round(left+.65f*gap); u <= x-.8f*gap; u++) {
+            int upper = 0, lower = 0, above = 0;
+            for (int j = -Math.round(.2f*gap); j <= .2f*gap; j++) {
+                if ((g[(Math.round(y-2*gap)+j)*w+u]&255) < 150) above++;
+                if ((g[(Math.round(y-gap)+j)*w+u]&255) < 150) upper++;
+                if ((g[(Math.round(y)+j)*w+u]&255) < 150) lower++;
+            }
+            if (above > .15f*gap) return false;
+            if (u <= left+1.45f*gap) {
+                if (upper >= .2f*gap && lower >= .2f*gap) dots++;
+            } else if (upper > .15f*gap || lower > .15f*gap) return false;
+        }
+        return dots >= .2f*gap && dots <= .8f*gap;
     }
 
     private record Raster(byte[] ink, int w, int h) {
@@ -285,10 +465,61 @@ final class InterruptedCompoundBeam {
             return false;
         }
 
+        boolean shaft(float x, float y, float gap) {
+            for (float dx = .3f; dx <= .8f; dx += .07f) {
+                int ink = 0;
+                for (float dy = .5f; dy < 2.55f; dy += .1f)
+                    if (dark(x+gap*dx, y-gap*dy)) ink++;
+                if (ink >= 16) return true;
+            }
+            return false;
+        }
+
+        // A sixteenth rest continues below the head level. Its upper hook
+        // stops short of the continuous vertical stroke of a flat.
+        boolean restTail(float x, float y, float gap) {
+            for (float dx = .08f; dx < .7f; dx += .05f)
+                if (dark(x+dx*gap,y+.85f*gap) && dark(x+dx*gap,y+gap)
+                        && dark(x+dx*gap,y+1.1f*gap)
+                        && !dark(x+(dx-.55f)*gap,y+.95f*gap)
+                        && !dark(x+(dx+.55f)*gap,y+.95f*gap)) return true;
+            return false;
+        }
+
+        boolean clearAbove(float x, float y, float gap) {
+            for (float dx = .83f; dx < 2.05f; dx += .06f) {
+                int dark = 0;
+                for (float dy = 1.7f; dy < 2; dy += .05f)
+                    if (dark(x-gap*dx,y-gap*dy)) dark++;
+                if (dark >= 5) return false;
+            }
+            return true;
+        }
+
+        boolean restHook(float x, float y, float gap) {
+            // Open notch between the bulb and hook, joined below, then a narrow sloping tail.
+            for (float dx = -.2f; dx <= .21f; dx += .05f) {
+                float c = x + dx*gap;
+                int hits = 0;
+                for (float t = 0; t < .3f; t += .06f) {
+                    float a = y + t*gap;
+                    if (dark(c-.36f*gap, a) && !dark(c, a) && dark(c+.34f*gap, a)) hits++;
+                }
+                if (hits < 2 || !dark(c, y+.46f*gap)) continue;
+                int shaft = 0;
+                for (float t = 1.08f; t < 1.6f; t += .08f) {
+                    float b = y + t*gap, u = c + (1.36f-t)*.32f*gap;
+                    if (dark(u, b) && !dark(u-.5f*gap, b) && !dark(u+.5f*gap, b)) shaft++;
+                }
+                if (shaft >= 4) return true;
+            }
+            return false;
+        }
+
         boolean dot(float x, float y, float gap, int step) {
             if ((step & 1) == 0) y -= gap * .5f;
             for (float dy = -.1f; dy < .21f; dy += .1f)
-                for (float dx = 1.1f; dx <= 1.55f; dx += .1f) {
+                for (float dx = 1.0f; dx <= 1.55f; dx += .1f) {
                     float a = x + dx * gap, b = y + dy * gap;
                     if (dark(a, b) && dark(a - .1f * gap, b) && dark(a + .1f * gap, b)
                             && !dark(a - .45f * gap, b) && !dark(a + .45f * gap, b)) return true;
