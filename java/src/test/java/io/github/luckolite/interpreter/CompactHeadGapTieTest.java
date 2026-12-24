@@ -158,4 +158,59 @@ public class CompactHeadGapTieTest {
     public void asymmetricUpperShoulderEndsBelowSecondHead() throws Exception {
         assertTrue(detect(4, -1, 0, 1, 143, false));
     }
+
+    private Object sixteenth(int x, int pitch, int beams, int stem) throws Exception {
+        var event = new ScoreNoteEvent(0, x / 320f, pitch, 0, 1, .5f,
+                false, 0, beams, 2, 0).withStemDirection(stem);
+        var head = nested("Component").getDeclaredConstructors()[0];
+        head.setAccessible(true);
+        var note = nested("DetectedNote").getDeclaredConstructors()[0];
+        note.setAccessible(true);
+        return note.newInstance(event, head.newInstance(260, x - 10, x + 10, 73, 87,
+                (float) x, 80f), 17f);
+    }
+
+    private boolean narrowBeamedPair(boolean arc, int pitch, int beams, int stem, boolean raw)
+            throws Exception {
+        int width = 320, height = 170;
+        byte[] labels = new byte[width * height], gray = new byte[width * height];
+        Arrays.fill(gray, (byte) 255);
+        for (int x = 16; x < 300; x++) {
+            labels[80 * width + x] = 4;
+            gray[80 * width + x] = 0;
+        }
+
+        for (int step = 0; step < 46; step++) {
+            gray[(80 + step) * width + 90] = 0;
+            gray[(80 - stem * step) * width + (stem < 0 ? 119 : 139)] = 0;
+        }
+        if (arc) for (int x = 101; x <= 127; x++) {
+            float t = (x - 101) / 26f;
+            int y = Math.round(76 - 6 * 4 * t * (1 - t));
+            for (int dy = -1; dy <= 1; dy++) {
+                labels[(y + dy) * width + x] = 5;
+                gray[(y + dy) * width + x] = 0;
+            }
+        }
+        var mark = OmrScoreInterpreter.class.getDeclaredMethod("markTieContinuations",
+                byte[].class, byte[].class, int.class, int.class, List.class);
+        mark.setAccessible(true);
+        var result = (List<?>) mark.invoke(null, labels, raw ? gray : null, width, height,
+                List.of(sixteenth(100, 0, 2, -1), sixteenth(129, pitch, beams, stem)));
+        var event = nested("DetectedNote").getDeclaredMethod("event");
+        event.setAccessible(true);
+        return ((ScoreNoteEvent) event.invoke(result.get(1))).tiedFromPrevious();
+    }
+
+    @Test public void returningArcMayConnectVeryCloseSixteenths() throws Exception {
+        assertTrue(narrowBeamedPair(true, 0, 2, -1, true));
+    }
+
+    @Test public void narrowAdmissionKeepsOnlyTheProvedMatchingVoice() throws Exception {
+        assertFalse(narrowBeamedPair(false, 0, 2, -1, true));
+        assertFalse(narrowBeamedPair(true, 1, 2, -1, true));
+        assertFalse(narrowBeamedPair(true, 0, 2, 1, true));
+        assertFalse(narrowBeamedPair(true, 0, 1, -1, true));
+        assertFalse(narrowBeamedPair(true, 0, 2, -1, false));
+    }
 }

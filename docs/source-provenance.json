@@ -8339,15 +8339,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "fd9048d678e9a8caff548d067be44ae5eb02fc02bea824f1fdbf163d2d18fe96",
+      "source_sha256": "d0c2fd98399035a54331765370cbe58f067161399107da0741eb4aa403068a6e",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Review upper ledger positions and beam masks against both sources. Keep printed F-clef curl rejection tied to an unambiguous bass sign.",
-      "source_normalized_sha256": "bf6f120cdb4929ae943d2d59e59600561f8b425da014b6f56d34100652bd8a87",
+      "review_note": "Align inherited sharp and whole ledger evidence. Keep boundary ties when the printed return path owns both heads.",
+      "source_normalized_sha256": "f60ce62d01c3c4e88d9217c11bb7861e73b2834058f60c4a1cc893d8973ca3e2",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "882ad51db631cf2879e82162d9f73b1b0140e4f9d31a2b3917ef13f5fa1413e9",
+      "standalone_sha256": "b73b6d432ba2c68152da80d1b854a38098e4c3b9c2f4976a3029949e264d89da",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "e89439b1d86171aa3cebad061d3eff3293473bff",
+      "reviewed_app_commit": "b680f8c84d7b40ab91024b30a06547c118a2b00b",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8358,7 +8358,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "1740b844b06cd166b825f6a2fdf0ebb58ba12a50741c872fff538503c6bc2197",
+      "standalone_normalized_sha256": "64142c2f1e9cf44cfd65833f974ed6e6718608bcd5a4e669db701264033f02c0",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8552,7 +8552,8 @@
       "sequence69_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
       "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
       "sequence77_review": "Align staff rejection on ledger fragments, use curved entrance and stem evidence on dense masks, and require printed cross ownership in double-sharp routing.",
-      "sequence79_review": "Review upper ledger positions and beam masks against both sources. Keep printed F-clef curl rejection tied to an unambiguous bass sign."
+      "sequence79_review": "Review upper ledger positions and beam masks against both sources. Keep printed F-clef curl rejection tied to an unambiguous bass sign.",
+      "sequence80_review": "Align inherited sharp and whole ledger evidence. Keep boundary ties when the printed return path owns both heads."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -9209,13 +9210,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "7916314ffba1fcfb4e6ba623008d3af4c86108a73ab6abfffd866af0456cf984",
-      "source_normalized_sha256": "7916314ffba1fcfb4e6ba623008d3af4c86108a73ab6abfffd866af0456cf984",
+      "source_sha256": "2cbe25ce241d242807b803ba10c9216d052043b8772a7047b5dfb6b6aca2693d",
+      "source_normalized_sha256": "2cbe25ce241d242807b803ba10c9216d052043b8772a7047b5dfb6b6aca2693d",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "9863a8a2ad73a8910216cfe7802134b333ed5c731da6b6ce12219036645e2337",
+      "standalone_sha256": "378e3de48e00a00eae21946c8d6dcd3870e487aca129c3e9c957d90a3ad59382",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "e89439b1d86171aa3cebad061d3eff3293473bff",
-      "standalone_normalized_sha256": "9863a8a2ad73a8910216cfe7802134b333ed5c731da6b6ce12219036645e2337",
+      "reviewed_app_commit": "b680f8c84d7b40ab91024b30a06547c118a2b00b",
+      "standalone_normalized_sha256": "378e3de48e00a00eae21946c8d6dcd3870e487aca129c3e9c957d90a3ad59382",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -9225,7 +9226,8 @@
       "large_staff_and_filled_chord_review": "Restore an ordinary eighth-note chord head only if both rasters prove filled bodies, one common physical shaft and a thick eighth rail linked to an independent neighboring stem. Do not reuse ambiguous or protected literal source anchors.",
       "sequence69_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
-      "sequence79_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion."
+      "sequence79_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
+      "sequence80_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -9238,20 +9240,21 @@
     },
     "PrintedBeamCompletionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBeamCompletionTest.java",
-      "source_sha256": "ed22fd095d599e53eecf8d1155ec01d9011a5e53cfc7a4e40754f08a91dcd961",
-      "source_normalized_sha256": "ed22fd095d599e53eecf8d1155ec01d9011a5e53cfc7a4e40754f08a91dcd961",
+      "source_sha256": "61c03e84960f9db47f88c05972790246b021dff1a0fb8837b9e5ffc7e00b5635",
+      "source_normalized_sha256": "61c03e84960f9db47f88c05972790246b021dff1a0fb8837b9e5ffc7e00b5635",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedBeamCompletionTest.java",
-      "standalone_sha256": "e386e01855c15384cbf779591320e30e06f96cb7b423a6901e74081409c7c71e",
+      "standalone_sha256": "dee5632078ca7b0efd757c1b43850c5d11c083916f7a18edd9e6b5f76a9d9e37",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "e89439b1d86171aa3cebad061d3eff3293473bff",
-      "standalone_normalized_sha256": "e386e01855c15384cbf779591320e30e06f96cb7b423a6901e74081409c7c71e",
+      "reviewed_app_commit": "b680f8c84d7b40ab91024b30a06547c118a2b00b",
+      "standalone_normalized_sha256": "dee5632078ca7b0efd757c1b43850c5d11c083916f7a18edd9e6b5f76a9d9e37",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
       "review_note": "Procedural paired controls for PrintedBeamCompletion.",
       "large_staff_and_filled_chord_review": "Positive common filled chord restoration and rejection of a hollow body or a thin rule masquerading as a beam.",
       "sequence69_review": "Procedural paired controls for PrintedBeamCompletion.",
       "sequence72_review": "Procedural paired controls for PrintedBeamCompletion.",
-      "sequence79_review": "Procedural paired controls for PrintedBeamCompletion."
+      "sequence79_review": "Procedural paired controls for PrintedBeamCompletion.",
+      "sequence80_review": "Procedural paired controls for PrintedBeamCompletion."
     },
     "PrintedBeamContrastWitness.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamContrastWitness.java",
@@ -14703,18 +14706,20 @@
     },
     "WholeRestMeterContext.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/WholeRestMeterContext.java",
-      "source_sha256": "28ab959d4cfe5dc769bb1b0228ec7e84ac1baf6cdb4aec849ca3d5fa29226921",
-      "source_normalized_sha256": "28ab959d4cfe5dc769bb1b0228ec7e84ac1baf6cdb4aec849ca3d5fa29226921",
-      "standalone_sha256": "dd4d82bfaf19f33fc674bd04f8b424820453870cdc7db9743a6922f1e0550cde",
-      "review_note": "Global recognition/performance repairs; namespace-equivalent portable helpers and separately reviewed caller adapters. Original synthetic regressions; no private score assets.",
-      "reviewed_app_commit": "8f7c4a613808ebb95df4bea2a2a4a5721032d70e",
+      "source_sha256": "e8de6c2ac424663781ee3d919874118bb45e3e2161162e7761fb9c90f44e2010",
+      "source_normalized_sha256": "f0a19d18634a1ee0192572817feaba6b346951600e75f13b7c46804c5a4c92ce",
+      "standalone_sha256": "220da5fc115bfad615640507c609b13805e80f42b52802e0e22de9a7fb798a47",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of WholeRestMeterContext.",
+      "reviewed_app_commit": "b680f8c84d7b40ab91024b30a06547c118a2b00b",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/WholeRestMeterContext.java",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "reviewed_app_state": "Reviewed recognition95 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_normalized_sha256": "dd4d82bfaf19f33fc674bd04f8b424820453870cdc7db9743a6922f1e0550cde",
+      "standalone_normalized_sha256": "b0fc9938c46b277f21be84d42d8dd7a08ebb853a9b6686374c0bb798ad6e5358",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
-      "meter_crop_rest_overlap_note": "Remove a quarter-rest alias only when its detected center and height belong to an accepted printed meter glyph; preserve any separate leading rest."
+      "meter_crop_rest_overlap_note": "Remove a quarter-rest alias only when its detected center and height belong to an accepted printed meter glyph; preserve any separate leading rest.",
+      "reviewed_source_state": "committed-app-source",
+      "sequence80_review": "Reviewed corresponding optical and timing changes in both implementations of WholeRestMeterContext."
     },
     "WideSystemIncomingTieProof.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/WideSystemIncomingTieProof.java",
@@ -29185,6 +29190,58 @@
       "reviewed_source_state": "committed-app-source",
       "sequence79_review": "Procedural paired controls for UpperLedgerRoundingBoundary.",
       "review_note": "Procedural paired controls for UpperLedgerRoundingBoundary."
+    },
+    "EnsembleWholeRestTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleWholeRestTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/EnsembleWholeRestTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "9c24f078fe7fb4e3d7c14b0563585e47051b666f8bb387d05b94468ae8e3f744",
+      "source_normalized_sha256": "9c24f078fe7fb4e3d7c14b0563585e47051b666f8bb387d05b94468ae8e3f744",
+      "standalone_sha256": "d1040412e12e43656b598a3422a9f2eec7be9dfebc81c663c3a1f15cce92bf6e",
+      "standalone_normalized_sha256": "d1040412e12e43656b598a3422a9f2eec7be9dfebc81c663c3a1f15cce92bf6e",
+      "reviewed_app_commit": "b680f8c84d7b40ab91024b30a06547c118a2b00b",
+      "reviewed_source_state": "committed-app-source",
+      "sequence80_review": "Procedural paired controls for EnsembleWholeRest.",
+      "review_note": "Procedural paired controls for EnsembleWholeRest."
+    },
+    "WholeLedgerEndingTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/WholeLedgerEndingTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/WholeLedgerEndingTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "4e1834323a69241b13bb3eaed4cee5940d1cdc41ffc4f1e539524b5c386337d1",
+      "source_normalized_sha256": "6645835984a5369fe5d974cf1d9a9e2aa70c43043f50a6849e23ea3d86e13f56",
+      "standalone_sha256": "c12ab9685b6d79a3f23cd2c2f8a03c37b6418689ab9280e6e700e623f4c99ed1",
+      "standalone_normalized_sha256": "c12ab9685b6d79a3f23cd2c2f8a03c37b6418689ab9280e6e700e623f4c99ed1",
+      "reviewed_app_commit": "b680f8c84d7b40ab91024b30a06547c118a2b00b",
+      "reviewed_source_state": "committed-app-source",
+      "sequence80_review": "Procedural paired controls for WholeLedgerEnding.",
+      "review_note": "Procedural paired controls for WholeLedgerEnding."
+    },
+    "WideReturningSystemTieTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/WideReturningSystemTieTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/WideReturningSystemTieTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "5275db95913fd6f4d64bbf29bdbe1cf7ac9795f47a1e1a5663b25f4b7fca30cf",
+      "source_normalized_sha256": "1eab5ac1b766923499a6c3e4af34024600f4309981891fa00e7b0d0bee9f27d0",
+      "standalone_sha256": "898b9cd7b0cd874c1444026dd970b682c71148c2156e079a675738b890001ee5",
+      "standalone_normalized_sha256": "898b9cd7b0cd874c1444026dd970b682c71148c2156e079a675738b890001ee5",
+      "reviewed_app_commit": "b680f8c84d7b40ab91024b30a06547c118a2b00b",
+      "reviewed_source_state": "committed-app-source",
+      "sequence80_review": "Procedural paired controls for WideReturningSystemTie.",
+      "review_note": "Procedural paired controls for WideReturningSystemTie."
+    },
+    "LongLedgerSystemTieTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LongLedgerSystemTieTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LongLedgerSystemTieTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "67d614462d5f791c37c6a12a56402d49960bdd143da34460662d10631dc04fae",
+      "source_normalized_sha256": "871c0145e4adec7a3b3f0735ea78e933c520e5875cc7e9623a48ec4c2918c78a",
+      "standalone_sha256": "76dc557a92bbd622b96611eb0089ef5138c10f0811e4386d9131b2cb3b7406bc",
+      "standalone_normalized_sha256": "76dc557a92bbd622b96611eb0089ef5138c10f0811e4386d9131b2cb3b7406bc",
+      "reviewed_app_commit": "b680f8c84d7b40ab91024b30a06547c118a2b00b",
+      "reviewed_source_state": "committed-app-source",
+      "sequence80_review": "Procedural paired controls for LongLedgerSystemTie.",
+      "review_note": "Procedural paired controls for LongLedgerSystemTie."
     }
   },
   "finite_curved_approach_review": {
@@ -36192,5 +36249,23 @@
       "src/sheet_music_recognition/musicxml.py": "ea49b7f33c84d1699eb87182047f895ea1fac87a60189ce2c13777dbcc648df9",
       "tests/test_musicxml_tied_voices.py": "c8c5137d8f7befcd85cd083dc31f50529915d3a4a95929712de4c41ad0a42af4"
     }
+  },
+  "paired_controls_80": {
+    "OrderedSharpHeaderConflictTest.java": {
+      "app_sha256": "18aab206de14f08fb33f36af1724e5bb9d4ecda69ce5c79d4c162faa6b131cf1",
+      "reader_sha256": "71d8d24a743fa68cab24aca90f59c673bdfd3b8be33f840e77cec60a80b87388",
+      "note": "Keep the platform fixtures for printed sharp or compact tie ownership and their negative controls."
+    },
+    "CompactHeadGapTieTest.java": {
+      "app_sha256": "d14305cc3ed133d851533042f89e06e376355cf613ac54e4f17020383a4de515",
+      "reader_sha256": "42a0ea1a21db96be191b52fd5bed6669fe92ff114b87b4a8f38b5c8cad95ede4",
+      "note": "Keep the platform fixtures for printed sharp or compact tie ownership and their negative controls."
+    }
+  },
+  "sequence80_review": {
+    "scope": "Review local full-measure rest plates on silent ensemble staves, interrupted beams and repeated subdivisions, ledger head limits, ties and sharp headers.",
+    "reviewed_app_commit": "b680f8c84d7b40ab91024b30a06547c118a2b00b",
+    "app_dependencies_sha256": {},
+    "standalone_exports_sha256": {}
   }
 }

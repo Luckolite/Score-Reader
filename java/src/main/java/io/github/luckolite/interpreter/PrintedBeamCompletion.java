@@ -765,11 +765,14 @@ final class PrintedBeamCompletion {
                 while (next < end && (notes.get(order.get(next)).positionInMeasure()
                         - notes.get(order.get(j)).positionInMeasure()) * width < gap * .65f) next++;
                 // Trace the whole physical run even when some columns were claimed earlier.
-                BeamStem tip = planes.prepared == planes.raw || j >= reserved || notes.get(order.get(j)).tupletDivisor() != 1 ? null
+                BeamStem tip = planes.prepared == planes.raw || j >= reserved
+                        || notes.get(order.get(j)).tupletDivisor() != 1
+                        && !(aligned && next == j + 1 && completeTuplet(notes, order, begin, end, j)) ? null
                         : beamStem(score, planes, blocked, order, j, next, gap, bar, true);
                 BeamStem current = j == end || planes.raw == planes.prepared && j >= reserved ? null
                         : beamStem(score, planes, occupied, order, j, next, gap, bar, false);
-                if (priorTip != null && tip != null && linked(score, planes, priorTip, tip, true)) {
+                if (priorTip != null && tip != null && (linked(score, planes, priorTip, tip, true)
+                        || aligned && interruptedEighth(score, planes, priorTip, tip))) {
                     int levels = Math.min(priorTip.note.beamCount(), tip.note.beamCount());
                     links.add(new RailLink(priorTip.column, tip.column, (1 << levels) - 1));
                 } else if (planes.prepared != planes.raw && priorColumn >= 0 && j < reserved && next == j + 1) {
@@ -822,6 +825,57 @@ final class PrintedBeamCompletion {
             }
         }
         if (!links.isEmpty()) joinFragments(groups, occupied, links);
+    }
+
+    // Never attach an orphaned tuplet tail. An ordinary triplet or a duplet
+    // with one subdivided eighth must cover exactly three printed columns.
+    private static boolean completeTuplet(List<ScoreNoteEvent> notes, List<Integer> order,
+            int begin, int end, int index) {
+        var note = notes.get(order.get(index));
+        int count = note.tupletDivisor();
+        if (!(count == 3 && note.tupletNormalNotes() == 2 || count == 2 && note.tupletNormalNotes() == 3))
+            return false;
+        int from = index;
+        while (from > begin && index - from < 3 && notes.get(order.get(from - 1)).tupletDivisor() == count)
+            from--;
+        if (from + 3 > end || from + 3 < end && notes.get(order.get(from + 3)).tupletDivisor() == count)
+            return false;
+        int units = 0;
+        for (int i = from; i < from + 3; i++) {
+            var n = notes.get(order.get(i));
+            if (n.tupletDivisor() != count || n.tupletNormalNotes() != note.tupletNormalNotes()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.stemDirection() == 0 || grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0
+                    || n.beamCount() < 1 || n.beamCount() > 2 || n.augmentationDots() != 0
+                    || n.stemDirection() != note.stemDirection() || n.crossStaffBeam()
+                    || i > from && n.leadingRestBeats() != 0 || i < from + 2 && n.followingRestBeats() != 0)
+                return false;
+            units += 3 - n.beamCount();
+        }
+        return count == 3 ? units == 3 || units == 6 : units == 4;
+    }
+
+    // A literal sixteenth rest can interrupt a quarter-length figure while a
+    // single printed rail continues over it. Both tips must agree in both scans.
+    private static boolean interruptedEighth(ScorePageInterpretation score, Planes p, BeamStem a, BeamStem b) {
+        var left = a.note;
+        var right = b.note;
+        if (left.beamCount() != 1 || right.beamCount() != 2 || left.stemDirection() == 0
+                || left.stemDirection() != right.stemDirection() || left.staffCount() != right.staffCount()
+                || left.tupletDivisor() != 1 || right.tupletDivisor() != 1 || left.augmentationDots() != 0
+                || right.augmentationDots() != 0 || left.followingRestBeats() != .25f
+                || right.leadingRestBeats() != 0 || !samePage(a.column, b.column)) return false;
+        boolean found = false;
+        for (var r : score.rests()) {
+            if (r.measureIndex() != left.measureIndex() || r.staffIndex() != left.staffIndex()
+                    || r.positionInMeasure() <= left.positionInMeasure()
+                    || r.positionInMeasure() >= right.positionInMeasure()) continue;
+            if (found || r.staffCount() != left.staffCount() || r.kind() != ScoreRestEvent.Kind.LITERAL
+                    || r.durationBeats() != .25) return false;
+            found = true;
+        }
+        return found && aligned(p.prepared, p, a.prepared, b.prepared, a.gap, 0)
+                && aligned(p.raw, p, a.raw, b.raw, a.gap, 0);
     }
 
     private static boolean endsHere(Planes planes, BeamStem stem, int side) {

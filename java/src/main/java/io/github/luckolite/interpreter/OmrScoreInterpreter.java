@@ -2700,6 +2700,8 @@ final class OmrScoreInterpreter {
                                     || upperLedgerSourcePhase(annotationGray, width, height, head, physicalStaff)
                                     || sharedDescendingBassLedger(labels, gray, annotationGray, width, height,
                                             head, staff, heads)))
+                    && !upperWholeOctaveOnLedger(
+                            labels, gray, width, height, head, physicalStaff, staff, staffs, heads)
                     && !bassSpaceHead
                     && !(dottedFirstLedgerSpace = pairedDottedFirstLedgerSpace(
                             gray, annotationGray, width, height, head, physicalStaff, staff, heads, measures))
@@ -33380,6 +33382,29 @@ final class OmrScoreInterpreter {
                 && Math.abs(prepared.x() - head.minX) <= .27f * gap
                 && Math.abs(original.x() - head.minX) <= .27f * gap
                 ? new PairedTremoloInk.Stem[] {prepared, original} : null;
+    }
+
+    /** An octave chord can place its upper whole oval directly through the fifth ledger. */
+    private static boolean upperWholeOctaveOnLedger(
+            byte[] labels, byte[] gray, int width, int height, Component head, Staff physical,
+            Staff owner, List<Staff> staffs, List<Component> heads) {
+        float gap = physical.pitchGap;
+        float distance = (physical.top - head.centerY) / gap;
+        if (owner.count < 2 || owner.index != 0
+                || distance < 4.8f || distance > 5.2f
+                || !hasOpenCenter(labels, gray, width, height, head, gap)
+                || attachedRawStem(gray, width, height, head, gap) != null
+                || innerLedgerCount(gray, width, height, head, physical) < 4) return false;
+        for (Component lower : heads) {
+            float separation = lower.centerY - head.centerY;
+            if (separation < gap * 3.32f || separation > gap * 3.68f
+                    || Math.abs(lower.centerX - head.centerX) > gap * .22f
+                    || staffForHead(labels, gray, width, height, staffs, lower) != owner
+                    || !hasOpenCenter(labels, gray, width, height, lower, gap)
+                    || attachedRawStem(gray, width, height, lower, gap) != null) continue;
+            return true;
+        }
+        return false;
     }
 
 
@@ -71849,7 +71874,8 @@ final class OmrScoreInterpreter {
                             && labels != null
                             && gray.length == labels.length
                             && horizontal > 2
-                            && current.head.centerX - previous.head.centerX + 1 >= gap * 1.8f;
+                            && (current.head.centerX - previous.head.centerX + 1 >= gap * 1.8f
+                                    || shortBeamedTieCandidate(previous, current, gap, gray, width, height));
             boolean heldAcrossBar =
                     gray != null
                             && labels != null
@@ -72192,6 +72218,23 @@ final class OmrScoreInterpreter {
         return frame != null && hasTieArc(labels, gray, width, height, before, after, frame);
     }
 
+    private static boolean shortBeamedTieCandidate(DetectedNote first, DetectedNote last, float gap,
+            byte[] gray, int width, int height) {
+        var a = first.event;
+        var b = last.event;
+        if (a.measureIndex() != b.measureIndex()
+                || a.staffIndex() != b.staffIndex()
+                || a.staffCount() != b.staffCount()
+                || a.diatonicPitchIdentity() != b.diatonicPitchIdentity()
+                || a.beamCount() != 2 || b.beamCount() != 2
+                || last.head.minX <= first.head.maxX + 2
+                || last.head.centerX - first.head.centerX + 1 < gap * 1.65f
+                || Math.abs(last.head.centerY - first.head.centerY) > gap * .15f) return false;
+        int direction = tieVoiceStemDirections(gray, width, height, first.head, gap);
+        return (direction == 1 || direction == 2)
+                && direction == tieVoiceStemDirections(gray, width, height, last.head, gap);
+    }
+
     private static boolean hasTieArc(
             byte[] labels,
             byte[] gray,
@@ -72224,17 +72267,25 @@ final class OmrScoreInterpreter {
             boolean extendedShoulders) {
         if (!systemBreakTieCandidate(previous, current, width)
                 && wideSystemTieCandidate(gray, width, height, previous, current)) {
-            for (int side : new int[] {-1, 1})
-                if (hasSystemEndTieArc(labels, gray, width, height, previous, true, side)
-                        && WideSystemIncomingTieProof.prove(
-                                        gray,
-                                        width,
-                                        height,
-                                        wideTieEndpoint(previous),
-                                        wideTieEndpoint(current),
-                                        true,
-                                        side)
-                                .proved()) return true;
+            var incoming = wideTieEndpoint(current);
+            boolean sustained = ScoreNoteTiming.hasIndependentSustain(previous.event)
+                    && (ScoreNoteTiming.hasIndependentSustain(current.event)
+                            || current.event.beamCount() == 0
+                                    && current.event.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_QUARTER
+                                    && current.event.augmentationDots() == 0
+                                    && current.event.tupletDivisor() == 1
+                                    && filledBeamEndpointCore(gray, width, height, current.head, current.staffGap)
+                                    && !WholeHeadPocketEvidence.hasEnclosedOpening(gray, width, height,
+                                            current.head.minX, current.head.minY, current.head.maxX, current.head.maxY,
+                                            current.head.centerX, current.head.centerY, current.staffGap));
+            for (int side : new int[] {-1, 1}) {
+                if (!hasSystemEndTieArc(labels, gray, width, height, previous, true, side)) continue;
+                // The adjacent physical staff proof also admits a complete returning shoulder
+                // on a held note, even when the printed system spacing is wide.
+                if (WideSystemIncomingTieProof.incoming(gray, width, height, incoming, side) != null
+                        || sustained && hasSystemEndTieArc(labels, gray, width, height, current, false, side))
+                    return true;
+            }
         }
         if (systemBreakTieCandidate(previous, current, width)) {
             if (gray == null || gray.length != labels.length) return false;
@@ -72242,15 +72293,28 @@ final class OmrScoreInterpreter {
                 if (hasSystemEndTieArc(labels, gray, width, height, previous, true, side)
                         && hasSystemEndTieArc(labels, gray, width, height, current, false, side))
                     return true;
-            return false;
+            // A ledger whole note can start its outgoing arc far inside a wide terminal bar.
+            // Extend only the long arc search, after the independent short incoming end.
+            return previous.event.staffStep() >= 10
+                    && previous.event.unbeamedDurationBeats() >= 4
+                    && current.event.unbeamedDurationBeats() >= 4
+                    && WideSystemIncomingTieProof.adjacentSystems(
+                            gray, width, height, wideTieEndpoint(previous), wideTieEndpoint(current))
+                    && hasSystemEndTieArc(labels, gray, width, height, current, false, 1)
+                    && hasSystemEndTieArc(labels, gray, width, height, previous, true, 1, null, true);
         }
         int left = Math.max(0, previous.head.maxX + 1);
         int right = Math.min(width - 1, current.head.minX - 1);
         float gap = Math.max(2f, (previous.staffGap + current.staffGap) * .5f);
-        if (right <= left
-                || right - left + 1 < gap * 1.3f
-                        && current.head.centerX - previous.head.centerX + 1 < gap * 1.8f) return false;
+        if (right <= left) return false;
         float centerY = (previous.head.centerY + current.head.centerY) * .5f;
+        if (right - left + 1 < gap * 1.3f
+                && current.head.centerX - previous.head.centerX + 1 < gap * 1.8f)
+            return gray != null && labels != null && gray.length == labels.length
+                    && shortBeamedTieCandidate(previous, current, gap, gray, width, height)
+                    && hasPrintedTieArc(labels, gray, width, height,
+                            Math.round(previous.head.centerX), Math.round(current.head.centerX),
+                            centerY, gap, false, frame);
         if (current.event.measureIndex() == previous.event.measureIndex()
                 && current.head.centerX - previous.head.centerX <= gap * 2.5f
                 && Math.abs(current.head.centerY - previous.head.centerY) <= gap * .15f
@@ -72491,19 +72555,25 @@ final class OmrScoreInterpreter {
     private static boolean hasSystemEndTieArc(
             byte[] labels, byte[] gray, int width, int height, DetectedNote note,
             boolean outgoing, int side, SystemTieInk witness) {
+        return hasSystemEndTieArc(labels, gray, width, height, note, outgoing, side, witness, false);
+    }
+
+    private static boolean hasSystemEndTieArc(
+            byte[] labels, byte[] gray, int width, int height, DetectedNote note,
+            boolean outgoing, int side, SystemTieInk witness, boolean wideLedgerRelease) {
         if (gray == null || gray.length != (long) width * height) return false;
         float gap = note.staffGap;
         int step = Math.max(2, Math.round(gap * .2f));
         int maximumSpan =
                 outgoing && ScoreNoteTiming.hasIndependentSustain(note.event)
-                        ? 48
+                        ? (wideLedgerRelease ? 56 : 48)
                         : outgoing ? 14 : 7;
         // Returning shoulders may start underneath a head, as with in-system ties.
         // Keep the complete two-ended raw-curve proof on both systems.
         int inner = -Math.round(gap * .65f), deepest = -Math.round(gap * 1.3f);
         boolean sharedClearances = deepest <= inner && ((long) inner - deepest) % step == 0;
         float maximumCoarseSpan = gap * maximumSpan;
-        int firstCoarseSpan = Math.round(gap * 1.6f);
+        int firstCoarseSpan = Math.round(gap * (wideLedgerRelease ? 48f : 1.6f));
         int reach = (int) Math.ceil(maximumCoarseSpan + gap * 2 + 4);
         int inward = Math.round(gap * 1.4f);
         int minX = Math.max(0, note.head.minX - (outgoing ? inward : reach));
@@ -72543,6 +72613,7 @@ final class OmrScoreInterpreter {
                 }
             }
         }
+        if (wideLedgerRelease) return false;
         // Preserve the coarse search, then resolve detached miniature outgoing bows.
         // The existing ink, continuity and paired-endpoint requirements still apply.
         int miniatureFirst = Math.max(6, Math.round(gap * .35f));

@@ -186,6 +186,45 @@ public final class PrintedBeamCompletionTest {
         return ink;
     }
 
+    @Test public void ensembleBridgeNeedsOneWrittenSixteenthRestAndAnUnbrokenRail() {
+        var staffs = new ArrayList<PlayingTechniqueDetector.Staff>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var origins = new ArrayList<Optional<ScoreBeamSource.Anchor>>();
+        int height = HEIGHT * 3;
+        for (int i = 0; i < 3; i++) {
+            staffs.add(new PlayingTechniqueDetector.Staff(49 + HEIGHT * i, 113 + HEIGHT * i, 16, i, 3));
+            notes.add(new ScoreNoteEvent(0, headX(i) / (float) WIDTH, (113 - headY(i)) / 8,
+                    0, 3, headY(i) / (float) height, false, 0, i == 0 ? 1 : 2,
+                    ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(1));
+            origins.add(Optional.of(new ScoreBeamSource.Anchor(0, i)));
+        }
+        var source = new ScoreBeamSource(List.of(), List.of(), origins);
+        var measures = List.of(new MeasureRegion(0, 1, 0, 1));
+        var ink = Arrays.copyOf(raster(), WIDTH * height);
+        Arrays.fill(ink, WIDTH * HEIGHT, ink.length, (byte) 255);
+        fill(ink, headX(0) + 11, headX(1) + 7, 40, 46, 255);
+        var duplet = notes.stream().map(n -> n.withTupletRatio(2, 3)).toList();
+        var complete = new ScorePageInterpretation(measures, duplet).withBeamSource(source);
+        var connected = PrintedBeamCompletion.apply(complete, ink, ink.clone(), WIDTH, height, staffs);
+        assertEquals(List.of(1, 3), connected.beamSource().groups().get(0).bridges());
+        var pair = new ScoreBeamSource(List.of(), List.of(), origins.subList(0, 2));
+        var partial = new ScorePageInterpretation(measures, duplet.subList(0, 2)).withBeamSource(pair);
+        assertSame(partial, PrintedBeamCompletion.apply(partial, ink, ink.clone(), WIDTH, height, staffs));
+
+        notes.set(0, notes.get(0).withFollowingRest(.25f));
+        var score = new ScorePageInterpretation(measures, notes.subList(0, 2)).withBeamSource(pair);
+        assertSame(score, PrintedBeamCompletion.apply(score, ink, ink.clone(), WIDTH, height, staffs));
+        var rest = new ScoreRestEvent(0, .27f, .15f, .04f, 0, 3, .25);
+        var printed = score.withRests(List.of(rest));
+        var fixed = PrintedBeamCompletion.apply(printed, ink, ink.clone(), WIDTH, height, staffs);
+        assertEquals(List.of(1), fixed.beamSource().groups().get(0).bridges());
+        var erased = ink.clone();
+        fill(erased, 60, 80, 24, 34, 255);
+        assertSame(printed, PrintedBeamCompletion.apply(printed, ink, erased, WIDTH, height, staffs));
+        var doubled = score.withRests(List.of(rest, rest));
+        assertSame(doubled, PrintedBeamCompletion.apply(doubled, ink, ink.clone(), WIDTH, height, staffs));
+    }
+
     @Test public void ensembleBeamsRequireOrderedStaffOwnersAndTwoVisibleRails() {
         int height = HEIGHT * 4;
         var staffs = new ArrayList<PlayingTechniqueDetector.Staff>();
