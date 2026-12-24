@@ -31,9 +31,9 @@ def opposed_beamed_voices(page, source_notes, clocks, groups):
             attacks[lane, start, duration].append(i)
     sides = {}
     for (lane, _, _), pair in attacks.items():
-        if len(pair) != 2 or singles.isdisjoint(pair) or not chords.isdisjoint(pair):
+        if len(pair) < 2 or singles.isdisjoint(pair) or not chords.isdisjoint(pair):
             continue
-        heads = {}
+        heads = {1: [], -1: []}
         for i in pair:
             owner = page['events'][i].get('sourceNoteIndex')
             if type(owner) is not int or not 0 <= owner < len(source_notes):
@@ -49,12 +49,18 @@ def opposed_beamed_voices(page, source_notes, clocks, groups):
                     or type(x) not in (float, int) or type(y) not in (float, int)
                     or not (0 <= x <= 1 and 0 < y <= 1)):
                 break
-            heads[stem] = (i, x, y, note['staffStep'])
-        if len(heads) == 2:
-            i, x, y, step = heads[1]
-            j, other_x, other_y, other_step = heads[-1]
-            if abs(x - other_x) <= .01 and y < other_y and step > other_step:
-                sides[i], sides[j] = -1, 1
+            heads[stem].append((i, x, y, note['staffStep']))
+        else:
+            upper, lower = heads[1], heads[-1]
+            if not any(len(row) == 1 and row[0][0] in singles for row in (upper, lower)):
+                continue
+            xs = [x for _, x, _, _ in upper + lower]
+            if (upper and lower and max(xs) - min(xs) <= .01
+                    and max(a[2] for a in upper) < min(b[2] for b in lower)
+                    and min(a[3] for a in upper) > max(b[3] for b in lower)):
+                for stem, row in heads.items():
+                    for i, *_ in row:
+                        sides[i] = -stem
     return sides
 
 

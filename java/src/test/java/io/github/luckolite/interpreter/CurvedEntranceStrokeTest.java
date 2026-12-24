@@ -150,4 +150,27 @@ public class CurvedEntranceStrokeTest {
         assertArrayEquals(l, p.labels);
         assertArrayEquals(g, p.gray);
     }
+
+    private static Page denserScoopMask(boolean genuineSmallNote) {
+        var page = entranceWithRailFringe(1);
+        page.head(306, 174, 5, 5, genuineSmallNote);
+        page.labels[174 * W + 301] = 0;
+        page.labels[174 * W + 311] = 0;
+        page.labels[169 * W + 306] = 0;
+        if (genuineSmallNote) page.stem(309, 131, 174);
+        return page;
+    }
+
+    @Test
+    public void denseScoopLabelKeepsItsCurvedApproachAndLosesTheAlias() {
+        var notes = denserScoopMask(false).read().notes();
+        assertEquals(1, notes.size());
+        assertEquals(2, notes.get(0).staffStep());
+        assertEquals(NoteOrnament.SLIDE, notes.get(0).articulations() & NoteOrnament.ALL);
+    }
+
+    @Test
+    public void sameSizeIndependentStemmedNoteKeepsItsAttack() {
+        assertTrue(denserScoopMask(true).hasSmall());
+    }
 }

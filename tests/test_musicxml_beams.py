@@ -29,6 +29,17 @@ def beam_values(note):
 
 
 class BeamExportTests(unittest.TestCase):
+    def test_beamed_upper_voice_retains_lane_when_a_shorter_lower_note_releases(self):
+        source = fixture(((0,), (1,)), (1,))
+        source['beamSource']['noteOrigins'].append(None)
+        source['notes'] = [dict(stemDirection=stem, measureIndex=0, staffIndex=0, staffCount=1)
+                           for stem in (1, 1, -1)]
+        events = [event(0, .75, 72, sourceNoteIndex=0), event(.75, .25, 70, sourceNoteIndex=1),
+                  event(0, .5, 60, sourceNoteIndex=2)]
+        root = duration_fixture.WrittenDurationPartsTests().export(events, **source)
+        self.assertEqual(['begin', 'end'], [b.text for b in root.findall('.//beam')])
+        self.assertEqual(['1', '1'], [n.findtext('voice') for n in root.findall('.//note[beam]')])
+
     def test_independent_beam_beside_opposing_flag(self):
         for stem in (1, -1):
             source = fixture(((0,), (1,)), (1,))
@@ -43,6 +54,20 @@ class BeamExportTests(unittest.TestCase):
             self.assertEqual(['begin', 'end'] if stem == 1 else [], [b.text for b in root.findall('.//beam')])
             self.assertEqual(0 if stem == 1 else 1, len(root.findall('.//chord')))
             self.assertEqual(3, len(root.findall('.//pitch')))
+
+    def test_preserves_lower_dyad_alongside_independent_upper_beam(self):
+        source = fixture(((0,), (1,)), (1,))
+        source['beamSource']['noteOrigins'].extend((None, None))
+        context = dict(measureIndex=0, staffIndex=0, staffCount=1, beamCount=1)
+        source['notes'] = [dict(context, positionInMeasure=x, staffStep=step,
+                                pageY=.3 - .008 * step, stemDirection=direction)
+                           for x, step, direction in ((.1, 7, 1), (.4, 6, 1), (.403, 2, -1), (.403, 0, -1))]
+        events = [event(0, .5, 72, sourceNoteIndex=0), event(.5, .5, 71, sourceNoteIndex=1),
+                  event(.5, .5, 64, sourceNoteIndex=2), event(.5, .5, 60, sourceNoteIndex=3)]
+        root = duration_fixture.WrittenDurationPartsTests().export(events, **source)
+        self.assertEqual(['begin', 'end'], [b.text for b in root.findall('.//beam')])
+        self.assertEqual(1, len(root.findall('.//chord')))
+        self.assertEqual(4, len(root.findall('.//pitch')))
 
     def test_bridge_requires_one_literal_short_rest_not_padding(self):
         for count in (0, 1, 2):

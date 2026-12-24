@@ -8339,15 +8339,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "6327c24af8581f8c6f2e26f428a7d8a9e2373a492bf513c18c5b90627140202b",
+      "source_sha256": "1f573ed92f477426a428bd6480a7bb768970745099301e8d1236789d628ea732",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
-      "source_normalized_sha256": "c47a2241a6b67f2d511443465e25956e1780a81b54a3dc18dae6fdce12503009",
+      "review_note": "Align staff rejection on ledger fragments, use curved entrance and stem evidence on dense masks, and require printed cross ownership in double-sharp routing.",
+      "source_normalized_sha256": "53d48657fe2b365fb2db20257c3e1436e6ff746cef6fcfbe1fbf4e404f310293",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "a9474883b4a5fe28c7f1570e876e63c17c2515d7537e43f79545e1e0da7632c3",
+      "standalone_sha256": "c1c063ba0be6e42a3929841669b551f3a38e14e1eb182d0f42127ddb79b916c5",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "13df934a9f0171360156f043ee8f5cab2fed059c",
+      "reviewed_app_commit": "e73ce4dc5a3df3932ffd651c9136d051ad36291d",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8358,7 +8358,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "b1296ece716bbc64e0118611d5b81e453de1f7db1132928f9bff7568064ee47a",
+      "standalone_normalized_sha256": "16d9025f5d05f499107aca98f0a85a58665337ef283c39b56f65dc53db0f977c",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8550,7 +8550,8 @@
       "sequence47_review": "Reviewed matching changes for filled heads, staff phase, ledger heads, inline meter and accidental evidence over existing adapter differences.",
       "sequence49_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
       "sequence69_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
-      "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter."
+      "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
+      "sequence77_review": "Align staff rejection on ledger fragments, use curved entrance and stem evidence on dense masks, and require printed cross ownership in double-sharp routing."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -27391,15 +27392,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/EnsembleLedgerInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/EnsembleLedgerInk.java",
       "license": "Apache-2.0",
-      "source_sha256": "ced83488eb9584ca3f6e19e7a18946d5b49c868c6add8843dd15ef55e6afb900",
-      "source_normalized_sha256": "ced83488eb9584ca3f6e19e7a18946d5b49c868c6add8843dd15ef55e6afb900",
-      "standalone_sha256": "0639c6a4d061ff17154dec99c08454322eab03087777c4045642f27679a0ad7a",
-      "standalone_normalized_sha256": "0639c6a4d061ff17154dec99c08454322eab03087777c4045642f27679a0ad7a",
-      "reviewed_app_commit": "114b622122982b8b160e675ddeb7eeb8119df12d",
+      "source_sha256": "757fb1e7a3fd66a41be574e86c5937dfe0377222132b4315f9dca493b025dbc3",
+      "source_normalized_sha256": "757fb1e7a3fd66a41be574e86c5937dfe0377222132b4315f9dca493b025dbc3",
+      "standalone_sha256": "5fc85a4703a9539422ab8e73d0a0562ad940e92ede23238bb615231205ea7c97",
+      "standalone_normalized_sha256": "5fc85a4703a9539422ab8e73d0a0562ad940e92ede23238bb615231205ea7c97",
+      "reviewed_app_commit": "e73ce4dc5a3df3932ffd651c9136d051ad36291d",
       "reviewed_source_state": "committed-app-source",
       "sequence49_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleLedgerInk.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of EnsembleLedgerInk.",
-      "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleLedgerInk."
+      "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleLedgerInk.",
+      "sequence77_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleLedgerInk."
     },
     "EnsembleLedgerInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleLedgerInkTest.java",
@@ -29114,6 +29116,32 @@
       "reviewed_source_state": "committed-app-source",
       "sequence74_review": "Procedural paired controls for DisplacedEighthPair.",
       "review_note": "Procedural paired controls for DisplacedEighthPair."
+    },
+    "SlopedShaftThirdTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SlopedShaftThirdTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SlopedShaftThirdTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "2a06e72761ab790f3b39258542b710b33350f632f49638113386c98a4389ca02",
+      "source_normalized_sha256": "1d3ba8330ca1954203ed61a508e3f7685cca1c75eb5894f6d3754d2d0ca0266e",
+      "standalone_sha256": "31aadecf68cc0926050607be1be8c5bf28f0159a0463100c0571faf75372f1ad",
+      "standalone_normalized_sha256": "57056071b7d5c9327db5d44884b2a1e4a5a0483456ae67981ef38969861dfb72",
+      "reviewed_app_commit": "e73ce4dc5a3df3932ffd651c9136d051ad36291d",
+      "reviewed_source_state": "committed-app-source",
+      "sequence77_review": "Procedural paired controls for SlopedShaftThird.",
+      "review_note": "Procedural paired controls for SlopedShaftThird."
+    },
+    "SingleLedgerBeamEndTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SingleLedgerBeamEndTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SingleLedgerBeamEndTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "af42fd0c28dfa374fd2c106afbc2cc16843f237e5d9b20c56af1bf9078de0684",
+      "source_normalized_sha256": "2f126274a1300a0ef365d080304777f02a4ed74fa4cf15ef04d45c5d5078d521",
+      "standalone_sha256": "63690bea360520e327817c40c5ca2b053bb39393b9d83196475e06d1b7746658",
+      "standalone_normalized_sha256": "63690bea360520e327817c40c5ca2b053bb39393b9d83196475e06d1b7746658",
+      "reviewed_app_commit": "e73ce4dc5a3df3932ffd651c9136d051ad36291d",
+      "reviewed_source_state": "committed-app-source",
+      "sequence77_review": "Procedural paired controls for SingleLedgerBeamEnd.",
+      "review_note": "Procedural paired controls for SingleLedgerBeamEnd."
     }
   },
   "finite_curved_approach_review": {
@@ -36086,6 +36114,26 @@
       "src/sheet_music_recognition/musicxml.py": "ce172fe543c58d9b18b0e2d3f89b64e0dcbd32d50963c05727ed93e636e8ce9a",
       "tests/test_musicxml_beams.py": "3422ae7feb7d6272b71d743951bf11f150cdefac29fc6b567d1a96a84fd0b0ee",
       "src/sheet_music_recognition/_musicxml_voice_evidence.py": "d1ac482552f374267d24408a746ea49259d6d6dd2af8f8b9035f157b38d4bb6c"
+    }
+  },
+  "curved_entrance_control_review": {
+    "app_sha256": "2e8d57336674640ebc3c3b51ab59fed14b68b2b73160efa4d95ff8b12dbbddf1",
+    "reader_sha256": "689355dbf1ed96ee4b538a9fa710a4f0fbf72a185cd34f02616caafc6009199e",
+    "note": "Retain platform-specific fixtures. Cover dense approach marks and independent stemmed heads."
+  },
+  "sequence77_review": {
+    "scope": "Check shared stems on displaced ledger thirds. Reconcile independent stem directions across printed columns and preserve opposed voice order. Review double-sharp, ledger admission and curved entrance controls on both decoders.",
+    "reviewed_app_commit": "e73ce4dc5a3df3932ffd651c9136d051ad36291d",
+    "app_dependencies_sha256": {
+      "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java": "4b57936693514782fcbc101d1b5dcc5d4598fb36d19dc06cd7023376f9c00502",
+      "app/src/test/java/com/musicsheets/app/pdf/SheetMusicXmlBeamTest.java": "62287e2f9e08e5f053305ddf92220c2fad80da18f7725cd01d76633f48eb5aca",
+      "app/src/test/java/com/musicsheets/app/pdf/DoubleSharpArmOwnershipTest.java": "536a99c69687c322c8af99fd776ef513d9f16681019d5492b5bca99308e23399"
+    },
+    "standalone_exports_sha256": {
+      "src/sheet_music_recognition/musicxml.py": "69d7900c2b3292d1a2642273a561bf699c497cf87da2b0cda5cc57fc4fc65f9c",
+      "src/sheet_music_recognition/beam_export.py": "77d40240e80c2921659188774c819c39841720bf6349d56119d58b8c6a0d1832",
+      "tests/test_musicxml_beams.py": "1ed7bdeff2bc263e084b2e816aebef1a23ddc01b2bc72ef79243b60628cc78b6",
+      "src/sheet_music_recognition/_musicxml_voice_evidence.py": "34ccc8ca9459fefacd7e9693c0ad25b0b3d399ee1b8f8cfc3fdf9babcdb9d40f"
     }
   }
 }

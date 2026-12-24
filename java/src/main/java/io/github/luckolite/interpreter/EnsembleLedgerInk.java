@@ -112,7 +112,12 @@ final class EnsembleLedgerInk {
                     && a.clefBottomDiatonic() != ScoreNoteEvent.CLEF_BASS) continue;
             float x = bar.left()*w + a.positionInMeasure()*span;
             int from = Math.round(owner.pageY()*h), to = Math.round(Math.min(a.pageY(), b.pageY())*h);
-            if (!connected(g, w, h, x, from, to, gap, a.stemDirection())) continue;
+            if (!connected(g, w, h, x, from, to, gap, a.stemDirection(), 0)) {
+                // Follow only the tilt predicted by the two heads, never search for a nearby diagonal.
+                float drift = (owner.positionInMeasure()-a.positionInMeasure())*span;
+                if (Math.abs(drift) < 1 || Math.abs(drift) > .35f*gap || Math.abs(drift) > .05f*(to-from)
+                        || !connected(g, w, h, x, from, to, gap, a.stemDirection(), drift)) continue;
+            }
             if (fixed == null) fixed = new ArrayList<>(notes);
             fixed.set(i, a.withClef(ScoreNoteEvent.CLEF_BASS).withCrossedUpperDyad(owner));
             fixed.set(mate, b.withClef(ScoreNoteEvent.CLEF_BASS).withCrossedUpperDyad(owner));
@@ -129,12 +134,16 @@ final class EnsembleLedgerInk {
                 && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && !ScoreNoteTiming.grace(n);
     }
 
-    private static boolean connected(byte[] g, int w, int h, float x, int first, int last, float gap, int sign) {
-        if (first < 0 || last >= h || last-first < 4*gap || x < gap || x+gap >= w) return false;
+    private static boolean connected(byte[] g, int w, int h, float x, int first, int last,
+            float gap, int sign, float drift) {
+        if (first < 0 || last >= h || last-first < 4*gap || x < gap || x+gap >= w
+                || x+drift < gap || x+drift+gap >= w) return false;
+        float slope = drift/(last-first);
         for (int dx = Math.round(.4f*gap); dx <= .75f*gap; dx++) {
-            int hits = 0, clear = 0, missed = 0, u = Math.round(x)+sign*dx;
+            int hits = 0, clear = 0, missed = 0, start = Math.round(x)+sign*dx;
             int side = Math.round(.2f*gap);
             for (int y = first; y <= last; y++) {
+                int u = drift == 0 ? start : Math.round(x+slope*(last-y))+sign*dx;
                 int offset = y*w+u;
                 if ((g[offset]&255) < 185) {
                     hits++;

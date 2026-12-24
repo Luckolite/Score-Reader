@@ -24529,6 +24529,11 @@ final class OmrScoreInterpreter {
                 continue;
             }
             if (separation < lower.gap * .75f || separation > lower.gap * 1.25f) continue;
+            if (LedgerStaffAlias.unsupported(gray, width, height,
+                    upper.pitchGap, upperRules, lower.pitchGap, lowerRules)) {
+                staffs.remove(i);
+                continue;
+            }
             float lowerCenter = (lower.top + lower.bottom) * .5f / height;
             int localLeft = width, localRight = -1;
             for (var bar : measures) {
@@ -35954,7 +35959,9 @@ final class OmrScoreInterpreter {
                     staff.pitchTrack != null
                             ? staff.pitchTrack.at(head.centerX)[1]
                             : staff.printedPhase || staff.printedSlope ? staff.pitchGap : staff.gap;
-            if (head.area > gap * gap * .3f
+            // A dense mask can cover the elbow of a curved scoop without containing a notehead.
+            boolean wideMask = head.area > gap * gap * .3f;
+            if (head.area > gap * gap * .42f
                     || head.maxX - head.minX + 1 > gap * .85f
                     || head.maxY - head.minY + 1 > gap * .9f
                     || attachedRawStem(gray, width, height, head, gap * .65f) != null) continue;
@@ -35969,18 +35976,18 @@ final class OmrScoreInterpreter {
                         || dy < gap * .5f
                         || dy > gap * 2.5f) continue;
                 boolean stem = attachedRawStem(gray, width, height, main, gap * .65f) != null;
-                boolean straight = stem && head.maxY - head.minY + 1 <= gap * .65f
+                boolean straight = !wideMask && stem && head.maxY - head.minY + 1 <= gap * .65f
                         && rawStraightEntrance(gray, width, height, head, main, gap);
                 var curved = stem && !straight
                         ? rawCurvedEntrance(gray, width, height, head, main, gap, 165, false)
                         : CurveProof.NONE;
-                if (!straight && curved == CurveProof.NONE
+                if (!wideMask && !straight && curved == CurveProof.NONE
                         && attachedRawStem(gray, width, height, head, gap * .65f, 2, 180) == null
                         && attachedRawStem(gray, width, height, main, gap, 2, 180) != null)
                     curved = rawCurvedEntrance(gray, width, height, head, main, gap, 180, true);
                 if (straight || curved != CurveProof.NONE) {
                     rejected.add(head);
-                    if (curved == CurveProof.RAIL_FRINGE) curvedOwners.add(main);
+                    if (curved == CurveProof.RAIL_FRINGE || wideMask) curvedOwners.add(main);
                     break;
                 }
             }

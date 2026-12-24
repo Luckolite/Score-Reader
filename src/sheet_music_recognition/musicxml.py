@@ -1207,6 +1207,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 owner = (n['tremoloPage'], pair['pair']) if pair else ()
                 groups[n['start'], n['end'], octave, side, n['parallelLowerRest'], owner].append(n)
         triplet_links, triplet_owners = rest_led_continuations(notes, printed_rests, bar_ends)
+        opposed = beam_export.opposed_attacks(groups, beamed_owners, bar_starts)
         voice_ends = []
         # Reserve the same voice across both endpoints, even if another
         # attack starts at the release of the first half of the pair.
@@ -1217,7 +1218,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         # its chord sustains over shorter downstem notes.
         def allocation_order(item):
             key, chord = item
-            return key[0], chord[0]['sharedVoiceOrder'], key
+            return key[0], opposed.get(chord[0]['sourceIdentity'], chord[0]['sharedVoiceOrder']), key
 
         for (start, end, *_, pair), chord in sorted(groups.items(), key=allocation_order):
             if pair:
