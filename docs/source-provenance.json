@@ -17053,19 +17053,20 @@
     "CenteredWholeMeasureRest.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CenteredWholeMeasureRest.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CenteredWholeMeasureRest.java",
-      "source_sha256": "a964ec18d72b252c195b4d12431ad45e7498b04add8ea51b335b4432a2d57adb",
-      "source_normalized_sha256": "b35787925cb960198552979ad1657cfc8044414cd5678c9e901036fe8e9bf6f0",
-      "standalone_sha256": "a643ebb3cbcce9c8e7ad156059dd987857e6cb3ff6a98de81def9ccac7589b52",
-      "standalone_normalized_sha256": "a8e8e3d8f55b24d5db2e4b62024e74aff64aef3ecd66859ff6043f57d1583a23",
+      "source_sha256": "b83526886b6383bd52cb55025b9b052bd8bc38387450b48ba5ca07c721929e45",
+      "source_normalized_sha256": "75124c6ab2a6a6a905031cc66465897bd91b9ae6a0df0a450be32df1b30dff5b",
+      "standalone_sha256": "d0d12e8c24da480f9cd3096676b3cb552940736c4f5a135ec24764f30d7ab722",
+      "standalone_normalized_sha256": "9cdd614973ea5ae78f692e21722d3f75c69a421398e6a1e557cd40e3ed919b8b",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "d0b4405406afd9bb8c28799110be6780173c72a0",
+      "reviewed_app_commit": "065d27b2bfb542a70a40865bc9101aab41769800",
       "license": "Apache-2.0",
       "benchmark_review_note": "Equivalent after package declaration. Both rails and a centered hanging whole-rest glyph prove a single written bar.",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
       "historical_piano_grace_rest_bass_review": "Exact shared Java body. Paired plate and staff evidence admit the silent upper lane and promote the matching literal rest.",
       "rhythm_figure_review": "Both readers reconcile single-line printed rest columns after grand staff silence.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of CenteredWholeMeasureRest.",
-      "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of CenteredWholeMeasureRest."
+      "review_note": "Recover sloping ledger sharps backed by independent written neighbors before using a competing rest.",
+      "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of CenteredWholeMeasureRest.",
+      "sequence102_review": "Recover sloping ledger sharps backed by independent written neighbors before using a competing rest."
     },
     "CompactTrebleClef.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CompactTrebleClef.java",
@@ -29824,6 +29825,19 @@
       "reviewed_source_state": "committed-app-source",
       "sequence99_review": "Paired source-identity tests differ only in the typed representations for the two parent lists.",
       "review_note": "Paired source-identity tests differ only in the typed representations for the two parent lists."
+    },
+    "LedgerSharpRestTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LedgerSharpRestTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LedgerSharpRestTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "0bd67c7fa12643be6fce4fc9572f711fabde42b5d4f3fc92c284a47c9af56184",
+      "source_normalized_sha256": "0bd67c7fa12643be6fce4fc9572f711fabde42b5d4f3fc92c284a47c9af56184",
+      "standalone_sha256": "3f94cdeb7ba997cf56d691b34680ecc230fcd1cc2f84047f9cdfade215155fbc",
+      "standalone_normalized_sha256": "3f94cdeb7ba997cf56d691b34680ecc230fcd1cc2f84047f9cdfade215155fbc",
+      "reviewed_app_commit": "065d27b2bfb542a70a40865bc9101aab41769800",
+      "reviewed_source_state": "committed-app-source",
+      "sequence102_review": "Procedural paired controls for LedgerSharpRest.",
+      "review_note": "Procedural paired controls for LedgerSharpRest."
     }
   },
   "finite_curved_approach_review": {
@@ -37023,5 +37037,18 @@
     "reviewed_app_commit": "8ee79f80c08e40c0f0955369599280cc94c61c8a",
     "app_dependencies_sha256": {},
     "standalone_exports_sha256": {}
+  },
+  "sequence102_review": {
+    "scope": "Recover ledger sharps and retain a beamed upper voice over independently closing chord rhythms. Paired reader and app export rules reviewed separately from decoder sources.",
+    "reviewed_app_commit": "065d27b2bfb542a70a40865bc9101aab41769800",
+    "app_dependencies_sha256": {
+      "app/src/test/java/com/musicsheets/app/pdf/BeamedUpperLineTest.java": "37d557e774aa6e30f2e537b975474b3379e1c45e7daf2800b0b0878e3038111d",
+      "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java": "c01f816d47638699ca1a6cf6c57b120a72c6230ad90ccd3149ff88d626368efe"
+    },
+    "standalone_exports_sha256": {
+      "tests/test_beamed_upper_line.py": "9c19dffd47290a92232c61cbd7c666108a83990ec566d8e65ee54ce0a886fad8",
+      "src/sheet_music_recognition/_musicxml_voice_evidence.py": "8fd978b89d48faaf9ceb05faeb97c49567e377bb0f73768ecdb28b09fa2ccb8b",
+      "src/sheet_music_recognition/musicxml.py": "9bcb8a74c6279288566be6ba02c5ce7e03c0605ac5f76c4cc8bb9a6412ae5624"
+    }
   }
 }

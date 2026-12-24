@@ -793,3 +793,79 @@ def displaced_second_voices(page, source_notes, clocks):
             for i, _ in heads:
                 result[i] = -1 if melody and i == heads[-1][0] else 1
     return result
+
+
+def beamed_upper_line(page, source_notes, clocks, groups, measure_starts):
+    """Keep a moving beamed line separate where a sustained chord catches up."""
+    links = set()
+    shared = set()
+    for columns, bridges, _ in groups:
+        for column in columns:
+            if len(column) > 1:
+                shared.update(column)
+        for left, right, mask in zip(columns, columns[1:], bridges):
+            if len(left) == len(right) == 1 and mask & 1:
+                links.add((left[0], right[0]))
+    if not links:
+        return {}
+    rows = defaultdict(lambda: defaultdict(list))
+    for i, event in enumerate(page['events']):
+        if event.get('staffCount') != 2:
+            continue
+        owner = event.get('sourceNoteIndex')
+        if type(owner) is not int or not 0 <= owner < len(source_notes):
+            return {}
+        n = source_notes[owner]
+        m, staff = event.get('measureIndex'), event.get('staffIndex')
+        if (type(m) is not int or not 0 <= m < len(measure_starts) - 1
+                or n.get('measureIndex') != m or n.get('staffCount') != 2 or n.get('staffIndex') != staff):
+            return {}
+        rows[m, staff][clocks[i][0]].append((i, n))
+    result = {}
+    for (m, _), attacks in rows.items():
+        if len(attacks) < 3:
+            continue
+        upper = lower = ticks(measure_starts[m])
+        sides = {}
+        previous = None
+        linked = False
+        chords = 0
+        for at, heads in sorted(attacks.items()):
+            if at != upper or any(
+                    clocks[i][2] or clocks[i][1] <= 0 or type(n.get('staffStep')) is not int
+                    or type(n.get('positionInMeasure')) not in (int, float) or not 0 <= n['positionInMeasure'] <= 1
+                    or n.get('stemDirection') not in (-1, 0, 1) or n.get('tupletDivisor', 1) != 1
+                    or n.get('kind', 'PITCHED') != 'PITCHED' or n.get('visualSize', 'FULL') != 'FULL'
+                    or n.get('crossStaffBeam') or n.get('octaveShift') or n.get('boundaryTies')
+                    or n.get('tiedFromPrevious') or page['events'][i].get('tiedFromPrevious')
+                    or n.get('articulations', 0) & (1 << 15 | 7 << 16) for i, n in heads):
+                break
+            heads.sort(key=lambda e: e[1]['staffStep'])
+            i, high = heads[-1]
+            if i in shared or high['stemDirection'] != 1 or high.get('beamCount') not in (1, 2):
+                break
+            upper += clocks[i][1]
+            if len(heads) == 1:
+                linked |= (previous, i) in links
+            else:
+                chord = heads[:-1]
+                j, anchor = chord[-1]
+                steps = {n['staffStep'] for _, n in chord if n['stemDirection'] == -1}
+                positions = [n['positionInMeasure'] for _, n in heads]
+                if (max(positions) - min(positions) > .045 or lower != at or len(chord) < 2 or anchor['stemDirection'] != -1
+                        or high['staffStep'] - anchor['staffStep'] < 3
+                        or len({n['staffStep'] for _, n in chord}) != len(chord)
+                        or any(clocks[k][1] != clocks[j][1] or n['stemDirection'] != -1
+                               and n['staffStep'] + 1 not in steps for k, n in chord)):
+                    break
+                lower += clocks[j][1]
+                chords += 1
+                sides.update((k, 1) for k, _ in chord)
+            if upper > lower:
+                break
+            previous = i
+            sides[i] = -1
+        else:
+            if linked and chords >= 2 and upper == lower == ticks(measure_starts[m + 1]):
+                result.update(sides)
+    return result

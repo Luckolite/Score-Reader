@@ -130,7 +130,8 @@ final class CenteredWholeMeasureRest {
                 gray, source, width, height, 1);
         currentRests = recoverGrandStaffSilence(currentNotes, currentRests,
                 measures, staffs, gray, source, width, height, 0);
-        return PrintedRestColumns.apply(currentNotes, currentRests, measures, source, width, height);
+        return ledgerSharp(PrintedRestColumns.apply(currentNotes, currentRests, measures, source, width, height),
+                measures, staffs, source, width, height);
     }
 
     /** A centered plate can silence either staff while the other staff plays. */
@@ -716,4 +717,106 @@ final class CenteredWholeMeasureRest {
     private static boolean ink(byte[] gray,int width,int x,int y,int threshold) {
         return (gray[y*width+x]&255)<threshold;
     }
+    // A faded ledger sharp may retain both crossbars while its two uprights break up.
+    // Require independent written evidence for this pitch, and exactly one attached rest.
+    static OwnedSilence ledgerSharp(OwnedSilence input, List<MeasureRegion> measures,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] gray, int width, int height) {
+        var notes = input.notes();
+        ArrayList<ScoreNoteEvent> edited = null;
+        ArrayList<ScoreRestEvent> retained = null;
+        for (var r : input.rests()) {
+            if (r.staffCount() != 2 || r.kind() != ScoreRestEvent.Kind.LITERAL
+                    || r.durationBeats() != 1 || r.measureIndex() < 0 || r.measureIndex() >= measures.size()) continue;
+            var bar = measures.get(r.measureIndex());
+            float span = (bar.right() - bar.left()) * width;
+            float x = bar.left() * width + span * r.positionInMeasure(), y = r.pageY() * height;
+            for (var s : staffs) {
+                float gap = s.gap();
+                if (s.index() != r.staffIndex() || s.count() != 2 || gap < 10 || gap > 32
+                        || y < s.bottom() + 1.4f * gap || y > s.bottom() + 4 * gap
+                        || r.pageHeight() * height < 2.2f * gap || r.pageHeight() * height > 3.3f * gap
+                        || !crossbars(gray, width, height, x, y, gap)) continue;
+                int owner = -1, previous = -1;
+                for (int i = 0; i < notes.size(); i++) {
+                    var n = notes.get(i);
+                    if (n.measureIndex() != r.measureIndex() || n.staffIndex() != r.staffIndex()
+                            || n.staffCount() != 2) continue;
+                    float dx = (n.positionInMeasure() - r.positionInMeasure()) * span / gap;
+                    if (dx > 1.1f && dx < 2.3f && Math.abs(n.pageY() * height - y) < .25f * gap
+                            && n.staffStep() <= -3 && !n.tiedFromPrevious()
+                            && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY) {
+                        if (owner != -1) { owner = -1; break; }
+                        owner = i;
+                    } else if (dx < 0 && dx > -6 && n.followingRestBeats() == 1) {
+                        if (previous != -1) { previous = -1; break; }
+                        previous = i;
+                    } else if (dx >= -.5f && dx <= 1.1f) { owner = -1; break; }
+                }
+                if (owner < 0 || previous < 0) continue;
+                var n = notes.get(owner);
+                boolean supported = false;
+                for (var peer : notes)
+                    if (peer.staffIndex() == n.staffIndex() && peer.staffCount() == n.staffCount()
+                            && peer.staffStep() == n.staffStep() && peer.clefBottomDiatonic() == n.clefBottomDiatonic()
+                            && Math.abs(peer.measureIndex() - n.measureIndex()) == 1
+                            && peer.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP) {
+                        supported = true;
+                        break;
+                    }
+                if (!supported || !isolated(input, r, notes.get(previous), n)) continue;
+                if (edited == null) {
+                    edited = new ArrayList<>(notes);
+                    retained = new ArrayList<>(input.rests());
+                }
+                edited.set(previous, edited.get(previous).withFollowingRest(0));
+                edited.set(owner, edited.get(owner).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP));
+                retained.remove(r);
+                break;
+            }
+        }
+        return edited == null ? input : new OwnedSilence(List.copyOf(edited), List.copyOf(retained));
+    }
+
+    private static boolean isolated(OwnedSilence input, ScoreRestEvent rest,
+            ScoreNoteEvent previous, ScoreNoteEvent owner) {
+        for (var r : input.rests())
+            if (r != rest && r.measureIndex() == rest.measureIndex() && r.staffIndex() == rest.staffIndex()
+                    && r.positionInMeasure() >= previous.positionInMeasure()
+                    && r.positionInMeasure() <= owner.positionInMeasure()) return false;
+        for (var n : input.notes())
+            if (n.measureIndex() == rest.measureIndex() && n.staffIndex() == rest.staffIndex()
+                    && n.staffStep() == owner.staffStep() && n.positionInMeasure() > previous.positionInMeasure()
+                    && n.positionInMeasure() < owner.positionInMeasure()) return false;
+        return true;
+    }
+
+    private static boolean crossbars(byte[] gray, int w, int h, float x, float y, float g) {
+        if (x < g || x >= w - g || y < 1.5f * g || y >= h - 1.5f * g) return false;
+        int upper = 0, lower = 0, white = 0;
+        for (int i = -4; i <= 4; i++) {
+            int col = Math.round(x + i * .1f * g);
+            float mid = y - i * .04f * g;
+            for (int j = 4; j <= 7; j++) {
+                if ((gray[Math.round(mid - j * .1f * g) * w + col] & 255) < 155) upper++;
+                if ((gray[Math.round(mid + j * .1f * g) * w + col] & 255) < 155) lower++;
+            }
+            if (Math.abs(i) <= 2 && (gray[Math.round(mid) * w + col] & 255) > 180) white++;
+        }
+        if (upper < 29 || lower < 29 || white < 4) return false;
+        // Each bar must rise to the right. A vertical stroke in the margin
+        // is insufficient to establish the direction, so check both ends.
+        int slope = 0;
+        for (int side = -1; side <= 1; side += 2)
+            for (int offset = 2; offset <= 4; offset++) {
+                int col = Math.round(x + side * offset * .1f * g);
+                for (int bar = -1; bar <= 1; bar += 2) {
+                    float mid = y + bar * .55f * g;
+                    int ink = gray[Math.round(mid - side * .22f * g) * w + col] & 255;
+                    int clear = gray[Math.round(mid + side * .22f * g) * w + col] & 255;
+                    if (clear - ink > 80) slope++;
+                }
+            }
+        return slope >= 5;
+    }
+
 }
