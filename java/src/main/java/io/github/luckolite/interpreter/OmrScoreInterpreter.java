@@ -4878,16 +4878,17 @@ final class OmrScoreInterpreter {
             }
             List<Component> seconds =
                     unpitched ? List.of() : sideBySideSeconds(labels, width, head, staff.gap);
-            boolean recoveredSeconds = false;
-            if (seconds.isEmpty() && !unpitched) {
-                seconds = sourceDisplacedSeconds(labels, gray, annotationGray, width, height,
-                        head, staff.gap, localBottom, localGap);
-                recoveredSeconds = !seconds.isEmpty();
-            }
             int secondStem = 0;
             float chordPosition = position;
-            if (recoveredSeconds) {
-                secondStem = seconds.get(0).centerY > seconds.get(1).centerY ? 1 : -1;
+            if (seconds.isEmpty() && !unpitched) {
+                var pair = sourceDisplacedSeconds(labels, gray, annotationGray, width, height,
+                        head, staff.gap, localBottom, localGap);
+                if (pair != null) {
+                    seconds = pair.heads();
+                    secondStem = pair.stem();
+                }
+            }
+            if (secondStem != 0) {
                 var owner = seconds.get(secondStem > 0 ? 0 : 1);
                 var ownMeasure = measures.get(measureIndex);
                 chordPosition += (owner.centerX - head.centerX) / width / (ownMeasure.right() - ownMeasure.left());
@@ -23483,51 +23484,71 @@ final class OmrScoreInterpreter {
         return lo < hi ? componentSlice(labels, width, part, lo, hi) : null;
     }
 
+    private record StemmedPair(List<Component> heads, int stem) {}
+
     /** The merged mask can include ink above a displaced pair. Trim only to the local pitch grid,
      * then require two filled source ovals and a common stem at their shared seam. */
-    private static List<Component> sourceDisplacedSeconds(byte[] labels, byte[] gray, byte[] raw,
+    private static StemmedPair sourceDisplacedSeconds(byte[] labels, byte[] gray, byte[] raw,
             int width, int height, Component parent, float gap, float bottom, float pitchGap) {
         if (gray == raw || !sameRaster(gray, raw) || gap < 12 || gap > 30
                 || pitchGap < gap * .8f || pitchGap > gap * 1.2f
-                || parent.maxY - parent.minY + 1 <= 1.9f * gap) return List.of();
+                || parent.maxY - parent.minY + 1 <= 1.9f * gap) return null;
         var seconds = sideBySideSeconds(labels, width, parent, gap, 2.12f);
-        if (seconds.size() != 2) return List.of();
+        if (seconds.size() != 2) return null;
         var left = clippedSecond(labels, width, seconds.get(0), bottom, pitchGap, gap);
         var right = clippedSecond(labels, width, seconds.get(1), bottom, pitchGap, gap);
         if (left == null || right == null || !printedFilledOval(gray, width, left, gap)
                 || !printedFilledOval(gray, width, right, gap) || !printedFilledOval(raw, width, left, gap)
                 || !printedFilledOval(raw, width, right, gap)
                 || hasRawUnisonHollowCore(raw, width, height, left)
-                || hasRawUnisonHollowCore(raw, width, height, right)) return List.of();
+                || hasRawUnisonHollowCore(raw, width, height, right)) return null;
         float stepLeft = (bottom - left.centerY) * 2 / pitchGap;
         float stepRight = (bottom - right.centerY) * 2 / pitchGap;
         if (Math.abs(Math.round(stepLeft) - Math.round(stepRight)) != 1
                 || Math.abs(stepLeft - Math.round(stepLeft)) > .3f
-                || Math.abs(stepRight - Math.round(stepRight)) > .3f) return List.of();
+                || Math.abs(stepRight - Math.round(stepRight)) > .3f) return null;
         int seam = (parent.minX + parent.maxX) / 2;
         int direction = left.centerY > right.centerY ? -1 : 1;
-        int edge = direction < 0 ? parent.minY : parent.maxY;
+        if (seamStem(labels, gray, raw, width, height, seam, parent.minY, parent.maxY, gap, direction, false))
+            return new StemmedPair(List.of(left, right), -direction);
+        // Engravers may use the same displaced pair on either side of a beam.
+        // Require a narrow labelled shaft as well as ink in both planes for the opposite stem.
+        if (seamStem(labels, gray, raw, width, height, seam, parent.minY, parent.maxY, gap, -direction, true))
+            return new StemmedPair(List.of(left, right), direction);
+        return null;
+    }
+
+    static boolean seamStem(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            int seam, int top, int bottom, float gap, int direction, boolean requireLabels) {
+        int edge = direction < 0 ? top : bottom;
         int length = Math.round(gap * 1.8f), reach = Math.round(gap * .16f);
         for (int x = seam - reach; x <= seam + reach; x++) {
-            int hits = 0, blank = 0, maxBlank = 0;
+            int hits = 0, shaft = 0, blank = 0, maxBlank = 0;
             for (int k = 1; k <= length; k++) {
                 int y = edge + direction * k;
-                if (x < 1 || x >= width - 1 || y < 0 || y >= height) return List.of();
+                if (x < 1 || x >= width - 1 || y < 0 || y >= height) return false;
                 int at = y * width + x;
                 boolean ink = false;
                 for (int dx = -1; dx <= 1; dx++)
                     ink |= Math.max(gray[at + dx] & 255, raw[at + dx] & 255) < 165;
                 if (ink) {
                     hits++;
+                    if (requireLabels && labels[at] == OmrMeasurePostProcessor.STEM_OR_REST) {
+                        int margin = Math.round(.28f * gap);
+                        if (x >= margin && x + margin < width
+                                && (raw[at - margin] & 255) > 180 && (raw[at + margin] & 255) > 180)
+                            shaft++;
+                    }
                     blank = 0;
                 } else {
                     blank++;
                     maxBlank = Math.max(maxBlank, blank);
                 }
             }
-            if (hits >= length * .85f && maxBlank <= gap * .24f) return List.of(left, right);
+            if (hits >= length * .85f && maxBlank <= gap * .24f
+                    && (!requireLabels || shaft >= length * .65f)) return true;
         }
-        return List.of();
+        return false;
     }
 
     private static List<Component> sideBySideSeconds(

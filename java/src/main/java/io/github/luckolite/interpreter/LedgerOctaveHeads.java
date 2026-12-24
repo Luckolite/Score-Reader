@@ -128,6 +128,10 @@ final class LedgerOctaveHeads {
                     || !doubleFlag(g,w,h,x,y,s))) continue;
             int cy = lowFlag ? flaggedOctave(g, w, h, x, y, s, target)
                     : detect(g, w, h, x, y, s, target, n.beamCount() == 0 && n.unbeamedDurationBeats() != 1, signed);
+            if (cy < 0 && lower < 0) {
+                cy = upperHalf(notes, n, g, w, h, x, y, staffs.get(1));
+                target = n.staffStep() + 7;
+            }
             if (cy < 0) continue;
             if (signed) {
                 if (x < 3*s || y < s) continue;
@@ -473,5 +477,49 @@ final class LedgerOctaveHeads {
 
     private static boolean ink(byte[] g, int w, int x, int y, float s, float dx, float dy) {
         return (g[(y + Math.round(dy*s))*w + x + Math.round(dx*s)] & 255) < 155;
+    }
+
+    // After a change to treble, a staff rule can cut an open upper head out of
+    // the segmentation. Require a shared shaft and both sides of a slanted counter.
+    private static int upperHalf(List<ScoreNoteEvent> notes, ScoreNoteEvent low, byte[] g, int w, int h,
+            int x, int y, PlayingTechniqueDetector.Staff staff) {
+        if (low.clefBottomDiatonic() != ScoreNoteEvent.CLEF_TREBLE || low.staffStep() >= 0
+                || (low.staffStep() & 1) != 0 || low.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || low.unbeamedDurationBeats() != 2 || low.beamCount() != 0 || low.stemDirection() != 1) return -1;
+        ScoreNoteEvent previous = null;
+        for (var n : notes)
+            if (n.staffIndex() == low.staffIndex() && n.measureIndex() == low.measureIndex()
+                    && n.positionInMeasure() < low.positionInMeasure()
+                    && (previous == null || n.positionInMeasure() > previous.positionInMeasure())) previous = n;
+        if (previous == null || previous.clefBottomDiatonic() != ScoreNoteEvent.CLEF_BASS) return -1;
+        float gap = staff.gap();
+        int expected = Math.round(staff.bottom() - (low.staffStep() + 7) * .5f * gap);
+        if (x < 2 * gap || x + 2 * gap >= w || expected < 2.5f * gap || y >= h
+                || Math.abs(y - expected - 3.5f * gap) > .45f * gap) return -1;
+        boolean shaft = false;
+        for (int u = x + Math.round(.45f * gap); u <= x + .8f * gap; u++) {
+            int holes = 0;
+            for (int v = Math.round(expected - 2 * gap); v <= y - .3f * gap; v++)
+                if ((g[v*w+u] & 255) >= 155 && ++holes > 2) break;
+            if (holes <= 2) { shaft = true; break; }
+        }
+        if (!shaft) return -1;
+        for (int delta = 0; delta <= .2f * gap; delta++) for (int sign : new int[] {1, -1}) {
+            int cy = expected + sign * delta;
+            int half = Math.round(.5f * gap);
+            if (!rule(g, w, x, cy - half, gap, false) || !rule(g, w, x, cy + half, gap, false)) continue;
+            boolean oval = true;
+            for (int i = -2; i <= 2; i++) {
+                float t = i * .12f;
+                if (ink(g, w, x, cy, gap, -.05f - t, t) || ink(g, w, x, cy, gap, .05f - t, t)
+                        || !ink(g, w, x, cy, gap, -.37f - t, t) || !ink(g, w, x, cy, gap, .37f - t, t)
+                        || ink(g, w, x, cy, gap, -.9f, t) || ink(g, w, x, cy, gap, .9f, t)) {
+                    oval = false;
+                    break;
+                }
+            }
+            if (oval) return cy;
+        }
+        return -1;
     }
 }

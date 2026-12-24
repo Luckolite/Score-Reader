@@ -8353,15 +8353,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "8e8e15b6a87da608e15da733cdb2a552be94a62493effe991c7a85363b71c038",
+      "source_sha256": "9120f316ee35de442848ef437b30c9346693d0aa2ea9879fbba012277f6b9008",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Both paths recognize matching bounded flat candidates only with the same original parent and tiny proven rule fragment. App passes typed candidate ancestry through an overload. Reader uses component ancestry. Ledger checks require an independently supported neighbor.",
-      "source_normalized_sha256": "d9cf239259421fe5588bb35c48ec402d69f14c9cbae639594c831f36662537c0",
+      "review_note": "The displaced pair fallback preserves the original stem search, then verifies the opposite direction with narrow shaft labels and ink on both planes. Matching seam logic on both paths.",
+      "source_normalized_sha256": "57b0cd5647c5ed791e806e87f46919707053691d28a3772fc20aaaf17f50f8bc",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "51f757d6d033a0ba86ac1c2826dedada0bad73e467c61cb49a16ccfd55fff0a6",
+      "standalone_sha256": "7007d05463791e06263fdf1348add766385ff6183a4f4ee95496e8c7163975ff",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "387235849044adb12fbbf5df7c661f9f7f090a34",
+      "reviewed_app_commit": "9f96a8693318aacc04f4962e29675dae687c13c3",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8372,7 +8372,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "b71fba82de97a1dab992fc228ac41b74357a64568a443ad51cfa317efd77bb98",
+      "standalone_normalized_sha256": "21e63eb06e4d4fcd8bd9f0181a45102e040ee06795c00fc0a43ef0e4e839dbfd",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8577,7 +8577,8 @@
       "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
       "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
       "sequence95_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
-      "sequence99_review": "Both paths recognize matching bounded flat candidates only with the same original parent and tiny proven rule fragment. App passes typed candidate ancestry through an overload. Reader uses component ancestry. Ledger checks require an independently supported neighbor."
+      "sequence99_review": "Both paths recognize matching bounded flat candidates only with the same original parent and tiny proven rule fragment. App passes typed candidate ancestry through an overload. Reader uses component ancestry. Ledger checks require an independently supported neighbor.",
+      "sequence103_review": "The displaced pair fallback preserves the original stem search, then verifies the opposite direction with narrow shaft labels and ink on both planes. Matching seam logic on both paths."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -26861,18 +26862,19 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LedgerOctaveHeads.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/LedgerOctaveHeads.java",
       "license": "Apache-2.0",
-      "source_sha256": "a18afc6a86502504b690b0208f8dad9415a4f83173261db30166cc10dc98d494",
-      "source_normalized_sha256": "a18afc6a86502504b690b0208f8dad9415a4f83173261db30166cc10dc98d494",
-      "standalone_sha256": "be0441c683881e5afa66d3f8f8df232e0547f8e7ce37255f3d9fef8c71c5a42c",
-      "standalone_normalized_sha256": "be0441c683881e5afa66d3f8f8df232e0547f8e7ce37255f3d9fef8c71c5a42c",
-      "reviewed_app_commit": "13df934a9f0171360156f043ee8f5cab2fed059c",
+      "source_sha256": "0d77c93b695d673d16b1ac168076ef8db2f6a948f5ec2129989cbc92d00f5659",
+      "source_normalized_sha256": "65e7b58ba986eb2a8855a400ab2ff05acb42ecaa547deaad7ffbc4fe95d690bb",
+      "standalone_sha256": "ce4a1b79032fd075ea2efc89a8de81732293d93f66e621462047e171ca855e1c",
+      "standalone_normalized_sha256": "b1b579890b5ad5dbf2a7d231dfca80a665ae2ee5e80946404777205efc46c76c",
+      "reviewed_app_commit": "9f96a8693318aacc04f4962e29675dae687c13c3",
       "reviewed_source_state": "committed-app-source",
       "sequence47_review": "Reviewed corresponding optical and timing changes in both implementations of LedgerOctaveHeads.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of LedgerOctaveHeads.",
+      "review_note": "Require the same clef transition, uninterrupted shaft and open counter on the upper half note.",
       "sequence56_review": "Reviewed corresponding optical and timing changes in both implementations of LedgerOctaveHeads.",
       "sequence60_review": "Reviewed corresponding optical and timing changes in both implementations of LedgerOctaveHeads.",
       "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of LedgerOctaveHeads.",
-      "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of LedgerOctaveHeads."
+      "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of LedgerOctaveHeads.",
+      "sequence103_review": "Require the same clef transition, uninterrupted shaft and open counter on the upper half note."
     },
     "LedgerOctaveHeadsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LedgerOctaveHeadsTest.java",
@@ -29838,6 +29840,32 @@
       "reviewed_source_state": "committed-app-source",
       "sequence102_review": "Procedural paired controls for LedgerSharpRest.",
       "review_note": "Procedural paired controls for LedgerSharpRest."
+    },
+    "DisplacedSecondStemTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedSecondStemTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DisplacedSecondStemTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "8e4dee7413cd096ebb6c4574e3c4ec523bad04b5aaf660db745fe72455d3fdb3",
+      "source_normalized_sha256": "8e4dee7413cd096ebb6c4574e3c4ec523bad04b5aaf660db745fe72455d3fdb3",
+      "standalone_sha256": "0f2744026556f85320bca34e5465fe9d279da7fffa585d74f18988af9083b4ab",
+      "standalone_normalized_sha256": "0f2744026556f85320bca34e5465fe9d279da7fffa585d74f18988af9083b4ab",
+      "reviewed_app_commit": "9f96a8693318aacc04f4962e29675dae687c13c3",
+      "reviewed_source_state": "committed-app-source",
+      "sequence103_review": "Procedural paired controls for DisplacedSecondStem.",
+      "review_note": "Procedural paired controls for DisplacedSecondStem."
+    },
+    "TrebleHalfOctaveTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/TrebleHalfOctaveTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TrebleHalfOctaveTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "76e70f1c136f679afd9d73327355d756de18a47b26c68403abeeac776ee488c3",
+      "source_normalized_sha256": "d0765cdb5ce756fce64b9a80a24087a4ec7dabc99f99949d744b82c95b41a3f1",
+      "standalone_sha256": "9d5e8c79d471fb31bf25f7ca8c729b7bd7c2a13a96ac8ff7941279a007057f3c",
+      "standalone_normalized_sha256": "4f4799dbc629beab8983e8c7a179a39a84eadc1ddb376741e78a889542a17b5c",
+      "reviewed_app_commit": "9f96a8693318aacc04f4962e29675dae687c13c3",
+      "reviewed_source_state": "committed-app-source",
+      "sequence103_review": "Procedural paired controls for TrebleHalfOctave.",
+      "review_note": "Procedural paired controls for TrebleHalfOctave."
     }
   },
   "finite_curved_approach_review": {
@@ -37050,5 +37078,11 @@
       "src/sheet_music_recognition/_musicxml_voice_evidence.py": "8fd978b89d48faaf9ceb05faeb97c49567e377bb0f73768ecdb28b09fa2ccb8b",
       "src/sheet_music_recognition/musicxml.py": "9bcb8a74c6279288566be6ba02c5ce7e03c0605ac5f76c4cc8bb9a6412ae5624"
     }
+  },
+  "sequence103_review": {
+    "scope": "Recover a displaced second with its opposite stem or a lost hollow octave on a shared shaft.",
+    "reviewed_app_commit": "9f96a8693318aacc04f4962e29675dae687c13c3",
+    "app_dependencies_sha256": {},
+    "standalone_exports_sha256": {}
   }
 }
