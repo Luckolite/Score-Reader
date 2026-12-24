@@ -231,6 +231,97 @@ final class SharedSubdivisionGrid {
         return Double.NaN;
     }
 
+    // At the turn of a mirrored run one printed head can carry both
+    // shafts. Keep independent sustained notes elsewhere in the measure.
+    private static void mirroredTurn(List<ScoreNoteEvent> sorted,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        int end = sorted.size() - 1;
+        if (end < 14 || end > 54) return;
+        var turn = sorted.get(end - 4);
+        if (turn.beamCount() != 0 || turn.unbeamedDurationBeats() != 1
+                || turn.positionInMeasure() < .63 || turn.stemDirection() == 0) return;
+        float first = sorted.get(0).positionInMeasure(), last = sorted.get(end).positionInMeasure();
+        float step = (last - turn.positionInMeasure()) / 2;
+        if (step <= 0) return;
+        int count = 1 + Math.round((last - first) / step);
+        if (count < 8 || count > 24 || count % 4 != 0 || first > 1.5 * step || 1 - last > 1.5 * step) return;
+        step = (last - first) / (count - 1);
+        int[] hands = new int[count];
+        var ending = new ScoreNoteEvent[5][2];
+        int doubles = 0;
+        for (var n : sorted) {
+            double at = (n.positionInMeasure() - first) / step;
+            int i = (int) Math.round(at);
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
+                    || Math.abs(i - at) > .2 || n.tupletDivisor() != 1 || n.tiedFromPrevious()
+                    || n.crossStaffBeam() || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.augmentationDots() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return;
+            if (i == count - 3 && n != turn) return;
+            if (i >= count - 5) {
+                var pair = ending[i - (count - 5)];
+                if (pair[n.staffIndex()] != null) return;
+                pair[n.staffIndex()] = n;
+            }
+            hands[i] |= 1 << n.staffIndex();
+            if (n.beamCount() == 2) doubles++;
+        }
+        if (doubles < 2 * count - 5) return;
+        for (int i = 0; i < count; i++) if (i != count - 3 && hands[i] != 3) return;
+        for (int hand = 0; hand < 2; hand++) {
+            int stem = hand == turn.staffIndex() ? turn.stemDirection() : -turn.stemDirection();
+            for (int i = 0; i < 2; i++) {
+                var left = ending[i][hand];
+                var right = ending[4 - i][hand];
+                if (left.staffStep() != right.staffStep() || left.stemDirection() != stem
+                        || right.stemDirection() != stem || right.beamCount() != 2 || left.beamCount() == 0) return;
+            }
+        }
+        out.putIfAbsent(turn, new GrandStaffPulseClock.Placement((count - 3) * .25, .25, count / 4));
+    }
+
+    // Two runs on the same printed grid can have a shared unison head in one
+    // column. Keep its place in both voices when a rail or dot is misread.
+    static void alignedSixteenths(List<ScoreNoteEvent> sorted,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        mirroredTurn(sorted, out);
+        int count = (sorted.size() + 1) / 2;
+        if (count < 8 || count > 24 || count % 4 != 0) return;
+        double first = sorted.get(0).positionInMeasure();
+        double last = sorted.get(sorted.size() - 1).positionInMeasure();
+        double step = (last - first) / (count - 1);
+        if (step <= 0 || first > step * 1.6 || 1 - last > step * 1.6) return;
+        int[] seen = new int[count], beams = new int[2], stems = new int[2];
+        int dots = 0;
+        for (var n : sorted) {
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
+                    || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.tiedFromPrevious()
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0
+                    || n.beamCount() > 2) return;
+            double at = (n.positionInMeasure() - first) / step;
+            int i = (int) Math.round(at), hand = n.staffIndex();
+            if (Math.abs(i - at) > .24 || (seen[i] & (1 << hand)) != 0) return;
+            seen[i] |= 1 << hand;
+            dots += n.augmentationDots();
+            if (dots > 1 || n.beamCount() == 0 && n.unbeamedDurationBeats() != 1) return;
+            if (n.beamCount() == 2) beams[hand]++;
+            if (n.stemDirection() != 0) {
+                if (stems[hand] != 0 && stems[hand] != n.stemDirection()) return;
+                stems[hand] = n.stemDirection();
+            }
+            var prior = out.get(n);
+            if (prior != null && (prior.onset() != i * .25 || prior.duration() != .25)) return;
+        }
+        if (Math.min(beams[0], beams[1]) < count - 2 || stems[0] * stems[1] != -1) return;
+        for (var n : sorted) {
+            long i = Math.round((n.positionInMeasure() - first) / step);
+            out.put(n, new GrandStaffPulseClock.Placement(i * .25, .25, count / 4));
+        }
+    }
+
     static void place(ScorePageInterpretation score, Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
         var notes = score.notes();
         for (var plan : solve(score, true)) {

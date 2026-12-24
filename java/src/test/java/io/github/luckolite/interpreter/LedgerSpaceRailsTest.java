@@ -1,0 +1,52 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.Arrays;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class LedgerSpaceRailsTest {
+    private static final int W = 240, H = 200, X = 120, Y = 90;
+    private final byte[] gray = new byte[W * H];
+    private final byte[] labels = new byte[W * H];
+
+    private void draw(int direction) {
+        Arrays.fill(gray, (byte) 255);
+        for (int y = Y - 8; y <= Y + 8; y++) {
+            Arrays.fill(gray, y * W + X - 8, y * W + X + 9, (byte) 0);
+            Arrays.fill(labels, y * W + X - 8, y * W + X + 9, OmrMeasurePostProcessor.NOTEHEAD);
+        }
+        line(12 * direction);
+        line(34 * direction);
+    }
+
+    private void line(int offset) {
+        for (int y = Y + offset; y < Y + offset + 2; y++)
+            Arrays.fill(gray, y * W + X - 18, y * W + X + 19, (byte) 0);
+    }
+
+    private boolean supported(int direction) {
+        return LedgerSpaceRails.supported(gray, labels, W, H, X, Y, 20, direction);
+    }
+
+    @Test public void requiresBothLinesTowardStaff() {
+        for (int direction : new int[]{1, -1}) {
+            draw(direction);
+            assertTrue(supported(direction));
+            assertFalse(supported(-direction));
+            int at = (Y + 34 * direction) * W + X;
+            Arrays.fill(gray, at - 18, at + W + 19, (byte) 255);
+            assertFalse(supported(direction));
+        }
+    }
+
+    @Test public void rejectsLineThroughHeadAndMissingHeadEvidence() {
+        draw(1);
+        line(0);
+        assertFalse(supported(1));
+        draw(1);
+        Arrays.fill(labels, (byte) 0);
+        assertFalse(supported(1));
+    }
+}

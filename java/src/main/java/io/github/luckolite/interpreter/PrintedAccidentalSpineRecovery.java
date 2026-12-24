@@ -1117,6 +1117,7 @@ final class PrintedAccidentalSpineRecovery {
             java.util.function.Consumer<SourceLocalAccidental.ProvedMark> printed) {
         if (labels == null || raw == null || normalized == null || labels.length != (long) width * height
                 || labels.length != raw.length || labels.length != normalized.length) return score;
+        score = chordNaturals(score, labels, raw, normalized, width, height, printed);
         score = reconcileSharpLikeEighthNaturals(score, labels, raw, normalized, width, height, printed);
         score = reconcileOpeningNaturalStacks(score, labels, raw, normalized, width, height, printed);
         var notes = score.notes();
@@ -1270,7 +1271,7 @@ final class PrintedAccidentalSpineRecovery {
                 var corrected = notes.get(owner).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL);
                 edited.set(owner, corrected);
                 printed.accept(new SourceLocalAccidental.ProvedMark(corrected, ScoreNoteEvent.ACCIDENTAL_NATURAL, false));
-                carryOpeningNatural(notes, edited, owner, region, labels, raw, width, height, gap);
+                carryNatural(notes, edited, owner, region, labels, raw, width, height, gap, true);
             }
         }
         return edited == null ? score : score.withNotes(edited,
@@ -1282,8 +1283,8 @@ final class PrintedAccidentalSpineRecovery {
      * These naturals are proved after the ordinary accidental-state pass. Carry
      * the value through the same written voice, without creating a new mark.
      */
-    private static void carryOpeningNatural(List<ScoreNoteEvent> original, List<ScoreNoteEvent> edited, int owner,
-            MeasureRegion region, byte[] labels, byte[] raw, int width, int height, float gap) {
+    private static void carryNatural(List<ScoreNoteEvent> original, List<ScoreNoteEvent> edited, int owner,
+            MeasureRegion region, byte[] labels, byte[] raw, int width, int height, float gap, boolean opening) {
         var seed = original.get(owner);
         for (int i = owner + 1; i < original.size(); i++) {
             var note = original.get(i);
@@ -1293,7 +1294,12 @@ final class PrintedAccidentalSpineRecovery {
                     || note.positionInMeasure() <= seed.positionInMeasure() + .022f) continue;
             if (note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                     || possibleCarryOverride(note, region, labels, raw, width, height, gap)) break;
-            if (plainDownstemEighth(note) && note.clefBottomDiatonic() == seed.clefBottomDiatonic())
+            if (note.clefBottomDiatonic() != seed.clefBottomDiatonic()) continue;
+            if (opening ? plainDownstemEighth(note)
+                    : note.stemDirection() == seed.stemDirection() && note.stemDirection() != 0
+                    && note.kind() == ScoreNoteEvent.Kind.PITCHED && !note.tiedFromPrevious()
+                    && note.visualSize() == ScoreNoteEvent.VisualSize.FULL && !note.crossStaffBeam()
+                    && !ScoreNoteTiming.grace(note))
                 edited.set(i, note.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL));
         }
     }
@@ -1944,4 +1950,55 @@ final class PrintedAccidentalSpineRecovery {
                 && n.unbeamedDurationBeats() == 1 && !n.tiedFromPrevious() && !n.crossStaffBeam()
                 && n.augmentationDots() == 0 && n.tupletDivisor() == 1 && n.octaveShift() == 0;
     }
+
+    // A nearby clef can close a natural's open sides in the
+    // symbol mask. Check the ink in both rasters at the spacing measured
+    // from the other chord head, allowing a pixel of centroid jitter.
+    private static ScorePageInterpretation chordNaturals(ScorePageInterpretation score, byte[] labels,
+            byte[] raw, byte[] prepared, int width, int height,
+            java.util.function.Consumer<SourceLocalAccidental.ProvedMark> printed) {
+        var notes = score.notes();
+        List<ScoreNoteEvent> edited = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP
+                    && n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.tiedFromPrevious()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
+                    || n.measureIndex() < 0 || n.measureIndex() >= score.measures().size()) continue;
+            int before = i - 1;
+            while (before >= 0 && notes.get(before).measureIndex() == n.measureIndex()
+                    && (notes.get(before).staffIndex() != n.staffIndex()
+                    || n.positionInMeasure() - notes.get(before).positionInMeasure() < .02f)) before--;
+            if (before < 0 || notes.get(before).measureIndex() != n.measureIndex()
+                    || notes.get(before).clefBottomDiatonic() == n.clefBottomDiatonic()) continue;
+            var bar = score.measures().get(n.measureIndex());
+            float x = headX(bar, n, width), y = n.pageY() * height;
+            for (int j = Math.max(0, i - 4); j <= Math.min(notes.size() - 1, i + 4); j++) {
+                var q = notes.get(j);
+                int steps = Math.abs(q.staffStep() - n.staffStep());
+                if (steps < 2 || q.staffIndex() != n.staffIndex() || q.measureIndex() != n.measureIndex()
+                        || q.clefBottomDiatonic() != n.clefBottomDiatonic() || q.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || q.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(q)
+                        || Math.abs(headX(bar, q, width) - x) > 2) continue;
+                float gap = Math.abs(n.pageY() - q.pageY()) * height * 2 / steps;
+                if (gap < 12 || gap > 26 || !PrintedLocalAccidentalInk.provesCloseNatural(
+                        raw, prepared, width, height, x, y, gap, x - 2 * gap)) continue;
+                boolean spines = false;
+                for (int dx = -1; dx <= 1 && !spines; dx++)
+                    spines = StackedNaturalColumn.naturalBesideSixth(labels, raw, prepared, width, height, x + dx, y, gap);
+                if (!spines) continue;
+                if (edited == null) edited = new ArrayList<>(notes);
+                var corrected = n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL);
+                edited.set(i, corrected);
+                carryNatural(notes, edited, i, bar, labels, raw, width, height, gap, false);
+                printed.accept(new SourceLocalAccidental.ProvedMark(corrected, ScoreNoteEvent.ACCIDENTAL_NATURAL, false));
+                break;
+            }
+        }
+        return edited == null ? score : score.withNotes(edited,
+                java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
+    }
+
 }

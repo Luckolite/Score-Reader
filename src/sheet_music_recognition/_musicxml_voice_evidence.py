@@ -526,3 +526,55 @@ def rest_led_continuations(notes, printed_rests, bar_ends):
                 previous[rest + step] = attacks[rest - step]
                 previous[rest + 2 * step] = attacks[rest + step]
     return previous, owners
+
+def tied_half_voices(page, source_notes, clocks):
+    """Preserve repeated opposed stem groups when every lower-staff pitch carries a tie."""
+    bars = defaultdict(list)
+    for i, event in enumerate(page['events']):
+        if event.get('staffIndex') == 1:
+            bar = event.get('measureIndex')
+            if type(bar) is not int or bar < 0:
+                return {}
+            bars[bar].append(i)
+    previous, voices = {}, {}
+    for bar, members in bars.items():
+        if not 4 <= len(members) <= 8:
+            continue
+        start = clocks[members[0]][0]
+        group, positions = {}, []
+        for i in members:
+            event = page['events'][i]
+            owner = event.get('sourceNoteIndex', i)
+            if type(owner) is not int or not 0 <= owner < len(source_notes):
+                break
+            note = source_notes[owner]
+            step, direction = note.get('staffStep'), note.get('stemDirection')
+            position = note.get('positionInMeasure')
+            if (clocks[i] != (start, 2 * DIVISIONS, False)
+                    or note.get('staffCount') != 2 or note.get('staffIndex') != 1
+                    or note.get('measureIndex') != bar or type(step) is not int
+                    or type(direction) is not int or direction not in (-1, 1)
+                    or not isinstance(position, (float, int)) or not 0 <= position <= 1
+                    or step in group or note.get('unbeamedDurationBeats') != 2
+                    or note.get('tupletDivisor', 1) != 1 or note.get('kind', 'PITCHED') != 'PITCHED'
+                    or note.get('visualSize', 'FULL') != 'FULL' or note.get('writtenAccidental', 2) != 2
+                    or any(note.get(k) for k in ('crossStaffBeam', 'articulations', 'boundaryTies',
+                           'augmentationDots', 'beamCount', 'harmonicSemitones', 'octaveShift'))):
+                break
+            positions.append(position)
+            group[step] = (i, direction, event.get('midi'), note.get('tiedFromPrevious', False))
+        else:
+            up = [step for step, row in group.items() if row[1] == 1]
+            down = group.keys() - set(up)
+            if len(up) >= 2 and len(down) >= 2 and min(up) > max(down) and max(positions) - min(positions) < .04:
+                previous[bar] = (start, group)
+    for bar, (start, chord) in previous.items():
+        if bar - 1 not in previous:
+            continue
+        before, prior = previous[bar - 1]
+        if (start == before + 2 * DIVISIONS and prior.keys() == chord.keys()
+                and all(row[3] and row[1:3] == prior[step][1:3] for step, row in chord.items())):
+            for group in (prior, chord):
+                for i, direction, _, _ in group.values():
+                    voices[i] = -direction
+    return voices

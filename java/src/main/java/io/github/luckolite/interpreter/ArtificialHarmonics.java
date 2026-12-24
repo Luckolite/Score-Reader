@@ -735,6 +735,9 @@ final class ArtificialHarmonics {
     }
 
     private static boolean sharedLedgerTouchShaft(byte[] ink, int width, int col, int from, int through) {
+        // A visible downstem does not guarantee that the higher touch is inside the page.
+        if (width < 3 || col < 1 || col >= width - 1
+                || from < 0 || from > through || through >= ink.length / width) return false;
         int missing = 0;
         boolean interrupted = false;
         for (int row = from; row <= through; row++) {

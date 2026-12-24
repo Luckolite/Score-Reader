@@ -24,7 +24,7 @@ from ._musicxml_elements import (
 from ._musicxml_voice_evidence import (
     displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
     repeated_opposed_quarters, shared_head_voices, rest_led_columns, rest_led_continuations, terminal_opposed_quarter_voices,
-    tied_eighth_voices,
+    tied_eighth_voices, tied_half_voices,
 )
 from .beam_source import checked as checked_beams
 from .fall_off_notation import MARK as FALL_OFF_MARK
@@ -630,6 +630,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         compound_open.update(independent_open)
         compound_open.update(opening_open)
         printed_voice_sides = repeated_opposed_quarters(page, source_notes, written_clocks)
+        printed_voice_sides.update(tied_half_voices(page, source_notes, written_clocks))
         printed_voice_sides.update(terminal_opposed_quarter_voices(page, source_notes, written_clocks))
         printed_voice_sides.update(printed_parallel_sixteenth_voices(page, source_notes, written_clocks, groups))
         shared_sides = shared_head_voices(page, source_notes, written_clocks, measure_starts)
@@ -1041,12 +1042,19 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         staffs = sorted({n.get('staffIndex', 0) for n in events}
                         | {m['staffIndex'] for m in expressions if m.get('scope') == 'REST'}) or [0]
     # Consumers assign staff numbers by part order, even if the first ID is P2.
-    # Require explicit grand-staff evidence before filling a silent upper part.
-    silent_upper = bool(events) and all(n.get('staffCount') == 2 and n.get('staffIndex') == 1
-                                        for n in events)
-    silent_upper = silent_upper and staffs == ([(1, 2)] if full_rests else [1])
-    if silent_upper:
-        staffs.insert(0, (0, 2) if full_rests else 0)
+    # Preserve printed positions through silent lanes in a stable staff layout.
+    # Mixed layouts lack a unique correspondence between their part numbers.
+    silent_staffs = set()
+    counts = {n.get('staffCount') for n in events}
+    if len(counts) == 1:
+        count = next(iter(counts))
+        if (type(count) is int and 2 <= count <= 32
+                and (not full_rests or all(size == count for _, size in staffs))):
+            last = max(n.get('staffIndex', 0) for n in events)
+            if 0 < last < count:
+                required = {(i, count) if full_rests else i for i in range(last)}
+                silent_staffs = required.difference(staffs)
+                staffs = sorted(required.union(staffs))
     crossed = {(n['staffIndex'], n['start'], n['end']) for n in events if n.get('crossedSixteenth')}
     open_harmonic_measures = []
     octave_staff_spans = {}
@@ -1416,7 +1424,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             for vi, voice in enumerate(voices):
                 if vi:
                     element(element(measure, 'backup'), 'duration', bar['length'])
-                if silent_upper and staff == 0 and not bar_printed_rests:
+                if identity in silent_staffs and not bar_printed_rests:
                     emit_note(measure, bar['length'], voice, fragment_end=b, full_measure=True)
                     continue
                 if voice in rest_voices:

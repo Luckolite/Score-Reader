@@ -1,0 +1,43 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.Arrays;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class NaturalCancellationTest {
+    private static final int W = 160, H = 100;
+
+    private static void stroke(byte[] g, int x, int y, int w, int h) {
+        for (int i = 0; i < h; i++) Arrays.fill(g, (i + y) * W + x, (i + y) * W + x + w, (byte) 0);
+    }
+
+    private static byte[] ink() {
+        byte[] g = new byte[W * H];
+        Arrays.fill(g, (byte) 255);
+        stroke(g, 65, 16, 3, 46);
+        stroke(g, 76, 38, 3, 46);
+        stroke(g, 65, 38, 14, 6);
+        stroke(g, 65, 56, 14, 6);
+        return g;
+    }
+
+    @Test public void aStaffRuleCanPassBetweenTheCrossbars() {
+        var g = ink();
+        stroke(g, 0, 49, W, 2);
+        assertTrue(NaturalCancellation.confirmed(g, g.clone(), W, H, 100, 50, 20));
+        assertTrue(NaturalCancellation.confirmed(g, g.clone(), W, H, 100, 51, 19));
+    }
+
+    @Test public void bothRastersMustShowOffsetStems() {
+        var g = ink();
+        var sharp = g.clone();
+        stroke(sharp, 65, 16, 3, 68);
+        stroke(sharp, 76, 16, 3, 68);
+        assertFalse(NaturalCancellation.confirmed(g, sharp, W, H, 100, 50, 20));
+        assertFalse(NaturalCancellation.confirmed(sharp, g, W, H, 100, 50, 20));
+        assertFalse(NaturalCancellation.confirmed(g, g, W, H, 100, 50, 20));
+        assertFalse(NaturalCancellation.confirmed(g, g.clone(), W, H, 100, 10, 20));
+    }
+}

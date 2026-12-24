@@ -187,4 +187,127 @@ public class RecurringPianoPulseTest {
         RecurringPianoPulse.place(rows, Map.of(), slots, false);
         assertTrue(slots.isEmpty());
     }
+
+    @Test public void quarterAnchorsKeepSplitRepeatedChordsOnEighthPulses() {
+        for (int i = 0; i < 8; i++) {
+            for (int step : new int[]{1, 3, 5}) attack(0, i, 8, 0, 1, step + i / 2);
+            if (i % 2 == 0) attack(0, i, 8, 1, 0, 2);
+        }
+        var row = rows.get(0);
+        var split = new ScoreNoteEvent(0, .842f, 9, 0, 2, .3f, false, 0, 1,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(1);
+        row.add(split);
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertEquals(25, slots.size());
+        assertEquals(3, slots.get(split).onset(), .0001);
+        assertEquals(.5, slots.get(split).duration(), .0001);
+        slots.clear();
+        RecurringPianoPulse.place(rows, Map.of(0, List.of(new ScoreRestEvent(0, .4f, .3f, .1f, 0, 2, 1))),
+                slots, false);
+        assertTrue(slots.isEmpty());
+        row.removeIf(n -> n.staffIndex() == 1 && n.positionInMeasure() > .8);
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertTrue(slots.isEmpty());
+    }
+
+    @Test public void repeatedMirrorsAnchorDamagedTerminalBeam() {
+        var rests = new ArrayList<ScoreRestEvent>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        rows.put(0, notes);
+        for (int beat = 0; beat < 3; beat++) {
+            float x = (beat + .08f) / 3;
+            rests.add(new ScoreRestEvent(0, x + 1f / 6, .7f, .1f, 1, 2, .5));
+            for (int step : new int[]{0, 7})
+                notes.add(new ScoreNoteEvent(0, x, step, 1, 2, .7f, false, 0, 1,
+                        ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(1));
+            for (int i = 0; i < 5; i++) for (int step : new int[]{1, 3}) {
+                boolean damaged = i == 4 && beat == 2;
+                var n = new ScoreNoteEvent(0, x + (i + 1) / 18f, step + Math.min(i, 4 - i), 0, 2, .3f,
+                        false, 0, damaged ? 1 : 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(-1);
+                notes.add(damaged ? n : n.withTupletRatio(3, 2));
+            }
+        }
+        RecurringPianoPulse.place(rows, Map.of(0, rests), slots, false);
+        assertEquals(30, slots.size());
+        var last = slots.get(notes.get(notes.size() - 1));
+        assertEquals(17.0 / 6, last.onset(), .00001);
+        assertEquals(1.0 / 6, last.duration(), .00001);
+        slots.clear();
+        rests.add(0, new ScoreRestEvent(0, .36f, .3f, .1f, 0, 2, .25));
+        RecurringPianoPulse.place(rows, Map.of(0, rests), slots, false);
+        assertEquals(30, slots.size());
+        slots.clear();
+        rests.set(0, new ScoreRestEvent(0, .46f, .3f, .1f, 0, 2, .25));
+        RecurringPianoPulse.place(rows, Map.of(0, rests), slots, false);
+        assertTrue(slots.isEmpty());
+        rests.remove(0);
+        rests.remove(0);
+        RecurringPianoPulse.place(rows, Map.of(0, rests), slots, false);
+        assertTrue(slots.isEmpty());
+    }
+
+    @Test public void markedTripletsCorroborateAMatchingReply() {
+        var row = new ArrayList<ScoreNoteEvent>();
+        rows.put(0, row);
+        for (int half = 0; half < 2; half++) for (int j = 0; j < 4; j++) {
+            float x = .5f * half + (j == 0 ? .05f : .18f + .075f * j);
+            for (int step : new int[]{2, 5}) {
+                var n = new ScoreNoteEvent(0, x, step, 0, 2, .3f, false, j == 0 ? 1 : 0, 2,
+                        ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(1);
+                row.add(half == 1 && j > 0 ? n.withTupletRatio(3, 2) : n);
+            }
+        }
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertEquals(16, slots.size());
+        assertEquals(1.5, slots.get(row.get(0)).duration(), .0001);
+        assertEquals(1.5, slots.get(row.get(2)).onset(), .0001);
+        assertEquals(1.0 / 6, slots.get(row.get(2)).duration(), .0001);
+        assertEquals(23.0 / 6, slots.get(row.get(15)).onset(), .0001);
+        slots.clear();
+        row.set(6, row.get(6).withStaffStep(3));
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertTrue(slots.isEmpty());
+    }
+
+    @Test public void literalRestsGroupDisplacedChordMembers() {
+        var rests = new ArrayList<ScoreRestEvent>();
+        for (int i = 0; i < 4; i++) {
+            rests.add(new ScoreRestEvent(0, (i + .2f) / 4, .3f, .1f, 0, 2, .5));
+            attack(0, 12 * i + 7, 48, 0, 1, 2);
+            attack(0, 12 * i + 8, 48, 0, 1, 6);
+        }
+        RecurringPianoPulse.place(rows, Map.of(0, rests), slots, false);
+        assertEquals(8, slots.size());
+        assertEquals(3.5, slots.get(rows.get(0).get(7)).onset(), 0);
+        slots.clear();
+        rests.remove(1);
+        RecurringPianoPulse.place(rows, Map.of(0, rests), slots, false);
+        assertTrue(slots.isEmpty());
+    }
+
+    @Test public void tiedChordReleaseNeedsIndependentRestAndTies() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int j = 0; j < 3; j++) {
+            for (int step = 0; step <= 6; step += 2) {
+                float x = (j == 0 ? .1f : j == 1 ? .42f : .8f) + .006f * step;
+                var n = new ScoreNoteEvent(0, x, step, 1, 2, .7f, j == 2 && step >= 2, 0,
+                        j == 2 ? 1 : 0, 2, j == 0 ? 1 : j == 1 ? step == 0 ? 4 : 2 : 0);
+                notes.add(j == 2 ? n.withFollowingRest(.5f) : n);
+            }
+        }
+        rows.put(0, notes);
+        var rests = Map.of(0, List.of(new ScoreRestEvent(0, .94f, .7f, .1f, 1, 2, .5)));
+        RecurringPianoPulse.place(rows, Map.of(), slots, false);
+        assertTrue(slots.isEmpty());
+        RecurringPianoPulse.place(rows, rests, slots, false);
+        assertEquals(12, slots.size());
+        assertEquals(1, slots.get(notes.get(4)).onset(), 0);
+        assertEquals(2, slots.get(notes.get(4)).duration(), 0);
+        assertEquals(3, slots.get(notes.get(8)).onset(), 0);
+        slots.clear();
+        notes.set(9, notes.get(9).withoutIncomingTie());
+        notes.set(10, notes.get(10).withoutIncomingTie());
+        RecurringPianoPulse.place(rows, rests, slots, false);
+        assertTrue(slots.isEmpty());
+    }
 }

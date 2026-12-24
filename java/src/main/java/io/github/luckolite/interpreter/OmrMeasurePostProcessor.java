@@ -88,6 +88,7 @@ final class OmrMeasurePostProcessor {
                         && blankStaffFragment(raster, source, width, height, s.left, s.right, s.top, s.bottom));
         }
         if (gray != null && staffs.size() > 1) restoreSlopingOpening(staffs, labels, gray, width, height, origins);
+        addClippedStaff(staffs, gray, width, height);
         List<SystemRun> systems = mergeAlignedStaffs(staffs, labels, gray, width, height);
         if (gray != null) recoverLeadingInsetStack(systems, gray, width, height);
         recoverIndependentGrandStaffBars(systems, labels, gray, width, height);
@@ -3268,6 +3269,95 @@ final class OmrMeasurePostProcessor {
         }
     }
 
+    /**
+     * A solo part can share time with a piano even though the lyrics interrupt
+     * the barlines. Require the same cuts in both rows and two of those rules
+     * to continue below the piano treble. This also works with a cropped bass.
+     */
+    static boolean alignedUpperPart(List<Integer> upper, List<Integer> lower, byte[] gray,
+            int width, int height, int bottom, float gap) {
+        if (gray == null || upper.size() < 4 || lower.size() < 4 || !(gap >= 4)
+                || !(bottom > 0 && bottom + 5 * gap < height)) return false;
+        int a = 1, b = 1, joined = 0;
+        float tolerance = .55f * gap;
+        // A clef stem can create an extra cut in the header of only one part.
+        if (upper.size() == lower.size() + 1 && upper.get(1) - upper.get(0) < 7 * gap) a++;
+        if (lower.size() == upper.size() + 1 && lower.get(1) - lower.get(0) < 7 * gap) b++;
+        // Both clefs may be cut as bars, but at different offsets. Skip only
+        // those header cuts and still require two later connecting rules.
+        if (upper.size() == lower.size() && upper.size() >= 5
+                && Math.abs(upper.get(1) - lower.get(1)) > tolerance
+                && upper.get(1) - upper.get(0) < 7 * gap && lower.get(1) - lower.get(0) < 7 * gap) {
+            a++;
+            b++;
+        }
+        if (upper.size() - a != lower.size() - b) return false;
+        int from = bottom + Math.round(.4f * gap);
+        int to = bottom + Math.round(5 * gap);
+        int radius = Math.round(.65f * gap), previous = -width;
+        for (; a + 1 < upper.size(); a++, b++) {
+            int x = lower.get(b);
+            if (Math.abs(x - upper.get(a)) > tolerance) return false;
+            if (joined >= 2 || x - previous < 5 * gap) continue;
+            for (int col = Math.max(0, x - radius); col <= Math.min(width - 1, x + radius); col++) {
+                int blanks = 0;
+                for (int row = from; row <= to; row++)
+                    if ((gray[row * width + col] & 255) >= RAW_BARLINE_DARK && ++blanks > (to - from) / 8) break;
+                if (blanks <= (to - from) / 8) {
+                    joined++;
+                    previous = x;
+                    break;
+                }
+            }
+        }
+        return joined >= 2;
+    }
+
+
+    private static void addClippedStaff(List<StaffRun> staffs, byte[] gray, int width, int height) {
+        if (staffs.isEmpty()) return;
+        int index = staffs.size() - 1;
+        var edge = staffs.get(index);
+        // A clipped final space can produce a narrow false five-line fit.
+        boolean compressed = index > 0 && height - edge.bottom <= edge.gap
+                && edge.gap < .8f * staffs.get(index - 1).gap;
+        var prior = compressed ? staffs.get(index - 1) : edge;
+        if (height - prior.bottom < 5 * prior.gap || height - prior.bottom > 17 * prior.gap) return;
+        var frame = ClippedStaffFrame.detect(gray, width, height, prior.gap);
+        if (frame == null || frame.top() - prior.bottom < 1.5f * frame.gap()) return;
+        var bars = new ArrayList<Integer>();
+        bars.add(prior.left);
+        for (int x : prior.boundaries) {
+            if (x - prior.left < 3 * frame.gap() || prior.right - x < 3 * frame.gap()) continue;
+            int top = Math.round(frame.top() + frame.slope() * (x - width * .5f));
+            int from = Math.round(top - frame.gap() * 1.6f);
+            int to = Math.min(height - 1, Math.round(top + 2.7f * frame.gap()));
+            int radius = Math.round(.65f * frame.gap());
+            if (from < 0 || to - from < 3 * frame.gap()) continue;
+            int best = 0, position = -1;
+            for (int i = Math.max(0, x - radius); i <= Math.min(width - 1, x + radius); i++) {
+                int dark = 0;
+                for (int y = from; y <= to; y++)
+                    if ((gray[y * width + i] & 255) < 170) dark++;
+                if (dark > best || dark == best && Math.abs(i - x) < Math.abs(position - x)) {
+                    best = dark;
+                    position = i;
+                }
+            }
+            if (best > .78f * (to - from + 1)) bars.add(position);
+        }
+        if (bars.size() < 3) return;
+        bars.add(prior.right);
+        if (compressed) {
+            if (Math.abs(edge.top - frame.top()) > .7f * frame.gap()
+                    || frame.bottom() - edge.bottom < .45f * frame.gap()) return;
+            staffs.remove(index);
+        }
+        staffs.add(new StaffRun(Math.round(frame.top()), Math.min(height - 1, Math.round(frame.bottom())),
+                frame.gap(), prior.left, prior.right, bars, frame.slope()));
+    }
+
+
     private static List<SystemRun> mergeAlignedStaffs(
             List<StaffRun> staffs, byte[] gray, int width, int height) {
         return mergeAlignedStaffs(staffs, null, gray, width, height);
@@ -3330,7 +3420,13 @@ final class OmrMeasurePostProcessor {
                         || wideEngraving
                         || paleLeftConnector
                         || recoveredDivider >= 0
-                        || insetCue) {
+                        || insetCue
+                        || previous.members.size() == 1 && verticalGap > 0
+                            && verticalGap <= gap * MAX_CONNECTED_STAFF_SEPARATION_GAPS
+                            && Math.abs(previous.lastStaff.gap - staff.gap) <= gap * .12f
+                            && Math.abs(previous.lastStaff.left - staff.left) <= gap * 2.5f
+                            && Math.abs(previous.lastStaff.right - staff.right) <= gap * 2.5f
+                            && alignedUpperPart(previous.boundaries, staff.boundaries, gray, width, height, staff.bottom, gap)) {
                     List<Integer> upperBoundaries = previous.boundaries,
                             lowerBoundaries = staff.boundaries;
                     if (gray != null) {
@@ -4151,6 +4247,13 @@ final class OmrMeasurePostProcessor {
                     continue;
                 }
             }
+            if (index == 1 && output.isEmpty() && boundaries.size() > 3
+                    && rawLeft - boundaries.get(0) < system.gap * 5
+                    && rawRight - rawLeft < system.gap * 10
+                    && boundaries.get(3) - rawRight > system.gap * 12
+                    && system.members.size() >= 3 && gray != null
+                    && ensembleHeader(labels, gray, width, height, system, rawLeft, rawRight))
+                continue;
             if (index == 1 && skippedOpeningHeader && boundaries.size() > 3) {
                 openingMeter = consecutiveOpeningHeader(labels, gray, width, height, system,
                         playableLeft, playableRight, rawRight, boundaries.get(3),
@@ -4198,6 +4301,54 @@ final class OmrMeasurePostProcessor {
                 }
             }
         }
+    }
+
+    // A detached opening connector can leave the clefs and key in their own segment.
+    // Require separate, repeated stacked digits at the cut, never a connecting rule.
+    private static boolean ensembleHeader(byte[] labels, byte[] gray, int width, int height,
+            SystemRun system, int left, int cut) {
+        float gap = system.gap;
+        int radius = Math.round(gap * .5f);
+        if (cut < radius || cut + radius >= width) return false;
+        for (int x = cut - radius; x <= cut + radius; x++)
+            if (verticalRuleAt(gray, width, x, system.top, system.bottom, gap)) return false;
+        int copies = 0;
+        for (var member : system.members) {
+            float[] phase = member.track == null ? null : member.track.at(cut);
+            float g = phase == null ? member.gap : phase[1];
+            float bottom = phase == null ? member.bottom + member.slope * (cut - width * .5f) : phase[0];
+            int top = Math.round(bottom - 4 * g);
+            if (countLabel(labels, width, height, CLEF_OR_KEY, left, cut - radius,
+                    top, Math.round(bottom)) < g * 2) return false;
+            if (stackedOpenFours(gray, width, height, cut, top, g)) copies++;
+        }
+        return copies >= 3 && copies * 4 >= system.members.size() * 3;
+    }
+
+    static boolean stackedOpenFours(byte[] gray, int width, int height, int cut, int top, float gap) {
+        int r = Math.round(gap);
+        if (r < 6 || top < 0 || top + 4 * gap >= height || cut < r || cut + r >= width) return false;
+        // Open fours have a left diagonal above the crossbar and a right foot below.
+        for (int half = 0; half < 2; half++) {
+            float diagonal = 0;
+            for (int band = 0; band < 2; band++) {
+                int y0 = top + Math.round((2 * half + (band == 0 ? .46f : 1.51f)) * gap);
+                int y1 = y0 + Math.round(gap * .18f);
+                int ink = 0, moment = 0;
+                for (int y = y0; y <= y1; y++)
+                    for (int dx = -r; dx <= r; dx++)
+                        if ((gray[y * width + cut + dx] & 255) < 160) {
+                            ink++;
+                            moment += dx;
+                        }
+                float density = ink / ((2 * r + 1f) * (y1 - y0 + 1));
+                if (density < .07f || density > .63f) return false;
+                float center = moment / (gap * ink);
+                if (band == 0) diagonal = center;
+                else if (center - diagonal < .14f) return false;
+            }
+        }
+        return true;
     }
 
     /** A second short, symbol-only header can follow a rejected clef or key pocket. */
@@ -4412,6 +4563,8 @@ final class OmrMeasurePostProcessor {
                     return false;
         }
         if (MeterOnlyCourtesyTail.matchesPairedCommonTimeAfterKey(labels, gray, width, height,
+                rawLeft, playableLeft, extendedRight, tops, bottoms, gaps)) return true;
+        if (MeterOnlyCourtesyTail.pairedMeterPreview(labels, gray, width, height,
                 rawLeft, playableLeft, extendedRight, tops, bottoms, gaps)) return true;
         if (rawRight - rawLeft > system.gap * 8) return false;
         if (keysOnly || PairedSharpPreview.matches(labels, gray, width, height,

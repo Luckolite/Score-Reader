@@ -21,6 +21,39 @@ public class PairedCommonTimeCourtesyTailTest {
             }
     }
 
+    private void numerals(int top) {
+        for (int line = top; line <= top + 4 * GAP; line += GAP) block(20, line, 150, line, 4);
+        block(92, top + 4, 108, top + 27, 5);
+        block(92, top + 36, 108, top + 59, 5);
+        block(96, top + 8, 99, top + 11, 2);
+    }
+
+    private boolean preview(int right) {
+        return MeterOnlyCourtesyTail.pairedMeterPreview(labels, gray, WIDTH, HEIGHT,
+                DIVIDER, LEFT, right, new int[]{32, 144}, new int[]{96, 208}, new float[]{GAP, GAP});
+    }
+
+    @Test public void meterPreviewRequiresBothStacksAndConnectedDoubleBar() {
+        Arrays.fill(gray, (byte) 255);
+        block(DIVIDER, 32, DIVIDER + 1, 208, 4);
+        numerals(32);
+        numerals(144);
+        assertFalse(preview(150));
+        block(73, 32, 74, 208, 4);
+        assertTrue(preview(150));
+        assertFalse(preview(RIGHT));
+        block(132, 56, 146, 67, 2);
+        assertFalse(preview(150));
+    }
+
+    @Test public void preserveOneSidedSymbolsEvenAfterDoubleBar() {
+        Arrays.fill(gray, (byte) 255);
+        block(DIVIDER, 32, DIVIDER + 1, 208, 4);
+        block(73, 32, 74, 208, 4);
+        numerals(32);
+        assertFalse(preview(150));
+    }
+
     private void staff(int top, boolean commonTime) {
         for (int y = top; y <= top + 4 * GAP; y += GAP) block(20, y, RIGHT, y, 4);
         for (int i = 0; i < 5; i++) {

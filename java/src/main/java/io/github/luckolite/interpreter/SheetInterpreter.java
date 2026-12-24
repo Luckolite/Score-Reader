@@ -443,6 +443,7 @@ public final class SheetInterpreter {
                 wholeMeterAlias.notes(), measures, labels, gray, annotationGray, width, height);
         var noteOwners = tripleRuns.retain(tripleAlias.notes(), labels, gray, annotationGray, width, height);
         var physicalStaffs = pageAnalysis.physicalStaffs();
+        noteOwners = InwardLedgerVoice.apply(noteOwners, measures, annotationGray, width, height);
         var contactedPedals = GlyphResources.pedals().reconcileStaffContact(
                 noteOwners, measures, physicalStaffs, gray, annotationGray, width, height);
         var ownedSilence = CenteredWholeMeasureRest.reconcilePitchAliases(
@@ -1392,7 +1393,16 @@ public final class SheetInterpreter {
                 complete, gray, annotationGray, width, height, staffs);
         complete = SlashedGraceFlagInk.restoreCompactUpstems(
                 complete, gray, annotationGray, width, height, staffs);
+        complete = RepeatedLedgerPitch.apply(complete, gray, width, height, staffs);
+        complete = RepeatedThirdHeads.apply(complete, gray, width, height, staffs);
+        complete = RepeatedBarEntrance.apply(complete, gray, width, height, staffs);
+        complete = StackedSharpOwners.apply(complete, gray, annotationGray, width, height, staffs);
+        complete = PairedChordHeads.apply(complete, gray, width, height, staffs);
         var beforeFinalRhythm = complete;
+        complete = HollowStemPairs.restore(complete, gray, annotationGray, width, height, staffs);
+        complete = HeldBassRest.apply(complete, annotationGray, width, height, staffs);
+        complete = TwinTremoloChords.apply(complete, inheritedMeter, labels, annotationGray, width, height, staffs);
+        complete = WholeStackGaps.apply(complete, annotationGray, width, height, staffs);
         complete = OpenChordHeads.apply(complete, gray, annotationGray, width, height, staffs);
         complete = DottedOpenChordInk.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
         complete = PairedPrintedTriplets.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
@@ -1401,6 +1411,21 @@ public final class SheetInterpreter {
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
         var beforeSourceClock = complete;
+        complete = InteriorTrebleClef.apply(complete, labels, annotationGray, width, height, staffs);
+        complete = RestBeforeEntrance.apply(complete, inheritedMeter, annotationGray, width, height, staffs);
+        complete = CroppedDyadInk.apply(complete, inheritedMeter, annotationGray, width, height, staffs);
+        complete = OutsideQuarterRest.apply(complete, annotationGray, width, height, staffs);
+        complete = LedgerPitchInk.apply(complete, annotationGray, width, height, staffs);
+        complete = HollowStaffPitch.apply(complete, annotationGray, width, height, staffs);
+        complete = EdgeHeadInk.apply(complete, annotationGray, width, height, staffs);
+        complete = SharpChordAlias.apply(complete, annotationGray, width, height, staffs);
+        complete = NaturalCancellation.apply(complete, gray, annotationGray, width, height, staffs);
+        complete = CrowdedSharp.apply(complete, annotationGray, width, height);
+        complete = OctaveSignInk.apply(complete, annotationGray, width, height);
+        complete = BowlAccidental.apply(complete, labels, annotationGray, width, height, staffs);
+        complete = TwinHeaderInk.apply(complete, annotationGray, width, height, staffs);
+        complete = ScaleAccidental.apply(complete, annotationGray, width, height, staffs);
+        complete = OverlaidThirds.apply(complete, annotationGray, width, height, staffs);
         if (physicalPage <= 0)
             complete = PairedStaffHeader.commonRestAliases(complete, labels, annotationGray, width, height);
         complete = FreeTimeCadenza.capture(complete, expressionWords, physicalPage, width, height);
@@ -1410,6 +1435,12 @@ public final class SheetInterpreter {
             complete = PairedMetricalEvidence.apply(complete, physicalPage, width, height);
         complete = ParallelSubdivisionClock.apply(complete, physicalPage, inheritedMeter);
         complete = AlignedTupletPulses.reconcile(complete, physicalPage, inheritedMeter);
+        if (physicalPage == 0) complete = BeamSubdivisionConsensus.apply(complete);
+        complete = RepeatedGraceFigure.betweenBeams(complete, labels, width, height);
+        complete = DottedHalfDyads.apply(complete, gray, annotationGray, width, height, staffs);
+        complete = RepeatedPhraseDots.apply(complete);
+        complete = ClosedHalfStack.apply(complete, annotationGray, width, height, staffs);
+        complete = PairedChordHeads.repeatedQuarters(complete, width, staffs);
         if (complete != beforeSourceClock)
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());

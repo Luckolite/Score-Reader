@@ -249,4 +249,21 @@ public final class BeamStripEvidenceTest {
         assertFalse(BeamStripEvidence.structuralOnly(raster, null, SIZE, SIZE, MID, MID, 20));
         assertFalse(BeamStripEvidence.structuralOnly(raster, raster, SIZE, SIZE, 2, MID, 20));
     }
+
+    @Test public void mergedBeamNeedsContinuousInkAndExposedEdges() {
+        for (int sign : new int[]{-1, 1}) {
+            var ink = new byte[SIZE * SIZE];
+            Arrays.fill(ink, (byte) 255);
+            stroke(ink, sign * 32, 0, 44, 12, 15);
+            assertTrue(structural(ink, ink.clone(), 20));
+            assertTrue(structural(ink, ink, 20));
+            var cut = ink.clone();
+            stroke(cut, sign * 12, 0, 4, 15, 255);
+            assertFalse(structural(cut, ink, 20));
+            assertFalse(structural(ink, cut, 20));
+            var shadow = ink.clone();
+            stroke(shadow, sign * 32, 0, 44, 30, 15);
+            assertFalse(BeamStripEvidence.solidRail(shadow, shadow.clone(), SIZE, MID, MID, 20, 150, 150));
+        }
+    }
 }

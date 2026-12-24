@@ -221,6 +221,33 @@ final class WholeHeadPocketEvidence {
         }
         return false;
     }
+    // Two half-note counters on opposite sides of one ledger can be
+    // fragmented into a stemless whole and a falsely flagged neighbour.
+    static boolean ledgerThird(byte[] gray, int width, int height, float cx, float cy, float gap) {
+        if (gray == null || gray.length != (long) width * height || !(gap >= 12 && gap <= 36)
+                || !(cx >= 1.4f * gap && cx + 1.4f * gap < width && cy >= 3.5f * gap && cy + 1.5f * gap < height))
+            return false;
+        int x = Math.round(cx), y = Math.round(cy);
+        int radius = (int) (.67f * gap), offset = Math.round(.52f * gap), depth = Math.round(.6f * gap);
+        for (int center : new int[]{y - offset, y + offset})
+            if (!slantedHalf(gray, width, height, x - radius, center - depth,
+                    x + radius, center + depth, gap)) return false;
+        int wing = Math.round(.93f * gap);
+        boolean ledger = false;
+        for (int row = y - Math.round(.2f * gap); row <= y + .2f * gap; row++) {
+            int at = row * width + x, dx = -wing;
+            while (dx <= wing && (gray[at + dx] & 255) < 170) dx++;
+            if (dx > wing) ledger = true;
+        }
+        if (!ledger) return false;
+        for (int col = x + Math.round(.45f * gap); col <= x + .92f * gap; col++) {
+            int row = y - offset;
+            while (row > y - 3 * gap && (gray[row * width + col] & 255) < 170) row--;
+            if (row <= y - 3 * gap) return true;
+        }
+        return false;
+    }
+
     static boolean slantedHalf(
             byte[] gray, int width, int height, int left, int top, int right, int bottom, float gap) {
         int w = right - left + 1, h = bottom - top + 1;
@@ -290,7 +317,3 @@ final class WholeHeadPocketEvidence {
                         : vy >= vx * .7 && cov > Math.sqrt(vx * vy) * .12);
     }
 }
-
-
-
-

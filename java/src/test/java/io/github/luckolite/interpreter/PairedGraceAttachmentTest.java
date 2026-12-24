@@ -65,20 +65,28 @@ public class PairedGraceAttachmentTest {
             boolean trailing, int paper, float principalX, boolean fullPair, int printedBeams,
             int initialBeams, boolean interleaved, GraceGeometry geometry)
             throws Exception {
+        return run(trailing, paper, principalX, fullPair, printedBeams, initialBeams, interleaved, geometry, 25);
+    }
+
+    private static List<ScoreNoteEvent> run(
+            boolean trailing, int paper, float principalX, boolean fullPair, int printedBeams,
+            int initialBeams, boolean interleaved, GraceGeometry geometry, int spacing)
+            throws Exception {
+        int tailX = 100 + spacing;
         int graceRadius = geometry.radius();
         int shaftBlank = geometry.shaftBlank();
         byte[] gray = new byte[W * H];
         Arrays.fill(gray, (byte) paper);
         int firstStem = 100 + graceRadius;
-        int lastStem = 125 + graceRadius;
+        int lastStem = tailX + graceRadius;
         for (int y = geometry.stemTop(); y <= 150; y++) gray[y * W + firstStem] = 40;
         for (int y = geometry.stemTop() + 2; y <= geometry.tailY(); y++)
             if (y < 138 || y >= 138 + shaftBlank) gray[y * W + lastStem] = 40;
         for (int x = firstStem; x <= lastStem; x++) {
-            int y = geometry.stemTop() + Math.round((x - firstStem) * 2f / 25);
+            int y = geometry.stemTop() + Math.round((x - firstStem) * 2f / spacing);
             for (int b = 0; b < printedBeams; b++)
-                for (int dy = 0; dy < 5; dy++)
-                    gray[(y + b * (printedBeams == 3 ? 8 : 11) + dy) * W + x] = 40;
+                for (int dy = 0; dy < (spacing < 16 ? 4 : 5); dy++)
+                    gray[(y + b * (printedBeams == 3 || spacing < 16 ? 8 : 11) + dy) * W + x] = 40;
         }
         var hc =
                 Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
@@ -91,10 +99,10 @@ public class PairedGraceAttachmentTest {
         var events = new ArrayList<ScoreNoteEvent>();
         var detected = new ArrayList<Object>();
         float[] xs =
-                trailing ? new float[] {principalX, 100, 125} : new float[] {100, 125, principalX};
+                trailing ? new float[] {principalX, 100, tailX} : new float[] {100, tailX, principalX};
         for (float x : xs) {
             boolean principal = x == principalX;
-            float y = x == 125 ? geometry.tailY() : 150;
+            float y = x == tailX ? geometry.tailY() : 150;
             boolean full = principal || fullPair;
             int rx = full ? 11 : graceRadius, ry = full ? 7 : 4;
             var head =
@@ -119,7 +127,7 @@ public class PairedGraceAttachmentTest {
                             principal ? 0 : initialBeams,
                             2,
                             principal ? 1 : 0);
-            if (x == 125 && geometry.knownTail()) event = event.withArticulations(NoteOrnament.GRACE);
+            if (x == tailX && geometry.knownTail()) event = event.withArticulations(NoteOrnament.GRACE);
             events.add(event);
             detected.add(dc.newInstance(event, head, 16f));
         }
@@ -250,5 +258,18 @@ public class PairedGraceAttachmentTest {
     @Test
     public void distantPrincipalCannotOwnThePair() throws Exception {
         for (var n : run(false, true, 220, 240, false)) assertEquals(0, n.articulations());
+    }
+
+    @Test public void miniaturePrefixNeedsTwoRailsAndLargerPrincipal() throws Exception {
+        var shape = new GraceGeometry(5, 0, 115, 143, false);
+        var events = run(false, 250, 135, false, 2, 1, false, shape, 13);
+        for (int i = 0; i < 2; i++) {
+            assertEquals(NoteOrnament.GRACE, events.get(i).articulations());
+            assertEquals(2, events.get(i).beamCount());
+            assertEquals(1, events.get(i).stemDirection());
+        }
+        assertEquals(0, events.get(2).articulations());
+        assertEquals(0, run(false, 250, 135, false, 1, 1, false, shape, 13).get(0).articulations());
+        assertEquals(0, run(false, 250, 135, true, 2, 1, false, shape, 13).get(0).articulations());
     }
 }

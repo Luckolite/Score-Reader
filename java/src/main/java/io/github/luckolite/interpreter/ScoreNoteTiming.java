@@ -205,6 +205,7 @@ public final class ScoreNoteTiming {
 
     /** Bounded, thread-confined reuse while the caller resolves an unchanged score snapshot. */
     public static final class TimingSession implements AutoCloseable {
+        private ScorePageInterpretation meteredScore;
         private final TimingSession previous = SESSION.get();
         private final java.util.IdentityHashMap<
                         List<ScoreNoteEvent>, java.util.Map<TimingKey, Double>>
@@ -367,6 +368,7 @@ public final class ScoreNoteTiming {
             mixedDupleOnsets = ShortSixteenthMeasure.mixedDupleOnsets(score);
             restPulses = AlternatingRestLedTriplets.restPulses(score);
             alternatingTripletOnsets = AlternatingRestLedTriplets.onsets(score);
+            meteredScore = score;
         }
 
         private Double get(List<ScoreNoteEvent> notes, TimingKey key) {
@@ -830,6 +832,10 @@ public final class ScoreNoteTiming {
 
     private static double metricalBeatAfterGrace(ScoreNoteEvent target,
             List<ScoreNoteEvent> notes, List<ScoreNoteEvent> metrical, float beats) {
+        if (notes != metrical && beats == 4.5f) {
+            double placed = RepeatedGraceFigure.dottedBeat(target, notes, beats);
+            if (Double.isFinite(placed)) return placed;
+        }
         if (target.staffCount() == 1 && notes != metrical) {
             var voice = measureVoice(target, notes);
             if (!voice.isEmpty() && grace(voice.get(0)) && voice.get(0).leadingRestBeats() > 0) {
@@ -1099,7 +1105,36 @@ public final class ScoreNoteTiming {
             }
         }
         double voiceOnset = voiceBeatInMeasure(target, notes, safeBeats);
-        return ScoreCrossStaffAttackClock.alignedCrossStaffOnset(target, notes, safeBeats, voiceOnset);
+        double aligned = ScoreCrossStaffAttackClock.alignedCrossStaffOnset(target, notes, safeBeats, voiceOnset);
+        double terminal = terminalEighth(target, notes, safeBeats, aligned);
+        if (terminal != aligned || timing == null || timing.tremoloAdvances.containsKey(target)) return terminal;
+        return ClosingAttack.align(timing.meteredScore, target, notes, safeBeats, terminal);
+    }
+
+    // Spatial quantization can put the last eighth on the final sixteenth.
+    // Only reconsider this fallback when a preceding eighth confirms the grid.
+    static double terminalEighth(ScoreNoteEvent target, List<ScoreNoteEvent> notes, double span, double onset) {
+        if (span < 2 || span > 6 || span != Math.rint(span) || onset != span - .25
+                || target.positionInMeasure() < .80f || target.tiedFromPrevious() || target.boundaryTies() != 0 || !plainEighth(target)) return onset;
+        boolean previous = false;
+        for (var n : measureVoice(target, notes)) {
+            float gap = target.positionInMeasure() - n.positionInMeasure();
+            if (gap < -.026f) return onset;
+            if (gap <= .026f) {
+                if (!plainEighth(n) || target.stemDirection() * n.stemDirection() < 0) return onset;
+            } else if (gap * span >= .32 && gap * span <= .92 && plainEighth(n)) {
+                if (voiceBeatInMeasure(n, notes, span) >= span - .5) return onset;
+                previous = true;
+            } else if (gap * span < .32 && n.stemDirection() != 0) return onset;
+        }
+        return previous ? span - .5 : onset;
+    }
+
+    private static boolean plainEighth(ScoreNoteEvent n) {
+        return n.beamCount() == 1 && n.tupletDivisor() == 1 && n.augmentationDots() == 0
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.followingRestBeats() == 0 && !n.crossStaffBeam() && !grace(n)
+                && NoteOrnament.tremoloBeams(n.articulations()) == 0;
     }
 
 

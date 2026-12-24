@@ -310,6 +310,7 @@ final class BeamStripEvidence {
         // at two ink thresholds instead of counting that raster twice.
         int low = gray == raw ? 110 : 150, high = gray == raw ? 190 : 150;
         if ((gray[center] & 255) >= low || (raw[center] & 255) >= high) return false;
+        if (solidRail(gray, raw, width, x, y, gap, low, high)) return true;
         int band = Math.max(3, Math.round(.38f * gap));
         if (!(broadRun(gray, center, 1, width, across, band, low)
                     && broadRun(raw, center, 1, width, across, band, high))
@@ -320,6 +321,46 @@ final class BeamStripEvidence {
         int budget = (int) (.04f * gap * gap);
         return onlyLines(gray, center, width, rx, ry, across, along, budget, low)
                 && onlyLines(raw, center, width, rx, ry, across, along, budget, high);
+    }
+
+    // Adjacent beams can print as one solid rectangle. A notehead at
+    // either end still needs ink outside this unbroken structural band.
+    static boolean solidRail(byte[] gray, byte[] raw, int width, int x, int y, float gap,
+            int low, int high) {
+        int half = Math.round(.4f * gap), span = Math.round(3.6f * gap);
+        for (int side = -1; side <= 1; side += 2) {
+            int end = x + side * span;
+            if (end < 0 || end >= width) continue;
+            int left = Math.min(end, x - side * half), right = Math.max(end, x - side * half);
+            boolean full = true;
+            for (int row = y - half; full && row <= y + half; row++) {
+                for (int at = row * width + left; at <= row * width + right; at++) {
+                    if ((gray[at] & 255) >= low || (raw[at] & 255) >= high) {
+                        full = false;
+                        break;
+                    }
+                }
+            }
+            if (full && exposedEdges(gray, width, left, right, y, gap, low)
+                    && exposedEdges(raw, width, left, right, y, gap, high)) return true;
+        }
+        return false;
+    }
+
+    private static boolean exposedEdges(byte[] image, int width, int left, int right, int y, float gap, int cut) {
+        for (int sign = -1; sign <= 1; sign += 2) {
+            boolean exposed = false;
+            for (int d = Math.round(.55f * gap); d <= gap; d++) {
+                int row = (y + sign * d) * width, clear = 0;
+                for (int x = left; x <= right; x++) if ((image[row + x] & 255) >= cut) clear++;
+                if (clear >= .8f * (right - left + 1)) {
+                    exposed = true;
+                    break;
+                }
+            }
+            if (!exposed) return false;
+        }
+        return true;
     }
 
     private static boolean broadRun(byte[] image, int center, int step, int offset, int span, int band, int cut) {

@@ -316,6 +316,9 @@ final class SeededWholeHeadRecovery {
                 end = enqueueNeighbors(gray, width, w, h, seen, queue, end, p, x, y, pixel);
             }
             if (edge || end < gap * gap * .1f) continue;
+            // A rest beside a chord can enclose the staff space between
+            // them. Its opening is wider than an upright whole-note counter.
+            if (maxX - minX + 1 > gap && maxX - minX + 1 > 1.2f * (maxY - minY + 1)) continue;
             float cx = l + (minX + maxX) * .5f, cy = t + (minY + maxY) * .5f;
             if (Math.abs(cx - seedX) > gap * .45f || Math.abs(cy - seedY) > gap * .35f) continue;
             int left = Math.round(cx - gap * .85f),
