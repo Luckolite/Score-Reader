@@ -2753,6 +2753,8 @@ final class OmrScoreInterpreter {
                     && (head.centerY < physicalStaff.top - physicalStaff.gap * ledgerClearance
                             || head.centerY
                                     > physicalStaff.bottom + physicalStaff.gap * ledgerClearance)
+                    && (unpitched || !faintStemlessLedgerAdmission(
+                            labels, gray, originalInk, width, height, head, staff, staffs))
                     && !upperSpaceAtBeamBoundary
                     && openingLedgerStep == 0 && sharedUpperLedger == null && bassGraceCompanion == null && stackedLedgerStep == 0
                     && !stoppedLedger
@@ -24924,32 +24926,93 @@ final class OmrScoreInterpreter {
                     lower.pitchGap, lowerRules, upper.pitchGap, upperRules, 5, localLeft, localRight))
                 lower.ledgerStepOffset = -10;
         }
-        addClippedStaff(staffs, gray, width, height, measures);
+        addClippedStaff(staffs, labels, gray, width, height, measures);
         assignSystemPositions(staffs, measures, height);
         return staffs;
     }
 
-    private static void addClippedStaff(List<Staff> staffs, byte[] gray, int width, int height,
+    /** A tilted four-rule edge can seed several compressed groups before the complete frame wins. */
+    private static boolean replaceClippedAliasStack(List<Staff> staffs, byte[] labels, byte[] gray,
+            int width, int height, List<MeasureRegion> measures, boolean upper) {
+        if (staffs.size() < 2) return false;
+        Staff edge = staffs.get(upper ? 0 : staffs.size() - 1);
+        if ((upper ? edge.top : height - edge.bottom) > 4 * edge.gap) return false;
+        for (int skip = 1; skip < staffs.size(); skip++) {
+            int index = upper ? skip : staffs.size() - 1 - skip;
+            Staff prior = staffs.get(index);
+            float distance = upper ? prior.top : height - prior.bottom;
+            if (distance < 5 * Math.max(8, prior.gap * .5f)) continue;
+            var frame = ClippedStaffFrame.detectAdjacent(gray, width, height, prior.gap, upper);
+            if (frame == null || (upper ? prior.top - frame.bottom() : frame.top() - prior.bottom)
+                    < 1.5f * frame.gap()) continue;
+            boolean aliases = true;
+            for (int offset = 0; offset < skip; offset++) {
+                Staff s = staffs.get(upper ? offset : staffs.size() - 1 - offset);
+                if (s.gap >= frame.gap() * .80f
+                        || s.top < frame.top() - .65f * frame.gap()
+                        || s.bottom > frame.bottom() + .65f * frame.gap()) {
+                    aliases = false;
+                    break;
+                }
+            }
+            // Every displaced row lies within the same independently printed edge frame.
+            if (!aliases) continue;
+            Staff clipped = new Staff(Math.max(0, frame.top()), Math.min(height - 1, frame.bottom()), frame.gap());
+            if (!shareMeasureSystem(prior, clipped, measures, height)
+                    && (!alignedWithMeasureRow(clipped, measures, height)
+                    || ClippedStaffFrame.independent(labels, gray, width, height, frame, upper) == null)) continue;
+            clipped.pitchBottom = frame.bottom();
+            clipped.pitchSlope = frame.slope();
+            clipped.printedPhase = true;
+            clipped.clipped = frame;
+            for (int offset = 0; offset < skip; offset++) staffs.remove(upper ? 0 : staffs.size() - 1);
+            staffs.add(upper ? 0 : staffs.size(), clipped);
+            return true;
+        }
+        return false;
+    }
+
+    private static void addClippedStaff(List<Staff> staffs, byte[] labels, byte[] gray, int width, int height,
             List<MeasureRegion> measures) {
         if (staffs.isEmpty()) return;
-        int index = staffs.size() - 1;
+        if (!replaceClippedAliasStack(staffs, labels, gray, width, height, measures, true))
+            addClippedStaff(staffs, labels, gray, width, height, measures, true);
+        if (!replaceClippedAliasStack(staffs, labels, gray, width, height, measures, false))
+            addClippedStaff(staffs, labels, gray, width, height, measures, false);
+    }
+
+    private static void addClippedStaff(List<Staff> staffs, byte[] labels, byte[] gray, int width, int height,
+            List<MeasureRegion> measures, boolean upper) {
+        int index = upper ? 0 : staffs.size() - 1;
         var edge = staffs.get(index);
-        boolean truncated = index > 0 && (edge.bottom >= height - 1
-                || height - edge.bottom <= edge.gap && edge.gap < .8f * staffs.get(index - 1).gap);
-        var prior = truncated ? staffs.get(index - 1) : edge;
-        if (height - prior.bottom < 5 * prior.gap || height - prior.bottom > 17 * prior.gap) return;
-        var frame = ClippedStaffFrame.detect(gray, width, height, prior.gap);
-        if (frame == null || frame.top() - prior.bottom < 1.5f * frame.gap()) return;
-        var clipped = new Staff(frame.top(), Math.min(height - 1, frame.bottom()), frame.gap());
-        if (!shareMeasureSystem(prior, clipped, measures, height)) return;
+        int adjacent = upper ? index + 1 : index - 1;
+        float edgeDistance = upper ? edge.top : height - edge.bottom;
+        boolean truncated = staffs.size() > 1 && ((upper ? edge.top <= 0 : edge.bottom >= height - 1)
+                || edgeDistance <= edge.gap && edge.gap < .8f * staffs.get(adjacent).gap);
+        var prior = truncated ? staffs.get(adjacent) : edge;
+        float priorDistance = upper ? prior.top : height - prior.bottom;
+        if (priorDistance < 5 * Math.max(8, prior.gap * .5f)) return;
+        var frame = ClippedStaffFrame.detectAdjacent(gray, width, height, prior.gap, upper);
+        boolean three = frame == null;
+        if (three) frame = ClippedStaffFrame.detectThreeVisible(labels, gray, width, height, prior.gap, upper);
+        if (frame == null || priorDistance < 5 * Math.min(prior.gap, frame.gap())
+                || (upper ? prior.top - frame.bottom() : frame.top() - prior.bottom)
+                < 1.5f * frame.gap()) return;
+        var clipped = new Staff(Math.max(0, frame.top()), Math.min(height - 1, frame.bottom()), frame.gap());
+        if (!shareMeasureSystem(prior, clipped, measures, height)
+                && (three || !alignedWithMeasureRow(clipped, measures, height)
+                        || ClippedStaffFrame.independent(labels, gray, width, height, frame, upper) == null)) return;
         clipped.pitchBottom = frame.bottom();
         clipped.pitchSlope = frame.slope();
         clipped.printedPhase = true;
         clipped.clipped = frame;
-        if (!truncated) staffs.add(clipped);
-        else if (Math.abs(edge.top - frame.top()) < .7f * frame.gap()
-                && frame.bottom() - edge.pitchBottom > .45f * frame.gap())
-            staffs.set(index, clipped);
+        if (!truncated) staffs.add(upper ? 0 : staffs.size(), clipped);
+        else {
+            float visibleChange = upper ? Math.abs(edge.bottom - frame.bottom()) : Math.abs(edge.top - frame.top());
+            float clippedChange = upper ? edge.pitchBottom - 4 * edge.pitchGap - frame.top()
+                    : frame.bottom() - edge.pitchBottom;
+            if (visibleChange < .7f * frame.gap() && clippedChange > .45f * frame.gap()) staffs.set(index, clipped);
+        }
     }
 
 
@@ -25762,8 +25825,116 @@ final class OmrScoreInterpreter {
      * prevents a high piano note from joining and lengthening a simultaneous violin note in mixed
      * violin/piano scores.
      */
+    /** A short inset staff has no ownership outside its independently printed horizontal span.
+     * A long ledger chain into a locally printed principal staff can cross that empty projection.
+     */
+    private static Staff insetStaffLedgerOwner(byte[] labels, byte[] gray, int width, int height,
+            List<Staff> staffs, Component head) {
+        if (gray == null || staffs.size() < 2) return null;
+        Staff proved = null;
+        int x = Math.round(head.centerX);
+        for (Staff inset : staffs) {
+            Staff cue = ownershipFrame(inset, gray, width, height, head);
+            if (head.centerY < cue.top || head.centerY > cue.bottom) continue;
+            float smallGap = cue.gap;
+            if (smallGap < 6) continue;
+            for (Staff candidate : staffs) {
+                if (candidate == inset) continue;
+                Staff principal = ownershipFrame(candidate, gray, width, height, head);
+                float gap = principal.gap;
+                if (smallGap < gap * .50f || smallGap > gap * 1.2f) continue;
+                int direction = cue.bottom < principal.top ? -1 : cue.top > principal.bottom ? 1 : 0;
+                if (direction == 0) continue;
+                float separation = direction < 0 ? principal.top - cue.bottom : cue.top - principal.bottom;
+                if (separation < gap || separation > gap * 12) continue;
+                float edge = direction < 0 ? principal.top : principal.bottom;
+                float depth = (head.centerY - edge) * direction / gap;
+                if (depth < 1.25f || depth > 6.75f || Math.abs(depth * 2 - Math.round(depth * 2)) > .24f
+                        || !plausibleHead(head, gap) || !insetLedgerHeadEvidence(gray, width, height, head, gap, direction)) continue;
+                if (!completePhysicalInterstaffLedgerSeries(gray, width, height, head, edge, gap, direction))
+                    continue;
+                int radius = Math.round(gap * 5);
+                if (!PrintedStaffAdmission.railEvidence(gray, width, height, x - radius, x + radius, gap,
+                        (line, column) -> staffRuleAt(candidate, line, column, width)).printed()) continue;
+                if (!printedInsetOutsideHead(labels, gray, width, height, inset, head)) continue;
+                if (proved != null && proved != candidate) return null;
+                proved = candidate;
+            }
+        }
+        return proved;
+    }
+
+    /** The absent inset cannot own a closed stemless oval or a short stem pointing away. */
+    private static boolean insetLedgerHeadEvidence(byte[] gray, int width, int height, Component head,
+            float gap, int direction) {
+        if (printedFilledOval(gray, width, head, gap)) {
+            int[] shaft = attachedRawStem(gray, width, height, head, gap);
+            if (shaft != null && shaft[2] == -direction) return true;
+            shaft = attachedRawStem(gray, width, height, head, gap,
+                    Math.max(1, Math.round(gap * .10f)), 170, 5, null, 1.5f);
+            if (shaft != null && shaft[2] == direction
+                    && Math.abs(shaft[1] - head.centerY) <= gap * 2.4f) return true;
+        }
+        float w = head.maxX - head.minX + 1, h = head.maxY - head.minY + 1;
+        if (w < gap * .95f || w > gap * 1.9f || h < gap * .62f || h > gap * 1.25f
+                || w < h * 1.12f || head.minX < 0 || head.maxX >= width
+                || head.minY < 0 || head.maxY >= height) return false;
+        int cx = Math.round(head.centerX), cy = Math.round(head.centerY);
+        int radius = Math.max(1, Math.round(w * .12f));
+        for (int column = cx - radius; column <= cx + radius; column++) {
+            boolean top = false, bottom = false;
+            for (int y = head.minY; y <= cy - Math.round(h * .2f); y++)
+                top |= (gray[y * width + column] & 255) < 165;
+            for (int y = cy + Math.round(h * .2f); y <= head.maxY; y++)
+                bottom |= (gray[y * width + column] & 255) < 165;
+            if (!top || !bottom) return false;
+        }
+        return hasRawUnisonHollowCore(gray, width, height, head)
+                && enclosedHollowInk(gray, width, head, true)
+                && attachedRawStem(gray, width, height, head, gap,
+                        Math.max(1, Math.round(gap * .10f)), 170, 5, null, 1.5f) == null;
+    }
+
+    private static boolean printedInsetOutsideHead(byte[] labels, byte[] gray, int width, int height,
+            Staff staff, Component head) {
+        float gap = staff.pitchGap;
+        int x = Math.round(head.centerX), radius = Math.round(gap * 4.5f);
+        int left = Math.max(0, x - radius), right = Math.min(width - 1, x + radius);
+        // An extrapolated pitch track can follow the neighboring staff outside a real inset.
+        // For extent only, use observed track samples, otherwise the nominal printed phase.
+        PrintedStaffAdmission.Rules rules = (line, column) -> {
+            if (staff.pitchTrack != null && staff.pitchTrack.verifiedAt(column))
+                return staffRuleAt(staff, line, column, width);
+            return staff.pitchBottom - (4 - line) * staff.pitchGap
+                    + staff.pitchSlope * (column - width * .5f);
+        };
+        if (PrintedStaffAdmission.railEvidence(gray, width, height, left, right, gap, rules).alignedColumns() != 0)
+            return false;
+        // An interrupted or faded line in the local staff mask does not establish an inset edge.
+        if (labels != null) {
+            for (int column = left; column <= right; column++) {
+                if (column >= head.minX - gap * 2 && column <= head.maxX + gap * 2) continue;
+                for (int line = 0; line < 5; line++) {
+                    int y = Math.round(rules.y(line, column));
+                    int margin = Math.max(1, Math.round(gap * .20f));
+                    for (int row = Math.max(0, y - margin); row <= Math.min(height - 1, y + margin); row++)
+                        if (labels[row * width + column] == OmrMeasurePostProcessor.STAFF) return false;
+                }
+            }
+        }
+        var before = PrintedStaffAdmission.railEvidence(gray, width, height, 0, left - 1, gap, rules);
+        var after = PrintedStaffAdmission.railEvidence(gray, width, height, right + 1, width - 1, gap, rules);
+        boolean leftInset = before.printed() && after.alignedColumns() == 0;
+        boolean rightInset = after.printed() && before.alignedColumns() == 0;
+        if (leftInset == rightInset) return false;
+        var visible = leftInset ? before : after;
+        return visible.alignedColumns() <= width * .55f && visible.longestRun() >= gap * 5;
+    }
+
     private static Staff staffForHead(
             byte[] labels, byte[] gray, int width, int height, List<Staff> staffs, Component head) {
+        Staff insetOwner = insetStaffLedgerOwner(labels, gray, width, height, staffs, head);
+        if (insetOwner != null) return insetOwner;
         Staff ledgerOwner = labeledLedgerOwner(labels, gray, width, height, staffs, head);
         if (ledgerOwner != null) return ledgerOwner;
         Staff nearest = nearestHeadStaff(staffs, gray, width, height, head);
@@ -25805,9 +25976,158 @@ final class OmrScoreInterpreter {
         int downward = attachedStemReach(labels, width, height, head, gap, false);
         int minimum = Math.max(3, Math.round(gap * .72f));
         int advantage = Math.max(2, Math.round(gap * .24f));
+        if (upperLedgers == 0 && lowerLedgers == 0) {
+            if (nearest == upper && downward >= minimum && downward >= upward + advantage
+                    && shortAwayLedger(labels, gray, width, height, head, upperFrame, lowerFrame, 1)) return upper;
+            if (nearest == lower && upward >= minimum && upward >= downward + advantage
+                    && shortAwayLedger(labels, gray, width, height, head, lowerFrame, upperFrame, -1)) return lower;
+        }
         if (upward >= minimum && upward >= downward + advantage) return upper;
         if (downward >= minimum && downward >= upward + advantage) return lower;
         return nearest;
+    }
+
+    /** A short stem can point away from the single ledger of a note in the next space. */
+    private static boolean shortAwayLedger(byte[] labels, byte[] gray, int width, int height, Component head,
+            Staff own, Staff other, int direction) {
+        float gap = own.gap;
+        float edge = direction > 0 ? own.bottom : own.top;
+        float oppositeEdge = direction > 0 ? other.top : other.bottom;
+        float distance = (head.centerY - edge) * direction;
+        float oppositeDistance = (oppositeEdge - head.centerY) * direction;
+        if (gray == null || gap < 6 || Math.abs(distance / gap - 1.5f) > .18f
+                || oppositeDistance < gap * 1.95f) return false;
+        boolean ordinary = printedFilledOval(gray, width, head, gap);
+        // Grace-sized heads still follow the surrounding staff's ledger phase. Measure the
+        // oval itself for shape evidence, while all distances, rails and stem length use the staff gap.
+        float w = head.maxX - head.minX + 1, h = head.maxY - head.minY + 1;
+        float measuredGap = Math.max(w / 1.3f, h / .88f);
+        boolean compact = w >= gap * .55f && w <= gap * 1.05f
+                && h >= gap * .38f && h <= gap * .75f && w >= h * 1.05f && w <= h * 1.9f
+                && printedFilledOval(gray, width, head, measuredGap);
+        if (!ordinary && !compact) return false;
+        // The shaft must genuinely belong to this head yet stop short of both staff systems.
+        int[] shaft = attachedRawStem(gray, width, height, head, gap,
+                Math.max(1, Math.round(gap * .10f)), 170, 3, null, 1.2f);
+        boolean ordinaryShaft = ordinary && shaft != null && shaft[2] == direction
+                && (shaft[1] - head.centerY) * direction <= gap * 2.1f
+                && (oppositeEdge - shaft[1]) * direction >= gap * .18f;
+        if (!ordinaryShaft) {
+            if (!compact) return false;
+            // A reduced shaft can finish very close to the next staff's rule. Confirm its
+            // actual tip without bridging the short white interval to that unrelated rail.
+            shaft = attachedRawStem(gray, width, height, head, gap, 1, 170, 3, null, 1.2f);
+            if (shaft == null || shaft[2] != direction || (shaft[1] - head.centerY) * direction > gap * 2.1f
+                    || (oppositeEdge - shaft[1]) * direction < gap * .12f
+                    || Math.abs(shaft[0] - (direction < 0 ? head.maxX : head.minX))
+                            > gap * .18f) return false;
+        }
+        // Trust the short rule only on an independently corroborated printed staff phase.
+        if ((!physicalInterstaffLedgerRules(gray, width, height, head, edge, gap, direction, 1, .13f, .18f)
+                        && !faintPhysicalInterstaffLedgerRule(labels, gray, width, height, head,
+                                edge + direction * gap, gap))
+                || physicalInterstaffLedgerRules(gray, width, height, head, oppositeEdge,
+                        other.gap, -direction, 1, .18f, .18f)
+                || faintPhysicalInterstaffLedgerRule(labels, gray, width, height, head,
+                        oppositeEdge - direction * other.gap, other.gap, shaft[0])) return false;
+        if (!samePrintedPhase(PrintedDirectionStaff.printedRules(gray, width, height,
+                        head.centerX, own.bottom, gap), own.bottom, gap)) return false;
+        if (samePrintedPhase(PrintedDirectionStaff.printedRules(gray, width, height,
+                        head.centerX, other.bottom, other.gap), other.bottom, other.gap)) return true;
+        // A miniature beam can obscure the competing staff's adjacent rule locally.
+        // Both unobscured flanks must nevertheless corroborate the same printed phase.
+        if (ordinaryShaft) return false;
+        float[] before = nearbyPrintedPhase(gray, width, height, head.minX, other.bottom, other.gap, -1);
+        float[] after = nearbyPrintedPhase(gray, width, height, head.maxX, other.bottom, other.gap, 1);
+        return samePrintedPhase(before, other.bottom, other.gap)
+                && samePrintedPhase(after, other.bottom, other.gap)
+                && Math.abs(before[0] - after[0]) <= other.gap * .14f;
+    }
+
+    /** A pale ledger still supplies a short printed rail when the entire row contrasts with both flanks. */
+    private static boolean faintPhysicalInterstaffLedgerRule(byte[] labels, byte[] gray, int width,
+            int height, Component head, float lineY, float gap) {
+        return faintPhysicalInterstaffLedgerRule(labels, gray, width, height, head, lineY, gap, -1);
+    }
+
+    private static boolean faintPhysicalInterstaffLedgerRule(byte[] labels, byte[] gray, int width,
+            int height, Component head, float lineY, float gap, int shaftColumn) {
+        if (labels == null || gray == null || gap < 6 || !Float.isFinite(lineY + gap)) return false;
+        int left = Math.max(0, Math.round(head.minX - gap * .3f));
+        int right = Math.min(width - 1, Math.round(head.maxX + gap * .3f));
+        int margin = Math.max(1, Math.round(gap * .18f));
+        int probe = Math.max(2, Math.round(gap * .32f));
+        int limit = Math.round(gap * 4.5f), center = Math.round(head.centerX);
+        for (int y = Math.max(probe, Math.round(lineY - gap * .13f));
+                y <= Math.min(height - 1 - probe, Math.round(lineY + gap * .13f)); y++) {
+            int support = 0, supportedLeft = 0, supportedRight = 0;
+            int faintLeft = 0, faintRight = 0, blanks = 0;
+            int first = right + 1, last = left - 1;
+            boolean interrupted = false;
+            for (int x = left; x <= right; x++) {
+                if (!faintLedgerBodyContrast(labels, gray, width, head, x, y, probe)
+                        && !faintLedgerShaftOcclusion(labels, gray, width, x, y, gap, shaftColumn)) {
+                    if (++blanks > 1) interrupted = true;
+                    continue;
+                }
+                blanks = 0;
+                support++;
+                first = Math.min(first, x);
+                last = Math.max(last, x);
+                byte label = labels[y * width + x];
+                if (label != OmrMeasurePostProcessor.STAFF && label != OmrMeasurePostProcessor.SYMBOL) continue;
+                boolean faint = (gray[y * width + x] & 255) >= 165;
+                if (x < head.minX) {
+                    supportedLeft++;
+                    if (faint) faintLeft++;
+                }
+                if (x > head.maxX) {
+                    supportedRight++;
+                    if (faint) faintRight++;
+                }
+            }
+            if (interrupted || support < (right - left + 1) * .85f
+                    || supportedLeft < margin || supportedRight < margin
+                    || faintLeft == 0 || faintRight == 0
+                    || !faintLedgerBodyContrast(labels, gray, width, head, center, y, probe)
+                            && !faintLedgerShaftOcclusion(labels, gray, width, center, y, gap, shaftColumn)) continue;
+            while (first > 0 && center - first <= limit
+                    && localLedgerContrast(gray, width, first - 1, y, probe)) first--;
+            while (last + 1 < width && last - center <= limit
+                    && localLedgerContrast(gray, width, last + 1, y, probe)) last++;
+            if (last - first + 1 <= limit) return true;
+        }
+        return false;
+    }
+
+    private static boolean faintLedgerBodyContrast(byte[] labels, byte[] gray, int width,
+            Component head, int x, int y, int probe) {
+        int pixel = y * width + x, value = gray[pixel] & 255;
+        boolean above = (gray[pixel - probe * width] & 255) >= value + 32;
+        boolean below = (gray[pixel + probe * width] & 255) >= value + 32;
+        if (above && below) return true;
+        // The adjacent oval can obstruct a paper probe over the body. Exposed wings
+        // still have to show independent contrast on both sides of the short rule.
+        if (x < head.minX || x > head.maxX) return false;
+        boolean coveredAbove = y - probe >= head.minY && y - probe <= head.maxY;
+        boolean coveredBelow = y + probe >= head.minY && y + probe <= head.maxY;
+        return above && coveredBelow || below && coveredAbove
+                || coveredAbove && coveredBelow && labels[pixel] == OmrMeasurePostProcessor.NOTEHEAD
+                        && value < 165;
+    }
+
+    /** For a competing ledger veto, its narrow crossing by the already proved shaft can hide contrast. */
+    private static boolean faintLedgerShaftOcclusion(byte[] labels, byte[] gray, int width,
+            int x, int y, float gap, int shaftColumn) {
+        return shaftColumn >= 0 && Math.abs(x - shaftColumn) <= Math.max(1, Math.round(gap * .18f))
+                && labels[y * width + x] == OmrMeasurePostProcessor.STEM_OR_REST
+                && (gray[y * width + x] & 255) < 165;
+    }
+
+    private static boolean localLedgerContrast(byte[] gray, int width, int x, int y, int probe) {
+        int value = gray[y * width + x] & 255;
+        return (gray[(y - probe) * width + x] & 255) >= value + 32
+                && (gray[(y + probe) * width + x] & 255) >= value + 32;
     }
 
     private static boolean roundsToHighSoloStaff(byte[] gray, byte[] raw, int width, int height,
@@ -25909,6 +26229,24 @@ final class OmrScoreInterpreter {
         // own shaft into the nearer staff are stronger evidence.
         float lowerDistance = lowerTop - head.centerY;
         float upperDistance = head.centerY - upperBottom;
+        boolean upperWholeLedger = stemlessDistantLedgerEvidence(labels, gray, width, height, head,
+                upperBottom, upper.pitchGap, 1, lowerTop, lower.pitchGap);
+        boolean lowerWholeLedger = stemlessDistantLedgerEvidence(labels, gray, width, height, head,
+                lowerTop, lower.pitchGap, -1, upperBottom, upper.pitchGap);
+        if (upperWholeLedger != lowerWholeLedger) return upperWholeLedger ? upperOwner : lowerOwner;
+        boolean upperShortShaft = nearBoundaryStemmedLedgerEvidence(gray, width, height, head,
+                upperBottom, upper.pitchGap, 1, lowerTop, lower.pitchGap);
+        boolean lowerShortShaft = nearBoundaryStemmedLedgerEvidence(gray, width, height, head,
+                lowerTop, lower.pitchGap, -1, upperBottom, upper.pitchGap);
+        if (upperShortShaft != lowerShortShaft) return upperShortShaft ? upperOwner : lowerOwner;
+        if (upper.count > 1 && lower.count > 1 && upper.index == upper.count - 1 && lower.index == 0) {
+            boolean upperBoundaryLedger = systemBoundaryLedgerEvidence(gray, width, height, head,
+                    upperBottom, upper.pitchGap, 1, lowerTop, lower.pitchGap);
+            boolean lowerBoundaryLedger = systemBoundaryLedgerEvidence(gray, width, height, head,
+                    lowerTop, lower.pitchGap, -1, upperBottom, upper.pitchGap);
+            if (upperBoundaryLedger != lowerBoundaryLedger)
+                return upperBoundaryLedger ? upperOwner : lowerOwner;
+        }
         if (above == 0 && below == 0 && upper.count >= 3 && upper.count == lower.count
                 && upper.index + 1 == lower.index
                 && LedgerSpaceRails.belowBetween(gray, labels, width, height, Math.round(head.centerX),
@@ -26081,6 +26419,152 @@ final class OmrScoreInterpreter {
         if (aboveLower && lowerSeries && shaft[2] < 0) return lower;
         if (belowUpper && upperSeries && shaft[2] > 0) return upper;
         return null;
+    }
+
+    /** A genuine stemless oval can identify its own pitch staff through its complete ledger series. */
+    private static boolean stemlessDistantLedgerEvidence(
+            byte[] gray, int width, int height, Component head, float edge, float gap,
+            int direction, float otherEdge, float otherGap) {
+        return stemlessDistantLedgerEvidence(null, gray, width, height, head, edge, gap,
+                direction, otherEdge, otherGap);
+    }
+
+    private static boolean stemlessDistantLedgerEvidence(byte[] labels,
+            byte[] gray, int width, int height, Component head, float edge, float gap,
+            int direction, float otherEdge, float otherGap) {
+        if (gray == null || gap < 6 || gap > 64 || otherGap < 6 || otherGap > 64) return false;
+        float distance = direction * (head.centerY - edge) / gap;
+        float otherDistance = direction * (otherEdge - head.centerY) / otherGap;
+        if (distance < 2.9f || distance > 4.1f || otherDistance < .9f
+                || Math.abs(distance * 2 - Math.round(distance * 2)) > .22f
+                || Math.abs(otherDistance * 2 - Math.round(otherDistance * 2)) < .28f) return false;
+        float w = head.maxX - head.minX + 1, h = head.maxY - head.minY + 1;
+        if (w < gap * .95f || w > gap * 1.9f || h < gap * .62f || h > gap * 1.25f
+                || w < h * 1.12f || head.minX < 0 || head.maxX >= width
+                || head.minY < 0 || head.maxY >= height) return false;
+        int cx = Math.round(head.centerX), cy = Math.round(head.centerY);
+        int radius = Math.max(1, Math.round(w * .12f));
+        for (int x = cx - radius; x <= cx + radius; x++) {
+            boolean top = false, bottom = false;
+            for (int y = head.minY; y <= cy - Math.round(h * .2f); y++)
+                top |= (gray[y * width + x] & 255) < 165;
+            for (int y = cy + Math.round(h * .2f); y <= head.maxY; y++)
+                bottom |= (gray[y * width + x] & 255) < 165;
+            if (!top || !bottom) return false;
+        }
+        return hasRawUnisonHollowCore(gray, width, height, head)
+                && enclosedHollowInk(gray, width, head, true)
+                && attachedRawStem(gray, width, height, head, gap,
+                        Math.max(1, Math.round(gap * .10f)), 170, 5, null, 1.5f) == null
+                && completeContrastInterstaffLedgerSeries(labels, gray, width, height, head, edge, gap, direction)
+                && !completeContrastInterstaffLedgerSeries(labels, gray, width, height, head, otherEdge, otherGap, -direction);
+    }
+
+    /** The same independent stemless chain must survive in prepared and source ink before extra admission. */
+    private static boolean faintStemlessLedgerAdmission(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, Component head, Staff owner, List<Staff> staffs) {
+        if (labels == null || gray == null || raw == null) return false;
+        Staff principal = ownershipFrame(owner, gray, width, height, head);
+        float gap = principal.pitchGap;
+        int direction = head.centerY > principal.bottom ? 1 : head.centerY < principal.top ? -1 : 0;
+        if (direction == 0) return false;
+        float edge = direction > 0 ? principal.bottom : principal.top;
+        float depth = direction * (head.centerY - edge) / gap;
+        if (depth < 2.9f || depth > 4.1f) return false;
+        if (completePhysicalInterstaffLedgerSeries(gray, width, height, head, edge, gap, direction)
+                && completePhysicalInterstaffLedgerSeries(raw, width, height, head, edge, gap, direction))
+            return false;
+        Staff neighbor = null;
+        float otherEdge = 0;
+        for (Staff candidate : staffs) {
+            if (candidate == owner) continue;
+            Staff local = ownershipFrame(candidate, gray, width, height, head);
+            if (head.centerY >= local.top && head.centerY <= local.bottom) return false;
+            float other = direction > 0 ? local.top : local.bottom;
+            if (direction * (other - head.centerY) <= 0) continue;
+            if (neighbor == null || direction * (other - otherEdge) < 0) {
+                neighbor = local;
+                otherEdge = other;
+            }
+        }
+        return neighbor != null
+                && stemlessDistantLedgerEvidence(labels, gray, width, height, head, edge, gap,
+                        direction, otherEdge, neighbor.pitchGap)
+                && stemlessDistantLedgerEvidence(labels, raw, width, height, head, edge, gap,
+                        direction, otherEdge, neighbor.pitchGap);
+    }
+
+    /** A short shaft ending just before its own staff can still prove the complete ledger series. */
+    private static boolean nearBoundaryStemmedLedgerEvidence(
+            byte[] gray, int width, int height, Component head, float edge, float gap,
+            int direction, float otherEdge, float otherGap) {
+        if (gray == null || gap < 6 || gap > 64 || otherGap < 6 || otherGap > 64) return false;
+        float ownDistance = direction * (head.centerY - edge);
+        float otherDistance = direction * (otherEdge - head.centerY);
+        if (Math.abs(ownDistance / gap - 3.5f) > .12f || otherDistance < otherGap * .9f
+                || ownDistance <= otherDistance) return false;
+        if (!printedFilledOval(gray, width, head, gap)) return false;
+        int[] shaft = attachedRawStem(gray, width, height, head, gap);
+        if (shaft == null || shaft[2] != -direction
+                || direction * (shaft[1] - edge) < 0
+                || direction * (shaft[1] - edge) > gap * .4f) return false;
+        return completePhysicalInterstaffLedgerSeries(gray, width, height, head, edge, gap, direction)
+                && !completePhysicalInterstaffLedgerSeries(gray, width, height, head, otherEdge, otherGap, -direction);
+    }
+
+    /** Across separate printed systems, a complete independent chain outweighs a short shaft's direction. */
+    private static boolean systemBoundaryLedgerEvidence(
+            byte[] gray, int width, int height, Component head, float edge, float gap,
+            int direction, float otherEdge, float otherGap) {
+        if (gray == null || gap < 6 || gap > 64 || otherGap < 6 || otherGap > 64) return false;
+        float depth = direction * (head.centerY - edge) / gap;
+        float otherDistance = direction * (otherEdge - head.centerY);
+        if (depth < 2.4f || depth > 3.6f || otherDistance < gap * 1.9f
+                || otherDistance > depth * gap + 1
+                || Math.abs(depth * 2 - Math.round(depth * 2)) > .22f) return false;
+        float w = head.maxX - head.minX + 1, h = head.maxY - head.minY + 1;
+        if (w < gap * .95f || w > gap * 1.9f || h < gap * .62f || h > gap * 1.25f
+                || w < h * 1.12f || head.minX < 0 || head.maxX >= width
+                || head.minY < 0 || head.maxY >= height) return false;
+        if (!completePhysicalInterstaffLedgerSeries(gray, width, height, head, edge, gap, direction)
+                || completePhysicalInterstaffLedgerSeries(gray, width, height, head, otherEdge, otherGap, -direction))
+            return false;
+        int[] shaft = attachedRawStem(gray, width, height, head, gap,
+                Math.max(1, Math.round(gap * .10f)), 170, 5, null, 1.35f);
+        if (shaft != null) {
+            // Do not interpret a stem descending into the next system as an isolated local note.
+            return direction * (otherEdge - shaft[1]) >= gap * .1f
+                    && printedFilledOval(gray, width, head, gap);
+        }
+        int cx = Math.round(head.centerX), cy = Math.round(head.centerY);
+        int radius = Math.max(1, Math.round(w * .12f));
+        for (int x = cx - radius; x <= cx + radius; x++) {
+            boolean top = false, bottom = false;
+            for (int y = head.minY; y <= cy - Math.round(h * .2f); y++)
+                top |= (gray[y * width + x] & 255) < 165;
+            for (int y = cy + Math.round(h * .2f); y <= head.maxY; y++)
+                bottom |= (gray[y * width + x] & 255) < 165;
+            if (!top || !bottom) return false;
+        }
+        return hasRawUnisonHollowCore(gray, width, height, head)
+                && enclosedHollowInk(gray, width, head, true);
+    }
+
+    /** Preserve the dark proof, allowing independent contrast only at every required printed phase. */
+    private static boolean completeContrastInterstaffLedgerSeries(byte[] labels, byte[] gray,
+            int width, int height, Component head, float edge, float gap, int direction) {
+        if (completePhysicalInterstaffLedgerSeries(gray, width, height, head, edge, gap, direction)) return true;
+        if (labels == null || gray == null || gap < 6 || gap > 64) return false;
+        float depth = direction * (head.centerY - edge) / gap;
+        if (!Float.isFinite(depth) || depth < 1 || depth > 8) return false;
+        int count = (int) Math.floor(depth + .18f);
+        for (int rule = 1; rule <= count; rule++) {
+            float line = edge + direction * rule * gap;
+            if (!physicalInterstaffLedgerRules(gray, width, height, head, line - direction * gap, gap,
+                    direction, 1, .18f, .18f)
+                    && !faintPhysicalInterstaffLedgerRule(labels, gray, width, height, head, line, gap)) return false;
+        }
+        return count >= 1;
     }
 
     private static boolean completePhysicalInterstaffLedgerSeries(

@@ -88,7 +88,7 @@ final class OmrMeasurePostProcessor {
                         && blankStaffFragment(raster, source, width, height, s.left, s.right, s.top, s.bottom));
         }
         if (gray != null && staffs.size() > 1) restoreSlopingOpening(staffs, labels, gray, width, height, origins);
-        addClippedStaff(staffs, gray, width, height);
+        addClippedStaff(staffs, labels, gray, width, height);
         List<SystemRun> systems = mergeAlignedStaffs(staffs, labels, gray, width, height);
         if (gray != null) recoverLeadingInsetStack(systems, gray, width, height);
         recoverIndependentGrandStaffBars(systems, labels, gray, width, height);
@@ -3638,28 +3638,44 @@ final class OmrMeasurePostProcessor {
         return false;
     }
 
-    private static void addClippedStaff(List<StaffRun> staffs, byte[] gray, int width, int height) {
+    private static void addClippedStaff(List<StaffRun> staffs, byte[] labels, byte[] gray, int width, int height) {
         if (staffs.isEmpty()) return;
-        int index = staffs.size() - 1;
+        addClippedStaff(staffs, labels, gray, width, height, true);
+        addClippedStaff(staffs, labels, gray, width, height, false);
+    }
+
+    private static void addClippedStaff(List<StaffRun> staffs, byte[] labels, byte[] gray, int width, int height, boolean upper) {
+        int index = upper ? 0 : staffs.size() - 1;
         var edge = staffs.get(index);
-        // A clipped final space can produce a narrow false five-line fit.
-        boolean compressed = index > 0 && height - edge.bottom <= edge.gap
-                && edge.gap < .8f * staffs.get(index - 1).gap;
-        var prior = compressed ? staffs.get(index - 1) : edge;
-        if (height - prior.bottom < 5 * prior.gap || height - prior.bottom > 17 * prior.gap) return;
-        var frame = ClippedStaffFrame.detect(gray, width, height, prior.gap);
-        if (frame == null || frame.top() - prior.bottom < 1.5f * frame.gap()) return;
+        int adjacent = upper ? index + 1 : index - 1;
+        // A clipped outer space can produce a narrow false five-line fit.
+        float edgeDistance = upper ? edge.top : height - edge.bottom;
+        boolean compressed = staffs.size() > 1 && edgeDistance <= edge.gap
+                && edge.gap < .8f * staffs.get(adjacent).gap;
+        var prior = compressed ? staffs.get(adjacent) : edge;
+        float priorDistance = upper ? prior.top : height - prior.bottom;
+        if (priorDistance < 5 * Math.max(8, prior.gap * .5f)) return;
+        var frame = ClippedStaffFrame.detectAdjacent(gray, width, height, prior.gap, upper);
+        boolean three = frame == null;
+        if (three) frame = ClippedStaffFrame.detectThreeVisible(labels, gray, width, height, prior.gap, upper);
+        if (frame == null || priorDistance < 5 * Math.min(prior.gap, frame.gap())
+                || (upper ? prior.top - frame.bottom() : frame.top() - prior.bottom)
+                < 1.5f * frame.gap()) return;
         var bars = new ArrayList<Integer>();
         bars.add(prior.left);
-        for (int x : prior.boundaries) {
+        for (int x : priorDistance <= 17 * Math.max(prior.gap, frame.gap()) ? prior.boundaries : List.<Integer>of()) {
             if (x - prior.left < 3 * frame.gap() || prior.right - x < 3 * frame.gap()) continue;
-            int top = Math.round(frame.top() + frame.slope() * (x - width * .5f));
-            int from = Math.round(top - frame.gap() * 1.6f);
-            int to = Math.min(height - 1, Math.round(top + 2.7f * frame.gap()));
+            int anchor = Math.round((upper ? frame.bottom() : frame.top()) + frame.slope() * (x - width * .5f));
+            int from = upper ? Math.max(0, Math.round(anchor - 2.7f * frame.gap()))
+                    : Math.round(anchor - frame.gap() * 1.6f);
+            int to = upper ? Math.round(anchor + frame.gap() * 1.6f)
+                    : Math.min(height - 1, Math.round(anchor + 2.7f * frame.gap()));
             int radius = Math.round(.65f * frame.gap());
-            if (from < 0 || to - from < 3 * frame.gap()) continue;
+            if (from < 0 || to >= height || to - from < 3 * frame.gap()) continue;
             int best = 0, position = -1;
             for (int i = Math.max(0, x - radius); i <= Math.min(width - 1, x + radius); i++) {
+                if (three && !ClippedStaffFrame.barContinuesToEdge(gray, width, height, frame, upper, i,
+                        upper ? prior.top : prior.bottom)) continue;
                 int dark = 0;
                 for (int y = from; y <= to; y++)
                     if ((gray[y * width + i] & 255) < 170) dark++;
@@ -3670,15 +3686,25 @@ final class OmrMeasurePostProcessor {
             }
             if (best > .78f * (to - from + 1)) bars.add(position);
         }
-        if (bars.size() < 3) return;
-        bars.add(prior.right);
+        int left = prior.left, right = prior.right;
+        if (bars.size() < 3) {
+            if (three) return;
+            var independent = ClippedStaffFrame.independent(labels, gray, width, height, frame, upper);
+            if (independent == null) return;
+            left = independent.left();
+            right = independent.right();
+            bars = new ArrayList<>(independent.boundaries());
+        } else bars.add(prior.right);
         if (compressed) {
-            if (Math.abs(edge.top - frame.top()) > .7f * frame.gap()
-                    || frame.bottom() - edge.bottom < .45f * frame.gap()) return;
+            float visibleChange = upper ? Math.abs(edge.bottom - frame.bottom()) : Math.abs(edge.top - frame.top());
+            float clippedChange = upper ? edge.top - frame.top() : frame.bottom() - edge.bottom;
+            if (visibleChange > .7f * frame.gap() || clippedChange < .45f * frame.gap()) return;
             staffs.remove(index);
         }
-        staffs.add(new StaffRun(Math.round(frame.top()), Math.min(height - 1, Math.round(frame.bottom())),
-                frame.gap(), prior.left, prior.right, bars, frame.slope()));
+        staffs.add(upper ? 0 : staffs.size(), new StaffRun(Math.max(0, Math.round(frame.top())),
+                Math.min(height - 1, Math.round(frame.bottom())), frame.gap(), left,
+                right, bars, frame.slope(), upper ? StaffPitchTrack.linear(width, frame.bottom(), frame.gap(),
+                        frame.slope()) : null));
     }
 
 
@@ -3924,9 +3950,38 @@ final class OmrMeasurePostProcessor {
                 }
             }
         }
-        return false;
+        return paleSharedInteriorRules(gray, width, height, upper.lastStaff, lower, gap, top, bottom);
     }
 
+    /** Faded rules require two distinct aligned full-height printed dividers. */
+    private static boolean paleSharedInteriorRules(
+            byte[] gray, int width, int height, StaffRun upper, StaffRun lower,
+            float gap, int top, int bottom) {
+        if (Math.abs(upper.left - lower.left) > gap * 2.5f
+                || Math.abs(upper.right - lower.right) > gap * 2.5f) return false;
+        var candidates = new java.util.TreeSet<Integer>();
+        candidates.addAll(upper.boundaries);
+        candidates.addAll(lower.boundaries);
+        int left = Math.max(upper.left, lower.left), right = Math.min(upper.right, lower.right);
+        int first = -1;
+        int tolerance = Math.max(2, Math.round(gap * .85f));
+        for (int center : candidates) {
+            if (center - left <= gap * 2 || right - center <= gap * 2) continue;
+            for (int x = Math.max(0, center - tolerance); x <= Math.min(width - 1, center + tolerance); x++) {
+                if (first >= 0 && x - first <= gap * 4) continue;
+                if (!verticalRuleAt(gray, width, x, top, bottom, gap)
+                        || !verticalRuleAt(gray, width, x, upper.top, lower.bottom, gap)
+                        || !horizontalStaffBeside(gray, width, height, x, upper.top,
+                                upper.gap, upper.slope, upper.track, 238, 4)
+                        || !horizontalStaffBeside(gray, width, height, x, lower.top,
+                                lower.gap, lower.slope, lower.track, 238, 4)) continue;
+                if (first >= 0) return true;
+                first = x;
+                break;
+            }
+        }
+        return false;
+    }
     /**
      * On a pair joined by printed interior rules, a lone bass-staff cut may
      * lie a few pixels away from the upper staff's aligned note stem.
@@ -4247,8 +4302,14 @@ final class OmrMeasurePostProcessor {
             float gap,
             float slope,
             StaffPitchTrack track) {
+        return horizontalStaffBeside(gray, width, height, x, top, gap, slope, track, 170, 3);
+    }
+
+    private static boolean horizontalStaffBeside(
+            byte[] gray, int width, int height, int x, float top, float gap, float slope,
+            StaffPitchTrack track, int maximumInk, int minimumRules) {
         // Keep an already proved affine connection; local tracks add curved-rule evidence.
-        if (track != null && horizontalStaffBeside(gray, width, height, x, top, gap, slope))
+        if (track != null && horizontalStaffBeside(gray, width, height, x, top, gap, slope, null, maximumInk, minimumRules))
             return true;
         int radius = Math.max(2, Math.round(gap * .25f));
         for (int side : new int[] {-1, 1}) {
@@ -4265,7 +4326,7 @@ final class OmrMeasurePostProcessor {
                                     local == null
                                             ? top + line * gap + slope * (xx - width * .5f)
                                             : local[0] - (4 - line) * local[1]);
-                    if (thinHorizontalInk(gray, width, height, xx, yy, radius, gap)) hits++;
+                    if (thinHorizontalInk(gray, width, height, xx, yy, radius, gap, maximumInk)) hits++;
                 }
                 int nearSamples = 0, nearHits = 0;
                 for (int offset = 0; offset <= Math.round(gap); offset++) {
@@ -4278,26 +4339,31 @@ final class OmrMeasurePostProcessor {
                                     local == null
                                             ? top + line * gap + slope * (xx - width * .5f)
                                             : local[0] - (4 - line) * local[1]);
-                    if (thinHorizontalInk(gray, width, height, xx, yy, radius, gap)) nearHits++;
+                    if (thinHorizontalInk(gray, width, height, xx, yy, radius, gap, maximumInk)) nearHits++;
                 }
                 if (samples >= gap * 2
                         && hits >= samples * .35f
                         && nearSamples >= gap * .5f
                         && nearHits >= nearSamples * .6f) supported++;
             }
-            if (supported >= 3) return true;
+            if (supported >= minimumRules) return true;
         }
         return false;
     }
 
     static boolean thinHorizontalInk(
             byte[] gray, int width, int height, int x, int row, int radius, float gap) {
+        return thinHorizontalInk(gray, width, height, x, row, radius, gap, 170);
+    }
+
+    private static boolean thinHorizontalInk(
+            byte[] gray, int width, int height, int x, int row, int radius, float gap, int maximumInk) {
         int flank = Math.max(2, Math.round(gap * .32f));
         for (int y = Math.max(flank, row - radius);
                 y <= Math.min(height - 1 - flank, row + radius);
                 y++) {
             int ink = gray[y * width + x] & 255;
-            if (ink <= 170
+            if (ink <= maximumInk
                     && (gray[(y - flank) * width + x] & 255) >= ink + 12
                     && (gray[(y + flank) * width + x] & 255) >= ink + 12) return true;
         }

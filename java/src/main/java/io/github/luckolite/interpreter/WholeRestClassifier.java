@@ -96,19 +96,21 @@ final class WholeRestClassifier {
                         || Math.abs(p.top() - staff.top()) < Math.abs(lines.top() - staff.top()))
                     lines = p;
             }
+            boolean clipped = lines == null;
+            if (clipped) lines = clippedRestStaff(gray, width, height, staff, otherRests, measures, notes);
             if (lines == null) continue;
             float gap = lines.gap();
             for (int mi = 0; mi < measures.size(); mi++) {
                 var m = measures.get(mi);
                 if (!BeamedHeadQuarterRests.validMeasure(m)
-                        || lines.top() < m.top() * height
-                        || lines.bottom() > m.bottom() * height) continue;
+                        || (clipped ? Math.max(0, lines.top()) : lines.top()) < m.top() * height
+                        || (clipped ? Math.min(height - 1, lines.bottom()) : lines.bottom()) > m.bottom() * height) continue;
                 int lo = Math.max(1, (int) Math.ceil(m.left() * width));
                 int hi = Math.min(width - 2, (int) Math.floor(m.right() * width));
                 var plates = new ArrayList<Plate>();
                 // Anchor the hanging body to the detected rule rather than averaged spacing.
                 scanSecondRule(gray, width, height, lo, hi, lines.rows()[1] - gap, gap, plates);
-                scanRaised(gray, width, height, lo, hi, lines.top(), gap, plates);
+                if (!clipped) scanRaised(gray, width, height, lo, hi, lines.top(), gap, plates);
                 for (var plate : plates) {
                     float plateGap = plate.gap();
                     if (ownedByHead(plate, mi, staff, m, width, height, notes)) continue;
@@ -254,6 +256,37 @@ final class WholeRestClassifier {
             }
         }
         return List.copyOf(result);
+    }
+
+    /** Reuse the actual four visible rails of an already admitted independent rest-only staff. */
+    private static RawStaffLineDetector.StaffLines clippedRestStaff(
+            byte[] gray, int width, int height, SixteenthRestDetector.Staff staff,
+            List<ScoreRestEvent> rests, List<MeasureRegion> measures, List<ScoreNoteEvent> notes) {
+        if (staff.count() != 1 || staff.index() != 0) return null;
+        float gap = staff.gap();
+        boolean upper = staff.top() <= gap * .25f;
+        boolean lower = staff.bottom() >= height - 1 - gap * .25f;
+        if (upper == lower) return null;
+        var frame = upper ? ClippedStaffFrame.detectUpper(gray, width, height, gap)
+                : ClippedStaffFrame.detect(gray, width, height, gap);
+        if (frame == null || Math.abs(frame.slope()) > .02f
+                || Math.abs(Math.max(0, frame.top()) - Math.max(0, staff.top())) > gap * .45f
+                || Math.abs(Math.min(height - 1, frame.bottom()) - Math.min(height - 1, staff.bottom())) > gap * .45f)
+            return null;
+        var silentBars = new java.util.HashSet<Integer>();
+        for (var rest : rests) {
+            int bar = rest.measureIndex();
+            if (rest.staffIndex() != 0 || rest.staffCount() != 1 || rest.durationBeats() != 4
+                    || bar < 0 || bar >= measures.size()) continue;
+            float y = rest.pageY() * height;
+            if (y < frame.top() + gap || y > frame.top() + gap * 1.8f
+                    || Math.abs(rest.positionInMeasure() - .5f) > .085f) continue;
+            if (notes.stream().noneMatch(n -> n.measureIndex() == bar)) silentBars.add(bar);
+        }
+        if (silentBars.size() < 2) return null;
+        int[] rows = new int[5];
+        for (int i = 0; i < rows.length; i++) rows[i] = Math.round(frame.top() + i * frame.gap());
+        return new RawStaffLineDetector.StaffLines(rows, frame.gap());
     }
 
     /** An opening rest can hang below the meter while its bar content starts to the right. */

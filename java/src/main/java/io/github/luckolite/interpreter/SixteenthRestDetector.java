@@ -135,7 +135,8 @@ final class SixteenthRestDetector {
                 notes,
                 classificationNotes,
                 FaintRecovery.open(gray, width, height, measures, staffs, notes));
-        return resolveRaisedOverlap(found, notes);
+        return resolveRepeatedInterstaffEighths(resolveRaisedOverlap(found, notes),
+                gray, width, height, measures, staffs, notes);
     }
 
     /** A raised crop from below can rediscover an upper rest over a moving bass
@@ -176,6 +177,143 @@ final class SixteenthRestDetector {
         var dots = new ArrayList<>(found.dots());
         dots.removeIf(dot -> removed.contains(dot.rest()));
         return new Detection(List.copyOf(rests), List.copyOf(dots));
+    }
+
+
+    /** An isolated raised crop can claim an upper-voice eighth rest for the bass.
+     * Require repeated printed geometry and the surrounding chord/rest placement. */
+    static Detection resolveRepeatedInterstaffEighths(Detection found, byte[] gray, int width,
+            int height, List<MeasureRegion> measures, List<Staff> staffs, List<ScoreNoteEvent> notes) {
+        if (found.rests().size() < 2 || staffs.size() < 2 || gray == null) return found;
+        var candidates = new ArrayList<InterstaffEighth>();
+        for (var rest : found.rests()) {
+            if (rest.staffIndex() != 1 || rest.staffCount() != 2 || rest.kind() != ScoreRestEvent.Kind.LITERAL
+                    || rest.durationBeats() != .5 || rest.measureIndex() < 0
+                    || rest.measureIndex() >= measures.size() || rest.positionInMeasure() < .04f
+                    || rest.positionInMeasure() > .26f) continue;
+
+            var bar = measures.get(rest.measureIndex());
+            float x = width * (bar.left() + rest.positionInMeasure() * (bar.right() - bar.left()));
+            float y = rest.pageY() * height;
+            Staff upper = null, lower = null;
+            float[] upperFrame = null, lowerFrame = null;
+            boolean ambiguous = false;
+            for (var staff : staffs) {
+                if (staff.count() != 2) continue;
+                float[] frame = PrintedRestFrameEvidence.restFrame(staff, x);
+                float center = (frame[0] - 2 * frame[1]) / height;
+                if (center <= bar.top() || center >= bar.bottom()) continue;
+                if (staff.index() == 0) {
+                    if (upper != null) ambiguous = true;
+                    upper = staff;
+                    upperFrame = frame;
+                } else if (staff.index() == 1) {
+                    if (lower != null) ambiguous = true;
+                    lower = staff;
+                    lowerFrame = frame;
+                }
+            }
+            if (ambiguous || upper == null || lower == null) continue;
+            float gap = upperFrame[1], lowerGap = lowerFrame[1];
+            if (gap < 6 || lowerGap < 6 || Math.abs(gap - lowerGap) > gap * .12f) continue;
+            float depth = (y - upperFrame[0]) / gap;
+            float rise = (lowerFrame[0] - 4 * lowerGap - y) / lowerGap;
+            float body = rest.pageHeight() * height / gap;
+            if (depth < 1.15f || depth > 1.95f || rise < 3.1f || body < 1.4f || body > 2.2f)
+                continue;
+            if (found.rests().stream().anyMatch(old -> old.measureIndex() == rest.measureIndex()
+                    && old.staffIndex() == 0 && old.staffCount() == 2
+                    && Math.abs(old.positionInMeasure() - rest.positionInMeasure()) < .025f)) continue;
+            float chord = repeatedUpperChordAfter(rest, bar, upper, notes, width, height);
+            if (!Float.isFinite(chord) || !heldBassBeforeUpperChord(rest, chord, notes)) continue;
+            if (!provedRestRules(gray, width, height, x, upper, upperFrame)
+                    || !provedRestRules(gray, width, height, x, lower, lowerFrame)) continue;
+            candidates.add(new InterstaffEighth(rest, upper, lower, depth, body,
+                    chord - rest.positionInMeasure()));
+        }
+        var reassigned = new java.util.HashMap<ScoreRestEvent, ScoreRestEvent>();
+        for (var candidate : candidates) {
+            boolean repeated = candidates.stream().anyMatch(other ->
+                    other.rest().measureIndex() != candidate.rest().measureIndex()
+                    && other.upper() == candidate.upper() && other.lower() == candidate.lower()
+                    && Math.abs(other.rest().positionInMeasure() - candidate.rest().positionInMeasure()) < .035f
+                    && Math.abs(other.depth() - candidate.depth()) < .25f
+                    && Math.abs(other.body() - candidate.body()) < .25f
+                    && Math.abs(other.chordPhase() - candidate.chordPhase()) < .04f);
+            if (!repeated) continue;
+            var rest = candidate.rest();
+            reassigned.put(rest, new ScoreRestEvent(rest.measureIndex(), rest.positionInMeasure(),
+                    rest.pageY(), rest.pageHeight(), 0, rest.staffCount(), rest.durationBeats(), rest.kind()));
+        }
+        if (reassigned.isEmpty()) return found;
+        var rests = new ArrayList<ScoreRestEvent>();
+        for (var rest : found.rests()) rests.add(reassigned.getOrDefault(rest, rest));
+        var dots = new ArrayList<RestDot>();
+        for (var dot : found.dots()) dots.add(new RestDot(dot.x(), dot.y(),
+                reassigned.getOrDefault(dot.rest(), dot.rest())));
+        return new Detection(List.copyOf(rests), List.copyOf(dots));
+    }
+
+    private record InterstaffEighth(ScoreRestEvent rest, Staff upper, Staff lower,
+            float depth, float body, float chordPhase) {}
+
+    private static boolean provedRestRules(byte[] gray, int width, int height, float x,
+            Staff staff, float[] frame) {
+        var printed = PrintedDirectionStaff.printedRules(gray, width, height, x, frame[0], frame[1]);
+        if (printed != null && Math.abs(printed[0] - frame[0]) <= .2f * frame[1]
+                && Math.abs(printed[1] - frame[1]) <= .1f * frame[1]) return true;
+        // A rest can sit beside a dense chord and a diagonal slur. Read the same five
+        // individually supported rules over a wider bilateral strip at the local slope.
+        float gap = frame[1];
+        float slope = (PrintedRestFrameEvidence.restFrame(staff, x + gap)[0]
+                - PrintedRestFrameEvidence.restFrame(staff, x - gap)[0]) / (2 * gap);
+        int center = Math.round(x), radius = Math.round(6.5f * gap),
+                exclusion = Math.round(gap), band = Math.max(1, Math.round(gap * .25f)),
+                flank = Math.max(2, Math.round(gap * .3f));
+        for (int line = 0; line < 5; line++)
+            if (!StaffPitchRasterEvidence.printedRuleOnBothSides(gray, width, height, x,
+                    center, center, frame[0] - line * gap, slope, center - radius, center + radius,
+                    exclusion, band, flank, 190)) return false;
+        return true;
+    }
+
+    private static float repeatedUpperChordAfter(ScoreRestEvent rest, MeasureRegion bar, Staff upper,
+            List<ScoreNoteEvent> notes, int width, int height) {
+        float first = Float.POSITIVE_INFINITY;
+        for (var note : notes) {
+            if (note.measureIndex() != rest.measureIndex() || note.staffIndex() != 0
+                    || note.staffCount() != 2 || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.positionInMeasure() < rest.positionInMeasure() + .035f) continue;
+            first = Math.min(first, note.positionInMeasure());
+        }
+        float offset = first - rest.positionInMeasure();
+        if (offset < .075f || offset > .22f) return Float.NaN;
+        var steps = new java.util.HashSet<Integer>();
+        for (var note : notes) {
+            if (note.measureIndex() != rest.measureIndex() || note.staffIndex() != 0 || note.staffCount() != 2
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED || note.beamCount() != 0
+                    || note.unbeamedDurationBeats() != 1 || note.augmentationDots() != 0
+                    || Math.abs(note.positionInMeasure() - first) > .018f) continue;
+            float x = width * (bar.left() + note.positionInMeasure() * (bar.right() - bar.left()));
+            float[] frame = PrintedRestFrameEvidence.restFrame(upper, x);
+            float dy = (note.pageY() * height - frame[0]) / frame[1];
+            if (dy >= -1 && dy <= .7f) steps.add(note.staffStep());
+        }
+        return steps.size() >= 2 ? first : Float.NaN;
+    }
+
+    private static boolean heldBassBeforeUpperChord(ScoreRestEvent rest, float chord, List<ScoreNoteEvent> notes) {
+        var pitches = new java.util.HashSet<Integer>();
+        for (var note : notes) {
+            if (note.measureIndex() != rest.measureIndex() || note.staffIndex() != 1 || note.staffCount() != 2
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED) continue;
+            float offset = note.positionInMeasure() - rest.positionInMeasure();
+            if (offset >= -.085f && offset <= .065f && note.beamCount() == 0
+                    && note.unbeamedDurationBeats() >= 3.75f && note.stemDirection() == 0) {
+                pitches.add(note.staffStep());
+            } else if (offset >= -.015f && note.positionInMeasure() <= chord + .025f) return false;
+        }
+        return pitches.size() >= 2;
     }
 
     private static boolean sharedEighthBody(ScoreRestEvent a, ScoreRestEvent b) {

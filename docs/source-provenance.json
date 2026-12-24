@@ -8221,13 +8221,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "0b24f1c68b483ffa3c6860329f01ab8479a56daaade7b71e2f159a07b892cca8",
+      "source_sha256": "e4410586667013623820bd0075c52e42dfaa673a1f895cf06f8c2b9d5318132f",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "0b24f1c68b483ffa3c6860329f01ab8479a56daaade7b71e2f159a07b892cca8",
+      "source_normalized_sha256": "e4410586667013623820bd0075c52e42dfaa673a1f895cf06f8c2b9d5318132f",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
-      "standalone_sha256": "db22e0b7c61184e75b01e308d333ef1cd1d4d00a05e98656c5b79c4bdf306f2f",
-      "reviewed_app_commit": "62aa71739648e70bb0038c05cd410de6c5a33358",
+      "standalone_sha256": "40a46ad61aa2b8c46549206a9a18463aae2324dcac2a516317cf1066e7068c26",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -8246,7 +8246,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "db22e0b7c61184e75b01e308d333ef1cd1d4d00a05e98656c5b79c4bdf306f2f",
+      "standalone_normalized_sha256": "40a46ad61aa2b8c46549206a9a18463aae2324dcac2a516317cf1066e7068c26",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8285,7 +8285,8 @@
       "sequence89_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
       "sequence96_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
       "sequence107_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
-      "local_integration_review": "Merge the verified detached-staff grouping proof with the separately reviewed staff-angle and barline improvements. Existing platform-specific admission and raster selection remain."
+      "local_integration_review": "Merge the verified detached-staff grouping proof with the separately reviewed staff-angle and barline improvements. Existing platform-specific admission and raster selection remain.",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -8373,15 +8374,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "2adba5f590783696da40a1c43e5769e242350da810c5ea6bea75c500b6aa13eb",
+      "source_sha256": "8bf9601a59c52b56f2cbdec21cc4c559f899b0e07670480a879ac013b4254c3c",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Add identical bounded downward beam-head registration while retaining previously reviewed platform-specific ownership and admission code.",
-      "source_normalized_sha256": "2adba5f590783696da40a1c43e5769e242350da810c5ea6bea75c500b6aa13eb",
+      "source_normalized_sha256": "8bf9601a59c52b56f2cbdec21cc4c559f899b0e07670480a879ac013b4254c3c",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "4699e5e264d2dcc296e1dc790890d48022450a01c44477da5e0b50dbfc8ebc4c",
+      "standalone_sha256": "0a49ddbfd3c1678162eba6b87746679e0bf0c6b713e8b897b13ee265506ba5eb",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "437c462cee535aa71e8ba64934a9be53a2193310",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8392,7 +8393,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "4699e5e264d2dcc296e1dc790890d48022450a01c44477da5e0b50dbfc8ebc4c",
+      "standalone_normalized_sha256": "0a49ddbfd3c1678162eba6b87746679e0bf0c6b713e8b897b13ee265506ba5eb",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8609,7 +8610,8 @@
       "sequence103_review": "The displaced pair fallback preserves the original stem search, then verifies the opposite direction with narrow shaft labels and ink on both planes. Matching seam logic on both paths.",
       "sequence105_review": "Both paths check matching staff-relative flat sequences across the pair and distinguish a crowded chord accidental from a mid-bar signature.",
       "sequence106_review": "Verify natural ownership at adjacent chord thirds in both detectors. Reader records the independently proved source in its natural evidence map.",
-      "local_integration_review": "Combine existing paired staff ledger ownership, compact triad/tie recovery, single grace rail and verified B108 recognition changes. Preserve the platform-specific decoder and accidental interfaces."
+      "local_integration_review": "Combine existing paired staff ledger ownership, compact triad/tie recovery, single grace rail and verified B108 recognition changes. Preserve the platform-specific decoder and accidental interfaces.",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -13628,13 +13630,13 @@
     },
     "SixteenthRestDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SixteenthRestDetector.java",
-      "source_sha256": "7784ee5792baef999735d694265fb54b32c11ec624b5c2b050e13d2a3bdf4cb6",
+      "source_sha256": "1abc3104c1a65e426941261d7fc5a77cbcf8b0ccf751caea65748c5ccecde195",
       "review_note": "Added the same literal rest recovery before reflected quarter rest detection.",
-      "source_normalized_sha256": "01688c25afd5c438a8762ee609622c1481fc3f8a84c7fa6d618abefc309a8541",
+      "source_normalized_sha256": "1abc3104c1a65e426941261d7fc5a77cbcf8b0ccf751caea65748c5ccecde195",
       "reviewed_app_snapshot": "music-sheets-rest-tuplet-841-source (retained provenance: public4af945db, 2026-10-05)",
       "reviewed_app_state": "Committed recognition130 source integration; cumulative app/Hub worker delivery pending goal completion.",
-      "standalone_sha256": "5aba95101270bddba3626ac5750f6c6fc52fa3148591943a833f280657c6bcb4",
-      "reviewed_app_commit": "52fbdeb553bc3bbd1befecd0f3181875d27a6455",
+      "standalone_sha256": "c92337edd144f63dabf9d7d8db37d71a73e3e99a1651a6c4067f11d56eb18329",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
       "scoped_reviewed_app_commit": "cd5c764f66d068aa543540a8f6ae9aa290cedbd1",
       "license": "Apache-2.0",
       "reviewed_app_base_commit": "ad7ef113893dde7b2ab1aedfe377146525c37c52",
@@ -13669,7 +13671,7 @@
         "original_assertions": 281,
         "boundary": "Genuine head-linked local note-fragment veto; source only, no new models/layouts/authority/caps."
       },
-      "standalone_normalized_sha256": "c82d2ad77d3e3e0da1988591fc251ded9327a33e0b35df6279241e718746c46a",
+      "standalone_normalized_sha256": "c92337edd144f63dabf9d7d8db37d71a73e3e99a1651a6c4067f11d56eb18329",
       "closed_counter_review": "Exact independently reviewed app source; package adaptation and existing standalone AOSP formatting only. Complete original-source proof, exact accepted-event identity transaction, explicit mapped aliases, unchanged legacy scheduling and whole-legacy funding refusal. Original Apache-2.0 fixtures; no private score assets.",
       "recognition130_review_note": "Recognition130: direct complete untrimmed two-bulb proposals reuse unchanged full flagged-rest validation before coarse quarter-center precedence. Note/voice ownership stays downstream; original OFL Bravura-generated regression and unchanged rest controls.",
       "reviewed_source_state": "committed-app-source",
@@ -13684,7 +13686,8 @@
       "deduplication_review": "Use the shared eighth-rest recovery while retaining the upstream raised off-staff rest handling.",
       "sequence34_review": "The app now computes the signed offset from the printed staff in the same direction as the reader, retaining the lower margin of an elevated voice.",
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of SixteenthRestDetector.",
-      "sequence44_review": "Added the same literal rest recovery before reflected quarter rest detection."
+      "sequence44_review": "Added the same literal rest recovery before reflected quarter rest detection.",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
     },
     "SlashedGraceFlagInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SlashedGraceFlagInk.java",
@@ -14777,19 +14780,20 @@
     "WholeRestClassifier.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/WholeRestClassifier.java",
       "origin": "Original global interpreter helper; Apache-2.0.",
-      "source_sha256": "123cd231d47cb82e11ba08aa854896978768fe97dab6c91e1d01faae50ff87f0",
-      "source_normalized_sha256": "123cd231d47cb82e11ba08aa854896978768fe97dab6c91e1d01faae50ff87f0",
+      "source_sha256": "38f52534f4901a6020725411f8e98708975ef570ff25d02691b2e8d201c474b5",
+      "source_normalized_sha256": "38f52534f4901a6020725411f8e98708975ef570ff25d02691b2e8d201c474b5",
       "reviewed_source_state": "committed reviewed complete ending-bar optical envelope",
       "review_note": "Accepted same-value, same-owner meter readings normalize horizontal padding only when their nonempty sampled global SYMBOL pixel sets match exactly and the union adds none. Rival readings remain visible; no outside-component ink ownership, new OCR votes, models or private fixtures.",
-      "standalone_sha256": "1b528e6ac49a2166ae3d18025b6b023ebd55ad8e9be61b60a00254d236954f47",
-      "reviewed_app_commit": "3e6a18f83f5b708fd7376a26ab88711ea049255c",
+      "standalone_sha256": "1a846cb484be1c4b2afd9195d9a5e898d4bf3035d4a192109286475fec6b25f3",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
       "scoped_reviewed_app_commit": "8bd9acf128cc1cf64c3699c8db8a558181efd4a1",
       "reviewed_app_base_commit": "f4ebeee8e619a482c1f3295032b18b34aa7e38f5",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/WholeRestClassifier.java",
-      "standalone_normalized_sha256": "1b528e6ac49a2166ae3d18025b6b023ebd55ad8e9be61b60a00254d236954f47",
+      "standalone_normalized_sha256": "1a846cb484be1c4b2afd9195d9a5e898d4bf3035d4a192109286475fec6b25f3",
       "prepared_raw_staff_callers_review": "Namespace-equivalent complete source. Explicitly reuses raw staff results for its prepared-page raster.",
-      "parallel_interpreter_review": "Direct retarget of shared rest-dot recognition."
+      "parallel_interpreter_review": "Direct retarget of shared rest-dot recognition.",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
     },
     "WholeRestMeterContext.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/WholeRestMeterContext.java",
@@ -25158,14 +25162,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClippedStaffFrame.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ClippedStaffFrame.java",
       "license": "Apache-2.0",
-      "source_sha256": "0c660cde802f54afb56b7fecbd53f9b0e8e537982f9bfd3e5d462522edec234d",
-      "source_normalized_sha256": "0c660cde802f54afb56b7fecbd53f9b0e8e537982f9bfd3e5d462522edec234d",
-      "standalone_sha256": "e56c5f3f95c77116cad45d1efdc1a581aebd745b89e22a01d234637e981ee506",
-      "standalone_normalized_sha256": "e56c5f3f95c77116cad45d1efdc1a581aebd745b89e22a01d234637e981ee506",
-      "reviewed_app_commit": "d0b4405406afd9bb8c28799110be6780173c72a0",
+      "source_sha256": "1585061eadaa54db1f23e0410b81851e01c0d8779474035ae92bf12012878ac1",
+      "source_normalized_sha256": "1585061eadaa54db1f23e0410b81851e01c0d8779474035ae92bf12012878ac1",
+      "standalone_sha256": "9874c7431b58c176e9756b0c834a39940055223cfd1726fdaff1dc5e205bb088",
+      "standalone_normalized_sha256": "9874c7431b58c176e9756b0c834a39940055223cfd1726fdaff1dc5e205bb088",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
       "reviewed_source_state": "committed-app-source",
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of ClippedStaffFrame.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of ClippedStaffFrame."
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of ClippedStaffFrame.",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
     },
     "ClippedStaffFrameTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ClippedStaffFrameTest.java",
@@ -30209,6 +30214,182 @@
       "reviewed_app_commit": "437c462cee535aa71e8ba64934a9be53a2193310",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Paired controls for residual head ink and shaft ownership."
+    },
+    "ClippedTopStaffOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ClippedTopStaffOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ClippedTopStaffOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "37a7b2e467d7582e9ca9e3603f00c41b0d133a7a9570a5cfa0a4fcace25b0249",
+      "source_normalized_sha256": "37a7b2e467d7582e9ca9e3603f00c41b0d133a7a9570a5cfa0a4fcace25b0249",
+      "standalone_sha256": "d03a4da7d01b0dd01bc617fb96a548ccdd845ff534a8f5df1b32914c955377c1",
+      "standalone_normalized_sha256": "d03a4da7d01b0dd01bc617fb96a548ccdd845ff534a8f5df1b32914c955377c1",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "FadedReversedLedgerStaffOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FadedReversedLedgerStaffOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FadedReversedLedgerStaffOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "5ffd127fa6ae7a86308155b7a0acd86efb236c549101c4cf919cf4f5a7675654",
+      "source_normalized_sha256": "5ffd127fa6ae7a86308155b7a0acd86efb236c549101c4cf919cf4f5a7675654",
+      "standalone_sha256": "67fb7d6f4ea2a22e7eff34cbc841bd1b6d10825172a1865e49381fff9c82d88a",
+      "standalone_normalized_sha256": "67fb7d6f4ea2a22e7eff34cbc841bd1b6d10825172a1865e49381fff9c82d88a",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "FaintConnectedStaffOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FaintConnectedStaffOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FaintConnectedStaffOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "3f10d13328bbe66054b73c2b6bb3d21a9332a2b958e3c91383d3540ddd5e32b3",
+      "source_normalized_sha256": "3f10d13328bbe66054b73c2b6bb3d21a9332a2b958e3c91383d3540ddd5e32b3",
+      "standalone_sha256": "575491b151bddd674adf250107099bfaf49bd95cc0ec4e9564f7228d7f34f305",
+      "standalone_normalized_sha256": "575491b151bddd674adf250107099bfaf49bd95cc0ec4e9564f7228d7f34f305",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "FaintStemlessLedgerOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FaintStemlessLedgerOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FaintStemlessLedgerOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "0239c05eceab7f60241674d0ab0b2b90b57aa385c4bd759133180f1e132ea47b",
+      "source_normalized_sha256": "0239c05eceab7f60241674d0ab0b2b90b57aa385c4bd759133180f1e132ea47b",
+      "standalone_sha256": "e53129b9a2626935005cc5bccdf28735ee8e2cabd5e2ba5389594173dfdd213c",
+      "standalone_normalized_sha256": "e53129b9a2626935005cc5bccdf28735ee8e2cabd5e2ba5389594173dfdd213c",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "InsetHollowOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/InsetHollowOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/InsetHollowOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "c4e6cc4b86e98ca35e7aa303b0dee071123cfca3359a375168fd8242c9182ace",
+      "source_normalized_sha256": "c4e6cc4b86e98ca35e7aa303b0dee071123cfca3359a375168fd8242c9182ace",
+      "standalone_sha256": "51e616cf230cc1fe558f4d5e6f01e5a1f6d4d39879235b48d6f55ecee43c25d5",
+      "standalone_normalized_sha256": "51e616cf230cc1fe558f4d5e6f01e5a1f6d4d39879235b48d6f55ecee43c25d5",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "InsetStaffOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/InsetStaffOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/InsetStaffOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "f6f068390cf1816c9761051ebbd8cb2e2ac3175fc299d4b1b479cf7231c28d7b",
+      "source_normalized_sha256": "f6f068390cf1816c9761051ebbd8cb2e2ac3175fc299d4b1b479cf7231c28d7b",
+      "standalone_sha256": "4581c51d6b832e9081eb2312bfe2de54e7cb4bf4e71bf04dd0e9ad7559113626",
+      "standalone_normalized_sha256": "4581c51d6b832e9081eb2312bfe2de54e7cb4bf4e71bf04dd0e9ad7559113626",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "MixedSkewedClippedStaffTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MixedSkewedClippedStaffTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MixedSkewedClippedStaffTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "01eeb8858f687327618bb55379e22ece820b24d59b9ffcbb9709e8995fde934f",
+      "source_normalized_sha256": "01eeb8858f687327618bb55379e22ece820b24d59b9ffcbb9709e8995fde934f",
+      "standalone_sha256": "0ee2ceb3f736aec9610de76721387ebb6e228344a978864869ad0a260f63f5bc",
+      "standalone_normalized_sha256": "0ee2ceb3f736aec9610de76721387ebb6e228344a978864869ad0a260f63f5bc",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "NearBoundaryStemmedLedgerOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/NearBoundaryStemmedLedgerOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/NearBoundaryStemmedLedgerOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "889012a5ef2d9bd1480261baa8612b1f48c25ea13bfee31990ed9f143b3226f4",
+      "source_normalized_sha256": "889012a5ef2d9bd1480261baa8612b1f48c25ea13bfee31990ed9f143b3226f4",
+      "standalone_sha256": "7a1e88961af6623a966d766e33876e452a69c0bd393a38b6f880fbdcb1d8a847",
+      "standalone_normalized_sha256": "7a1e88961af6623a966d766e33876e452a69c0bd393a38b6f880fbdcb1d8a847",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "RepeatedInterstaffRestOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatedInterstaffRestOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RepeatedInterstaffRestOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "0b8b2628be7ab8d28cc812ae6ffe3fd20802548c8abec40f2a0ddb7750de46ed",
+      "source_normalized_sha256": "0b8b2628be7ab8d28cc812ae6ffe3fd20802548c8abec40f2a0ddb7750de46ed",
+      "standalone_sha256": "85ac7d55fec1ac4e353122e31ebc39ac3cfbba5eaf984f01c519b03e301a430f",
+      "standalone_normalized_sha256": "85ac7d55fec1ac4e353122e31ebc39ac3cfbba5eaf984f01c519b03e301a430f",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "RestOnlyClippedStaffTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RestOnlyClippedStaffTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RestOnlyClippedStaffTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "95b3941ddbda7625d6125cf83a1ac26087976057324f62998610da0b36822d60",
+      "source_normalized_sha256": "95b3941ddbda7625d6125cf83a1ac26087976057324f62998610da0b36822d60",
+      "standalone_sha256": "ac397b076dde790593ac5303c883d9043513091bfc29f29c2ea3002c68a5b3e7",
+      "standalone_normalized_sha256": "ac397b076dde790593ac5303c883d9043513091bfc29f29c2ea3002c68a5b3e7",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "ReversedLedgerStaffOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ReversedLedgerStaffOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ReversedLedgerStaffOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "f274e4c0bf889d37edf2c15687c537f50611a7249bae3c97c4e60c6c27a6b66b",
+      "source_normalized_sha256": "f274e4c0bf889d37edf2c15687c537f50611a7249bae3c97c4e60c6c27a6b66b",
+      "standalone_sha256": "ec02ebbd79470e6b68a79aa5466890ec93614b269371476a84f11a349de722f7",
+      "standalone_normalized_sha256": "ec02ebbd79470e6b68a79aa5466890ec93614b269371476a84f11a349de722f7",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "SeparateClippedStaffOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SeparateClippedStaffOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SeparateClippedStaffOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "b8b2eac9c4bb8d23e64e5abf1fd9730ea0035c2889ee8d106ec8b3f9a8b8643c",
+      "source_normalized_sha256": "b8b2eac9c4bb8d23e64e5abf1fd9730ea0035c2889ee8d106ec8b3f9a8b8643c",
+      "standalone_sha256": "e5424288850a59fbdef4070c95415709bba07505539de29783a98b69dda29ce6",
+      "standalone_normalized_sha256": "e5424288850a59fbdef4070c95415709bba07505539de29783a98b69dda29ce6",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "SmallReversedLedgerStaffOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SmallReversedLedgerStaffOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SmallReversedLedgerStaffOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "1ec5632d324cf0db3fb59974335095fea091edd27e70b325570113a6df14490c",
+      "source_normalized_sha256": "1ec5632d324cf0db3fb59974335095fea091edd27e70b325570113a6df14490c",
+      "standalone_sha256": "b284f3732f98067b6f20bd24155e8a7153b635b9aa1c01006d5ba068b5a6de37",
+      "standalone_normalized_sha256": "b284f3732f98067b6f20bd24155e8a7153b635b9aa1c01006d5ba068b5a6de37",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata. The compact ledger test uses the existing platform-specific analyzePage overload."
+    },
+    "StemlessDistantLedgerOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/StemlessDistantLedgerOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StemlessDistantLedgerOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "2ab4fb241534fca274c95d4166bd5dfb39cedc659ac513958b405df0e2c27fed",
+      "source_normalized_sha256": "2ab4fb241534fca274c95d4166bd5dfb39cedc659ac513958b405df0e2c27fed",
+      "standalone_sha256": "38bdb6cf0e47017c39c7f23ed16368d9c2c8b96aa5585a52f04a564f6519b574",
+      "standalone_normalized_sha256": "38bdb6cf0e47017c39c7f23ed16368d9c2c8b96aa5585a52f04a564f6519b574",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "SystemBoundaryLedgerOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SystemBoundaryLedgerOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SystemBoundaryLedgerOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "c9c6aa7ddbc3fbbdf3a488e2ea313aa8e12d6352ab810504260293eeefafb400",
+      "source_normalized_sha256": "c9c6aa7ddbc3fbbdf3a488e2ea313aa8e12d6352ab810504260293eeefafb400",
+      "standalone_sha256": "84100a4cd807d4644bda140eab416e022b92d5316e93b1c23cc5703589bfe1ce",
+      "standalone_normalized_sha256": "84100a4cd807d4644bda140eab416e022b92d5316e93b1c23cc5703589bfe1ce",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
+    },
+    "ThreeVisibleClippedStaffTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ThreeVisibleClippedStaffTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ThreeVisibleClippedStaffTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "d9ec181f8a602443b3ce46fca4cc3ec4220787ab34854c72149fa9795311bae6",
+      "source_normalized_sha256": "d9ec181f8a602443b3ce46fca4cc3ec4220787ab34854c72149fa9795311bae6",
+      "standalone_sha256": "c5b352e41ec64b213bb8dbe03a3abc8120b1c54838ce01accc62c0bf81d453a7",
+      "standalone_normalized_sha256": "c5b352e41ec64b213bb8dbe03a3abc8120b1c54838ce01accc62c0bf81d453a7",
+      "reviewed_app_commit": "10eaf9ce3389f90cc252da461ef43f4d493e1162",
+      "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata."
     }
   },
   "finite_curved_approach_review": {
