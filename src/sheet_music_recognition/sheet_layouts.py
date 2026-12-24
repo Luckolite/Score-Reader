@@ -102,6 +102,7 @@ def _guitar(root):
             for child in list(technical):
                 if child.tag in ('string', 'fret'):
                     technical.remove(child)
+        _assign_frets(part)
         for staff in range(1, count + 1):
             number = {'number': str(staff)} if count > 1 else {}
             clef = ET.Element('clef', number)
@@ -120,6 +121,67 @@ def _guitar(root):
             boundary = next((i for i, node in enumerate(attributes)
                              if node.tag in ('transpose', 'measure-style')), len(attributes))
             attributes.insert(boundary, details)
+
+
+def _assign_frets(part):
+    '''Place simultaneous pitches on different strings, including backed-up voices.'''
+    from .printed_tab_export import write
+
+    tuning = (64, 59, 55, 50, 45, 40)  # Strings 1 through 6, high E first.
+    semitones = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
+    divisions, transpose = 1, 0
+    for measure in part.findall('measure'):
+        groups = defaultdict(list)
+        cursor = onset = Fraction(0)
+        grace = 0
+        for node in measure:
+            if node.tag == 'attributes':
+                divisions = int(node.findtext('divisions', str(divisions)))
+                if divisions <= 0:
+                    raise ValueError('Guitar layout requires positive divisions')
+                trans = node.find('transpose')
+                if trans is not None:
+                    transpose = int(trans.findtext('chromatic', '0')) + 12 * int(trans.findtext('octave-change', '0'))
+                continue
+            duration = Fraction(node.findtext('duration', '0')) / divisions
+            if node.tag in ('backup', 'forward'):
+                cursor += -duration if node.tag == 'backup' else duration
+                continue
+            if node.tag != 'note':
+                continue
+            if node.find('chord') is None:
+                onset = cursor
+                cursor += duration
+                grace = grace + 1 if node.find('grace') is not None else 0
+            pitch = node.find('pitch')
+            if pitch is None:
+                continue
+            step = pitch.findtext('step')
+            alter = Fraction(pitch.findtext('alter', '0'))
+            if step not in semitones or alter.denominator != 1:
+                raise ValueError('Guitar tab requires pitches at whole semitones')
+            midi = (12 * (int(pitch.findtext('octave', '-1')) + 1)
+                    + semitones[step] + int(alter) + transpose)
+            groups[onset, node.findtext('staff', '1'), grace].append((midi, duration, node))
+
+        active = {}
+        for (onset, staff, grace), notes in sorted(groups.items()):
+            used = set()
+            # Highest pitches have the fewest playable strings near the top fret.
+            for midi, duration, note in sorted(notes, key=lambda item: -item[0]):
+                for string, base in enumerate(tuning, 1):
+                    if string in used or not 0 <= midi - base <= 24:
+                        continue
+                    if not grace and active.get((staff, string), 0) > onset:
+                        continue
+                    used.add(string)
+                    if not grace:
+                        active[staff, string] = onset + duration
+                    write(note, (str(string), str(midi - base)))
+                    break
+                else:
+                    raise ValueError('Guitar tab cannot represent every note in measure '
+                                     + measure.get('number', '?'))
 
 
 def _tied_voices(measures):

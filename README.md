@@ -52,7 +52,7 @@ You don't need to publish your own code. [License and notice requirements](https
 | --- | --- |
 | **MusicXML** | Edit the reconstructed concert-pitch score in a notation editor. The original page layout and guitar tab placement are omitted. |
 | **JSON** | Match note events to the scan using pitch, start time, duration, staff and pixel coordinates. Inspect measure boundaries and recognition warnings. |
-| **[Engraved PDF](#optional-engraved-pdf-preview)** | Print a newly typeset score with the optional `[sheet]` extra. LilyPond recalculates spacing and page breaks. |
+| **[Engraved PDF](#optional-engraved-pdf-preview)** | Print a newly typeset score with the optional `[sheet]` extra. Score-Engraver lays out the score. |
 
 [Playback rules](https://github.com/Luckolite/Score-Reader/blob/main/docs/notation/expressive-performance.md) · [Export formats](https://github.com/Luckolite/Score-Reader/blob/main/docs/integration.md) · [JSON fields](https://github.com/Luckolite/Score-Reader/blob/main/docs/integration.md#json-output)
 
@@ -142,25 +142,31 @@ The [contributor guide](https://github.com/Luckolite/Score-Reader/blob/main/CONT
 
 ## Optional engraved PDF Preview
 
-The `[sheet]` extra uses bundled LilyPond to engrave an image, scanned PDF,
-or existing MusicXML as a PDF. The first export runs offline after installation.
-This feature is available in source builds with a matching runtime wheel.
-See the [runtime wheel build instructions](packaging/lilypond/README.md).
+The `[sheet]` extra exports an image, scanned PDF or existing MusicXML file
+through [Score-Engraver](https://github.com/Luckolite/Score-Engraver).
+Install Git and a JDK 17 or newer. Set `JAVA_HOME` to your JDK if needed.
 
 ```sh
-python -m pip install --find-links wheelhouse ".[audio,pdf,sheet]"
+python -m pip install ".[pdf,sheet]"  # from the Score-Reader checkout
 score-reader sheet.png --sheet-pdf sheet.pdf --layout single-staff
 score-reader score.musicxml --sheet-pdf score.pdf --layout guitar
 ```
 
+On each PDF export, Score Reader checks GitHub's latest published release,
+fetches its exact Git tag when needed, and compiles it locally into the user
+cache. Bravura comes from Score Reader. Only the release check and source
+download use the network. Your score stays on your computer.
+
+The first export needs internet access. Subsequent exports use the cached
+release with a warning if the update fails. Set `SCORE_READER_OFFLINE=1` to
+skip the check and use the cached release. Other exports never fetch the engraver.
+
 | Layout | What it does |
 | --- | --- |
-| `original` (default) | Preserves the MusicXML parts, staves, and voices. LilyPond engraves new spacing and page breaks. |
+| `original` (default) | Preserves the MusicXML parts, staves, and voices. Score-Engraver typesets the score. |
 | `guitar` | Engraves pitched music in standard six-string guitar tab with automatic string and fret placement. |
 | `single-staff` | Combines parts with matching measure numbers and matching divisions, key, meter, and transposition changes at the same score positions. Keeps separate voices. |
 
 Layout changes apply only to the engraved PDF. The separate `[pdf]` extra
-enables scanned PDF input. Runtime wheels target Windows x86-64,
-Linux x86-64 with glibc 2.28 or newer, and macOS on Intel and Apple Silicon.
-LilyPond and its bundled components retain their own licenses.
+enables scanned PDF input.
 

@@ -1,71 +1,34 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
-"""Offline PDF engraving with the optional bundled LilyPond runtime."""
+"""Optional Score-Engraver PDF export."""
 from pathlib import Path
-import os
-import subprocess
-import sys
 from tempfile import TemporaryDirectory
 
+from ._engraver import engrave, require_runtime
 from .musicxml import write_musicxml
+from .sheet_layouts import prepare
 
 
-def require_runtime():
-    try:
-        from score_reader_lilypond import ARCHIVE
-    except ModuleNotFoundError as error:
-        if error.name != 'score_reader_lilypond':
-            raise
-        raise RuntimeError('Sheet PDF export requires pip install "score-reader[sheet]"') from error
-    return ARCHIVE
-
-
-def write_sheet_pdf(document, path, *, musicxml=None, layout='original'):
-    """Engrave the decoded score locally and replace the destination on success."""
-    archive = require_runtime()
+def write_sheet_pdf(document, path, *, musicxml=None, layout='original', _runtime=None):
+    """Engrave locally and replace the destination only after a complete export."""
     path = Path(path).resolve()
+    if musicxml is not None and Path(musicxml).resolve() == path:
+        raise ValueError('Output must not overwrite the input score')
     path.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix='.score-reader-sheet-', dir=path.parent) as output:
-        from score_reader_lilypond import unpack_runtime
-        from score_reader_lilypond.layouts import prepare
-
         work = Path(output)
         if musicxml is None:
             musicxml = work / 'score.musicxml'
             write_musicxml(document, musicxml)
-        source = Path(musicxml).resolve()
-        source = prepare(source, work / 'layout.musicxml', layout)
-        binary = unpack_runtime(archive, work / 'runtime')
-        lily_file = work / 'score.ly'
-        if sys.platform == 'win32':
-            converter = [binary / 'python.exe', binary / 'musicxml2ly.py']
-            engraver = binary / 'lilypond.exe'
-        else:
-            converter = [binary / 'musicxml2ly']
-            engraver = binary / 'lilypond'
-        _run([*converter, '-o', lily_file, source], work)
-        command = [engraver, '-o', work / 'score', lily_file]
-        if layout == 'guitar':
-            # LilyPond can report unplayable notes as localized warnings and exit zero.
-            engraving = _run(command, work, env=dict(os.environ, LC_ALL='C', LANGUAGE='C'))
-            for line in (engraving.stderr + '\n' + engraving.stdout).splitlines():
-                if 'no string for pitch' in line.casefold():
-                    raise RuntimeError(f'Guitar tab cannot represent every note: {line.strip()}')
-        else:
-            _run(command, work)
+        source = prepare(Path(musicxml).resolve(), work / 'layout.musicxml', layout)
         result = work / 'score.pdf'
+        engrave(_runtime or require_runtime(), source, result)
         if not result.is_file():
-            raise RuntimeError('LilyPond did not produce a sheet PDF')
+            raise RuntimeError('Score-Engraver did not produce a PDF')
         with result.open('rb') as stream:
             if stream.read(5) != b'%PDF-':
-                raise RuntimeError('LilyPond returned an invalid sheet PDF')
+                raise RuntimeError('Score-Engraver returned an invalid PDF')
+            stream.seek(max(0, result.stat().st_size - 1024))
+            if not stream.read().rstrip().endswith(b'%%EOF'):
+                raise RuntimeError('Score-Engraver returned an incomplete PDF')
         result.replace(path)
-
-
-def _run(command, directory, *, env=None):
-    completed = subprocess.run(command, cwd=directory, capture_output=True, text=True,
-                               encoding='utf-8', errors='replace', check=False, env=env)
-    if completed.returncode:
-        details = (completed.stderr or completed.stdout).strip()
-        raise RuntimeError(f'LilyPond failed with exit code {completed.returncode}: {details}')
-    return completed
