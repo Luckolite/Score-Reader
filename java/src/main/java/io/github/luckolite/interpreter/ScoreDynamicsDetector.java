@@ -1538,7 +1538,8 @@ final class ScoreDynamicsDetector {
         if (paperProposals)
             for (var word : words) {
                 if (!PrintedCrescendoDashes.caption(word.text())) continue;
-                var owner = directionFloors.owner(word.top() * height, word.bottom() * height);
+                var owner = columnOwner(word, words, staffs, width, height);
+                if (owner == null) owner = directionFloors.owner(word.top() * height, word.bottom() * height);
                 if (owner == null) continue;
                 float center = (owner.top() + owner.bottom()) * .5f / height;
                 int endMeasure = -1;
@@ -1596,7 +1597,8 @@ final class ScoreDynamicsDetector {
                                 && (tight.right() - tight.left()) * (tight.bottom() - tight.top())
                                         < (word.right() - word.left()) * (word.bottom() - word.top()) * .85f))
                     continue;
-                var owner = directionFloors.owner(word.top() * height, word.bottom() * height);
+                var owner = columnOwner(word, words, staffs, width, height);
+                if (owner == null) owner = directionFloors.owner(word.top() * height, word.bottom() * height);
                 if (owner == null) continue;
                 var common =
                         GrandStaffDynamics.directionPart(
@@ -1932,7 +1934,8 @@ final class ScoreDynamicsDetector {
             PairedDynamicWedges.retain(events, arrivalLevels, measures, notes,
                     ownershipGray, width, height);
         for (var change : scoped) {
-            if (change.direction() == 0) continue;
+            // An OCR word alone has no wedge tip. Letter counters are not niente circles.
+            if (change.direction() == 0 || lexicalWords.containsKey(change)) continue;
             retainNiente(events, change, staffs, measures, ownershipGray, original, width, height);
         }
         return new Detection(scoped, events);
@@ -2755,6 +2758,37 @@ final class ScoreDynamicsDetector {
             accepted = local;
         }
         return accepted;
+    }
+
+    // In a column of matching instructions the copy below the lowest staff
+    // establishes which side of the other staves carries the same direction.
+    static PlayingTechniqueDetector.Staff columnOwner(PlayingTechniqueDetector.Word word,
+            List<PlayingTechniqueDetector.Word> words, List<PlayingTechniqueDetector.Staff> staffs,
+            int width, int height) {
+        int count = staffs.size();
+        if (count < 3 || count > 8 || words.size() > 512 || width < 1 || height < 1) return null;
+        float gap = staffs.get(0).gap();
+        if (!(gap >= 8 && gap <= 32) || (word.right()-word.left())*width < 2*gap) return null;
+        int rows = 0;
+        PlayingTechniqueDetector.Staff owner = null;
+        for (var candidate : words) {
+            if (Math.abs(candidate.left()-word.left())*width > .6f*gap
+                    || Math.abs(candidate.right()-word.right())*width > gap
+                    || !candidate.text().strip().equalsIgnoreCase(word.text().strip())) continue;
+            float top = candidate.top()*height, bottom = candidate.bottom()*height;
+            if (!(bottom-top >= .75f*gap && bottom-top <= 3*gap)) continue;
+            for (int i = 0; i < count; i++) {
+                var staff = staffs.get(i);
+                if (staff.index() != i || staff.count() != count || Math.abs(staff.gap()-gap) > .2f*gap)
+                    return null;
+                if (top < staff.bottom()-.25f*gap || top > staff.bottom()+3*gap
+                        || i+1 < count && bottom > staffs.get(i+1).top()) continue;
+                rows |= 1 << i;
+                if (candidate == word) owner = staff;
+                break;
+            }
+        }
+        return Integer.bitCount(rows) >= 3 && (rows & (1 << (count-1))) != 0 ? owner : null;
     }
 
     private static final class DirectionFloors {

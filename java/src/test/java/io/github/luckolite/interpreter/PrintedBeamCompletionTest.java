@@ -218,11 +218,16 @@ public final class PrintedBeamCompletionTest {
         var printed = score.withRests(List.of(rest));
         var fixed = PrintedBeamCompletion.apply(printed, ink, ink.clone(), WIDTH, height, staffs);
         assertEquals(List.of(1), fixed.beamSource().groups().get(0).bridges());
+        // The same evidence may arrive after the initial completion pass.
+        assertEquals(fixed, PrintedBeamCompletion.secondary(printed, ink, ink.clone(), WIDTH, height, staffs));
+        assertSame(fixed, PrintedBeamCompletion.secondary(fixed, ink, ink.clone(), WIDTH, height, staffs));
         var erased = ink.clone();
         fill(erased, 60, 80, 24, 34, 255);
         assertSame(printed, PrintedBeamCompletion.apply(printed, ink, erased, WIDTH, height, staffs));
+        assertSame(printed, PrintedBeamCompletion.secondary(printed, ink, erased, WIDTH, height, staffs));
         var doubled = score.withRests(List.of(rest, rest));
         assertSame(doubled, PrintedBeamCompletion.apply(doubled, ink, ink.clone(), WIDTH, height, staffs));
+        assertSame(doubled, PrintedBeamCompletion.secondary(doubled, ink, ink.clone(), WIDTH, height, staffs));
     }
 
     @Test public void ensembleBeamsRequireOrderedStaffOwnersAndTwoVisibleRails() {

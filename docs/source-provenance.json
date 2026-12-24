@@ -8342,12 +8342,12 @@
       "source_sha256": "d0c2fd98399035a54331765370cbe58f067161399107da0741eb4aa403068a6e",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Align inherited sharp and whole ledger evidence. Keep boundary ties when the printed return path owns both heads.",
+      "review_note": "Restore the app optical paths for a bass clef with a merged dot, a dot spanning broken staff rules and an opening rest in paired staves.",
       "source_normalized_sha256": "f60ce62d01c3c4e88d9217c11bb7861e73b2834058f60c4a1cc893d8973ca3e2",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "b73b6d432ba2c68152da80d1b854a38098e4c3b9c2f4976a3029949e264d89da",
+      "standalone_sha256": "3326bbd032e0a875be6c7d599568ba0f6b2eda22c2030f6d42273120c091d0ec",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "b680f8c84d7b40ab91024b30a06547c118a2b00b",
+      "reviewed_app_commit": "2fa39a2302cacbb040f8790061fa50ab867b73f9",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8358,7 +8358,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "64142c2f1e9cf44cfd65833f974ed6e6718608bcd5a4e669db701264033f02c0",
+      "standalone_normalized_sha256": "5003633f6136d146e6966f9fb33000d98fb20d7addd0d3747836f0c70809ebf3",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8553,7 +8553,8 @@
       "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
       "sequence77_review": "Align staff rejection on ledger fragments, use curved entrance and stem evidence on dense masks, and require printed cross ownership in double-sharp routing.",
       "sequence79_review": "Review upper ledger positions and beam masks against both sources. Keep printed F-clef curl rejection tied to an unambiguous bass sign.",
-      "sequence80_review": "Align inherited sharp and whole ledger evidence. Keep boundary ties when the printed return path owns both heads."
+      "sequence80_review": "Align inherited sharp and whole ledger evidence. Keep boundary ties when the printed return path owns both heads.",
+      "sequence81_review": "Restore the app optical paths for a bass clef with a merged dot, a dot spanning broken staff rules and an opening rest in paired staves."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -9210,13 +9211,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "2cbe25ce241d242807b803ba10c9216d052043b8772a7047b5dfb6b6aca2693d",
-      "source_normalized_sha256": "2cbe25ce241d242807b803ba10c9216d052043b8772a7047b5dfb6b6aca2693d",
+      "source_sha256": "20c3c26f4851c808a65012597d68828cab7dfc3a89ab4ae5234f39ecbc5f27bd",
+      "source_normalized_sha256": "20c3c26f4851c808a65012597d68828cab7dfc3a89ab4ae5234f39ecbc5f27bd",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "378e3de48e00a00eae21946c8d6dcd3870e487aca129c3e9c957d90a3ad59382",
+      "standalone_sha256": "f7b72dda66b6cf8faf0e8236e7dcf4e679ce98e8f3187fef81a6a7131db05f24",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "b680f8c84d7b40ab91024b30a06547c118a2b00b",
-      "standalone_normalized_sha256": "378e3de48e00a00eae21946c8d6dcd3870e487aca129c3e9c957d90a3ad59382",
+      "reviewed_app_commit": "2fa39a2302cacbb040f8790061fa50ab867b73f9",
+      "standalone_normalized_sha256": "f7b72dda66b6cf8faf0e8236e7dcf4e679ce98e8f3187fef81a6a7131db05f24",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -9227,7 +9228,8 @@
       "sequence69_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "sequence79_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
-      "sequence80_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion."
+      "sequence80_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
+      "sequence81_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -9240,13 +9242,13 @@
     },
     "PrintedBeamCompletionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBeamCompletionTest.java",
-      "source_sha256": "61c03e84960f9db47f88c05972790246b021dff1a0fb8837b9e5ffc7e00b5635",
-      "source_normalized_sha256": "61c03e84960f9db47f88c05972790246b021dff1a0fb8837b9e5ffc7e00b5635",
+      "source_sha256": "ff1c4184291c0d0941439606ce14deb1f6810dbf216ce1078f732a262c06346c",
+      "source_normalized_sha256": "ff1c4184291c0d0941439606ce14deb1f6810dbf216ce1078f732a262c06346c",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedBeamCompletionTest.java",
-      "standalone_sha256": "dee5632078ca7b0efd757c1b43850c5d11c083916f7a18edd9e6b5f76a9d9e37",
+      "standalone_sha256": "9043080dc507c6c2dfb7efc4fe1d668800412b7fd4773cadf22b1353bf200f11",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "b680f8c84d7b40ab91024b30a06547c118a2b00b",
-      "standalone_normalized_sha256": "dee5632078ca7b0efd757c1b43850c5d11c083916f7a18edd9e6b5f76a9d9e37",
+      "reviewed_app_commit": "2fa39a2302cacbb040f8790061fa50ab867b73f9",
+      "standalone_normalized_sha256": "9043080dc507c6c2dfb7efc4fe1d668800412b7fd4773cadf22b1353bf200f11",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
       "review_note": "Procedural paired controls for PrintedBeamCompletion.",
@@ -9254,7 +9256,8 @@
       "sequence69_review": "Procedural paired controls for PrintedBeamCompletion.",
       "sequence72_review": "Procedural paired controls for PrintedBeamCompletion.",
       "sequence79_review": "Procedural paired controls for PrintedBeamCompletion.",
-      "sequence80_review": "Procedural paired controls for PrintedBeamCompletion."
+      "sequence80_review": "Procedural paired controls for PrintedBeamCompletion.",
+      "sequence81_review": "Procedural paired controls for PrintedBeamCompletion."
     },
     "PrintedBeamContrastWitness.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamContrastWitness.java",
@@ -11774,17 +11777,17 @@
     },
     "ScoreDynamicsDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreDynamicsDetector.java",
-      "source_sha256": "2647dd7f7d8d2055b30b29a2eca8b23d2631f21dc3cbb3427b7975acad109ec4",
-      "source_normalized_sha256": "2647dd7f7d8d2055b30b29a2eca8b23d2631f21dc3cbb3427b7975acad109ec4",
-      "review_note": "Align each physical staff to exact count/index votes rather than decoding a potentially aliased packed key. Preserve existing valid small-system vote ordering.",
+      "source_sha256": "3cc405f0672f9d5ba0fb16c61a1d15fe6169e65d135d0f900c25a51d44122c83",
+      "source_normalized_sha256": "3cc405f0672f9d5ba0fb16c61a1d15fe6169e65d135d0f900c25a51d44122c83",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of ScoreDynamicsDetector.",
       "reviewed_app_base_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
       "reviewed_app_state": "Reviewed recognition108 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_sha256": "742ed9ef2456907d163aae5cde3d9fcc3f5f74c60aae653ecd058107d716e4fc",
-      "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
+      "standalone_sha256": "b83633aafb544622f948f50c53fa37c16e40a981540c7af494b902205d5cabcb",
+      "reviewed_app_commit": "2fa39a2302cacbb040f8790061fa50ab867b73f9",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreDynamicsDetector.java",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
-      "standalone_normalized_sha256": "742ed9ef2456907d163aae5cde3d9fcc3f5f74c60aae653ecd058107d716e4fc",
+      "standalone_normalized_sha256": "b83633aafb544622f948f50c53fa37c16e40a981540c7af494b902205d5cabcb",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "complete_opposed_hairpin_review": "Complete short pairs use independently accepted ordinary long-wedge, literal two-rail, same-staff, common-axis, paper-gap and unique-neighbor proof. Optional publication follows all legacy recovery/scoping/events/normalization and retains the original claim window. Original procedural controls and bounded atomic refusal.",
       "complete_faint_arms_review": "An original dark fragment seeds complete connected literal locally contrasted arms. Existing enclosing-section, ordinary-long geometry and owner/arrival laws remain. Same-staff membership reuse includes gap/phase. Input-linear optional work and fixed storage prepay; complete-set refusal. Every old route and claim retains priority; original procedural regressions only.",
@@ -11801,7 +11804,8 @@
       "piano_caption_review": "Verified identical implementation after namespace and line-ending normalization. Paired JVM checks cover piano text ownership and qualified dynamic captions. No new guide fields.",
       "shared_diminuendo_review": "Verified identical implementation after namespace and line-ending normalization. Paired JVM checks cover shared diminuendo ownership, converging arms and staff contact. No new guide fields.",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "large_staff_and_filled_chord_review": "Align each physical staff to exact count/index votes rather than decoding a potentially aliased packed key. Preserve existing valid small-system vote ordering."
+      "large_staff_and_filled_chord_review": "Align each physical staff to exact count/index votes rather than decoding a potentially aliased packed key. Preserve existing valid small-system vote ordering.",
+      "sequence81_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreDynamicsDetector."
     },
     "ScoreExpressionDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreExpressionDetector.java",
@@ -29242,6 +29246,19 @@
       "reviewed_source_state": "committed-app-source",
       "sequence80_review": "Procedural paired controls for LongLedgerSystemTie.",
       "review_note": "Procedural paired controls for LongLedgerSystemTie."
+    },
+    "EnsembleDirectionOwnerTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleDirectionOwnerTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/EnsembleDirectionOwnerTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "a151adf969c766e6cd2544ba14b0b5a213675d528c7854fb64b581f0ea83107e",
+      "source_normalized_sha256": "a151adf969c766e6cd2544ba14b0b5a213675d528c7854fb64b581f0ea83107e",
+      "standalone_sha256": "82ce6bb0a2fef0a1d11cabdb53700ea7745d56b8a8255ef71dd1a0255c8a31af",
+      "standalone_normalized_sha256": "82ce6bb0a2fef0a1d11cabdb53700ea7745d56b8a8255ef71dd1a0255c8a31af",
+      "reviewed_app_commit": "2fa39a2302cacbb040f8790061fa50ab867b73f9",
+      "reviewed_source_state": "committed-app-source",
+      "sequence81_review": "Procedural paired controls for EnsembleDirectionOwner.",
+      "review_note": "Procedural paired controls for EnsembleDirectionOwner."
     }
   },
   "finite_curved_approach_review": {
@@ -36265,6 +36282,32 @@
   "sequence80_review": {
     "scope": "Review local full-measure rest plates on silent ensemble staves, interrupted beams and repeated subdivisions, ledger head limits, ties and sharp headers.",
     "reviewed_app_commit": "b680f8c84d7b40ab91024b30a06547c118a2b00b",
+    "app_dependencies_sha256": {},
+    "standalone_exports_sha256": {}
+  },
+  "paired_controls_81": {
+    "BridgedDotCountTest.java": {
+      "app_test": "CompactStemFootAndBridgedDotTest.java",
+      "app_sha256": "78449bfc19e06b826fecd0777389ee70f17e75981a94bc9c6c63f8fb238627fc",
+      "reader_sha256": "018332471c6edee47d08ad7c4cc995322495814b30652d0dcaff4d4e59c65cbf",
+      "note": "Independent regression controls for corresponding optical paths."
+    },
+    "MergedBassClefDotTest.java": {
+      "app_test": "MergedBassClefDotTest.java",
+      "app_sha256": "0b5c033b657c1c2b625ccc226278f15f12de96943b32ef788028c356ae99c19c",
+      "reader_sha256": "9340b518ffc203858680d7111230ad3f0e4224b51f01b3bc969e5f1e7971dc9e",
+      "note": "Independent regression controls for corresponding optical paths."
+    },
+    "PairedOpeningQuarterRestTest.java": {
+      "app_test": "PairedOpeningQuarterRestTest.java",
+      "app_sha256": "7c46d95ef85c9739ea8ff4b23c020db65ffffbb838873b0ec71c16c33d35eab4",
+      "reader_sha256": "fd8fde71fe4992599d136f1d59ac12c347426c1ed23b1e203e3acad314c99fae",
+      "note": "Independent regression controls for corresponding optical paths."
+    }
+  },
+  "sequence81_review": {
+    "scope": "Verify ensemble directions and interrupted beams after rhythm repairs. Align standalone bass clef, bridged dot and paired opening rest evidence with the app.",
+    "reviewed_app_commit": "2fa39a2302cacbb040f8790061fa50ab867b73f9",
     "app_dependencies_sha256": {},
     "standalone_exports_sha256": {}
   }

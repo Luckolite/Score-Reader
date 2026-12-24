@@ -5512,6 +5512,9 @@ final class OmrScoreInterpreter {
         rests = alignedPickupRest(rests, result, measures, restStaffs, labels, gray, annotationGray, width, height);
         rests = recoverOpeningQuarterRest(annotationGray == null ? gray : annotationGray, width, height,
                 measures, restStaffs, result, rests);
+        rests = recoverPairedOpeningQuarterRest(
+                annotationGray == null ? gray : annotationGray, width, height,
+                measures, restStaffs, result, rests);
         rests = PrintedEighthRestRecovery.recoverAlignedDottedEighths(rests, result, measures, restStaffs,
                 labels, gray, annotationGray, width, height);
         rests = SixteenthRestDetector.recoverLocallyFramedEighths(rests, result, measures, restStaffs,
@@ -13618,7 +13621,8 @@ final class OmrScoreInterpreter {
                     }
                 }
                 if (clef == ScoreNoteEvent.CLEF_UNKNOWN
-                        && rawBassClef(original, labels, gray, width, height, staff))
+                        && (rawBassClef(original, labels, gray, width, height, staff)
+                            || rawBassClefWithMergedDot(original, labels, gray, width, height, staff)))
                     clef = ScoreNoteEvent.CLEF_BASS;
                 if (clef == ScoreNoteEvent.CLEF_UNKNOWN
                         && splitBassClef(original, labels, gray, width, height, staff))
@@ -15910,6 +15914,43 @@ final class OmrScoreInterpreter {
                 || Math.abs(second.printedBody.centerY - (printed.top + gap * 2.5f)) > gap * .35f
                 || first.printedBody.maxX > second.printedBody.minX + gap * .16f) return null;
         return new BassHeaderSharps(clef.centerX, first.x, second.x, gap);
+    }
+
+    /** Recover the bass body when the semantic clef region has swallowed a detached dot. */
+    private static boolean rawBassClefWithMergedDot(
+            Component joined, byte[] labels, byte[] gray, int width, int height, Staff staff) {
+        if (gray == null) return false;
+        Staff printed = headerPrintedFrame(staff, joined.centerX);
+        float gap = printed.pitchGap;
+        float bodyWidth = joined.maxX - joined.minX + 1;
+        float bodyHeight = joined.maxY - joined.minY + 1;
+        if (gap < 7 || bodyWidth < gap * 1.7f || bodyWidth > gap * 2.8f
+                || bodyHeight < gap * 2.2f || bodyHeight > gap * 3.6f
+                || Math.abs(joined.minY - printed.top) > gap * .55f
+                || joined.area < gap * gap * .9f) return false;
+
+        int top = Math.max(0, Math.round(printed.top)), bottom = Math.min(height - 1, Math.round(printed.bottom));
+        int end = Math.min(width - 1, joined.maxX + Math.round(gap * 1.35f));
+        boolean divider = false;
+        for (int x = joined.maxX + Math.max(2, Math.round(gap * .25f)); x <= end && !divider; x++)
+            divider = OmrMeasurePostProcessor.verticalRuleAt(gray, width, x, top, bottom, gap);
+        if (!divider) return false;
+
+        int from = Math.max(joined.minX + Math.round(gap * 1.1f), joined.maxX - Math.round(gap * .72f));
+        int to = joined.maxX - Math.max(2, (int) Math.ceil(gap * .28f));
+        int dotTop = Math.max(0, Math.round(printed.top + gap * .18f));
+        int dotBottom = Math.min(height - 1, Math.round(printed.top + gap * 1.86f));
+        for (int split = from; split <= to; split++) {
+            boolean clear = true;
+            for (int y = dotTop; y <= dotBottom && clear; y++)
+                if (offHeaderStaffLine(y, printed.top, gap) && (gray[y * width + split] & 255) < 165)
+                    clear = false;
+            if (!clear) continue;
+            var body = new Component(joined.area, joined.minX, split - 1, joined.minY, joined.maxY,
+                    (joined.minX + split - 1) * .5f, joined.centerY);
+            if (rawBassClef(body, labels, gray, width, height, printed)) return true;
+        }
+        return false;
     }
 
     private record BassHeaderSharps(float clefX, float firstX, float secondX, float gap) {}
@@ -54939,6 +54980,7 @@ final class OmrScoreInterpreter {
         if (gray != null && gray.length == width * height)
             combined.addAll(fadedAugmentationDots(gray, width, height, head, gap, true));
         List<Component> aligned = new ArrayList<>();
+        boolean accidentalDot = false;
         for (Component dot : combined) {
             if (excluded.stream()
                     .anyMatch(
@@ -55010,17 +55052,23 @@ final class OmrScoreInterpreter {
                             accidentalSource == null ? original : accidentalSource.original,
                             width, height, head, dot, neighboringHeads, gap)
                     && !followingHeadOwnsDotFragment(gray, accidentalSource == null ? null : accidentalSource.original,
-                            width, height, head, dot, gap, neighboringHeads)
-                    && (accidentalSource == null || !followingFlatBowlOwnsDot(
+                            width, height, head, dot, gap, neighboringHeads)) {
+                if (accidentalSource != null && (followingFlatBowlOwnsDot(
                             accidentalSource, gray, width, height, dot, gap, neighboringHeads)
-                            && !followingDoubleSharpOwnsDot(
-                                    accidentalSource, gray, width, height, dot, gap, neighboringHeads)
-                            && !followingNaturalStemOwnsDot(
-                                    accidentalSource, gray, width, height, head, dot, gap, neighboringHeads)))
+                        || followingDoubleSharpOwnsDot(
+                            accidentalSource, gray, width, height, dot, gap, neighboringHeads)
+                        || followingNaturalStemOwnsDot(
+                            accidentalSource, gray, width, height, head, dot, gap, neighboringHeads))) {
+                    accidentalDot = true;
+                    continue;
+                }
                 aligned.add(dot);
+            }
         }
         aligned.sort(Comparator.comparingDouble(Component::centerX));
-        if (aligned.isEmpty()) return 0;
+        if (aligned.isEmpty())
+            return hollowHead || accidentalDot ? 0 : staffRuleBridgedDot(
+                    gray, width, height, head, gap, excluded, neighboringHeads);
         Component first = aligned.get(0);
         if (first.centerX - head.maxX > gap * 1.55f) return 0;
         if (aligned.size() == 1) {
@@ -55601,6 +55649,83 @@ final class OmrScoreInterpreter {
                 && a.get(0).direction() == -1 && b.get(0).direction() == -1
                 && WrappedEighthTriplets.matchesRailBridge(
                         gray, width, height, a.get(0), b.get(0), gap, true);
+    }
+
+    /**
+     * A round augmentation mark can touch both staff rules after scanning. Remove
+     * the rule rows from its bounded slot and check the exposed core for ownership.
+     */
+    private static int staffRuleBridgedDot(
+            byte[] gray, int width, int height, Component head, float gap,
+            List<Component> excluded, List<Component> neighboringHeads) {
+        if (gray == null || gray.length != width * height || gap < 8 || gap > 14
+                || head.maxX - head.minX + 1 < gap * 1.12f
+                || head.area < gap * gap * .9f) return 0;
+        int nominal = Math.round(head.centerY);
+        int left = Math.round(head.maxX + gap * .38f), right = Math.round(head.maxX + gap * 1.3f);
+        int flank = Math.round(gap * .67f);
+        if (left - flank < 0 || right + gap * 2.6f >= width
+                || nominal - gap * 1.4f < 0 || nominal + gap >= height) return 0;
+        for (int x = left; x <= right; x++) {
+            int top = -1, bottom = -1;
+            for (int y = Math.round(nominal - gap * 1.17f);
+                    y <= Math.round(nominal - gap * .66f); y++)
+                if (dotRuleRow(gray, width, head, x, y, gap)) top = y;
+            for (int y = Math.round(nominal - gap * .30f);
+                    y <= Math.round(nominal + gap * .12f); y++)
+                if (dotRuleRow(gray, width, head, x, y, gap)) {
+                    bottom = y;
+                    break;
+                }
+            if (top < 0 || bottom < 0 || bottom - top - 3 < gap * .38f
+                    || bottom - top - 3 > gap * .74f) continue;
+            // Skip one scan fringe row on the inner edge of each detected rule.
+            int first = top + 2, last = bottom - 2;
+            int firstWidth = 0, lastWidth = 0, widest = 0, area = 0;
+            for (int y = first; y <= last; y++) {
+                if ((gray[y * width + x] & 255) > 115
+                        || (gray[y * width + x - flank] & 255) < 160
+                        || (gray[y * width + x + flank] & 255) < 160) {
+                    area = 0;
+                    break;
+                }
+                int a = x, b = x;
+                while (a > x - flank && (gray[y * width + a - 1] & 255) <= 115) a--;
+                while (b < x + flank && (gray[y * width + b + 1] & 255) <= 115) b++;
+                int run = b - a + 1;
+                if (y == first) firstWidth = run;
+                if (y == last) lastWidth = run;
+                widest = Math.max(widest, run);
+                area += run;
+            }
+            if (area < gap * gap * .20f || widest < gap * .43f || widest > gap * .72f
+                    || Math.min(firstWidth, lastWidth) >= widest
+                    || (gray[(top + 1) * width + x] & 255) > 150
+                    || (gray[(bottom - 1) * width + x] & 255) > 150) continue;
+            var dot = new Component(area, x - widest / 2, x + widest / 2,
+                    first, last, x, (top + bottom) * .5f);
+            if (excluded.stream().anyMatch(c -> c.minX <= dot.centerX && c.maxX >= dot.centerX
+                            && c.minY <= dot.centerY && c.maxY >= dot.centerY)
+                    || staccatoAtNextHead(dot, head, neighboringHeads, gap, gray, width, height, false)
+                    || followingPortatoOwnsDot(gray, width, height, head, dot, neighboringHeads, gap)
+                    || dotOnPrintedRuleEnd(gray, width, height, dot, gap, neighboringHeads)
+                    || AccidentalDotInk.matches(
+                            gray, width, height, dot.minX, dot.minY, dot.maxX, dot.maxY, gap))
+                continue;
+            int[] stem = attachedRawStem(gray, width, height, head, gap);
+            return stem != null && stem[2] == 1 ? 1 : 0;
+        }
+        return 0;
+    }
+
+    private static boolean dotRuleRow(
+            byte[] gray, int width, Component head, int x, int y, float gap) {
+        int span = Math.round(gap * 1.5f);
+        int left = Math.round(head.minX - gap * 1.7f);
+        int right = Math.round(x + gap * .9f);
+        return left >= 0
+                && grayInk(gray, width, left, left + span, y, y, 145) >= span * .72f
+                && grayInk(gray, width, right, right + span, y, y, 145) >= span * .72f;
     }
 
     /** At a down-step the next attack's portato dot can land in the preceding dot slot. */
@@ -65387,6 +65512,134 @@ final class OmrScoreInterpreter {
                 0, (best - left) / span, seed.pageY(), seed.pageHeight(),
                 seed.staffIndex(), seed.staffCount(), 1));
         return recovered;
+    }
+
+    /**
+     * The complete lower-staff rhythm can locate a fourth-column rest in the upper staff.
+     * Require both a one-quarter gap in the matching notes and the printed rest contour.
+     */
+    private static List<ScoreRestEvent> recoverPairedOpeningQuarterRest(
+            byte[] gray, int width, int height, List<MeasureRegion> measures,
+            List<SixteenthRestDetector.Staff> staffs, List<ScoreNoteEvent> notes,
+            List<ScoreRestEvent> rests) {
+        if (gray == null || measures.isEmpty() || rests.size() < 3) return rests;
+        List<ScoreNoteEvent> upperNotes = new ArrayList<>(3);
+        ScoreNoteEvent lowerNote = null;
+        for (var note : notes) {
+            if (note.measureIndex() != 0) continue;
+            if (note.staffCount() != 2 || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.beamCount() != 0 || note.unbeamedDurationBeats() != 1
+                    || note.augmentationDots() != 0 || note.tiedFromPrevious()) return rests;
+            if (note.staffIndex() == 0) upperNotes.add(note);
+            else if (note.staffIndex() == 1 && lowerNote == null) lowerNote = note;
+            else return rests;
+        }
+        if (upperNotes.size() != 3 || lowerNote == null) return rests;
+        List<ScoreRestEvent> lowerRests = new ArrayList<>(3);
+        for (var rest : rests) {
+            if (rest.measureIndex() != 0) continue;
+            if (rest.staffCount() != 2 || rest.staffIndex() != 1
+                    || rest.durationBeats() != 1 || rest.isFullMeasure()) return rests;
+            lowerRests.add(rest);
+        }
+        if (lowerRests.size() != 3) return rests;
+        upperNotes.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        lowerRests.sort(Comparator.comparingDouble(ScoreRestEvent::positionInMeasure));
+        float first = upperNotes.get(0).positionInMeasure();
+        float second = upperNotes.get(1).positionInMeasure();
+        float third = upperNotes.get(2).positionInMeasure();
+        var seed = lowerRests.get(2);
+        float step = (third - first) / 2;
+        if (step < .1f || Math.abs(second - first - step) > step * .2f
+                || Math.abs(seed.positionInMeasure() - third - step) > step * .25f
+                || Math.abs(first - lowerRests.get(0).positionInMeasure()) > step * .25f
+                || Math.abs(second - lowerRests.get(1).positionInMeasure()) > step * .25f
+                || Math.abs(third - lowerNote.positionInMeasure()) > step * .25f) return rests;
+
+        var bar = measures.get(0);
+        SixteenthRestDetector.Staff upper = null, lower = null;
+        for (var staff : staffs) {
+            float middle = (staff.top() + staff.bottom()) / (2 * height);
+            if (staff.count() != 2 || middle < bar.top() || middle > bar.bottom()) continue;
+            if (staff.index() == 0 && upper == null) upper = staff;
+            else if (staff.index() == 1 && lower == null) lower = staff;
+            else return rests;
+        }
+        if (upper == null || lower == null || lower.gap() < 7 || lower.gap() > 32
+                || Math.abs(upper.gap() - lower.gap()) > lower.gap() * .1f) return rests;
+        float left = bar.left() * width, span = (bar.right() - bar.left()) * width;
+        int x = Math.round(left + seed.positionInMeasure() * span);
+        int sourceY = Math.round(seed.pageY() * height);
+        int targetY = Math.round(upper.bottom()
+                - (lower.bottom() - sourceY) * upper.gap() / lower.gap());
+        int halfWidth = Math.round(lower.gap() * .79f), halfHeight = Math.round(lower.gap() * 1.55f);
+        int tolerance = Math.round(lower.gap() * .35f);
+        int margin = halfWidth + tolerance + 3;
+        if (sourceY < lower.top() || sourceY > lower.bottom()
+                || x - margin < left || x + margin >= left + span
+                || x - margin < 0 || x + margin >= width
+                || sourceY - halfHeight < 0 || sourceY + halfHeight >= height
+                || targetY - halfHeight - tolerance < 0
+                || targetY + halfHeight + tolerance >= height) return rests;
+
+        int rowWidth = 2 * halfWidth + 1;
+        int[] exemplar = new int[rowWidth * (2 * halfHeight + 1)];
+        int[] trial = new int[exemplar.length];
+        quarterRestContrast(gray, width, x, sourceY, halfWidth, halfHeight, exemplar);
+        double best = .86;
+        int bestX = x, bestY = targetY;
+        for (int dy = -tolerance; dy <= tolerance; dy++) {
+            for (int dx = -tolerance; dx <= tolerance; dx++) {
+                quarterRestContrast(gray, width, x + dx, targetY + dy, halfWidth, halfHeight, trial);
+                double match = quarterRestContourMatch(exemplar, trial, rowWidth, halfHeight);
+                if (match > best) {
+                    best = match;
+                    bestX = x + dx;
+                    bestY = targetY + dy;
+                }
+            }
+        }
+        if (best == .86) return rests;
+        List<ScoreRestEvent> recovered = new ArrayList<>(rests);
+        recovered.add(recovered.indexOf(seed), new ScoreRestEvent(
+                0, (bestX - left) / span, (float) bestY / height,
+                seed.pageHeight() * upper.gap() / lower.gap(), 0, 2, 1));
+        return recovered;
+    }
+
+    private static void quarterRestContrast(
+            byte[] gray, int width, int x, int y, int halfWidth, int halfHeight, int[] profile) {
+        int k = 0;
+        for (int row = y - halfHeight; row <= y + halfHeight; row++) {
+            int left = row * width + x - halfWidth, right = row * width + x + halfWidth;
+            // Adjacent paper and staff rules give the local reference for this row.
+            int leftReference = Math.max(gray[left - 3] & 255, gray[left - 2] & 255);
+            int rightReference = Math.max(gray[right + 2] & 255, gray[right + 3] & 255);
+            int paper = Math.min(leftReference, rightReference);
+            for (int i = left; i <= right; i++) {
+                profile[k++] = Math.max(0, paper - (gray[i] & 255) - 8);
+            }
+        }
+    }
+
+    private static double quarterRestContourMatch(
+            int[] exemplar, int[] trial, int rowWidth, int halfHeight) {
+        int from = 0;
+        double least = 1;
+        for (int section = 1; section <= 3; section++) {
+            int to = section == 3 ? exemplar.length : rowWidth * (section * halfHeight * 2 / 3);
+            long joined = 0, exemplarEnergy = 0, trialEnergy = 0;
+            for (int i = from; i < to; i++) {
+                int a = exemplar[i], b = trial[i];
+                joined += (long) a * b;
+                exemplarEnergy += (long) a * a;
+                trialEnergy += (long) b * b;
+            }
+            if (exemplarEnergy < 160000 || trialEnergy < 160000) return 0;
+            least = Math.min(least, joined / Math.sqrt((double) exemplarEnergy * trialEnergy));
+            from = to;
+        }
+        return least;
     }
 
     private static float repeatedRestInk(

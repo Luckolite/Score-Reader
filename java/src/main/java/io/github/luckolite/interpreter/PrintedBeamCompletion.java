@@ -29,7 +29,7 @@ final class PrintedBeamCompletion {
         if (raw == prepared) {
             if (staffs == null || staffs.size() != 2 || score.notes().size() > 1024
                     || score.rests().size() > 1024 || score.beamSource().noteOrigins().isEmpty()) return score;
-            return complete(score, planes, staffs);
+            return complete(score, planes, staffs, false);
         }
         score = StaffRestSilhouette.recover(score, prepared, raw, width, height, staffs);
         score = ContinuousTripleBeams.apply(score, raw, prepared, width, height, staffs, labels);
@@ -37,13 +37,13 @@ final class PrintedBeamCompletion {
         score = restoreFilledChordBeams(score, planes, staffs);
         score = slurredTriplets(score, planes, staffs);
         score = restoreThreeUpperQuartets(score, planes, staffs);
-        var completed = complete(score, planes, staffs);
+        var completed = complete(score, planes, staffs, false);
         var beamed = ParallelSixteenthBeams.capture(completed, prepared, raw, width, height);
         return PrintedBarlineTies.apply(beamed, prepared, raw, width, height, staffs);
     }
 
     private static ScorePageInterpretation complete(ScorePageInterpretation score, Planes planes,
-            List<PlayingTechniqueDetector.Staff> staffs) {
+            List<PlayingTechniqueDetector.Staff> staffs, boolean interruptionsOnly) {
         var source = score.beamSource();
         var notes = score.notes();
         var occupied = new HashSet<ScoreBeamSource.Anchor>();
@@ -57,9 +57,9 @@ final class PrintedBeamCompletion {
             for (var column : group.columns()) occupied.addAll(column.members());
         for (var column : source.detachedColumns()) occupied.addAll(column.members());
         var groups = new ArrayList<>(source.groups());
-        if (planes.raw == planes.prepared) {
+        if (interruptionsOnly || planes.raw == planes.prepared) {
             // With one raster require a complete, isolated run of plain eighths.
-            chordRails(score, planes, staffs, occupied, groups, ambiguous);
+            chordRails(score, planes, staffs, occupied, groups, ambiguous, interruptionsOnly);
             return groups.equals(source.groups()) ? score
                     : score.withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), source.noteOrigins()));
         }
@@ -124,7 +124,7 @@ final class PrintedBeamCompletion {
             add(groups, occupied, List.of(a, b, c), List.of(1, 1));
         }
         pairedRails(score, planes, staffs, occupied, groups);
-        chordRails(score, planes, staffs, occupied, groups, ambiguous);
+        chordRails(score, planes, staffs, occupied, groups, ambiguous, interruptionsOnly);
         return groups.equals(source.groups()) ? score
                 : score.withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), source.noteOrigins()));
     }
@@ -378,6 +378,11 @@ final class PrintedBeamCompletion {
                 || score.notes().size() > 1024 || score.rests().size() > 1024
                 || prepared == null || raw == null || width < 1 || height < 1
                 || prepared.length != (long) width * height || raw.length != prepared.length) return score;
+        // A later rhythm repair may expose a literal rest between two stems.
+        // Recheck just that interruption before considering secondary rails.
+        if (staffs.size() > 2 && !score.rests().isEmpty() && !score.beamSource().noteOrigins().isEmpty()
+                && score.notes().stream().anyMatch(n -> n.beamCount() == 1 && n.followingRestBeats() == .25f))
+            score = complete(score, new Planes(prepared, raw, width, height), staffs, true);
         var source = score.beamSource();
         if (source.noteOrigins().size() != score.notes().size() || source.groups().isEmpty()
                 || source.groups().size() > 512 || source.groups().stream().noneMatch(g -> g.bridges().contains(1))
@@ -698,7 +703,7 @@ final class PrintedBeamCompletion {
 
     private static void chordRails(ScorePageInterpretation score, Planes planes,
             List<PlayingTechniqueDetector.Staff> staffs, Set<ScoreBeamSource.Anchor> occupied,
-            List<ScoreBeamSource.Group> groups, Set<ScoreBeamSource.Anchor> blocked) {
+            List<ScoreBeamSource.Group> groups, Set<ScoreBeamSource.Anchor> blocked, boolean interruptionsOnly) {
         if (staffs == null || staffs.isEmpty() || score.notes().size() > 4096
                 || score.rests().size() > 4096 || staffs.size() > 256) return;
         // Only free columns and the two open ends of ordinary groups can
@@ -732,6 +737,9 @@ final class PrintedBeamCompletion {
                 end++;
             }
             if (end - begin < 2) continue;
+            if (interruptionsOnly && (first.staffCount() != staffs.size()
+                    || order.subList(begin, end).stream().noneMatch(i -> notes.get(i).followingRestBeats() == .25f)))
+                continue;
             // A failed whole-lane rhythm repair must not leave partial beam claims.
             if (first.staffCount() == 2 && first.staffIndex() == 0 && end - begin == 12
                     && requiresWholeLaneProof(notes, order.subList(begin, end))) continue;
@@ -764,6 +772,16 @@ final class PrintedBeamCompletion {
                 int next = j + 1;
                 while (next < end && (notes.get(order.get(next)).positionInMeasure()
                         - notes.get(order.get(j)).positionInMeasure()) * width < gap * .65f) next++;
+                if (interruptionsOnly) {
+                    boolean candidate = j < end && next == j + 1
+                            && (priorTip != null || notes.get(order.get(j)).followingRestBeats() == .25f);
+                    var tip = candidate ? beamStem(score, planes, blocked, order, j, next, gap, bar, true) : null;
+                    if (priorTip != null && tip != null && interruptedEighth(score, planes, priorTip, tip))
+                        links.add(new RailLink(priorTip.column, tip.column, 1));
+                    priorTip = tip != null && tip.note.followingRestBeats() == .25f ? tip : null;
+                    j = next;
+                    continue;
+                }
                 // Trace the whole physical run even when some columns were claimed earlier.
                 BeamStem tip = planes.prepared == planes.raw || j >= reserved
                         || notes.get(order.get(j)).tupletDivisor() != 1
