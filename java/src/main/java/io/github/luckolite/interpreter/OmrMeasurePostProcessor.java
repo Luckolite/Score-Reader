@@ -230,17 +230,22 @@ final class OmrMeasurePostProcessor {
                     owner = staff;
                 }
                 if (owner == null) continue;
+                boolean stem = !pair && OrphanStemHeads.crossesStem(
+                        labels, source, width, height, cut, owner.top, owner.bottom, owner.gap);
                 if (pair) {
                     int end = boundaries.get(boundaries.size() - 1);
                     if (i != boundaries.size() - 2 || end - cut > owner.gap * 8
                             || !owner.boundaries.get(owner.boundaries.size() - 1).equals(cut)
                             || !ownsBoundary(members.get(owner == members.get(0) ? 1 : 0), end)
                             || !doubleBeamAcrossCut(source, width, height, owner, cut)) continue;
-                } else if (members.stream().noneMatch(
+                } else if (!stem && members.stream().noneMatch(
                         staff -> doubleBeamAcrossCut(source, width, height, staff, cut))) continue;
                 final int radius = Math.max(2, Math.round(owner.gap * .4f));
                 boolean divider = false;
                 for (var staff : members) {
+                    // A nearby source vote on this staff can point back at the
+                    // already verified unique stem. Other staffs still arbitrate.
+                    if (stem && staff == owner) continue;
                     for (int x = cut - radius; x <= cut + radius; x++) {
                         if (x > 0 && x < width - 1 && hasSourceDivider(labels, source, width, height, x, staff)) {
                             divider = true;
@@ -307,7 +312,15 @@ final class OmrMeasurePostProcessor {
                     if ((gray[p + dx] & 255) >= 160) {
                         if (dx >= .44f * gap && dx <= .94f * gap) spaces++;
                     } else if (dx <= .40f * gap) walls |= 1;
-                    else if (dx >= gap) walls |= 2;
+                    else if (dx >= gap && (walls & 2) == 0) {
+                        // A neighboring bar extending above and below this pocket
+                        // cannot supply the oval's right wall.
+                        int start = top - Math.round(.5f * gap);
+                        int end = top + Math.round(2.5f * gap);
+                        int row = start;
+                        while (row <= end && (gray[row * width + x + dx] & 255) < 160) row++;
+                        if (row <= end) walls |= 2;
+                    }
                 }
                 if (walls == 3 && spaces >= .30f * gap) hollow++;
             } else if ((gray[p] & 255) < 160 || (gray[p - 1] & 255) < 160 || (gray[p + 1] & 255) < 160) stem++;

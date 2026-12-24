@@ -8196,13 +8196,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "2aecdec9d1e9f0512eab4cdf34ac9337d6df48fdd54973d54bf4a8f23e7eed49",
+      "source_sha256": "f5e1c5f1f0963f89db1444be69c8c89fbe92ff535418fa524c3118aa35865240",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "1ebf80b082037231a1eb98dbf7e25704c4ec14eadabdd0ae23e774c4f236a688",
-      "review_note": "Reject only a short terminal staff stroke with counter evidence. Kept both platform endpoint implementations.",
-      "standalone_sha256": "964a187b1044ff3311ed52f436152cae1108a9b7637be494d94a4ba305a366a5",
-      "reviewed_app_commit": "903d7ce04ee32936233694360a4c6852ff4340fd",
+      "source_normalized_sha256": "0ce9ef0cff2ddc3b6d0ae58a2f1051e4722e58ea7cf29803e180d72cf647ad01",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
+      "standalone_sha256": "c67492d83a05b6dfa586c35cd190647c3165fd3e9d7ea06cc6873722778f2da3",
+      "reviewed_app_commit": "74735602b2d01072d7b7196f7b376f9f844ac5e3",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -8221,7 +8221,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "5e44dd0153ad6481af65a89aa2fb6307f9f3d540dc07df613e20306680a2000e",
+      "standalone_normalized_sha256": "a3a931cb3c5eabc66cb522e50d31ad52e8765273d33e2909a77aaf904b55707a",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8253,7 +8253,8 @@
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
       "sequence42_review": "Compared continuous vertical rule recovery and retained platform-specific measure processing.",
       "sequence44_review": "Applied only the stacked meter proof and opening boundary check. Retained platform-specific endpoint handling.",
-      "sequence45_review": "Reject only a short terminal staff stroke with counter evidence. Kept both platform endpoint implementations."
+      "sequence45_review": "Reject only a short terminal staff stroke with counter evidence. Kept both platform endpoint implementations.",
+      "sequence85_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -8341,15 +8342,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "d0c2fd98399035a54331765370cbe58f067161399107da0741eb4aa403068a6e",
+      "source_sha256": "0b4170919d4d7f08be0906a3b170a3abea3fc8675c0567fbc91dcd5179da21d6",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Restore the app optical paths for a bass clef with a merged dot, a dot spanning broken staff rules and an opening rest in paired staves.",
-      "source_normalized_sha256": "f60ce62d01c3c4e88d9217c11bb7861e73b2834058f60c4a1cc893d8973ca3e2",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter.",
+      "source_normalized_sha256": "d443521962588735b6820a3c50747e98e23a96214c4449903450b9e0c1751d53",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "3326bbd032e0a875be6c7d599568ba0f6b2eda22c2030f6d42273120c091d0ec",
+      "standalone_sha256": "732904cb4daa13c7c2e8829a89dec234980a5845f66c830cc1d51b3ff8998725",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "2fa39a2302cacbb040f8790061fa50ab867b73f9",
+      "reviewed_app_commit": "74735602b2d01072d7b7196f7b376f9f844ac5e3",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8360,7 +8361,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "5003633f6136d146e6966f9fb33000d98fb20d7addd0d3747836f0c70809ebf3",
+      "standalone_normalized_sha256": "e119333fe3ce2f9122a0c8913ded8056995aac22bdbde3d6c8993425f060815e",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8556,7 +8557,8 @@
       "sequence77_review": "Align staff rejection on ledger fragments, use curved entrance and stem evidence on dense masks, and require printed cross ownership in double-sharp routing.",
       "sequence79_review": "Review upper ledger positions and beam masks against both sources. Keep printed F-clef curl rejection tied to an unambiguous bass sign.",
       "sequence80_review": "Align inherited sharp and whole ledger evidence. Keep boundary ties when the printed return path owns both heads.",
-      "sequence81_review": "Restore the app optical paths for a bass clef with a merged dot, a dot spanning broken staff rules and an opening rest in paired staves."
+      "sequence81_review": "Restore the app optical paths for a bass clef with a merged dot, a dot spanning broken staff rules and an opening rest in paired staves.",
+      "sequence85_review": "Reviewed corresponding optical and timing changes in both implementations of OmrScoreInterpreter."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -29335,6 +29337,45 @@
       "reviewed_source_state": "committed-app-source",
       "sequence84_review": "Procedural paired controls for OverlappingPiano.",
       "review_note": "Procedural paired controls for OverlappingPiano."
+    },
+    "OrphanStemHeads.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/OrphanStemHeads.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OrphanStemHeads.java",
+      "license": "Apache-2.0",
+      "source_sha256": "36972cc837b17ef63c4fc9c87ebdbf8a9c103d86a9e08426431652f9401a7569",
+      "source_normalized_sha256": "36972cc837b17ef63c4fc9c87ebdbf8a9c103d86a9e08426431652f9401a7569",
+      "standalone_sha256": "ef500568ed8da3a26fd27c11876dd6ffa1f5ea3b24be86207bd13fb9bad2884f",
+      "standalone_normalized_sha256": "ef500568ed8da3a26fd27c11876dd6ffa1f5ea3b24be86207bd13fb9bad2884f",
+      "reviewed_app_commit": "74735602b2d01072d7b7196f7b376f9f844ac5e3",
+      "reviewed_source_state": "committed-app-source",
+      "sequence85_review": "Reviewed corresponding optical and timing changes in both implementations of OrphanStemHeads.",
+      "review_note": "Reviewed corresponding optical and timing changes in both implementations of OrphanStemHeads."
+    },
+    "OrphanStemHeadsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OrphanStemHeadsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OrphanStemHeadsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "2b25e106df72d135b93ae92105d211ea5bed99c3654b641fbcf8327481ba7b92",
+      "source_normalized_sha256": "2b25e106df72d135b93ae92105d211ea5bed99c3654b641fbcf8327481ba7b92",
+      "standalone_sha256": "1076405672e0f6a1fa658628c2fece196c809cbad119703f11e8880efda51271",
+      "standalone_normalized_sha256": "1076405672e0f6a1fa658628c2fece196c809cbad119703f11e8880efda51271",
+      "reviewed_app_commit": "74735602b2d01072d7b7196f7b376f9f844ac5e3",
+      "reviewed_source_state": "committed-app-source",
+      "sequence85_review": "Procedural paired controls for OrphanStemHeads.",
+      "review_note": "Procedural paired controls for OrphanStemHeads."
+    },
+    "UnlabelledStemCutTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/UnlabelledStemCutTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/UnlabelledStemCutTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "c31ee48b2b5cc76bc835e6fb8265e07603b4f5bc643502e1a145ccaffae44c06",
+      "source_normalized_sha256": "c31ee48b2b5cc76bc835e6fb8265e07603b4f5bc643502e1a145ccaffae44c06",
+      "standalone_sha256": "1bee8a7da91fc4adee9aa38294dbf65ed1d56d2dbf309a9732db501989065b64",
+      "standalone_normalized_sha256": "1bee8a7da91fc4adee9aa38294dbf65ed1d56d2dbf309a9732db501989065b64",
+      "reviewed_app_commit": "74735602b2d01072d7b7196f7b376f9f844ac5e3",
+      "reviewed_source_state": "committed-app-source",
+      "sequence85_review": "Procedural paired controls for UnlabelledStemCut.",
+      "review_note": "Procedural paired controls for UnlabelledStemCut."
     }
   },
   "finite_curved_approach_review": {
@@ -36410,6 +36451,14 @@
     "scope": "Trace clipped bracket edges and repeated clef ink, match independent short ties within paired chords, and reject overlapping dynamic claims.",
     "reviewed_app_commit": "0cca108aabf6f1406f76e97b022b638a3dad49c3",
     "app_dependencies_sha256": {},
+    "standalone_exports_sha256": {}
+  },
+  "sequence85_review": {
+    "scope": "Recover missing head labels from independent stem and oval ink. Check barline ownership and require a separate counter beside a divider.",
+    "reviewed_app_commit": "74735602b2d01072d7b7196f7b376f9f844ac5e3",
+    "app_dependencies_sha256": {
+      "tools/native-worker/decoder-sources.txt": "c7aaf4575936ce7e773c4fb6ac73bd9bf12cedc9ac62b1affc1dc2f8414ef476"
+    },
     "standalone_exports_sha256": {}
   }
 }
