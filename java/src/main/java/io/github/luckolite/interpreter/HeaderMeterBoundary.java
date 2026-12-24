@@ -33,7 +33,14 @@ final class HeaderMeterBoundary {
         // Some region proposals start after the clef and end inside the digits.
         // Inspect the adjacent clef as well, without crossing a stem or a note.
         boolean partial = !headerOnly(labels, w, h, l, r, top, bottom);
-        if (partial && (!clipped || !clippedHeader(labels, w, h, l, r, top, bottom))) return bars;
+        if (partial && (!clipped || !clippedHeader(labels, w, h, l, r, top, bottom))) {
+            if (longBar || !digitFragments(labels,w,h,l,r,top,bottom)) return bars;
+            // Only the meter reader sees the alternative labels. Its independent
+            // readings must agree across staves on the unchanged gray image.
+            labels=labels.clone();
+            for (int y=top;y<bottom;y++) for (int i=y*w+l;i<y*w+r;i++)
+                if (labels[i]==OmrMeasurePostProcessor.NOTEHEAD) labels[i]=OmrMeasurePostProcessor.SYMBOL;
+        }
 
         float seam = (lead.right() + pickup.left()) * w / 2;
         String meter = null;
@@ -114,5 +121,25 @@ final class HeaderMeterBoundary {
         }
         int height = bottom - top;
         return key >= height && symbols >= height && heads <= height / 16 && vertical <= height / 16;
+    }
+
+    static boolean digitFragments(byte[] labels,int w,int h,int l,int r,int top,int bottom) {
+        int span=r-l, height=bottom-top;
+        if (l<0 || r>w || top<0 || bottom>h || span<32 || span>180 || height<3*span
+                || l>w/3 || labels.length>5_000_000) return false;
+        int keys=0, symbols=0, heads=0, stems=0, cluster=0, last=-1, groups=0;
+        for (int y=top;y<bottom;y++) for (int x=l;x<r;x++) {
+            byte value=labels[y*w+x];
+            if (value==OmrMeasurePostProcessor.CLEF_OR_KEY) keys++;
+            if (value==OmrMeasurePostProcessor.SYMBOL && x>=r-span/3) symbols++;
+            if (value==OmrMeasurePostProcessor.STEM_OR_REST && ++stems>height/12) return false;
+            if (value!=OmrMeasurePostProcessor.NOTEHEAD) continue;
+            if (x<r-span/3) return false;
+            if (last<0 || y-last>span/4) { cluster=0;groups++; }
+            if (++cluster>span*span/90) return false;
+            last=y;
+            heads++;
+        }
+        return groups>=2 && keys>=height && symbols>=3*height && heads<height/3;
     }
 }

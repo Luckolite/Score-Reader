@@ -25,6 +25,18 @@ final class OpenThirds {
                 result.add(anchor);
                 owners.add(i);
             }
+            if (anchor.unbeamedDurationBeats() == 4) {
+                var third = wholeThird(page,anchor,gray,w,h,staffs.get(0));
+                if (third == null) continue;
+                if (result == null) {
+                    result = new ArrayList<>(notes.subList(0,i+1));
+                    owners = new ArrayList<>(notes.size()+1);
+                    for (int j=0; j<=i; j++) owners.add(j);
+                }
+                result.add(third);
+                owners.add(-1);
+                continue;
+            }
             if (anchor.staffCount() != 2 || anchor.staffIndex() != 0 || anchor.stemDirection() == 0
                     || anchor.beamCount() != 0 || anchor.unbeamedDurationBeats() != 2
                     || anchor.kind() != ScoreNoteEvent.Kind.PITCHED || anchor.visualSize() != ScoreNoteEvent.VisualSize.FULL
@@ -90,6 +102,52 @@ final class OpenThirds {
         }
         if (result == null) return page;
         return page.withNotes(result, owners).withClockContextSource(page.clockContextSource().afterNoteInsertions(owners));
+    }
+
+    // Tied whole-note thirds can lose one segmentation mask at the shared rule.
+    // Require the following dyad and two *visible* upright enclosed openings.
+    private static ScoreNoteEvent wholeThird(ScorePageInterpretation page, ScoreNoteEvent n,
+            byte[] gray, int w, int h, PlayingTechniqueDetector.Staff staff) {
+        if (n.staffCount() != 2 || n.staffIndex() != 0 || n.staffStep() < 3 || n.staffStep() > 7
+                || (n.staffStep() & 1) == 0 || n.tiedFromPrevious() || n.boundaryTies() != 0
+                || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || n.articulations() != 0 || !plainWhole(n)) return null;
+        ScoreNoteEvent repeated = null, lower = null;
+        for (var p : page.notes()) {
+            if (p == n || p.staffIndex() != n.staffIndex()) continue;
+            if (p.measureIndex() == n.measureIndex()) return null;
+            if (p.measureIndex() != n.measureIndex()+1) continue;
+            if (!plainWhole(p) || p.clefBottomDiatonic() != n.clefBottomDiatonic()
+                    || p.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) return null;
+            if (p.staffStep() == n.staffStep() && p.tiedFromPrevious() && repeated == null) repeated = p;
+            else if (p.staffStep() == n.staffStep()-2 && lower == null) lower = p;
+            else return null;
+        }
+        if (repeated == null || lower == null || Math.abs(repeated.positionInMeasure()-lower.positionInMeasure()) > .02f)
+            return null;
+        float gap = staff.gap();
+        var bar = page.measures().get(n.measureIndex());
+        int x = Math.round((bar.left()+n.positionInMeasure()*(bar.right()-bar.left()))*w);
+        int y = Math.round(n.pageY()*h);
+        if (staff.index() != 0 || staff.count() != 2 || !(gap >= 12 && gap <= 28)
+                || !wholePair(gray,w,h,x,y,gap)) return null;
+        return new ScoreNoteEvent(n.measureIndex(),n.positionInMeasure(),n.staffStep()-2,0,2,
+                (y+gap)/h,false,0,0,ScoreNoteEvent.ACCIDENTAL_FROM_KEY,4).withClef(n.clefBottomDiatonic());
+    }
+
+    private static boolean plainWhole(ScoreNoteEvent n) {
+        return n.unbeamedDurationBeats() == 4 && n.stemDirection() == 0 && n.beamCount() == 0
+                && n.augmentationDots() == 0 && n.tupletDivisor() == 1 && n.octaveShift() == 0
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL;
+    }
+
+    static boolean wholePair(byte[] gray, int w, int h, int x, int y, float gap) {
+        int dx = Math.round(.85f*gap), dy = Math.round(.6f*gap), below = Math.round(y+gap);
+        if (x < dx || x+dx >= w || y < dy || below+dy >= h) return false;
+        int area = Math.round(.075f*gap*gap), rows = Math.round(.39f*gap);
+        return WholeHeadPocketEvidence.hasEnclosedOpening(gray,w,h,x-dx,y-dy,x+dx,y+dy,x,y,gap,area,rows)
+                && WholeHeadPocketEvidence.hasEnclosedOpening(gray,w,h,x-dx,below-dy,x+dx,below+dy,
+                        x,below,gap,area,rows);
     }
 
     // Count enclosed white regions after verifying a continuous shaft on the expected side.

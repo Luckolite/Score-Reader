@@ -74,6 +74,7 @@ final class RepeatedLedgerDyad {
                 if (additions.size()>priorCount) break;
             }
         }
+        lowerBeamHeads(page, labels, g, w, h, staffs, additions);
         displacedTop(page, labels, g, w, h, staffs, additions);
         if (additions.isEmpty()) return page;
         var fixed=new ArrayList<>(notes);
@@ -215,6 +216,82 @@ final class RepeatedLedgerDyad {
                     left.staffStep() + 1, middle.staffIndex(), 2, y / (float) h, false, 0, 0,
                     ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withClef(middle.clefBottomDiatonic()));
         }
+    }
+
+    // Between the staves an otherwise sound mask can be rejected as
+    // belonging to neither hand. Count actual ledger lines down the shaft.
+    private static void lowerBeamHeads(ScorePageInterpretation page, byte[] labels, byte[] g, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs, List<ScoreNoteEvent> additions) {
+        float baseGap = staffs.get(0).gap();
+        if (!(baseGap >= 12 && baseGap <= 28)) return;
+        var notes = page.notes();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != 2 || n.staffIndex() != 0 || n.staffStep() >= 0 || n.staffStep() < -5
+                    || n.staffStep() % 2 == 0 || n.stemDirection() != 1 || n.beamCount() < 1 || n.beamCount() > 2
+                    || n.augmentationDots() > 1 || n.tupletDivisor() != 1 || n.tiedFromPrevious() || n.crossStaffBeam()
+                    || n.articulations() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.harmonicSemitones() != 0
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.octaveShift() != 0
+                    || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()
+                    || page.clockContextSource().ownsNote(i)) continue;
+            var bar = page.measures().get(n.measureIndex());
+            float span = (bar.right() - bar.left()) * w;
+            float local = baseGap;
+            for (int j = i - 1; j <= i + 1; j += 2) {
+                if (j < 0 || j >= notes.size()) continue;
+                var upper = notes.get(j);
+                int steps = upper.staffStep() - n.staffStep();
+                if (steps < 3 || !same(n, upper) || upper.stemDirection() != n.stemDirection()
+                        || upper.beamCount() != n.beamCount()
+                        || Math.abs(upper.positionInMeasure() - n.positionInMeasure()) * span > .25f * baseGap) continue;
+                float estimate = 2 * (n.pageY() - upper.pageY()) * h / steps;
+                if (Math.abs(estimate - baseGap) < .2f * baseGap) local = estimate;
+            }
+            float gap = local;
+            int x = Math.round(bar.left() * w + n.positionInMeasure() * span), y = Math.round(n.pageY() * h);
+            if (x < 3 * gap || x + 3 * gap >= w || y < gap || y + 3 * gap >= h
+                    || y + 3 * gap >= staffs.get(1).top()) continue;
+            boolean line = rail(g, w, x, y + 1.5f * gap, gap);
+            int cy = Math.round(y + (line ? 1.55f : 1.3f) * gap);
+            if (labels[cy*w + x] != OmrMeasurePostProcessor.NOTEHEAD
+                    || !head(labels, g, w, h, x, cy, gap) || !rail(g, w, x, y + .58f * gap, gap)
+                    || !clearPrefix(labels, w, h, x, cy, cy, gap)) continue;
+            if (notes.stream().anyMatch(p -> p != n && p.measureIndex() == n.measureIndex()
+                    && Math.abs(p.positionInMeasure() - n.positionInMeasure()) * span < gap
+                    && p.pageY() > n.pageY() && p.pageY() * h < cy + gap)) continue;
+            int shaft = 0;
+            for (int u = x + Math.round(.45f * gap); u <= x + .78f * gap; u++) {
+                int dark = 0;
+                for (int v = y; v < cy; v++) if ((g[v*w + u]&255) < 165 || (g[v*w + u+1]&255) < 165) dark++;
+                shaft = Math.max(shaft, dark);
+            }
+            if (shaft < .8f * (cy - y)) continue;
+            if (n.augmentationDots() > 0) {
+                int marks = 0;
+                for (int v = cy - Math.round(.23f * gap); v <= cy + .23f * gap; v++)
+                    for (int u = x + Math.round(1.2f * gap); u <= x + 1.85f * gap; u++)
+                        if ((g[v*w + u] & 255) < 145) marks++;
+                if (marks < .025f * gap * gap || marks > .17f * gap * gap) continue;
+                boolean dot = false;
+                for (int u = x + Math.round(1.2f * gap); u <= x + 1.85f * gap && !dot; u++)
+                    dot = PortatoEndpointDots.detached(g, w, h, u, cy, gap);
+                if (!dot) continue;
+            }
+            additions.add(new ScoreNoteEvent(n.measureIndex(), n.positionInMeasure(), n.staffStep() - (line ? 3 : 2),
+                    0, 2, cy/(float)h, false, n.augmentationDots(), n.beamCount(), ScoreNoteEvent.ACCIDENTAL_FROM_KEY,
+                    0).withClef(n.clefBottomDiatonic()).withStemDirection(1));
+        }
+    }
+
+    private static boolean rail(byte[] g, int w, int x, float y, float gap) {
+        int r = Math.round(.82f * gap);
+        for (int v = Math.round(y - .17f * gap); v <= y + .17f * gap; v++) {
+            int ink = 0;
+            for (int u = x - r; u <= x + r; u++) if ((g[v*w + u]&255) < 165) ink++;
+            if (ink >= 1.52f * gap) return true;
+        }
+        return false;
     }
 
     private static boolean same(ScoreNoteEvent n,ScoreNoteEvent p) {

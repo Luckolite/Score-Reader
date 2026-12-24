@@ -148,15 +148,154 @@ final class EnsembleBeamEnds {
 
     // At the foot of a downstem, a double beam or short backward hook can
     // resemble an upstem quarter. Reject only isolated, unowned candidates.
+    // A tie merged with a staff rule can look like a head midway between two
+    // printings of a chord. Confirm matching shafts and an unusually flat ridge.
+    private static boolean tieFragment(List<ScoreNoteEvent> notes, ScoreNoteEvent n, float span, float gap) {
+        long left = 0, right = 0;
+        float l = 0, r = 0;
+        for (var p : notes) {
+            if (p == n || p.measureIndex() != n.measureIndex() || p.staffIndex() != n.staffIndex()) continue;
+            float dx = (p.positionInMeasure()-n.positionInMeasure())*span/gap;
+            if (Math.abs(dx) > 2.6f) continue;
+            if (Math.abs(dx) < 1.3f || p.stemDirection() != 1 || p.staffStep() < -16 || p.staffStep() > 31
+                    || p.clefBottomDiatonic() != n.clefBottomDiatonic() || ScoreNoteTiming.grace(p)) return false;
+            long bit = 1L << (p.staffStep()+16);
+            if (dx < 0) {
+                if (l != 0 && Math.abs(dx-l) > .22f) return false;
+                l = dx;
+                left |= bit;
+            } else {
+                if (r != 0 && Math.abs(dx-r) > .22f) return false;
+                r = dx;
+                right |= bit;
+            }
+        }
+        return left == right && Long.bitCount(left) >= 2 && Math.abs(l+r) < .55f;
+    }
+
+    static boolean flatRidge(byte[] g, int w, int h, int x, int y, float gap) {
+        int r = Math.round(.7f*gap);
+        if (x < r || x+r >= w || y < r || y+r >= h) return false;
+        int rows = 0, longRows = 0, run = 0, broad = 0;
+        for (int v = y-r; v <= y+r; v++) {
+            int hits = 0;
+            for (int u = x-r; u <= x+r; u++) if ((g[v*w+u]&255) < 155) hits++;
+            if (hits < .55f*gap) {
+                run = broad = 0;
+                continue;
+            }
+            run++;
+            if (hits >= 1.3f*gap) broad++;
+            if (run > rows) {
+                rows = run;
+                longRows = broad;
+            }
+        }
+        return rows >= .4f*gap && rows <= .82f*gap && 2*longRows >= rows;
+    }
+
+    // A slanted three above a triplet may borrow its middle note's beam.
+    // Ledger-line heads cannot form isolated, vertically elongated components.
+    private static boolean raisedDigit(List<ScoreNoteEvent> notes, ScoreNoteEvent n, float span, float gap) {
+        float left = 0, right = 0;
+        boolean below = false;
+        for (var p : notes) {
+            if (p == n || p.measureIndex() != n.measureIndex() || p.staffIndex() != n.staffIndex()) continue;
+            float dx = (p.positionInMeasure()-n.positionInMeasure())*span/gap;
+            if (Math.abs(dx) > 2.8f) continue;
+            if (p.stemDirection() != -1 || p.beamCount() != 1 || p.tupletDivisor() != 3
+                    || p.staffStep() >= n.staffStep() || p.staffStep() > 8 || ScoreNoteTiming.grace(p)) return false;
+            if (Math.abs(dx) < .35f && !below && p.staffStep() <= n.staffStep()-3) below = true;
+            else if (dx < -1.2f && left == 0) left = dx;
+            else if (dx > 1.2f && right == 0) right = dx;
+            else return false;
+        }
+        return below && left != 0 && right != 0 && Math.abs(left+right) < .55f;
+    }
+
+    static boolean slantedDigit(byte[] g, int w, int h, int x, int y, float gap) {
+        int l = Math.round(x-1.5f*gap), r = Math.round(x+1.5f*gap);
+        int t = Math.round(y-1.6f*gap), b = Math.round(y+.75f*gap);
+        if (l < 0 || t < 0 || r >= w || b >= h) return false;
+        for (var c : RawNumeralComponents.captureLongWindow(g,w,h,l,t,r,b).components()) {
+            int width = c.right-c.left+1, height = c.bottom-c.top+1;
+            if (c.left <= l || c.right >= r || c.top <= t || c.bottom >= b
+                    || c.left > x || c.right < x || c.bottom < y || c.top > y
+                    || height < 1.25f*gap || height > 1.8f*gap || width > 1.65f*gap
+                    || width < .8f*gap || height < .90f*width) continue;
+            int upper = 0, lower = 0, nu = 0, nl = 0;
+            for (int i = 0; i < c.size(); i++) {
+                int p = c.pixel(i);
+                if (p/w < c.top + height/3) { upper += p%w-x; nu++; }
+                if (p/w > c.bottom - height/3) { lower += p%w-x; nl++; }
+            }
+            return nu > 0 && nl > 0 && (float)upper/nu - (float)lower/nl > .22f*gap;
+        }
+        return false;
+    }
+
+    // A short returning flag crossing a rule can be read as a second head.
+    // Resolve the dotted-quarter/eighth pair only with the printed diagonal tail.
+    private static int flagOwner(ScorePageInterpretation page, int id, byte[] g, int w, int h, float gap) {
+        var notes = page.notes();
+        var n = notes.get(id);
+        var bar = page.measures().get(n.measureIndex());
+        float span = (bar.right()-bar.left())*w;
+        int owner = -1, before = -1;
+        for (int j = 0; j < notes.size(); j++) {
+            var a = notes.get(j);
+            if (j == id || a.measureIndex() != n.measureIndex() || a.staffIndex() != n.staffIndex()) continue;
+            float dx = (a.positionInMeasure()-n.positionInMeasure())*span/gap;
+            if (dx < -1) {
+                if (before < 0 || a.positionInMeasure() > notes.get(before).positionInMeasure()) before = j;
+                continue;
+            }
+            if (owner >= 0 || Math.abs(dx) > .25f || a.stemDirection() != -1 || a.beamCount() != 0
+                    || a.unbeamedDurationBeats() != 1 || a.augmentationDots() != 0 || a.tupletDivisor() != 1
+                    || a.crossStaffBeam() || a.articulations() != 0 || a.tiedFromPrevious()
+                    || a.staffStep()-n.staffStep() != 4 || page.clockContextSource().ownsNote(j)) return -1;
+            owner = j;
+        }
+        if (before < 0 || owner < 0) return -1;
+        var prev = notes.get(before);
+        var head = notes.get(owner);
+        if (prev.augmentationDots() != 1 || prev.unbeamedDurationBeats() != 1 || prev.beamCount() != 0
+                || prev.stemDirection() != -1 || prev.tupletDivisor() != 1 || prev.staffStep() != head.staffStep())
+            return -1;
+        int x = Math.round(bar.left()*w+head.positionInMeasure()*span);
+        return returningTail(g,w,h,x,Math.round(head.pageY()*h),gap) ? owner : -1;
+    }
+
+    static boolean returningTail(byte[] g, int w, int h, int x, int y, float gap) {
+        if (x < gap || x+gap >= w || y < 0 || y+3*gap >= h) return false;
+        int stem = 0, top = 0, end = 0;
+        for (int i = Math.round(.5f*gap); i <= 2.4f*gap; i++) {
+            int p = (y+i)*w+x;
+            boolean shaft = false;
+            for (int k = Math.round(.27f*gap); k <= .63f*gap; k++)
+                if ((g[p-k]&255) < 150) shaft = true;
+            if (shaft) stem++;
+            if (i < 1.35f*gap) continue;
+            int right = 0, left = 0;
+            for (int k = 1; k <= .65f*gap; k++) {
+                if ((g[p+k]&255) < 150) right++;
+                if ((g[p-k]&255) < 150) left++;
+            }
+            if (i < 1.8f*gap && right >= .22f*gap && left <= .33f*gap) top++;
+            if (i > 2.05f*gap && right == 0 && left >= .18f*gap) end++;
+        }
+        return stem >= 1.75f*gap && top >= .18f*gap && end >= .18f*gap;
+    }
+
     private static ScorePageInterpretation reverseStem(ScorePageInterpretation page, byte[] gray,
             int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
         var notes = page.notes();
         if (notes.size() > 512) return page;
         var remove = new BitSet();
+        var flagged = new BitSet();
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
-            if (n.staffCount() != 2 || n.stemDirection() != 1 || n.beamCount() != 0
-                    || n.unbeamedDurationBeats() != 1 || n.augmentationDots() != 0 || n.tupletDivisor() != 1
+            if (n.staffCount() != 2 || n.stemDirection() < 0 || n.augmentationDots() != 0
                     || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.tiedFromPrevious()
                     || n.boundaryTies() != 0 || n.articulations() != 0 || n.crossStaffBeam() || n.octaveShift() != 0
                     || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
@@ -164,6 +303,28 @@ final class EnsembleBeamEnds {
                     || page.clockContextSource().ownsNote(i)) continue;
             var bar = page.measures().get(n.measureIndex());
             float gap = staffs.get(n.staffIndex()).gap(), span = (bar.right()-bar.left()) * w;
+            if (n.stemDirection() == 0 && n.beamCount() == 2 && n.tupletDivisor() == 1) {
+                int owner = flagOwner(page,i,gray,w,h,gap);
+                if (owner >= 0) {
+                    remove.set(i);
+                    flagged.set(owner);
+                }
+                continue;
+            }
+            if (n.staffStep() >= 10 && (n.staffStep() & 1) == 0
+                    && n.stemDirection() == 0 && n.beamCount() == 1 && n.tupletDivisor() == 3) {
+                if (raisedDigit(notes,n,span,gap) && slantedDigit(gray,w,h,
+                        Math.round(bar.left()*w+n.positionInMeasure()*span),Math.round(n.pageY()*h),gap))
+                    remove.set(i);
+                continue;
+            }
+            if (n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.tupletDivisor() != 1) continue;
+            if (n.stemDirection() == 0) {
+                if (tieFragment(notes,n,span,gap) && flatRidge(gray,w,h,
+                        Math.round(bar.left()*w+n.positionInMeasure()*span),Math.round(n.pageY()*h),gap))
+                    remove.set(i);
+                continue;
+            }
             int owner = -1;
             for (int j = 0; j < notes.size(); j++) {
                 var p = notes.get(j);
@@ -187,7 +348,7 @@ final class EnsembleBeamEnds {
         var fixed = new ArrayList<ScoreNoteEvent>();
         var owners = new ArrayList<Integer>();
         for (int i = 0; i < notes.size(); i++) if (!remove.get(i)) {
-            fixed.add(notes.get(i));
+            fixed.add(flagged.get(i) ? notes.get(i).withBeamAndStem(1,-1,0) : notes.get(i));
             owners.add(i);
         }
         return page.withNotes(fixed, owners).withClockContextSource(
