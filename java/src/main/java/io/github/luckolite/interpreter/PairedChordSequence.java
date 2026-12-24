@@ -172,6 +172,11 @@ final class PairedChordSequence {
                         || c.quarters < 2 || c.notes.size() > c.quarters + 1) return false;
                 int stem = 0;
                 for (var n : c.notes) {
+                    // An isolated final flag can face away from the chord. Require
+                    // another suspect flag in this hand and no tie or rest evidence.
+                    if (i == lane.size() - 1 && suspect == h && n.beamCount() == 1
+                            && n.augmentationDots() == 0 && !n.tiedFromPrevious() && n.boundaryTies() == 0)
+                        continue;
                     if (n.augmentationDots() != 0 || n.beamCount() == 0 && n.unbeamedDurationBeats() != 1
                             || stem * n.stemDirection() < 0) return false;
                     if (n.stemDirection() != 0) stem = n.stemDirection();

@@ -1100,27 +1100,140 @@ final class PairedStaffHeader {
                 : new Strip(labels, gray, w, h, left, staff.top() + offset, gap);
     }
 
+    // Require two complete bars in each hand before using durations to break
+    // a close optical tie between two printed numerator readings.
+    static int compoundCount(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {
+        double[] span = new double[4], duration = new double[4];
+        float[] left = {-1, -1, -1, -1};
+        for (var n : notes) {
+            if (n.measureIndex() > 1) continue;
+            if (n.measureIndex() < 0 || n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
+                    || n.tupletDivisor() != 1 || NoteOrnament.tremoloBeams(n.articulations()) != 0) return 0;
+            int i = 2 * n.measureIndex() + n.staffIndex();
+            double beats = ScoreNoteTiming.writtenDurationBeats(n);
+            if (n.positionInMeasure() < left[i] - .024f) return 0;
+            if (n.positionInMeasure() - left[i] <= .024f) {
+                if (beats != duration[i]) return 0;
+                continue;
+            }
+            left[i] = n.positionInMeasure();
+            duration[i] = beats;
+            span[i] += beats;
+            if (span[i] > 4.5) return 0;
+        }
+        for (var r : rests) {
+            if (r.measureIndex() > 1) continue;
+            if (r.measureIndex() < 0 || r.staffCount() != 2 || r.staffIndex() < 0 || r.staffIndex() > 1
+                    || r.kind() != ScoreRestEvent.Kind.LITERAL) return 0;
+            span[2 * r.measureIndex() + r.staffIndex()] += r.durationBeats();
+        }
+        for (int i = 0; i < 4; i++) if (left[i] < 0 || span[i] != span[0]) return 0;
+        return span[0] == 4.5 ? 9 : span[0] == 3 ? 6 : 0;
+    }
+
+    private static boolean supportsCount(Strip a, Strip b, int x, int beats) {
+        if (a.digit(x, TOP + 30, true).agreed(b.digit(x, TOP + 30, true)) != 8) return false;
+        var top = a.digit(x, TOP + 10, false);
+        var bottom = b.digit(x, TOP + 10, false);
+        if (top.value != beats && bottom.value != beats) return false;
+        var other = top.value == beats ? b : a;
+        float alternative = match(other.ink, DIGITS[beats], x, TOP + 10, 3, 2, 14, 20, 2).score;
+        return Math.min(Math.min(top.score, bottom.score), alternative) >= .60f
+                && (top.value == beats ? bottom.score : top.score) - alternative <= .06f;
+    }
+
+    // Require two consecutive bars of evidence. Each bar may have a different
+    // divided staff. A full line or two lines closed by rests can witness it.
+    static int dividedCount(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {
+        if (notes.size() < 10 || notes.size() > 192) return 0;
+        int common = 3;
+        for (int bar = 0; bar < 2; bar++) {
+            int candidates = 0;
+            hands: for (int hand = 0; hand < 2; hand++) {
+                double up = 0, down = 0, silence = 0;
+                float column = -1;
+                int stems = 0, shared = 0;
+                double upper = 0, lower = 0;
+                for (var n : notes) {
+                    if (n.staffIndex() != hand || n.measureIndex() != bar) continue;
+                    if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor() != 1
+                            || n.crossStaffBeam() || n.augmentationDots() > 1 || n.beamCount() > 2
+                            || n.stemDirection() == 0 || ScoreNoteTiming.grace(n)) continue hands;
+                    if (NoteOrnament.tremoloBeams(n.articulations()) != 0) continue hands;
+                    float x = n.positionInMeasure();
+                    if (x < column - .012f) continue hands;
+                    if (x > column + .012f) {
+                        column = x;
+                        stems = 0;
+                    }
+                    int bit = n.stemDirection() > 0 ? 1 : 2;
+                    double d = ScoreNoteTiming.writtenDurationBeats(n);
+                    if ((stems & bit) != 0) {
+                        if (d != (bit == 1 ? upper : lower)) continue hands;
+                        continue;
+                    }
+                    if (bit == 1) { up += d; upper = d; }
+                    else { down += d; lower = d; }
+                    stems |= bit;
+                    if (stems == 3) shared++;
+                }
+                if (shared < 2) continue;
+                for (var rest : rests)
+                    if (rest.measureIndex() == bar && rest.staffIndex() == hand
+                            && rest.kind() == ScoreRestEvent.Kind.LITERAL)
+                        silence += rest.durationBeats();
+                double line = Math.max(up, down);
+                double total = up + down + silence;
+                if (line == 3 || line < 3 && total == 6) candidates |= 1;
+                if (line == 4.5 || line < 4.5 && total == 9) candidates |= 2;
+            }
+            common &= candidates;
+        }
+        return common == 1 ? 6 : common == 2 ? 9 : 0;
+    }
+
+
     static ScorePageInterpretation localCompound(ScorePageInterpretation score, byte[] labels,
             byte[] gray, int w, int h) {
         if (!score.meterChanges().isEmpty() || score.openingPickup() || score.measures().size() < 2
                 || score.firstMeasureNumber() != 0 || labels == null || gray == null
                 || labels.length != (long) w * h || gray.length != labels.length) return score;
         int[] dotted = new int[2];
+        boolean early = false;
         for (var n : score.notes()) {
             if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return score;
-            if (n.measureIndex() == 0 && n.positionInMeasure() < .10) return score;
+            if (n.measureIndex() == 0 && n.positionInMeasure() < .10) early = true;
             if (n.augmentationDots() == 1 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1
                     && n.kind() == ScoreNoteEvent.Kind.PITCHED && !ScoreNoteTiming.grace(n))
                 dotted[n.staffIndex()]++;
         }
-        if (Math.min(dotted[0], dotted[1]) < 2) return score;
+        int count = early || Math.min(dotted[0], dotted[1]) < 2 ? compoundCount(score.notes(), score.rests()) : -1;
+        int divided = count <= 0 ? dividedCount(score.notes(), score.rests()) : 0;
+        if (count == 0 && divided == 0) return score;
         var first = score.measures().get(0);
         var staffs = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, List.of(first));
         if (staffs.size() != 2) return score;
         int edge = Math.round(first.left() * w);
+        if (divided != 0) {
+            int center = edge - Math.round(1.5f * staffs.get(0).gap());
+            var a = localStrip(labels, gray, w, h, center, staffs.get(0));
+            var b = localStrip(labels, gray, w, h, center, staffs.get(1));
+            if (a != null && b != null)
+                for (int x = 10; x <= 28; x += 2)
+                    if (supportsCount(a, b, x, divided))
+                        return score.withMeterChanges(List.of(new ScoreMeterChange(0, divided, 8)));
+            if (count == 0) return score;
+        }
         var upper = localStrip(labels, gray, w, h, edge, staffs.get(0));
         var lower = localStrip(labels, gray, w, h, edge, staffs.get(1));
         if (upper == null || lower == null) return score;
+        if (count > 0) {
+            for (int x = 8; x <= 24; x += 2)
+                if (supportsCount(upper, lower, x, count))
+                    return score.withMeterChanges(List.of(new ScoreMeterChange(0, count, 8)));
+            return score;
+        }
         for (int x = 16; x <= 24; x += 2) {
             int beats = upper.digit(x, TOP + 10, false).agreed(lower.digit(x, TOP + 10, false));
             if (beats != 6 && beats != 9) continue;

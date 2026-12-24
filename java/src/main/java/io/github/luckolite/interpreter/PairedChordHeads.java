@@ -76,7 +76,7 @@ final class PairedChordHeads {
                 }
             }
         }
-        if (insert.isEmpty()) return score;
+        if (insert.isEmpty()) return splitBeamHead(score, gray, width, height, staffs);
         var owners = new ArrayList<Integer>();
         var restored = new ArrayList<ScoreNoteEvent>();
         for (int i = 0; i < notes.size(); i++) {
@@ -250,5 +250,77 @@ final class PairedChordHeads {
             if (dark >= 75 && reference >= 75 && different <= 24) return true;
         }
         return false;
+    }
+
+    // A staff rule through a filled head can split its mask vertically.
+    // An alleged third must be too short and match the single printed
+    // head on both sides. Never merge seconds or opposite stem directions.
+    private static ScorePageInterpretation splitBeamHead(ScorePageInterpretation score, byte[] ink,
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = score.notes();
+        for (int i = 1; i + 2 < notes.size(); i++) {
+            var a = notes.get(i);
+            var b = notes.get(i + 1);
+            if (a.beamCount() == 0 || a.staffIndex() < 0 || a.staffIndex() > 1
+                    || a.stemDirection() == 0 || a.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || b.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || Math.abs(a.staffStep() - b.staffStep()) != 2 || !parallel(a, b) || !parallel(b, a)) continue;
+            float gap = staffs.get(a.staffIndex()).gap();
+            var bar = score.measures().get(a.measureIndex());
+            float scale = width * (bar.right() - bar.left()), base = width * bar.left();
+            float x = (a.positionInMeasure() + b.positionInMeasure()) / 2;
+            float y = (a.pageY() + b.pageY()) / 2;
+            float sep = Math.abs(a.pageY() - b.pageY()) * height;
+            if (!(gap >= 12 && gap <= 34) || sep < gap * .32 || sep > gap * .75
+                    || Math.abs(a.positionInMeasure() - b.positionInMeasure()) * scale > .18 * gap) continue;
+            int step = (a.staffStep() + b.staffStep()) / 2;
+            int sign = Integer.MIN_VALUE;
+            boolean valid = true;
+            for (int direction : new int[]{-1, 1}) {
+                boolean match = false;
+                float distance = 0;
+                for (int k = 1; k <= 8; k++) {
+                    int j = direction < 0 ? i - k : i + 1 + k;
+                    if (j < 0 || j >= notes.size()) break;
+                    var n = notes.get(j);
+                    if (n.measureIndex() != a.measureIndex()) break;
+                    if (n.staffIndex() != a.staffIndex()) continue;
+                    float dx = direction * (n.positionInMeasure() - x) * scale;
+                    if (dx < .5f * gap) {
+                        if (Math.abs(n.staffStep() - step) <= 1) valid = false;
+                        continue;
+                    }
+                    if (distance == 0) distance = dx;
+                    if (dx > distance + .25f * gap || dx > gap * 5) break;
+                    if (n.staffStep() != step || !parallel(n, a) || Math.abs(n.pageY() - y) * height > gap * .23) continue;
+                    if (match || sign != Integer.MIN_VALUE && sign != n.writtenAccidental()) valid = false;
+                    sign = n.writtenAccidental();
+                    match = matches(ink, width, height, base + scale * x, base + scale * n.positionInMeasure(), y * height, gap);
+                }
+                if (!match) valid = false;
+            }
+            if (!valid) continue;
+            var corrected = new ScoreNoteEvent(a.measureIndex(), x, step, a.staffIndex(), 2, y,
+                    false, 0, a.beamCount(), sign, 0).withClef(a.clefBottomDiatonic())
+                    .withStemDirection(a.stemDirection()).withTupletRatio(a.tupletDivisor(), a.tupletNormalNotes());
+            var owners = new ArrayList<Integer>();
+            var edited = new ArrayList<ScoreNoteEvent>();
+            for (int j = 0; j < notes.size(); j++) if (j != i + 1) {
+                owners.add(j);
+                edited.add(j == i ? corrected : notes.get(j));
+            }
+            return score.withNotes(edited, owners)
+                    .withClockContextSource(score.clockContextSource().afterNoteInsertions(owners));
+        }
+        return score;
+    }
+
+    private static boolean parallel(ScoreNoteEvent n, ScoreNoteEvent ref) {
+        return !unsafe(n) && n.measureIndex() == ref.measureIndex() && n.staffIndex() == ref.staffIndex()
+                && n.beamCount() == ref.beamCount() && n.stemDirection() == ref.stemDirection()
+                && n.clefBottomDiatonic() == ref.clefBottomDiatonic() && !n.crossStaffBeam()
+                && n.augmentationDots() == 0 && n.articulations() == 0 && n.octaveShift() == 0
+                && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
+                && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && n.kind() == ScoreNoteEvent.Kind.PITCHED;
     }
 }

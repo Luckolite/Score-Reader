@@ -896,6 +896,7 @@ final class RecurringPianoPulse {
             row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
             var silence = rests.getOrDefault(e.getKey(), List.of());
             offbeatReplies(row, silence, out);
+            subdividedPulse(row, silence, out);
             closingVoices(row, silence, out);
             if (silence.size() == 2) parallelChords(row, silence, out);
             if (silence.size() == 1) {
@@ -975,5 +976,61 @@ final class RecurringPianoPulse {
                 beat += span - 1;
             }
         });
+    }
+    // A beamed figure can return to a sustained melody above moving chords.
+    // Require both staves to agree on the chord attacks and the final release.
+    private static void subdividedPulse(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+                                        Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if (rests.size() > 1 || row.size() < 14) return;
+        boolean release = !rests.isEmpty();
+        var bass = columns(row, 1, true);
+        if (bass.size() != 3 || !bass.get(1).sameChord(bass.get(2))) return;
+        var line = columns(row, 0, true);
+        if (line.size() != (release ? 7 : 6) || line.get(0).size() < 2 || line.get(4).size() < 2) return;
+        for (var n : row)
+            if (n.tiedFromPrevious() || n.boundaryTies() != 0 || n.leadingRestBeats() != 0
+                    || n.followingRestBeats() != 0 && !(release && bass.get(2).contains(n) && n.followingRestBeats() == .5)
+                    || n.augmentationDots() != 0 || out.containsKey(n)) return;
+        for (int i = 0; i < 3; i++) {
+            var chord = bass.get(i);
+            if (chord.size() < 2 || Math.abs(chord.x() - line.get(i == 0 ? 0 : i + 3).x()) > .03) return;
+            double duration = release && i > 0 ? .5 : 1;
+            for (var n : chord)
+                if (ScoreNoteTiming.writtenDurationBeats(n) != duration) return;
+        }
+        if (release) {
+            var r = rests.get(0);
+            double beat = bass.get(2).x() - bass.get(1).x();
+            if (beat < .1 || Math.abs(r.positionInMeasure() - bass.get(2).x() - beat * .5) > .22 * beat) return;
+            var tail = line.get(6);
+            if (r.kind() != ScoreRestEvent.Kind.LITERAL || r.staffIndex() != 1 || r.durationBeats() != .5
+                    || Math.abs(r.positionInMeasure() - tail.x()) > .03 || tail.size() != 1
+                    || !tail.singles() || tail.get(0).stemDirection() != 1) return;
+        }
+        var start = line.get(0).stream().max(Comparator.comparingInt(ScoreNoteEvent::staffStep)).get();
+        var held = line.get(4).stream().max(Comparator.comparingInt(ScoreNoteEvent::staffStep)).get();
+        if (start.stemDirection() != 1 || start.beamCount() != 2 || held.stemDirection() < 0
+                || held.unbeamedDurationBeats() != 1 || held.beamCount() != 0 || held.staffStep() != start.staffStep()) return;
+        for (int i : new int[]{0, 4, 5})
+            for (var n : line.get(i))
+                if (n != start && n != held && (n.stemDirection() > 0 || n.staffStep() >= held.staffStep()
+                        || ScoreNoteTiming.writtenDurationBeats(n) != (release && i > 0 ? .5 : 1))) return;
+        double step = (line.get(4).x() - line.get(0).x()) / 4;
+        int strong = 0;
+        for (int i = 1; i < 4; i++) {
+            var col = line.get(i);
+            var n = col.get(0);
+            if (col.size() != 1 || n.stemDirection() < 0 || n.beamCount() > 2
+                    || Math.abs(col.x() - line.get(0).x() - i * step) > .4 * step) return;
+            if (n.beamCount() == 2) strong++;
+        }
+        if (strong < 2) return;
+        for (int i = 1; i < 4; i++) assign(line.get(i), .25 * i, .25, 3, out);
+        out.put(held, new GrandStaffPulseClock.Placement(1, release ? 1.5 : 2, 3));
+        if (release) {
+            assign(line.get(5), 2, .5, 3, out);
+            assign(bass.get(2), 2, .5, 3, out);
+            assign(line.get(6), 2.5, .5, 3, out);
+        }
     }
 }

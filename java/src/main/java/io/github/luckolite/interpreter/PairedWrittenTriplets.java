@@ -22,6 +22,7 @@ final class PairedWrittenTriplets {
     static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange inherited) {
         score = RepeatedTripletOpening.apply(score, inherited);
         score = handoff(score, inherited);
+        score = nestedDivisions(score, inherited);
         score = repeatedDivisions(score, inherited);
         score = quarterDivisions(score, inherited);
         var bars = prove(score, false, inherited);
@@ -209,6 +210,79 @@ final class PairedWrittenTriplets {
         return score.withNotes(repaired, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
     }
+
+    // In duple time a tied bass dividing its last beat into thirds can support
+    // a slower 1:2 division above it. Require nearby printed triplets, no
+    // connecting beam, and a half chord that otherwise exceeds the bar.
+    private static ScorePageInterpretation nestedDivisions(ScorePageInterpretation score, ScoreMeterChange inherited) {
+        var notes = score.notes();
+        if ((inherited == null || inherited.numerator() != 2 || inherited.denominator() != 4)
+                && score.meterChanges().stream().noneMatch(m -> m.numerator() == 2 && m.denominator() == 4))
+            return score;
+        var nearby = new HashSet<Integer>();
+        for (var n : notes) if (n.tupletDivisor() == 3 && n.tupletNormalNotes() == 2) {
+            nearby.add(n.measureIndex() - 1);
+            nearby.add(n.measureIndex() + 1);
+        }
+        if (nearby.isEmpty()) return score;
+        for (var r : score.rests()) nearby.remove(r.measureIndex());
+        for (var group : score.beamSource().resolve().groups())
+            for (var c : group.columns()) for (int i : c.owners()) nearby.remove(notes.get(i).measureIndex());
+        var rows = new HashMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) if (nearby.contains(notes.get(i).measureIndex()))
+            rows.computeIfAbsent(notes.get(i).measureIndex(), k -> new ArrayList<>()).add(i);
+        var changed = new ArrayList<>(notes);
+        boolean found = false;
+        bars: for (var entry : rows.entrySet()) {
+            int m = entry.getKey();
+            var meter = inherited;
+            for (var change : score.meterChanges()) if (change.measureIndex() <= m) meter = change;
+            if (meter == null || meter.numerator() != 2 || meter.denominator() != 4
+                    || m < 0 || m >= score.measures().size() || m == 0 && score.openingPickup()
+                    || score.measures().get(m).cadenceQuarterBeats() != 0) continue;
+            var row = entry.getValue();
+            if (row.size() < 7 || row.size() > 15) continue;
+            row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var bass = new ArrayList<Integer>();
+            var shortChord = new ArrayList<Integer>();
+            var longChord = new ArrayList<Integer>();
+            for (int i : row) {
+                var n = notes.get(i);
+                if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam()
+                        || n.augmentationDots() != 0 || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || n.beamCount() != 1 && NoteOrnament.tremoloBeams(n.articulations()) != 0) continue bars;
+                if (n.staffIndex() == 1) bass.add(i);
+                else if (n.beamCount() == 1) shortChord.add(i);
+                else if (n.beamCount() == 0 && n.unbeamedDurationBeats() == 2) longChord.add(i);
+                else continue bars;
+            }
+            if (bass.size() != 3 || shortChord.size() < 2 || longChord.size() < 2) continue;
+            var start = notes.get(bass.get(0));
+            var tie = notes.get(bass.get(1));
+            var end = notes.get(bass.get(2));
+            if (!tie.tiedFromPrevious() || start.staffStep() != tie.staffStep()
+                    || ScoreNoteTiming.writtenDurationBeats(start) != 1 || tie.beamCount() != 1
+                    || end.beamCount() != 1 || end.tiedFromPrevious()) continue;
+            double unit = (tie.positionInMeasure() - start.positionInMeasure()) / 3;
+            if (unit < .10 || unit > .18 || Math.abs(end.positionInMeasure() - tie.positionInMeasure() - unit) > .3 * unit)
+                continue;
+            for (int i : shortChord)
+                if (Math.abs(notes.get(i).positionInMeasure() - start.positionInMeasure()) > .025) continue bars;
+            for (int i : longChord)
+                if (Math.abs(notes.get(i).positionInMeasure() - start.positionInMeasure() - 2 * unit) > .35 * unit)
+                    continue bars;
+            for (int i : row) if (i != bass.get(0)) {
+                var n = notes.get(i);
+                if (i == bass.get(2) || shortChord.contains(i)) n = n.withBeamAndStem(0, n.stemDirection(), 1);
+                changed.set(i, n.withTupletRatio(3, 2));
+            }
+            found = true;
+        }
+        return found ? score.withNotes(changed, IntStream.range(0, changed.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource()) : score;
+    }
+
 
     static Map<ScoreNoteEvent, Double> onsets(ScorePageInterpretation score) {
         var result = new IdentityHashMap<ScoreNoteEvent, Double>();

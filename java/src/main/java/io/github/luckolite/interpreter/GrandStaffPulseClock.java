@@ -1391,6 +1391,7 @@ final class GrandStaffPulseClock {
         for (var r : score.rests()) rests.computeIfAbsent(r.measureIndex(), k -> new ArrayList<>()).add(r);
         var result = new IdentityHashMap<ScoreNoteEvent, Placement>();
         if (score.meterChanges().size() == 1) RestClosedPulses.resolve(score, result);
+        InterleavedDivisions.place(score, result);
         IdentityHashMap<ScoreNoteEvent, Integer> indices = null;
         for (var entry : rows.entrySet()) {
             int bar = entry.getKey();
@@ -1477,6 +1478,11 @@ final class GrandStaffPulseClock {
             if (placements == null && meter.numerator() == 6 && bar >= 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0)
                 placements = OffbeatChordPulse.resolve(entry.getValue(), rests.getOrDefault(bar, List.of()));
+            if (bar >= 0 && bar < score.measures().size()
+                    && score.measures().get(bar).cadenceQuarterBeats() == 0) {
+                var lines = CompoundStemClock.resolve(entry.getValue(), rests.getOrDefault(bar, List.of()), meter.numerator() / 3);
+                if (lines != null) placements = lines;
+            }
             if (placements != null) result.putAll(placements);
         }
         SplitOffbeatChords.place(score, rows, rests, result);

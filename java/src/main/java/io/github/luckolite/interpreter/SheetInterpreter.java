@@ -1401,6 +1401,7 @@ public final class SheetInterpreter {
         var beforeFinalRhythm = complete;
         complete = HollowStemPairs.restore(complete, gray, annotationGray, width, height, staffs);
         complete = HeldBassRest.apply(complete, annotationGray, width, height, staffs);
+        complete = TwinTremoloChords.apply(complete, inheritedMeter, labels, annotationGray, width, height, staffs);
         complete = WholeStackGaps.apply(complete, annotationGray, width, height, staffs);
         complete = OpenChordHeads.apply(complete, gray, annotationGray, width, height, staffs);
         complete = DottedOpenChordInk.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
@@ -1410,8 +1411,11 @@ public final class SheetInterpreter {
             complete = ScoreExpressionDetector.resolve(complete,
                     inheritedMeter == null ? Float.NaN : inheritedMeter.quarterBeats());
         var beforeSourceClock = complete;
+        complete = OutsideQuarterRest.apply(complete, annotationGray, width, height, staffs);
+        complete = EdgeHeadInk.apply(complete, annotationGray, width, height, staffs);
         complete = SharpChordAlias.apply(complete, annotationGray, width, height, staffs);
         complete = CrowdedSharp.apply(complete, annotationGray, width, height);
+        complete = OctaveSignInk.apply(complete, annotationGray, width, height);
         complete = TwinHeaderInk.apply(complete, annotationGray, width, height, staffs);
         complete = ScaleAccidental.apply(complete, annotationGray, width, height, staffs);
         complete = OverlaidThirds.apply(complete, annotationGray, width, height, staffs);

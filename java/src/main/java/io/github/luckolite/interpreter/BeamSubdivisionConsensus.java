@@ -18,6 +18,7 @@ final class BeamSubdivisionConsensus {
         var notes = score.notes();
         var changes = new HashMap<Integer, ScoreNoteEvent>();
         for (var group : source.groups()) {
+            finalPair(score, group, changes);
             int size = group.columns().size();
             if (size > 8 || !group.source().hooks().isEmpty()
                     || group.source().bridges().stream().anyMatch(mask -> mask != 1)) continue;
@@ -36,6 +37,33 @@ final class BeamSubdivisionConsensus {
         for (int i = 0; i < notes.size(); i++) owners.add(i);
         changes.forEach(revised::set);
         return score.withNotes(revised, owners).withClockContextSource(clock.withoutNoteObservations(changes.keySet()));
+    }
+
+    // A secondary bridge joins both ends. If only its last head inherited
+    // the bridge, check the longer spacing of the preceding eighth too.
+    private static void finalPair(ScorePageInterpretation score, ScoreBeamSource.ResolvedGroup group,
+            Map<Integer, ScoreNoteEvent> changes) {
+        var cols = group.columns();
+        if (cols.size() != 3 || group.bridgeMask(0) != 1 || group.bridgeMask(1) != 3
+                || !group.source().hooks().isEmpty()) return;
+        var x = new float[3];
+        ScoreNoteEvent first = null;
+        for (int i = 0; i < 3; i++) {
+            var c = cols.get(i);
+            if (!c.usable() || c.owners().size() != c.source().members().size()) return;
+            x[i] = score.notes().get(c.owners().get(0)).positionInMeasure();
+            for (int id : c.owners()) {
+                var n = score.notes().get(id);
+                if (first == null) first = n;
+                if (!ordinary(n) || n.tupletDivisor() != 1 || n.stemDirection() == 0
+                        || n.measureIndex() != first.measureIndex() || n.staffIndex() != first.staffIndex()
+                        || n.stemDirection() != first.stemDirection() || n.beamCount() != (i == 2 ? 2 : 1)
+                        || Math.abs(n.positionInMeasure() - x[i]) > .012) return;
+            }
+        }
+        float step = x[2] - x[1];
+        if (step < .025 || x[1] - x[0] < 1.2 * step || x[1] - x[0] > 2.4 * step) return;
+        for (int id : cols.get(1).owners()) changes.put(id, score.notes().get(id).withBeamCount(2));
     }
 
     private static boolean ordinary(ScoreNoteEvent n) {

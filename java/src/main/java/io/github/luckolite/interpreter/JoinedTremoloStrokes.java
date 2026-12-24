@@ -16,7 +16,11 @@ final class JoinedTremoloStrokes {
         for (var pair : source.performanceResolution().resolved()) {
             var a = notes.get(pair.first().get(0));
             var b = notes.get(pair.second().get(0));
-            if (!joined(pair.source(), a, b)) continue;
+            if (!joined(pair.source(), a, b)
+                    && !(pair.source().strokes() == 3 && pair.source().first().size() == 1
+                    && pair.source().second().size() == 1 && endpoint(a) && endpoint(b)
+                    && pair.source().clockPolicy() == ScoreTremoloSource.ClockPolicy.SHARED_DURATION
+                    && a.stemDirection() == b.stemDirection())) continue;
             for (int dir : new int[] {a.stemDirection(), -a.stemDirection()}) {
                 var lane = new java.util.ArrayList<ScoreNoteEvent>();
                 for (var n : notes) {
