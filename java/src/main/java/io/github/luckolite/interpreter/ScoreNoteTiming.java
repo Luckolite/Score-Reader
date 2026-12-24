@@ -841,6 +841,8 @@ public final class ScoreNoteTiming {
             if (!voice.isEmpty() && grace(voice.get(0)) && voice.get(0).leadingRestBeats() > 0) {
                 double placed = closedGracePrefixBeat(target, voice, measureVoice(target, metrical), beats);
                 if (Double.isFinite(placed)) return placed;
+                // An incomplete grace-led bar has no verified closing clock.
+                return beatInMeasure(target, metrical, beats, false);
             }
         }
         return beatInMeasure(target, metrical, beats);
@@ -919,6 +921,11 @@ public final class ScoreNoteTiming {
     /** Uses written beam/dot values to correct close onsets that spatial spacing compresses. */
     public static double beatInMeasure(
             ScoreNoteEvent target, List<ScoreNoteEvent> notes, float beatsPerMeasure) {
+        return beatInMeasure(target, notes, beatsPerMeasure, true);
+    }
+
+    private static double beatInMeasure(ScoreNoteEvent target, List<ScoreNoteEvent> notes,
+            float beatsPerMeasure, boolean allowTerminalEighth) {
         var sharedFlag = sharedClosingFlagClock(target, notes, beatsPerMeasure);
         if (sharedFlag != null) return sharedFlag.onset();
         if (target == null || notes == null || notes.isEmpty())
@@ -1106,6 +1113,7 @@ public final class ScoreNoteTiming {
         }
         double voiceOnset = voiceBeatInMeasure(target, notes, safeBeats);
         double aligned = ScoreCrossStaffAttackClock.alignedCrossStaffOnset(target, notes, safeBeats, voiceOnset);
+        if (!allowTerminalEighth) return aligned;
         double terminal = terminalEighth(target, notes, safeBeats, aligned);
         if (terminal != aligned || timing == null || timing.tremoloAdvances.containsKey(target)) return terminal;
         return ClosingAttack.align(timing.meteredScore, target, notes, safeBeats, terminal);

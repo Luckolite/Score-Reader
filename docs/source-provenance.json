@@ -12134,17 +12134,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "3443fcf7fe01e066ce774de9b96b035f0193b88212b68c99d8eec111382b1b4d",
+      "source_sha256": "aba5112e4c461a476df9eba05362af25aad10a994425bc3ea743a31d71194970",
       "review_note": "Both timing implementations consult the closing attack proof after cross-staff placement, preserving independent durations and tremolos.",
-      "source_normalized_sha256": "64bede667e7f2e9dd242a2349cfdd7e5631515a0d45700a9e1d52dd4b6421c9b",
+      "source_normalized_sha256": "8623976b7fd7eb97298ee709c75c14c700bb6458ac137ce760b2c86d007604ad",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "97c0476fde89cead8ef3d0d5ef1a64a2530a1d9cf57a289e26b814b9a8d15a93",
-      "reviewed_app_commit": "47180d9a0205d05650a5338b24574db12ae5a2da",
+      "standalone_sha256": "bd6cc874f89bae002df86108a1a4cfec3be485ca33b0d93c1ac067a9d99908e8",
+      "reviewed_app_commit": "5ef724a75d94350b422b9d2c85e1d35eae688f7f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "93a1a254ae7631ddd9c9870225d2ce342367867f44210e780f4c5985859d559a",
+      "standalone_normalized_sha256": "741afcb1369b355f23c16510e454ef1398e3996c4cfd85b51e3c3b4e56e25a19",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -12168,7 +12168,8 @@
       "dotted_chord_and_rest_beam_review": "Retain literal secondary-beam written durations when an independently printed opposed rest exactly covers the complete beam run.",
       "printed_nonuplet_review": "Dedicated source-owned nonuplet clock provides the exact 1/9 quarter-beat duration, eight opposed attacks and the aligned following chord. Existing thirty-second timing is unchanged.",
       "sequence30_review": "Reject a late terminal eighth when there is room on the preceding subdivision. Existing adapter differences preserved.",
-      "sequence34_review": "Both timing implementations consult the closing attack proof after cross-staff placement, preserving independent durations and tremolos."
+      "sequence34_review": "Both timing implementations consult the closing attack proof after cross-staff placement, preserving independent durations and tremolos.",
+      "release_grace_fallback_review": "The existing incomplete grace-prefix fallback now suppresses the speculative terminal eighth correction, preserving the unclosed bar clock in both implementations."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
