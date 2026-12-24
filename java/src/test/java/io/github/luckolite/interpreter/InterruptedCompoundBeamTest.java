@@ -224,4 +224,61 @@ public class InterruptedCompoundBeamTest {
         Arrays.fill(ink, 40 * W, 73 * W, (byte)255);
         assertSame(page, read(page));
     }
+
+    private ScorePageInterpretation partialPair(boolean splitFlag, int restX) {
+        restPair(false, true);
+        block(38, 40, 40, 76);
+        block(239, 74, 242, 79);
+        block(248, 74, 251, 79);
+        block(241, 79, 249, 81);
+        block(243, 81, 247, 94);
+        var a = note(0, 32, splitFlag ? 0 : 1, splitFlag ? 0 : 1);
+        var b = note(0, 133, splitFlag ? 2 : 1, 0).withFollowingRest(.5f);
+        var other = new ScoreNoteEvent(1, .1f, 5, 1, 4, 190f/H, false, 0, 0, 2, 1);
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1),
+                new MeasureRegion(0, 1, 0, 1)), List.of(a, b, other, other.withPositionInMeasure(.5f)))
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)))
+                .withRests(List.of(new ScoreRestEvent(0, restX/(float)W, 80f/H, 20f/H, 0, 4, .5)));
+    }
+
+    @Test public void aRetainedRestMustAlignWithOneOfTwoHooks() {
+        var page = partialPair(false, 244);
+        var result = read(page);
+        assertEquals(0, result.notes().get(0).beamCount());
+        assertEquals(page.rests(), result.rests());
+        assertSame(result, read(result));
+        var shifted = partialPair(false, 283);
+        assertSame(shifted, read(shifted));
+        partialPair(false, 244);
+        for (int y = 74; y <= 94; y++) Arrays.fill(ink, y * W + 238, y * W + 255, (byte)255);
+        assertSame(page, read(page));
+    }
+
+    @Test public void aSecondFlagNeedsAnUnbrokenReturnChannelToBeRejected() {
+        var page = partialPair(true, 244);
+        assertSame(page, read(page));
+        block(138, 43, 141, 76);
+        block(149, 56, 153, 66);
+        for (int i = 0; i < 9; i++) block(140+i, 46+i, 144+i, 49+i);
+        var fixed = read(page);
+        assertEquals(1, fixed.notes().get(0).augmentationDots());
+        assertEquals(1, fixed.notes().get(1).beamCount());
+        block(140, 59, 152, 64);
+        assertSame(page, read(page));
+    }
+
+    @Test public void crossingStaffLineCannotSupplyAnOpeningHook() {
+        var prior = score(false);
+        var notes = new ArrayList<>(prior.notes());
+        notes.add(0,note(0,40,2,0));
+        var page = new ScorePageInterpretation(prior.measures(),notes).withMeterChanges(prior.meterChanges());
+        assertEquals(page,read(page));
+        block(20,51,80,51);
+        var fixed = read(page);
+        assertEquals(1,fixed.rests().size());
+        assertEquals(1,fixed.notes().get(0).beamCount());
+        assertEquals(2,fixed.notes().get(5).beamCount());
+        block(46,47,60,54);
+        assertEquals(page,read(page));
+    }
 }

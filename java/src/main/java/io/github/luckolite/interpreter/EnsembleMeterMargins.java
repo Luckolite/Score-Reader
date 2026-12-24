@@ -174,15 +174,92 @@ final class EnsembleMeterMargins {
                     remove.set(i);
             }
         }
-        if (remove.isEmpty()) return page;
-        var fixed = new ArrayList<ScoreNoteEvent>();
-        var owners = new ArrayList<Integer>();
-        for (int i = 0; i < notes.size(); i++) if (!remove.get(i)) {
-            var n = notes.get(i);
-            fixed.add(replace.get(i) ? n.withBeamDotsAndStem(0,1,-1,2) : n);
-            owners.add(i);
+        if (!remove.isEmpty()) {
+            var fixed = new ArrayList<ScoreNoteEvent>();
+            var owners = new ArrayList<Integer>();
+            for (int i = 0; i < notes.size(); i++) if (!remove.get(i)) {
+                var n = notes.get(i);
+                fixed.add(replace.get(i) ? n.withBeamDotsAndStem(0,1,-1,2) : n);
+                owners.add(i);
+            }
+            page = page.withNotes(fixed,owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(remove));
         }
-        return page.withNotes(fixed,owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(remove));
+        return original != null && original.length == g.length ? sharedHalves(page, g, original, w, h, staffs) : page;
+    }
+
+    // A dynamic touching a downstem can resemble a flag. Require a
+    // matching hollow head on both rasters and two independent parts
+    // closing the same four-beat span at both attack positions.
+    private static ScorePageInterpretation sharedHalves(ScorePageInterpretation page, byte[] g,
+            byte[] original, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (page.openingPickup() || page.meterChanges().isEmpty()
+                || page.meterChanges().get(0).measureIndex() != 0
+                || page.meterChanges().get(0).quarterBeats() != 4) return page;
+        var bar = page.measures().get(0);
+        if (bar.cadenceQuarterBeats() != 0) return page;
+        float width = w * (bar.right() - bar.left());
+        var notes = page.notes();
+        ArrayList<ScoreNoteEvent> fixed = null;
+        candidates: for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() != 0 || n.staffCount() != staffs.size() || n.stemDirection() != -1
+                    || n.beamCount() != 1 || n.augmentationDots() > 1 || n.tupletDivisor() != 1
+                    || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.crossStaffBeam()
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || ScoreNoteTiming.grace(n)
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || page.clockContextSource().ownsNote(i)) continue;
+            float gap = staffs.get(n.staffIndex()).gap();
+            ScoreNoteEvent release = null;
+            for (var p : notes) {
+                if (p == n || p.measureIndex() != 0 || p.staffIndex() != n.staffIndex()) continue;
+                if (release != null || p.kind() != ScoreNoteEvent.Kind.PITCHED || p.crossStaffBeam()
+                        || p.visualSize() != ScoreNoteEvent.VisualSize.FULL || p.beamCount() != 0 || p.augmentationDots() != 0
+                        || p.leadingRestBeats() != 0 || p.followingRestBeats() != 0 || p.tupletDivisor() != 1
+                        || p.tiedFromPrevious() || ScoreNoteTiming.grace(p)
+                        || (p.positionInMeasure() - n.positionInMeasure()) * width < 2.5f * gap) continue candidates;
+                release = p;
+            }
+            if (release == null || release.unbeamedDurationBeats() != 1 && release.unbeamedDurationBeats() != 2)
+                continue;
+            int dots = release.unbeamedDurationBeats() == 1 ? 1 : 0;
+            int starts = 0, ends = 0, other = 0;
+            for (var p : notes) {
+                if (p.measureIndex() != 0 || p.staffIndex() == n.staffIndex()) continue;
+                int bit = 1 << p.staffIndex();
+                if (p.staffCount() != staffs.size() || p.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || p.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(p)
+                        || p.beamCount() != 0 || p.tupletDivisor() != 1
+                        || p.leadingRestBeats() != 0 || p.followingRestBeats() != 0) other |= bit;
+                else if (p.unbeamedDurationBeats() == 2 && p.augmentationDots() == dots
+                        && Math.abs(p.positionInMeasure() - n.positionInMeasure()) * width <= .5f * gap) starts |= bit;
+                else if (p.unbeamedDurationBeats() == release.unbeamedDurationBeats() && p.augmentationDots() == 0
+                        && Math.abs(p.positionInMeasure() - release.positionInMeasure()) * width <= .5f * gap) ends |= bit;
+                else other |= bit;
+            }
+            if (Integer.bitCount(starts & ends & ~other) < 2) continue;
+            if (page.beamSource().noteOrigins().size() > i) {
+                var anchor = page.beamSource().noteOrigins().get(i);
+                if (anchor.isPresent()) for (var group : page.beamSource().groups())
+                    for (var column : group.columns()) if (column.members().contains(anchor.get())) continue candidates;
+            }
+            int x = Math.round(w * bar.left() + width * n.positionInMeasure());
+            int y = Math.round(n.pageY() * h);
+            float row = y - ((n.staffStep() & 1) == 0 ? .65f * gap : 0);
+            if (dots == 0 && n.augmentationDots() != 0
+                    || EnsembleSilence.dot(g,w,h,x,row,gap) != (dots == 1)
+                    || EnsembleSilence.dot(original,w,h,x,row,gap) != (dots == 1)) continue;
+            int d = Math.round(.16f * gap), support = 0;
+            for (int u = x-d; u <= x+d; u++) for (int v = y-d; v <= y+d; v++) {
+                if (!open(g,w,h,u,v,gap) || !open(original,w,h,u,v,gap)) continue;
+                if (++support < 3) continue;
+                if (fixed == null) fixed = new ArrayList<>(notes);
+                fixed.set(i,n.withBeamDotsAndStem(0,dots,-1,2));
+                continue candidates;
+            }
+        }
+        return fixed == null ? page : page.withNotes(fixed,
+                java.util.stream.IntStream.range(0,notes.size()).boxed().toList())
+                .withClockContextSource(page.clockContextSource());
     }
 
     private static boolean safe(ScorePageInterpretation page, int i) {

@@ -564,17 +564,42 @@ final class RepeatedQuarterRests {
         var clock = page.clockContextSource();
         List<ScoreNoteEvent> notes = null;
         var rests = new ArrayList<>(page.rests());
-        anchors: for (int id = 0; id < page.rests().size(); id++) {
-            var z = page.rests().get(id);
-            int m = z.measureIndex();
-            if (z.staffCount() != count || z.durationBeats() >= 1 || z.positionInMeasure() < .33f
-                    || z.positionInMeasure() > .61f || z.kind() != ScoreRestEvent.Kind.LITERAL
-                    || clock.ownsRest(id,m) || m == 0 && page.openingPickup()) continue;
-            for (var r : page.rests()) if (r != z && r.measureIndex() == m) continue anchors;
+        // A missed rest in every part leaves no anchor. Use the midpoint
+        // of the two attack columns only as a search window. Every staff
+        // must still show the complete hook in the same printed column.
+        if (page.measures().size() > 256) return page;
+        anchors: for (int m = page.openingPickup() ? 1 : 0; m < page.measures().size(); m++) {
+            int id = -1;
+            for (int j = 0; j < page.rests().size(); j++) {
+                if (page.rests().get(j).measureIndex() != m) continue;
+                if (id != -1) continue anchors;
+                id = j;
+            }
             var bar = page.measures().get(m);
-            float width = (bar.right()-bar.left())*w, gap = staffs.get(z.staffIndex()).gap();
-            if (bar.cadenceQuarterBeats() != 0 || width < 7*gap || z.pageHeight()*h < 2.3f*gap) continue;
-            int x = Math.round(bar.left()*w+z.positionInMeasure()*width);
+            float width = (bar.right()-bar.left())*w, gap = staffs.get(0).gap();
+            float position;
+            double duration = 0;
+            int owner = -1;
+            if (id >= 0) {
+                var z = page.rests().get(id);
+                owner = z.staffIndex();
+                duration = z.durationBeats();
+                position = z.positionInMeasure();
+                if (z.staffCount() != count || duration >= 1 || z.kind() != ScoreRestEvent.Kind.LITERAL
+                        || clock.ownsRest(id,m)) continue;
+                gap = staffs.get(owner).gap();
+                if (z.pageHeight()*h < 2.3f*gap) continue;
+            } else {
+                float min = 1, max = 0;
+                for (var n : page.notes()) if (n.measureIndex() == m) {
+                    min = Math.min(min, n.positionInMeasure());
+                    max = Math.max(max, n.positionInMeasure());
+                }
+                if (min >= max) continue;
+                position = (min + max) * .5f;
+            }
+            if (position < .33f || position > .61f || bar.cadenceQuarterBeats() != 0 || width < 7*gap) continue;
+            int x = Math.round(bar.left()*w+position*width);
             int before = 0, after = 0;
             float first = 0, last = 0;
             var released = new ArrayList<Integer>();
@@ -586,8 +611,8 @@ final class RepeatedQuarterRests {
                         || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.tupletDivisor() != 1
                         || n.augmentationDots() != 0 || n.tiedFromPrevious() || n.boundaryTies() != 0
                         || n.leadingRestBeats() != 0 || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
-                        || (n.followingRestBeats() != 0 && n.followingRestBeats() != z.durationBeats()) || clock.ownsNote(i)) continue anchors;
-                float dx = (n.positionInMeasure()-z.positionInMeasure())*width;
+                        || (n.followingRestBeats() != 0 && n.followingRestBeats() != duration) || clock.ownsNote(i)) continue anchors;
+                float dx = (n.positionInMeasure()-position)*width;
                 if (Math.abs(dx) < 2*gap) continue anchors;
                 if (dx < 0) {
                     if (before != 0 && Math.abs(first-dx) > .55f*gap) continue anchors;
@@ -606,7 +631,14 @@ final class RepeatedQuarterRests {
                 var line = staffs.get(k);
                 if (line.index() != k || line.count() != count || !(line.gap() >= 10 && line.gap() <= 28))
                     continue anchors;
-                centers[k] = quarterAt(g,w,h,x,Math.round((line.top()+line.bottom())*.5f),line.gap());
+                int y = Math.round((line.top()+line.bottom())*.5f);
+                centers[k] = quarterAt(g,w,h,x,y,line.gap());
+                if (id < 0) {
+                    int shift = Math.round(.25f*gap);
+                    if (centers[k] < 0) centers[k] = quarterAt(g,w,h,x+shift,y,line.gap());
+                    if (centers[k] < 0) centers[k] = quarterAt(g,w,h,x-shift,y,line.gap());
+                    if (Math.abs(centers[k]-centers[0]) > .35f*gap) continue anchors;
+                }
                 if (centers[k] < 0) continue anchors;
             }
             if (notes == null) notes = new ArrayList<>(page.notes());
@@ -615,7 +647,7 @@ final class RepeatedQuarterRests {
                 var line = staffs.get(k);
                 var mark = new ScoreRestEvent(m,(centers[k]-w*bar.left())/width,(line.top()+line.bottom())/(2*h),
                         3*line.gap()/h,k,count,1);
-                if (k == z.staffIndex()) rests.set(id,mark);
+                if (k == owner) rests.set(id,mark);
                 else rests.add(mark);
             }
         }

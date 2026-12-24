@@ -114,10 +114,17 @@ public final class MeterGlyphMatcher {
             Reading retry =
                     readStandard(core, width, height, middle, firstLine, gap, "", "", ignored);
             if (retry.text().isBlank()
-                    || (accepted != null && !accepted.text().equals(retry.text())))
-                return readCounterCorroboratedSixEight(
+                    || (accepted != null && !accepted.text().equals(retry.text()))) {
+                var counted = readCounterCorroboratedSixEight(
                         pixels, width, height, middle, firstLine, gap, upperEvidence, lowerEvidence, ignored,
                         original);
+                if (!counted.text().isBlank() || accepted != null || ignored != null
+                        || !upperEvidence.isBlank() || !lowerEvidence.isBlank()
+                        || Math.min(original.topScore(), original.bottomScore()) < .80f
+                        || Math.max(original.topScore(), original.bottomScore()) < .84f
+                        || gap < 8 || !Float.isFinite(gap)) return counted;
+                return lightPair(pixels, core, width, height, middle, firstLine, gap, original);
+            }
             if (accepted == null
                     || Math.min(retry.topScore(), retry.bottomScore())
                             < Math.min(accepted.topScore(), accepted.bottomScore()))
@@ -128,6 +135,35 @@ public final class MeterGlyphMatcher {
                 || (!lowerEvidence.isBlank() && !lowerEvidence.equals(digits[1]))) return original;
         return accepted;
     }
+
+    // If one member of a stacked identical pair barely loses its ink,
+    // require the same two winners at every nearby foreground cutoff.
+    private Reading lightPair(int[] pixels, int[] mask, int width, int height, int middle,
+            int firstLine, float gap, Reading original) {
+        var top = matches(pixels, width, height, 0, middle, firstLine, gap, NUMERATORS, null, false);
+        var bottom = matches(pixels, width, height, middle, height, firstLine, gap, DENOMINATORS, null, false);
+        int digit = top.winner().value();
+        if (digit != bottom.winner().value() || digit <= 0
+                || top.winner().score() - top.runnerScore() < .08f
+                || bottom.winner().score() - bottom.runnerScore() < .08f) return original;
+        String expected = digit + "/" + digit;
+        Reading accepted = null;
+        for (int threshold = 154; threshold <= 158; threshold += 2) {
+            boolean changed = false;
+            for (int i = 0; i < mask.length; i++) {
+                int value = pixels[i] & 255;
+                if (value >= (threshold == 154 ? 150 : threshold - 2) && value < threshold) changed = true;
+                mask[i] = value < threshold ? 0xff000000 : 0xffffffff;
+            }
+            if (!changed) return original;
+            var retry = readAt(mask, width, height, middle, firstLine, gap, "", "", null);
+            if (!expected.equals(retry.text())) return original;
+            if (accepted == null || Math.min(retry.topScore(), retry.bottomScore())
+                    < Math.min(accepted.topScore(), accepted.bottomScore())) accepted = retry;
+        }
+        return accepted;
+    }
+
 
     /** Used only after the same complete numeral pair is proved on a second staff. */
     Reading readPairedDuple(int[] pixels, int width, int height, int middle, int firstLine, float gap) {

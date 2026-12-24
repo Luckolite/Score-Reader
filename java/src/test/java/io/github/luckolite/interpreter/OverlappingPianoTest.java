@@ -63,4 +63,22 @@ public final class OverlappingPianoTest {
         for (int y = 160; y < 170; ++y) gray[y * 320 + 108] = 0;
         assertEquals(2, detect(gray, box(101, 167, 118, 188)).changes().size());
     }
+
+    @Test public void boxTouchingRuleCannotBorrowALowerAttack() {
+        var gray = paper();
+        var tight = box(100, 166, 118, 188);
+        var wide = box(95, 159, 127, 188);
+        for (var boxes : List.of(List.of(tight, wide), List.of(wide, tight))) {
+            var result = ScoreDynamicsDetector.detectDirectionCore(boxes,
+                    List.of(new PlayingTechniqueDetector.Staff(20, 60, 10, 0, 3),
+                            new PlayingTechniqueDetector.Staff(120, 160, 10, 1, 3),
+                            new PlayingTechniqueDetector.Staff(220, 260, 10, 2, 3)),
+                    List.of(new MeasureRegion(0, 1, 0, 1)),
+                    List.of(new ScoreNoteEvent(0, 116 / 320f, 4, 2, 3, .75f, false, 0, 0, 2, 1)),
+                    gray, 320, 320, gray, false);
+            assertEquals(1, result.changes().size());
+            assertEquals(1, result.changes().get(0).staffIndex());
+            assertTrue(result.events().stream().anyMatch(e -> e.eventId().contains("printed-absolute-dynamic")));
+        }
+    }
 }

@@ -908,14 +908,32 @@ final class ScoreDynamicsDetector {
             var staff = loose.owner();
             if (loose.actualColumn() || staff.count() < 3
                     || !loose.word().text().equals("p")) continue;
-            for (var bound : levels) {
+            for (int j = 0; j < levels.size(); j++) {
+                var bound = levels.get(j);
                 var owner = bound.owner();
                 if (!bound.actualColumn() || bound.measure() != loose.measure()
                         || staff.count() != owner.count()
-                        || !(staff.index() == owner.index() || staff.index() == owner.index() + 1)
+                        || Math.abs(staff.index() - owner.index()) > 1
                         || !bound.word().text().equals("p")) continue;
                 var bar = measures.get(bound.measure());
                 float x = width * (bar.left() + bound.position() * (bar.right() - bar.left()));
+                // A wide crop touching the upper rule can fall through to an
+                // unrelated attack below. Keep the independently owned tight box.
+                if (owner.index() > staff.index()) {
+                    var box = bound.word();
+                    if (box.top() * height > staff.bottom() + staff.gap() * .25f
+                            || box.bottom() * height >= owner.top() - owner.gap() * 2
+                            || loose.word().top() * height < staff.bottom() + staff.gap() * .25f
+                            || !samePianoBody(loose.word(), box, staff, owner, x, gray, width, height))
+                        continue;
+                    var displaced = new ScoreDynamicChange(bound.measure(), bound.position(), owner.index(),
+                            owner.count(), bound.measure(), bound.position(), level("p"), 0, false);
+                    if (result.remove(displaced)) {
+                        levels.remove(j);
+                        if (j < i) i--;
+                    }
+                    break;
+                }
                 if (!samePianoBody(loose.word(), bound.word(), owner, staff, x, gray, width, height))
                     continue;
                 var event = ScoreDynamicContinuation.floatingLevelEvidence(

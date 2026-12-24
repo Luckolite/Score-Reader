@@ -82,6 +82,10 @@ final class InterruptedCompoundBeam {
             var second = notes.get(id);
             if (pulse.lead.size() == 3) notes.add(second.withBeamDotsAndStem(1, 0, 1, 0).withPositionInMeasure(pulse.first)
                     .withArticulations(0).withFollowingRest(0));
+            else {
+                int opening = pulse.lead.get(0);
+                if (notes.get(opening).beamCount() == 2) notes.set(opening, notes.get(opening).withBeamCount(1));
+            }
             notes.set(id, second.withBeamDotsAndStem(1, 0, 1, 0).withFollowingRest(.25f));
             int shortNote = pulse.lead.get(pulse.lead.size() - 2);
             notes.set(shortNote, notes.get(shortNote).withBeamCount(2));
@@ -132,19 +136,33 @@ final class InterruptedCompoundBeam {
             int staff = a.staffIndex();
             if (staff < 0 || staff >= lines.size() || a.positionInMeasure() >= .2f
                     || b.positionInMeasure() <= .32f || b.positionInMeasure() >= .56f) return false;
+            ScoreRestEvent tail = null;
+            for (var rest : page.rests()) {
+                if (rest.measureIndex() != a.measureIndex() || rest.staffIndex() != staff) continue;
+                if (tail != null || rest.staffCount() != lines.size() || rest.kind() != ScoreRestEvent.Kind.LITERAL
+                        || rest.durationBeats() != .5 || rest.positionInMeasure() <= b.positionInMeasure()) return false;
+                tail = rest;
+            }
+            // One surviving eighth rest need not veto the other printed hook.
+            // Its saved position must agree with one of the two separate shapes.
+            boolean splitFlag = tail != null && a.beamCount() == 0 && a.unbeamedDurationBeats() == 1
+                    && a.augmentationDots() == 0 && b.beamCount() == 2 && b.augmentationDots() == 0;
+            if (tail != null && (a.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || b.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || a.kind() != ScoreNoteEvent.Kind.PITCHED || b.kind() != ScoreNoteEvent.Kind.PITCHED)) return false;
             for (int id : row) {
                 var n = notes.get(id);
                 if (n.staffIndex() != staff || n.staffCount() != lines.size() || n.stemDirection() == 0
-                        || n.beamCount() != 1 || n.augmentationDots() != 0 || n.tupletDivisor() != 1
-                        || n.boundaryTies() != 0 || n.tiedFromPrevious() || n.crossStaffBeam()
-                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || ScoreNoteTiming.grace(n)
-                        || page.clockContextSource().ownsNote(id)) return false;
+                        || !splitFlag && (n.beamCount() != 1 || n.augmentationDots() != (n == a && tail != null ? 1 : 0))
+                        || n.tupletDivisor() != 1 || n.boundaryTies() != 0 || n.tiedFromPrevious() || n.crossStaffBeam()
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != (n == b && tail != null ? .5f : 0)
+                        || ScoreNoteTiming.grace(n) || page.clockContextSource().ownsNote(id)) return false;
             }
-            for (var r : page.rests())
-                if (r.measureIndex() == a.measureIndex() && r.staffIndex() == staff) return false;
             var line = lines.get(staff);
             float gap = line.gap(), x = left + span * a.positionInMeasure(), y = a.pageY() * g.h;
             if (!g.dot(x, y, gap, a.staffStep()) || !g.bareStem(x, y, gap, a.stemDirection())) return false;
+            if (splitFlag && (b.stemDirection() != 1 || !g.singleReturn(
+                    left + span * b.positionInMeasure(), b.pageY() * g.h, gap))) return false;
             float start = left + span * b.positionInMeasure() + 2 * gap;
             float end = left + span - gap;
             for (float v = line.top() + .6f * gap; v < line.top() + 1.6f * gap; v++) {
@@ -152,6 +170,11 @@ final class InterruptedCompoundBeam {
                     if (!g.restHook(u, v, gap)) continue;
                     for (float t = u + 2 * gap; t < Math.min(end, u + 5 * gap); t++) {
                         if (!g.restHook(t, v, gap)) continue;
+                        if (tail != null) {
+                            float saved = left + span * tail.positionInMeasure();
+                            if (Math.min(Math.abs(u - saved), Math.abs(t - saved)) > .55f * gap) continue;
+                        }
+                        if (splitFlag) notes.set(row.get(1), b.withBeamDotsAndStem(1, 0, b.stemDirection(), 0));
                         notes.set(first, a.withBeamDotsAndStem(0, 1, a.stemDirection(), 1));
                         return true;
                     }
@@ -348,7 +371,10 @@ final class InterruptedCompoundBeam {
                         || (i < count - 1 && n.augmentationDots() > 0 && (i != count - 3
                         || n.augmentationDots() != 1 || g.dot(left + span * n.positionInMeasure(), n.pageY() * g.h,
                                 gap, n.staffStep())))
-                        || i < count - 1 && (n.beamCount() < 1 || n.beamCount() > (i >= count-3 ? 2 : 1))
+                        || i < count - 1 && (n.beamCount() < 1 || n.beamCount() > 2
+                        || i == 0 && count == 4 && n.beamCount() == 2
+                        && !g.singleOpening(left + span * n.positionInMeasure(),
+                                left + span * notes.get(lead.get(1)).positionInMeasure(), n.pageY() * g.h, gap))
                         || ScoreNoteTiming.grace(n)) return false;
             }
             float second = notes.get(lead.get(count - 3)).positionInMeasure();
@@ -452,6 +478,21 @@ final class InterruptedCompoundBeam {
 
         // Slur or staff intersections can register as flags. A clear shaft
         // with white space beside its tip rules out a flag on that side.
+        // A single flag turns away from the shaft and leaves a white channel
+        // on its return. A second flag would cross the channel below the bend.
+        boolean singleReturn(float x, float y, float gap) {
+            int shaft = 0, channel = 0, bend = 0;
+            for (int j = 0; j < 8; j++) {
+                float at = y - (1.27f + .064f * j) * gap;
+                if (dark(x + .52f * gap, at)) shaft++;
+                if (!dark(x + .85f * gap, at) && !dark(x + 1.04f * gap, at)
+                        && dark(x + 1.47f * gap, at) && !dark(x + 1.92f * gap, at)) channel++;
+                float t = j / 7f;
+                if (dark(x + (.67f + .52f * t) * gap, y - (2.72f - .52f * t) * gap)) bend++;
+            }
+            return shaft >= 6 && channel >= 6 && bend >= 6;
+        }
+
         boolean bareStem(float x, float y, float gap, int dir) {
             for (float dx = .3f; dx < .84f; dx += .05f) {
                 int shaft = 0, clear = 0;
@@ -524,6 +565,27 @@ final class InterruptedCompoundBeam {
                     if (dark(a, b) && dark(a - .1f * gap, b) && dark(a + .1f * gap, b)
                             && !dark(a - .45f * gap, b) && !dark(a + .45f * gap, b)) return true;
                 }
+            return false;
+        }
+
+        // A staff line under a beam can look like a second rail. It must
+        // continue left of the shaft with clear paper on both sides, while
+        // the actual beam starts at the shaft. An inner hook fills the gap.
+        boolean singleOpening(float x, float next, float y, float gap) {
+            if (x < 1.5f * gap || next >= w || next - x < 2.65f * gap
+                    || y < 4 * gap || y >= h) return false;
+            for (float t = 2.4f; t <= 2.75f; t += .05f) {
+                float rule = y - t * gap;
+                int clear = 0;
+                for (int i = -6; i <= 6; i++) {
+                    if (i == 0) continue;
+                    float u = x + (i < 0 ? -.25f : .85f) * gap + i * .13f * gap;
+                    if (dark(u, rule) && !dark(u, rule + .35f * gap) && !dark(u, rule - .35f * gap)
+                            && dark(u, rule - .7f * gap) == (i > 0)
+                            && dark(u, rule - .95f * gap) == (i > 0)) clear++;
+                }
+                if (clear >= 11) return true;
+            }
             return false;
         }
 

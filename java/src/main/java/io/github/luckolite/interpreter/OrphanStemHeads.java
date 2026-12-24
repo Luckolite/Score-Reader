@@ -196,8 +196,8 @@ final class OrphanStemHeads {
             while (last + 1 < height && last - middle <= 4 * gap
                     && (ink[(last + 1) * width + x] & 255) < 145) last++;
             int length = last - first + 1;
-            if (length < 3 * gap || length > 5.2f * gap || first < margin || last + margin >= height
-                    || Math.abs(first - top) > gap || Math.abs(last - bottom) > gap)
+            if (length < 3 * gap || length > 5.8f * gap || first < margin || last + margin >= height
+                    || Math.abs(first - top) > 2 * gap || Math.abs(last - bottom) > 2 * gap)
                 continue;
             int votes = 0;
             for (int y = first; y <= last; y++)
@@ -206,12 +206,60 @@ final class OrphanStemHeads {
             for (int dir = -1; dir <= 1; dir += 2) {
                 int tip = dir < 0 ? first : last;
                 int cx = Math.round(x - dir * .55f * gap), cy = Math.round(tip - dir * .10f * gap);
-                if ((dir > 0 ? bottom - tip : tip - top) < gap * .18f) continue;
-                if (!occupied(labels, width, cx, cy, Math.round(gap), Math.round(.8f * gap))
+                boolean shortStem = length <= 5.2f * gap && Math.abs(first - top) <= gap
+                        && Math.abs(last - bottom) <= gap && (dir > 0 ? bottom - tip : tip - top) >= gap * .18f;
+                // A close accidental can touch the outer shoulder of the missing head.
+                if (!occupied(labels, width, cx, cy, Math.round(shortStem ? gap : .7f * gap), Math.round(.8f * gap))
                         && !occupied(labels, width, x, dir < 0 ? last : first,
                                 Math.round(1.35f * gap), Math.round(.95f * gap))
-                        && oval(ink, width, cx, cy, dir * gap)
-                        && onlyShaft(ink, width, x, top, bottom, gap)) return true;
+                        && (oval(ink, width, cx, cy, dir * gap)
+                                || (!shortStem && oval(ink, width, cx, cy + Math.round(.2f * dir * gap), dir * gap)))
+                        && onlyShaft(ink, width, x, top, bottom, gap)
+                        && (shortStem || connectedBeam(labels, ink, width, x, dir < 0 ? last : first, dir, gap)))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    // At a full-height endpoint require a thick rail physically linking this shaft
+    // to a second labelled stem. A slur above an unrelated rule is insufficient.
+    private static boolean connectedBeam(byte[] labels, byte[] ink, int width,
+            int x, int tip, int dir, float gap) {
+        int height = ink.length / width;
+        for (int side = -1; side <= 1; side += 2) {
+            int y = tip + dir * Math.round(.24f * gap);
+            int depth = Math.round(gap * .30f), length = 0;
+            for (int offset = 1; offset <= 5 * gap; offset++) {
+                int col = x + side * offset;
+                if (col < 0 || col >= width) break;
+                int shift = Math.round(gap * (length == 0 ? .50f : .10f));
+                int best = -1;
+                for (int delta = -shift; delta <= shift; delta++) {
+                    int v = y + delta;
+                    if (v < depth || v >= height - depth
+                            || labels[v * width + col] != OmrMeasurePostProcessor.SYMBOL) continue;
+                    int count = 0;
+                    for (int a = v - depth; a <= v + depth; a++)
+                        if ((ink[a * width + col] & 255) < 145) count++;
+                    if (count >= .40f * gap && (best == -1 || Math.abs(delta) < Math.abs(best - y))) best = v;
+                }
+                if (best >= 0) {
+                    y = best;
+                    length++;
+                }
+                if ((ink[y * width + col] & 255) >= 175) break;
+                if (offset < 1.4f * gap) continue;
+                if (length < .7f * offset) break;
+                int stem = 0;
+                for (int dy = 1; dy < 2.4f * gap; dy++) {
+                    int row = y + dir * dy;
+                    if (row < 0 || row >= height) break;
+                    int p = row * width + col;
+                    if ((ink[p] & 255) >= 145) break;
+                    if (labels[p] == OmrMeasurePostProcessor.STEM_OR_REST) stem++;
+                }
+                if (stem >= gap * 1.3f) return true;
             }
         }
         return false;
