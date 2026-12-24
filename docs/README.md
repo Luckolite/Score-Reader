@@ -87,7 +87,7 @@ To select pages, add `--pages 1,3`. To set the starting tempo to 90 quarter note
 | Change instruments in a sequencer | `--midi play.mid` | Note events for playback. Your player supplies the sounds. |
 | Listen on any audio player | `--mp3 listen.mp3` | Synthesized preview. Install the `audio` extra. |
 | Inspect a recognition error | `-o notes.json` | Pitches, timing and page coordinates for the [visual reviewer](../examples/review/). |
-| Print a new score | [Engraved PDF](../README.md#optional-engraved-pdf-preview) | New page layout. Requires the separate LilyPond runtime. |
+| Print a new score | [Engraved PDF](../README.md#optional-engraved-pdf-preview) | New page layout. Uses the latest published Score-Engraver release with the `[sheet]` extra. |
 
 Keep the JSON to [export again without repeating recognition](integration.md#export-saved-json).
 

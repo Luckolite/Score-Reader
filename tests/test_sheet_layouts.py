@@ -1,20 +1,33 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
-import importlib.util
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-module_path = (Path(__file__).resolve().parents[1] / 'packaging' / 'lilypond'
-               / 'score_reader_lilypond' / 'layouts.py')
-spec = importlib.util.spec_from_file_location('sheet_layouts', module_path)
-layouts = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(layouts)
+from sheet_music_recognition import sheet_layouts as layouts
 
 
 class SheetLayoutTests(unittest.TestCase):
+    def test_guitar_reserves_strings_across_voices_and_transposes(self):
+        part = ET.fromstring("""<part><measure number="1">
+          <attributes><transpose><octave-change>-1</octave-change></transpose></attributes>
+          <note><pitch><step>E</step><octave>5</octave></pitch><duration>2</duration></note>
+          <backup><duration>2</duration></backup>
+          <note><pitch><step>F</step><octave>5</octave></pitch><duration>1</duration></note>
+          </measure></part>""")
+        layouts._assign_frets(part)
+        self.assertEqual(['2', '1'], [s.text for s in part.findall('.//string')])
+        self.assertEqual(['5', '1'], [f.text for f in part.findall('.//fret')])
+
+    def test_guitar_rejects_unplayable_notes(self):
+        part = ET.fromstring("""<part><measure number="3">
+          <note><pitch><step>C</step><octave>1</octave></pitch></note>
+          </measure></part>""")
+        with self.assertRaisesRegex(ValueError, 'measure 3'):
+            layouts._assign_frets(part)
+
     def test_single_staff_retains_cross_staff_tie_without_merging_untied_voices(self):
         root = ET.fromstring('''<score-partwise><part id="P1"><measure number="1">
           <note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration>
@@ -131,7 +144,9 @@ class SheetLayoutTests(unittest.TestCase):
           </measure></part></score-partwise>''')
         layouts._guitar(root)
         self.assertEqual(['6'], [node.text for node in root.findall('.//staff-details/staff-lines')])
-        self.assertEqual(['hammer-on'], [node.tag for node in root.find('.//technical')])
+        self.assertEqual(['hammer-on', 'string', 'fret'], [node.tag for node in root.find('.//technical')])
+        self.assertEqual('2', root.findtext('.//technical/string'))
+        self.assertEqual('0', root.findtext('.//technical/fret'))
 
     def test_original_guitar_and_single_staff_preserve_input(self):
         part = '''<part id="{id}"><measure number="1">

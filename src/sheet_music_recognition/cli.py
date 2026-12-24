@@ -7,8 +7,9 @@ from pathlib import Path
 import sys
 import logging
 import subprocess
-from importlib.util import find_spec
 from contextlib import contextmanager
+
+from .sheet_layouts import LAYOUTS
 from .document import interpret_document
 from .reader import Interpreter, PAGE_LAYOUTS, _DEFAULT_METER
 from .midi import write_midi
@@ -36,19 +37,16 @@ def _ocr_diagnostics():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    has_sheet = find_spec("score_reader_lilypond") is not None
     parser.add_argument("input", type=Path, nargs="?", help="Image or PDF to recognize, or MusicXML to engrave")
     parser.add_argument("--demo", action="store_true", help="Recognize the bundled sample score")
-    parser.add_argument("--output", "-o", required=not has_sheet, type=Path)
+    parser.add_argument("--output", "-o", type=Path)
     parser.add_argument("--midi", type=Path)
     parser.add_argument("--mp3", type=Path, help="Optional synthesized audio preview")
     parser.add_argument("--ffmpeg", type=Path, help="FFmpeg executable for MP3 export")
     parser.add_argument("--mp3-bitrate", type=int, default=192, choices=(64, 96, 128, 160, 192, 256, 320))
     parser.add_argument("--musicxml", type=Path, help="Optional concert-pitch MusicXML export")
     parser.add_argument("--sheet-pdf", type=Path, help="Optional engraved PDF (requires the sheet extra)")
-    if has_sheet and find_spec("score_reader_lilypond.layouts") is not None:
-        from score_reader_lilypond.layouts import LAYOUTS
-        parser.add_argument("--layout", choices=LAYOUTS, help="Sheet PDF layout (default: original)")
+    parser.add_argument("--layout", choices=LAYOUTS, help="Sheet PDF layout (default: original)")
     parser.add_argument("--page-layout", choices=PAGE_LAYOUTS, default="auto",
                         help="Split a spread, select a side or turn the source upright")
     parser.add_argument("--no-retry", action="store_true", help="Skip the second-scale meter check")
@@ -63,7 +61,7 @@ def main():
     parser.add_argument("--pages", help="One-based comma-separated PDF pages, in reading order")
     parser.add_argument("--annotations", type=Path, help="JSON list of annotation objects, one per selected page")
     args = parser.parse_args()
-    layout = getattr(args, "layout", None)
+    layout = args.layout
     if layout and not args.sheet_pdf:
         parser.error("--layout requires --sheet-pdf")
     if args.output is None and not args.sheet_pdf:
@@ -94,12 +92,12 @@ def main():
             find_ffmpeg(args.ffmpeg)  # Fail before expensive recognition if unavailable.
         if args.sheet_pdf:
             from .sheet_pdf import require_runtime, write_sheet_pdf
-            require_runtime()
             if args.input.suffix.lower() in (".xml", ".musicxml", ".mxl"):
                 if any((args.output, args.midi, args.mp3, args.musicxml, args.pages, args.annotations, args.model)):
                     raise ValueError("MusicXML input supports sheet PDF output only")
                 write_sheet_pdf(None, args.sheet_pdf, musicxml=args.input, layout=layout or "original")
                 return
+            runtime = require_runtime()
         pages = [int(number) for number in args.pages.split(",")] if args.pages else None
         # Initialize the bundled model alongside OCR preparation on the first page.
         use_deferred_model = args.model is None and annotations is None
@@ -131,7 +129,7 @@ def main():
             args.musicxml.parent.mkdir(parents=True, exist_ok=True)
             write_musicxml(document, args.musicxml)
         if args.sheet_pdf:
-            write_sheet_pdf(document, args.sheet_pdf, musicxml=args.musicxml, layout=layout or "original")
+            write_sheet_pdf(document, args.sheet_pdf, musicxml=args.musicxml, layout=layout or "original", _runtime=runtime)
         if args.mp3:
             from .audio import write_mp3
             write_mp3(document, args.mp3, args.bpm, ffmpeg=args.ffmpeg, bitrate=args.mp3_bitrate)
