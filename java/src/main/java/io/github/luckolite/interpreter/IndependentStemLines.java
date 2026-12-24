@@ -28,12 +28,13 @@ final class IndependentStemLines {
     }
 
     // At a simultaneous attack an opposing sixteenth beam can be attributed
-    // to a repeated eighth. Repair only the unique missing sixteenth; the
+    // to a repeated note. Repair only a unique deficit in the line. The
     // full two-voice assignment below must still close without a gap.
-    private static void repeatedEighth(List<Mark> marks, float span) {
+    private static void repeatedPulse(List<Mark> marks, float span) {
         int ticks = 0;
         for (var m : marks) ticks += m.ticks();
-        if (ticks + 6 != 48 * span) return;
+        boolean openingQuarter = ticks + 18 == 48 * span;
+        if (!openingQuarter && ticks + 6 != 48 * span) return;
         int candidate = -1;
         lanes: for (int stem : new int[]{1, -1}) {
             int count = 0, shortIndex = -1;
@@ -47,9 +48,21 @@ final class IndependentStemLines {
             }
             if (shortIndex < 0 || count < 4) continue;
             var shortMark = marks.get(shortIndex);
+            if (openingQuarter) {
+                // A repeated pitch opens a continuous eighth line. The first
+                // attack must occupy two spaces in that same line.
+                if (shortIndex > 1 || Math.abs(marks.get(0).x() - shortMark.x()) > .012f) continue;
+                var line = marks.stream().filter(m -> m.stem() == stem).toList();
+                if (line.get(0) != shortMark || shortMark.note().staffStep() != line.get(1).note().staffStep())
+                    continue;
+                double step = (line.get(count - 1).x() - line.get(1).x()) / (count - 2);
+                if (step < .04 || Math.abs(line.get(1).x() - shortMark.x() - 2 * step) > .45 * step) continue;
+                for (int i = 2; i < count; i++)
+                    if (Math.abs(line.get(i).x() - line.get(i - 1).x() - step) > .25 * step) continue lanes;
+            }
             boolean shared = false;
             for (var m : marks) {
-                if (m.stem() == stem && m.note().staffStep() != shortMark.note().staffStep()) continue lanes;
+                if (!openingQuarter && m.stem() == stem && m.note().staffStep() != shortMark.note().staffStep()) continue lanes;
                 if (m.stem() == -stem && m.ticks() == 6 && Math.abs(m.x() - shortMark.x()) < .012f) shared = true;
             }
             if (!shared) continue;
@@ -58,7 +71,7 @@ final class IndependentStemLines {
         }
         if (candidate < 0) return;
         var m = marks.get(candidate);
-        marks.set(candidate, new Mark(m.x(), m.stem(), 12, m.note()));
+        marks.set(candidate, new Mark(m.x(), m.stem(), openingQuarter ? 24 : 12, m.note()));
     }
 
     private static void resolve(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, float span,
@@ -86,7 +99,7 @@ final class IndependentStemLines {
         }
         if (marks.size() == notes) return;
         marks.sort(Comparator.comparingDouble(Mark::x));
-        repeatedEighth(marks, span);
+        repeatedPulse(marks, span);
         int[] starts = new int[marks.size()];
         int up = 0, down = 0, anchors = 0;
         for (int i = 0; i < marks.size();) {
@@ -123,11 +136,40 @@ final class IndependentStemLines {
                 else return;
             }
         }
-        if (anchors < 3 || up != down || up != 24 * span) return;
+        if (up != down || up != 24 * span || anchors < 2) return;
+        if (anchors == 2 && !crossHandAnchors(row, marks, starts, hand, span)) return;
         for (int i = 0; i < marks.size(); i++) {
             var m = marks.get(i);
             if (m.note() != null) out.put(m.note(), new GrandStaffPulseClock.Placement(
                     starts[i] / 24.0, m.ticks() / 24.0, span));
         }
+    }
+
+    // Two stem crossings can suffice when a complete line in the opposite hand
+    // independently confirms multiple shared attacks beside rests.
+    private static boolean crossHandAnchors(List<ScoreNoteEvent> row, List<Mark> marks,
+            int[] starts, int hand, float span) {
+        int end = 0, shared = 0;
+        float last = -1;
+        for (var n : row) {
+            if (n.staffIndex() == hand) continue;
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.positionInMeasure() - last <= .012f || n.tupletDivisor() != 1
+                    || n.crossStaffBeam() || n.tiedFromPrevious() || ScoreNoteTiming.grace(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return false;
+            double duration = ScoreNoteTiming.writtenDurationBeats(n) * 24;
+            if (duration != 12 && duration != 24) return false;
+            last = n.positionInMeasure();
+            boolean attack = false, rest = false;
+            for (int i = 0; i < marks.size(); i++) {
+                var m = marks.get(i);
+                if (starts[i] != end || Math.abs(m.x() - last) > .012f) continue;
+                if (m.note() == null) rest = true;
+                else if (m.ticks() == duration) attack = true;
+            }
+            if (attack && rest) shared++;
+            end += (int) duration;
+        }
+        return end == 24 * span && shared >= 2;
     }
 }

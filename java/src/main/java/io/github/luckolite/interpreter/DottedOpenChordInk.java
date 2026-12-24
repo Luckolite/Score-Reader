@@ -28,6 +28,14 @@ final class DottedOpenChordInk {
             while (next < score.meterChanges().size() && score.meterChanges().get(next).measureIndex() <= bar)
                 meter = score.meterChanges().get(next++);
             if (bar == 0 && score.openingPickup()) continue;
+            if (meter != null && meter.numerator() == 3 && meter.denominator() == 8) {
+                int i = heldQuarter(score, bar, prepared, source, width, height, staffs);
+                if (i >= 0) {
+                    if (changed == null) changed = new ArrayList<>(notes);
+                    changed.set(i, notes.get(i).withBeamDotsAndStem(0, 1, notes.get(i).stemDirection(), 1));
+                }
+                continue;
+            }
             // A dotted half on the other voice establishes space for three beats
             // before the first printed change, even without an inherited meter.
             if (meter == null) {
@@ -72,7 +80,7 @@ final class DottedOpenChordInk {
                 }
             }
         }
-        if (profiles.isEmpty()) return score;
+        if (profiles.isEmpty() && changed == null) return score;
         for (int i = 0; i < notes.size(); i++) {
             var note = changed == null ? notes.get(i) : changed.get(i);
             if (!candidate(note) || note.augmentationDots() != 0) continue;
@@ -109,6 +117,55 @@ final class DottedOpenChordInk {
         return changed == null ? score : score.withNotes(changed, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
     }
+
+    // A single held note in 3/8 can lose its dot when its staff is cropped.
+    // Require a full independent rhythm and a detached dot on both rasters.
+    private static int heldQuarter(ScorePageInterpretation score, int bar, byte[] prepared, byte[] source,
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        var region = score.measures().get(bar);
+        if (region.cadenceQuarterBeats() != 0) return -1;
+        int index = -1;
+        var line = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < score.notes().size(); i++) {
+            var n = score.notes().get(i);
+            if (n.measureIndex() != bar || n.staffIndex() < n.staffCount() - 2) continue;
+            if (n.staffCount() < 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()
+                    || n.tupletDivisor() != 1 || n.augmentationDots() != 0 || ScoreNoteTiming.grace(n)
+                    || n.followingRestBeats() != 0 || n.tiedFromPrevious() || n.boundaryTies() != 0) return -1;
+            if (n.staffIndex() == n.staffCount() - 1) {
+                if (index >= 0 || n.beamCount() != 0 || n.stemDirection() == 0 || n.unbeamedDurationBeats() != 1
+                        || n.leadingRestBeats() != 0 || n.positionInMeasure() > .25) return -1;
+                index = i;
+            } else line.add(n);
+        }
+        if (index < 0 || line.size() < 3 || line.size() > 6) return -1;
+        var held = score.notes().get(index);
+        for (var r : score.rests())
+            if (r.measureIndex() == bar && r.staffIndex() == held.staffIndex()) return -1;
+        line.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        double end = line.get(0).leadingRestBeats();
+        float previous = -1;
+        for (var n : line) {
+            if (n.staffCount() != held.staffCount() || n.beamCount() < 1 || n.beamCount() > 2
+                    || n.positionInMeasure() - previous < .06 || previous >= 0 && n.leadingRestBeats() > 0)
+                return -1;
+            previous = n.positionInMeasure();
+            end += ScoreNoteTiming.writtenDurationBeats(n);
+        }
+        if (end != 1.5) return -1;
+        float px = x(region, held, width), py = held.pageY() * height;
+        for (var staff : staffs) {
+            float g = staff.gap();
+            if (staff.index() != held.staffIndex() || staff.count() != held.staffCount() || g < 8 || g > 36
+                    || py < staff.top() - 3 * g || py > staff.bottom() + 3 * g) continue;
+            var dot = pairedDot(prepared, source, width, height, px, py, g,
+                    region.right() * width, Math.round(.52f * g));
+            if (dot != null && Math.abs(dot.y() - py) <= .25f * g && dot.x() - px <= 2.7f * g) return index;
+        }
+        return -1;
+    }
+
 
     private static boolean candidate(ScoreNoteEvent n) {
         return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
@@ -151,8 +208,13 @@ final class DottedOpenChordInk {
 
     private static Dot pairedDot(byte[] prepared, byte[] source, int width, int height,
             float x, float y, float gap, float boundary) {
-        var original = dots(source, width, height, x, y, gap, boundary);
-        var other = dots(prepared, width, height, x, y, gap, boundary);
+        return pairedDot(prepared, source, width, height, x, y, gap, boundary, .52f * gap);
+    }
+
+    private static Dot pairedDot(byte[] prepared, byte[] source, int width, int height,
+            float x, float y, float gap, float boundary, float diameter) {
+        var original = dots(source, width, height, x, y, gap, boundary, diameter);
+        var other = dots(prepared, width, height, x, y, gap, boundary, diameter);
         Dot match = null;
         for (var dot : original) if (other.stream().anyMatch(d -> Math.abs(d.x() - dot.x()) <= gap * .16f
                 && Math.abs(d.y() - dot.y()) <= gap * .16f)) {
@@ -175,7 +237,8 @@ final class DottedOpenChordInk {
         return strongest >= .72f * (b - a + 1) ? best : -1;
     }
 
-    private static List<Dot> dots(byte[] gray, int width, int height, float x, float y, float gap, float boundary) {
+    private static List<Dot> dots(byte[] gray, int width, int height, float x, float y,
+            float gap, float boundary, float diameter) {
         int left = Math.max(0, Math.round(x + gap * 1.0f));
         int right = Math.min(width - 1, Math.min(Math.round(boundary - gap * .2f), Math.round(x + gap * 3.15f)));
         int top = Math.max(0, Math.round(y - gap)), bottom = Math.min(height - 1, Math.round(y + gap));
@@ -183,7 +246,7 @@ final class DottedOpenChordInk {
         var result = new ArrayList<Dot>();
         for (var c : RawNumeralComponents.captureLongWindow(gray, width, height, left, top, right, bottom, 160).components()) {
             int w = c.right - c.left + 1, h = c.bottom - c.top + 1;
-            if (w < gap * .12f || h < gap * .12f || w > gap * .52f || h > gap * .52f
+            if (w < gap * .12f || h < gap * .12f || w > diameter || h > diameter
                     || w < h * .65f || h < w * .65f || c.size() < w * h * .45f
                     || c.left <= left || c.right >= right || c.top <= top || c.bottom >= bottom
                     || Math.abs((c.top + c.bottom) * .5f - y) > gap * .72f) continue;

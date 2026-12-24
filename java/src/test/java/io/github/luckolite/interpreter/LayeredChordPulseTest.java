@@ -1,0 +1,54 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import org.junit.Test;
+
+public class LayeredChordPulseTest {
+    private static ScoreNoteEvent note(int hand, int pitch, float x, int flags) {
+        return new ScoreNoteEvent(0, x, pitch, hand, 3, hand * .3f, false, 0, flags,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, flags == 0 ? 1 : 0);
+    }
+
+    private static List<ScoreNoteEvent> columns() {
+        var row = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 4; i++) {
+            float x = .12f + i * .23f;
+            row.add(note(1, 0, x, 0));
+            row.add(note(1, 2, x, 0));
+            row.add(note(1, 4, x, i % 2));
+            row.add(note(2, 3, x, 0));
+        }
+        return row;
+    }
+
+    @Test public void alignedChordsIgnoreAnInnerFlag() {
+        var row = columns();
+        var solo = note(0, 3, .74f, 1);
+        row.add(solo);
+        var out = new IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        LayeredChordPulse.place(row, List.of(), 4, out);
+        assertEquals(16, out.size());
+        assertFalse(out.containsKey(solo));
+        assertEquals(3, out.get(row.get(14)).onset(), 0);
+        assertEquals(1, out.get(row.get(14)).duration(), 0);
+    }
+
+    @Test public void respectIndependentRhythmsAndExplicitSilence() {
+        var row = columns();
+        var out = new IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        var rest = new ScoreRestEvent(0, .5f, .6f, .05f, 2, 3, .5);
+        LayeredChordPulse.place(row, List.of(rest), 4, out);
+        assertTrue(out.isEmpty());
+        row.add(note(2, 2, .46f, 1));
+        LayeredChordPulse.place(row, List.of(), 4, out);
+        assertTrue(out.isEmpty());
+    }
+}

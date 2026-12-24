@@ -45,6 +45,16 @@ class MusicXmlTests(unittest.TestCase):
         self.assertEqual('F',root.findall('part')[1].findtext('measure/attributes/clef/sign'))
         self.assertEqual(2,len(root.findall('.//tie')))
 
+    def test_silent_ensemble_lanes_keep_printed_staff_numbers(self):
+        events = [dict(note(60,0,2,staff=1), staffCount=4), dict(note(43,0,4,staff=3), staffCount=4)]
+        parts = self.export(events, beats=(4,)).findall('part')
+        self.assertEqual(['P1', 'P2', 'P3', 'P4'], [part.get('id') for part in parts])
+        for index in (0, 2):
+            self.assertIsNone(parts[index].find('.//pitch'))
+            self.assertEqual(str(4*DIVISIONS), parts[index].findtext('measure/note/duration'))
+        events[0]['staffCount'] = 2
+        self.assertEqual(['P2', 'P4'], [p.get('id') for p in self.export(events).findall('part')])
+
     def test_printed_grand_staff_shares_part_but_preserves_each_staff_clock(self):
         events = [dict(note(60,0,4), staffCount=2), dict(note(48,0,2,staff=1), staffCount=2),
                   dict(note(43,2,2,staff=1), staffCount=2)]

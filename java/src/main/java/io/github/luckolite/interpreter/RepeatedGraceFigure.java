@@ -14,6 +14,99 @@ final class RepeatedGraceFigure {
 
     private record Figure(List<Integer> run, ScoreNoteEvent principal) {}
 
+    // A small, isolated head between complete beams can consume written
+    // time when its flag is mistaken for an ordinary eighth. Require a
+    // closed bar without it and compare both neighboring head areas.
+    static ScorePageInterpretation betweenBeams(ScorePageInterpretation score, byte[] labels, int w, int h) {
+        if (labels == null || labels.length != (long) w * h || score.meterChanges().size() > 1
+                || score.beamSource().groups().size() < 2) return score;
+        var meter = score.meterChanges().isEmpty() ? null : score.meterChanges().get(0);
+        if (meter != null && (meter.measureIndex() != 0 || meter.denominator() != 4
+                || meter.numerator() < 2 || meter.numerator() > 6))
+            return score;
+        var notes = score.notes();
+        var owners = new int[notes.size()];
+        int group = 0;
+        var source = score.beamSource().resolve();
+        for (var g : source.groups()) {
+            group++;
+            for (var c : g.columns()) for (int id : c.owners())
+                owners[id] = owners[id] == 0 && c.usable() && c.owners().size() == 1 ? group : -1;
+        }
+        for (var c : source.detachedColumns()) for (int id : c.owners()) owners[id] = -1;
+        var rows = new HashMap<Long, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            long key = (long) n.measureIndex() << 32 | n.staffIndex();
+            rows.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
+        }
+        for (var r : score.rests()) rows.remove((long) r.measureIndex() << 32 | r.staffIndex());
+        var edits = new HashMap<Integer, ScoreNoteEvent>();
+        bars: for (var row : rows.values()) {
+            if (row.size() < 5 || row.size() > 25) continue;
+            row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            int m = notes.get(row.get(0)).measureIndex();
+            if (m < 0 || m >= score.measures().size() || m == 0 && score.openingPickup()) continue;
+            var bar = score.measures().get(m);
+            if (bar.cadenceQuarterBeats() != 0) continue;
+            int ticks = 0, isolated = -1;
+            for (int j = 0; j < row.size(); j++) {
+                int i = row.get(j);
+                var n = notes.get(i);
+                if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.beamCount() < 1 || n.beamCount() > 2
+                        || n.tupletDivisor() != 1 || n.augmentationDots() != 0 || ScoreNoteTiming.grace(n)
+                        || n.crossStaffBeam() || owners[i] < 0 || n.tiedFromPrevious() || n.boundaryTies() != 0)
+                    continue bars;
+                if (owners[i] == 0) {
+                    if (isolated >= 0 || n.beamCount() != 1 || j < 2 || j + 2 >= row.size()) continue bars;
+                    isolated = j;
+                } else ticks += n.beamCount() == 1 ? 2 : 1;
+            }
+            if (isolated < 0 || meter != null && ticks != meter.numerator() * 4) continue;
+            int id = row.get(isolated), left = row.get(isolated - 1), right = row.get(isolated + 1);
+            var n = notes.get(id);
+            var a = notes.get(left);
+            var b = notes.get(right);
+            if (owners[left] == owners[right] || n.stemDirection() == 0 || n.stemDirection() != a.stemDirection()
+                    || n.stemDirection() != b.stemDirection() || score.clockContextSource().ownsNote(id)) continue;
+            // Before meter resolution, require an exact neighbor-note return
+            // between two complete, independently beamed beats.
+            if (meter == null) {
+                if (ticks != 8 || a.staffStep() != b.staffStep() || Math.abs(a.staffStep() - n.staffStep()) != 1)
+                    continue;
+                int before = 0;
+                for (int i = 0; i < isolated; i++) before += notes.get(row.get(i)).beamCount() == 1 ? 2 : 1;
+                if (before != 4) continue;
+            }
+            double dx = Math.min(n.positionInMeasure() - a.positionInMeasure(), b.positionInMeasure() - n.positionInMeasure());
+            int radius = Math.min(32, (int) (.35 * dx * w * (bar.right() - bar.left())));
+            if (radius < 5) continue;
+            int small = area(n, bar, labels, w, h, radius);
+            int prior = area(a, bar, labels, w, h, radius);
+            int next = area(b, bar, labels, w, h, radius);
+            if (small < 12 || small > .60 * Math.min(prior, next) || small < .22 * Math.max(prior, next)
+                    || Math.min(prior, next) < .75 * Math.max(prior, next)) continue;
+            edits.put(id, n.withArticulations(n.articulations() | NoteOrnament.GRACE));
+        }
+        if (edits.isEmpty()) return score;
+        var revised = new ArrayList<>(notes);
+        edits.forEach(revised::set);
+        return score.withNotes(revised, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource().withoutNoteObservations(edits.keySet()));
+    }
+
+    private static int area(ScoreNoteEvent n, MeasureRegion bar, byte[] labels, int w, int h, int radius) {
+        int x = Math.round((bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w);
+        int y = Math.round(n.pageY() * h);
+        if (x < radius || x + radius >= w || y < radius || y + radius >= h) return 0;
+        int area = 0;
+        for (int j = y - radius; j <= y + radius; j++)
+            for (int i = x - radius; i <= x + radius; i++)
+                if (labels[j * w + i] == OmrMeasurePostProcessor.NOTEHEAD) area++;
+        return area;
+    }
+
+
     static ScorePageInterpretation apply(ScorePageInterpretation score) {
         if (score.meterChanges().size() != 1 || score.openingPickup() || score.notes().size() > 512) return score;
         var meter = score.meterChanges().get(0);

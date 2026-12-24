@@ -256,10 +256,120 @@ final class RestClosedPulses {
         if (shared >= 2 && clock == beats && g == gaps.size()) out.putAll(placements);
     }
 
+    // Two interior eighth rests leave room for an eighth at either end.
+    // A second voice can rise over the rests and sustain through the reply.
+    private static void interiorRests(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, int hand,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        var gaps = rests.stream().filter(r -> r.staffIndex() == hand)
+                .sorted(Comparator.comparingDouble(ScoreRestEvent::positionInMeasure)).toList();
+        if (gaps.size() < 2 || gaps.size() > 3 || gaps.get(0).durationBeats() != .5
+                || gaps.get(gaps.size() - 1).durationBeats() != .5
+                || gaps.stream().anyMatch(r -> r.staffCount() != 2 || r.isFullMeasure())) return;
+        var row = notes.stream().filter(n -> n.staffIndex() == hand)
+                .sorted(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure)).toList();
+        if (row.size() < 4 || row.size() > 14) return;
+        float left = row.get(0).positionInMeasure();
+        float a = gaps.get(0).positionInMeasure(), b = gaps.get(gaps.size() - 1).positionInMeasure();
+        if (left > .24 || a - left < .13 || b - a < .14 || b > .7) return;
+        var opening = new ArrayList<ScoreNoteEvent>();
+        var middle = new ArrayList<ScoreNoteEvent>();
+        var closing = new ArrayList<ScoreNoteEvent>();
+        for (var n : row) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor() != 1
+                    || n.augmentationDots() != 0 || n.tiedFromPrevious() || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
+                    || n.leadingRestBeats() != 0 || NoteOrnament.tremoloBeams(n.articulations()) != 0) return;
+            if (n.positionInMeasure() - left <= .02) opening.add(n);
+            else if (n.positionInMeasure() <= b + .02) middle.add(n);
+            else closing.add(n);
+        }
+        if (opening.size() < 2 || closing.size() < 2 || closing.get(0).positionInMeasure() < b + .1
+                || opening.stream().noneMatch(n -> n.beamCount() == 1)) return;
+        if (middle.isEmpty()) {
+            if (gaps.size() != 2 || opening.stream().anyMatch(n -> n.followingRestBeats() != 1 || n.beamCount() > 1
+                    || n.beamCount() == 0 && n.unbeamedDurationBeats() != 1)
+                    || closing.size() != 2 || closing.stream().anyMatch(n -> n.beamCount() != 2)
+                    || closing.get(1).positionInMeasure() - closing.get(0).positionInMeasure() < .06) return;
+        } else {
+            if (middle.size() != 3 || Math.abs(middle.get(0).positionInMeasure() - a) > .02
+                    || Math.abs(middle.get(2).positionInMeasure() - b) > .02
+                    || Math.abs(middle.get(1).positionInMeasure() - .5 * (a + b)) > .15 * (b - a)
+                    || middle.get(0).beamCount() != 2 || middle.get(1).beamCount() != 2
+                    || gaps.size() == 3 && (gaps.get(1).durationBeats() != .25
+                    || Math.abs(gaps.get(1).positionInMeasure() - middle.get(1).positionInMeasure()) > .02)) return;
+            var held = middle.get(2);
+            int stem = held.stemDirection();
+            if (stem == 0 || held.beamCount() > 1 || held.beamCount() == 0 && held.unbeamedDurationBeats() != 1
+                    || middle.stream().anyMatch(n -> n.stemDirection() != stem)
+                    || opening.stream().anyMatch(n -> n.beamCount() != 1)
+                    || opening.stream().filter(n -> n.followingRestBeats() == .5 && n.stemDirection() != stem).count() < 2
+                    || closing.stream().anyMatch(n -> n.beamCount() != 1 || n.stemDirection() != -stem
+                    || Math.abs(n.positionInMeasure() - closing.get(0).positionInMeasure()) > .02
+                    || stem * (held.staffStep() - n.staffStep()) < 2)) return;
+            out.putIfAbsent(held, new GrandStaffPulseClock.Placement(1, 1, 2));
+        }
+        for (var n : opening) out.putIfAbsent(n, new GrandStaffPulseClock.Placement(0, .5, 2));
+    }
+
+    // An aligned half and eighth rest anchor a pickup into three evenly
+    // spaced attacks. One attack may cross the staff boundary while the
+    // held bass continues. Preserve a separate dotted sustain at the entry.
+    private static void afterDownbeat(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if (notes.size() < 4 || notes.size() > 20 || rests.isEmpty() || rests.size() > 2) return;
+        var sorted = new ArrayList<>(notes);
+        sorted.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        float left = sorted.get(0).positionInMeasure();
+        int hands = 0;
+        for (var r : rests) {
+            if (r.staffCount() != 2 || r.isFullMeasure() || r.durationBeats() != .5
+                    || Math.abs(r.positionInMeasure() - left) > .03) return;
+            hands |= 1 << r.staffIndex();
+        }
+        if ((hands & 1) == 0 || Integer.bitCount(hands) != rests.size()) return;
+        float step = (sorted.get(sorted.size() - 1).positionInMeasure() - left) / 3;
+        if (step < .19 || step > .3 || left > step) return;
+        var plan = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        int pulses = 0, dotted = 0;
+        boolean heldBass = false;
+        for (var n : sorted) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor() != 1
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.followingRestBeats() != 0
+                    || n.crossStaffBeam() || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0)
+                return;
+            int slot = Math.round((n.positionInMeasure() - left) / step);
+            if (Math.abs(n.positionInMeasure() - left - slot * step) > .28 * step) return;
+            if (slot == 0) {
+                if (n.staffIndex() != 1 || n.beamCount() != 0 || n.unbeamedDurationBeats() != 2
+                        || n.augmentationDots() != 0) return;
+                continue;
+            }
+            double d = .5;
+            if (n.beamCount() == 1 && n.augmentationDots() == 0) pulses |= 1 << slot;
+            else if (slot == 1 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1) {
+                if (n.augmentationDots() == 1 && hands == 3) {
+                    if (n.stemDirection() == 0) return;
+                    if (n.staffIndex() == 0) dotted |= n.stemDirection() > 0 ? 1 : 2;
+                    if (n.stemDirection() > 0) {
+                        d = 1.5;
+                        heldBass |= n.staffIndex() == 1;
+                    }
+                } else if (n.augmentationDots() != 0 || n.staffIndex() != 0 || n.leadingRestBeats() != .5) return;
+            } else return;
+            plan.put(n, new GrandStaffPulseClock.Placement(slot * .5, d, 2));
+        }
+        boolean complete = pulses == 0b1110 && dotted == 0;
+        boolean divided = pulses == 0b1100 && heldBass && dotted == 3;
+        if (complete || divided) plan.forEach(out::putIfAbsent);
+    }
+
+
     // The same intervening rests in both hands isolate each short chord.
     // Require a closing rest but do not use its length to set the meter.
     static void separatedChords(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, int beats,
             Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if (beats == 2 && rests.size() >= 2)
+            for (int hand = 0; hand < 2; hand++) interiorRests(notes, rests, hand, out);
+        if (beats == 2) afterDownbeat(notes, rests, out);
         pairedGaps(notes, rests, beats, out);
         if (rests.size() == 1) parallelAfterRest(notes, rests.get(0), beats, out);
         if (beats < 3 || beats > 6 || rests.size() < 2 * beats - 1 || rests.size() > 2 * beats

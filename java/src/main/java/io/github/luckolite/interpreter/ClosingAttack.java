@@ -24,6 +24,7 @@ final class ClosingAttack {
                 || FreeTimeCadenza.spans(score).containsKey(bar)) return onset;
         for (var n : ScoreNoteTiming.measureNotes(target, score.notes()))
             if (ScoreNoteTiming.grace(n)) return onset;
+        if (span == 4 && length == 2 && restAbovePedal(score, target)) return start;
         for (var n : ScoreNoteTiming.measureVoice(bar + 1, target, score.notes()))
             if (n.tiedFromPrevious() && n.staffStep() == target.staffStep()) return onset;
         var voice = ScoreNoteTiming.measureVoice(target, notes);
@@ -55,6 +56,29 @@ final class ClosingAttack {
             support = true;
         }
         return support ? start : onset;
+    }
+
+    // A sustained lower voice can inherit the upper half rest at the same column.
+    // The upper voice then fills the bar exactly, even if it ties into the next bar.
+    private static boolean restAbovePedal(ScorePageInterpretation score, ScoreNoteEvent target) {
+        var voice = ScoreNoteTiming.measureVoice(target, score.notes());
+        if (voice.size() != 2 || target.stemDirection() != 1 || target.unbeamedDurationBeats() != 2
+                || target.augmentationDots() != 0 || target.beamCount() != 0) return false;
+        var lower = voice.get(0) == target ? voice.get(1) : voice.get(0);
+        if (!lower.tiedFromPrevious() || lower.stemDirection() != 0 || lower.staffStep() >= target.staffStep()
+                || lower.positionInMeasure() > .25 || lower.leadingRestBeats() != 2
+                || lower.followingRestBeats() != 0 || lower.crossStaffBeam() || lower.tupletDivisor() != 1
+                || lower.beamCount() != 0 || lower.unbeamedDurationBeats() != 4 || lower.augmentationDots() != 0)
+            return false;
+        boolean found = false;
+        for (var r : score.rests()) {
+            if (r.measureIndex() != target.measureIndex() || r.staffIndex() != target.staffIndex()) continue;
+            if (found || r.staffCount() != target.staffCount() || r.durationBeats() != 2
+                    || r.pageY() >= target.pageY()
+                    || Math.abs(r.positionInMeasure() - lower.positionInMeasure()) > .04) return false;
+            found = true;
+        }
+        return found;
     }
 
     private static boolean plain(ScoreNoteEvent n) {

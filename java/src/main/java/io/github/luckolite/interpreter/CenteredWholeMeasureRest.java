@@ -15,6 +15,92 @@ final class CenteredWholeMeasureRest {
 
     record OwnedSilence(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {}
 
+    // A single compact meter glyph may repeat on several staves but only produce
+    // a false note on one. Require an independent unbroken rhythm on the other staff.
+    private static List<ScoreNoteEvent> repeatedHeader(List<ScoreNoteEvent> notes, List<MeasureRegion> bars,
+            byte[] gray, byte[] source, int width, int height) {
+        if (bars.isEmpty() || notes.size() < 7 || notes.size() > 1024) return notes;
+        ScoreNoteEvent first = null;
+        for (var n : notes) {
+            if (n.measureIndex() != 0 || n.positionInMeasure() > .075f) continue;
+            if (first != null || n.staffCount() < 3 || n.staffCount() > 16 || n.stemDirection() != 0 || n.beamCount() != 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.augmentationDots() != 0 || n.tupletDivisor() != 1 || n.crossStaffBeam()
+                    || n.boundaryTies() != 0 || n.tiedFromPrevious() || n.staffIndex() < 0
+                    || n.unbeamedDurationBeats() != 1 || n.staffStep() < 2 || n.staffStep() > 6
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || n.articulations() != 0)
+                return notes;
+            first = n;
+        }
+        if (first == null) return notes;
+        var bar = bars.get(0);
+        int x = Math.round((bar.left() + first.positionInMeasure() * (bar.right() - bar.left())) * width);
+        int aligned = 0;
+        float previous = -1;
+        int partner = -1;
+        for (var n : notes) {
+            if (n.measureIndex() != 0 || n == first) continue;
+            if (n.positionInMeasure() - first.positionInMeasure() < .055) return notes;
+            if (n.staffIndex() != first.staffIndex() || n.positionInMeasure() - previous < .035) continue;
+            boolean match = false;
+            for (var p : notes) {
+                if (p.measureIndex() != 0 || p.staffIndex() == first.staffIndex()
+                        || partner >= 0 && p.staffIndex() != partner || p.stemDirection() == 0
+                        || Math.abs(p.positionInMeasure() - n.positionInMeasure()) > .018
+                        || p.beamCount() != n.beamCount() || p.augmentationDots() != n.augmentationDots()
+                        || p.unbeamedDurationBeats() != n.unbeamedDurationBeats()) continue;
+                partner = p.staffIndex();
+                match = true;
+                break;
+            }
+            if (!match) return notes;
+            aligned++;
+            previous = n.positionInMeasure();
+        }
+        if (aligned < 3) return notes;
+        var lines = RawStaffLineDetector.detect(gray, width, height);
+        var staff = new ArrayList<RawStaffLineDetector.StaffLines>();
+        for (var row : lines)
+            if (row.top() >= bar.top() * height && row.bottom() <= bar.bottom() * height) staff.add(row);
+        if (staff.size() != first.staffCount() || first.staffIndex() >= staff.size()) return notes;
+        var owner = staff.get(first.staffIndex());
+        float gap = owner.gap();
+        if (gap < 8 || gap > 36 || Math.abs(first.pageY() * height - owner.center()) > gap) return notes;
+        int copies = 0;
+        for (var row : staff) {
+            if (row == owner || Math.abs(row.gap() - gap) > gap * .1) continue;
+            if (sameCenteredInk(gray, width, height, x, owner, row)
+                    && sameCenteredInk(source, width, height, x, owner, row)) copies++;
+        }
+        if (copies < 2) return notes;
+        var result = new ArrayList<>(notes);
+        result.remove(first);
+        return List.copyOf(result);
+    }
+
+    private static boolean sameCenteredInk(byte[] pixels, int width, int height, int x,
+            RawStaffLineDetector.StaffLines a, RawStaffLineDetector.StaffLines b) {
+        int radius = Math.round(a.gap());
+        if (x < radius || x + radius >= width || a.top() < 0 || b.top() < 0
+                || a.bottom() >= height || b.bottom() >= height) return false;
+        for (int side = -1; side <= 1; side += 2) {
+            int total = 0, both = 0;
+            for (int dy = 3; dy <= 13; dy++) {
+                int ay = Math.round(a.center() + side * dy * a.gap() / 16);
+                int by = Math.round(b.center() + side * dy * b.gap() / 16);
+                for (int dx = -radius; dx <= radius; dx++) {
+                    boolean first = (pixels[ay * width + x + dx] & 255) < 150;
+                    boolean second = (pixels[by * width + x + dx] & 255) < 150;
+                    if (first || second) total++;
+                    if (first && second) both++;
+                }
+            }
+            if (both < 3 * radius || both < .55 * total) return false;
+        }
+        return true;
+    }
+
     /** Reclassifies a centered hanging plate that segmentation counted as a pitched attack. */
     static OwnedSilence reconcilePitchAliases(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
             List<MeasureRegion> measures, List<PlayingTechniqueDetector.Staff> staffs,
@@ -22,6 +108,7 @@ final class CenteredWholeMeasureRest {
         if (source == null || gray == null || gray.length != (long) width * height
                 || source.length != gray.length) return new OwnedSilence(notes, rests);
 
+        notes = repeatedHeader(notes, measures, gray, source, width, height);
         ArrayList<ScoreNoteEvent> retained = null;
         ArrayList<ScoreRestEvent> restored = null;
         for (int i = 0; i < notes.size(); i++) {

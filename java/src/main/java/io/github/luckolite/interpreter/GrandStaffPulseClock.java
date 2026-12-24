@@ -1404,6 +1404,9 @@ final class GrandStaffPulseClock {
                 placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
             }
             float span = meter == null ? 4f : 4f * meter.numerator() / meter.denominator();
+            if ((meter == null || meter.denominator() == 4) && bar >= 0 && bar < score.measures().size()
+                    && score.measures().get(bar).cadenceQuarterBeats() == 0 && score.beamSource().groups().isEmpty())
+                LayeredChordPulse.place(entry.getValue(), rests.getOrDefault(bar, List.of()), (int) span, result);
             if (meter != null && rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0)
                 IndependentStemLines.place(entry.getValue(), rests.get(bar), span, result);
@@ -1440,7 +1443,14 @@ final class GrandStaffPulseClock {
             if (!rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0 && !(bar == 0 && score.openingPickup()))
                 compactChords(entry.getValue(), span, bar == score.measures().size() - 1, result);
+            if (meter != null && meter.denominator() == 4 && !rests.containsKey(bar))
+                CrossStaffTupletRun.continuedSixths(entry.getValue(), meter.numerator(), result);
+            if (span == 4)
+                CrossStaffTupletRun.unisonSixteenths(entry.getValue(), rests.getOrDefault(bar, List.of()), result);
             independentVoices(score, entry.getValue(), rests.getOrDefault(bar, List.of()), span, result);
+            if (meter != null && meter.denominator() == 4 && rests.containsKey(bar)
+                    && bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                SplitEighthBeat.place(entry.getValue(), rests.get(bar), span, result);
             if ((meter == null || meter.numerator() == 4 && meter.denominator() == 4)
                     && bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
                 BridgedSixteenthRun.place(entry.getValue(), result);
@@ -1485,6 +1495,7 @@ final class GrandStaffPulseClock {
             }
             if (placements != null) result.putAll(placements);
         }
+        DividedEighthDyads.repeated(score, rows, rests, result);
         SplitOffbeatChords.place(score, rows, rests, result);
         SharedSubdivisionGrid.place(score, result);
         RecurringPianoPulse.place(rows, rests, result, score.openingPickup());

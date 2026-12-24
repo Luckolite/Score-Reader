@@ -13,6 +13,132 @@ import io.github.luckolite.interpreter.GrandStaffPulseClock.Placement;
 final class CrossStaffTupletRun {
     private CrossStaffTupletRun() {}
 
+    // A shared opening head can carry a sustained quarter and also start
+    // a sixteenth run. Require the stem change at the actual cross-staff
+    // beam and independently check the closing bass attack.
+    static void unisonSixteenths(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+                                 Map<ScoreNoteEvent, Placement> out) {
+        if (row.size() < 10 || row.size() > 24 || row.stream().noneMatch(ScoreNoteEvent::crossStaffBeam)) return;
+        var ordered = new ArrayList<>(row);
+        ordered.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        var held = new ArrayList<ScoreNoteEvent>();
+        for (var n : ordered) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor() != 1
+                    || ScoreNoteTiming.grace(n) || n.stemDirection() == 0 || out.containsKey(n)) return;
+            if (n.staffIndex() == 1 && n.stemDirection() == -1 && n.beamCount() == 0
+                    && n.unbeamedDurationBeats() == 1 && n.augmentationDots() == 0) held.add(n);
+        }
+        if (held.isEmpty() || held.size() > 2 || held.get(0).positionInMeasure() > .14f
+                || held.size() == 2 && Math.abs(held.get(1).positionInMeasure() - .5) > .10) return;
+        for (int i = 0; i < held.size(); i++) {
+            var start = held.get(i);
+            var moving = new ArrayList<ScoreNoteEvent>();
+            var bass = new ArrayList<ScoreNoteEvent>();
+            for (var n : ordered) {
+                if (n.positionInMeasure() < start.positionInMeasure() - .012
+                        || i + 1 < held.size() && n.positionInMeasure() >= held.get(i + 1).positionInMeasure() - .012)
+                    continue;
+                if (n.staffIndex() == 1 && n.stemDirection() == -1) bass.add(n);
+                else if (n.staffIndex() == 0 && n.stemDirection() == -1
+                        || n.staffIndex() == 1 && n.stemDirection() == 1 && n.beamCount() == 2
+                        && n.followingRestBeats() == 0) moving.add(n);
+            }
+            boolean tied = bass.size() == 3;
+            int count = tied ? 7 : 8;
+            if (moving.size() != count + (tied ? 0 : 1) || moving.get(0).staffStep() != start.staffStep()
+                    || Math.abs(moving.get(0).positionInMeasure() - start.positionInMeasure()) > .012) continue;
+            float step = (moving.get(count - 1).positionInMeasure() - start.positionInMeasure()) / (count - 1);
+            if (step < .035 || step > .12) continue;
+            int shift = 0;
+            while (shift < count && moving.get(shift).staffIndex() == 1) shift++;
+            if (shift < 2 || shift > count - 2 || !moving.get(shift - 1).crossStaffBeam()
+                    || !moving.get(shift).crossStaffBeam()) continue;
+            boolean regular = true;
+            for (int j = 0; j < count; j++) {
+                var n = moving.get(j);
+                if (n.staffIndex() != (j < shift ? 1 : 0) || n.augmentationDots() != 0 || n.tiedFromPrevious()
+                        || n.beamCount() != 2 && !(tied && j == count - 1 && n.beamCount() == 0)
+                        || Math.abs(n.positionInMeasure() - start.positionInMeasure() - j * step) > .42 * step)
+                    regular = false;
+            }
+            if (!regular) continue;
+            if (tied) {
+                var continuation = bass.get(1);
+                var release = bass.get(2);
+                if (!continuation.tiedFromPrevious() || continuation.staffStep() != start.staffStep()
+                        || continuation.augmentationDots() != 1 || continuation.beamCount() != 1
+                        || Math.abs(continuation.positionInMeasure() - moving.get(4).positionInMeasure()) > .012
+                        || release.beamCount() == 0 || release.augmentationDots() != 0
+                        || Math.abs(release.positionInMeasure() - start.positionInMeasure() - 7 * step) > .42 * step)
+                    continue;
+                out.put(continuation, new Placement(2 * i + 1, .75, 4));
+                out.put(release, new Placement(2 * i + 1.75, .25, 4));
+            } else {
+                var end = moving.get(count);
+                if (held.size() != 1 || bass.size() != 1 || end.beamCount() != 0 || end.unbeamedDurationBeats() != 1
+                        || end.augmentationDots() != 0 || rests.size() != 2
+                        || rests.get(0).staffIndex() == rests.get(1).staffIndex()
+                        || rests.stream().anyMatch(r -> r.kind() != ScoreRestEvent.Kind.LITERAL
+                                || r.positionInMeasure() <= end.positionInMeasure())
+                        || Math.abs(rests.get(0).positionInMeasure() - rests.get(1).positionInMeasure()) > .015
+                        || Math.abs(end.positionInMeasure() - start.positionInMeasure() - 8 * step) > .42 * step)
+                    continue;
+                var low = ordered.stream().filter(n -> n.staffIndex() == 1 && n.staffStep() == start.staffStep() - 7
+                        && Math.abs(n.positionInMeasure() - end.positionInMeasure()) <= .012).toList();
+                if (low.size() != 1 || low.get(0).followingRestBeats() != 1 || low.get(0).tiedFromPrevious()) continue;
+                out.put(end, new Placement(2, 1, 4));
+                out.put(low.get(0), new Placement(2, 1, 4));
+            }
+            for (int j = 0; j < count; j++) out.put(moving.get(j), new Placement(2 * i + j * .25, .25, 4));
+        }
+    }
+
+
+
+    // A regular run of triplet sixteenths can finish on the other staff.
+    // Confirm the final three slots with an independent long-short pair.
+    static void continuedSixths(List<ScoreNoteEvent> row, int beats, Map<ScoreNoteEvent, Placement> out) {
+        int count = beats * 6 - 3;
+        if (beats < 2 || beats > 5 || row.size() < count + 5) return;
+        for (int hand = 0; hand < 2; hand++) {
+            int stem = hand == 0 ? 1 : -1;
+            var run = new ArrayList<ScoreNoteEvent>();
+            for (var n : row) if (n.staffIndex() == hand && n.stemDirection() == stem
+                    && n.beamCount() == 2 && n.tupletDivisor() == 3 && n.tupletNormalNotes() == 2)
+                run.add(n);
+            if (run.size() != count) continue;
+            run.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            double start = run.get(0).positionInMeasure();
+            double step = (run.get(count - 1).positionInMeasure() - start) / (count - 1);
+            if (step < .5 / count || Math.abs(start + (count + 3) * step - 1) > .6 * step) continue;
+            var tail = new ScoreNoteEvent[3];
+            int anchors = 0;
+            for (var n : row) {
+                double index = (n.positionInMeasure() - start) / step;
+                if (index < count - .5) continue;
+                int slot = (int) Math.round(index) - count;
+                if (slot < 0 || slot > 2 || Math.abs(index - count - slot) > .2
+                        || n.staffIndex() != 1 - hand || n.staffCount() != 2 || n.augmentationDots() != 0
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tiedFromPrevious()
+                        || ScoreNoteTiming.grace(n) || n.crossStaffBeam() || out.containsKey(n)) return;
+                if (n.stemDirection() == stem && n.tupletDivisor() == 1) {
+                    if (tail[slot] != null || n.beamCount() > 2 || n.unbeamedDurationBeats() > 1) return;
+                    tail[slot] = n;
+                } else if (n.stemDirection() == -stem && n.tupletDivisor() == 3 && n.tupletNormalNotes() == 2
+                        && (slot == 0 && n.beamCount() == 1 || slot == 2 && n.beamCount() == 2)) anchors |= 1 << slot;
+                else return;
+            }
+            if (anchors != 5 || tail[0] == null || tail[1] == null || tail[2] == null || tail[2].beamCount() != 2)
+                return;
+            for (int i = 0; i < count; i++) {
+                var n = run.get(i);
+                if (n.staffCount() != 2 || n.augmentationDots() != 0 || ScoreNoteTiming.grace(n)
+                        || Math.abs(n.positionInMeasure() - start - step * i) > .2 * step) return;
+            }
+            for (int i = 0; i < 3; i++) out.put(tail[i], new Placement((count + i) / 6., 1./6, beats));
+        }
+    }
+
     static void place(ScorePageInterpretation score, List<ScoreNoteEvent> row,
             List<ScoreRestEvent> rests, float span, Map<ScoreNoteEvent, Placement> out) {
         if (row.size() < 7 || row.size() > 48 || span < 2 || span > 6 || span != (int) span
