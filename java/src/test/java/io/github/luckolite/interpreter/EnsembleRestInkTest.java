@@ -137,4 +137,28 @@ public class EnsembleRestInkTest {
         assertEquals(3, compactOpening(4, 2).notes().size());
     }
 
+    private static ScorePageInterpretation closingEdge(boolean rest, boolean solid) {
+        var staffs = new ArrayList<PlayingTechniqueDetector.Staff>();
+        var gray = new byte[W*H];
+        Arrays.fill(gray,(byte)255);
+        for (int i = 0; i < 4; i++) {
+            int y = 100 + i*180;
+            staffs.add(new PlayingTechniqueDetector.Staff(y-40,y+40,20,i,4));
+            for (int j=-2; j<=2; j++) fill(gray,10,y+j*20-1,W-10,y+j*20+1,(byte)0);
+        }
+        if (solid) fill(gray,436,620,464,630,(byte)0);
+        var bars = List.of(new MeasureRegion(0,.48f,0,1),new MeasureRegion(.52f,.98f,0,1));
+        var alias = new ScoreNoteEvent(1,.5f,5,3,4,625f/H,false,0,0,ScoreNoteEvent.ACCIDENTAL_FROM_KEY,1);
+        var score = new ScorePageInterpretation(bars,List.of(alias));
+        if (rest) score = score.withRests(List.of(ScoreRestEvent.fullMeasure(0,.5f,625f/H,.025f,3,4)));
+        return EnsembleRestInk.apply(score,new byte[W*H],gray,W,H,staffs);
+    }
+
+    @Test public void closingEdgeNeedsBothPrecedingSilenceAndHangingInk() {
+        var result = closingEdge(true,true);
+        assertTrue(result.notes().isEmpty());
+        assertTrue(result.rests().stream().anyMatch(r -> r.measureIndex()==1 && r.isFullMeasure()));
+        assertEquals(1,closingEdge(false,true).notes().size());
+        assertEquals(1,closingEdge(true,false).notes().size());
+    }
 }

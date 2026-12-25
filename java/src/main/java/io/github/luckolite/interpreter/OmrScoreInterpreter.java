@@ -2512,6 +2512,7 @@ final class OmrScoreInterpreter {
             if (recoveredFadedHeads.contains(head) && !recoveredCreaseGraces.containsKey(head)
                     && onCompactGraceRail(head, compactGraceRails)) continue;
             if (isHeavyRestCount(gray, width, height, head, staff)) continue;
+            if (paleMarkOverBeam(head, staff, heads, labels, gray, annotationGray, width, height)) continue;
             if (!narrowSteps.containsKey(head) && semanticFlagPocketHead(labels, gray, width, height, head, staff, heads)) continue;
             if (staff.count == 2 && staff.index == 0
                     && head.centerY > staff.bottom + 1.15f * staff.gap
@@ -5319,7 +5320,8 @@ final class OmrScoreInterpreter {
             float gap = note.staffGap;
             if (gray == null || note.event.kind() == ScoreNoteEvent.Kind.UNPITCHED
                     || ScoreNoteTiming.grace(note.event)
-                    || recoveredCreaseGraces.containsKey(h) || alignedThirds(joined, note, labels, width)) continue;
+                    || recoveredCreaseGraces.containsKey(h) || alignedThirds(joined, note, labels, width)
+                    || risingPairMember(joined, note, labels, gray, annotationGray, width, height)) continue;
             int[] stem = attachedRawStem(gray, width, height, h, gap);
             if (stem == null
                     && h.maxX - h.minX + 1 <= gap * .7f
@@ -5702,6 +5704,7 @@ final class OmrScoreInterpreter {
                 rests, result, measures, restStaffs, labels, gray, annotationGray, width, height,
                 crossedClosingBassQuarters(joined, measures, gray, annotationGray, width, height));
         rests = closingQuarterPairs.rests();
+        rests = ScriptHeader.withoutSignatureRests(rests, restStaffs, measures, gray, annotationGray, width, height);
         var upperChordRests = recoverRaisedChordOwnership(
                 rests, result, joined, heads, measures, restStaffs, labels, gray, annotationGray, width, height);
         var raisedClosingQuarters = SixteenthRestDetector.recoverRaisedClosingQuarterRests(
@@ -71515,6 +71518,60 @@ final class OmrScoreInterpreter {
     }
 
     /** A nearby note on a different shaft cannot own a real small/grace note's stem. */
+    private static boolean paleMarkOverBeam(Component mark, Staff staff, List<Component> heads,
+            byte[] labels, byte[] gray, byte[] raw, int width, int height) {
+        if (staff == null || gray == raw || !sameRaster(gray, raw)) return false;
+        float g = staff.pitchGap;
+        float top = staff.pitchBottom - 4 * g + staff.pitchSlope * (mark.centerX - width * .5f);
+        if (top - mark.centerY < 1.9f * g || top - mark.centerY > 3.3f * g
+                || mark.maxX - mark.minX > g || mark.maxY - mark.minY > g) return false;
+        int x = Math.round(mark.centerX), y = Math.round(mark.centerY);
+        if (!paleMarkOverBeam(labels, gray, width, height, x, y, g)
+                || !paleMarkOverBeam(labels, raw, width, height, x, y, g)) return false;
+        boolean left = false, right = false;
+        for (var peer : heads) {
+            float dx = (peer.centerX - x) / g, dy = (peer.centerY - y) / g;
+            if (peer == mark || Math.abs(dx) > 2.65f || dy < 1.9f || dy > 4.2f) continue;
+            if (Math.abs(dx) < .72f) return false;
+            if (dx < 0) left = true;
+            else right = true;
+        }
+        return left && right;
+    }
+
+    // A faint blot can darken through a much darker beam between adjacent attacks.
+    // Its apparent descending stem ends in the beam after less than two spaces.
+    static boolean paleMarkOverBeam(byte[] labels, byte[] ink, int w, int h, int x, int y, float g) {
+        if (!(g >= 10 && g <= 32 && x > 2 * g && x + 2 * g < w && y > g && y + 2 * g < h)) return false;
+        int radius = Math.round(.25f * g), sum = 0, samples = 0;
+        for (int j = y - radius; j <= y + radius; j++)
+            for (int i = x - radius; i <= x + radius; i++) {
+                int k = j * w + i;
+                if (labels[k] != OmrMeasurePostProcessor.NOTEHEAD) continue;
+                sum += ink[k] & 255;
+                samples++;
+            }
+        if (samples < .17f * g * g || sum < 80 * samples || sum > 162 * samples) return false;
+        int middle = sum / samples;
+        int dark = 0;
+        for (int j = y - radius; j <= y + radius; j++)
+            for (int i = x - radius; i <= x + radius; i++)
+                if ((ink[j * w + i] & 255) < middle - 32) dark++;
+        if (dark > .025f * g * g) return false;
+        int beam = 0;
+        for (int i = x - Math.round(1.25f * g); i <= x + 1.25f * g; i++) {
+            int run = 0;
+            for (int j = y + Math.round(.58f * g); j <= y + 1.64f * g; j++) {
+                int k = j * w + i;
+                if (labels[k] == OmrMeasurePostProcessor.SYMBOL && (ink[k] & 255) <= middle - 32) {
+                    if (++run >= .24f * g) { beam++; break; }
+                } else run = 0;
+            }
+        }
+        return beam > 1.98f * g;
+    }
+
+
     private static boolean semanticFlagPocketHead(
             byte[] labels,
             byte[] gray,
@@ -77673,6 +77730,19 @@ final class OmrScoreInterpreter {
                     int x = Math.round(c.centerX), y = Math.round(bottom - step * g * .5f);
                     if (y < g || y + g > h || heads.stream().anyMatch(d -> Math.abs(x - d.centerX) < .77f * g
                             && Math.abs(y - d.centerY) < .71f * g)) continue;
+                    // Reject blank or note-only search windows before scanning individual centers.
+                    // Every admitted center needs this much dark symbol ink in its own subwindow.
+                    int rx = Math.round(.46f * g) + Math.round(.26f * g);
+                    int ry = Math.round(.17f * g) + Math.round(.23f * g);
+                    int minSymbols = (int) (.29f * (2 * Math.round(.26f * g) + 1)
+                            * (2 * Math.round(.23f * g) + 1));
+                    for (int j = y - ry; j <= y + ry && minSymbols > 0; j++)
+                        for (int i = x - rx; i <= x + rx; i++) {
+                            int k = j * w + i;
+                            if (labels[k] == OmrMeasurePostProcessor.SYMBOL && (gray[k] & 255) < 155
+                                    && (raw[k] & 255) < 165) minSymbols--;
+                        }
+                    if (minSymbols > 0) continue;
                     for (int row = y - Math.round(.17f * g); row <= y + .17f * g; row++) {
                         for (int col = x - Math.round(.46f * g); col <= x + .46f * g; col++) {
                             int score = narrowStackInk(labels, gray, raw, w, h, col, row, g);
@@ -77732,6 +77802,59 @@ final class OmrScoreInterpreter {
     }
 
     // Do not give the rest detector the lower member of a repeated compact third.
+    // A short left shaft and the lower end of a rising beam may look like an eighth rest.
+    // Keep a pair only if both compact heads and the same connecting stroke survive.
+    private static boolean risingPairMember(List<DetectedNote> joined, DetectedNote note,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        float g = note.staffGap;
+        if (note.event.staffCount() != 1 || g < 11 || g > 30 || raw == gray || !sameRaster(gray, raw)
+                || !narrowThirdMember(note.head, labels, w, g)) return false;
+        for (var peer : joined) {
+            float dx = (note.head.centerX - peer.head.centerX) / g;
+            float dy = (peer.head.centerY - note.head.centerY) / g;
+            if (dx < 1.8f || dx > 3.8f || dy < 1.55f || dy > 2.78f
+                    || peer.event.measureIndex() != note.event.measureIndex()
+                    || !narrowThirdMember(peer.head, labels, w, g)) continue;
+            int x = Math.round(note.head.centerX), y = Math.round(note.head.centerY);
+            int px = Math.round(peer.head.centerX), py = Math.round(peer.head.centerY);
+            if (risingPairInk(gray, w, h, x, y, px, py, g)
+                    && risingPairInk(raw, w, h, x, y, px, py, g)) return true;
+        }
+        return false;
+    }
+
+    static boolean risingPairInk(byte[] ink, int w, int h, int x, int y, int px, int py, float g) {
+        if (px < g || x + g > w || y < g || py + 2.3f * g >= h || x <= px || y >= py) return false;
+        int left = px - Math.round(.3f * g), right = x - Math.round(.3f * g);
+        int best = 0;
+        for (int k = right - Math.round(.15f * g); k <= right + .12f * g; k++) {
+            int dark = 0;
+            for (int j = y + Math.round(.24f * g); j < py; j++) {
+                int i = j * w + k;
+                if ((ink[i] & 255) < 190 || (ink[i + 1] & 255) < 190 || (ink[i + 2] & 255) < 190) dark++;
+            }
+            best = Math.max(best, dark);
+        }
+        if (best < .72f * (py - y - .24f * g)) return false;
+        int span = right - left;
+        for (int end = Math.max(py, y + Math.round(2.15f * g)); end <= py + g; end++) {
+            for (int start = Math.max(py + Math.round(.75f * g), end + Math.round(.18f * span));
+                    start <= Math.min(py + 1.88f * g, end + .55f * span); start++) {
+                int columns = 0;
+                for (int i = left; i <= right; i++) {
+                    int cy = start - Math.round((start - end) * (float) (i - left) / span);
+                    int dark = 0;
+                    for (int j = cy - Math.round(.18f * g); j <= cy + .18f * g; j++)
+                        if ((ink[j * w + i] & 255) < 173) dark++;
+                    if (dark >= .29f * g) columns++;
+                }
+                if (columns > span * .92f) return true;
+            }
+        }
+        return false;
+    }
+
+
     private static boolean alignedThirds(List<DetectedNote> joined, DetectedNote note, byte[] labels, int w) {
         float g = note.staffGap;
         var a = note.head;

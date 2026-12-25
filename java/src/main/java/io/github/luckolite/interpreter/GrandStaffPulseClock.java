@@ -1501,6 +1501,7 @@ final class GrandStaffPulseClock {
         OpposedDuplePhrases.place(score, result);
         SharedDottedDuples.pickup(score, result);
         ShallowLedgerRun.place(score, result);
+        ScriptRailGroups.place(score, result);
         IdentityHashMap<ScoreNoteEvent, Integer> indices = null;
         for (var entry : rows.entrySet()) {
             int bar = entry.getKey();
@@ -1511,6 +1512,8 @@ final class GrandStaffPulseClock {
                     meter = change;
             if (meter != null) {
                 placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
+                if (meter.numerator() == 2 && meter.denominator() == 4 && !rests.containsKey(bar))
+                    PairedBeamPulses.place(entry.getValue(), result);
                 if (meter.numerator() == 4 && meter.denominator() == 4 && !rests.containsKey(bar))
                     ChordBeatWitness.place(entry.getValue(),result);
                 if (meter.numerator() == 3 && meter.denominator() == 4)

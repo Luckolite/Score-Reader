@@ -41,7 +41,8 @@ final class PrintedPageEvidence {
         // A tilted or resampled score may have no straight five-line projection.
         if (PrintedPageArtworkPolicy.isLandscapeArtwork(sourceGray, width, height)
                 && !hasStaff(sourceGray, width, height)
-                && (sourceGray == gray || !hasStaff(gray, width, height))) {
+                && (sourceGray == gray || !hasStaff(gray, width, height))
+                && !IsolatedStaffFrame.confirmsRow(score.measures(), sourceGray, width, height)) {
             return new ScorePageInterpretation(List.of(), List.of());
         }
         // A silent printed bar still needs its staff; ordinarily the decoder's raster

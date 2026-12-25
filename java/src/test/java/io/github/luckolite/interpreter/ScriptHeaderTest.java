@@ -60,4 +60,40 @@ public class ScriptHeaderTest {
         var result = new ScriptHeader.Result(java.util.List.of(), java.util.List.of(meter), java.util.List.of());
         assertEquals(java.util.List.of(original), result.supplement(java.util.List.of(original)));
     }
+    @Test public void protectMusicBeyondHeaderAndRequireDualEvidence() {
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 64; y <= 128; y += 16) block(48, y, 310, y);
+        block(48, 64, 51, 128);
+        block(75, 42, 80, 78);
+        block(70, 84, 86, 117);
+        block(77, 125, 82, 143);
+        flat(116, 96);
+        flat(136, 72);
+        var clef = new ScoreRestEvent(0, .12f, .48f, .12f, 0, 1, .5, ScoreRestEvent.Kind.LITERAL);
+        var music = new ScoreRestEvent(0, .66f, .48f, .12f, 0, 1, .5, ScoreRestEvent.Kind.LITERAL);
+        var rests = java.util.List.of(clef, music);
+        var staff = java.util.List.of(new SixteenthRestDetector.Staff(64, 128, 16, 0, 1));
+        var bars = java.util.List.of(new MeasureRegion(48f/1440, 310f/1440, 0, 1));
+        assertEquals(java.util.List.of(music), ScriptHeader.withoutSignatureRests(
+                rests, staff, bars, ink, ink.clone(), 1440, 200));
+        assertSame(rests, ScriptHeader.withoutSignatureRests(rests, staff, bars, ink, ink, 1440, 200));
+        byte[] blank = new byte[ink.length];
+        Arrays.fill(blank, (byte) 255);
+        assertSame(rests, ScriptHeader.withoutSignatureRests(rests, staff, bars, ink, blank, 1440, 200));
+    }
+
+    @Test public void risingRailNeedsShaftAndSlope() {
+        Arrays.fill(ink, (byte) 255);
+        for (int i = 74; i <= 124; i++) {
+            int row = 125 - (i - 74) / 3;
+            block(i, row - 4, i, row + 4);
+        }
+        assertFalse(OmrScoreInterpreter.risingPairInk(ink, 1440, 200, 130, 60, 80, 100, 20));
+        block(124, 60, 125, 108);
+        assertTrue(OmrScoreInterpreter.risingPairInk(ink, 1440, 200, 130, 60, 80, 100, 20));
+        Arrays.fill(ink, (byte) 255);
+        block(124, 60, 125, 108);
+        block(74, 103, 125, 110);
+        assertFalse(OmrScoreInterpreter.risingPairInk(ink, 1440, 200, 130, 60, 80, 100, 20));
+    }
 }

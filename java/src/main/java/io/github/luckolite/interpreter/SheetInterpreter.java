@@ -1273,6 +1273,8 @@ public final class SheetInterpreter {
         finalInterpretation = ClosedMonophonicSixteenths.restoreOwnedSecondaryRails(
                 finalInterpretation, gray, annotationGray, width, height);
         finalInterpretation = ChordBeatWitness.apply(finalInterpretation, gray, width, height);
+        if (physicalPage <= 0 && (inheritedMeter == null || inheritedMeter.quarterBeats() == 4))
+            finalInterpretation = PairedBeamPulses.apply(finalInterpretation, gray, width, height);
         if (physicalPage <= 0 && (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)) {
             finalInterpretation = HighLedgerPulse.apply(finalInterpretation, gray, width, height);
             finalInterpretation = ManuscriptRailClock.apply(finalInterpretation, gray, width, height);
@@ -1446,6 +1448,7 @@ public final class SheetInterpreter {
         complete = StackedSharpOwners.apply(complete, gray, annotationGray, width, height, staffs);
         complete = PairedChordHeads.apply(complete, gray, width, height, staffs);
         var beforeFinalRhythm = complete;
+        complete = SparseRestRow.apply(complete, labels, gray, annotationGray, width, height, staffs);
         complete = ShallowLedgerRun.apply(complete, labels, gray, annotationGray, width, height, staffs, physicalPage);
         complete = OpposedOpenDyads.apply(complete, gray, annotationGray, width, height, staffs);
         complete = CurvedRestInk.apply(complete, gray, annotationGray, width, height, staffs);
@@ -1471,6 +1474,8 @@ public final class SheetInterpreter {
         complete = CroppedDyadInk.apply(complete, inheritedMeter, annotationGray, width, height, staffs);
         complete = OutsideQuarterRest.apply(complete, annotationGray, width, height, staffs);
         if (physicalPage <= 0 && (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)) {
+            complete = LoopedDownFlags.apply(complete, gray, width, height, staffs);
+            complete = ScriptRailGroups.apply(complete, gray, width, height, staffs, physicalPage);
             complete = ReturningDownFlags.apply(complete, gray, width, height, staffs);
             complete = OpposedDuplePhrases.apply(complete, gray, width, height, staffs);
             complete = SharedDottedDuples.apply(complete, gray, width, height, staffs);
@@ -1552,6 +1557,7 @@ public final class SheetInterpreter {
         complete = GraceSignInk.apply(complete, labels, gray, width, height, staffs);
         complete = ShaftBeamInk.apply(complete, labels, gray, width, height, staffs);
         complete = RepeatedRestTail.apply(complete, gray, width, height, staffs);
+        complete = AlignedOpenHolds.apply(complete, labels, gray, width, height, staffs);
         complete = AlignedAugmentations.apply(complete, gray, width, height, staffs);
         complete = UnsupportedStaffMarks.apply(complete, labels, gray, width, height, staffs);
         if (complete != beforeSourceClock)

@@ -104,6 +104,9 @@ final class OmrMeasurePostProcessor {
             for (int i = systems.size() - 2; i >= 0; i--)
                 if (isUpperOssia(systems.get(i), systems.get(i + 1), labels, width, height))
                     systems.remove(i);
+        joinRuledEnsemble(systems, staffs, labels, gray, width, height);
+        groupSpacedParts(systems, staffs, labels, gray, width, height);
+        connectedPairDividers(systems, labels, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
     }
 
@@ -664,6 +667,387 @@ final class OmrMeasurePostProcessor {
             i -= 2;
         }
     }
+
+    /** Unused outer rulings can surround an ensemble whose ink stops at each staff.
+     * The binding and paper edge often outvote the last actual printed rule. */
+    private static void joinRuledEnsemble(List<SystemRun> systems, List<StaffRun> staffs,
+            byte[] labels, byte[] gray, int width, int height) {
+        if (gray == null || staffs.size() < 7 || staffs.size() > 24 || systems.size() < 4) return;
+        int start = 0, end = staffs.size();
+        while (start < end && unusedRuling(staffs.get(start), labels, gray, width, height)) start++;
+        while (start < end && unusedRuling(staffs.get(end - 1), labels, gray, width, height)) end--;
+        if (start == 0 || end == staffs.size() || end - start < 5 || end - start > 16) return;
+        var rows = staffs.subList(start, end);
+        var first = rows.get(0);
+        float gap = first.gap;
+        if (gap < 6 || gap > 32) return;
+        var lines = new ArrayList<List<Integer>>();
+        int[] edges = new int[rows.size()];
+        int previous = -1;
+        for (int r = 0; r < rows.size(); r++) {
+            var row = rows.get(r);
+            if (row.boundaries.size() < 4 || row.boundaries.size() > 32 || row.right - row.left < .64f * width
+                    || Math.abs(row.gap - gap) > .2f * gap || row.top < 0 || row.bottom >= height
+                    || previous >= 0 && (row.top - previous < 1.5f * gap || row.top - previous > 11 * gap))
+                return;
+            edges[r] = row.left;
+            previous = row.bottom;
+            var poles = new ArrayList<Integer>();
+            for (int x : row.boundaries) {
+                if (x - row.left < 6 * gap || x < width * .12f || x > width * .95f) continue;
+                int above = Math.round(row.top + row.slope * (x - width * .5f));
+                int below = Math.round(row.bottom + row.slope * (x - width * .5f));
+                if (above < 0 || below >= height) return;
+                int reach = x == row.right ? Math.round(.85f * gap) : 0;
+                int radius = Math.max(2, Math.round(.21f * gap));
+                if (x - reach - radius < 0 || x + reach + radius >= width) continue;
+                for (int j = 0; j <= 2 * reach; j++) {
+                    int probe = x + (j % 2 == 0 ? j / 2 : -(j + 1) / 2);
+                    int dark = 0;
+                    for (int y = above; y <= below; y++) {
+                        for (int dx = -radius; dx <= radius; dx++) {
+                            if ((gray[y * width + probe + dx] & 255) >= 163) continue;
+                            dark++;
+                            break;
+                        }
+                    }
+                    if (dark > .82f * (below - above + 1)) {
+                        poles.add(probe);
+                        break;
+                    }
+                }
+            }
+            lines.add(poles);
+        }
+        java.util.Arrays.sort(edges);
+        int left = edges[edges.length / 2];
+        if (edges[edges.length - 1] - edges[0] > gap * 4) return;
+        var cuts = ruledColumns(lines, gap, left, width);
+        if (cuts.isEmpty() || !linkedRows(rows, cuts, gray, width, gap)) return;
+        var system = new SystemRun(first);
+        system.members.addAll(rows.subList(1, rows.size()));
+        system.lastStaff = rows.get(rows.size() - 1);
+        system.bottom = system.lastStaff.bottom;
+        system.boundaries = cuts;
+        systems.clear();
+        systems.add(system);
+    }
+
+    // Even several evenly spaced scales can share aligned bar columns.
+    // Require either a bracket spanning multiple rows or two connecting rules.
+    private static boolean linkedRows(List<StaffRun> rows, List<Integer> cuts, byte[] ink, int w, float gap) {
+        int chain = 0;
+        for (int r = 1; r < rows.size(); r++) {
+            var a = rows.get(r - 1);
+            var b = rows.get(r);
+            int top = a.bottom + 2, bottom = b.top - 2;
+            if (bottom <= top) return false;
+            int links = 0;
+            for (int j = 0; j < cuts.size(); j++) {
+                boolean attached = false;
+                int center = j == 0 ? a.left : cuts.get(j);
+                int range = Math.round(gap * (j == 0 ? 2.1f : 1.65f));
+                for (int x = Math.max(3, center - range); x <= Math.min(w - 4, center + range); x++) {
+                    int inked = 0;
+                    for (int y = top; y < bottom; y++) {
+                        for (int dx = -3; dx <= 3; dx++) {
+                            if ((ink[y * w + x + dx] & 255) >= 165) continue;
+                            inked++;
+                            break;
+                        }
+                    }
+                    if (inked >= .87f * (bottom - top)) {
+                        attached = true;
+                        break;
+                    }
+                }
+                if (j == 0) {
+                    chain = attached ? chain + 1 : 0;
+                    if (chain >= 3) return true;
+                } else if (attached && ++links >= 2) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean unusedRuling(StaffRun row, byte[] labels, byte[] gray, int w, int h) {
+        if (row.boundaries.size() != 2 || row.right - row.left < w * .65f
+                || row.top < 0 || row.bottom >= h || row.gap < 6) return false;
+        int from = w / 8, to = w - from;
+        int count = countLabel(labels, w, h, NOTEHEAD, from, to, row.top, row.bottom);
+        if (count > row.gap * row.gap * .7f) return false;
+        int thick = 0, depth = Math.round(row.gap * .54f);
+        for (int x = from; x < to; x++) {
+            int run = 0;
+            for (int y = row.top; y <= row.bottom; y++) {
+                if ((gray[y * w + x] & 255) < 152) run++;
+                else run = 0;
+                if (run >= depth && ++thick > row.gap * row.gap * 4) return false;
+            }
+        }
+        return true;
+    }
+
+    static List<Integer> ruledColumns(List<List<Integer>> lines, float gap, int left, int width) {
+        var seeds = new java.util.TreeSet<Integer>();
+        for (var row : lines) seeds.addAll(row);
+        var cuts = new ArrayList<Integer>();
+        cuts.add(left);
+        var hits = new int[lines.size()];
+        for (int x : seeds) {
+            if (x - cuts.get(cuts.size() - 1) < gap * 3) continue;
+            int count = 0;
+            for (var row : lines) {
+                int best = -1;
+                for (int v : row) {
+                    if (Math.abs(v - x) <= gap * 1.65f && (best < 0 || Math.abs(v - x) < Math.abs(best - x))) best = v;
+                }
+                if (best >= 0) hits[count++] = best;
+            }
+            if (count * 5 < lines.size() * 3 || count < 5) continue;
+            java.util.Arrays.sort(hits, 0, count);
+            int center = hits[count / 2];
+            if (center - cuts.get(cuts.size() - 1) < gap * 6) return List.of();
+            cuts.add(center);
+        }
+        if (cuts.size() < 5 || cuts.get(cuts.size() - 1) < .82f * width
+                || cuts.get(cuts.size() - 1) - left < .64f * width) return List.of();
+        for (var row : lines) {
+            int supported = 0;
+            for (int j = 1; j < cuts.size(); j++) {
+                for (int v : row) if (Math.abs(v - cuts.get(j)) <= 2.2f * gap) {
+                    supported++;
+                    break;
+                }
+            }
+            if (supported * 2 < cuts.size() - 1) return List.of();
+        }
+        return cuts;
+    }
+
+
+    /** Repeated vocal rows with blank intervening staves above a barred accompaniment.
+     * Read the accompaniment grid locally, then prove the same layout independently
+     * from the upper parts of every system. Never transfer bar positions between systems. */
+    private static void groupSpacedParts(List<SystemRun> systems, List<StaffRun> staffs,
+            byte[] labels, byte[] gray, int width, int height) {
+        if (gray == null || staffs.size() < 12 || staffs.size() > 40 || systems.size() < 4) return;
+        var joined = new ArrayList<SystemRun>();
+        int end = staffs.size(), size = 0;
+        while (end >= 6) {
+            var bass = staffs.get(end - 1);
+            var upper = staffs.get(end - 2);
+            var columns = bass.boundaries;
+            float gap = bass.gap;
+            if (gap < 6 || gap > 30 || columns.size() < 4 || columns.size() > 16
+                    || bass.right - bass.left < .62f * width || !sameInterior(upper.boundaries, columns, gap, 1)) return;
+            int through = 0;
+            for (int j = 1; j + 1 < columns.size(); j++)
+                if (spaceBridge(upper, bass, gray, width, height, columns.get(j), 1.1f, .83f)) through++;
+            if (through < 2) return;
+            int start = end - 2;
+            while (start >= 2 && (size == 0 || end - start < size)) {
+                var lead = staffs.get(start - 2);
+                var blank = staffs.get(start - 1);
+                if (blank.boundaries.size() != 2 || !sameInterior(lead.boundaries, columns, gap, 0)) break;
+                if (!spaceBridge(lead, blank, gray, width, height, lead.left, 2.1f, .71f)
+                        && !spaceBridge(blank, staffs.get(start), gray, width, height, blank.left, 2.1f, .71f))
+                    return;
+                start -= 2;
+            }
+            if (end - start < 6 || end - start > 12 || size > 0 && end - start != size) return;
+            size = end - start;
+            var rows = staffs.subList(start, end);
+            int[] starts = new int[size];
+            int[] ends = new int[size];
+            for (int i = 0; i < size; i++) {
+                var row = rows.get(i);
+                if (Math.abs(row.gap - gap) > gap * .2f || Math.abs(row.left - bass.left) > gap * 4
+                        || Math.abs(row.right - bass.right) > gap * 5 || row.top < 0 || row.bottom >= height) return;
+                if (i > 0) {
+                    int space = row.top - rows.get(i - 1).bottom;
+                    if (space < gap * 2 || space > gap * 9) return;
+                }
+                int heads = countLabel(labels, width, height, NOTEHEAD, row.left, row.right, row.top, row.bottom);
+                if ((i % 2 == 0 || i == size - 1) && heads < 1.2f * gap * gap) return;
+                starts[i] = row.left;
+                ends[i] = row.right;
+            }
+            Arrays.sort(starts);
+            Arrays.sort(ends);
+            var bars = new ArrayList<Integer>();
+            bars.add(starts[size / 2]);
+            for (int i = 1; i + 1 < columns.size(); i++) {
+                int[] local = new int[size / 2];
+                local[0] = columns.get(i);
+                for (int j = 1; j < local.length; j++) local[j] = rows.get(2 * (j - 1)).boundaries.get(i);
+                Arrays.sort(local);
+                int x = local[local.length / 2];
+                if (x - bars.get(i - 1) < 8 * gap) return;
+                bars.add(x);
+            }
+            if (ends[size / 2] - bars.get(bars.size() - 1) < 8 * gap) return;
+            bars.add(ends[size / 2]);
+            var system = new SystemRun(rows.get(0));
+            system.members.addAll(rows.subList(1, size));
+            system.lastStaff = bass;
+            system.bottom = bass.bottom;
+            system.boundaries = bars;
+            joined.add(0, system);
+            end = start;
+            if (end > 0 && staffs.get(end - 1).boundaries.size() == 2) {
+                if (!unusedRuling(staffs.get(end - 1), labels, gray, width, height)) return;
+                end--;
+            }
+        }
+        if (end != 0 || joined.size() < 2) return;
+        systems.clear();
+        systems.addAll(joined);
+    }
+
+    static boolean sameInterior(List<Integer> row, List<Integer> bass, float gap, int missing) {
+        if (row.size() < 3 || row.size() > bass.size() || row.size() + missing < bass.size()) return false;
+        int j = 1;
+        for (int i = 1; i + 1 < bass.size() && j + 1 < row.size(); i++) {
+            if (Math.abs(row.get(j) - bass.get(i)) <= 2.2f * gap) j++;
+        }
+        return j == row.size() - 1;
+    }
+
+    private static boolean spaceBridge(StaffRun a, StaffRun b, byte[] gray, int w, int h,
+            int center, float radius, float fraction) {
+        int top = a.bottom + 2, bottom = b.top - 2;
+        if (top < 0 || bottom >= h || bottom - top < a.gap || bottom - top > a.gap * 10) return false;
+        int reach = Math.round(radius * a.gap);
+        for (int x = Math.max(3, center - reach); x <= Math.min(w - 4, center + reach); x++) {
+            int count = 0;
+            for (int y = top; y < bottom; y++) {
+                for (int dx = -3; dx <= 3; dx++) {
+                    if ((gray[y * w + x + dx] & 255) < 165) {
+                        count++;
+                        break;
+                    }
+                }
+            }
+            if (count >= (bottom - top) * fraction) return true;
+        }
+        return false;
+    }
+
+
+
+    /** A long connected line can touch a note at one end. Repair only within a page
+     * of paired systems, when both halves agree with the two neighbouring bars. */
+    private static void connectedPairDividers(List<SystemRun> systems, byte[] labels,
+            byte[] gray, byte[] original, int w, int h) {
+        if (gray == null || original == null || gray == original || original.length != gray.length
+                || systems.size() < 3 || systems.size() > 16
+                || systems.stream().anyMatch(s -> s.members.size() != 2)) return;
+        for (var system : systems) {
+            var bounds = system.boundaries;
+            float g = system.gap;
+            if (bounds.size() < 6 || bounds.size() > 26 || g < 8 || g > 32
+                    || system.top < g + 2 || system.bottom + g + 2 >= h
+                    || system.bottom - system.top > 19 * g
+                    || Math.abs(system.firstStaff.slope) > .008f || Math.abs(system.lastStaff.slope) > .008f)
+                continue;
+            int top = system.top, bottom = system.bottom;
+            int from = system.firstStaff.bottom + 2, to = system.lastStaff.top - 2;
+            if (to - from < 2.5f * g) continue;
+            var cuts = new ArrayList<>(bounds);
+            for (int i = bounds.size() - 2; i >= 2; i--) {
+                int left = bounds.get(i - 1), right = bounds.get(i);
+                int before = left - bounds.get(i - 2), after = bounds.get(i + 1) - right;
+                if (left < 0 || right >= w || right - left < 19 * g || right - left > 44 * g
+                        || Math.abs(before - after) > .42f * Math.max(before, after)) continue;
+                int half = (right - left) / 2;
+                if (Math.abs(half - before) > .4f * half || Math.abs(half - after) > .4f * half) continue;
+                int line = solidAxis(labels, gray, original, w, left + half, half / 4, top, bottom, from, to);
+                if (line > 0) cuts.add(i, line);
+            }
+            int last = cuts.size() - 1;
+            int closing = cuts.get(last - 1), end = cuts.get(last);
+            if (closing >= g && end < w && end - closing >= 4.5f * g && end - closing <= 10 * g
+                    && closing - cuts.get(last - 2) > 1.6f * (end - closing)
+                    && ruledTail(labels, gray, original, w, closing, end, top, bottom, from, to, g)) cuts.remove(last);
+            if (!cuts.equals(bounds)) system.boundaries = cuts;
+        }
+    }
+
+    static int solidAxis(byte[] labels, byte[] gray, byte[] original, int w, int middle, int radius,
+            int top, int bottom, int from, int to) {
+        int start = -1, last = -1;
+        int depth = bottom - top;
+        for (int x = middle - radius; x <= middle + radius; x++) {
+            if (labels[((from + to) / 2) * w + x] != STEM_OR_REST) continue;
+            int corrected = 0, raw = 0, ink = 0, join = 0;
+            for (int y = top; y < bottom; y++) {
+                int at = y * w + x;
+                if ((gray[at] & 255) < 166) corrected++;
+                if ((original[at] & 255) < 166) raw++;
+                if (labels[at] == STEM_OR_REST) ink++;
+                if (y >= from && y < to && labels[at] == STEM_OR_REST) join++;
+            }
+            if (corrected < depth * .98f || raw < depth * .98f || ink < depth * .68f
+                    || join < (to - from) * .9f) continue;
+            if (start < 0) start = x;
+            if (last >= 0 && x - last > 1) return -1;
+            last = x;
+        }
+        return last > start && last - start < depth * .04f ? (start + last) / 2 : -1;
+    }
+
+    /** A short stretch of unused paper beyond a multi-stroke closing rule
+     * cannot extend the system when all five staff lines continue alone. */
+    static boolean ruledTail(byte[] labels, byte[] gray, byte[] raw, int w,
+            int border, int end, int top, int bottom, int from, int to, float g) {
+        int runs = 0, stop = -1;
+        boolean inside = false;
+        for (int x = border - Math.round(.4f * g); x <= border + 1.8f * g; x++) {
+            int dark = 0, source = 0;
+            for (int y = from; y < to; y++) {
+                if ((gray[y * w + x] & 255) < 166) dark++;
+                if ((raw[y * w + x] & 255) < 166) source++;
+            }
+            if (dark > .72f * (to - from) && source > .72f * (to - from)) {
+                if (!inside) {
+                    if (runs > 0 && x - stop < .2f * g) return false;
+                    runs++;
+                }
+                inside = true;
+                stop = x;
+            } else inside = false;
+        }
+        if (runs < 3 || stop < border + .8f * g) return false;
+        int begin = stop + Math.round(.7f * g);
+        if (end - begin < 2.5f * g) return false;
+        int rails = 0, last = -1;
+        for (int y = top - Math.round(g); y <= bottom + g; y++) {
+            int dark = 0;
+            for (int x = begin; x < end; x++) if ((gray[y * w + x] & 255) < 152) dark++;
+            if (dark > .55f * (end - begin)) {
+                if (last < 0 || y - last > g * .5f) rails++;
+                last = y;
+            } else if (dark > .46f * g) {
+                int near = 0;
+                for (int x = begin; x < end; x++)
+                    if ((gray[(y - 1) * w + x] & 255) < 152 || (gray[(y + 1) * w + x] & 255) < 152) near++;
+                if (near <= .55f * (end - begin)) return false;
+            }
+        }
+        if (rails != 10) return false;
+        int inGap = 0;
+        for (int x = stop + Math.round(.7f * g); x < end; x++) {
+            for (int y = top - Math.round(g); y <= bottom + g; y++) {
+                int index = y * w + x;
+                if (labels[index] == NOTEHEAD || labels[index] == STEM_OR_REST || labels[index] == CLEF_OR_KEY)
+                    return false;
+                if (y >= from && y < to && (gray[index] & 255) < 160 && ++inGap > .24f * g * g) return false;
+            }
+        }
+        return true;
+    }
+
 
     /** An inset ossia shares the principal staff's time and does not start a system of its own. */
     private static boolean isUpperOssia(
@@ -1637,6 +2021,7 @@ final class OmrMeasurePostProcessor {
             int width, int height, SelectedMeasureOrigins origins) {
         if (staffs.size() > 1) return;
         var frame = IsolatedStaffFrame.find(labels, gray, width, height);
+        if (staffs.isEmpty()) frame = IsolatedStaffFrame.recoverOpenRow(frame, labels, gray, width, height);
         if (frame == null) return;
         var printed = frame.dividers();
         int first = printed.get(0), last = printed.get(printed.size() - 1);

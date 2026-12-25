@@ -30,6 +30,8 @@ final class IsolatedStaffFrame {
         if (bars.size() < 3 || width < 6L * height || width > 4608 || height < 96 || height > 480
                 || source == null || source.length != (long) width * height) return false;
         Frame frame = fit(null, source, width, height);
+        if (frame != null && !frame.enclosed(width))
+            frame = recoverOpenRow(frame, new byte[source.length], source, width, height);
         if (frame == null || !frame.enclosed(width) || frame.dividers().size() != bars.size() + 1)
             return false;
         for (int i = 1; i < bars.size(); i++) {
@@ -105,6 +107,44 @@ final class IsolatedStaffFrame {
             if (dividers.isEmpty() || u - dividers.get(dividers.size() - 1) > gap) dividers.add(u);
         }
         return dividers.size() < 3 ? null : new Frame(top, bottom, slope, List.copyOf(dividers));
+    }
+
+    /** Recover an open left edge only when the ruled strip and multiple narrow dividers agree. */
+    static Frame recoverOpenRow(Frame frame, byte[] labels, byte[] gray, int w, int h) {
+        if (frame == null || frame.enclosed(w) || Math.abs(frame.slope()) < .008f
+                || frame.dividers().size() < 3 || frame.dividers().get(0) < .12f * w)
+            return frame;
+        float gap = frame.gap();
+        var rules = RuledStripDividers.scan(labels, gray, w, h, frame.top(), gap, frame.slope());
+        if (rules.size() < 5 || rules.size() > 16 || rules.get(rules.size() - 1).x() < .90f * w)
+            return frame;
+        int shared = 0;
+        for (int x : frame.dividers())
+            if (rules.stream().anyMatch(rule -> Math.abs(rule.x() - x) <= .45f * gap)) shared++;
+        if (shared < 3) return frame;
+        int firstRule = rules.get(0).x(), window = Math.round(gap * 1.5f);
+        int radius = Math.max(1, Math.round(gap * .13f)), left = -1;
+        for (int x = 0; x + 3 * window < firstRule && x < .12f * w; x += window / 2) {
+            boolean five = true;
+            for (int line = 0; line < 5 && five; line++) {
+                int seen = 0;
+                for (int u = x; u < x + 2 * window; u++) {
+                    int center = Math.round(frame.top() + line * gap + frame.slope() * (u - .5f * w));
+                    for (int y = Math.max(0, center - radius); y <= Math.min(h - 1, center + radius); y++)
+                        if ((gray[y * w + u] & 255) < 165) { seen++; break; }
+                }
+                five = seen >= 1.5f * window;
+            }
+            if (five) { left = x; break; }
+        }
+        if (left < 0 || firstRule - left < 5 * gap) return frame;
+        var bars = new ArrayList<Integer>();
+        bars.add(left);
+        for (var rule : rules) {
+            if (rule.x() - bars.get(bars.size() - 1) < 3 * gap) return frame;
+            bars.add(rule.x());
+        }
+        return new Frame(frame.top(), frame.bottom(), frame.slope(), List.copyOf(bars));
     }
 
     // A stem crossing the staff must not become a bar. Require whitespace

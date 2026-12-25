@@ -87,7 +87,7 @@ final class RuledStripDividers {
             List<Integer> bars) {
         if (bars.size() < 3 || bars.size() > 16) return bars;
         var rules = scan(labels, ink, w, h, top, g, slope);
-        if (rules.size() < 3) return bars;
+        if (rules.size() < 3) return pencil(labels, ink, w, h, top, g, slope, bars);
         int shared = 0, extensions = 0, left = 0, right = 0;
         for (var rule : rules) {
             if (bars.stream().anyMatch(x -> Math.abs(rule.x - x) < .6f * g)) shared++;
@@ -101,6 +101,12 @@ final class RuledStripDividers {
         for (var rule : rules) {
             int x = rule.x, i = 0;
             while (i < result.size() && result.get(i) < x) i++;
+            if (i > 1 && i + 1 < result.size() && shared >= 4 && !rule.pair
+                    && x - result.get(i - 1) >= 4.4f * g && result.get(i) - x >= 4.4f * g
+                    && repeatedTilt(rules, bars, rule, g) && isolated(labels, w, h, x, top, slope, g)) {
+                result.add(i, x);
+                continue;
+            }
             if (i == 0 || i == result.size() || x - result.get(i - 1) < 5 * g || result.get(i) - x < 5 * g)
                 continue;
             if (rule.extended && extensions >= 3 && (shared >= 2 || rules.size() == extensions)
@@ -119,6 +125,98 @@ final class RuledStripDividers {
         }
         return result.equals(bars) ? bars : result;
     }
+
+    // A detached divider can be steeper than the other rules in the same
+    // hand. Require repeated agreement with original boundaries, not additions.
+    static boolean repeatedTilt(List<Rule> rules, List<Integer> bars, Rule candidate, float gap) {
+        if (Math.abs(candidate.tilt) < .03f || Math.abs(candidate.tilt) > .16f) return false;
+        int votes = 0, aligned = 0;
+        for (var match : rules) {
+            if (match == candidate || match.pair || candidate.tilt * match.tilt <= 0
+                    || Math.abs(candidate.tilt - match.tilt) > .105f) continue;
+            votes++;
+            for (int i = 1; i + 1 < bars.size(); i++) {
+                if (Math.abs(match.x - bars.get(i)) >= .6f * gap) continue;
+                aligned++;
+                break;
+            }
+        }
+        return votes >= 6 && aligned >= 3;
+    }
+
+    /** Faint pencil rules can extend below the five lines without ever
+     * crossing the fixed ink threshold. Require both local contrast and a
+     * continuation into the margin at each independently accepted column. */
+    static List<Integer> pencil(byte[] labels, byte[] ink, int w, int h, int top, float g, float slope,
+            List<Integer> bars) {
+        if (bars.size() != 3 || ink == null || labels == null || ink.length != (long) w * h
+                || labels.length != ink.length || g < 10 || g > 32 || w < 6L * h || w > 4608 || h < 96
+                || bars.get(2) - bars.get(0) < 75 * g || Math.abs(slope) > .04f
+                || top - Math.abs(slope) * w / 2 < 0 || top + 7 * g + Math.abs(slope) * w / 2 + 1 >= h)
+            return bars;
+        var columns = new ArrayList<Integer>();
+        int best = 0;
+        for (int x = Math.max(Math.round(g), bars.get(0) + Math.round(8 * g));
+                x <= Math.min(w - Math.round(g) - 1, bars.get(2) + Math.round(g)); x++) {
+            int y = Math.round(top + slope * (x - w * .5f));
+            int span = Math.round(4 * g), extra = Math.round(3 * g);
+            int margin = contrasts(ink, w, x, y + span, extra, g);
+            if (margin < .75f * extra) continue;
+            int body = contrasts(ink, w, x, y, span, g);
+            if (body < .78f * span || !isolated(labels, w, h, x, top, slope, g)) continue;
+            int n = columns.size();
+            if (n == 0 || x - columns.get(n - 1) > g) {
+                if (n >= 12) return bars;
+                columns.add(x);
+                best = body + margin;
+            } else if (body + margin > best) {
+                columns.set(n - 1, x);
+                best = body + margin;
+            }
+        }
+        return regularColumns(columns, bars, g);
+    }
+
+    private static int contrasts(byte[] ink, int width, int x, int top, int span, float g) {
+        int near = Math.round(.4f * g), far = Math.round(.55f * g);
+        int count = 0;
+        for (int y = top; y < top + span; y++) {
+            for (int i = y * width + x - 1; i <= y * width + x + 1; i++) {
+                int core = ink[i] & 255;
+                if (core >= 243) continue;
+                int edge = (ink[i - near] & 255) + (ink[i - far] & 255)
+                        + (ink[i + near] & 255) + (ink[i + far] & 255);
+                if (edge - 4 * core >= 52) {
+                    count++;
+                    break;
+                }
+            }
+            if (y - top + 1 - count > span * .25f) break;
+        }
+        return count;
+    }
+
+    static List<Integer> regularColumns(List<Integer> columns, List<Integer> bars, float g) {
+        if (columns.size() < 4 || Math.abs(columns.get(columns.size() - 1) - bars.get(2)) > 2.5f * g) return bars;
+        int anchor = 0;
+        var result = new ArrayList<Integer>();
+        result.add(bars.get(0));
+        float mean = (columns.get(columns.size() - 1) - columns.get(0)) / (float) (columns.size() - 1);
+        if (mean < 9 * g || columns.get(0) - bars.get(0) > 1.55f * mean) return bars;
+        for (int i = 0; i < columns.size(); i++) {
+            int x = columns.get(i);
+            if (i > 0 && Math.abs(x - columns.get(i - 1) - mean) > .22f * mean) return bars;
+            if (i + 1 == columns.size()) break;
+            if (Math.abs(bars.get(1) - x) < .65f * g) {
+                anchor++;
+                x = bars.get(1);
+            }
+            result.add(x);
+        }
+        result.add(bars.get(2));
+        return anchor == 1 ? result : bars;
+    }
+
 
     private static boolean isolated(byte[] labels, int w, int h, int x, int top, float slope, float g) {
         float y = top + slope * (x - w * .5f);

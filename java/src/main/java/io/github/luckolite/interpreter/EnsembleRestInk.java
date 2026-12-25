@@ -105,8 +105,8 @@ final class EnsembleRestInk {
             if (n.beamCount() == 0) {
                 if (repeatedWholeRest(score, i, staff, image)) {
                     rejects.set(i);
-                    if (n.measureIndex() == 0)
-                        quarters.add(ScoreRestEvent.fullMeasure(0,n.positionInMeasure(),n.pageY(),
+                    if (n.measureIndex() == 0 || n.measureIndex()+1 == score.measures().size())
+                        quarters.add(ScoreRestEvent.fullMeasure(n.measureIndex(),n.positionInMeasure(),n.pageY(),
                                 .5f*staff.gap()/h,n.staffIndex(),n.staffCount()));
                 }
                 else if (closingQuarter(score, n, labels, image, staff.gap())) {
@@ -192,25 +192,32 @@ final class EnsembleRestInk {
             PlayingTechniqueDetector.Staff staff, Raster image) {
         var n = page.notes().get(index);
         int m = n.measureIndex();
-        if (m < 0 || m + 1 >= page.measures().size() || n.staffStep() < 5 || n.staffStep() > 6
+        if (m < 0 || m >= page.measures().size() || page.measures().size() < 2 || n.staffStep() < 5 || n.staffStep() > 6
                 || n.beamCount() != 0 || n.augmentationDots() != 0 || n.unbeamedDurationBeats() != 1
                 || n.tupletDivisor() != 1 || n.articulations() != 0 || n.crossStaffBeam()
                 || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.kind() != ScoreNoteEvent.Kind.PITCHED
                 || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) return false;
         var bar = page.measures().get(m);
-        // An isolated opening rest has no preceding copy. Require a single
-        // unowned mark and the dark block hanging from the second rule.
-        if (m == 0) {
+        // At the edge there is only one adjacent bar. Require the hanging
+        // rectangle itself and, at a closing edge, a silent preceding bar.
+        if (m == 0 || m + 1 == page.measures().size()) {
+            if (m > 0 && (page.rests().stream().noneMatch(r -> r.measureIndex() == m-1
+                    && r.staffIndex() == n.staffIndex() && (r.durationBeats() == 4 || r.isFullMeasure())
+                    && Math.abs(r.positionInMeasure() - .5f) <= .12f)
+                    || page.notes().stream().anyMatch(p -> p.staffIndex() == n.staffIndex()
+                    && p.measureIndex() == m-1))) return false;
             if (page.openingPickup() || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
                     || Math.abs(n.positionInMeasure()-.5f) > .1f || bar.cadenceQuarterBeats() != 0) return false;
             for (var p : page.notes())
-                if (p != n && p.measureIndex() == 0 && p.staffIndex() == n.staffIndex()) return false;
+                if (p != n && p.measureIndex() == m && p.staffIndex() == n.staffIndex()) return false;
             for (var z : page.rests())
-                if (z.measureIndex() == 0 && z.staffIndex() == n.staffIndex()) return false;
+                if (z.measureIndex() == m && z.staffIndex() == n.staffIndex()) return false;
             float span = (bar.right()-bar.left()) * image.w;
             int x = Math.round(bar.left()*image.w+n.positionInMeasure()*span);
             int middle = Math.round((staff.top()+staff.bottom())*.5f);
-            return span > 8*staff.gap() && image.hanging(x,Math.round(n.pageY()*image.h),middle,staff.gap());
+            int y = Math.round(n.pageY()*image.h);
+            return span > 8*staff.gap() && (image.hanging(x,y,middle,staff.gap())
+                    || m > 0 && image.hanging(x,y-Math.round(.1f*staff.gap()),middle,staff.gap()));
         }
         var before = page.measures().get(m - 1);
         var after = page.measures().get(m + 1);

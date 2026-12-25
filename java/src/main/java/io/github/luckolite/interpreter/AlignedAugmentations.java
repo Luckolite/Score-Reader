@@ -26,12 +26,15 @@ final class AlignedAugmentations {
             if (n.measureIndex() < 0 || n.measureIndex() >= rows.size()) return score;
             rows.get(n.measureIndex()).add(i);
         }
-        boolean changed = false;
+        boolean changed = alternating(score, notes, staffs, raster, span);
         var aliases = new java.util.BitSet();
         for (int m = 0; m < rows.size(); m++) {
             var row = rows.get(m);
             if (row.size() < 3 || row.size() > 128 || score.measures().get(m).cadenceQuarterBeats() != 0) continue;
             var bar = score.measures().get(m);
+            if (score.beamSource().groups().isEmpty() && score.rests().stream().noneMatch(
+                    r -> r.measureIndex() == notes.get(row.get(0)).measureIndex()))
+                changed |= reduction(row, notes, bar, staffs, raster, span);
             if (span == 3 && score.beamSource().groups().isEmpty())
                 changed |= closeRepeatedPitch(row, notes, score.rests(), aliases, staffs, bar, raster);
             for (int i : row) {
@@ -129,6 +132,147 @@ final class AlignedAugmentations {
         return true;
     }
 
+    // Independently stemmed syllables can exchange parts between bars.
+    // Require each dotted onset and each corrected flag in the image itself.
+    private static boolean alternating(ScorePageInterpretation score, List<ScoreNoteEvent> notes,
+            List<PlayingTechniqueDetector.Staff> staves, Raster image, double span) {
+        if (notes.size() > 512 || !score.beamSource().groups().isEmpty()
+                || notes.stream().noneMatch(n -> n.beamCount() == 2)) return false;
+        record Phrase(int bar, int staff, int direction, List<Integer> row, List<Integer> flags) {}
+        var phrases = new ArrayList<Phrase>();
+        var voices = new java.util.HashMap<Long,List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != staves.size() || n.staffIndex() < 0 || n.staffIndex() >= staves.size()) return false;
+            long key = ((long)n.measureIndex()<<32) | n.staffIndex();
+            voices.computeIfAbsent(key,k -> new ArrayList<>()).add(i);
+        }
+        for (var row : voices.values()) {
+            if (row.size() < 4 || row.size() > 12) continue;
+            var first = notes.get(row.get(0));
+            if (!eligible(first) || first.unbeamedDurationBeats() != 1 || first.positionInMeasure() > .25f) continue;
+            var bar = score.measures().get(first.measureIndex());
+            float g = staves.get(first.staffIndex()).gap();
+            if (!(g >= 10 && g <= 32) || bar.cadenceQuarterBeats() != 0
+                    || score.rests().stream().anyMatch(r -> r.measureIndex() == first.measureIndex()
+                    && r.staffIndex() == first.staffIndex())) continue;
+            int previous = image.x(first,bar);
+            int next = image.x(notes.get(row.get(1)),bar);
+            if (!image.dot(previous, Math.round(first.pageY()*image.h), g, next-Math.round(g), 3.4f)) continue;
+            var flags = new ArrayList<Integer>();
+            double duration = 1.5;
+            for (int i = 0; i < row.size(); i++) {
+                var n = notes.get(row.get(i));
+                if (n.staffStep() != first.staffStep() || n.tupletDivisor() != 1 || n.tiedFromPrevious()
+                        || n.stemDirection() != first.stemDirection() || n.boundaryTies() != 0 || n.crossStaffBeam()
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || ScoreNoteTiming.grace(n)
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || NoteOrnament.tremoloBeams(n.articulations()) != 0) break;
+                if (i == 0) { flags.add(0); continue; }
+                int x = image.x(n, bar);
+                if (x-previous < 2.35*g || n.augmentationDots() != 0 || n.beamCount() < 1) break;
+                int observed = image.flags(x, Math.round(n.pageY()*image.h), g, n.stemDirection());
+                if (observed == 0 || observed != n.beamCount() && n.beamCount() < 3) break;
+                previous = x;
+                duration += observed == 1 ? .5 : .25;
+                flags.add(observed);
+            }
+            if (flags.size() == row.size() && duration == span && flags.contains(1) && flags.contains(2))
+                phrases.add(new Phrase(first.measureIndex(),first.staffIndex(),first.stemDirection(),row,flags));
+        }
+        boolean changed = false;
+        for (var phrase : phrases) {
+            if (phrases.stream().noneMatch(p -> p.staff != phrase.staff && p.bar != phrase.bar
+                    && p.direction == -phrase.direction && p.flags.equals(phrase.flags))) continue;
+            for (int i = 0; i < phrase.row.size(); i++) {
+                int id = phrase.row.get(i);
+                var n = notes.get(id);
+                int beams = phrase.flags.get(i);
+                if (n.beamCount() == beams && (i != 0 || n.augmentationDots() == 1)) continue;
+                notes.set(id,n.withBeamDotsAndStem(beams,i == 0 ? 1 : 0,n.stemDirection()));
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    // In a choral reduction, opposite stems can reproduce two independent
+    // parts. Confirm both melodic lines and the number of printed rails.
+    private static boolean reduction(List<Integer> row, List<ScoreNoteEvent> notes, MeasureRegion bar,
+            List<PlayingTechniqueDetector.Staff> staffs, Raster raster, double span) {
+        if (staffs.size() < 4 || row.size() < 12) return false;
+        var parts = new ArrayList<List<Integer>>();
+        for (var s : staffs) parts.add(new ArrayList<>());
+        for (int i : row) {
+            var n = notes.get(i);
+            if (n.staffCount() != parts.size() || n.staffIndex() < 0 || n.staffIndex() >= parts.size()
+                    || n.tupletDivisor() != 1 || n.augmentationDots() != 0 || n.stemDirection() == 0
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || n.crossStaffBeam()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.boundaryTies() != 0 || ScoreNoteTiming.grace(n)
+                    || n.beamCount() == 0 && n.unbeamedDurationBeats() != 1
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return false;
+            parts.get(n.staffIndex()).add(i);
+        }
+        boolean changed = false;
+        for (int s = 0; s < parts.size(); s++) {
+            var pair = parts.get(s);
+            if (pair.size() < 6 || pair.size()%2 != 0) continue;
+            float gap = staffs.get(s).gap();
+            if (!(gap >= 10 && gap <= 32)) continue;
+            var up = new ArrayList<Integer>();
+            var down = new ArrayList<Integer>();
+            for (int i : pair) (notes.get(i).stemDirection() > 0 ? up : down).add(i);
+            if (up.size() != down.size()) continue;
+            var high = witness(up,parts,notes,raster,bar,gap,span);
+            var low = witness(down,parts,notes,raster,bar,gap,span);
+            if (high == null || low == null || high == low) continue;
+            for (int j = 0; j < up.size(); j++) {
+                var a = notes.get(up.get(j));
+                var b = notes.get(down.get(j));
+                var p = notes.get(high.get(j));
+                var q = notes.get(low.get(j));
+                if (p.beamCount() != q.beamCount() || Math.abs(raster.x(a,bar)-raster.x(b,bar)) > .45*gap) continue;
+                for (var line : List.of(up,down)) {
+                    int id = line.get(j);
+                    var n = notes.get(id);
+                    if (n.beamCount() <= p.beamCount() || n.tiedFromPrevious()) continue;
+                    int x = raster.x(n,bar), y = Math.round(n.pageY()*raster.h);
+                    if (p.beamCount() == 0) {
+                        if (n.beamCount() != 1 || n.stemDirection() != -1 || !raster.clearTail(x,y,gap)) continue;
+                        notes.set(id,n.withBeamAndStem(0,-1,1));
+                    } else {
+                        if (j == 0 || notes.get(line.get(j-1)).beamCount() != 1
+                                || !raster.singleRail(raster.x(notes.get(line.get(j-1)),bar),x,y,n.stemDirection(),gap)) continue;
+                        notes.set(id,n.withBeamAndStem(1,n.stemDirection(),0));
+                    }
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
+    private static List<Integer> witness(List<Integer> line, List<List<Integer>> parts, List<ScoreNoteEvent> notes,
+            Raster raster, MeasureRegion bar, float gap, double span) {
+        outer: for (var part : parts) {
+            if (part.size() != line.size()) continue;
+            int offset = 0, prev = -1;
+            double time = 0;
+            for (int j=0;j<line.size();j++) {
+                var a = notes.get(line.get(j));
+                var b = notes.get(part.get(j));
+                int delta = a.staffStep()+a.clefBottomDiatonic()-b.staffStep()-b.clefBottomDiatonic();
+                if (j == 0) offset = delta;
+                int x = raster.x(b,bar);
+                if (delta != offset || delta%7 != 0 || b.beamCount() > 1
+                        || Math.abs(raster.x(a,bar)-x) > .85*gap || x-prev < 1.5*gap) continue outer;
+                prev = x;
+                time += b.beamCount() == 1 ? .5 : 1;
+            }
+            if (time == span) return part;
+        }
+        return null;
+    }
+
     private static boolean eligible(ScoreNoteEvent n) {
         return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.beamCount() == 0 && n.stemDirection() != 0
                 && n.tupletDivisor() == 1 && !n.tiedFromPrevious() && n.augmentationDots() <= 1
@@ -162,9 +306,62 @@ final class AlignedAugmentations {
             return false;
         }
 
+        boolean clearTail(int x, int y, float gap) {
+            for (int i=x-Math.round(.65f*gap); i<x-.2*gap; i++) {
+                int height=0, side=0;
+                for (int v=y+Math.round(.65f*gap); v<y+2.6*gap; v++) {
+                    if (dark(i,v) || dark(i+1,v)) height++;
+                    for (int u=i+Math.round(.25f*gap); u<=i+gap; u++) if (dark(u,v)) side++;
+                }
+                if (height > gap && side < .065*gap*gap) return true;
+            }
+            return false;
+        }
+
+        boolean singleRail(int start, int end, int y, int stem, float gap) {
+            if (end-start < 2.8*gap || end-start > 8*gap) return false;
+            int evidence=0;
+            for (int j=0;j<5;j++) {
+                int x=start+(end-start)*(j+3)/10;
+                int run=0, rails=0;
+                for (int d=Math.round(.85f*gap);d<=3.45*gap;d++) {
+                    if (dark(x,y-d*stem)) { run++; continue; }
+                    if (run > .65*gap) return false;
+                    if (run > .24*gap) rails++;
+                    run=0;
+                }
+                if (run > .24*gap) rails++;
+                if (rails > 1) return false;
+                if (rails == 1) evidence++;
+            }
+            return evidence >= 4;
+        }
+
+
+        int flags(int x, int y, float g, int stem) {
+            int one = 0, two = 0;
+            int base = x + Math.round((stem > 0 ? .8f : -.16f)*g);
+            for (int u = base; u <= base+.28*g; u++) {
+                int runs = 0, start = -1;
+                for (int i = Math.round(1.1f*g); i <= 4.25*g; i++) {
+                    if (dark(u,y-stem*i)) { if (start < 0) start = i; continue; }
+                    if (start < 0) continue;
+                    if (i-start >= .32*g && i-start <= 1.1*g) runs++;
+                    start = -1;
+                }
+                if (runs == 1) one++;
+                if (runs == 2) two++;
+            }
+            return one >= .2*g ? 1 : two >= .2*g ? 2 : 0;
+        }
+
         boolean dot(int x, int y, float g, int edge) {
+            return dot(x,y,g,edge,2.64f);
+        }
+
+        boolean dot(int x, int y, float g, int edge, float reach) {
             int r = Math.max(1, Math.round(.12f*g)), outer = Math.round(.32f*g);
-            for (int i=x+Math.round(.96f*g); i<Math.min(edge-outer, x+2.64f*g); i++) {
+            for (int i=x+Math.round(.96f*g); i<Math.min(edge-outer, x+reach*g); i++) {
                 for (int j=y-Math.round(.84f*g); j<y+.84f*g; j++) {
                     if (!dark(i, j)) continue;
                     int core = 0, border = 0;

@@ -61,6 +61,28 @@ public class IsolatedStaffFrameTest {
         Arrays.fill(gray, (byte) 150);
         assertFalse(IsolatedStaffFrame.confirmsRow(bars, gray, W, H));
     }
+    @Test public void openSlopingRowHasIndependentInteriorRulesAndStaffExtent() {
+        Arrays.fill(gray, (byte) 244);
+        List<Integer> dividers = List.of(345, 540, 745, 940, 1150, 1440);
+        for (int x = 65; x <= 1440; x++) {
+            int top = 80 + Math.round((x - W * .5f) * .022f);
+            for (int i = 0; i < 5; i++) gray[(top + 20 * i) * W + x] = 30;
+            if (dividers.contains(x))
+                for (int y = top; y <= top + 80; y++) gray[y * W + x] = 30;
+        }
+        var frame = IsolatedStaffFrame.find(labels, gray, W, H);
+        assertNotNull(frame);
+        assertFalse(frame.enclosed(W));
+        var recovered = IsolatedStaffFrame.recoverOpenRow(frame, labels, gray, W, H);
+        assertTrue(recovered.enclosed(W));
+        assertEquals(dividers, recovered.dividers().subList(1, recovered.dividers().size()));
+        var bars = OmrMeasurePostProcessor.process(labels, gray, W, H);
+        assertEquals(6, bars.size());
+        assertTrue(IsolatedStaffFrame.confirmsRow(bars, gray, W, H));
+        Arrays.fill(gray, (byte) 150);
+        assertFalse(IsolatedStaffFrame.confirmsRow(bars, gray, W, H));
+    }
+
     @Test public void requireFiveRulesAndSingleRowAspect() {
         ruled(4, 0);
         assertNull(IsolatedStaffFrame.find(labels, gray, W, H));
