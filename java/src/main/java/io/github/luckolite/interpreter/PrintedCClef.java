@@ -468,4 +468,31 @@ final class PrintedCClef {
         return true;
     }
 
+    // Tall parallel stems require a natural, even if a staff rule splits the center.
+    static boolean boxedNatural(byte[] gray, int w, int h, float px, float py, float gap) {
+        if (gray == null || gray.length != (long) w * h || !(gap >= 12 && gap <= 36 && px >= 3 * gap
+                && py >= 2 * gap && py + 2 * gap < h && px < w)) return false;
+        int y = Math.round(py), half = Math.round(.27f * gap);
+        for (int x = Math.round(px - 1.4f * gap); x <= px - .89f * gap; x++) {
+            int left = 0, right = 0, top = 0, bottom = 0, outside = 0;
+            for (int dy = -Math.round(.74f * gap); dy <= .74f * gap; dy++) {
+                int row = (y + dy) * w + x;
+                if ((gray[row - half] & 255) < 165 || (gray[row - half + 1] & 255) < 165) left++;
+                if ((gray[row + half] & 255) < 165 || (gray[row + half - 1] & 255) < 165) right++;
+                if (Math.abs(dy) < .25f * gap) continue;
+                if ((gray[row - Math.round(.47f * gap)] & 255) < 165
+                        || (gray[row + Math.round(.47f * gap)] & 255) < 165) outside++;
+                int dark = 0;
+                for (int dx = -half; dx <= half; dx++) if ((gray[row + dx] & 255) < 165) dark++;
+                if (dark > 1.65f * half) {
+                    if (dy > 0) bottom++;
+                    else top++;
+                }
+            }
+            if (left >= 1.22f * gap && right >= 1.22f * gap && Math.min(top, bottom) >= .16f * gap
+                    && outside <= .21f * gap) return true;
+        }
+        return false;
+    }
+
 }

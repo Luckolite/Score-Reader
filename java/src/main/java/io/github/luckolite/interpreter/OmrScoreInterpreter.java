@@ -5068,70 +5068,8 @@ final class OmrScoreInterpreter {
                         clefKeyMembers,
                         headerAccidentals,
                         paleBassOwners);
-        int historicFifths = 0;
-        if (staffs.size() == 1 && !detected.isEmpty()
-                && detected.get(0).event.clefBottomDiatonic() == ScoreNoteEvent.CLEF_SOPRANO) {
-            var frame = staffs.get(0);
-            var key = PrintedCClef.signature(gray, width, height, frame.bottom, frame.gap);
-            if (key != null) {
-                boolean valid = true;
-                for (var note : detected) {
-                    if (note.head.centerX > key.last() + .6f * frame.gap) continue;
-                    if (!key.owns(note.head.centerX, note.head.centerY)
-                            || note.event.stemDirection() != 0 || note.event.beamCount() != 0) valid = false;
-                }
-                if (valid && detected.stream().anyMatch(n -> n.head.centerX > key.last() + frame.gap)) {
-                    detected.removeIf(n -> key.owns(n.head.centerX, n.head.centerY));
-                    historicFifths = key.fifths();
-                }
-            } else {
-                for (int i = 0; i < detected.size(); i++) {
-                    var note = detected.get(i);
-                    var head = note.head;
-                    if (note.event.clefBottomDiatonic() != ScoreNoteEvent.CLEF_SOPRANO
-                            || note.event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
-                            || note.event.staffStep() % 2 == 0) continue;
-                    int x = PrintedCClef.cross(gray, width, head.centerY,
-                            head.centerX - 1.5f * frame.gap, head.centerX - .9f * frame.gap, frame.gap);
-                    if (x < 0) continue;
-                    int owned = 0;
-                    int radius = Math.round(.4f * frame.gap);
-                    for (int dy = -radius; dy <= radius; dy++)
-                        for (int dx = -radius; dx <= radius; dx++) {
-                            int pixel = (Math.round(head.centerY) + dy) * width + x + dx;
-                            if (labels[pixel] == OmrMeasurePostProcessor.CLEF_OR_KEY && (gray[pixel] & 255) < 165)
-                                owned++;
-                        }
-                    if (owned < .18f * frame.gap * frame.gap) continue;
-                    detected.set(i, new DetectedNote(note.event.withWrittenAccidental(1), head, note.staffGap));
-                }
-            }
-        }
-
-        if (staffs.size() == 1 && !detected.isEmpty()
-                && detected.get(0).event.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN) {
-            var frame = staffs.get(0);
-            var opening = FlatTrebleHeader.read(gray, width, height, frame.bottom, frame.gap);
-            if (opening != null) {
-                boolean valid = true, music = false;
-                for (var n : detected) {
-                    if (opening.owns(n.head.centerX, n.head.centerY)) {
-                        if (n.event.stemDirection() != 0 || n.event.beamCount() != 0 || n.event.measureIndex() != 0)
-                            valid = false;
-                    } else if (n.head.centerX < opening.rule() + 7 * frame.gap) valid = false;
-                    else music = true;
-                }
-                if (valid && music) {
-                    historicFifths = -opening.flats();
-                    detected.removeIf(n -> opening.owns(n.head.centerX, n.head.centerY));
-                    for (int i = 0; i < detected.size(); i++) {
-                        var n = detected.get(i);
-                        if (n.event.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN) break;
-                        detected.set(i, new DetectedNote(n.event.withClef(ScoreNoteEvent.CLEF_TREBLE), n.head, n.staffGap));
-                    }
-                }
-            }
-        }
+        int historicFifths = reviewSingleStaffOpening(detected, staffs, measures, labels, gray,
+                annotationGray, width, height);
         if (staffs.stream().anyMatch(staff -> staff.ledgerStepOffset != 0))
             for (int i = 0; i < detected.size(); i++) {
                 var note = detected.get(i);
@@ -5228,6 +5166,15 @@ final class OmrScoreInterpreter {
         for (int i = 0; i < detected.size(); i++) {
             var note = detected.get(i);
             int accidental = note.event.writtenAccidental();
+            if (historicFifths < 0 && accidental == ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP
+                    && note.event.clefBottomDiatonic() == ScoreNoteEvent.CLEF_TREBLE
+                    && note.event.staffStep() % 2 == 0
+                    && PrintedCClef.boxedNatural(gray, width, height, note.head.centerX, note.head.centerY, note.staffGap)
+                    && PrintedCClef.boxedNatural(annotationGray, width, height, note.head.centerX, note.head.centerY, note.staffGap)) {
+                var event = note.event.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL);
+                detected.set(i, new DetectedNote(event, note.head, note.staffGap));
+                continue;
+            }
             if (note.event.kind() != ScoreNoteEvent.Kind.PITCHED
                     || note.event.visualSize() != ScoreNoteEvent.VisualSize.FULL
                     || (note.event.articulations() & NoteOrnament.GRACE) != 0
@@ -77319,6 +77266,114 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+
+    /** Resolve independently printed historical opening symbols before pitch assignment. */
+    private static int reviewSingleStaffOpening(List<DetectedNote> detected, List<Staff> staffs,
+            List<MeasureRegion> measures, byte[] labels, byte[] gray, byte[] annotationGray,
+            int width, int height) {
+        if (staffs.size() == 1 && !measures.isEmpty() && !detected.isEmpty()) {
+            var frame = staffs.get(0);
+            float left = measures.get(0).left() * width;
+            if (detected.stream().anyMatch(n -> n.head.centerX > left + 5 * frame.gap))
+                detected.removeIf(n -> n.event.measureIndex() == 0 && n.event.stemDirection() == 0
+                        && n.event.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN
+                        && OpeningConnectorInk.covers(gray, width, height, left, frame.bottom, frame.gap, n.head.centerX)
+                        && OpeningConnectorInk.covers(annotationGray, width, height, left, frame.bottom, frame.gap, n.head.centerX));
+            for (int i = 0; i < detected.size(); i++) {
+                var n = detected.get(i);
+                if (n.event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_NATURAL) continue;
+                DetectedNote prev = null;
+                for (var candidate : detected) {
+                    if (candidate.event.measureIndex() == n.event.measureIndex() && candidate.head.centerX < n.head.centerX
+                            && (prev == null || prev.head.centerX < candidate.head.centerX)) prev = candidate;
+                }
+                if (prev != null
+                        && prev.event.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        && n.event.staffStep() == prev.event.staffStep() && n.event.staffStep() % 2 != 0
+                        && n.head.centerX > prev.head.centerX + 3 * frame.gap
+                        && OpeningConnectorInk.fleck(gray, width, height, n.head.centerX, n.head.centerY, frame.gap)
+                        && OpeningConnectorInk.fleck(annotationGray, width, height, n.head.centerX, n.head.centerY, frame.gap)) {
+                    var event = n.event.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY);
+                    detected.set(i, new DetectedNote(event, n.head, n.staffGap));
+                }
+            }
+        }
+        int historicFifths = 0;
+        if (staffs.size() == 1 && !detected.isEmpty()
+                && detected.get(0).event.clefBottomDiatonic() == ScoreNoteEvent.CLEF_SOPRANO) {
+            var frame = staffs.get(0);
+            var key = PrintedCClef.signature(gray, width, height, frame.bottom, frame.gap);
+            if (key != null) {
+                boolean valid = true;
+                for (var note : detected) {
+                    if (note.head.centerX > key.last() + .6f * frame.gap) continue;
+                    if (!key.owns(note.head.centerX, note.head.centerY)
+                            || note.event.stemDirection() != 0 || note.event.beamCount() != 0) valid = false;
+                }
+                if (valid && detected.stream().anyMatch(n -> n.head.centerX > key.last() + frame.gap)) {
+                    detected.removeIf(n -> key.owns(n.head.centerX, n.head.centerY));
+                    historicFifths = key.fifths();
+                }
+            }
+            if (key == null || historicFifths > 0) {
+                for (int i = 0; i < detected.size(); i++) {
+                    var note = detected.get(i);
+                    var head = note.head;
+                    if (note.event.clefBottomDiatonic() != ScoreNoteEvent.CLEF_SOPRANO
+                            || note.event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                            || note.event.staffStep() % 2 == 0) continue;
+                    int x = PrintedCClef.cross(gray, width, head.centerY,
+                            head.centerX - 1.5f * frame.gap, head.centerX - .9f * frame.gap, frame.gap);
+                    if (x < 0 && historicFifths > 0) {
+                        for (int dir : new int[]{-1, 1}) {
+                            x = PrintedCClef.cross(gray, width, head.centerY + dir * .08f * frame.gap,
+                                    head.centerX - 1.5f * frame.gap, head.centerX - .9f * frame.gap, frame.gap);
+                            if (x >= 0) break;
+                        }
+                    }
+                    if (x < 0) continue;
+                    int owned = 0;
+                    int radius = Math.round(.4f * frame.gap);
+                    for (int dy = -radius; dy <= radius; dy++)
+                        for (int dx = -radius; dx <= radius; dx++) {
+                            int pixel = (Math.round(head.centerY) + dy) * width + x + dx;
+                            if ((labels[pixel] == OmrMeasurePostProcessor.CLEF_OR_KEY
+                                    || historicFifths > 0 && labels[pixel] == OmrMeasurePostProcessor.SYMBOL)
+                                    && (gray[pixel] & 255) < 165)
+                                owned++;
+                        }
+                    if (owned < .18f * frame.gap * frame.gap) continue;
+                    detected.set(i, new DetectedNote(note.event.withWrittenAccidental(1), head, note.staffGap));
+                }
+            }
+        }
+
+        if (staffs.size() == 1 && !detected.isEmpty()
+                && detected.get(0).event.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN) {
+            var frame = staffs.get(0);
+            var opening = FlatTrebleHeader.read(gray, width, height, frame.bottom, frame.gap);
+            if (opening != null) {
+                boolean valid = true, music = false;
+                for (var n : detected) {
+                    if (opening.owns(n.head.centerX, n.head.centerY)) {
+                        if (n.event.stemDirection() != 0 || n.event.beamCount() != 0 || n.event.measureIndex() != 0)
+                            valid = false;
+                    } else if (n.head.centerX < opening.rule() + 7 * frame.gap) valid = false;
+                    else music = true;
+                }
+                if (valid && music) {
+                    historicFifths = -opening.flats();
+                    detected.removeIf(n -> opening.owns(n.head.centerX, n.head.centerY));
+                    for (int i = 0; i < detected.size(); i++) {
+                        var n = detected.get(i);
+                        if (n.event.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN) break;
+                        detected.set(i, new DetectedNote(n.event.withClef(ScoreNoteEvent.CLEF_TREBLE), n.head, n.staffGap));
+                    }
+                }
+            }
+        }
+        return historicFifths;
+    }
 
     private record DetectedNote(ScoreNoteEvent event, Component head, float staffGap) {}
 

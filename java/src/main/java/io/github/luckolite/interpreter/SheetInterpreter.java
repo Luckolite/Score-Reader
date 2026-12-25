@@ -1461,6 +1461,8 @@ public final class SheetInterpreter {
             complete = ReturningDownFlags.apply(complete, gray, width, height, staffs);
             complete = OpposedDuplePhrases.apply(complete, gray, width, height, staffs);
             complete = SharedDottedDuples.apply(complete, gray, width, height, staffs);
+            complete = RepeatedTupletPulse.apply(complete, gray, width, height, staffs);
+            complete = HookedDottedPulses.apply(complete, gray, width, height, staffs);
             complete = DownstemQuaverClock.apply(complete, gray, width, height, staffs);
             complete = ContrastingSubdivisions.apply(complete, gray, width, height, staffs);
         }
