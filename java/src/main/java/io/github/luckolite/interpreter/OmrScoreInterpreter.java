@@ -2379,6 +2379,7 @@ final class OmrScoreInterpreter {
         heads.removeAll(accentMarks);
         recoverMixedMaskLowerThirds(labels, gray, annotationGray, width, height, staffs, heads,
                 recoveredFilledFragmentHeads);
+        recoverOpposedHeads(symbolComponents, heads, staffs, labels, gray, annotationGray, width, height);
         heads.addAll(recoverSymbolBassChordMembers(labels, gray, annotationGray, width, height, staffs, heads));
         var closedTrebleDyads = recoverClosedTrebleDyads(gray, annotationGray, width, height, staffs,
                 measures, heads, recoveredFilledFragmentHeads, recoveredFadedHeads, recoveredSingleBeamHeads);
@@ -2722,6 +2723,7 @@ final class OmrScoreInterpreter {
             boolean raisedThird = false;
             int denseUpperLedgerStep = 0;
             boolean hollowOctave = false;
+            int outerSpaceStep = 0;
             int filledLedgerOctaveStep = 0;
             int fadedLowerLedgerStep = 0;
             int bareLowerChordSpaceStep = 0;
@@ -2842,6 +2844,8 @@ final class OmrScoreInterpreter {
                     && !closedDoubleRailUpperLedger(
                             labels, gray, annotationGray, width, height, head, physicalStaff,
                             staff, staffs, heads, closingLedgerSixths)
+                    && (outerSpaceStep = stretchedOuterSpace(head, physicalStaff, staff, heads,
+                            gray, annotationGray, width, height)) == 0
                     && !shortLedgerSpaceOctave(
                             gray, annotationGray, width, height, head, physicalStaff, staff, heads)
                     && !linkedHighLedgerSixth(
@@ -2976,6 +2980,7 @@ final class OmrScoreInterpreter {
                     : raisedThird ? 17
                     : denseUpperLedgerStep != 0 ? denseUpperLedgerStep
                     : hollowOctave ? 18
+                    : outerSpaceStep != 0 ? outerSpaceStep
                     : filledLedgerOctaveStep != 0 ? filledLedgerOctaveStep
                     : paleBassFlag ? paleBassFlagStep
                     : bassGraceCompanion != null ? -5
@@ -5103,6 +5108,30 @@ final class OmrScoreInterpreter {
             }
         }
 
+        if (staffs.size() == 1 && !detected.isEmpty()
+                && detected.get(0).event.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN) {
+            var frame = staffs.get(0);
+            var opening = FlatTrebleHeader.read(gray, width, height, frame.bottom, frame.gap);
+            if (opening != null) {
+                boolean valid = true, music = false;
+                for (var n : detected) {
+                    if (opening.owns(n.head.centerX, n.head.centerY)) {
+                        if (n.event.stemDirection() != 0 || n.event.beamCount() != 0 || n.event.measureIndex() != 0)
+                            valid = false;
+                    } else if (n.head.centerX < opening.rule() + 7 * frame.gap) valid = false;
+                    else music = true;
+                }
+                if (valid && music) {
+                    historicFifths = -opening.flats();
+                    detected.removeIf(n -> opening.owns(n.head.centerX, n.head.centerY));
+                    for (int i = 0; i < detected.size(); i++) {
+                        var n = detected.get(i);
+                        if (n.event.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN) break;
+                        detected.set(i, new DetectedNote(n.event.withClef(ScoreNoteEvent.CLEF_TREBLE), n.head, n.staffGap));
+                    }
+                }
+            }
+        }
         if (staffs.stream().anyMatch(staff -> staff.ledgerStepOffset != 0))
             for (int i = 0; i < detected.size(); i++) {
                 var note = detected.get(i);
@@ -33027,6 +33056,67 @@ final class OmrScoreInterpreter {
 
     /** A shared octave shaft and both adjacent double beams retain a high note crossed by long ledgers. */
     /** Short ledgers can end at the lower rim of a filled upper octave head. */
+    // In widely spaced engraving a note beyond a single short ledger may sit almost two
+    // spaces from the staff. A second rule would extend past the head on both sides.
+    private static int stretchedOuterSpace(Component head, Staff physical, Staff owner,
+            List<Component> heads, byte[] gray, byte[] raw, int width, int height) {
+        if (physical == null || owner == null || physical.count != 1 || owner.count != 1
+                || gray == null || raw == null || width < 6L * height) return 0;
+        float gap = physical.pitchGap;
+        if (gap < 12 || head.area < .65f * gap * gap || head.area > 1.25f * gap * gap
+                || head.maxX - head.minX < .80f * gap || head.maxX - head.minX > 1.30f * gap
+                || head.maxY - head.minY < .80f * gap || head.maxY - head.minY > 1.30f * gap) return 0;
+        int sign = head.centerY < physical.top ? 1 : -1;
+        float edge = (sign > 0 ? physical.top : physical.bottom)
+                + (head.centerX - width * .5f) * physical.pitchSlope;
+        float offset = sign * (edge - head.centerY) / gap;
+        if (offset < 1.68f || offset > 2.15f) return 0;
+        boolean peer = false;
+        for (var other : heads) {
+            if (other.area < gap * gap * .58f || other.area > 1.30f * gap * gap) continue;
+            float dy = sign * (other.centerY - head.centerY) / gap;
+            float dx = (head.centerX - other.centerX) / gap;
+            if (sign < 0 ? Math.abs(dx) < .21f && dy > 2.70f && dy < 3.25f
+                    : dx > .84f && dx < 1.35f && dy > 1.24f && dy < 1.75f) {
+                peer = true;
+                break;
+            }
+        }
+        if (!peer || !outerSpaceInk(gray, width, height, head, gap, sign)
+                || !outerSpaceInk(raw, width, height, head, gap, sign)) return 0;
+        return sign > 0 ? 11 : -3;
+    }
+
+    private static boolean outerSpaceInk(byte[] gray, int w, int h, Component head, float gap, int sign) {
+        int x = Math.round(head.centerX), y = Math.round(head.centerY), reach = Math.round(.86f * gap);
+        if (x < reach || x + reach >= w || y < reach || y + reach >= h
+                || y + sign * 2.9f * gap < 0 || y + sign * 2.9f * gap >= h) return false;
+        int rule = 0, staffward = 0, start = Math.round(.43f * gap), end = Math.round(2.84f * gap);
+        for (int d = -Math.round(.25f * gap); d <= end; d++) {
+            int at = (y + d * sign) * w + x;
+            if (Math.abs(d) <= .25f * gap) {
+                int wings = 0, core = 0;
+                for (int i = -reach; i <= reach; i++) {
+                    if ((gray[at + i] & 255) >= 160) continue;
+                    if (Math.abs(i) > .62f * gap) wings++;
+                    if (Math.abs(i) <= .26f * gap) core++;
+                }
+                if (wings > .13f * gap || core < .40f * gap) return false;
+            }
+            if (d < start) continue;
+            for (int i = Math.round(.28f * gap); i <= .68f * gap; i++)
+                if ((gray[at - sign * i] & 255) < 170) {
+                    staffward++;
+                    break;
+                }
+            if (d < .78f * gap || d > 1.18f * gap) continue;
+            int dark = 0;
+            for (int i = -reach; i <= reach; i++) if ((gray[at + i] & 255) < 160) dark++;
+            if (dark >= gap) rule++;
+        }
+        return rule >= 2 && staffward >= .82f * (end - start + 1);
+    }
+
     private static boolean shortLedgerSpaceOctave(
             byte[] gray, byte[] raw, int width, int height, Component head,
             Staff physical, Staff owner, List<Component> heads) {
@@ -61992,6 +62082,91 @@ final class OmrScoreInterpreter {
         return true;
     }
 
+
+    // An upper voice can be grouped with its flag in the symbol mask.
+    // Require opposed stems on separate thirds or on one independently supported head.
+    private static void recoverOpposedHeads(List<Component> symbols, List<Component> heads,
+            List<Staff> staffs, byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        if (staffs.size() != 1 || gray == null || raw == null) return;
+        var staff = staffs.get(0);
+        float gap = staff.pitchGap;
+        if (gap < 10) return;
+        for (Component symbol : symbols) {
+            if (symbol.area < .60f * gap * gap || symbol.area > 1.22f * gap * gap
+                    || symbol.maxX - symbol.minX + 1 < .80f * gap || symbol.maxX - symbol.minX + 1 > 1.22f * gap
+                    || symbol.maxY - symbol.minY + 1 < .80f * gap || symbol.maxY - symbol.minY + 1 > 1.22f * gap
+                    || symbol.centerY < staff.top - .5f * gap || symbol.centerY > staff.bottom - .30f * gap) continue;
+            int seed = 0;
+            for (int y = symbol.minY; y <= symbol.maxY; y++)
+                for (int x = symbol.minX; x <= symbol.maxX; x++)
+                    if (labels[y * w + x] == OmrMeasurePostProcessor.NOTEHEAD) seed++;
+            if (seed > .26f * gap * gap) continue;
+            boolean shared = seed < .03f * gap * gap;
+            if (shared && !opposingStemLabels(symbol, labels, w, h, gap)) continue;
+            Component lower = null;
+            boolean occupied = false;
+            for (var peer : heads) {
+                if (Math.abs(peer.centerX - symbol.centerX) > .53f * gap) continue;
+                float dy = peer.centerY - symbol.centerY;
+                if (Math.abs(dy) < .6f * gap && peer.area > .26f * gap * gap) occupied = true;
+                if (Math.abs(peer.centerX - symbol.centerX) < .20f * gap && dy > .85f * gap && dy < 1.25f * gap
+                        && peer.area >= .62f * gap * gap && peer.area <= 1.25f * gap * gap) lower = peer;
+            }
+            if (shared && lower == null) lower = symbol;
+            if (!occupied && lower != null && opposedHeadInk(symbol, lower, gray, w, h, gap)
+                    && opposedHeadInk(symbol, lower, raw, w, h, gap)) heads.add(symbol);
+        }
+    }
+
+    private static boolean opposedHeadInk(Component upper, Component lower, byte[] gray, int w, int h, float gap) {
+        int x = Math.round(upper.centerX), top = Math.round(upper.centerY), bottom = Math.round(lower.centerY);
+        int r = Math.round(.27f * gap), start = Math.round(.5f * gap), end = Math.round(2.5f * gap);
+        if (x < gap || x + gap >= w || top <= end || bottom + end >= h) return false;
+        int valley = 2 * r + 1;
+        for (int y = top + r; y <= bottom - r; y++) {
+            int ink = 0;
+            for (int dx = -r; dx <= r; dx++) if ((gray[y * w + x + dx] & 255) < 160) ink++;
+            valley = Math.min(valley, ink);
+        }
+        if (upper != lower && valley > .12f * gap) return false;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            int center = sign < 0 ? top : bottom;
+            int core = 0, shaft = 0;
+            for (int dy = -r; dy <= r; dy++)
+                for (int dx = -r; dx <= r; dx++)
+                    if ((gray[(center + dy) * w + x + dx] & 255) < 160) core++;
+            if (core < .88f * (2 * r + 1) * (2 * r + 1)) return false;
+            for (int dx = r; dx < .7f * gap; dx++) {
+                int ink = 0;
+                for (int d = start; d < end; d++)
+                    if ((gray[(center + sign * d) * w + x - sign * dx] & 255) < 170) ink++;
+                shaft = Math.max(shaft, ink);
+            }
+            if (shaft < .75f * (end - start)) return false;
+        }
+        return true;
+    }
+
+
+    private static boolean opposingStemLabels(Component symbol, byte[] labels, int w, int h, float gap) {
+        int x = Math.round(symbol.centerX), y = Math.round(symbol.centerY);
+        int start = Math.round(.6f * gap), end = Math.round(2.35f * gap);
+        if (x < gap || x + gap >= w || y < end || y + end >= h) return false;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            int found = 0;
+            for (int d = start; d < end; d++) {
+                int at = (y + d * sign) * w + x;
+                for (int dx = Math.round(.30f * gap); dx < .70f * gap; dx++) {
+                    if (labels[at - sign * dx] == OmrMeasurePostProcessor.STEM_OR_REST) {
+                        found++;
+                        break;
+                    }
+                }
+            }
+            if (found < .80f * (end - start)) return false;
+        }
+        return true;
+    }
 
     private static List<Component> ownedSlopedBeamFragments(
             byte[] labels, byte[] gray, byte[] original, int width, int height, List<Component> heads, List<Staff> staffs) {

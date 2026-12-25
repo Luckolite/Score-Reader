@@ -1459,6 +1459,8 @@ public final class SheetInterpreter {
         complete = OutsideQuarterRest.apply(complete, annotationGray, width, height, staffs);
         if (physicalPage <= 0 && (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)) {
             complete = ReturningDownFlags.apply(complete, gray, width, height, staffs);
+            complete = OpposedDuplePhrases.apply(complete, gray, width, height, staffs);
+            complete = SharedDottedDuples.apply(complete, gray, width, height, staffs);
             complete = DownstemQuaverClock.apply(complete, gray, width, height, staffs);
             complete = ContrastingSubdivisions.apply(complete, gray, width, height, staffs);
         }

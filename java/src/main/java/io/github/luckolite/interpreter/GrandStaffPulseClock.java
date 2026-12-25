@@ -1497,6 +1497,8 @@ final class GrandStaffPulseClock {
         var result = new IdentityHashMap<ScoreNoteEvent, Placement>();
         if (score.meterChanges().size() == 1) RestClosedPulses.resolve(score, result);
         InterleavedDivisions.place(score, result);
+        OpposedDuplePhrases.place(score, result);
+        SharedDottedDuples.pickup(score, result);
         IdentityHashMap<ScoreNoteEvent, Integer> indices = null;
         for (var entry : rows.entrySet()) {
             int bar = entry.getKey();
