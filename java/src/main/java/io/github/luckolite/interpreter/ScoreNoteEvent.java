@@ -1031,6 +1031,18 @@ public record ScoreNoteEvent(
 
     public static final int CLEF_UNKNOWN = -1;
     public static final int CLEF_TREBLE = 30; // E4, C=0 diatonic numbering
+    public static final int CLEF_SOPRANO = 28; // C4, C on line 1
+    public static final int CLEF_MEZZO_SOPRANO = 26; // A3, C on line 2
+    public static final int CLEF_BARITONE = 20; // B2, C on line 5
+
+    public static int cClefLine(int clef) {
+        return switch (clef) {
+            case CLEF_SOPRANO, CLEF_MEZZO_SOPRANO, CLEF_ALTO, CLEF_TENOR, CLEF_BARITONE ->
+                    1 + (CLEF_SOPRANO - clef) / 2;
+            default -> 0;
+        };
+    }
+
     public static final int CLEF_ALTO = 24; // F3; middle C on the third line
     public static final int CLEF_TENOR = 22; // D3; middle C on the fourth line
     public static final int CLEF_TREBLE_OTTAVA = 37; // E5, treble clef with 8 above
@@ -1418,8 +1430,7 @@ public record ScoreNoteEvent(
                 && clefBottomDiatonic != CLEF_BASS_QUINDICESIMA
                 && clefBottomDiatonic != CLEF_BASS
                 && clefBottomDiatonic != CLEF_TREBLE_OTTAVA
-                && clefBottomDiatonic != CLEF_ALTO
-                && clefBottomDiatonic != CLEF_TENOR) clefBottomDiatonic = CLEF_UNKNOWN;
+                && cClefLine(clefBottomDiatonic) == 0) clefBottomDiatonic = CLEF_UNKNOWN;
         articulations &= NoteArticulation.ALL;
         // A legacy all-bits mask carries no independently witnessed grace slash.
         if (articulations == -1 || (articulations & NoteOrnament.GRACE) == 0)

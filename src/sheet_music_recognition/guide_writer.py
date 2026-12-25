@@ -129,7 +129,9 @@ def _normalize_notes(notes, guide_version):
         if guide_version < 276 and normal != default_normal:
             raise ValueError("Explicit tuplet ratio requires guide276")
         clef = row.get("clefBottomDiatonic")
-        if type(clef) is not int or clef not in (-1, 18, 22, 24, 25, 30, 32, 37):
+        if clef in (20, 26, 28) and guide_version < 322:
+            raise ValueError("Extended C clefs require guide322")
+        if type(clef) is not int or clef not in (-1, 18, 20, 22, 24, 25, 26, 28, 30, 32, 37):
             raise ValueError("Invalid intrinsic clef")
         if guide_version < 290 and clef == 32:
             raise ValueError("Intrinsic two-octave bass clef requires guide290")

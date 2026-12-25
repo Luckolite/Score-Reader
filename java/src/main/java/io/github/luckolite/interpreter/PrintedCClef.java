@@ -23,15 +23,20 @@ final class PrintedCClef {
                 || maxY - minY < gap * 2
                 || maxY - minY > gap * 5
                 || maxX - minX > gap * 3.2f) return ScoreNoteEvent.CLEF_UNKNOWN;
-        for (int line = 2; line <= 3; line++) {
+        for (int line : Probes.CLEF_LINES) {
             float center = bottom - line * gap;
             // Segmentation can split a bowl; the raw probes below still require the whole glyph.
             if (minY > center - gap * .5f || maxY < center + gap * .5f) continue;
             for (float stretch : new float[] {.9f, 1f, 1.1f}) {
                 float horizontal = gap * stretch;
                 for (float x = Math.round(minX - gap * .9f); x <= minX + gap * .3f; x += .5f) {
-                    if (matches(gray, width, height, x, center, horizontal, gap, 165))
-                        return line == 2 ? ScoreNoteEvent.CLEF_ALTO : ScoreNoteEvent.CLEF_TENOR;
+                    if (matches(gray, width, height, x, center, horizontal, gap, 165)) {
+                        // A staff-wide mean may be displaced by one full line.
+                        // Require local evidence before assigning an outer position.
+                        if (line != 2 && line != 3 && !adjacentRules(gray, width, height, maxX, bottom, gap))
+                            return ScoreNoteEvent.CLEF_UNKNOWN;
+                        return ScoreNoteEvent.CLEF_SOPRANO - 2 * line;
+                    }
                 }
             }
         }
@@ -243,6 +248,7 @@ final class PrintedCClef {
         private static final float[] COMPRESSED_WIDTHS = {.72f, .78f, .84f};
         private static final float[] COMPRESSED_PHASES = {0, -.05f, .05f, -.1f, .1f};
 
+        private static final int[] CLEF_LINES = {2, 3, 0, 1, 4};
         private Probes() {}
     }
 
@@ -263,4 +269,203 @@ final class PrintedCClef {
             }
         return total > 0 && dark >= total * .5f;
     }
+
+    /**
+     * Historical movable C: two parallel spines just inside the opening rule,
+     * and two opposed lobes straddling a staff line. The spines can be split
+     * into separate strokes by the type used to print the staff.
+     */
+    static int opening(byte[] gray, int w, int h, float bottom, float g, float first) {
+        var found = historic(gray, w, h, bottom, g, first);
+        return found == null ? ScoreNoteEvent.CLEF_UNKNOWN : found.clef;
+    }
+
+    private record Header(int clef, int x, int base) {}
+
+    static Header historic(byte[] gray, int w, int h, float bottom, float g, float first) {
+        if (gray == null || gray.length != (long) w * h || !(g >= 8 && g <= 45)
+                || bottom < 3.5f * g || bottom >= h || first <= g) return null;
+        int limit = Math.min(Math.round(first - .5f * g), Math.min(w - Math.round(3.5f * g), Math.round(16 * g)));
+        int top = Math.max(0, Math.round(bottom - 3.5f * g)), end = Math.round(bottom - .45f * g);
+        for (int x = 0; x < limit; x++) {
+            int holes = 0;
+            for (int y = top; y <= end; y++) {
+                if ((gray[y * w + x] & 255) >= 165 && ++holes > .23f * g) break;
+            }
+            if (holes > .23f * g) continue;
+            int base = openingRules(gray, w, h, x, bottom, g);
+            if (base < 0 || base + g >= h || base - 4.8f * g < 0
+                    || (gray[Math.round(base + .75f * g) * w + x] & 255) < 165
+                    || (gray[Math.round(base - 4.75f * g) * w + x] & 255) < 165) continue;
+            for (int line = 0; line < 5; line++) {
+                int y = Math.round(base - line * g);
+                if (historicBody(gray, w, h, x, y, g)) return new Header(ScoreNoteEvent.CLEF_SOPRANO - 2 * line, x, base);
+            }
+            // Skip the remaining width of this rule.
+            x += Math.round(g * .5f);
+        }
+        return null;
+    }
+
+    private static int openingRules(byte[] gray, int w, int h, int x, float bottom, float g) {
+        // Check the top and bottom rules locally. Reject internal barlines
+        // where all five rules already extend to the left.
+        int best = 0, base = -1;
+        for (int y = Math.round(bottom - .6f * g); y <= bottom + .6f * g; y++) {
+            int top = Math.round(y - 4 * g);
+            if (top < 0 || y >= h) continue;
+            int right = 0, left = 0;
+            for (int j = 1; j <= 20; j++) {
+                int dx = Math.round(j * g * .15f);
+                if ((gray[top * w + x + dx] & 255) < 165) right++;
+                if ((gray[y * w + x + dx] & 255) < 165) right++;
+                if (x >= dx && (gray[top * w + x - dx] & 255) < 165) left++;
+                if (x >= dx && (gray[y * w + x - dx] & 255) < 165) left++;
+            }
+            if (right >= 33 && left < 17 && right > best) {
+                best = right;
+                base = y;
+            }
+        }
+        return base;
+    }
+
+    private static boolean historicBody(byte[] gray, int w, int h, int x, int y, float g) {
+        if (y < 2.8f * g || y + 1.6f * g >= h) return false;
+        for (int a = x + Math.round(.5f * g); a <= x + 1.2f * g; a++) {
+            if (!spine(gray, w, a, y, g)) continue;
+            for (int b = a + Math.round(.35f * g); b <= a + .75f * g; b++) {
+                if (!spine(gray, w, b, y, g)) continue;
+                int open = 0;
+                for (int j = -17; j <= 4; j++)
+                    if ((gray[Math.round(y + j * .1f * g) * w + (a + b) / 2] & 255) >= 165) open++;
+                if (open < 12) continue;
+                int top = 0, low = 0, clear = 0;
+                for (int j = 2; j <= 15; j++) {
+                    int col = b + Math.round(j * .1f * g);
+                    if ((gray[Math.round(y - .46f * g) * w + col] & 255) < 165) top++;
+                    if ((gray[Math.round(y + .46f * g) * w + col] & 255) < 165) low++;
+                    if ((gray[Math.round(y - 1.45f * g) * w + col] & 255) >= 165
+                            && (gray[Math.round(y + 1.45f * g) * w + col] & 255) >= 165) clear++;
+                }
+                if (top >= 4 && low >= 4 && clear >= 9) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean spine(byte[] gray, int w, int x, int y, float g) {
+        int dark = 0;
+        for (int j = -18; j <= 4; j++)
+            if ((gray[Math.round(y + j * .1f * g) * w + x] & 255) < 165) dark++;
+        return dark >= 17 && (gray[Math.round(y - 2.65f * g) * w + x] & 255) >= 165
+                && (gray[Math.round(y + 1.4f * g) * w + x] & 255) >= 165;
+    }
+
+    private static boolean adjacentRules(byte[] gray, int w, int h, int right, float bottom, float g) {
+        int left = right + Math.round(.3f * g), stop = Math.min(w, right + Math.round(2.1f * g));
+        if (left < 0 || stop - left < g) return false;
+        for (int line = 0; line < 5; line++) {
+            int y = Math.round(bottom - line * g), supported = 0;
+            int radius = Math.round(.15f * g);
+            for (int x = left; x < stop; x++)
+                for (int row = Math.max(0, y - radius); row <= Math.min(h - 1, y + radius); row++)
+                    if ((gray[row * w + x] & 255) < 165) {
+                        supported++;
+                        break;
+                    }
+            if (supported < .75f * (stop - left)) return false;
+        }
+        return true;
+    }
+    record KeyInk(int fifths, float left, float base, float g, float f, float c, float last) {
+        boolean owns(float x, float y) {
+            if (x - left < 2.95f * g && x > left && Math.abs(y - base) < .9f * g) return true;
+            if (fifths <= 0 || x < left + 3.5f * g || x > last + .55f * g) return false;
+            return Math.abs(x - f) < .42f * g && Math.abs(y - (base - 1.5f * g)) < .48f * g
+                    || fifths >= 2 && Math.abs(x - c) < .42f * g && Math.abs(y - (base - 3.5f * g)) < .48f * g
+                    || fifths >= 3 && Math.abs(x - last) < .42f * g && Math.abs(y - (base - 2 * g)) < .48f * g;
+        }
+    }
+
+    // Earlier type uses a crossed mark in a single space for a sharp.
+    // Decode only the initial ordered signature, never an isolated mid-bar mark.
+    static KeyInk signature(byte[] gray, int w, int h, float bottom, float gap) {
+        var header = historic(gray, w, h, bottom, gap, w);
+        if (header == null || header.clef != ScoreNoteEvent.CLEF_SOPRANO) return null;
+        int left = header.x, y = header.base;
+        if (left + 10 * gap >= w) return null;
+        int f = cross(gray, w, y - 1.5f * gap, left + 3.7f * gap, left + 5.9f * gap, gap);
+        if (f < 0) {
+            for (int x = Math.round(left + 3.9f * gap); x <= left + 6 * gap; x++)
+                if (flat(gray, w, x, Math.round(y - 3 * gap), gap))
+                    return new KeyInk(-1, left, y, gap, -1, -1, x);
+            return null;
+        }
+        int c = cross(gray, w, y - 3.5f * gap, f + .95f * gap, f + 1.6f * gap, gap);
+        if (c < 0) return new KeyInk(1, left, y, gap, f, -1, f);
+        int g = cross(gray, w, y - 2 * gap, c + .95f * gap, c + 1.65f * gap, gap);
+        return new KeyInk(g < 0 ? 2 : 3, left, y, gap, f, c, g < 0 ? c : g);
+    }
+
+    static boolean flat(byte[] gray, int w, int x, int y, float g) {
+        int upright = 0, loop = 0, open = 0;
+        for (int i = -8; i <= 4; i++) {
+            int row = Math.round(y + i * .1f * g) * w;
+            if ((gray[row + x] & 255) < 165) upright++;
+            if (i < -2 && (gray[row + x + Math.round(.5f * g)] & 255) >= 165) open++;
+            if (i >= -2 && (gray[row + x + Math.round(.49f * g)] & 255) < 165) loop++;
+        }
+        return upright >= 11 && open >= 4 && loop >= 4;
+    }
+
+    static int cross(byte[] gray, int width, float y, float start, float end, float gap) {
+        if (y < gap || y + gap >= gray.length / width || start < gap || end + gap >= width) return -1;
+        int best = -1, score = 0;
+        for (int x = Math.round(start); x <= end; x++) {
+            int top = 0, waist = 0, low = 0, outside = 0, center = 0;
+            for (int i = -6; i <= 6; i++) {
+                int col = Math.round(x + i * .1f * gap);
+                if ((gray[Math.round(y - .3f * gap) * width + col] & 255) < 165) top++;
+                if ((gray[Math.round(y + .3f * gap) * width + col] & 255) < 165) low++;
+                if ((gray[Math.round(y) * width + col] & 255) < 165) {
+                    waist++;
+                    if (Math.abs(i) <= 2) center++;
+                }
+                if ((gray[Math.round(y - .7f * gap) * width + col] & 255) < 165) outside++;
+                if ((gray[Math.round(y + .7f * gap) * width + col] & 255) < 165) outside++;
+            }
+            int support = top + low + center * 2 - waist;
+            if (center >= 4 && top >= 6 && low >= 6 && waist >= 4 && waist <= 9
+                    && outside <= 6 && top + low > 2 * waist && support > score) {
+                score = support;
+                best = x;
+            }
+        }
+        return best;
+    }
+    // Short, square naturals in older type have two uprights but no
+    // projecting crossbars. A sharp reaches beyond its parallel stems.
+    static boolean squareNatural(byte[] gray, int w, int h, int x, int y, float gap) {
+        if (gray == null || gray.length != (long) w * h || !(gap >= 10 && gap <= 36)
+                || x < gap || x + gap >= w || y < gap || y + gap >= h) return false;
+        int half = Math.round(.27f * gap), outer = Math.round(.48f * gap);
+        for (int dir : new int[]{-1, 1}) {
+            int spine = 0, bar = 0, open = 0;
+            for (int dy = 0; dy <= .72f * gap; dy++) {
+                int row = (y + dir * dy) * w + x;
+                if ((gray[row - half] & 255) < 165 && (gray[row + half] & 255) < 165) spine++;
+                if (dy < .25f * gap || dy > .62f * gap) continue;
+                if ((gray[row - outer] & 255) > 165 && (gray[row + outer] & 255) > 165) {
+                    open++;
+                    int dark = 0;
+                    for (int dx = -half; dx <= half; dx++) if ((gray[row + dx] & 255) < 165) dark++;
+                    if (dark >= 1.65f * half) bar++;
+                }
+            }
+            if (spine < .53f * gap || bar < .11f * gap || open < .17f * gap) return false;
+        }
+        return true;
+    }
+
 }

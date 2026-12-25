@@ -384,6 +384,9 @@ final class OmrScoreInterpreter {
             }
         }
         rawHeadComponents.addAll(wholeColumnEnds);
+        boolean packedSteps = staffs.size() == 1
+                && repeatedStepGroups(rawHeadComponents, staffs.get(0), labels, gray, width, height);
+        IdentityHashMap<Component, Component> separateAttacks = packedSteps ? new IdentityHashMap<>() : null;
         var physicalSplitCache = new java.util.IdentityHashMap<Component, List<Component>>();
         var compactBassHalfSeconds = java.util.Collections.newSetFromMap(new IdentityHashMap<Component, Boolean>());
         var crossedFlaggedHeads = new IdentityHashMap<Component, Integer>();
@@ -400,7 +403,11 @@ final class OmrScoreInterpreter {
         var compactChords = new IdentityHashMap<Component, CompactSecondTriad>();
         var compactMiddleBows = new IdentityHashMap<Component, List<Component>>();
         for (Component original : rawHeadComponents) {
-            var exactSplit =
+            List<Component> exactSplit = packedSteps ? splitSteppedAttacks(labels, gray, width, height, original,
+                    staffs.get(0), memberCollector) : List.of();
+            if (!exactSplit.isEmpty()) {
+                for (var part : exactSplit) separateAttacks.put(part, original);
+            } else exactSplit =
                     splitStackedHeads(
                             labels,
                             gray,
@@ -5041,7 +5048,7 @@ final class OmrScoreInterpreter {
         }
         recoverMaskedOctaveBase(detected, labels, gray, annotationGray, width, height);
         rejectPairedMeterBowls(detected, measures, gray, annotationGray, width, height);
-        detected = alignDisplacedSeconds(detected, gray, width, height);
+        detected = alignDisplacedSeconds(detected, gray, width, height, separateAttacks);
         detected = reconcileSingleShaftChords(detected, labels, gray, width, height);
         detected =
                 applyPrintedClefs(
@@ -5056,6 +5063,46 @@ final class OmrScoreInterpreter {
                         clefKeyMembers,
                         headerAccidentals,
                         paleBassOwners);
+        int historicFifths = 0;
+        if (staffs.size() == 1 && !detected.isEmpty()
+                && detected.get(0).event.clefBottomDiatonic() == ScoreNoteEvent.CLEF_SOPRANO) {
+            var frame = staffs.get(0);
+            var key = PrintedCClef.signature(gray, width, height, frame.bottom, frame.gap);
+            if (key != null) {
+                boolean valid = true;
+                for (var note : detected) {
+                    if (note.head.centerX > key.last() + .6f * frame.gap) continue;
+                    if (!key.owns(note.head.centerX, note.head.centerY)
+                            || note.event.stemDirection() != 0 || note.event.beamCount() != 0) valid = false;
+                }
+                if (valid && detected.stream().anyMatch(n -> n.head.centerX > key.last() + frame.gap)) {
+                    detected.removeIf(n -> key.owns(n.head.centerX, n.head.centerY));
+                    historicFifths = key.fifths();
+                }
+            } else {
+                for (int i = 0; i < detected.size(); i++) {
+                    var note = detected.get(i);
+                    var head = note.head;
+                    if (note.event.clefBottomDiatonic() != ScoreNoteEvent.CLEF_SOPRANO
+                            || note.event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                            || note.event.staffStep() % 2 == 0) continue;
+                    int x = PrintedCClef.cross(gray, width, head.centerY,
+                            head.centerX - 1.5f * frame.gap, head.centerX - .9f * frame.gap, frame.gap);
+                    if (x < 0) continue;
+                    int owned = 0;
+                    int radius = Math.round(.4f * frame.gap);
+                    for (int dy = -radius; dy <= radius; dy++)
+                        for (int dx = -radius; dx <= radius; dx++) {
+                            int pixel = (Math.round(head.centerY) + dy) * width + x + dx;
+                            if (labels[pixel] == OmrMeasurePostProcessor.CLEF_OR_KEY && (gray[pixel] & 255) < 165)
+                                owned++;
+                        }
+                    if (owned < .18f * frame.gap * frame.gap) continue;
+                    detected.set(i, new DetectedNote(note.event.withWrittenAccidental(1), head, note.staffGap));
+                }
+            }
+        }
+
         if (staffs.stream().anyMatch(staff -> staff.ledgerStepOffset != 0))
             for (int i = 0; i < detected.size(); i++) {
                 var note = detected.get(i);
@@ -5162,6 +5209,21 @@ final class OmrScoreInterpreter {
             float gap = note.staffGap;
             int center = PrintedNaturalStrokes.find(gray, annotationGray, width, height,
                     head.centerX, head.centerY, gap);
+            if (center < 0 && historicFifths != 0 && note.event.clefBottomDiatonic() == ScoreNoteEvent.CLEF_SOPRANO) {
+                for (var sign : localAccidentals) {
+                    var glyph = sign.component;
+                    float distance = (head.centerX - glyph.centerX) / gap;
+                    if (distance < .95f || distance > 1.55f || Math.abs(glyph.centerY - head.centerY) > .22f * gap
+                            || glyph.maxY - glyph.minY < 1.35f * gap || glyph.maxY - glyph.minY > 1.9f * gap
+                            || glyph.maxX - glyph.minX < .5f * gap || glyph.maxX - glyph.minX > .95f * gap) continue;
+                    int x = Math.round(glyph.centerX), y = Math.round(glyph.centerY);
+                    if (PrintedCClef.squareNatural(gray, width, height, x, y, gap)
+                            && PrintedCClef.squareNatural(annotationGray, width, height, x, y, gap)) {
+                        center = x;
+                        break;
+                    }
+                }
+            }
             if (center < 0) continue;
             for (var mark : localAccidentals) {
                 Component glyph = mark.component;
@@ -5561,7 +5623,7 @@ final class OmrScoreInterpreter {
                 rests.addAll(loweredLeadingRests);
             }
         }
-        List<ScoreKeyChange> keyChanges =
+        List<ScoreKeyChange> inferredKeys =
                 detectKeyChangesWithHeaders(
                         labels,
                         gray,
@@ -5578,6 +5640,7 @@ final class OmrScoreInterpreter {
                         rawCourtesy,
                         annotationGray,
                         null);
+        var keyChanges = inferredKeys.isEmpty() && historicFifths != 0 ? List.of(new ScoreKeyChange(0, historicFifths)) : inferredKeys;
         List<Component> resolvedHeads =
                 joined.stream().map(n -> n.head).collect(java.util.stream.Collectors.toList());
         if (gray != null && annotationGray != null && annotationGray.length == gray.length)
@@ -13381,6 +13444,12 @@ final class OmrScoreInterpreter {
      */
     private static List<DetectedNote> alignDisplacedSeconds(
             List<DetectedNote> source, byte[] gray, int width, int height) {
+        return alignDisplacedSeconds(source, gray, width, height, null);
+    }
+
+    private static List<DetectedNote> alignDisplacedSeconds(
+            List<DetectedNote> source, byte[] gray, int width, int height,
+            IdentityHashMap<Component, Component> separateAttacks) {
         if (gray == null) return source;
         List<DetectedNote> result = new ArrayList<>(source);
         for (int i = 0; i < result.size(); i++)
@@ -13398,6 +13467,12 @@ final class OmrScoreInterpreter {
                 if (dx < gap * .9f
                         || dx > gap * (whole ? 2.2f : 1.8f)
                         || Math.abs(a.head.centerY - b.head.centerY) > gap * .75f) continue;
+                var parent = separateAttacks == null ? null : separateAttacks.get(a.head);
+                if (parent != null && parent == separateAttacks.get(b.head)) continue;
+                if (separateAttacks != null && !separateAttacks.isEmpty() && dx < 1.25f * gap
+                        && a.event.beamCount() >= 1 && b.event.beamCount() >= 1
+                        && (darkAttackShaft(a.head, gray, width, height, gap)
+                                & darkAttackShaft(b.head, gray, width, height, gap)) != 0) continue;
                 int left = Math.max(a.head.minX, b.head.minX) - 1,
                         right = Math.min(a.head.maxX, b.head.maxX) + 1;
                 boolean singleEighths =
@@ -14042,6 +14117,13 @@ final class OmrScoreInterpreter {
             clefs.sort(Comparator.comparingDouble(ClefGlyph::x));
             int voice = staff.count * 16 + staff.index;
             int initial = inherited.getOrDefault(voice, ScoreNoteEvent.CLEF_UNKNOWN);
+            if (staff.count == 1 && firstNoteX < width && initial == ScoreNoteEvent.CLEF_UNKNOWN
+                    && (clefs.isEmpty() || clefs.get(0).x > firstNoteX)) {
+                int opening = PrintedCClef.opening(gray, width, height, staff.bottom, gap, firstNoteX);
+                if (opening != ScoreNoteEvent.CLEF_UNKNOWN && (source == gray || source == null
+                        || PrintedCClef.opening(source, width, height, staff.bottom, gap, firstNoteX) == opening))
+                    initial = opening;
+            }
             for (int i = 0; i < result.size(); i++) {
                 DetectedNote n = result.get(i);
                 if (noteStaffs[i] != staff) continue;
@@ -23826,6 +23908,80 @@ final class OmrScoreInterpreter {
         return List.of(a, b);
     }
 
+    // Closely spaced attacks may touch at their corners. Dark lobes
+    // on consecutive steps need independent shafts on the same side.
+    private static List<Component> splitSteppedAttacks(
+            byte[] labels, byte[] gray, int width, int height, Component head, Staff staff,
+            ExactComponentMembers.Collector collector) {
+        if (staff == null || gray == null) return List.of();
+        float gap = staff.pitchGap;
+        int w = head.maxX - head.minX + 1, h = head.maxY - head.minY + 1;
+        if (gap < 9 || w < 1.80f * gap || w > 3.65f * gap || h < 1.25f * gap || h > 2.35f * gap
+                || head.area < 1.30f * gap * gap || head.area > 3.6f * gap * gap) return List.of();
+        int count = w < 2.23f * gap ? 2 : 3;
+        boolean compact = count == 3 && w < 2.65f * gap;
+        if (count == 2 && (h > 1.75f * gap || head.area > 2.25f * gap * gap)) return List.of();
+        var lineage = collector == null ? null : collector.beginSplit(head, labels, width);
+        if (collector != null && lineage == null) return List.of();
+        var parts = new ArrayList<Component>(3);
+        int area = 0, direction = 0, sides = 3;
+        for (int i = 0; i < count; i++) {
+            int left = head.minX + (i * w + (count == 3 ? 1 : 0)) / count, right = head.minX + ((i + 1) * w + (count == 3 ? 1 : 0)) / count - 1;
+            Component part = horizontalHeadSlice(labels, width, head, left, right, lineage, true);
+            if (part == null || part.area < (compact ? .39f : .60f) * gap * gap || part.area > 1.30f * gap * gap) return List.of();
+            if (i > 0) {
+                Component prior = parts.get(i - 1);
+                float dy = part.centerY - prior.centerY, dx = part.centerX - prior.centerX;
+                if (Math.abs(dy) < (compact ? .27f : .32f) * gap || Math.abs(dy) > .68f * gap
+                        || dx < (compact ? .68f : .80f) * gap || dx > 1.30f * gap || dy * direction < 0) return List.of();
+                direction = dy > 0 ? 1 : -1;
+            }
+            sides &= darkAttackShaft(part, gray, width, height, gap);
+            if (sides == 0) return List.of();
+            parts.add(part);
+            area += part.area;
+        }
+        if (area != head.area || (lineage != null && !lineage.commit(parts))) return List.of();
+        return parts;
+    }
+
+
+    private static int darkAttackShaft(Component part, byte[] gray, int width, int height, float gap) {
+        int sides = 3;
+        int x = Math.round(part.centerX), y = Math.round(part.centerY);
+        int r = Math.round(.25f * gap), dark = 0;
+        if (x < gap || x + gap >= width || y < r || y + r >= height) return 0;
+        for (int j = y - r; j <= y + r; j++)
+            for (int k = x - r; k <= x + r; k++) if ((gray[j * width + k] & 255) < 160) dark++;
+        if (dark < .80f * (2 * r + 1) * (2 * r + 1)) return 0;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            int bit = sign < 0 ? 1 : 2;
+            int from = Math.round(.55f * gap), to = Math.round(2.15f * gap);
+            int best = 0;
+            if (y + sign * to >= 0 && y + sign * to < height) {
+                for (int dx = Math.round(.28f * gap); dx <= .81f * gap; dx++) {
+                    int ink = 0;
+                    for (int d = from; d <= to; d++)
+                        if ((gray[(y + sign * d) * width + x - sign * dx] & 255) < 170) ink++;
+                    best = Math.max(best, ink);
+                }
+            }
+            if (best < .75f * (to - from + 1)) sides &= ~bit;
+        }
+        return sides;
+    }
+
+    private static boolean repeatedStepGroups(
+            List<Component> heads, Staff staff, byte[] labels, byte[] gray, int width, int height) {
+        int count = 0;
+        for (Component head : heads) {
+            if (head.maxX - head.minX + 1 >= 2.65f * staff.pitchGap
+                    && splitSteppedAttacks(labels, gray, width, height, head, staff, null).size() == 3
+                    && ++count >= 2) return true;
+        }
+        return false;
+    }
+
     private static Component horizontalHeadSlice(
             byte[] labels, int width, Component head, int left, int right) {
         return horizontalHeadSlice(labels, width, head, left, right, null);
@@ -23838,12 +23994,26 @@ final class OmrScoreInterpreter {
             int left,
             int right,
             ExactComponentMembers.Split lineage) {
+
+        return horizontalHeadSlice(labels, width, head, left, right, lineage, false);
+    }
+
+    private static Component horizontalHeadSlice(byte[] labels, int width, Component head, int left, int right,
+            ExactComponentMembers.Split lineage, boolean checkMargins) {
         var members = lineage == null ? null : lineage.beginChild();
         int area = 0, minY = head.maxY, maxY = head.minY;
         long sumX = 0, sumY = 0;
         for (int y = head.minY; y <= head.maxY; y++)
             for (int x = left; x <= right; x++)
                 if (labels[y * width + x] == OmrMeasurePostProcessor.NOTEHEAD) {
+                    if (checkMargins && (x == head.minX || x == head.maxX)) {
+                        int inner = x == head.minX ? x + 1 : x - 1;
+                        boolean connected = false;
+                        for (int row = Math.max(head.minY, y - 1); row <= Math.min(head.maxY, y + 1); row++)
+                            if (labels[row * width + inner] == OmrMeasurePostProcessor.NOTEHEAD)
+                                connected = true;
+                        if (!connected) continue;
+                    }
                     if (members != null) members.add(y, x, x);
                     area++;
                     sumX += x;
@@ -61755,6 +61925,74 @@ final class OmrScoreInterpreter {
                 && joined >= (end[0] - left) * .8f;
     }
 
+    // Fragments of a steep beam can carry isolated head labels, including at a stem.
+    // Match all three parallel strokes across the group before excluding a small island.
+    private static boolean tripleBeamIsland(Component fragment, float gap, List<Component> heads,
+            byte[] gray, int width, int height) {
+        if (gap < 10 || fragment.area > .44f * gap * gap
+                || fragment.maxX - fragment.minX + 1 > .82f * gap
+                || fragment.maxY - fragment.minY + 1 > .82f * gap) return false;
+        int x = Math.round(fragment.centerX), y = Math.round(fragment.centerY);
+        for (int rail = -1; rail <= 1; rail++) {
+            int middle = y - Math.round(rail * 1.0f * gap);
+            if (!parallelBeams(gray, width, height, x, middle, gap)) continue;
+            for (int angle = -13; angle <= 13; angle++) {
+                if (Math.abs(angle) < 6) continue;
+                float slope = angle * .05f;
+                int hits = 0, left = x, right = x;
+                for (int side = -1; side <= 1; side += 2) {
+                    int missing = 0;
+                    for (int i = 1; i <= 20; i++) {
+                        int u = x + side * Math.round(i * .30f * gap);
+                        if (!parallelBeams(gray, width, height, u, middle + Math.round((u - x) * slope), gap)) {
+                            if (++missing >= 3) break;
+                            continue;
+                        }
+                        missing = 0;
+                        left = Math.min(left, u);
+                        right = Math.max(right, u);
+                        hits++;
+                    }
+                }
+                if (hits < 10 || right - left < 4 * gap) continue;
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    float first = Float.MAX_VALUE, last = -Float.MAX_VALUE;
+                    int owners = 0;
+                    for (var owner : heads) {
+                        if (owner.area < .62f * gap * gap || owner.area > 1.40f * gap * gap) continue;
+                        float shaft = owner.centerX - sign * .48f * gap;
+                        if (shaft < left - gap || shaft > right + gap) continue;
+                        float length = sign * (middle + (shaft - x) * slope - owner.centerY);
+                        if (length < 2.25f * gap || length > 5.5f * gap) continue;
+                        first = Math.min(first, shaft);
+                        last = Math.max(last, shaft);
+                        owners++;
+                    }
+                    if (owners >= 3 && last - first > 3.2f * gap) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean parallelBeams(byte[] gray, int w, int h, int x, int y, float gap) {
+        if (x < 0 || x >= w || y < 1.6f * gap || y + 1.6f * gap >= h) return false;
+        int previous = -1;
+        for (int i = -1; i <= 1; i++) {
+            int center = y + Math.round(i * 1.0f * gap);
+            if ((gray[center * w + x] & 255) >= 160) return false;
+            int top = center, end = center;
+            while (top > 0 && (gray[(top - 1) * w + x] & 255) < 160 && center - top < gap) top--;
+            while (end + 1 < h && (gray[(end + 1) * w + x] & 255) < 160 && end - center < gap) end++;
+            if (end - top + 1 < .40f * gap || end - top + 1 > .94f * gap
+                    || Math.abs(top + end - 2 * center) > .44f * gap
+                    || (previous >= 0 && top - previous < .13f * gap)) return false;
+            previous = end;
+        }
+        return true;
+    }
+
+
     private static List<Component> ownedSlopedBeamFragments(
             byte[] labels, byte[] gray, byte[] original, int width, int height, List<Component> heads, List<Staff> staffs) {
         List<Component> rejected = new ArrayList<>();
@@ -61763,6 +62001,10 @@ final class OmrScoreInterpreter {
             Staff staff = nearestHeadStaff(staffs, fragment.centerY);
             if (staff == null) continue;
             float gap = staff.gap;
+            if (staff.count == 1 && tripleBeamIsland(fragment, gap, heads, gray, width, height)) {
+                rejected.add(fragment);
+                continue;
+            }
             if (gap >= 8 && fragment.area > gap * gap * .8f
                     && fragment.area <= gap * gap * 1.3f
                     && fragment.maxX - fragment.minX + 1 > gap * 1.45f

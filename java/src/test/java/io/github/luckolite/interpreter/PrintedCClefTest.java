@@ -118,6 +118,15 @@ public class PrintedCClefTest {
     }
 
     @Test
+    public void movableClefsFollowTheRemainingPrintedLines() throws Exception {
+        for (float gap : new float[] {8, 12, 17, 23})
+            for (float phase : new float[] {0, .5f})
+                for (boolean rules : new boolean[] {false, true})
+                    for (int line : new int[]{0, 1, 4})
+                        assertEquals(rules ? 28 - 2 * line : -1, detect(glyph('\ue05c', gap, line, phase, rules), gap));
+    }
+
+    @Test
     public void altoAndTenorFollowThePrintedCLine() throws Exception {
         for (float gap : new float[] {8, 12, 17, 23})
             for (float phase : new float[] {0, .5f})
