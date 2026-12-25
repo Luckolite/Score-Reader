@@ -1501,6 +1501,8 @@ final class GrandStaffPulseClock {
         OpposedDuplePhrases.place(score, result);
         SharedDottedDuples.pickup(score, result);
         ShallowLedgerRun.place(score, result);
+        PencilBeamFigures.place(score, result);
+        SlopedBeamRow.place(score, result);
         ScriptRailGroups.place(score, result);
         IdentityHashMap<ScoreNoteEvent, Integer> indices = null;
         for (var entry : rows.entrySet()) {
@@ -1511,6 +1513,10 @@ final class GrandStaffPulseClock {
                 if (change.measureIndex() <= bar && (meter == null || change.measureIndex() > meter.measureIndex()))
                     meter = change;
             if (meter != null) {
+                if (meter.numerator() == 3 && meter.denominator() == 4 && !rests.containsKey(bar)
+                        && score.measures().get(bar).cadenceQuarterBeats() == 0
+                        && TripleBassWitness.place(entry.getValue(), result)) continue;
+                if (meter.numerator() == 2 && meter.denominator() == 4) SharedEighthRail.place(entry.getValue(), result);
                 placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
                 if (meter.numerator() == 2 && meter.denominator() == 4 && !rests.containsKey(bar))
                     PairedBeamPulses.place(entry.getValue(), result);
@@ -1622,6 +1628,7 @@ final class GrandStaffPulseClock {
                 if (lines != null) placements = lines;
             }
             if (placements != null) result.putAll(placements);
+            if (meter.numerator() == 6 && meter.denominator() == 8) CompoundRailPackets.place(entry.getValue(), result);
         }
         DividedEighthDyads.repeated(score, rows, rests, result);
         SplitOffbeatChords.place(score, rows, rests, result);

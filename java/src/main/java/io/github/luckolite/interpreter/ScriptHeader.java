@@ -167,6 +167,8 @@ final class ScriptHeader {
         if (staffs.size() != 1 || bars.isEmpty() || notes.isEmpty() || !keys.isEmpty()
                 || h < 96 || w < 6L * h || w > 4608 || gray == raw) return unchanged;
         var staff = staffs.get(0);
+        var compact = openTreble(gray, raw, w, h, bars, notes);
+        if (compact != null) return compact;
         var bass = bassOpening(gray, raw, w, h, staff, bars.get(0), notes);
         if (bass != null) return bass;
         var recovered = new java.util.ArrayList<ScoreKeyChange>();
@@ -227,6 +229,70 @@ final class ScriptHeader {
             filtered.remove(rest);
         }
         return filtered == null ? rests : filtered;
+    }
+
+    /** An unbarred, sloping manuscript opening can have a clef with no tall upper loop. */
+    private static Result openTreble(byte[] gray, byte[] raw, int w, int h,
+            java.util.List<MeasureRegion> bars, java.util.List<ScoreNoteEvent> notes) {
+        if (raw == null || raw.length != (long) w * h || bars.size() < 5 || bars.get(0).left() > .1f) return null;
+        var original = IsolatedStaffFrame.find(new byte[raw.length], raw, w, h);
+        if (original == null || original.enclosed(w) || Math.abs(original.slope()) < .008f
+                || !IsolatedStaffFrame.confirmsRow(bars, raw, w, h)) return null;
+        float gap = original.gap(), left = bars.get(0).left() * w;
+        int start = Math.round(left);
+        float top = original.top() + original.slope() * (left - .5f * w);
+        int first = compactTrebleEnd(gray, w, h, start, top, gap);
+        int second = compactTrebleEnd(raw, w, h, start, top, gap);
+        if (first < 0 || second < 0 || Math.abs(first - second) > .5f * gap) return null;
+        int end = Math.min(first, second);
+        var bar = bars.get(0);
+        float span = (bar.right() - bar.left()) * w;
+        var refined = new java.util.ArrayList<>(notes);
+        refined.removeIf(n -> n.measureIndex() == 0 && n.stemDirection() == 0
+                && left + n.positionInMeasure() * span < end);
+        return new Result(java.util.List.of(new ScoreKeyChange(0, -3)),
+                java.util.List.of(new ScoreMeterChange(0, 2, 4)), refined);
+    }
+
+    static int compactTrebleEnd(byte[] ink, int w, int h, int left, float top, float g) {
+        if (ink == null || ink.length != (long) w*h || g < 12 || g > 28
+                || left < g || left + 10*g >= w || top < 1.3f*g || top + 6.4f*g >= h) return -1;
+        var r = new Raster(ink, w, top, g);
+        // The compact treble curl crosses all four spaces and curls below the bottom rule.
+        if (r.rows(left, -.35f, 1.25f, .05f, 3.9f, .10f) < 3*g
+                || r.rows(left, -.12f, 1.18f, 2.4f, 3.9f, .28f) < 1.0f*g
+                || r.rows(left, .05f, 1.3f, 4.15f, 5.5f, .12f) < .85f*g) return -1;
+        int b = compactFlat(r, r.x(left, 1.6f), r.x(left, 2.6f), 2, true);
+        if (b < 0) return -1;
+        int e = compactFlat(r, r.x(b, .9f), r.x(b, 1.65f), .5f, false);
+        if (e < 0) return -1;
+        int a = compactFlat(r, r.x(e, .65f), r.x(e, 1.25f), 2, false);
+        if (a < 0) return -1;
+        // The two is an open descending loop followed by a low double stroke;
+        // the extended four has a separate shaft and a sweeping crossing foot.
+        for (int x = r.x(a, 1.45f); x <= r.x(a, 2.2f); x++) {
+            if (r.rows(x, -.6f, .4f, .1f, .6f, .26f) < .18f*g
+                    || r.rows(x, .18f, .65f, .45f, 1.2f, .05f) < .56f*g
+                    || r.rows(x, -.55f, .45f, 1.6f, 2.6f, .27f) < .48f*g) continue;
+            for (int y = r.x(x, 1.35f); y <= r.x(x, 2.1f); y++)
+                if (r.rows(y, -.1f, .3f, 2.4f, 5.5f, .12f) > 2.0f*g
+                        && r.rows(y, -1.1f, .4f, 4.55f, 4.95f, .65f) > .24f*g
+                        && r.rows(y, .18f, .85f, 3.15f, 4.7f, .16f) > .8f*g)
+                    return r.x(y, 1.25f);
+        }
+        return -1;
+    }
+
+    private static int compactFlat(Raster r, int first, int last, float center, boolean longPost) {
+        float g = r.g;
+        for (int p = first; p <= last; p++) {
+            if (r.rows(p, -.08f, .09f, center - .97f, center + .4f, 0) < 1.08f*g
+                    || r.rows(p, .24f, .7f, center - .29f, center + .39f, .14f) < .38f*g
+                    || longPost && r.rows(p, -.08f, .09f, -.55f, center - .85f, 0) < 1.2f*g)
+                continue;
+            return p;
+        }
+        return -1;
     }
 
     // A compact F curl can be offset far to the right of the first printed rule

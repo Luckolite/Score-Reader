@@ -1448,6 +1448,12 @@ public final class SheetInterpreter {
         complete = StackedSharpOwners.apply(complete, gray, annotationGray, width, height, staffs);
         complete = PairedChordHeads.apply(complete, gray, width, height, staffs);
         var beforeFinalRhythm = complete;
+        complete = SlopedBeamRow.apply(complete, gray, annotationGray, width, height, physicalPage);
+        if (physicalPage <= 0) complete = CompoundRailPackets.apply(complete, inheritedMeter, gray, width, height, physicalStaffs);
+        complete = PencilBeamFigures.apply(complete, annotationGray, width, height, physicalStaffs, physicalPage);
+        complete = SlashedStemMarks.apply(complete, annotationGray, width, height, physicalStaffs);
+        complete = SharedEighthRail.apply(complete, gray, width, height, staffs);
+        complete = UnbarredText.apply(complete, labels, gray, width, height, physicalStaffs);
         complete = SparseRestRow.apply(complete, labels, gray, annotationGray, width, height, staffs);
         complete = ShallowLedgerRun.apply(complete, labels, gray, annotationGray, width, height, staffs, physicalPage);
         complete = OpposedOpenDyads.apply(complete, gray, annotationGray, width, height, staffs);
@@ -1558,6 +1564,7 @@ public final class SheetInterpreter {
         complete = ShaftBeamInk.apply(complete, labels, gray, width, height, staffs);
         complete = RepeatedRestTail.apply(complete, gray, width, height, staffs);
         complete = AlignedOpenHolds.apply(complete, labels, gray, width, height, staffs);
+        complete = TripleBassWitness.apply(complete, gray, width, height, staffs);
         complete = AlignedAugmentations.apply(complete, gray, width, height, staffs);
         complete = UnsupportedStaffMarks.apply(complete, labels, gray, width, height, staffs);
         if (complete != beforeSourceClock)

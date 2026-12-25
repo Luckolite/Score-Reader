@@ -2379,6 +2379,7 @@ final class OmrScoreInterpreter {
         heads.removeAll(accentMarks);
         recoverMixedMaskLowerThirds(labels, gray, annotationGray, width, height, staffs, heads,
                 recoveredFilledFragmentHeads);
+        recoverEnsembleInk(staffs, heads, recoveredFilledFragmentHeads, measures, labels, gray, annotationGray, width, height);
         recoverDoubleRailEnds(symbolComponents, heads, recoveredFilledFragmentHeads, staffs, gray, annotationGray, width, height);
         recoverNarrowStacks(labels, gray, annotationGray, width, height, staffs, heads, recoveredFilledFragmentHeads);
         recoverOpposedHeads(symbolComponents, heads, staffs, labels, gray, annotationGray, width, height);
@@ -71569,6 +71570,141 @@ final class OmrScoreInterpreter {
             }
         }
         return beam > 1.98f * g;
+    }
+
+
+    /** Recover narrow filled heads when several independent parts show the same segmentation loss. */
+    static void recoverEnsembleInk(List<Staff> staffs, List<Component> heads, List<Component> filled,
+            List<MeasureRegion> measures, byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        if (staffs.size() < 4 || gray == raw || !sameRaster(gray, raw) || !sameRaster(gray, labels)) return;
+        int supported = 0;
+        var proposed = new ArrayList<Component>();
+        for (var staff : staffs) {
+            if (staff.index == 0) {
+                supported = 0;
+                proposed.clear();
+            }
+            float g = staff.pitchGap;
+            if (staff.count < 4 || g < 10 || g > 24) continue;
+            int first = Math.max(Math.round(2*g), Math.round(staff.top - 1.35f*g));
+            int last = Math.min(h - 1 - Math.round(2*g), Math.round(staff.bottom + 1.35f*g));
+            int d = Math.round(.23f*g);
+            var candidates = new ArrayList<Component>();
+            for (var bar : measures) {
+                if (bar.bottom()*h < staff.top || bar.top()*h > staff.bottom) continue;
+                int left = Math.max(Math.round(1.25f*g), Math.round(bar.left()*w));
+                int right = Math.min(w - 1 - Math.round(1.25f*g), Math.round(bar.right()*w));
+                for (int y = first; y <= last; y++) for (int x = left; x <= right; x++) {
+                    int p = y*w + x;
+                    if ((gray[p]&255) > 112 || (raw[p]&255) > 161) continue;
+                    if ((gray[p-d]&255) > 132 || (gray[p+d]&255) > 132 || (gray[p-d*w]&255) > 132
+                            || (gray[p+d*w]&255) > 132) continue;
+                    if (!narrowFolioInk(gray, raw, w, h, x, y, g)) continue;
+                    if (ensembleNeighbor(heads, x, y, .74f*g, .69f*g, null)) continue;
+                    mergeFolioCenter(candidates, x, y, g);
+                }
+            }
+            int start = proposed.size();
+            for (var c : candidates) {
+                if (c.area < 2) continue;
+                int x = Math.round(c.centerX), y = Math.round(c.centerY);
+                byte label = labels[y*w+x];
+                if (label != OmrMeasurePostProcessor.SYMBOL && label != OmrMeasurePostProcessor.STEM_OR_REST) continue;
+                if (folioSign(gray, w, x, y, g)) continue;
+                // Stacked blobs are often rest curls. Never extend an existing chord from this evidence.
+                if (ensembleNeighbor(candidates, c.centerX, c.centerY, .66f*g, h, c)
+                        || ensembleNeighbor(heads, c.centerX, c.centerY, .66f*g, 4*g, null)) continue;
+                int r = Math.round(.37f*g);
+                proposed.add(new Component(Math.round(.56f*g*g), x-r, x+r, y-r, y+r, c.centerX, c.centerY));
+            }
+            if (proposed.size() - start < 2) proposed.subList(start, proposed.size()).clear();
+            else supported++;
+            if (staff.index == staff.count - 1 && supported >= 3 && proposed.size() >= 9) {
+                heads.addAll(proposed);
+                filled.addAll(proposed);
+            }
+        }
+    }
+
+    private static boolean ensembleNeighbor(List<Component> heads, float x, float y, float dx, float dy,
+            Component skip) {
+        for (var c : heads)
+            if (c != skip && Math.abs(c.centerX-x) < dx && Math.abs(c.centerY-y) < dy) return true;
+        return false;
+    }
+
+    private static void mergeFolioCenter(List<Component> candidates, int x, int y, float g) {
+        for (int i = 0; i < candidates.size(); i++) {
+            var c = candidates.get(i);
+            if (Math.abs(c.centerX-x) >= .65f*g || Math.abs(c.centerY-y) >= .65f*g) continue;
+            int count = c.area + 1;
+            float cx = c.centerX + (x-c.centerX)/count;
+            float cy = c.centerY + (y-c.centerY)/count;
+            candidates.set(i, new Component(count, x, x, y, y, cx, cy));
+            return;
+        }
+        candidates.add(new Component(1, x, x, y, y, x, y));
+    }
+
+    // Reject the flank of a broad hollow note and the crossing bars of a sharp or natural.
+    static boolean folioSign(byte[] gray, int w, int x, int y, float g) {
+        int sides = 0;
+        int r = Math.round(.44f*g), limit = Math.round(1.18f*g);
+        for (int dir = -1; dir <= 1; dir += 2) {
+            int stem = 0;
+            for (int i = -r; i <= r; i++) {
+                int dark = 0;
+                for (int j = r; j <= limit; j++)
+                    if ((gray[(y+dir*j)*w+x+i]&255) < 117) dark++;
+                stem = Math.max(stem, dark);
+            }
+            if (stem >= .75f*(limit-r+1)) sides++;
+            int wings = 0;
+            for (int j = -r; j <= r; j++) {
+                int dark = 0;
+                for (int i = 0; i <= limit; i++)
+                    if ((gray[(y+j)*w+x+dir*i]&255) < 100) dark++;
+                if (dark >= .9f*limit) wings++;
+            }
+            if (wings >= .24f*g) return true;
+        }
+        return sides == 2;
+    }
+
+    /** A compact dark body in both scans, clear flanks, and a sustained shaft on only one side. */
+    static boolean narrowFolioInk(byte[] gray, byte[] raw, int w, int h, int x, int y, float g) {
+        if (!(g >= 10 && g <= 24 && x >= g && x+g < w && y > 1.8f*g && y+1.8f*g < h)) return false;
+        int r = Math.round(.34f*g), filled = 0;
+        for (int j = -r; j <= r; j++) for (int i = -r; i <= r; i++) {
+            int k = (y+j)*w + x + i;
+            if ((gray[k]&255) < 129 && (raw[k]&255) < 162) filled++;
+        }
+        if (filled < .79f*(2*r+1)*(2*r+1)) return false;
+        int edge = Math.round(.62f*g);
+        for (int dir = -1; dir <= 1; dir += 2) {
+            int side = 0, tip = 0;
+            for (int j = -r; j <= r; j++) {
+                if ((gray[(y+j)*w+x+dir*edge]&255) < 120) side++;
+                if ((gray[(y+dir*edge)*w+x+j]&255) < 120) tip++;
+            }
+            if (side > .38f*g || tip > .57f*g) return false;
+        }
+        int lo = Math.round(g*.28f), hi = Math.round(1.62f*g);
+        for (int dir = -1; dir <= 1; dir += 2) {
+            int occupied = 0;
+            for (int j = lo; j <= hi; j++)
+                if ((gray[(y-dir*j)*w+x-dir*Math.round(.42f*g)]&255) < 120) occupied++;
+            if (occupied > .61f*g) continue;
+            for (int off = Math.round(.08f*g); off <= .5f*g; off++) {
+                int dark = 0;
+                for (int j = lo; j <= hi; j++) {
+                    int k = (y-dir*j)*w + x + dir*off;
+                    if ((gray[k]&255) < 174 || (gray[k-1]&255) < 174 || (gray[k+1]&255) < 174) dark++;
+                }
+                if (dark >= .82f*(hi-lo+1)) return true;
+            }
+        }
+        return false;
     }
 
 
