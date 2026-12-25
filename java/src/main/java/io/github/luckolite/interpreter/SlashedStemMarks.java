@@ -14,6 +14,12 @@ final class SlashedStemMarks {
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] ink, int w, int h,
             List<PlayingTechniqueDetector.Staff> staffs) {
+        return apply(score,ink,w,h,staffs,null,null,mark -> {});
+    }
+
+    static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] ink, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] labels, byte[] gray,
+            java.util.function.Consumer<SourceLocalAccidental.ProvedMark> printed) {
         var src = score.clockContextSource();
         var ns = score.notes();
         if (staffs == null || staffs.size() != 1 || staffs.get(0).count() != 1 || ink == null
@@ -104,6 +110,29 @@ final class SlashedStemMarks {
             }
         }
         if (done < 2) return score;
+        // The source owns just the first accidental. Carry its pitch only
+        // through later unmarked attacks on that line within the same bar.
+        for (int i = hidden.nextSetBit(0); i >= 0; i = hidden.nextSetBit(i+1)) {
+            int owner = targets[i];
+            var n = edits.get(owner);
+            printed.accept(new SourceLocalAccidental.ProvedMark(n,false));
+            if (labels == null || gray == null) continue;
+            int previous = xs[owner];
+            for (int j = owner + 1; j < ns.size(); j++) {
+                if (remove.get(j) || hidden.get(j)) continue;
+                var next = edits.get(j);
+                if (next.measureIndex() != n.measureIndex() || next.staffCount() != 1
+                        || next.clefBottomDiatonic() != n.clefBottomDiatonic() || xs[j] <= previous) break;
+                if (next.staffStep() == n.staffStep()) {
+                    if (next.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                            || Math.abs(ys[j]-ys[owner]) > .35f*g || src.ownsNote(j)
+                            || !PrintedAccidentalSpineRecovery.unmarkedRepeat(labels,ink,gray,w,h,
+                                    previous,xs[j],ys[j],g)) break;
+                    edits.set(j,next.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP));
+                }
+                previous = xs[j];
+            }
+        }
         hidden.or(remove);
         var owners = new ArrayList<Integer>();
         var changed = new ArrayList<ScoreNoteEvent>();

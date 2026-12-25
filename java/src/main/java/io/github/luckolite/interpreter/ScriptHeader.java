@@ -250,6 +250,9 @@ final class ScriptHeader {
         var refined = new java.util.ArrayList<>(notes);
         refined.removeIf(n -> n.measureIndex() == 0 && n.stemDirection() == 0
                 && left + n.positionInMeasure() * span < end);
+        if (refined.stream().anyMatch(n -> n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN
+                && n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_TREBLE)) return null;
+        refined.replaceAll(n -> n.withClef(ScoreNoteEvent.CLEF_TREBLE));
         return new Result(java.util.List.of(new ScoreKeyChange(0, -3)),
                 java.util.List.of(new ScoreMeterChange(0, 2, 4)), refined);
     }

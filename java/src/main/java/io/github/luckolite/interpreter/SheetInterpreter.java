@@ -1451,8 +1451,11 @@ public final class SheetInterpreter {
         complete = SlopedBeamRow.apply(complete, gray, annotationGray, width, height, physicalPage);
         if (physicalPage <= 0) complete = CompoundRailPackets.apply(complete, inheritedMeter, gray, width, height, physicalStaffs);
         complete = PencilBeamFigures.apply(complete, annotationGray, width, height, physicalStaffs, physicalPage);
-        complete = SlashedStemMarks.apply(complete, annotationGray, width, height, physicalStaffs);
+        complete = SlashedStemMarks.apply(complete, annotationGray, width, height, physicalStaffs, labels, gray, provedDyadAccidentals::add);
+        complete = ThinBeamRuns.apply(complete, annotationGray, width, height, physicalStaffs);
         complete = SharedEighthRail.apply(complete, gray, width, height, staffs);
+        complete = BassClosingPair.apply(complete, gray, width, height, staffs);
+        complete = RisingTransfer.apply(complete, gray, width, height, staffs);
         complete = UnbarredText.apply(complete, labels, gray, width, height, physicalStaffs);
         complete = SparseRestRow.apply(complete, labels, gray, annotationGray, width, height, staffs);
         complete = ShallowLedgerRun.apply(complete, labels, gray, annotationGray, width, height, staffs, physicalPage);

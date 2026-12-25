@@ -1489,6 +1489,62 @@ final class GrandStaffPulseClock {
     }
 
 
+    /** Independent parts close on a shared quarter, with repeated dyads witnessing both attacks. */
+    static boolean quarterLanding(List<ScoreNoteEvent> notes, Map<ScoreNoteEvent, Placement> result) {
+        if (notes.size() < 10 || notes.size() > 192) return false;
+        int count = notes.get(0).staffCount();
+        if (count < 4 || count > 24) return false;
+        var parts = new HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var n : notes) {
+            if (n.staffCount() != count || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.crossStaffBeam() || n.followingRestBeats() > 0 || result.containsKey(n)) return false;
+            parts.computeIfAbsent(n.staffIndex(), ignored -> new ArrayList<>()).add(n);
+        }
+        if (parts.size() < 4) return false;
+        var landings = new ArrayList<ScoreNoteEvent>();
+        var lead = new ArrayList<ScoreNoteEvent>();
+        float left = 1, right = 0, early = 1, late = 0;
+        int pairs = 0;
+        boolean dyads = false;
+        for (var part : parts.values()) {
+            part.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure).reversed());
+            float last = part.get(0).positionInMeasure();
+            if (last < .72f || last > .96f) return false;
+            left = Math.min(left, last);
+            right = Math.max(right, last);
+            int i = 0;
+            while (i < part.size() && last-part.get(i).positionInMeasure() <= .025f) {
+                if (!unflaggedQuarter(part.get(i))) return false;
+                i++;
+            }
+            if (i == part.size() || last-part.get(i).positionInMeasure() < .12f) return false;
+            float prior = part.get(i).positionInMeasure();
+            if (last-prior > .32f || !unflaggedQuarter(part.get(i))) continue;
+            int j = i;
+            while (j < part.size() && prior-part.get(j).positionInMeasure() <= .025f) {
+                if (!unflaggedQuarter(part.get(j))) return false;
+                lead.add(part.get(j++));
+            }
+            // Do not change the closing onset of a part whose previous duration is uncertain.
+            landings.addAll(part.subList(0, i));
+            if (i > 1 && j-i > 1) dyads = true;
+            early = Math.min(early, prior);
+            late = Math.max(late, prior);
+            pairs++;
+        }
+        if (!dyads || pairs < 2 || right-left > .10f || late-early > .10f || left-late < .10f) return false;
+        for (var n : landings) result.put(n, new Placement(3, 1, 4));
+        for (var n : lead) result.put(n, new Placement(2, 1, 4));
+        return true;
+    }
+
+    private static boolean unflaggedQuarter(ScoreNoteEvent n) {
+        return n.beamCount() == 0 && n.unbeamedDurationBeats() == 1 && n.augmentationDots() == 0
+                && n.tupletDivisor() == 1 && !n.tiedFromPrevious() && n.boundaryTies() == 0
+                && !ScoreNoteTiming.grace(n) && n.visualSize() == ScoreNoteEvent.VisualSize.FULL;
+    }
+
+
     static Map<ScoreNoteEvent, Placement> resolve(ScorePageInterpretation score) {
         if (score.notes().size() < 5) return Map.of();
         var rows = new HashMap<Integer, List<ScoreNoteEvent>>();
@@ -1517,6 +1573,8 @@ final class GrandStaffPulseClock {
                         && score.measures().get(bar).cadenceQuarterBeats() == 0
                         && TripleBassWitness.place(entry.getValue(), result)) continue;
                 if (meter.numerator() == 2 && meter.denominator() == 4) SharedEighthRail.place(entry.getValue(), result);
+                if (meter.numerator() == 2 && meter.denominator() == 4) BassClosingPair.place(entry.getValue(), result);
+                if (meter.numerator() == 3 && meter.denominator() == 4) RisingTransfer.place(entry.getValue(), result);
                 placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
                 if (meter.numerator() == 2 && meter.denominator() == 4 && !rests.containsKey(bar))
                     PairedBeamPulses.place(entry.getValue(), result);
@@ -1526,6 +1584,10 @@ final class GrandStaffPulseClock {
                     InkedTriplePhrases.place(entry.getValue(), rests.getOrDefault(bar, List.of()), result);
             }
             float span = meter == null ? 4f : 4f * meter.numerator() / meter.denominator();
+            if ((meter == null || meter.numerator() == 4 && meter.denominator() == 4)
+                    && !rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()
+                    && score.measures().get(bar).cadenceQuarterBeats() == 0
+                    && quarterLanding(entry.getValue(), result)) continue;
             if (span == 3 && bar >= 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0
                     && pairedOverPedal(entry.getValue(), rests.getOrDefault(bar, List.of()), result)) continue;

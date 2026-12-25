@@ -2380,6 +2380,7 @@ final class OmrScoreInterpreter {
         recoverMixedMaskLowerThirds(labels, gray, annotationGray, width, height, staffs, heads,
                 recoveredFilledFragmentHeads);
         recoverEnsembleInk(staffs, heads, recoveredFilledFragmentHeads, measures, labels, gray, annotationGray, width, height);
+        recoverLedgerCrossings(staffs, heads, recoveredFilledFragmentHeads, measures, labels, gray, annotationGray, width, height);
         recoverDoubleRailEnds(symbolComponents, heads, recoveredFilledFragmentHeads, staffs, gray, annotationGray, width, height);
         recoverNarrowStacks(labels, gray, annotationGray, width, height, staffs, heads, recoveredFilledFragmentHeads);
         recoverOpposedHeads(symbolComponents, heads, staffs, labels, gray, annotationGray, width, height);
@@ -5341,7 +5342,9 @@ final class OmrScoreInterpreter {
                             || attachedRawStem(gray, width, height, h, gap, 1) == null
                             || QuarterRestRasterEvidence.compactTail(
                                     h.maxX - h.minX + 1, h.maxY - h.minY + 1, h.area, gap)))
-                restBodyHeads.add(note);
+                if (!throughDoubleBeam(gray, width, height, Math.round(h.centerX), Math.round(h.centerY), gap)
+                        || !throughDoubleBeam(annotationGray, width, height, Math.round(h.centerX), Math.round(h.centerY), gap))
+                    restBodyHeads.add(note);
         }
         if (!compactDots.isEmpty() || !restBodyHeads.isEmpty()) {
             List<ScoreNoteEvent> owners = new ArrayList<>(result);
@@ -71702,6 +71705,117 @@ final class OmrScoreInterpreter {
                     if ((gray[k]&255) < 174 || (gray[k-1]&255) < 174 || (gray[k+1]&255) < 174) dark++;
                 }
                 if (dark >= .82f*(hi-lo+1)) return true;
+            }
+        }
+        return false;
+    }
+
+
+    /** A first ledger below the staff can merge into a filled head and be classified as a symbol.
+     * Only consider a gap between two first-line notes with a corroborated shaft and broad crossbar. */
+    static void recoverLedgerCrossings(List<Staff> staffs, List<Component> heads, List<Component> filled,
+            List<MeasureRegion> measures, byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        if (gray == raw || !sameRaster(gray, raw) || !sameRaster(gray, labels)) return;
+        for (var staff : staffs) {
+            float g = staff.pitchGap;
+            if (staff.count < 3 || !(g >= 10 && g <= 24)) continue;
+            var line = new ArrayList<Component>();
+            for (var c : heads) {
+                float bottom = staff.pitchBottom + staff.pitchSlope*(c.centerX - w*.5f);
+                if (Math.abs(c.centerY - bottom) < .36f*g) line.add(c);
+            }
+            line.sort(Comparator.comparingDouble(c -> c.centerX));
+            for (int i = 1; i < line.size(); i++) {
+                var left = line.get(i-1);
+                var right = line.get(i);
+                float space = right.centerX - left.centerX;
+                if (space < 4*g || space > 7*g || Math.abs(left.centerY-right.centerY) > .35f*g) continue;
+                int x = Math.round(.5f*(left.centerX+right.centerX));
+                int y = Math.round(.5f*(left.centerY+right.centerY)+g);
+                if (x < 2*g || x+2*g >= w || y < 4*g || y+g >= h) continue;
+                boolean within = false;
+                for (var bar : measures) {
+                    if (bar.left()*w < left.centerX && bar.right()*w > right.centerX
+                            && bar.top()*h < left.centerY && bar.bottom()*h > left.centerY) {
+                        within = true;
+                        break;
+                    }
+                }
+                if (!within) continue;
+                boolean occupied = false;
+                for (var c : heads) {
+                    if (Math.abs(x-c.centerX) < g && Math.abs(y-c.centerY) < 5*g) {
+                        occupied = true;
+                        break;
+                    }
+                }
+                if (occupied) continue;
+                int shaft = horizontalLedgerShaft(gray, labels, w, x, y, g);
+                if (shaft < 0) continue;
+                int original = horizontalLedgerShaft(raw, labels, w, x, y, g);
+                if (original < 0 || Math.abs(shaft-original) > .26f*g) continue;
+                int r = Math.round(g*.44f);
+                int u = shaft - Math.round(g*.17f);
+                var c = new Component(Math.round(.62f*g*g), u-r, u+r, y-r, y+r, u, y);
+                heads.add(c);
+                filled.add(c);
+            }
+        }
+    }
+
+    private static int horizontalLedgerShaft(byte[] gray, byte[] labels, int w, int x, int y, float g) {
+        int d = Math.round(.75f*g), best = 0, shaft = -1;
+        int low = Math.round(.72f*g), high = Math.round(2.7f*g);
+        for (int i = x-d; i <= x+d; i++) {
+            int dark = 0;
+            for (int j = low; j <= high; j++) {
+                int p = (y-j)*w+i;
+                if ((gray[p]&255) < 155 || (gray[p-1]&255) < 155 || (gray[p+1]&255) < 155) dark++;
+            }
+            if (dark > best) {
+                best = dark;
+                shaft = i;
+            }
+        }
+        if (best < .84f*(high-low+1)) return -1;
+        int core = Math.round(.45f*g), wide = Math.round(.87f*g);
+        int marked = 0, rows = 0, ink = 0;
+        for (int j = y-core; j <= y+core; j++) {
+            int count = 0;
+            for (int i = shaft-wide; i <= shaft+wide; i++) {
+                int p = j*w+i;
+                if ((gray[p]&255) >= 125) continue;
+                count++;
+                if (labels[p] == OmrMeasurePostProcessor.SYMBOL) marked++;
+                if (Math.abs(i-shaft) < core) ink++;
+            }
+            if (count > 1.16f*g) rows++;
+        }
+        if (marked < .32f*g*g || rows < 2 || ink < .35f*g*g) return -1;
+        return shaft;
+    }
+
+    /** A single rest cannot supply a note shaft continuing through two broad beam bands. */
+    static boolean throughDoubleBeam(byte[] paper, int w, int height, int x, int y, float g) {
+        if (paper == null || !(g >= 10 && g <= 32) || x < 2*g || x+2*g >= w || y < 5*g || y >= height) return false;
+        int low = Math.round(.33f*g), high = Math.round(2.22f*g);
+        int reach = Math.round(g);
+        for (int i = Math.round(x+.23f*g); i <= x+.57f*g; i++) {
+            int shaft = 0;
+            for (int j = low; j <= high; j++) {
+                int p = (y-j)*w+i;
+                if ((paper[p]&255) < 163 || (paper[p+1]&255) < 163) shaft++;
+            }
+            if (shaft < .96f*(high-low+1)) continue;
+            int band = 0, first = 0;
+            for (int j = high; j < 4.5f*g; j++) {
+                int dark = 0;
+                for (int k = -reach; k <= reach; k++)
+                    if ((paper[(y-j)*w+i+k]&255) < 120) dark++;
+                if (dark < 1.61f*g) { band = 0; continue; }
+                if (++band < .18f*g) continue;
+                if (first == 0) first = j;
+                else if (j-first >= .55f*g && j-first <= 1.15f*g && band <= j-first) return true;
             }
         }
         return false;
