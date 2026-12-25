@@ -51,4 +51,36 @@ public final class TripleBassWitnessTest {
         assertEquals(2,read(true,false).notes().get(0).beamCount());
         assertEquals(2,read(false,true).notes().get(0).beamCount());
     }
+    private ScorePageInterpretation aligned(boolean realDot) {
+        int w=760,h=420;
+        var gray=new byte[w*h];
+        Arrays.fill(gray,(byte)255);
+        var notes=new ArrayList<ScoreNoteEvent>();
+        var bars=new ArrayList<MeasureRegion>();
+        for (int m=0;m<2;m++) {
+            bars.add(new MeasureRegion(m*.5f,(m+1)*.5f,0,1));
+            for (int x:new int[]{52,178,304}) {
+                notes.add(new ScoreNoteEvent(m,x/380f,4,0,2,100f/h,false,0,x==178 ? 1:0,
+                        ScoreNoteEvent.ACCIDENTAL_FROM_KEY,x==178 ? 0:1));
+                notes.add(new ScoreNoteEvent(m,x/380f,6,1,2,306f/h,false,x==52 ? 1:0,x==52 ? 1:0,
+                        ScoreNoteEvent.ACCIDENTAL_FROM_KEY,x==52 ? 0:1));
+                if (x==304) notes.add(new ScoreNoteEvent(m,x/380f,2,0,2,114f/h,false,0,0,
+                        ScoreNoteEvent.ACCIDENTAL_FROM_KEY,1));
+            }
+            if (realDot) for(int x=67;x<=70;x++) for(int y=301;y<=304;y++) gray[y*w+380*m+x]=0;
+        }
+        return TripleBassWitness.apply(new ScorePageInterpretation(bars,notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0,3,4))),gray,w,h,List.of(
+                        new PlayingTechniqueDetector.Staff(72,128,14,0,2),
+                        new PlayingTechniqueDetector.Staff(292,348,14,1,2)));
+    }
+
+    @Test public void repeatedArmsRequireAbsentDotCore() {
+        var row=aligned(false).notes().subList(0,7);
+        assertEquals(0,row.get(1).augmentationDots());
+        var plan=new java.util.IdentityHashMap<ScoreNoteEvent,GrandStaffPulseClock.Placement>();
+        assertTrue(TripleBassWitness.place(row,plan));
+        assertEquals(2,plan.get(row.get(6)).onset(),0);
+        assertEquals(1,aligned(true).notes().get(1).augmentationDots());
+    }
 }

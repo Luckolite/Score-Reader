@@ -1448,6 +1448,9 @@ public final class SheetInterpreter {
         complete = StackedSharpOwners.apply(complete, gray, annotationGray, width, height, staffs);
         complete = PairedChordHeads.apply(complete, gray, width, height, staffs);
         var beforeFinalRhythm = complete;
+        complete = LyricOpenBodies.apply(complete, gray, annotationGray, width, height, physicalStaffs);
+        complete = OpenLedgerInterval.apply(complete, annotationGray, width, height, physicalStaffs);
+        complete = OpenStackAtRule.apply(complete, gray, width, height, staffs);
         complete = CurvedWholeRests.apply(complete, annotationGray, width, height, physicalStaffs);
         complete = TerminalRuleTail.apply(complete, gray, width, height, staffs);
         complete = CurvedHalfPhrases.apply(complete, annotationGray, width, height, physicalStaffs, physicalPage);

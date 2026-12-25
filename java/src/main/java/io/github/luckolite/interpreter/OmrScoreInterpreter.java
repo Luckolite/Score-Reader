@@ -4695,6 +4695,9 @@ final class OmrScoreInterpreter {
                 unbeamedDuration = 0;
             }
             if (staff.count == 2 && longLedgerSteps.containsKey(head)) { beamCount = 1; unbeamedDuration = 0; }
+            if (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && !unpitched
+                    && isolatedRisingSharp(heads, head, localGap, labels, gray, annotationGray, width, height))
+                writtenAccidental = ScoreNoteEvent.ACCIDENTAL_SHARP;
             ScoreNoteEvent event =
                     new ScoreNoteEvent(
                                     measureIndex,
@@ -72063,6 +72066,85 @@ final class OmrScoreInterpreter {
             if (ink > .3f*gap) return false;
         }
         return true;
+    }
+
+
+    /** Resolve a previously unassigned accidental from thick, rising cuts between two stems.
+     * Keep ambiguous chord and adjacent-second ownership with the original classifier. */
+    private static boolean isolatedRisingSharp(List<Component> heads, Component head, float g,
+            byte[] labels, byte[] gray, byte[] original, int w, int h) {
+        if (!sameRaster(gray, original) || !sameRaster(labels, gray)
+                || !risingInkSharp(labels, gray, original, w, h,
+                        Math.round(head.centerX), Math.round(head.centerY), g)) return false;
+        for (var c : heads)
+            if (c != head && Math.abs(c.centerX-head.centerX) < .76f*g
+                    && Math.abs(c.centerY-head.centerY) < 1.75f*g) return false;
+        return true;
+    }
+
+    static boolean risingInkSharp(byte[] labels, byte[] gray, byte[] original,
+            int w, int h, int x, int y, float g) {
+        if (gray == null || original == null || labels == null || gray == original || !(g >= 10 && g <= 28)
+                || x < 3*g || x >= w || y < 2*g || y+2*g >= h) return false;
+        int low = Math.round(x-1.9f*g), high = Math.round(x-1.03f*g);
+        int marks = 0;
+        for (int j = y-Math.round(g); j <= y+g; j += 2)
+            for (int i = low; i <= high; i += 2)
+                if (labels[j*w+i] == OmrMeasurePostProcessor.CLEF_OR_KEY) marks++;
+        if (marks < .18f*g*g) return false;
+        int extent = Math.round(.3f*g);
+        for (int i = low; i <= high; i++) for (int j = y-extent; j <= y+extent; j++) {
+            if (!diagonalCuts(gray,w,i,j,g) || !diagonalCuts(original,w,i,j,g)) continue;
+            int left = 0, right = 0;
+            int radius = Math.round(g);
+            for (int dx = -extent; dx <= extent; dx++) {
+                int shaft = 0;
+                for (int t = -radius; t <= radius; t++) {
+                    int at = (j+t)*w+i+dx;
+                    if ((gray[at]&255)<165 || (gray[at+1]&255)<165) shaft++;
+                }
+                if (shaft < 1.63f*g) continue;
+                if (dx <= 0) left = Math.max(left,-dx);
+                else right = Math.max(right,dx);
+            }
+            if (left > 0 && right > 0 && left+right >= .31f*g) {
+                int fall = 0, rise = 0;
+                for (int k = Math.round(.76f*g); k <= 1.1f*g; k++) {
+                    int p = (j+k)*w+i-left, q = (j-k)*w+i+right;
+                    if (sharpFoot(labels, gray, p, 1)) fall++;
+                    if (sharpFoot(labels, gray, q, -1)) rise++;
+                }
+                if (fall >= .23f*g && rise >= .23f*g) return true;
+            }
+        }
+        return false;
+    }
+
+    // Compare the two rising cuts with both the space between and the reflected diagonals.
+    private static boolean diagonalCuts(byte[] image, int w, int x, int y, float g) {
+        int dx = Math.round(.37f*g), dy = Math.round(.39f*g), r = Math.round(.08f*g);
+        int max = (2*dx+1)*(2*r+1);
+        for (float slope = .65f; slope <= 1.06f; slope += .2f) {
+            int up = 0, down = 0, mid = 0, descending = 0;
+            for (int i = -dx; i <= dx; i++) {
+                int p = (y-Math.round(slope*i))*w+x+i;
+                for (int j = -r; j <= r; j++) {
+                    up += image[p+(j-dy)*w]&255;
+                    down += image[p+(j+dy)*w]&255;
+                    mid += image[p+j*w]&255;
+                    int backwards = p + 2*w*Math.round(slope*i);
+                    descending += (image[backwards+(j-dy)*w]&255)+(image[backwards+(j+dy)*w]&255);
+                }
+            }
+            if (Math.max(up,down) < 78*max && mid-Math.max(up,down) > 44*max && descending-up-down > 64*max) return true;
+        }
+        return false;
+    }
+
+    private static boolean sharpFoot(byte[] labels, byte[] gray, int at, int direction) {
+        for (int k = 0; k <= 2; k++, at += direction)
+            if (labels[at] == OmrMeasurePostProcessor.CLEF_OR_KEY && (gray[at]&255) < 164) return true;
+        return false;
     }
 
 
