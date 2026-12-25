@@ -277,3 +277,79 @@ def finish_crossed_beams(root, marked, divisions):
                 target.insert(after_staff + i, end)
         if replacements:
             measure[:] = [n for i, original in enumerate(nodes) for n in replacements.get(i, (original,))]
+
+
+def finish_owned_crossings(root, groups, rendered_columns, divisions, printed_rests=()):
+    """Join a literal adjacent eighth-note beam across a proven two-staff part.
+
+    A moved head keeps its physical staff and original written onset. Its former
+    lane receives invisible padding and the other lane must supply an exact,
+    ordinary rest at that onset. No pitched attack or duration is synthesized.
+    """
+    if len(root.findall('part')) != 1:
+        return
+    step = divisions // 2
+    for owners, bridges, hooks in groups:
+        if len(owners) != 2 or tuple(bridges) != (1,) or hooks:
+            continue
+        left, right = [rendered_columns.get(frozenset(heads)) for heads in owners]
+        if (left is None or right is None or left.part == right.part
+                or left.bar != right.bar or not left.precedes(right, 1)
+                or left.end-left.start != step or right.end-right.start != step
+                or left.grace_position is not None or right.grace_position is not None):
+            continue
+        a, b = left.node, right.node
+        if ({a.findtext('staff'), b.findtext('staff')} != {'1', '2'}
+                or any(n.findtext('type') != 'eighth' or n.find('beam') is not None
+                       or n.find('time-modification') is not None for n in (a, b))):
+            continue
+        lower, upper = (a, b) if a.findtext('staff') == '2' else (b, a)
+        moving = left if lower is a else right
+        if any(start < moving.end and end > moving.start for start, end in printed_rests):
+            continue
+        if lower.find('chord') is not None:
+            continue
+        measure = next((m for m in root.iter('measure') if lower in m and upper in m), None)
+        if measure is None:
+            continue
+        nodes = list(measure)
+        index = nodes.index(lower)
+        if index + 1 < len(nodes) and nodes[index+1].find('chord') is not None:
+            continue
+        cursor = 0
+        upper_voice = upper.findtext('voice')
+        rest = None
+        # Use the physical MusicXML cursor (backups reset it) to match a gap on
+        # the upper voice, not a neighboring voice's rest or a printed symbol.
+        starts = {}
+        for node in nodes:
+            if node.tag in ('backup', 'forward'):
+                cursor += int(node.findtext('duration')) * (1 if node.tag == 'forward' else -1)
+            elif node.tag == 'note' and node.find('chord') is None:
+                starts[node] = cursor
+                cursor += int(node.findtext('duration', '0'))
+        if lower not in starts or upper not in starts:
+            continue
+        for node, start in starts.items():
+            if start == starts[lower] and node is not lower and (
+                    not node.attrib and node.findtext('voice') == upper_voice
+                    and node.findtext('staff') == '1' and node.findtext('duration') == str(step)
+                    and node.findtext('type') == 'eighth'
+                    and [child.tag for child in node] == ['rest', 'duration', 'voice', 'type', 'staff']
+                    and not node[0].attrib and not len(node[0])):
+                if rest is not None:
+                    rest = None
+                    break
+                rest = node
+        if rest is None or abs(starts[lower]-starts[upper]) != step:
+            continue
+        padding = Element('note', {'print-object': 'no'})
+        SubElement(padding, 'rest')
+        for tag in ('duration','voice','type','staff'):
+            SubElement(padding,tag).text = lower.findtext(tag)
+        lower.find('voice').text = upper_voice
+        for node, value in ((a,'begin'),(b,'end')):
+            beam = Element('beam', {'number':'1'})
+            beam.text = value
+            node.insert(list(node).index(node.find('staff'))+1,beam)
+        measure[:] = [lower if n is rest else padding if n is lower else n for n in nodes]

@@ -1560,6 +1560,7 @@ final class GrandStaffPulseClock {
         PencilBeamFigures.place(score, result);
         SlopedBeamRow.place(score, result);
         ScriptRailGroups.place(score, result);
+        CurvedHalfPhrases.place(score, result);
         IdentityHashMap<ScoreNoteEvent, Integer> indices = null;
         for (var entry : rows.entrySet()) {
             int bar = entry.getKey();
@@ -1575,6 +1576,7 @@ final class GrandStaffPulseClock {
                 if (meter.numerator() == 2 && meter.denominator() == 4) SharedEighthRail.place(entry.getValue(), result);
                 if (meter.numerator() == 2 && meter.denominator() == 4) BassClosingPair.place(entry.getValue(), result);
                 if (meter.numerator() == 3 && meter.denominator() == 4) RisingTransfer.place(entry.getValue(), result);
+                if (meter.numerator() == 2 && meter.denominator() == 4 && bar == score.measures().size()-1 && !rests.containsKey(bar)) TerminalRuleTail.place(entry.getValue(), result);
                 placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
                 if (meter.numerator() == 2 && meter.denominator() == 4 && !rests.containsKey(bar))
                     PairedBeamPulses.place(entry.getValue(), result);

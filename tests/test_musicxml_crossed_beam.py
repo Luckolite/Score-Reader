@@ -3,7 +3,8 @@
 import unittest
 from xml.etree import ElementTree as ET
 
-from sheet_music_recognition.beam_export import finish_crossed_beams
+from sheet_music_recognition.beam_export import (WrittenColumn, finish_crossed_beams,
+                                                  finish_owned_crossings)
 
 
 class CrossedBeamTest(unittest.TestCase):
@@ -65,3 +66,59 @@ class CrossedBeamTest(unittest.TestCase):
         before = ET.tostring(self.measure)
         finish_crossed_beams(self.measure, self.marked, 4)
         self.assertEqual(before, ET.tostring(self.measure))
+
+
+class OwnedCrossedEighthTest(unittest.TestCase):
+    def setUp(self):
+        self.root = ET.Element('score-partwise')
+        self.measure = ET.SubElement(ET.SubElement(self.root, 'part'), 'measure')
+        def add(staff, voice, *, rest=False, chord=False):
+            note = ET.SubElement(self.measure, 'note')
+            if chord:
+                ET.SubElement(note, 'chord')
+            ET.SubElement(note, 'rest' if rest else 'pitch')
+            ET.SubElement(note, 'duration').text = '2'
+            ET.SubElement(note, 'voice').text = str(voice)
+            ET.SubElement(note, 'type').text = 'eighth'
+            if not rest:
+                ET.SubElement(note, 'stem').text = 'up'
+            ET.SubElement(note, 'staff').text = str(staff)
+            return note
+        self.gap = add(1, 1, rest=True)
+        self.upper = add(1, 1)
+        self.chord = add(1, 1, chord=True)
+        ET.SubElement(ET.SubElement(self.measure, 'backup'), 'duration').text = '4'
+        self.lower = add(2, 3)
+        add(2, 3, rest=True)
+        self.groups = [([['low'], ['high','chord']], [1], [])]
+        self.columns = {
+            frozenset({'low'}): WrittenColumn(self.lower, 'P2', 0, 1, 0, 2),
+            frozenset({'high','chord'}): WrittenColumn(self.upper, 'P1', 0, 1, 2, 4),
+        }
+
+    def test_retained_lower_to_upper_eighth_beam_keeps_both_staves(self):
+        finish_owned_crossings(self.root, self.groups, self.columns, 4)
+        self.assertEqual('begin', self.lower.findtext('beam'))
+        self.assertEqual('end', self.upper.findtext('beam'))
+        self.assertEqual('2', self.lower.findtext('staff'))
+        self.assertEqual('1', self.lower.findtext('voice'))
+        self.assertEqual('1', self.chord.findtext('voice'))
+        self.assertEqual(1, len(self.measure.findall("note[@print-object='no']/rest")))
+        self.assertEqual(3, len(self.measure.findall('note/pitch')))
+        self.assertEqual(4, sum(int(n.findtext('duration')) for n in self.measure.findall('note')
+                               if n.findtext('voice') == '1' and n.find('chord') is None))
+
+    def test_annotated_rest_and_unowned_beam_are_retained(self):
+        ET.SubElement(self.gap, 'notations')
+        before = ET.tostring(self.root)
+        finish_owned_crossings(self.root, self.groups, self.columns, 4)
+        self.assertEqual(before, ET.tostring(self.root))
+        self.gap.remove(self.gap.find('notations'))
+        before = ET.tostring(self.root)
+        finish_owned_crossings(self.root, [], self.columns, 4)
+        self.assertEqual(before, ET.tostring(self.root))
+
+    def test_source_rest_is_not_consumed_even_when_rendered_plain(self):
+        before = ET.tostring(self.root)
+        finish_owned_crossings(self.root, self.groups, self.columns, 4, [(0, 2)])
+        self.assertEqual(before, ET.tostring(self.root))

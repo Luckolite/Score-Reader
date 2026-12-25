@@ -1448,6 +1448,9 @@ public final class SheetInterpreter {
         complete = StackedSharpOwners.apply(complete, gray, annotationGray, width, height, staffs);
         complete = PairedChordHeads.apply(complete, gray, width, height, staffs);
         var beforeFinalRhythm = complete;
+        complete = CurvedWholeRests.apply(complete, annotationGray, width, height, physicalStaffs);
+        complete = TerminalRuleTail.apply(complete, gray, width, height, staffs);
+        complete = CurvedHalfPhrases.apply(complete, annotationGray, width, height, physicalStaffs, physicalPage);
         complete = SlopedBeamRow.apply(complete, gray, annotationGray, width, height, physicalPage);
         if (physicalPage <= 0) complete = CompoundRailPackets.apply(complete, inheritedMeter, gray, width, height, physicalStaffs);
         complete = PencilBeamFigures.apply(complete, annotationGray, width, height, physicalStaffs, physicalPage);

@@ -2381,6 +2381,7 @@ final class OmrScoreInterpreter {
                 recoveredFilledFragmentHeads);
         recoverEnsembleInk(staffs, heads, recoveredFilledFragmentHeads, measures, labels, gray, annotationGray, width, height);
         recoverLedgerCrossings(staffs, heads, recoveredFilledFragmentHeads, measures, labels, gray, annotationGray, width, height);
+        recoverChordBand(staffs, heads, recoveredFilledFragmentHeads, symbolComponents, labels, gray, annotationGray, width, height);
         recoverDoubleRailEnds(symbolComponents, heads, recoveredFilledFragmentHeads, staffs, gray, annotationGray, width, height);
         recoverNarrowStacks(labels, gray, annotationGray, width, height, staffs, heads, recoveredFilledFragmentHeads);
         recoverOpposedHeads(symbolComponents, heads, staffs, labels, gray, annotationGray, width, height);
@@ -4693,6 +4694,7 @@ final class OmrScoreInterpreter {
                 beamCount = thirdLedgerFlags;
                 unbeamedDuration = 0;
             }
+            if (staff.count == 2 && longLedgerSteps.containsKey(head)) { beamCount = 1; unbeamedDuration = 0; }
             ScoreNoteEvent event =
                     new ScoreNoteEvent(
                                     measureIndex,
@@ -71822,6 +71824,248 @@ final class OmrScoreInterpreter {
     }
 
 
+    /** First-ledger strokes in heavy pen can hide a head, or be labelled as the head above them.
+     * Require several crossings in the same upper row and a single beam from each shaft. */
+    private static void recoverHighLedgerBeams(Map<Component, Integer> steps, List<Component> heads,
+            List<Staff> staffs, byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        if (gray == raw || !sameRaster(gray, raw) || !sameRaster(gray, labels)) return;
+        for (var staff : staffs) {
+            float g = staff.pitchGap;
+            if (staff.count != 2 || staff.index != 0 || !(g >= 10 && g <= 30)) continue;
+            int y = Math.round(staff.pitchBottom - 5*g);
+            if (y < 3*g || y+6*g >= h) continue;
+            var crossings = new ArrayList<int[]>();
+            for (int x = Math.round(2*g); x < w-2*g; x++) {
+                int p = y*w+x;
+                if ((gray[p]&255) > 155 && (gray[p+w*Math.round(.4f*g)]&255) > 155) continue;
+                int cy = firstLedgerCenter(gray, raw, labels, w, x, y, g);
+                if (cy < 0 || !singleLedgerBeam(gray, w, h, x, cy, g)
+                        || !singleLedgerBeam(raw, w, h, x, cy, g)) continue;
+                crossings.add(new int[]{x,cy});
+                x += Math.round(g);
+            }
+            if (crossings.size() < 2) continue;
+            for (var proof : crossings) {
+                int x = proof[0], cy = proof[1];
+                Component near = null;
+                boolean occupied = false;
+                float before = 4*g, after = 4*g;
+                for (var c : heads) {
+                    float dx = c.centerX-x;
+                    if (Math.abs(cy-c.centerY) >= 4.4f*g) continue;
+                    if (Math.abs(dx) >= .84f*g) {
+                        if (dx < 0) before = Math.min(before, -dx);
+                        else after = Math.min(after, dx);
+                    } else if (Math.abs(cy-c.centerY) > .55f*g || near != null) {
+                        occupied = true;
+                        break;
+                    } else near = c;
+                }
+                if (occupied || (near == null && (Math.max(before, after) >= 4*g
+                        || Math.abs(before-after) > .85f*g))) continue;
+                int crown = 0, total = 0;
+                for (int j = cy-Math.round(1.87f*g); j <= cy-.7f*g; j++) {
+                    int dark = 0;
+                    for (int i = x-Math.round(.52f*g); i <= x+.52f*g; i++)
+                        if ((gray[j*w+i]&255) < 110 && (raw[j*w+i]&255) < 125) dark++;
+                    if (dark >= .4f*g) {
+                        crown++;
+                        total += j;
+                    }
+                }
+                boolean upper = crown >= .54f*g;
+                // A pre-existing space note can share an off-centre ledger stem.
+                if (!upper && near != null && near.centerY < cy-.32f*g) continue;
+                if (upper) cy = Math.round((float)total/crown);
+                if (near == null || upper) {
+                    if (near != null) heads.remove(near);
+                    int r = Math.round(.45f*g);
+                    near = new Component(Math.round(.63f*g*g), x-r, x+r, cy-r, cy+r, x, cy);
+                    heads.add(near);
+                }
+                steps.put(near, upper ? 11 : 10);
+            }
+        }
+    }
+
+    static int firstLedgerCenter(byte[] gray, byte[] raw, byte[] labels, int w, int x, int y, float g) {
+        int at = 0, count = 0;
+        for (int j = y-Math.round(.6f*g); j <= y+Math.round(.78f*g); j++) {
+            int left = x, right = x;
+            while (left > x-1.45f*g && (gray[j*w+left]&255) < 117) left--;
+            while (right < x+1.45f*g && (gray[j*w+right]&255) < 117) right++;
+            if (right-left-1 < 1.45f*g || right-left-1 > 2.36f*g || Math.abs(left+right-2*x) > .24f*g) continue;
+            int confirmed = 0;
+            for (int u = left+1; u < right; u++)
+                if ((raw[j*w+u]&255) < 140) confirmed++;
+            if (confirmed < 1.36f*g) continue;
+            at += j;
+            count++;
+        }
+        if (count < .27f*g) return -1;
+        int cy = Math.round((float)at/count), shaft = 0;
+        for (int j = cy+Math.round(.6f*g); j < cy+3.34f*g; j++) {
+            for (int i = x-Math.round(.19f*g); i <= x+Math.round(.19f*g); i++) {
+                if (labels[j*w+i] != OmrMeasurePostProcessor.STEM_OR_REST) continue;
+                shaft++;
+                break;
+            }
+        }
+        return shaft < 1.58f*g ? -1 : cy;
+    }
+
+    /** Find one and only one beam where the shaft reaches the lower half of the staff.
+     * Compare darkness above and below the rail to rule out slurs, double beams and staff lines. */
+    static boolean singleLedgerBeam(byte[] gray, int w, int h, int x, int y, float g) {
+        if (gray == null || !(g >= 10 && g <= 30) || x < 4*g || x+4*g >= w
+                || y < g || y+9*g >= h) return false;
+        int lo = Math.round(3.5f*g), hi = Math.round(6.4f*g);
+        int thickness = Math.max(1, Math.round(.14f*g)), flank = Math.round(.82f*g);
+        for (int k = lo; k <= hi; k++) {
+            int center = (y+k)*w+x;
+            if ((gray[center]&255) > 113 || (gray[center-thickness*w]&255) > 125
+                    || (gray[center+thickness*w]&255) > 125) continue;
+            for (int dir = -1; dir <= 1; dir += 2) {
+                for (int slope = -4; slope <= 4; slope++) {
+                    int seen = 0, above = 0, below = 0;
+                    for (int i = 1; i <= 2.55f*g; i++) {
+                        int p = center + dir*(i+w*Math.round(i*slope*.08f));
+                        if ((gray[p]&255) < 138 && (gray[p-w*thickness]&255) < 138
+                                && (gray[p+w*thickness]&255) < 138) seen++;
+                        if ((gray[p-w*flank]&255) < 115) above++;
+                        if ((gray[p+w*flank]&255) < 115) below++;
+                    }
+                    if (seen > 1.95f*g && above < 1.3f*g && below < 1.3f*g) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+
+    /** Independently stamped chord bodies can all land in the symbol layer on one beamed figure. */
+    private static void recoverChordBand(List<Staff> staffs, List<Component> heads, List<Component> filled,
+            List<Component> symbols, byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        if (gray == raw || gray == null || raw == null || labels == null ||
+                gray.length != raw.length || gray.length != labels.length) return;
+        for (var staff : staffs) {
+            float g = staff.pitchGap;
+            if (staff.count != 2 || staff.index != 0 || !(g >= 10 && g <= 30)) continue;
+            int bottom = Math.round(staff.pitchBottom);
+            if (bottom < 9*g || bottom+2*g >= h) continue;
+            for (var band : symbols) {
+                int width = band.maxX-band.minX+1;
+                if (width < 6*g || width > 19*g || band.area < .33f*g*width || band.area > g*width
+                        || band.maxY > bottom-2*g || band.minY < bottom-7*g
+                        || band.minX < 3*g || band.maxX+3*g >= w) continue;
+                var shafts = new ArrayList<Integer>();
+                int peak = 0;
+                for (int x = band.minX; x <= band.maxX; x++) {
+                    int count = 0;
+                    for (int j = band.maxY; j <= bottom; j++)
+                        if (labels[j*w+x] == OmrMeasurePostProcessor.STEM_OR_REST) count++;
+                    if (count < .8f*g) continue;
+                    if (shafts.isEmpty() || x-shafts.get(shafts.size()-1) > .73f*g) {
+                        shafts.add(x);
+                        peak = count;
+                    } else if (count > peak) {
+                        shafts.set(shafts.size()-1,x);
+                        peak = count;
+                    }
+                }
+                if (shafts.size() < 4 || shafts.size() > 8) continue;
+                int first = shafts.get(0), last = shafts.get(shafts.size()-1);
+                if (first-band.minX > g || band.maxX-last > g) continue;
+                float stride = (last-first)/(float)(shafts.size()-1);
+                if (stride < 1.75f*g || stride > 5*g) continue;
+                boolean complete = true;
+                for (int i = 1; i < shafts.size(); i++)
+                    if (Math.abs(shafts.get(i)-shafts.get(i-1)-stride) > .29f*stride) complete = false;
+                if (!complete || !continuousChordRail(band, gray, w, first, last, g)
+                        || !continuousChordRail(band, raw, w, first, last, g)) continue;
+                int anchors = 0, low = 0;
+                var proposed = new ArrayList<Component>();
+                for (int x : shafts) {
+                    int from = 0;
+                    for (int y = band.maxY+1; y <= bottom+1.44f*g; y++) {
+                        int ink = 0;
+                        for (int u = x-Math.round(.6f*g); u <= x+.38f*g; u++)
+                            if ((gray[y*w+u]&255) < 124 && (raw[y*w+u]&255) < 150) ink++;
+                        if (ink >= .51f*g) {
+                            if (from == 0) from = y;
+                            continue;
+                        }
+                        if (from == 0) continue;
+                        int start = from;
+                        from = 0;
+                        if (y-start < .46f*g || y-start > 1.12f*g) continue;
+                        int cy = (start+y-1)/2, u = x-Math.round(.16f*g);
+                        boolean known = false;
+                        for (var c : heads)
+                            if (Math.abs(c.centerX-u) < .6f*g && Math.abs(c.centerY-cy) < .59f*g) {
+                                known = true;
+                                break;
+                            }
+                        if (known) {
+                            anchors++;
+                            continue;
+                        }
+                        int marked = 0;
+                        int radius = Math.round(.4f*g);
+                        for (int j = cy-radius; j <= cy+radius; j++)
+                            for (int i = u-radius; i <= u+radius; i++)
+                                if (labels[j*w+i] == OmrMeasurePostProcessor.SYMBOL) marked++;
+                        if (marked < .25f*g*g) continue;
+                        if (cy > bottom-.24f*g) low++;
+                        proposed.add(new Component(Math.round(.58f*g*g), u-radius, u+radius, cy-radius, cy+radius,u,cy));
+                    }
+                }
+                if (anchors < 2 || low < 2 || proposed.size() < 4) continue;
+                // A small isolated label at a square rail cap can be mistaken for another pitch.
+                heads.removeIf(c -> c.area < .34f*g*g && Math.abs(c.centerX-last) < .55f*g
+                        && c.centerY >= band.minY && c.centerY <= band.maxY
+                        && flatRailCap(gray, w, c, g) && flatRailCap(raw, w, c, g));
+                heads.addAll(proposed);
+                filled.addAll(proposed);
+            }
+        }
+    }
+
+    static boolean continuousChordRail(Component band, byte[] paper, int w, int first, int last, float gap) {
+        int supported = 0;
+        for (int i = first; i <= last; i++) {
+            int run = 0;
+            for (int j = band.minY; j <= band.maxY; j++) {
+                if ((paper[j*w+i]&255) < 142) run++;
+                else run = 0;
+                if (run >= .28f*gap) {
+                    supported++;
+                    break;
+                }
+            }
+        }
+        return supported >= .94f*(last-first+1);
+    }
+
+    private static boolean flatRailCap(byte[] paper, int w, Component c, float gap) {
+        int x = Math.round(c.centerX), y = Math.round(c.centerY);
+        int left = x-Math.round(1.4f*gap), side = Math.round(.55f*gap);
+        int broad = 0;
+        for (int j = y-Math.round(.28f*gap); j <= y+.28f*gap; j++) {
+            int ink = 0;
+            for (int i = left; i <= x; i++) if ((paper[j*w+i]&255) < 134) ink++;
+            if (ink >= 1.27f*gap) broad++;
+        }
+        if (broad < .19f*gap) return false;
+        for (int dir = -1; dir <= 1; dir += 2) {
+            int ink = 0;
+            for (int i = x-side; i <= x+side; i++) if ((paper[(y+dir*side)*w+i]&255) < 130) ink++;
+            if (ink > .3f*gap) return false;
+        }
+        return true;
+    }
+
+
     private static boolean semanticFlagPocketHead(
             byte[] labels,
             byte[] gray,
@@ -77904,6 +78148,7 @@ final class OmrScoreInterpreter {
     private static Map<Component,Integer> recoverLongLedgerStrip(List<Component> heads,
             List<Staff> staffs, byte[] labels, byte[] gray, byte[] raw, int w, int h) {
         Map<Component,Integer> result = new IdentityHashMap<>();
+        recoverHighLedgerBeams(result, heads, staffs, labels, gray, raw, w, h);
         if (staffs.size()!=1 || gray==null || raw==null || w<3L*h) return result;
         Staff staff=staffs.get(0);float gap=staff.pitchGap;
         if (gap<10 || gap>28 || heads.stream().filter(head -> head.centerY < staff.top-gap).count()<3)

@@ -1636,6 +1636,10 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                               system_starts=octave_system_starts)
     grand_staff_export.join(root, document['pages'], bars, DIVISIONS, labels)
     beam_export.finish_crossed_beams(root, crossed_heads, DIVISIONS)
+    if grand_staff_export.has_complete_pair(document['pages']):
+        upper_rests = [(r['start'], r['end']) for r in (*literal_rests, *full_rests)
+                       if r.get('staffIndex') == 0 and r.get('staffCount') == 2]
+        beam_export.finish_owned_crossings(root, printed_beams, rendered_beam_columns, DIVISIONS, upper_rests)
     first_score = document['pages'][0].get('score', {})
     known_meter = 'initialMeter' in document or any(
         c.get('measureIndex') == 0 for c in first_score.get('meterChanges', []))
