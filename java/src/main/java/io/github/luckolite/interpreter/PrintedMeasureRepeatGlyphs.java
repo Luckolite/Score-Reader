@@ -59,6 +59,13 @@ final class PrintedMeasureRepeatGlyphs {
     static ScorePageInterpretation apply(
             ScorePageInterpretation score, byte[] gray, int width, int height, int pageIndex) {
         var glyphs = detect(gray, width, height, score.measures(), score.notes());
+        if (glyphs.isEmpty() && pageIndex == 0) {
+            var recovered = ManuscriptSimiles.read(score, gray, width, height);
+            if (recovered != null) {
+                score = recovered.score();
+                glyphs = recovered.glyphs();
+            }
+        }
         if (glyphs.isEmpty()) return score;
         var owned = new java.util.LinkedHashMap<Integer, Glyph>();
         var directions = new ArrayList<>(score.playbackDirections());

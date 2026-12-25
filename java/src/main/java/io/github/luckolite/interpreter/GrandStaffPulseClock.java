@@ -1510,6 +1510,8 @@ final class GrandStaffPulseClock {
                     meter = change;
             if (meter != null) {
                 placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
+                if (meter.numerator() == 3 && meter.denominator() == 4)
+                    InkedTriplePhrases.place(entry.getValue(), rests.getOrDefault(bar, List.of()), result);
             }
             float span = meter == null ? 4f : 4f * meter.numerator() / meter.denominator();
             if (span == 3 && bar >= 0 && bar < score.measures().size()

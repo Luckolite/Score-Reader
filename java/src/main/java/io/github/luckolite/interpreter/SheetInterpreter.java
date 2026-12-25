@@ -523,7 +523,10 @@ public final class SheetInterpreter {
         notes =
                 ArtificialHarmonics.removeWholeTouchAliases(
                         notes, measures, labels, gray, annotationGray, width, height);
-        notes = ScoreTiePitchGuard.apply(notes, score.keyChanges());
+        var scriptHeader = ScriptHeader.recover(gray, annotationGray, width, height, staffs,
+                measures, score.keyChanges(), notes);
+        notes = scriptHeader.notes();
+        notes = ScoreTiePitchGuard.apply(notes, scriptHeader.keys());
         notes = DottedCadenceShortBeams.apply(notes, measures, staffs, gray, width, height);
         List<PlayingTechniqueDetector.Word> dynamicEvidence = words;
         DirectionWordProvenance.Acquisition dynamicAcquisition = null;
@@ -609,6 +612,7 @@ public final class SheetInterpreter {
                 }
             }
         }
+        if (!scriptHeader.meters().isEmpty()) meters = scriptHeader.supplement(meters);
         int dupleHeaderEnd = 0;
         if (headerRemoved && firstMeasureNumber == 0 && meters.stream().noneMatch(m -> m.measureIndex() == 0)) {
             int edge = bracketed != null && measures.get(0).equals(bracketed.bars().get(0)) ? bracketed.digits() : EnsembleDupleHeader.end(labels, gray, annotationGray, width, height, measures, physicalStaffs);
@@ -707,7 +711,7 @@ public final class SheetInterpreter {
                                         measures,
                                         notes,
                                         firstMeasureNumber,
-                                        score.keyChanges(),
+                                        scriptHeader.keys(),
                                         tempoChanges,
                                         meters,
                                         rhythm.rests(),
@@ -1268,6 +1272,10 @@ public final class SheetInterpreter {
                 finalInterpretation, gray, annotationGray, width, height, staffs, physicalPage);
         finalInterpretation = ClosedMonophonicSixteenths.restoreOwnedSecondaryRails(
                 finalInterpretation, gray, annotationGray, width, height);
+        if (physicalPage <= 0 && (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)) {
+            finalInterpretation = HighLedgerPulse.apply(finalInterpretation, gray, width, height);
+            finalInterpretation = ManuscriptRailClock.apply(finalInterpretation, gray, width, height);
+        }
         finalInterpretation = GrandStaffPulseClock.reconcile(finalInterpretation, physicalPage, inheritedMeter);
         finalInterpretation = PrintedMeasureRepeatGlyphs.apply(
                 finalInterpretation, annotationGray, width, height, physicalPage);
@@ -1437,6 +1445,9 @@ public final class SheetInterpreter {
         complete = StackedSharpOwners.apply(complete, gray, annotationGray, width, height, staffs);
         complete = PairedChordHeads.apply(complete, gray, width, height, staffs);
         var beforeFinalRhythm = complete;
+        complete = OpposedOpenDyads.apply(complete, gray, annotationGray, width, height, staffs);
+        complete = CurvedRestInk.apply(complete, gray, annotationGray, width, height, staffs);
+        complete = LedgerDotInk.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
         complete = HollowStemPairs.restore(complete, gray, annotationGray, width, height, staffs);
         complete = HeldBassRest.apply(complete, annotationGray, width, height, staffs);
         complete = TwinTremoloChords.apply(complete, inheritedMeter, labels, annotationGray, width, height, staffs);

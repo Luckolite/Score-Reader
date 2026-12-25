@@ -1,0 +1,147 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Confirm oblique or faint dividers on a single cropped row with other independently ruled bars. */
+final class RuledStripDividers {
+    private RuledStripDividers() {}
+
+    record Rule(int x, float tilt, boolean extended, boolean pair) {}
+
+    static List<Rule> scan(byte[] labels, byte[] ink, int w, int h, int top, float g, float slope) {
+        var hits = new ArrayList<Rule>();
+        if (ink == null || labels == null || w < 6L * h || h < 96 || w > 4608 || h > 480
+                || ink.length != (long) w * h || ink.length != labels.length
+                || g < 10 || g > 32 || top < Math.abs(slope) * w / 2
+                || top + 4 * g + Math.abs(slope) * w / 2 + 1 >= h) return hits;
+        for (int threshold : new int[]{190,120}) {
+            int end = w - Math.round(2 * g);
+            for (int x = Math.round(2 * g); x < end; x++) {
+                int y = Math.round(top + .5f * g + slope * (x - .5f * w));
+                int pos = y * w + x;
+                if ((ink[pos] & 255) >= threshold || (ink[pos - 1] & 255) < threshold) continue;
+                int right = x;
+                while (right < end && (ink[y * w + right] & 255) < threshold) right++;
+                float a = .5f * (x + right - 1);
+                x = right;
+                if (right - pos % w > .46f * g) continue;
+                int low = Math.round(top + 3.5f * g + slope * (a - .5f * w)) * w;
+                for (int u = Math.round(a - 1.1f * g); u <= a + 1.1f * g; u++) {
+                    if ((ink[low + u] & 255) >= threshold || (ink[low + u - 1] & 255) < threshold) continue;
+                    int v = u;
+                    while (v < w && (ink[low + v] & 255) < threshold) v++;
+                    if (v - u > .46f * g) continue;
+                    float b = .5f * (u + v - 1), mid = .5f * (a + b);
+                    float tilt = (b - a) / (3 * g);
+                    if (Math.abs(tilt) > .31f || mid < 2 * g || mid + 2 * g >= w) continue;
+                    boolean near = false;
+                    for (var rule : hits) if (Math.abs(rule.x - mid) < .52f * g) near = true;
+                    if (near) continue;
+                    var rule = verify(labels, ink, w, h, top + slope * (mid - .5f * w),
+                            g, mid, tilt, threshold);
+                    if (rule != null) hits.add(rule);
+                }
+            }
+        }
+        hits.sort(java.util.Comparator.comparingInt(Rule::x));
+        return hits;
+    }
+
+    private static Rule verify(byte[] labels, byte[] ink, int w, int h, float top,
+            float g, float x, float tilt, int threshold) {
+        int filled = 0, total = 0, thick = 0, tagged = 0, below = 0, twin = 0;
+        int near = Math.round(.1f * g), wide = Math.round(.65f * g);
+        for (int y = Math.round(top); y < Math.min(h, top + 5.3f * g); y++) {
+            float f = (y - top) / g;
+            if (f < 4 ? Math.abs(f - Math.round(f)) <= .18f : f < 4.2f) continue;
+            int p = y * w + Math.round(x + (f - 2) * tilt * g);
+            int dark = 0;
+            boolean core = false, symbol = false, second = false;
+            for (int i = -wide; i <= wide; i++) {
+                if (Math.abs(i) <= .27f * g && (labels[p + i] == 2 || labels[p + i] == 3)) symbol = true;
+                if ((ink[p + i] & 255) >= threshold) continue;
+                dark++;
+                if (Math.abs(i) <= near) core = true;
+                if (i < -.37f * g) second = true;
+            }
+            if (f > 4) {
+                if (core) below++;
+                continue;
+            }
+            total++;
+            if (core) filled++;
+            if (dark > .5f * g) thick++;
+            if (symbol) tagged++;
+            if (second) twin++;
+        }
+        boolean extended = below >= .86f * g;
+        boolean pair = extended && twin >= .89f * total && thick >= .9f * total;
+        if (filled < (extended ? .79f : .95f) * total || tagged > .20f * total && !pair
+                || thick > .17f * total && !pair) return null;
+        return new Rule(Math.round(x), tilt, extended, pair);
+    }
+    static List<Integer> repair(byte[] labels, byte[] ink, int w, int h, int top, float g, float slope,
+            List<Integer> bars) {
+        if (bars.size() < 3 || bars.size() > 16) return bars;
+        var rules = scan(labels, ink, w, h, top, g, slope);
+        if (rules.size() < 3) return bars;
+        int shared = 0, extensions = 0, left = 0, right = 0;
+        for (var rule : rules) {
+            if (bars.stream().anyMatch(x -> Math.abs(rule.x - x) < .6f * g)) shared++;
+            if (rule.extended) extensions++;
+            else if (rule.tilt <= -.09f) left++;
+            else if (rule.tilt >= .09f) right++;
+        }
+        boolean oblique = left >= 4 || right >= 4;
+        if (shared < 3 && !oblique && !(extensions >= 3 && shared >= 1)) return bars;
+        var result = new ArrayList<>(bars);
+        for (var rule : rules) {
+            int x = rule.x, i = 0;
+            while (i < result.size() && result.get(i) < x) i++;
+            if (i == 0 || i == result.size() || x - result.get(i - 1) < 5 * g || result.get(i) - x < 5 * g)
+                continue;
+            if (rule.extended && extensions >= 3 && (shared >= 2 || rules.size() == extensions)
+                    || oblique && (left >= 4 ? rule.tilt <= -.09f : rule.tilt >= .09f)
+                    || shared >= 3 && Math.abs(rule.tilt) < .08f && isolated(labels, w, h, x, top, slope, g)) {
+                result.add(i, x);
+            }
+        }
+        // Text before a late opening clef can split the header into measure-like fragments.
+        int index = oblique ? 1 : 2;
+        if (bars.size() > index && result.size() - index >= 4 && result.get(index).equals(bars.get(index))
+                && (oblique || bars.get(2) - bars.get(1) < 7 * g)) {
+            int x = bars.get(index);
+            if (x > .14f * w && x < .25f * w && result.get(index + 1) - x > 10 * g
+                    && header(labels, w, h, x, top, slope, g, oblique ? -1 : bars.get(1))) result.subList(0, index).clear();
+        }
+        return result.equals(bars) ? bars : result;
+    }
+
+    private static boolean isolated(byte[] labels, int w, int h, int x, int top, float slope, float g) {
+        float y = top + slope * (x - w * .5f);
+        int heads = 0;
+        for (int j = Math.max(0, Math.round(y - g)); j <= Math.min(h - 1, y + 5 * g); j++)
+            for (int i = Math.round(x - .68f * g); i <= x + .68f * g; i++)
+                if (labels[j * w + i] == 2) heads++;
+        return heads < .05f * g * g;
+    }
+
+    private static boolean header(byte[] labels, int w, int h, int x, int top, float slope, float g, int divider) {
+        int clef = 0, heads = 0, stems = 0;
+        for (int i = 0; i <= Math.min(w - 1, x + 3 * g); i++) {
+            float y = top + slope * (i - w * .5f);
+            for (int j = Math.max(0, Math.round(y - 1.4f * g)); j <= Math.min(h - 1, y + 5.4f * g); j++) {
+                byte tag = labels[j * w + i];
+                if (tag == 3 && i >= x - 3 * g) clef++;
+                if (i >= x - 1.4f * g) continue;
+                if (tag == 2) heads++;
+                if (tag == 1 && (divider < 0 || Math.abs(i - divider) > .7f * g)) stems++;
+            }
+        }
+        return clef > .7f * g * g && stems < (divider < 0 ? 1 : 5) * g * g && heads < 2 * g * g;
+    }
+
+}
