@@ -5525,6 +5525,7 @@ final class OmrScoreInterpreter {
                 result, heads, measures, gray, annotationGray, width, height);
         rests = recoverOpposedHookQuarterRests(rests, restBodyHeads, restOwnership, joined,
                 result, heads, measures, labels, gray, annotationGray, width, height);
+        rests = ensembleHooks(rests, restOwnership, joined, result, heads, measures, gray, annotationGray, width, height);
         var quarterPairs = BeamedHeadQuarterRests.pairedUpperRests(
                 result, rests, measures, restStaffs, gray, annotationGray, width, height);
         if (!quarterPairs.isEmpty()) {
@@ -13675,6 +13676,21 @@ final class OmrScoreInterpreter {
         var altoHeaders = gray != null && staffs.stream().anyMatch(s -> s.count >= 3)
                 ? ensembleAltoHeaders(staffs, glyphs, gray, width, height)
                 : repeatedAltoHeaders(staffs, glyphs, gray, width, height);
+        Map<Staff, ChoralTreble.Mark> choir = Map.of();
+        if (staffs.size() >= 4 && staffs.get(0).count == staffs.size()) {
+            choir = new IdentityHashMap<>();
+            for (var part : staffs) {
+                var local = headerPrintedFrame(part, width * .09f);
+                for (var glyph : glyphs) {
+                    var mark = ChoralTreble.read(gray, width, height, glyph.minX, glyph.minY,
+                            glyph.maxX, glyph.maxY, local.top, local.gap);
+                    if (mark != null) {
+                        choir.put(part, mark);
+                        break;
+                    }
+                }
+            }
+        }
         Map<Integer, Integer> inherited = new HashMap<>();
         List<AccidentalCandidate> headerPieces = null;
         var cohortBudget =
@@ -14093,6 +14109,18 @@ final class OmrScoreInterpreter {
             clefs.sort(Comparator.comparingDouble(ClefGlyph::x));
             int voice = staff.count * 16 + staff.index;
             int initial = inherited.getOrDefault(voice, ScoreNoteEvent.CLEF_UNKNOWN);
+            var mark = choir.get(staff);
+            boolean tenor = false;
+            if (mark != null && firstNoteX > mark.x() + 3.5f * gap) {
+                var prev = staff.index > 0 ? choir.get(staffs.get(staff.index - 1)) : null;
+                var next = staff.index + 1 < staffs.size() ? choir.get(staffs.get(staff.index + 1)) : null;
+                if ((mark.aligned(prev) || mark.aligned(next)) && initial == ScoreNoteEvent.CLEF_UNKNOWN)
+                    initial = ScoreNoteEvent.CLEF_TREBLE;
+                tenor = mark.dots() && mark.aligned(prev) && !prev.dots() && next == null
+                        && staff.index + 1 < staffs.size() && staff.index >= 2
+                        && prev.aligned(choir.get(staffs.get(staff.index - 2)))
+                        && !choir.get(staffs.get(staff.index - 2)).dots();
+            }
             if (staff.count == 1 && firstNoteX < width && initial == ScoreNoteEvent.CLEF_UNKNOWN
                     && (clefs.isEmpty() || clefs.get(0).x > firstNoteX)) {
                 int opening = PrintedCClef.opening(gray, width, height, staff.bottom, gap, firstNoteX);
@@ -14120,8 +14148,11 @@ final class OmrScoreInterpreter {
                         }
                     }
                 }
-                result.set(i, new DetectedNote(n.event.withClef(active), n.head, n.staffGap));
-            }
+                var event = n.event.withClef(active);
+                if (tenor && active == ScoreNoteEvent.CLEF_TREBLE && event.octaveShift() == 0
+                        && clefs.stream().noneMatch(clef -> clef.x > mark.x() + 4 * gap && clef.x < n.head.centerX))
+                    event = event.withOctaveShift(-1);
+                result.set(i, new DetectedNote(event, n.head, n.staffGap));            }
             if (!clefs.isEmpty()) inherited.put(voice, clefs.get(clefs.size() - 1).clef);
         }
         if (!cueFragments.isEmpty()) {
@@ -17579,6 +17610,20 @@ final class OmrScoreInterpreter {
                     bestFifths = vote.getKey();
                     bestVotes = vote.getValue();
                 }
+            if (bestFifths == 1 && measureIndex == 0 && staffs.size() >= 4 && votes.size() == 2
+                    && votes.getOrDefault(1, 0).equals(votes.get(2))
+                    && staffs.get(0).count == staffs.size() && courtesy == null) {
+                int start = Math.round(measure.left() * width);
+                int witnesses = 0, first = -1;
+                for (var line : staffs) {
+                    var local = headerPrintedFrame(line, start - 3 * line.gap);
+                    int center = ChoralTreble.pair(labels, gray, width, height, start, local.top, local.gap);
+                    if (center < 0) continue;
+                    if (first < 0) first = center;
+                    if (Math.abs(center - first) < .5f * line.gap) witnesses++;
+                }
+                if (witnesses >= 3 && witnesses * 4 >= 3 * staffs.size()) bestFifths = 2;
+            }
             if (bestFifths == 2 && measureIndex == 0 && staffs.size() >= 4
                     && staffs.get(0).count == staffs.size() && courtesy == null) {
                 int start = Math.round(measure.left()*width);
@@ -77373,6 +77418,86 @@ final class OmrScoreInterpreter {
             }
         }
         return historicFifths;
+    }
+
+    // Opposed hook rests sometimes produce two small head owners. Require
+    // simultaneous evidence in both rasters and another complete pair.
+    private static List<ScoreRestEvent> ensembleHooks(List<ScoreRestEvent> rests,
+            CompactRestArbitration ownership, List<DetectedNote> joined, List<ScoreNoteEvent> notes,
+            List<Component> heads, List<MeasureRegion> bars, byte[] gray, byte[] raw, int w, int h) {
+        if (!sameRaster(gray, raw) || gray == raw || joined.size() != notes.size()) return rests;
+        record Pair(int lower, int upper, int measure, int part, float x, float y, float g) {}
+        var pairs = new ArrayList<Pair>();
+        for (int i = 0; i < joined.size(); i++) {
+            var lower = joined.get(i);
+            var n = lower.event;
+            float g = lower.staffGap, x = lower.head.centerX, y = lower.head.centerY;
+            if (n.staffCount() < 4 || n.staffStep() % 2 == 0 || n.staffStep() < -1 || n.staffStep() > 7
+                    || n.measureIndex() < 0 || n.measureIndex() >= bars.size()
+                    || !hookOwner(lower, ownership, gray, raw, w, h, 1)) continue;
+            int partner = -1;
+            float cx = x + .26f * g, cy = y - .5f * g;
+            boolean conflict = false;
+            for (int j = 0; j < joined.size(); j++) {
+                var upper = joined.get(j);
+                if (i == j || upper.event.measureIndex() != n.measureIndex()
+                        || upper.event.staffIndex() != n.staffIndex()) continue;
+                float dx = (upper.head.centerX - x) / g, dy = (y - upper.head.centerY) / g;
+                if (dx < -.45f || dx > 1.05f || dy < -.48f || dy > 1.48f) continue;
+                if (partner >= 0 || dx < .32f || dx > .79f || dy < .82f || dy > 1.25f
+                        || upper.event.staffStep() - n.staffStep() != 2
+                        || !hookOwner(upper, ownership, gray, raw, w, h, -1)) {
+                    conflict = true;
+                    break;
+                }
+                partner = j;
+                cx = (upper.head.centerX + x) / 2;
+                cy = (upper.head.centerY + y) / 2;
+            }
+            if (conflict) continue;
+            if (partner < 0 && (!QuarterHookPair.lobe(gray, w, h, x + .52f * g, y - g, g, -1)
+                    || !QuarterHookPair.lobe(raw, w, h, x + .52f * g, y - g, g, -1))) continue;
+            pairs.add(new Pair(i, partner, n.measureIndex(), n.staffIndex(), cx, cy, g));
+        }
+        if (pairs.stream().filter(p -> p.upper >= 0).count() < 2) return rests;
+        var removed = new java.util.BitSet();
+        var out = new ArrayList<>(rests);
+        for (var p : pairs) {
+            if (pairs.stream().noneMatch(q -> q != p && q.measure == p.measure && q.part != p.part
+                    && Math.abs(q.x - p.x) < 1.4f * p.g && (p.upper >= 0 || q.upper >= 0))) continue;
+            var bar = bars.get(p.measure);
+            float span = (bar.right() - bar.left()) * w;
+            if (span < 4 * p.g) continue;
+            float at = (p.x - bar.left() * w) / span;
+            if (at < 0 || at > 1) continue;
+            removed.set(p.lower);
+            if (p.upper >= 0) removed.set(p.upper);
+            if (out.stream().noneMatch(r -> r.measureIndex() == p.measure && r.staffIndex() == p.part
+                    && Math.abs(r.positionInMeasure() - at) * span < .65f * p.g
+                    && Math.abs(r.pageY() * h - p.y) < p.g))
+                out.add(new ScoreRestEvent(p.measure, at, p.y / h, 1.65f * p.g / h, p.part,
+                        joined.get(p.lower).event.staffCount(), 1));
+        }
+        for (int i = removed.length() - 1; i >= 0; i = removed.previousSetBit(i - 1)) {
+            heads.remove(joined.remove(i).head);
+            notes.remove(i);
+        }
+        return out;
+    }
+
+    private static boolean hookOwner(DetectedNote d, CompactRestArbitration ownership, byte[] gray,
+            byte[] raw, int w, int h, int dir) {
+        var n = d.event;
+        var c = d.head;
+        float g = d.staffGap;
+        return n.kind() == ScoreNoteEvent.Kind.PITCHED && !n.tiedFromPrevious() && n.boundaryTies() == 0
+                && n.stemDirection() == 0 && n.beamCount() == 0 && !n.crossStaffBeam()
+                && n.articulations() == 0 && n.augmentationDots() == 0
+                && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && c.maxX - c.minX + 1 < .84f * g && c.maxY - c.minY + 1 < .78f * g
+                && ownership.mayRemove(c)
+                && QuarterHookPair.lobe(gray, w, h, c.centerX, c.centerY, g, dir)
+                && QuarterHookPair.lobe(raw, w, h, c.centerX, c.centerY, g, dir);
     }
 
     private record DetectedNote(ScoreNoteEvent event, Component head, float staffGap) {}

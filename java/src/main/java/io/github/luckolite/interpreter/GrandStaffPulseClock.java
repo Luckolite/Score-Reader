@@ -123,6 +123,7 @@ final class GrandStaffPulseClock {
         if (page != 0 || (initial != null && (initial.numerator() != 4 || initial.denominator() != 4)))
             return score;
         var metered = SharedSubdivisionGrid.apply(resolveMeter(score, cropped));
+        metered = MirroredQuarterRests.apply(metered);
         return AlignedStaffDurations.apply(openingBalance(completeRestTriplets(openingRun(metered))));
     }
 
@@ -1620,6 +1621,7 @@ final class GrandStaffPulseClock {
         RecurringPianoPulse.place(rows, rests, result, score.openingPickup());
         AlignedTupletPulses.placements(score).forEach(result::putIfAbsent);
         ParallelSubdivisionClock.place(score, result);
+        ClippedBassRun.place(score, rows, result);
         return result;
     }
 

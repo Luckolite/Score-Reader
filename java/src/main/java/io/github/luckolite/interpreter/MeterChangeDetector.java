@@ -166,7 +166,7 @@ public final class MeterChangeDetector {
     }
 
     private static OpeningMeterOwnership ensembleCompoundOpening(byte[] labels, byte[] gray, byte[] source,
-            int width, int height, List<MeasureRegion> measures, List<ScoreNoteEvent> notes) {
+            int width, int height, List<MeasureRegion> measures, List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {
         if (measures.isEmpty() || labels == null || gray == null || source == null
                 || labels.length != (long) width * height || gray.length != labels.length
                 || source.length != labels.length
@@ -197,7 +197,8 @@ public final class MeterChangeDetector {
             }
         }
         var copies = new ArrayList<Crop>();
-        for (var c : candidates(labels, gray, width, height)) {
+        var printed = candidates(labels, gray, width, height);
+        for (var c : printed) {
             float g = c.gap(), x = (c.left() + c.right()) * .5f;
             if (g < 11 || g > 32 || c.right() - c.left() < 2.1f * g || c.right() - c.left() > 3.2f * g
                     || Math.abs(x - bar.left() * width) > g * 1.5f
@@ -216,7 +217,7 @@ public final class MeterChangeDetector {
                             > g * 1.4f).toList();
             return new OpeningMeterOwnership(kept, new ScoreMeterChange(0, 12, 8));
         }
-        return null;
+        return RepeatedTimeFigures.opening(printed, bar, notes, rests, gray, source, width, height);
     }
 
     /** Stem of 1 beside the upper bowl and foot of 2, over both openings of 8. */
@@ -259,8 +260,10 @@ public final class MeterChangeDetector {
     static OpeningMeterOwnership captureOpeningMeterAlias(byte[] labels, byte[] gray, byte[] source,
             int width, int height, List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
             List<ScoreRestEvent> rests) {
-        var ensemble = ensembleCompoundOpening(labels, gray, source, width, height, measures, notes);
+        var ensemble = ensembleCompoundOpening(labels, gray, source, width, height, measures, notes, rests);
         if (ensemble != null) return ensemble;
+        var silent = RepeatedTimeFigures.silentPartner(labels, gray, source, width, height, measures, notes);
+        if (silent != null) return silent;
         var compound = captureOpeningRestMeter(labels, gray, source, width, height, measures, notes, rests);
         if (compound.meter() != null) return compound;
         var sharp = openingSharpAlias(labels, gray, source, width, height, measures, notes);
