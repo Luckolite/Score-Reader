@@ -41,4 +41,31 @@ final class ScriptNatural {
         }
         return solid >= .13f*g;
     }
+
+    // In a long handwritten natural the left shaft may end above the lower bar.
+    // Check both separated crossbars, the hollow center and the staggered tails.
+    static boolean longNatural(byte[] ink, int w, int h, float x, float y, float gap) {
+        if (ink == null || ink.length != (long) w * h || !(gap >= 10 && gap <= 36
+                && x > 3 * gap && x + gap < w && y > 2.2f * gap && y + 2.2f * gap < h)) return false;
+        for (int cx = Math.round(x - 1.8f * gap); cx <= x - 1.06f * gap; cx++) {
+            int cy = Math.round(y);
+            int left = shaft(ink, w, cx, cy, gap, -.43f, -.16f, -1.45f, -.82f);
+            int right = shaft(ink, w, cx, cy, gap, .05f, .34f, 1.03f, 1.79f);
+            if (left < 0 || right < 0 || right - left < .18f * gap || right - left > .64f * gap) continue;
+            int open = 0, stroke = 0;
+            for (int j = cy - Math.round(.19f * gap); j <= cy + .36f * gap; j++) {
+                int i = j * w + cx;
+                if ((ink[i] & 255) > 175) open++;
+                for (int k = right; k <= right + .3f * gap; k++) {
+                    if ((ink[j * w + k] & 255) < 170) { stroke++; break; }
+                }
+            }
+            if (open < .36f * gap || stroke < .43f * gap) continue;
+            int l = cx - Math.round(.3f * gap), r = cx + Math.round(.3f * gap);
+            if (bar(ink, w, l, r, cy - Math.round(.32f * gap), gap)
+                    && bar(ink, w, l, r, cy + Math.round(.94f * gap), gap)) return true;
+        }
+        return false;
+    }
+
 }

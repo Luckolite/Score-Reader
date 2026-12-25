@@ -2379,6 +2379,7 @@ final class OmrScoreInterpreter {
         heads.removeAll(accentMarks);
         recoverMixedMaskLowerThirds(labels, gray, annotationGray, width, height, staffs, heads,
                 recoveredFilledFragmentHeads);
+        recoverDoubleRailEnds(symbolComponents, heads, recoveredFilledFragmentHeads, staffs, gray, annotationGray, width, height);
         recoverNarrowStacks(labels, gray, annotationGray, width, height, staffs, heads, recoveredFilledFragmentHeads);
         recoverOpposedHeads(symbolComponents, heads, staffs, labels, gray, annotationGray, width, height);
         heads.addAll(recoverSymbolBassChordMembers(labels, gray, annotationGray, width, height, staffs, heads));
@@ -2432,6 +2433,7 @@ final class OmrScoreInterpreter {
         byte[] originalInk = annotationGray != null ? annotationGray : gray;
         boolean illustrated = PrintedPageArtworkPolicy.hasDistributedImageTexture(originalInk, width, height);
         var printedRuleStrokes = new java.util.HashSet<Component>();
+        var narrowSteps = narrowLedgerSteps(heads, staffs, gray, annotationGray, width, height);
         var hookedHeads = new java.util.HashMap<Component, Float>();
         var longLedgerSteps = recoverLongLedgerStrip(heads,staffs,labels,gray,annotationGray,width,height);
         for (Component head : heads) {
@@ -2510,7 +2512,7 @@ final class OmrScoreInterpreter {
             if (recoveredFadedHeads.contains(head) && !recoveredCreaseGraces.containsKey(head)
                     && onCompactGraceRail(head, compactGraceRails)) continue;
             if (isHeavyRestCount(gray, width, height, head, staff)) continue;
-            if (semanticFlagPocketHead(labels, gray, width, height, head, staff, heads)) continue;
+            if (!narrowSteps.containsKey(head) && semanticFlagPocketHead(labels, gray, width, height, head, staff, heads)) continue;
             if (staff.count == 2 && staff.index == 0
                     && head.centerY > staff.bottom + 1.15f * staff.gap
                     && head.centerY < staff.bottom + 2.65f * staff.gap
@@ -2773,6 +2775,7 @@ final class OmrScoreInterpreter {
                             labels, gray, originalInk, width, height, head, staff, staffs))
                     && !upperSpaceAtBeamBoundary
                     && !longLedgerSteps.containsKey(head)
+                    && !narrowSteps.containsKey(head)
                     && openingLedgerStep == 0 && sharedUpperLedger == null && bassGraceCompanion == null && stackedLedgerStep == 0
                     && !stoppedLedger
                     && highBass == null
@@ -2972,7 +2975,7 @@ final class OmrScoreInterpreter {
             float localBottom =
                     displacedPhase != null ? localPitch[0]
                             : printedLedgerBottom(gray, width, height, head, localPitch[0], localGap);
-            int step = longLedgerSteps.containsKey(head) ? longLedgerSteps.get(head) : ensembleFirst ? -3 : hollowThirdStep != 0 ? hollowThirdStep : flaggedThirdLedgerSpace ? -7
+            int step = longLedgerSteps.containsKey(head) ? longLedgerSteps.get(head) : narrowSteps.containsKey(head) ? narrowSteps.get(head) : ensembleFirst ? -3 : hollowThirdStep != 0 ? hollowThirdStep : flaggedThirdLedgerSpace ? -7
                     : displacedPhase != null ? Math.round((localBottom - head.centerY) * 2 / localGap)
                     : lowerCrossedDyad != null ? -6
                     : followingSoloStep != 0 ? followingSoloStep
@@ -5243,6 +5246,7 @@ final class OmrScoreInterpreter {
         byte[] tieGray = tieInk.gray();
         var accidentalCarryOwners = new IdentityHashMap<Component, Component>();
         resolveDisplacedLedgerSharps(detected, gray, annotationGray, width, height);
+        resolveLongNaturals(detected, gray, annotationGray, width, height);
         var tieSources = new IdentityHashMap<Component, Component>();
         var withTies = markTieContinuations(
                 tieLabels, tieGray, width, height,
@@ -77762,6 +77766,142 @@ final class OmrScoreInterpreter {
             for (int j = a.minX; j <= a.maxX; j++)
                 if (labels[i * w + j] == OmrMeasurePostProcessor.NOTEHEAD) covered++;
         return covered >= .28f * g * g;
+    }
+
+
+
+    private static void resolveLongNaturals(List<DetectedNote> notes, byte[] gray, byte[] raw, int w, int h) {
+        if (gray == raw || !sameRaster(gray, raw)) return;
+        for (int i = 0; i < notes.size(); i++) {
+            var d = notes.get(i);
+            var event = d.event;
+            if (event.staffCount() != 1 || event.writtenAccidental() != -1 || event.tiedFromPrevious()
+                    || event.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(event)) continue;
+            float x = d.head.centerX, y = d.head.centerY, g = d.staffGap;
+            if (ScriptNatural.longNatural(gray, w, h, x, y, g)
+                    && ScriptNatural.longNatural(raw, w, h, x, y, g))
+                notes.set(i, new DetectedNote(event.withWrittenAccidental(0), d.head, g));
+        }
+    }
+
+
+    private static java.util.Map<Component, Integer> narrowLedgerSteps(
+            List<Component> heads, List<Staff> staffs, byte[] gray, byte[] raw, int w, int h) {
+        if (staffs.size() != 1 || gray == raw || !sameRaster(gray, raw) || heads.size() < 9)
+            return java.util.Collections.emptyMap();
+        var staff = staffs.get(0);
+        float gap = staff.pitchGap;
+        if (gap < 12 || gap > 36) return java.util.Collections.emptyMap();
+        var result = new IdentityHashMap<Component, Integer>();
+        int stacked = 0;
+        for (Component head : heads) {
+            float top = staff.pitchBottom + staff.pitchSlope * (head.centerX - w * .5f) - 4 * gap;
+            if (head.centerY < top - 1.78f * gap || head.centerY > top - .38f * gap
+                    || head.maxX - head.minX > gap * 1.24f) continue;
+            int x = Math.round(head.centerX), y = Math.round(top);
+            int step = narrowLedgerStep(gray, w, h, x, y, gap);
+            if (step == 0 || step != narrowLedgerStep(raw, w, h, x, y, gap)) continue;
+            int below = 0;
+            for (Component lower : heads) {
+                if (Math.abs(head.centerX - lower.centerX) < gap * .72f && lower.centerY > top - gap * .15f
+                        && lower.centerY < top + 4.28f * gap && lower.area > gap * gap * .22f
+                        && lower.maxX - lower.minX < gap * 1.15f) below++;
+            }
+            if (below > 1) stacked++;
+            if (below > 0) result.put(head, step);
+        }
+        return result.size() >= 3 && stacked >= 2 ? result : java.util.Collections.emptyMap();
+    }
+
+    static int narrowLedgerStep(byte[] ink, int w, int h, int x, int top, float g) {
+        if (x < 2 * g || x + 2 * g >= w || top < 2.4f * g || top + g >= h) return 0;
+        int count = 0, sx = 0, sy = 0;
+        for (int j = top - Math.round(1.27f * g); j <= top - .24f * g; j++) {
+            if ((ink[j * w + x] & 255) >= 175) continue;
+            int left = x, right = x;
+            while (left > x - 1.55f * g && (ink[j * w + left - 1] & 255) < 175) left--;
+            while (right < x + 1.55f * g && (ink[j * w + right + 1] & 255) < 175) right++;
+            int width = right - left + 1;
+            if (width < 1.02f * g || width > 1.65f * g) continue;
+            sx += left + right;
+            sy += j;
+            count++;
+        }
+        if (count < .34f * g || count > .81f * g) return 0;
+        int cx = Math.round(.5f * sx / count), cy = Math.round((float) sy / count);
+        if (Math.abs(cx - x) > .59f * g || cy > top - .38f * g) return 0;
+        int body = 0;
+        for (int j = cy - Math.round(g); j < cy - count / 2; j++) {
+            int dark = 0;
+            for (int i = cx - Math.round(.33f * g); i <= cx + .33f * g; i++)
+                if ((ink[j * w + i] & 255) < 175) dark++;
+            if (dark > .24f * g) body++;
+        }
+        if (body < .12f * g) return 0;
+        return cy - top > -.66f * g && body >= .42f * g ? 11 : 10;
+    }
+
+
+    private static void recoverDoubleRailEnds(List<Component> symbols, List<Component> heads,
+            List<Component> filled, List<Staff> staffs, byte[] gray, byte[] raw, int w, int h) {
+        if (staffs.size() != 1 || heads.isEmpty() || raw == gray || !sameRaster(gray, raw)) return;
+        float gap = staffs.get(0).pitchGap;
+        if (!(gap >= 12 && gap <= 32)) return;
+        for (Component mark : symbols) {
+            int x = Math.round(mark.centerX), y = Math.round(mark.centerY);
+            if (mark.area < .22f * gap * gap || mark.area > .72f * gap * gap
+                    || mark.maxX - mark.minX > .98f * gap || mark.maxY - mark.minY > .91f * gap
+                    || mark.maxX - mark.minX < .48f * gap || mark.maxY - mark.minY < .47f * gap) continue;
+            boolean occupied = false, paired = false;
+            for (Component c : heads) {
+                if (Math.abs(c.centerX - x) < gap * .8f && Math.abs(c.centerY - y) < gap * .84f) occupied = true;
+                if (c.area < .3f * gap * gap || x - c.centerX < .98f * gap || x - c.centerX > 1.72f * gap
+                        || c.centerY - y < .76f * gap || c.centerY - y > 1.45f * gap) continue;
+                if (doubleRailEnd(gray, w, h, x, y, gap, Math.round(c.centerX))
+                        && doubleRailEnd(raw, w, h, x, y, gap, Math.round(c.centerX))) paired = true;
+            }
+            if (!occupied && paired) {
+                heads.add(mark);
+                filled.add(mark);
+            }
+        }
+    }
+
+    static boolean doubleRailEnd(byte[] ink, int w, int h, int x, int y, float g, int peer) {
+        if (x < 3 * g || x + g >= w || y < g || y + 3.6f * g >= h || x - peer < .98f * g || x - peer > 1.72f * g)
+            return false;
+        int wide = 0;
+        for (int j = y - Math.round(.31f * g); j <= y + .31f * g; j++) {
+            int dark = 0;
+            for (int i = x - Math.round(.35f * g); i <= x + .35f * g; i++)
+                if ((ink[j * w + i] & 255) < 165) dark++;
+            if (dark > .45f * g && (ink[j * w + x - Math.round(.55f * g)] & 255) > 160
+                    && (ink[j * w + x + Math.round(.55f * g)] & 255) > 160) wide++;
+        }
+        if (wide < .43f * g) return false;
+        // The right shaft must reach the higher beam with clear space to its left.
+        int depth = 0;
+        for (int j = y + Math.round(.26f * g); j <= y + 1.68f * g; j++) {
+            int shaft = 0;
+            if ((ink[j * w + x - Math.round(.23f * g)] & 255) < 155) continue;
+            for (int i = x; i <= x + .4f * g; i++) if ((ink[j * w + i] & 255) < 175) shaft++;
+            if (shaft >= .1f * g && shaft <= .32f * g) depth++;
+        }
+        if (depth < 1.05f * g) return false;
+        int columns = 0;
+        for (int i = peer + Math.round(.44f * g); i <= x - .08f * g; i++) {
+            int upper = 0, lower = 0, white = 0;
+            for (int j = y + Math.round(1.38f * g); j <= y + 3.22f * g; j++) {
+                if ((ink[j * w + i] & 255) < 165) {
+                    if (white > 0) lower++;
+                    else upper++;
+                } else if (upper < .23f * g) upper = 0;
+                else if (lower > 0) break;
+                else white++;
+            }
+            if (upper >= .23f * g && lower >= .24f * g && white > .2f * g && white < .8f * g) columns++;
+        }
+        return columns >= .52f * g;
     }
 
 

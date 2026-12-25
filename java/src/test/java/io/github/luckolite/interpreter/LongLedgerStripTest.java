@@ -64,4 +64,21 @@ public class LongLedgerStripTest {
         assertFalse(LongLedgerStrip.railFragment(f.ink,altered,W,first,100,111,73,80,90,107,75,G));
         assertFalse(LongLedgerStrip.railFragment(f.ink,f.ink,W,first,98,111,69,82,135,104,75,G));
     }
+
+    @Test public void touchingLedgerStrokesRequireIndependentPressureValleys() {
+        var f=fixture(3);
+        for(int x=100;x<=400;x+=150) {
+            for(int y=35;y<=67;y++)for(int u=x-11;u<=x+11;u++)if(Math.abs(u-x)>1)f.ink[y*W+u]=(byte)255;
+            for(int y=37;y<=67;y++) {
+                int strength=(y>=44&&y<=47 || y>=55&&y<=58)?110:0;
+                for(int u=x-11;u<=x+11;u++)if(Math.abs(u-x)>1)f.ink[y*W+u]=(byte)strength;
+            }
+        }
+        var found=LongLedgerStrip.find(f.labels,f.ink,f.ink,W,H,TOP,G,f.stems);
+        assertEquals(3,found.size());
+        for(var head:found)assertEquals(15,head.step());
+        byte[] solid=f.ink.clone();
+        for(int x=100;x<=400;x+=150)for(int y=37;y<=67;y++)for(int u=x-11;u<=x+11;u++)solid[y*W+u]=0;
+        assertTrue(LongLedgerStrip.find(f.labels,f.ink,solid,W,H,TOP,G,f.stems).isEmpty());
+    }
 }

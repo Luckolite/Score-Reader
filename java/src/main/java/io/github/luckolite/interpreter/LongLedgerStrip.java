@@ -131,6 +131,16 @@ final class LongLedgerStrip {
             }
         }
         if (start >= 0 && last-start >= .17f * gap) rails.add(new Band(start,last-1));
+        var resolved = new ArrayList<Band>();
+        for (Band band : rails) {
+            if (band.last-band.first+1 <= .8f*gap) resolved.add(band);
+            else {
+                var split=separatePressureBands(ink,w,x,band,gap);
+                if(split.isEmpty())return null;
+                resolved.addAll(split);
+            }
+        }
+        rails=resolved;
         boolean onRail = false;
         if (!rails.isEmpty() && rails.get(0).first-y < .50f*gap && rails.get(0).last >= origin.y) {
             Band first = rails.get(0); int reach = 0;
@@ -154,6 +164,48 @@ final class LongLedgerStrip {
         int step = 8+2*rails.size()+(onRail?0:1);
         if (step > 21) return null;
         return new Head(x, x + Math.round(.12f*gap), y, step, top, solid, List.copyOf(rails));
+    }
+
+    /** Closely spaced manuscript ledger strokes may touch at faint pen-pressure valleys. */
+    private static List<Band> separatePressureBands(byte[] ink,int w,int shaft,Band band,float gap) {
+        int length=band.last-band.first+1;
+        if(length<gap || length>4.5f*gap)return List.of();
+        int radius=Math.round(1.15f*gap),shaftRadius=Math.round(.2f*gap);
+        int[] pressure=new int[length];
+        for(int i=0;i<length;i++) {
+            int offset=(band.first+i)*w+shaft;
+            for(int x=-radius;x<=radius;x++)
+                if(Math.abs(x)>shaftRadius)pressure[i]+=255-(ink[offset+x]&255);
+        }
+        int margin=Math.max(3,Math.round(.35f*gap)), neighborhood=Math.max(1,Math.round(.13f*gap));
+        int reach=Math.max(margin,Math.round(.8f*gap)), minimumSeparation=Math.round(.43f*gap);
+        var valleys=new ArrayList<Integer>();
+        for(int y=margin;y<length-margin;y++) {
+            boolean minimum=true;
+            for(int j=Math.max(0,y-neighborhood);j<=Math.min(length-1,y+neighborhood);j++)
+                if(pressure[j]<pressure[y]) { minimum=false;break; }
+            if(!minimum)continue;
+            int before=0,after=0;
+            for(int j=Math.max(0,y-reach);j<=y-neighborhood;j++)before=Math.max(before,pressure[j]);
+            for(int j=y+neighborhood;j<=Math.min(length-1,y+reach);j++)after=Math.max(after,pressure[j]);
+            int peak=Math.min(before,after);
+            if(peak<=0 || pressure[y]>.80*peak || peak-pressure[y]<(2*radius-2*shaftRadius)*10)continue;
+            if(!valleys.isEmpty() && y-valleys.get(valleys.size()-1)<minimumSeparation) {
+                if(pressure[y]<pressure[valleys.get(valleys.size()-1)])valleys.set(valleys.size()-1,y);
+            } else valleys.add(y);
+        }
+        if(valleys.isEmpty())return List.of();
+        var result=new ArrayList<Band>();int start=0;
+        for(int valley:valleys) {
+            int low=valley,high=valley,shoulder=Math.max(1,Math.round(.24f*gap));
+            while(low>start && valley-low<shoulder && pressure[low-1]<=pressure[valley]*1.10)low--;
+            while(high+1<length && high-valley<shoulder && pressure[high+1]<=pressure[valley]*1.10)high++;
+            if(low-start<.17f*gap || low-start>.8f*gap)return List.of();
+            result.add(new Band(band.first+start,band.first+low-1));start=high+1;
+        }
+        if(length-start<.17f*gap || length-start>.8f*gap)return List.of();
+        result.add(new Band(band.first+start,band.last));
+        return result;
     }
 
     static boolean railAlias(byte[] ink,int w,int h, Head proof,float candidateX,float candidateY,float gap,int threshold) {
