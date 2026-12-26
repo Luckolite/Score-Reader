@@ -449,13 +449,19 @@ final class RecognitionReview {
             if (partner != null) return false;
             partner = other;
         }
-        if (partner == null || note.tiedFromPrevious() || note.boundaryTies() != 0) return false;
+        if (note.tiedFromPrevious() || note.boundaryTies() != 0) return false;
+        // A single eighth can lose a spurious dot only with a visible
+        // flag and a clear dot window. Chords still need both ovals.
+        if (partner == null)
+            return !hollow && note.beamCount() == 1 && visibleFlag(frame, x, note)
+                    && clearDotSpace(frame, x, note);
         int w = frame.width(), h = frame.source().length / w;
         double g = w * frame.unitX();
         if (g < 9 || g > 22) return false;
         int u = (int) Math.round(x * w);
         int v = Math.round(note.pageY() * h);
-        if (u < 2*g || u + 3*g >= w || v < 4*g || v + 4*g >= h) return false;
+        double margin = (hollow ? 4 : 1.5) * g;
+        if (u < 2*g || u + 3*g >= w || v < margin || v + margin >= h) return false;
         var upper = note.staffStep() > partner.staffStep() ? note : partner;
         var lower = upper == note ? partner : note;
         if (Math.abs((lower.pageY() - upper.pageY()) * h - .5*g) > .2*g) return false;
@@ -583,7 +589,8 @@ final class RecognitionReview {
                         && xa - xb < 1.5 * detail.unitX() && x.unbeamedDurationBeats() == 2
                         && y.unbeamedDurationBeats() == 2 && x.augmentationDots() == 0;
                 boolean dotted = excess >= .25 && Math.abs(xa - xb) < .25 * detail.unitX()
-                        && x.augmentationDots() == 1 && x.beamCount() == 1 && y.beamCount() == 1;
+                        && x.augmentationDots() == 1 && x.beamCount() == 1 && y.beamCount() == 1
+                        && !x.tiedFromPrevious() && x.boundaryTies() == 0;
                 if (excess >= (x.beamCount() == 1 ? .625 : .25) && x.augmentationDots() == 1
                         && (x.beamCount() == 1 || x.beamCount() == 2) && y.beamCount() == 3
                         && Math.abs(xa - xb) < .25 * detail.unitX() && !x.tiedFromPrevious()
@@ -673,8 +680,8 @@ final class RecognitionReview {
 
     private static boolean noSeparateDot(byte[] paper, int w, int left, int right, int center,
             int band, int direction, float gap) {
-        int last = -1, extent = right + Math.round(.55f * gap);
-        boolean thin = true, rim = extent < w;
+        int last = -1, connected = 0, extent = right + Math.round(.55f * gap);
+        boolean thin = true, rim = extent < w, atEdge = false;
         for (int d = -band; d <= band; d++) {
             int at = (center + d * direction) * w;
             int first = -1, end = -1;
@@ -684,10 +691,12 @@ final class RecognitionReview {
                 if (first < 0) first = col;
                 end = col;
             }
-            // A following head may clip the outer edge. Require a
-            // continuous dark body beyond the window on every row.
-            if (rim) {
-                rim = end == right && right - first <= .3f * gap;
+            // A following head can clip a corner of the window. Its
+            // ink must continue outwards in one uninterrupted run.
+            if (rim && first >= 0) {
+                rim = (connected == 0 || last >= 0) && end == right && right - first <= .3f * gap;
+                atEdge |= d == -band || d == band;
+                connected++;
                 for (int col = right + 1; rim && col <= extent; col++)
                     rim = (paper[at + col] & 255) < 140;
             }
@@ -696,7 +705,7 @@ final class RecognitionReview {
             if (!rim && !thin) return false;
             last = end;
         }
-        return true;
+        return thin || rim && atEdge && connected >= .2f * gap;
     }
 
 
@@ -749,9 +758,13 @@ final class RecognitionReview {
     // The reported attack can be the centre of a single oval or the shared
     // shaft between two displaced heads. Trace the shaft before testing its hook.
     static boolean visibleFlag(StaffGeometryReview.Pair detail, double x, ScoreNoteEvent n) {
-        if (n.stemDirection() < 0) return false;
         int w = detail.width(), h = detail.source().length / w;
         float gap = w * detail.unitX();
+        if (n.stemDirection() < 0) {
+            var down = PairedTremoloInk.stem(detail.source(), w, h, x * w, n.pageY() * h, gap, -1);
+            return down != null && Math.abs(down.x() - x * w + .55 * gap) < .22 * gap
+                    && OmrScoreInterpreter.printedFlag(detail.source(), w, h, down, gap, false);
+        }
         for (int offset = 0; offset <= 1; offset++) {
             var stem = PairedTremoloInk.stem(detail.source(), w, h, x * w - offset * .6 * gap,
                     n.pageY() * h, gap, 1);

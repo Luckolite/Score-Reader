@@ -90,7 +90,11 @@ final class LoopedDownFlags {
     // A centered manuscript shaft may have a thin returning flag well
     // outside a printed flag box. Require an open interior, outer arm and
     // bottom turn on both rasters. A straight quarter has neither arm.
-    private static int centered(Ink z,int x,int y,boolean raw) {
+    static int centered(Ink z,int x,int y,boolean raw) {
+        return centered(z,x,y,raw,false);
+    }
+
+    private static int centered(Ink z,int x,int y,boolean raw,boolean shortArm) {
         int stem=0,open=0,outer=0,turn=0,upper=0;
         for (int d=z.dx(.65);d<=z.dx(2.35);d++) {
             int row=y+d;
@@ -99,7 +103,7 @@ final class LoopedDownFlags {
             int right=z.band(row,x+z.dx(1.48),x+z.dx(2.68),185);
             if (right>0 && right<=z.dx(.56)) outer++;
         }
-        if (stem<1.3f*z.gap || open<1.1f*z.gap) return -1;
+        if (stem<1.3f*z.gap || open<(shortArm?.82f:1.1f)*z.gap) return -1;
         for (int d=z.dx(2.18);d<=z.dx(3.25);d++) {
             int row=y+d;
             if (z.band(row,x+z.dx(.42),x+z.dx(1.8),raw?171:145)>=z.dx(.4)
@@ -107,9 +111,9 @@ final class LoopedDownFlags {
         }
         if (outer<.35f*z.gap && (turn==0 || raw && LedgerDividedOval.plainShaft(z,x,y))) return 0;
         if (outer<z.gap || turn<(raw?1:z.dx(.16))) return -1;
-        for (int d=-z.dx(1.2);d<z.dx(.55);d++)
+        for (int d=-z.dx(1.2);d<z.dx(shortArm?.85:.55);d++)
             if (z.band(y+d,x+z.dx(1.62),x+z.dx(2.77),151)>0) upper++;
-        return upper>=.75f*z.gap?1:-1;
+        return upper>=(shortArm?.28f:.75f)*z.gap?1:-1;
     }
 
     // Ordinary quarters have no narrow returning arm away from the
@@ -131,6 +135,77 @@ final class LoopedDownFlags {
             if (samples>=4 && ++turns==3) return true;
         }
         return false;
+    }
+
+    // A line of returning eighth flags may resolve to a plain up-stem
+    // quarter. Every missing owner needs its own bent flag on both planes.
+    private static List<ScoreNoteEvent> returns(List<ScoreNoteEvent> notes,List<Integer> ids,
+            PlayingTechniqueDetector.Staff row,Ink raw,Ink gray,float left,float width) {
+        var first=notes.get(ids.get(0));
+        var pitch=new ScriptRailGroups.Reader(gray,row.top(),row.gap(),true);
+        scan: for (float factor:new float[]{1,.96f,1.04f}) {
+            float gap=row.gap()*factor;
+            var source=new Ink(raw.gray,raw.w,raw.h,gap);
+            var ink=new Ink(gray.gray,gray.w,gray.h,gap);
+            var reader=new ScriptRailGroups.Reader(ink,row.top(),gap,true);
+            var original=new ScriptRailGroups.Reader(source,row.top(),gap,true);
+            var heads=reader.read(Math.round(left+.7f*gap),Math.round(left+width-1.4f*gap)).stream()
+                    .filter(n -> n.y()>=row.top()-gap && n.y()<=row.bottom()+.5f*gap).toList();
+            if (heads.size()!=7) continue;
+            var result=new ArrayList<ScoreNoteEvent>();
+            int pos=0,normal=0;
+            for (int i=0;i<heads.size();i++) {
+                var head=heads.get(i);
+                int x=head.x(),y=head.y(),step=pitch.step(head);
+                if (head.dir()!=(i==6?-1:1) || source.mass(x,y)<48) continue scan;
+                if (i>0) {
+                    var before=heads.get(i-1);
+                    if (x-before.x()<3*gap || x-before.x()>6.3f*gap
+                            || original.bridges(before,head,true)!=0) continue scan;
+                }
+                if (i<6) {
+                    int confidence=bent(source,ink,x,y);
+                    if (confidence==0) continue scan;
+                    if (confidence==2) normal++;
+                } else {
+                    int support=0;
+                    for (int j=source.dx(.6);j<=source.dx(2.65);j++)
+                        if (source.band(y-j,x-source.dx(.35),x+source.dx(.65),183)>0) support++;
+                    if (support<1.25f*gap) continue scan;
+                }
+                if (pos>=ids.size()) continue scan;
+                var n=notes.get(ids.get(pos));
+                if (Math.abs(left+n.positionInMeasure()*width-x)<=.56f*gap) {
+                    if (Math.abs(n.pageY()*ink.h-y)>.6f*gap || n.clefBottomDiatonic()!=first.clefBottomDiatonic()
+                            || step>=0 && Math.abs(step-n.staffStep())>1 || n.augmentationDots()!=0 && (i==6 || n.stemDirection()!=0 || n.beamCount()!=0
+                            || reader.dot(head,heads.get(i+1),original))) continue scan;
+                    if (i==0 && step>=0 && step!=n.staffStep() && n.writtenAccidental()==ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                            && source.mass(x,y)>source.mass(Math.round(left+n.positionInMeasure()*width),
+                            Math.round(n.pageY()*ink.h))+20) n=n.withStaffStep(step);
+                    if (n.boundaryTies()!=0 && (result.isEmpty() || result.get(result.size()-1).staffStep()==n.staffStep()))
+                        continue scan;
+                    pos++;
+                } else {
+                    if (i==6 || step<0 || step>8 || Math.abs(row.top()+row.gap()*(8-step)/2-y)>.42f*gap
+                            || left+n.positionInMeasure()*width<x) continue scan;
+                    n=new ScoreNoteEvent(first.measureIndex(),(x-left)/width,step,first.staffIndex(),first.staffCount(),
+                            y/(float)ink.h,false).withClef(first.clefBottomDiatonic());
+                }
+                result.add(i==6?n:n.withBeamDotsAndStem(1,0,-1,0));
+            }
+            if (pos==ids.size() && normal>=5) return result;
+        }
+        return null;
+    }
+
+    private static int bent(Ink raw,Ink gray,int x,int y) {
+        boolean shortArm=false;
+        for (int dx=-2;dx<=2;dx++) for (int dy=-2;dy<=2;dy++) {
+            if (centered(raw,x+dx,y+dy,true)==1 && centered(gray,x+dx,y+dy,false)==1) return 2;
+            if (!shortArm && centered(raw,x+dx,y+dy,true,true)==1
+                    && centered(gray,x+dx,y+dy,false,true)==1) shortArm=true;
+        }
+        return shortArm?1:0;
     }
 
     private record Lane(int measure,int index,int count) {}
@@ -158,16 +233,19 @@ final class LoopedDownFlags {
         for (var entry:lanes.entrySet()) {
             var lane=entry.getKey();var ids=entry.getValue();
             int m=lane.measure();
-            if (ids.size()<4 || ids.size()>6 || m<0 || m>=score.measures().size() || m==0 && score.openingPickup()
+            if (ids.size()<4 || ids.size()>7 || m<0 || m>=score.measures().size() || m==0 && score.openingPickup()
                     || score.measures().get(m).cadenceQuarterBeats()!=0) continue;
             var meter=inherited;
             for (var change:score.meterChanges()) if (change.measureIndex()<=m) meter=change;
             if (meter!=null && (meter.numerator()!=4 || meter.denominator()!=4)) continue;
+            var last=notes.get(ids.get(ids.size()-1));
+            boolean rising=last.stemDirection()==1 && last.beamCount()==0 && last.unbeamedDurationBeats()==1;
+            if (!rising && ids.size()>6) continue;
             int opaque=0;
             for (int id:ids) {
                 var n=notes.get(id);
-                if (n.beamCount()>1 || n.stemDirection()>0 || n.unbeamedDurationBeats()>1 || n.tupletDivisor()!=1
-                        || n.tiedFromPrevious() || n.boundaryTies()!=0 || n.augmentationDots()>1 || n.crossStaffBeam()
+                if (n.beamCount()>1 || n.stemDirection()>0 && (!rising || n!=last) || n.unbeamedDurationBeats()>1 || n.tupletDivisor()!=1
+                        || n.tiedFromPrevious() || n.boundaryTies()!=0 && (!rising || n.boundaryTies()>2 || n!=notes.get(ids.get(0))) || n.augmentationDots()>1 || n.crossStaffBeam()
                         || (n.articulations() & ~NoteArticulation.STACCATO)!=0 || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL || n.compactOpening()
                         || n.kind()!=ScoreNoteEvent.Kind.PITCHED || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0
                         || n.harmonicSemitones()!=0 || n.openStringTouch()!=null) {opaque=0;break;}
@@ -193,6 +271,19 @@ final class LoopedDownFlags {
                     for (var col:resolved.detachedColumns()) col.owners().forEach(bound::set);
                 }
                 if (ids.stream().anyMatch(bound::get) || ids.stream().anyMatch(context::ownsNote)) continue;
+                if (rising) {
+                    var result=returns(notes,ids,row,source,ink,left,width);
+                    if (result==null) continue;
+                    if (out==null) out=new ArrayList<>(notes);
+                    int pos=0;
+                    for (var n:result) {
+                        if (pos<ids.size() && n.positionInMeasure()==notes.get(ids.get(pos)).positionInMeasure())
+                            out.set(ids.get(pos++),n);
+                        else additions.add(n);
+                    }
+                    changed.addAll(ids);
+                    break;
+                }
                 var reader=new ScriptRailGroups.Reader(ink,row.top(),gap,true);
                 var original=new ScriptRailGroups.Reader(source,row.top(),gap,true);
                 var heads=reader.read(Math.round(left+.7f*gap),Math.round(left+width-1.4f*gap));

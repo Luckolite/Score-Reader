@@ -8403,15 +8403,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "27a8456d9100400723c8b67398d998b90a048a655f12d882e27913dfe3b5f527",
+      "source_sha256": "75473ee7ca96a68a5bca1827e7508a3f134d557aa3b7d8e92b2ec42131f053e7",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "27a8456d9100400723c8b67398d998b90a048a655f12d882e27913dfe3b5f527",
+      "source_normalized_sha256": "75473ee7ca96a68a5bca1827e7508a3f134d557aa3b7d8e92b2ec42131f053e7",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "7a3677b9eb6d87adfd7ea6f6ff193fd1e23b032b698d7dc7dbdb11546af0013e",
+      "standalone_sha256": "d29356a4ba5ed2ebd9f3b3cc37a358290ea7e934d88ba19691137a7b96de7c08",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
+      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8422,7 +8422,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "7a3677b9eb6d87adfd7ea6f6ff193fd1e23b032b698d7dc7dbdb11546af0013e",
+      "standalone_normalized_sha256": "d29356a4ba5ed2ebd9f3b3cc37a358290ea7e934d88ba19691137a7b96de7c08",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8644,7 +8644,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
+      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -9189,9 +9189,9 @@
     },
     "PolyphonicHalfRests.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PolyphonicHalfRests.java",
-      "source_sha256": "2ff9434fb4fa07d1a38dd3039a0fa07d3a091694db9938012cc3083d5cccb3e4",
-      "source_normalized_sha256": "2ff9434fb4fa07d1a38dd3039a0fa07d3a091694db9938012cc3083d5cccb3e4",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
+      "source_sha256": "f10d96712d372a48fa599b06a9aa006a29ec0756c5405a45ca241a0a7a516ca7",
+      "source_normalized_sha256": "f10d96712d372a48fa599b06a9aa006a29ec0756c5405a45ca241a0a7a516ca7",
+      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
       "scoped_reviewed_app_commit": "56afa5792dc4fdd0a43b59c2e0dfd68cc4ad1b80",
       "reviewed_source_state": "Reviewed committed recognition138 violin-score repair.",
       "review_note": "Shared recognition and playback-direction changes ported with standalone adapters. Redistributable synthetic regressions cover the changed ink and direction rules.",
@@ -9201,10 +9201,10 @@
         "scoped_result_sha256": "9004c52b2a04ec3325b8878576d806ffbce9736364b9e7066e6fb7c85128db1b",
         "scope": "Direct owner substitution for rest-dot evidence. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_sha256": "f4488c5975c10ce33ae52042a5de92db6880232558c9b33a342ab04a94c2ef52",
-      "standalone_normalized_sha256": "f4488c5975c10ce33ae52042a5de92db6880232558c9b33a342ab04a94c2ef52",
+      "standalone_sha256": "c037ce75ec9df87b3f3385e1cb51c04eb11b9a4c9b57abfae01e55195e7cde60",
+      "standalone_normalized_sha256": "c037ce75ec9df87b3f3385e1cb51c04eb11b9a4c9b57abfae01e55195e7cde60",
       "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
     },
     "PortableNoteOrnaments.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PortableNoteOrnaments.java",
@@ -22825,13 +22825,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "b9343a42867b83248734b3d9603775e49bb9bcbe2531597a85740c0303c6c970",
-      "standalone_normalized_sha256": "b9343a42867b83248734b3d9603775e49bb9bcbe2531597a85740c0303c6c970",
-      "source_sha256": "4b71af2b2958bcafafe649e47b8de4b9b9b93f0f8418fd6b03d11ba4376ceef0",
-      "source_normalized_sha256": "4b71af2b2958bcafafe649e47b8de4b9b9b93f0f8418fd6b03d11ba4376ceef0",
-      "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
+      "standalone_sha256": "6214e53bdab5ffbb4443afeceb88818fbf984ec640edc6f0d2def0f29dc16d4e",
+      "standalone_normalized_sha256": "6214e53bdab5ffbb4443afeceb88818fbf984ec640edc6f0d2def0f29dc16d4e",
+      "source_sha256": "3c3f93811ad407c42c7c1133bf50c0926307d2b544d08937abd2550189f43d3a",
+      "source_normalized_sha256": "3c3f93811ad407c42c7c1133bf50c0926307d2b544d08937abd2550189f43d3a",
+      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
       "layout_review": "Package rename only. Both readers share layout and timing checks.",
-      "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
+      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -31606,40 +31606,40 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LoopedDownFlags.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/LoopedDownFlags.java",
       "license": "Apache-2.0",
-      "source_sha256": "1a49cd5ef18ad820dcff7bf5e154c879ff15790c3adc2eecbc56b6b0aa2c7232",
-      "source_normalized_sha256": "1a49cd5ef18ad820dcff7bf5e154c879ff15790c3adc2eecbc56b6b0aa2c7232",
-      "standalone_sha256": "72845e325f4b3b4195e661ee78a3990779e7359823f9a204037526d868f88f05",
-      "standalone_normalized_sha256": "72845e325f4b3b4195e661ee78a3990779e7359823f9a204037526d868f88f05",
-      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "source_sha256": "d8939b44571d614df7ac6fc6d24c96f808a4a1234f36f0bb9c80d690f5bb90ac",
+      "source_normalized_sha256": "d8939b44571d614df7ac6fc6d24c96f808a4a1234f36f0bb9c80d690f5bb90ac",
+      "standalone_sha256": "b4d0003f9433ad3426b1ab03390a5b0a4886093eab950b4443d469743c54b45c",
+      "standalone_normalized_sha256": "b4d0003f9433ad3426b1ab03390a5b0a4886093eab950b4443d469743c54b45c",
+      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters.",
-      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
     },
     "LoopedDownFlagsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LoopedDownFlagsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LoopedDownFlagsTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "e276925a4d2dbffbeba2372c6d91e09074ecba9163c445aca3422e69f0e4be0c",
-      "source_normalized_sha256": "e276925a4d2dbffbeba2372c6d91e09074ecba9163c445aca3422e69f0e4be0c",
-      "standalone_sha256": "eae051344cfbe7e5e8fa6ada1497a3201ec088b6e21df5ef832abe67780d921b",
-      "standalone_normalized_sha256": "eae051344cfbe7e5e8fa6ada1497a3201ec088b6e21df5ef832abe67780d921b",
-      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "source_sha256": "54d2ecebfcd215e84be79a73d172c676395f11c868af4713c1b10a7e82308c7f",
+      "source_normalized_sha256": "54d2ecebfcd215e84be79a73d172c676395f11c868af4713c1b10a7e82308c7f",
+      "standalone_sha256": "3fbaa79503562a70315f455c331ef6e3efcf54311cbfe0d80a0c5c0db630e62b",
+      "standalone_normalized_sha256": "3fbaa79503562a70315f455c331ef6e3efcf54311cbfe0d80a0c5c0db630e62b",
+      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters.",
-      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
     },
     "ScriptRailGroups.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScriptRailGroups.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScriptRailGroups.java",
       "license": "Apache-2.0",
-      "source_sha256": "d8621c5235167039ebbbebdf995592bfdebf8a4148ca9e7e629d1cdf893e475d",
-      "source_normalized_sha256": "d8621c5235167039ebbbebdf995592bfdebf8a4148ca9e7e629d1cdf893e475d",
-      "standalone_sha256": "86185f46978b7603e4eff3c5c853bee6700c18588317dd21d478eabc3b2cea2b",
-      "standalone_normalized_sha256": "86185f46978b7603e4eff3c5c853bee6700c18588317dd21d478eabc3b2cea2b",
-      "reviewed_app_commit": "7f6a41da4d67774ccc20355e4beb723236be33bd",
+      "source_sha256": "de36ea11963ac5959dcd08640ca6da43fdf4266a6d8357e1059bf6e4d9834bc2",
+      "source_normalized_sha256": "de36ea11963ac5959dcd08640ca6da43fdf4266a6d8357e1059bf6e4d9834bc2",
+      "standalone_sha256": "41ba2d7fc8d6b8b8f07bf000d45e0293865f3644d34602b7d0cb11b9b01646d3",
+      "standalone_normalized_sha256": "41ba2d7fc8d6b8b8f07bf000d45e0293865f3644d34602b7d0cb11b9b01646d3",
+      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters.",
-      "accuracy_review": "Register ambiguous seconds by printed position, common shaft and flag before rechecking the full pair. Verify both planes before joining a manuscript run and keep hollow chord stems separate from barlines."
+      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
     },
     "ScriptRailGroupsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScriptRailGroupsTest.java",
@@ -32427,27 +32427,27 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParallelManuscriptLanes.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ParallelManuscriptLanes.java",
       "license": "Apache-2.0",
-      "source_sha256": "bb6b0bf02ece19fdb49b4cf036b2475c0f60efeaf430b04f4b69c4ada35f5202",
-      "source_normalized_sha256": "bb6b0bf02ece19fdb49b4cf036b2475c0f60efeaf430b04f4b69c4ada35f5202",
-      "standalone_sha256": "2bebaed206ee60c625651fcbc66640094526bfb97b61b30c46ee7c844a65b2f6",
-      "standalone_normalized_sha256": "2bebaed206ee60c625651fcbc66640094526bfb97b61b30c46ee7c844a65b2f6",
-      "reviewed_app_commit": "7f6a41da4d67774ccc20355e4beb723236be33bd",
+      "source_sha256": "a1af5c510ea60bbb0c113346beaeb2c1554c201a1a312f34df172ff25ba47194",
+      "source_normalized_sha256": "a1af5c510ea60bbb0c113346beaeb2c1554c201a1a312f34df172ff25ba47194",
+      "standalone_sha256": "0e6d42c7799995b1ccab2c234d3e8cd4da95feeadaa277308c7436d598e9bd95",
+      "standalone_normalized_sha256": "0e6d42c7799995b1ccab2c234d3e8cd4da95feeadaa277308c7436d598e9bd95",
+      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Review paired sloping manuscript beams, ledger ink, unbarred text, attached ornaments, compound and simple pulse evidence while preserving platform adapters.",
-      "accuracy_review": "Register ambiguous seconds by printed position, common shaft and flag before rechecking the full pair. Verify both planes before joining a manuscript run and keep hollow chord stems separate from barlines."
+      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
     },
     "ParallelManuscriptLanesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ParallelManuscriptLanesTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ParallelManuscriptLanesTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "4e9e366429e7b0ffd4ddaacca5570d9d9a3966ceee8f10c69fdcca0603397fea",
-      "source_normalized_sha256": "4e9e366429e7b0ffd4ddaacca5570d9d9a3966ceee8f10c69fdcca0603397fea",
-      "standalone_sha256": "6d2e202da18cf4ddfeb6a701c62aa62aa8d41ff85396df9e3f2d1c3cd785ca8a",
-      "standalone_normalized_sha256": "6d2e202da18cf4ddfeb6a701c62aa62aa8d41ff85396df9e3f2d1c3cd785ca8a",
-      "reviewed_app_commit": "7f6a41da4d67774ccc20355e4beb723236be33bd",
+      "source_sha256": "3472931e52e153aaa82b59f1e7a90f4f0ac150ca26ad398a69084d4782012733",
+      "source_normalized_sha256": "3472931e52e153aaa82b59f1e7a90f4f0ac150ca26ad398a69084d4782012733",
+      "standalone_sha256": "747fc503d9a3b4f27a500f326473dbdd89788cdd8e1fbfd9479d0dc3c304c0eb",
+      "standalone_normalized_sha256": "747fc503d9a3b4f27a500f326473dbdd89788cdd8e1fbfd9479d0dc3c304c0eb",
+      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Review paired sloping manuscript beams, ledger ink, unbarred text, attached ornaments, compound and simple pulse evidence while preserving platform adapters.",
-      "accuracy_review": "Register ambiguous seconds by printed position, common shaft and flag before rechecking the full pair. Verify both planes before joining a manuscript run and keep hollow chord stems separate from barlines."
+      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
     },
     "ConflictingLiteralDynamicTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ConflictingLiteralDynamicTest.java",
@@ -33062,12 +33062,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PolyphonicHalfRestsOwnerTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PolyphonicHalfRestsOwnerTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "a883edd0031465bfb02cad44fc29009059ab5f2292217f7198faa43e0c3aaa11",
-      "source_normalized_sha256": "a883edd0031465bfb02cad44fc29009059ab5f2292217f7198faa43e0c3aaa11",
-      "standalone_sha256": "497639161a0db8c1eec483d2426b8756ab24721af14a2c7c712d07706291f61b",
-      "standalone_normalized_sha256": "497639161a0db8c1eec483d2426b8756ab24721af14a2c7c712d07706291f61b",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "source_sha256": "067808ee2524b7a3cab2b9fae7c179950e394a44485c2edd128546521803adaf",
+      "source_normalized_sha256": "067808ee2524b7a3cab2b9fae7c179950e394a44485c2edd128546521803adaf",
+      "standalone_sha256": "2da5a562a46cafa7bd33930a02ea531a8007b7893780f6a417937bcee481062a",
+      "standalone_normalized_sha256": "2da5a562a46cafa7bd33930a02ea531a8007b7893780f6a417937bcee481062a",
+      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
+      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
     },
     "MixedBeamEndingTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MixedBeamEndingTest.java",
@@ -33581,12 +33581,12 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LedgerDividedOval.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/LedgerDividedOval.java",
       "license": "Apache-2.0",
-      "source_sha256": "7cf04ba611e81f945aad4097b8f58896bd0bbf0393bbc4569d3605dbfb64066b",
-      "source_normalized_sha256": "7cf04ba611e81f945aad4097b8f58896bd0bbf0393bbc4569d3605dbfb64066b",
-      "standalone_sha256": "0d0b550a77e0c9667483ba8b4743b6d6b7f8f1c0430953ca43174b5c89237b60",
-      "standalone_normalized_sha256": "0d0b550a77e0c9667483ba8b4743b6d6b7f8f1c0430953ca43174b5c89237b60",
-      "reviewed_app_commit": "6860fccd4153f6493f0a434917643cedac783357",
-      "accuracy_review": "Check the printed flag returns and paired clocks before accepting a fuller view. Quantize the staff crossing height to raster samples. Distinguish a single ledger-divided oval from two hollow heads. Align identical rest numeral coverage."
+      "source_sha256": "3a9d2d7b5803fe961a841366faa2eb6abad1462c35bbb14a867a49d11d73f166",
+      "source_normalized_sha256": "3a9d2d7b5803fe961a841366faa2eb6abad1462c35bbb14a867a49d11d73f166",
+      "standalone_sha256": "170f495585bdd848b59a612e5d7eaf2a10f70d16d00b252c5930564ce804f231",
+      "standalone_normalized_sha256": "170f495585bdd848b59a612e5d7eaf2a10f70d16d00b252c5930564ce804f231",
+      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
+      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
     },
     "TwinFlagReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TwinFlagReviewTest.java",
@@ -33741,6 +33741,28 @@
       "standalone_normalized_sha256": "25431aea5e37dc194f2d70a923098c31716b43c81d89ed21f97eaeca2a323ce1",
       "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
       "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
+    },
+    "CroppedFlagReviewTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CroppedFlagReviewTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CroppedFlagReviewTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "e810551f3400faaa7d46e33aa6ff466411d9ab69dd3a955f1118e7ce84e54495",
+      "source_normalized_sha256": "e810551f3400faaa7d46e33aa6ff466411d9ab69dd3a955f1118e7ce84e54495",
+      "standalone_sha256": "c6d22bcb57c010b59ecde0b17597e03bfdc5f4b3943bf49aa15eaf59b1b50792",
+      "standalone_normalized_sha256": "c6d22bcb57c010b59ecde0b17597e03bfdc5f4b3943bf49aa15eaf59b1b50792",
+      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
+      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
+    },
+    "TripleFlagFragmentTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/TripleFlagFragmentTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TripleFlagFragmentTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "fd929c37bb9d5fcceb747bec03f89d0a5b8bd1657d1dbd1d05f2289832bd9d7f",
+      "source_normalized_sha256": "fd929c37bb9d5fcceb747bec03f89d0a5b8bd1657d1dbd1d05f2289832bd9d7f",
+      "standalone_sha256": "814e6023d3f0500868e36c7b53b1f21389e8ebcfe1f60cc8c2fd578cb2b37269",
+      "standalone_normalized_sha256": "814e6023d3f0500868e36c7b53b1f21389e8ebcfe1f60cc8c2fd578cb2b37269",
+      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
+      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
     }
   },
   "finite_curved_approach_review": {

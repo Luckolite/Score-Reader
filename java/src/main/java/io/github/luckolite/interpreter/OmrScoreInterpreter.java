@@ -1147,6 +1147,8 @@ final class OmrScoreInterpreter {
                     head.area, head.centerX, head.centerY, strips));
         }
         removeBassClefDots(notationHeads, staffs, measures, gray, annotationGray, width, height);
+        notationHeads.removeIf(head -> tripleFlagFragment(
+                head, rawHeadComponents, staffs, labels, gray, annotationGray, width, height));
         notationHeads.removeIf(head -> bassClefBulbHead(
                 labels, gray, annotationGray, width, height, head, staffs, rawClefGlyphs));
         notationHeads.removeIf(
@@ -41095,6 +41097,77 @@ final class OmrScoreInterpreter {
             float distance = towardStaff * (peer.centerY - head.centerY);
             if (distance > .8f * gap && distance < 2.7f * gap
                     && Math.abs(peer.centerX - head.centerX) < .3f * gap) return true;
+        }
+        return false;
+    }
+
+    /** A down- or up-stemmed triple flag can leave a head-sized fragment at its return.
+     * Two neighboring returns can also outline an apparent oval between their shafts. */
+    private static boolean tripleFlagFragment(Component fragment, List<Component> heads, List<Staff> staffs,
+            byte[] labels, byte[] gray, byte[] raw, int width, int height) {
+        if (gray == raw || !sameRaster(gray, raw) || !sameRaster(labels, gray)
+                || gray.length != (long) width * height) return false;
+        Staff staff = nearestHeadStaff(staffs, fragment.centerY);
+        if (staff == null) return false;
+        float gap = staff.pitchGap;
+        if (gap < 6 || gap > 26 || fragment.area > .61f * gap * gap
+                || fragment.maxX - fragment.minX > 1.55f * gap || fragment.maxY - fragment.minY > 1.3f * gap)
+            return false;
+        int x = Math.round(fragment.centerX), y = Math.round(fragment.centerY), r = Math.round(.7f * gap);
+        if (x < r || x + r >= width || y < r || y + r >= height) return false;
+        int symbols = 0;
+        for (int row = y - r; row <= y + r; row++)
+            for (int col = x - r; col <= x + r; col++) {
+                int at = row * width + col;
+                if (labels[at] == OmrMeasurePostProcessor.SYMBOL
+                        && Math.max(gray[at] & 255, raw[at] & 255) < 170) symbols++;
+            }
+        if (symbols < .14f * gap * gap) return false;
+        int outside = 0, inside = 0;
+        for (var head : heads) {
+            int side = head.centerY > fragment.centerY ? 1 : -1;
+            float distance = side * (head.centerY - fragment.centerY);
+            if (distance < 1.35f * gap || distance > 3.25f * gap
+                    || Math.abs(head.centerX - fragment.centerX) > 1.65f * gap
+                    || !printedFilledOval(gray, width, head, gap) || !printedFilledOval(raw, width, head, gap)) continue;
+            var shaft = PairedTremoloInk.stem(gray, width, height, head.centerX, head.centerY, gap, side);
+            if (shaft == null || side * (shaft.headY() - shaft.endY()) < 4f * gap
+                    || side * (shaft.headY() - shaft.endY()) > 5f * gap) continue;
+            float dx = (fragment.centerX - shaft.x()) / gap;
+            float dy = side * (fragment.centerY - shaft.endY()) / gap;
+            boolean center = dx > .2f && dx < .85f && dy > 1.3f && dy < 2.4f;
+            boolean far = dx > 1f && dx < 1.5f && dy > 2 && dy < 3.2f;
+            boolean near = dx < -.1f && dx > -.75f && dy > 1.3f && dy < 2.45f;
+            if (!center && !far && !near) continue;
+            var source = PairedTremoloInk.stem(raw, width, height, head.centerX, head.centerY, gap, side);
+            if (source == null || Math.abs(source.x() - shaft.x()) > .15f * gap
+                    || Math.abs(source.endY() - shaft.endY()) > .2f * gap
+                    || !attachedTripleFlag(labels, gray, width, height, shaft, gap, side)
+                    || !attachedTripleFlag(labels, raw, width, height, source, gap, side)) continue;
+            if (center) return true;
+            if (far) outside = side;
+            if (near) inside = side;
+            if (inside != 0 && inside == outside) return true;
+        }
+        return false;
+    }
+
+    private static boolean attachedTripleFlag(byte[] labels, byte[] ink, int width, int height,
+            PairedTremoloInk.Stem stem, float gap, int side) {
+        if (side * (stem.headY() - stem.endY()) < 3.7f * gap) return false;
+        int minimum = Math.max(2, Math.round(.24f * gap));
+        // An even-width stem can put its reported center just left of its darkest column.
+        for (int x = stem.x(); x <= stem.x() + 1 && x + gap < width; x++) {
+            int mask = 0, shaft = 0;
+            for (int d = 1; d < 3.65f * gap; d++) {
+                int at = (stem.endY() + side * d) * width + x;
+                if ((ink[at] & 255) >= 190) continue;
+                shaft++;
+                if (labels[at] == OmrMeasurePostProcessor.SYMBOL) mask++;
+            }
+            if (shaft < 3f * gap || mask < .8f * gap) continue;
+            var axis = new PairedTremoloInk.Stem(x, stem.headY(), stem.endY());
+            if (PairedTremoloInk.flagRibbons(ink, width, height, axis, gap, side, minimum, true)) return true;
         }
         return false;
     }

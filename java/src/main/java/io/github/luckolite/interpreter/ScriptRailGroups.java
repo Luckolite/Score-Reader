@@ -93,7 +93,15 @@ final class ScriptRailGroups {
         }
 
         int bridges(Head a, Head b, boolean rejectThird) {
-            if (b.shaft-a.shaft > 4*gap || b.shaft-a.shaft < gap) return 0;
+            return bridges(a,b,rejectThird,false);
+        }
+
+        boolean singleRail(Head a,Head b) {
+            return bridges(a,b,true,true)==1;
+        }
+
+        private int bridges(Head a,Head b,boolean rejectThird,boolean continuous) {
+            if (b.shaft-a.shaft > (continuous?5.6:4)*gap || b.shaft-a.shaft < gap) return 0;
             int first = 0, second = 0;
             for (int j = 1; j <= 5; j++) {
                 int x = a.shaft + (b.shaft-a.shaft)*j/6;
@@ -113,6 +121,7 @@ final class ScriptRailGroups {
                     prev = mid;
                     if (count == 2 && !rejectThird) break;
                 }
+                if (continuous && count!=1) return 0;
                 if (count > 0) first++;
                 if (count == 2) second++;
             }

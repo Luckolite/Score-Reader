@@ -234,6 +234,7 @@ final class PolyphonicHalfRests {
                                 if (bounds == null
                                         || hy >= bounds[0] - g * .2f && hy <= bounds[1] + g * .2f
                                         || sharesHeadCore(hx, hy, g, left, right, bounds[0], bounds[1], rule)
+                                        || lowerRim(gray, w, hx, hy, g, left, right, bounds[0], bounds[1])
                                         || bounds[0] < measureTop
                                         || bounds[1] > measureBottom) continue;
                                 float cy = (bounds[0] + bounds[1]) * .5f / h,
@@ -322,6 +323,21 @@ final class PolyphonicHalfRests {
     static boolean sharesHeadCore(float x, float y, float gap, int left, int right, int top, int bottom, int rule) {
         return x >= left && x <= right && Math.abs(y - rule) <= gap * .20f + .5f
                 && Math.abs(y - (top + bottom) * .5f) < gap * .46f + .5f;
+    }
+
+    // The underside of a filled head can look flat where it touches
+    // a staff rule. Check for uninterrupted ink all the way to its centre.
+    static boolean lowerRim(byte[] gray, int w, float x, float y, float gap,
+            int left, int right, int top, int bottom) {
+        if (x < left || x > right || y >= top || bottom - y > .6f * gap
+                || top - y > .35f * gap || y < 0 || bottom >= gray.length / w) return false;
+        for (int row = Math.round(y); row <= top; row++) {
+            int dark = 0;
+            for (int col = left; col <= right; col++)
+                if ((gray[row * w + col] & 255) < 160) dark++;
+            if (dark < .51f * gap) return false;
+        }
+        return true;
     }
 
     private static boolean noteBeamOwnsPlate(

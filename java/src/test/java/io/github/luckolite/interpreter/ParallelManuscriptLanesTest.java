@@ -440,4 +440,132 @@ public class ParallelManuscriptLanesTest {
         fill(418,155,3,30,50);
         assertSame(page,decode(page,ink.clone()));
     }
+
+    private ScorePageInterpretation changing(boolean turn, boolean conflict) {
+        ink=new byte[W*H];
+        java.util.Arrays.fill(ink,(byte)240);
+        var notes=new ArrayList<ScoreNoteEvent>();
+        for (int staff=0;staff<2;staff++) {
+            int top=50+160*staff;
+            for (int j=0;j<5;j++) fill(10,top+16*j,540,1,145);
+            for (int j=0;j<9;j++) {
+                int x=65+j*55-(staff==1 && j==0?15:0),step=4+staff+(j==6 && staff==1 && conflict?1:0);
+                int y=top+(8-step)*8;
+                boolean up=staff==0 && j<4,flag=staff==1 && j==0;
+                fill(x-6,y-6,13,13,50);
+                int rail=up?top-16:top+72;
+                fill(x+1,Math.min(y,rail),3,Math.abs(rail-y),45);
+                if (flag) {
+                    fill(x+34,y-16,3,60,45);
+                    if (turn) fill(x+2,y+41,34,5,50);
+                } else if (j!=3 && j!=8) {
+                    fill(x+1,rail-4,57,8,50);
+                    if (j==7) fill(x+1,rail-17,57,7,50);
+                }
+                if (j==(staff==0?6:2)) continue;
+                var n=new ScoreNoteEvent(0,x/(float)W,step,staff,3,y/(float)H,false);
+                notes.add(flag?n.withBeamAndStem(0,0,1):n.withBeamAndStem(1,up?1:-1,0));
+            }
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)),notes);
+    }
+
+    @Test public void opposedGroupsPreserveTheSeparateFlagAndAllClockOwners() {
+        var input=changing(true,false);
+        var result=ParallelManuscriptLanes.apply(input,ink,ink.clone(),W,H,staves,0);
+        assertEquals(18,result.notes().size());
+        assertEquals(4,result.beamSource().groups().size());
+        assertEquals(1,result.beamSource().detachedColumns().size());
+        var clock=new IdentityHashMap<ScoreNoteEvent,GrandStaffPulseClock.Placement>();
+        ParallelManuscriptLanes.place(result,clock);
+        assertEquals(18,clock.size());
+        for (int staff=0;staff<2;staff++) {
+            int key=staff;
+            var part=result.notes().stream().filter(n -> n.staffIndex()==key).toList();
+            assertEquals(new GrandStaffPulseClock.Placement(0,.5,4),clock.get(part.get(0)));
+            assertEquals(new GrandStaffPulseClock.Placement(3.75,.25,4),clock.get(part.get(8)));
+        }
+    }
+
+    @Test public void disagreementOrPickupCannotImportTheOtherPartsClock() {
+        var input=changing(true,false);
+        var pickup=input.withOpeningPickup(true);
+        assertSame(pickup,ParallelManuscriptLanes.apply(pickup,ink,ink.clone(),W,H,staves,0));
+        var raw=ink.clone();
+        changing(false,false);
+        assertSame(input,ParallelManuscriptLanes.apply(input,ink,raw,W,H,staves,0));
+        var conflict=changing(true,true);
+        assertSame(conflict,ParallelManuscriptLanes.apply(conflict,ink,ink.clone(),W,H,staves,0));
+    }
+
+    private ScorePageInterpretation broadBeam(boolean mark,boolean second) {
+        ink=new byte[W*H];
+        java.util.Arrays.fill(ink,(byte)240);
+        var notes=new ArrayList<ScoreNoteEvent>();
+        for (int j=0;j<5;j++) fill(10,210+16*j,550,1,145);
+        int[] positions={65,158,295,373,451};
+        for (int j=0;j<positions.length;j++) {
+            int x=positions[j];
+            fill(x-6,220,13,13,50);
+            fill(x+1,226,3,48,45);
+            if (j==1 && mark) fill(x+57,222,6,6,45);
+            if (j>=2 && j<4) {
+                fill(x+1,270,80,8,45);
+                if (second) fill(x+1,257,80,7,45);
+            }
+            if (j<4) notes.add(new ScoreNoteEvent(0,x/(float)W,6,1,3,226f/H,
+                    false,0,j<2?0:2,2,j<2?1:0));
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)),notes);
+    }
+
+    @Test public void broadRailRequiresContinuousInkAndAnIndependentDot() {
+        var input=broadBeam(true,false);
+        var result=ParallelManuscriptLanes.apply(input,ink,ink.clone(),W,H,staves,0);
+        assertEquals(5,result.notes().size());
+        assertEquals(1,result.notes().get(1).augmentationDots());
+        assertEquals(List.of(1,1),result.beamSource().groups().get(0).bridges());
+        var raw=ink.clone();
+        broadBeam(false,false);
+        assertSame(input,ParallelManuscriptLanes.apply(input,ink,raw,W,H,staves,0));
+        broadBeam(true,true);
+        assertSame(input,ParallelManuscriptLanes.apply(input,raw,ink,W,H,staves,0));
+    }
+
+    private ScorePageInterpretation shadedHalf(boolean stem,boolean lead) {
+        ink=new byte[W*H];
+        java.util.Arrays.fill(ink,(byte)240);
+        var notes=new ArrayList<ScoreNoteEvent>();
+        for (int j=0;j<5;j++) fill(10,210+16*j,550,1,145);
+        if (lead) {
+            fill(58,204,13,13,50);
+            notes.add(new ScoreNoteEvent(0,.01f,8,1,3,210f/H,false,0,0,2,1));
+        }
+        fill(134,244,13,13,50);
+        fill(141,200,3,50,50);
+        fill(474,204,13,13,50);
+        fill(481,210,3,64,50);
+        for (int y=-14;y<=14;y++) for (int x=-15;x<=15;x++) {
+            int r=4*x*x+5*y*y;
+            if (r<860 && r>210) fill(310+x,210+y,1,1,50);
+        }
+        if (stem) fill(320,210,3,64,50);
+        notes.add(new ScoreNoteEvent(0,80/500f,3,1,3,250f/H,false,0,0,2,1).withStemDirection(1));
+        notes.add(new ScoreNoteEvent(0,250/500f,7,1,3,215f/H,false,0,0,2,4));
+        notes.add(new ScoreNoteEvent(0,420/500f,8,1,3,210f/H,false,0,0,2,1));
+        return new ScorePageInterpretation(List.of(new MeasureRegion(60f/W,560f/W,0,1)),notes);
+    }
+
+    @Test public void aStaffLineInsideAnOpenHeadNeedsAnAttachedShaft() {
+        var input=shadedHalf(true,false);
+        var result=ParallelManuscriptLanes.apply(input,ink,ink.clone(),W,H,staves,0);
+        assertEquals(8,result.notes().get(1).staffStep());
+        assertEquals(2,result.notes().get(1).unbeamedDurationBeats(),0);
+        var raw=ink.clone();
+        shadedHalf(false,false);
+        assertSame(input,ParallelManuscriptLanes.apply(input,ink,raw,W,H,staves,0));
+        assertSame(input,ParallelManuscriptLanes.apply(input,raw,ink,W,H,staves,0));
+        var extra=shadedHalf(true,true);
+        assertSame(extra,ParallelManuscriptLanes.apply(extra,ink,ink.clone(),W,H,staves,0));
+    }
 }

@@ -85,4 +85,16 @@ final class LedgerDividedOval {
         }
         return support>=1.83f*ink.gap() && broad<.6f*ink.gap();
     }
+    // The top line can cross an oversized open head. Match its two
+    // enclosed paper regions, wider outline and single continuing stem.
+    static boolean topHalf(LoopedDownFlags.Ink raw,LoopedDownFlags.Ink gray,int x,int line) {
+        float g=raw.gap();
+        for (int a=x-raw.dx(.3);a<=x+raw.dx(.3);a++) {
+            if (!singleOutline(raw,a,line) || !singleOutline(gray,a,line)
+                    || !plainShaft(raw,a,line) || gray.stem(a,line)<g) continue;
+            if (HollowLedgerCenter.straddlesShadedStaffRule(raw.gray(),raw.w(),raw.h(),a,line,1.12f*g)
+                    && HollowLedgerCenter.straddlesShadedStaffRule(gray.gray(),gray.w(),gray.h(),a,line,1.12f*g)) return true;
+        }
+        return false;
+    }
 }

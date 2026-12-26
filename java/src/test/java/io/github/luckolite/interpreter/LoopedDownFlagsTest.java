@@ -123,4 +123,45 @@ public final class LoopedDownFlagsTest {
         centeredFlags(true,false);
         assertSame(page,LoopedDownFlags.ensemble(page,null,gray,gray.clone(),W,H,ROWS));
     }
+
+    private ScorePageInterpretation returningLine(boolean bend,int omit) {
+        Arrays.fill(gray,(byte)255);
+        for (int j=0;j<5;j++) box(0,50+20*j,W,1);
+        var notes=new ArrayList<ScoreNoteEvent>();
+        for (int j=0;j<7;j++) {
+            int x=85+106*j,y=j==6?110:70;
+            box(x-8,y-8,17,17);
+            if (j==6) box(x+1,y-60,3,60);
+            else {
+                box(x+1,y,3,60);
+                box(x+42,y-20,3,77);
+                if (bend || j!=2) box(x+2,y+52,42,6);
+            }
+            if (j<omit) continue;
+            notes.add(new ScoreNoteEvent(0,x/(float)W,j==6?2:6,0,3,y/(float)H,false,0,0,2,1)
+                    .withStemDirection(j==6?1:0));
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)),notes);
+    }
+
+    @Test public void returningFlagsDoNotShareARailWithTheUpwardQuarter() {
+        var page=returningLine(true,3);
+        var result=LoopedDownFlags.ensemble(page,null,gray,gray.clone(),W,H,ROWS);
+        assertEquals(List.of(1,1,1,1,1,1,0),result.notes().stream().map(ScoreNoteEvent::beamCount).toList());
+        assertEquals(7,result.clockContextSource().noteCount());
+        assertSame(page.notes().get(3),result.notes().get(6));
+        var raw=gray.clone();
+        returningLine(false,3);
+        assertSame(page,LoopedDownFlags.ensemble(page,null,gray,raw,W,H,ROWS));
+        assertSame(page,LoopedDownFlags.ensemble(page,null,raw,gray,W,H,ROWS));
+    }
+
+    @Test public void anIsolatedDotCannotBeAbsorbedIntoAFlag() {
+        var page=returningLine(true,0);
+        var notes=new ArrayList<>(page.notes());
+        notes.set(2,notes.get(2).withBeamDotsAndStem(0,1,0,1));
+        var dotted=new ScorePageInterpretation(page.measures(),notes);
+        box(85+106*2+65,60,7,7);
+        assertSame(dotted,LoopedDownFlags.ensemble(dotted,null,gray,gray.clone(),W,H,ROWS));
+    }
 }
