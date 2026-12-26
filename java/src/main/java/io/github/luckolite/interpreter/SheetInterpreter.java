@@ -1586,6 +1586,7 @@ public final class SheetInterpreter {
         if (physicalPage == 0 && (inheritedMeter == null || inheritedMeter.numerator() == 4 && inheritedMeter.denominator() == 4))
             complete = RepeatedRestBeamClock.apply(complete, annotationGray, width, height, staffs);
         complete = PrintedBeamCompletion.secondary(complete, gray, annotationGray, width, height, staffs);
+        complete = CompoundEighthLanes.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs, physicalPage);
         return new AnalyzedPage(
                 complete,
                 clockAnalysis.notes(),

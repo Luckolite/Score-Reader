@@ -1703,6 +1703,7 @@ final class GrandStaffPulseClock {
         AlignedTupletPulses.placements(score).forEach(result::putIfAbsent);
         ParallelSubdivisionClock.place(score, result);
         ClippedBassRun.place(score, rows, result);
+        CompoundEighthLanes.place(score, result);
         return result;
     }
 
