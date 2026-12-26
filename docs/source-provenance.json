@@ -32506,13 +32506,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CompoundEighthLanes.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CompoundEighthLanes.java",
       "license": "Apache-2.0",
-      "source_sha256": "c6e3173c5011811a3d87fbc8cb85e9d63bd594e1f69212b3bee592494d844479",
-      "source_normalized_sha256": "29edf93c9419770067bcef650678b37381aae7384be68afcf3a54f726db36e07",
-      "standalone_sha256": "d657caf164dd8214d81ba5eaa24f866dc0b8c0b85623dac52a1f7995f93b474a",
-      "standalone_normalized_sha256": "95df36b354888b9ffc1fc29dfff75505d682c0fc46d504a67b160a1fd0bdc099",
-      "reviewed_app_commit": "fe2a1a15b3222a45e76d32203aa7327da724ee8c",
+      "source_sha256": "a800f492ea72fe490b032f5aa8ddeba33254e6d52c46817819a52ee052a5c275",
+      "source_normalized_sha256": "f65c0e13218fd31f0b3eddafe4c14392e2531ec978bb332770d0e4ef0b14d669",
+      "standalone_sha256": "3e72f458a44ce60c756973bb4741db320461ae687c97952ec57e4fadced424ac",
+      "standalone_normalized_sha256": "af72200a212f6b2ade0701a02a27b81f8ad69b3a45843b36926d8e1cbea53e34",
+      "reviewed_app_commit": "ec6e2e4e38146caced032917f1de1fe13dc04c07",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Both runtimes require two independently supported single rails and complete shaft ownership before closing a six-eighth bass lane. Shared timing uses the retained beam groups. The standalone source can also receive an explicit inherited meter while the generated app scanner uses the retained page meter."
+      "review_note": "Both runtimes require dual-plane compact ink, supported staff position and an attached beam shaft before inserting a missing eighth-note head. Existing adjacent full lanes corroborate the incomplete compound-bar pattern."
     },
     "guide-completion.java.inc": {
       "source_path": "tools/guide-sources/fragments/guide-completion.java.inc",
@@ -32530,13 +32530,13 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundEighthLanesTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompoundEighthLanesTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "b18b209de142c5b058d1bef6c5b1ab8616aec23359615bfd263c0dfc58b889ce",
-      "source_normalized_sha256": "b18b209de142c5b058d1bef6c5b1ab8616aec23359615bfd263c0dfc58b889ce",
-      "standalone_sha256": "aea3bf934975d959095b679f1b3e8460374975756b5040cee3226ea83bf9afb9",
-      "standalone_normalized_sha256": "aea3bf934975d959095b679f1b3e8460374975756b5040cee3226ea83bf9afb9",
-      "reviewed_app_commit": "fe2a1a15b3222a45e76d32203aa7327da724ee8c",
+      "source_sha256": "f661678c83b1174b0a843be8d38ead6119a28259c9cf276eb3bf927ef5f36b16",
+      "source_normalized_sha256": "25ebe20cc5daadf5783c6feea2a7832bf756924fa6faf78d0000e61961d57f26",
+      "standalone_sha256": "a17f8449533cc06cef27d130aa2a45bf6984f6ec0ab4aae419be931e8440c70b",
+      "standalone_normalized_sha256": "4a08a71f58dd79ff04f720e9c45f1201e6cba098a374045b8679bdd83848ac20",
+      "reviewed_app_commit": "ec6e2e4e38146caced032917f1de1fe13dc04c07",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Both runtimes require two independently supported single rails and complete shaft ownership before closing a six-eighth bass lane. Shared timing uses the retained beam groups. The standalone source can also receive an explicit inherited meter while the generated app scanner uses the retained page meter."
+      "review_note": "Both runtimes require dual-plane compact ink, supported staff position and an attached beam shaft before inserting a missing eighth-note head. Existing adjacent full lanes corroborate the incomplete compound-bar pattern."
     }
   },
   "finite_curved_approach_review": {

@@ -56,4 +56,47 @@ public class CompoundEighthLanesTest {
         var duple=score.withMeterChanges(List.of(new ScoreMeterChange(0,3,4)));
         assertSame(duple,CompoundEighthLanes.apply(duple,null,ink(false),ink(false),W,H,ROWS,0));
     }
+
+    private static byte[] twoSystems(boolean eraseMissingBody) {
+        byte[] page=new byte[2*W*H];
+        byte[] top=ink(false),bottom=ink(false);
+        if(eraseMissingBody) for(int y=Y[4]-4;y<=Y[4]+4;y++)
+            Arrays.fill(bottom,y*W+X[4]-6,y*W+X[4]+5,(byte)255);
+        System.arraycopy(top,0,page,0,top.length);
+        System.arraycopy(bottom,0,page,top.length,bottom.length);
+        return page;
+    }
+
+    private static ScorePageInterpretation missingNote() {
+        var n=new ArrayList<ScoreNoteEvent>();
+        for(int system=0;system<2;system++) for(int i=0;i<X.length;i++) {
+            if(system==1 && i==4) continue;
+            n.add(new ScoreNoteEvent(system,X[i]/(float)W,Math.round((318-Y[i])/6f),2,3,
+                    (Y[i]+H*system)/(float)(2*H),false).withClef(ScoreNoteEvent.CLEF_BASS).withBeamAndStem(1,1,0));
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0,1,.05f,.45f),
+                new MeasureRegion(0,1,.55f,.95f)),n).withMeterChanges(List.of(new ScoreMeterChange(0,6,8)));
+    }
+
+    private static List<PlayingTechniqueDetector.Staff> systems() {
+        var rows=new ArrayList<>(ROWS);
+        for(var r:ROWS) rows.add(new PlayingTechniqueDetector.Staff(r.top()+H,r.bottom()+H,r.gap(),r.index(),r.count()));
+        return rows;
+    }
+
+    @Test public void recoversAHeadAttachedToBothSourceRails() {
+        var result=CompoundEighthLanes.apply(missingNote(),null,twoSystems(false),twoSystems(false),W,2*H,systems(),0);
+        assertEquals(12,result.notes().size());
+        assertEquals(4,result.beamSource().groups().size());
+        var recovered=result.notes().get(10);
+        assertEquals(1,recovered.measureIndex());
+        assertEquals(X[4]/(float)W,recovered.positionInMeasure(),.01);
+        assertEquals(Math.round((318-Y[4])/6f),recovered.staffStep());
+    }
+
+    @Test public void doesNotRecoverAnUncorroboratedHead() {
+        var result=CompoundEighthLanes.apply(missingNote(),null,twoSystems(false),twoSystems(true),W,2*H,systems(),0);
+        assertEquals(11,result.notes().size());
+        assertEquals(2,result.beamSource().groups().size());
+    }
 }
