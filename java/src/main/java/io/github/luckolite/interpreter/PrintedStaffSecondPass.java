@@ -176,9 +176,7 @@ final class PrintedStaffSecondPass {
             ScorePageInterpretation previous, ScorePageInterpretation next) {
         if (previous == null
                 || next == null
-                || previous.firstMeasureNumber() <= 0
-                || previous.firstMeasureNumber() + previous.measures().size()
-                        != next.firstMeasureNumber()) return List.of();
+                || !ScorePageTimeline.writtenSuccessor(previous, next, true)) return List.of();
         var left = previous.clockContextSource().origin();
         var right = next.clockContextSource().origin();
         if (!left.boundDocument()

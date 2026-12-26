@@ -181,4 +181,33 @@ public class ScoreImageLayoutTest {
         Arrays.fill(page, 90 * w + 314, 90 * w + 1514, (byte)0);
         assertTrue(ScoreImageLayout.detect(page, w, h).isEmpty());
     }
+
+    @Test public void insetUsesModeratelySharperSourceOnlyWithMatchingStaffGeometry() {
+        int w = 2048, h = 224;
+        var preview = wideStaff(w, h, .11, .89, 6);
+        var regions = ScoreImageLayout.detect(preview, w, h);
+        assertTrue(ScoreImageLayout.insetSystem(regions, w, h));
+        var region = regions.get(0);
+        int originalWidth = 2400, originalHeight = Math.round((float) h * originalWidth / w);
+        var original = wideStaff(originalWidth, originalHeight, .11, .89, 7);
+        assertTrue(ScoreImageLayout.sufficientDetail(region,
+                new DistantSheet.Original(original, originalWidth, originalHeight), w, h));
+        var shifted = wideStaff(originalWidth, originalHeight, .16, .94, 7);
+        assertFalse(ScoreImageLayout.sufficientDetail(region,
+                new DistantSheet.Original(shifted, originalWidth, originalHeight), w, h));
+        Arrays.fill(original, (byte)255);
+        assertFalse(ScoreImageLayout.sufficientDetail(region,
+                new DistantSheet.Original(original, originalWidth, originalHeight), w, h));
+    }
+
+    private static byte[] wideStaff(int width, int height, double left, double right, int gap) {
+        var image = new byte[width * height];
+        Arrays.fill(image, (byte)255);
+        for (int system : new int[] {height / 4, height / 2}) {
+            for (int line = 0; line < 5; line++)
+                rect(image, width, (int)Math.round(width * left), system + line * gap,
+                        (int)Math.round(width * (right - left)), 1, 0);
+        }
+        return image;
+    }
 }

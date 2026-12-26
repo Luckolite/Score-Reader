@@ -56,4 +56,16 @@ public final class WrittenSuccessorTest {
         assertFalse(ScorePageTimeline.writtenSuccessor(page(12, false, true, true),
                 page(15, false, false, true), false));
     }
+
+    @Test public void arrangementStartWinsOverPickupOrMissingNumbers() {
+        var opening = page(1, false, false, true);
+        var unknown = page(0, false, true, true);
+        assertFalse(ScorePageTimeline.writtenSuccessor(unknown, opening, false));
+        for (int first : new int[] {0, 1}) {
+            var pickup = new ScorePageInterpretation(
+                    unknown.measures().subList(0, 1), List.of(), first).withOpeningPickup(true);
+            assertFalse(ScorePageTimeline.writtenSuccessor(pickup, opening, false));
+            assertFalse(ScorePageTimeline.writtenSuccessor(pickup, opening, true));
+        }
+    }
 }

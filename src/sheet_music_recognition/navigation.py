@@ -7,6 +7,7 @@ import struct
 import warnings
 from bisect import bisect_left, bisect_right
 from ._java_export_bridge import pack_measure_beats, run_json_bridge
+from ._written_bars import written_successor
 from .semantic_wire import encode
 from .tie_owners import tie_pitch
 from .slide_performance import mark_linear_slide_visits
@@ -79,8 +80,7 @@ def _auxiliary_staff_continuations(pages):
     for index, (previous, following) in enumerate(zip(pages, pages[1:]), 1):
         prior, next_score = previous.get('score', {}), following.get('score', {})
         prior_count, next_count = len(previous['measureBeats']), len(following['measureBeats'])
-        prior_first = prior.get('firstMeasureNumber', 0)
-        if (prior_first <= 0 or prior_first + prior_count != next_score.get('firstMeasureNumber')
+        if (not written_successor(previous, following, require_numbers=True)
                 or not _bound_source_adjacent(previous, following)):
             continue
         left = prior['clockContextSource']['origin']['physicalPageIndex']

@@ -3,15 +3,16 @@
 """Check page numbering independently of the physical adjacency and musical evidence."""
 
 
-def written_successor(previous, following, *, reject_one=False):
+def written_successor(previous, following, *, require_numbers=False):
     left, right = previous.get('score', {}), following.get('score', {})
     a, b = left.get('firstMeasureNumber', 0), right.get('firstMeasureNumber', 0)
     pickup = left.get('openingPickup', False)
-    if (type(a) is not int or type(b) is not int or min(a, b) < 0 or reject_one and b == 1
+    # Arrangement ranges restart at printed one, including after a page with only a pickup.
+    if (type(a) is not int or type(b) is not int or min(a, b) < 0 or b == 1
             or type(pickup) is not bool or pickup and a > 1 or right.get('openingPickup')):
         return False
     if b == 0 or a == 0 and not pickup:
-        return True
+        return not require_numbers
     # Use written ordinals, exactly as in the score export. A proved pickup
     # is numbered zero and two continued system fragments make one bar.
     bars = left.get('measures', ())

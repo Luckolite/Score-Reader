@@ -12441,17 +12441,17 @@
     "ScorePageTimeline.java": {
       "physical_page_review": "Page-edge continuations require consecutive physical pages when source identity is known. The Android conversion caller passes its selection roster, and standalone tempo export reads decoded sourcePage identities.",
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScorePageTimeline.java",
-      "source_sha256": "4e3633e30df292d67e17f18bfe57f664e3c7f86d1ab7c49722d55b0d59be63f4",
-      "reviewed_app_commit": "ddd9c28f76228e7e2c6ce53744080cca1f5a6317",
-      "source_normalized_sha256": "4e3633e30df292d67e17f18bfe57f664e3c7f86d1ab7c49722d55b0d59be63f4",
+      "source_sha256": "ecb27bb83737994b16105747deda9e93978309f84e7774ac2ec03efce1345aee",
+      "reviewed_app_commit": "bee54a9b451b5af9765a5e77d22080cdf7f10b61",
+      "source_normalized_sha256": "ecb27bb83737994b16105747deda9e93978309f84e7774ac2ec03efce1345aee",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScorePageTimeline.java",
-      "standalone_sha256": "c1b27157d6d317df1a4cd78c4d64155e802e4d17ad562df6f34708694ca3b691",
+      "standalone_sha256": "29bccdaab77956fa1a0218466c3b9161dbf42eaebb60a3121d9bd7a35fdfdbfb",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
       "shared_detector_review": "Namespace-equivalent arrangement and playback arithmetic. TitledOpeningRecognition keeps each platformÃ¢â‚¬â„¢s printed header policy.",
-      "standalone_normalized_sha256": "c1b27157d6d317df1a4cd78c4d64155e802e4d17ad562df6f34708694ca3b691",
-      "accuracy_review": "Verify closing note flags in both planes and preserve literal barlines. Use written bar ownership and source-page adjacency for direction continuations. The removed worker source remains represented by the generated guide fragment."
+      "standalone_normalized_sha256": "29bccdaab77956fa1a0218466c3b9161dbf42eaebb60a3121d9bd7a35fdfdbfb",
+      "accuracy_review": "Use corroborated source rows to enlarge inset notation. Tie direction and auxiliary passes to physical adjacency, written numbering and explicit movement boundaries."
     },
     "ScoreParenthesizedNoteGroup.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreParenthesizedNoteGroup.java",
@@ -15247,13 +15247,13 @@
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "31da4d8752bf13282e90835c6d8c6289a7efd9a4fc252a4c57457d52d66afdc4",
+      "reviewed_sha256": "8c9d609ea4c2575d3e57ddb5c0786f1572b8ad5c03b9f728586cb5abe37396df",
       "reviewed_app_commit": "f0b52f27e47e3ab3fde9e2b2960a7d97a3033818",
       "reviewed_source_state": "committed",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
-      "standalone_sha256": "31da4d8752bf13282e90835c6d8c6289a7efd9a4fc252a4c57457d52d66afdc4",
-      "standalone_normalized_sha256": "31da4d8752bf13282e90835c6d8c6289a7efd9a4fc252a4c57457d52d66afdc4",
-      "accuracy_review": "Preserve adjacent-page endings and pickup ownership. Recover opening tempo only when its printed equation and numeric reads agree. Keep standalone cadence subdivisions distinct."
+      "standalone_sha256": "8c9d609ea4c2575d3e57ddb5c0786f1572b8ad5c03b9f728586cb5abe37396df",
+      "standalone_normalized_sha256": "8c9d609ea4c2575d3e57ddb5c0786f1572b8ad5c03b9f728586cb5abe37396df",
+      "accuracy_review": "Use corroborated source rows to enlarge inset notation. Tie direction and auxiliary passes to physical adjacency, written numbering and explicit movement boundaries."
     },
     "src/sheet_music_recognition/neutral_rest_caption.py": {
       "origin": "Original standalone Python implementation; Apache-2.0.",
@@ -19509,13 +19509,14 @@
     "PrintedStaffSecondPass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedStaffSecondPass.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedStaffSecondPass.java",
-      "source_sha256": "7b20980a4715f91be915622328bbbcdd850c18220f4eb260ec0f7c8566606885",
-      "source_normalized_sha256": "7b20980a4715f91be915622328bbbcdd850c18220f4eb260ec0f7c8566606885",
-      "standalone_sha256": "ffc4932af2219d7a42b83aaeaab786d7b4c23b7fb55e5830fb77af21bfbcfb21",
-      "standalone_normalized_sha256": "ffc4932af2219d7a42b83aaeaab786d7b4c23b7fb55e5830fb77af21bfbcfb21",
-      "reviewed_app_commit": "a4a58cb3f3c8650bd4558d85ea69163dd459b7b8",
+      "source_sha256": "77e76b4f12ffdfd79cbc8ba3c032858b787f50cbb4b5a16e2cc117a21c9eb9f7",
+      "source_normalized_sha256": "77e76b4f12ffdfd79cbc8ba3c032858b787f50cbb4b5a16e2cc117a21c9eb9f7",
+      "standalone_sha256": "cf6b8a1bd8cd86c102d9b4f495729cb41a5edee27e20baa4a25b5a6ed067c945",
+      "standalone_normalized_sha256": "cf6b8a1bd8cd86c102d9b4f495729cb41a5edee27e20baa4a25b5a6ed067c945",
+      "reviewed_app_commit": "bee54a9b451b5af9765a5e77d22080cdf7f10b61",
       "license": "Apache-2.0",
-      "review_note": "Shared repeat-pass recognition and projection helpers. Existing caller feature selection is preserved."
+      "review_note": "Shared repeat-pass recognition and projection helpers. Existing caller feature selection is preserved.",
+      "accuracy_review": "Use corroborated source rows to enlarge inset notation. Tie direction and auxiliary passes to physical adjacency, written numbering and explicit movement boundaries."
     },
     "PrintedPassOctave.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedPassOctave.java",
@@ -22803,27 +22804,27 @@
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreImageLayoutTest.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "dab8706f9c0583b2044e4904e877e9109ec49464acaa1b377397ae5c83257022",
-      "standalone_normalized_sha256": "dab8706f9c0583b2044e4904e877e9109ec49464acaa1b377397ae5c83257022",
-      "source_sha256": "35c78b151f0735028abcec522456ab4bf11299bbd41c4b77854cec14eba0947b",
-      "source_normalized_sha256": "35c78b151f0735028abcec522456ab4bf11299bbd41c4b77854cec14eba0947b",
-      "reviewed_app_commit": "4d981be9fcf90c0dde87c8bca2179c7a31361da9",
+      "standalone_sha256": "b5eb1a45bbf1611feb8ecca1a06b9cc6ab0897fad434c73424748c5c4ad650bc",
+      "standalone_normalized_sha256": "b5eb1a45bbf1611feb8ecca1a06b9cc6ab0897fad434c73424748c5c4ad650bc",
+      "source_sha256": "e9b9f5780011e47d1819c36173667bfa609ef34a07ca3bb14e27f8f723dc41b7",
+      "source_normalized_sha256": "e9b9f5780011e47d1819c36173667bfa609ef34a07ca3bb14e27f8f723dc41b7",
+      "reviewed_app_commit": "bee54a9b451b5af9765a5e77d22080cdf7f10b61",
       "layout_review": "Package rename only. Both readers share these layout or timing checks.",
-      "accuracy_review": "Use original detail for a compact staff inset on white paper, project its guide and preserve explicit layout modes. Require paired printed signs for overlong denominator aliases and close isolated flagged rhythms against the written meter."
+      "accuracy_review": "Use corroborated source rows to enlarge inset notation. Tie direction and auxiliary passes to physical adjacency, written numbering and explicit movement boundaries."
     },
     "ScoreImageLayout.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreImageLayout.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreImageLayout.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "07c23b4008a91de7520a68bcc830b183a3e08d209310a37710c6aaf80aaaacb4",
-      "standalone_normalized_sha256": "07c23b4008a91de7520a68bcc830b183a3e08d209310a37710c6aaf80aaaacb4",
-      "source_sha256": "fa821dfab4857766533525fcea3caf584a991cc151a340fa15dae4e6c16ef9cd",
-      "source_normalized_sha256": "fa821dfab4857766533525fcea3caf584a991cc151a340fa15dae4e6c16ef9cd",
-      "reviewed_app_commit": "4d981be9fcf90c0dde87c8bca2179c7a31361da9",
+      "standalone_sha256": "7787340c9ec2470b7b5368b33050e752a8431ea2b1e79a825e1e8ce47443632d",
+      "standalone_normalized_sha256": "7787340c9ec2470b7b5368b33050e752a8431ea2b1e79a825e1e8ce47443632d",
+      "source_sha256": "7f211d7f10ffeb32f851cd757eb097f19ec0beac000ebbad81766c894a570dd4",
+      "source_normalized_sha256": "7f211d7f10ffeb32f851cd757eb097f19ec0beac000ebbad81766c894a570dd4",
+      "reviewed_app_commit": "bee54a9b451b5af9765a5e77d22080cdf7f10b61",
       "layout_review": "Package rename only. Both readers share these layout or timing checks.",
       "regression_review": "Same recognition changes in both readers, verified on Windows and Android.",
-      "accuracy_review": "Use original detail for a compact staff inset on white paper, project its guide and preserve explicit layout modes. Require paired printed signs for overlong denominator aliases and close isolated flagged rhythms against the written meter."
+      "accuracy_review": "Use corroborated source rows to enlarge inset notation. Tie direction and auxiliary passes to physical adjacency, written numbering and explicit movement boundaries."
     },
     "RecognitionReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RecognitionReviewTest.java",
@@ -33934,10 +33935,10 @@
     "tests/test_printed_tempo_spans.py": {
       "standalone_path": "tests/test_printed_tempo_spans.py",
       "license": "Apache-2.0",
-      "standalone_sha256": "ab108965f040347261151d637e44ad35a07343dc593f0fb3012304715d373bca",
-      "standalone_normalized_sha256": "ab108965f040347261151d637e44ad35a07343dc593f0fb3012304715d373bca",
+      "standalone_sha256": "d2f570e85d6b0043b577dd0c1a6fef2879b659ae68dbaa303911408a1966c37b",
+      "standalone_normalized_sha256": "d2f570e85d6b0043b577dd0c1a6fef2879b659ae68dbaa303911408a1966c37b",
       "tempo_export_performance_review": "MusicXML reads unchanged page data directly and copies the event and parent records only when printed evidence resolves a tempo span. The resolver still defaults to independent copies.",
-      "accuracy_review": "Verify closing note flags in both planes and preserve literal barlines. Use written bar ownership and source-page adjacency for direction continuations. The removed worker source remains represented by the generated guide fragment."
+      "accuracy_review": "Use corroborated source rows to enlarge inset notation. Tie direction and auxiliary passes to physical adjacency, written numbering and explicit movement boundaries."
     },
     "CompactSecondHooksTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactSecondHooksTest.java",
@@ -34020,12 +34021,23 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/WrittenSuccessorTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/WrittenSuccessorTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "063e35fd2a8d3bd95d6955bb18b56f809ed9f6c6b5a3be548eb4c6c2d6ef9703",
-      "source_normalized_sha256": "063e35fd2a8d3bd95d6955bb18b56f809ed9f6c6b5a3be548eb4c6c2d6ef9703",
-      "standalone_sha256": "e536d38989dd34652866150ec7f1ab6f1412afbbb920ff9238e17f7dcc2d707a",
-      "standalone_normalized_sha256": "e536d38989dd34652866150ec7f1ab6f1412afbbb920ff9238e17f7dcc2d707a",
-      "reviewed_app_commit": "ddd9c28f76228e7e2c6ce53744080cca1f5a6317",
-      "accuracy_review": "Verify closing note flags in both planes and preserve literal barlines. Use written bar ownership and source-page adjacency for direction continuations. The removed worker source remains represented by the generated guide fragment."
+      "source_sha256": "7c295a4d9aaeb870ff0f8e4d018cb673111680ac79844a3623d88fac33e51e4b",
+      "source_normalized_sha256": "7c295a4d9aaeb870ff0f8e4d018cb673111680ac79844a3623d88fac33e51e4b",
+      "standalone_sha256": "21ff59bf066643a628ea4eb7345d9442b53f23400efde8c99a8a6a6c61785cf7",
+      "standalone_normalized_sha256": "21ff59bf066643a628ea4eb7345d9442b53f23400efde8c99a8a6a6c61785cf7",
+      "reviewed_app_commit": "bee54a9b451b5af9765a5e77d22080cdf7f10b61",
+      "accuracy_review": "Use corroborated source rows to enlarge inset notation. Tie direction and auxiliary passes to physical adjacency, written numbering and explicit movement boundaries."
+    },
+    "AuxiliaryNumberTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/AuxiliaryNumberTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AuxiliaryNumberTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "d3f3d75dc2229caff2bdfdde034e89612ef091b68b440e09c587633256e3a6e6",
+      "source_normalized_sha256": "d3f3d75dc2229caff2bdfdde034e89612ef091b68b440e09c587633256e3a6e6",
+      "standalone_sha256": "49cb3aa399339b5fd1c2c1fc064b9f56c8d659ab9f0a4bed813fdaa732fa87cb",
+      "standalone_normalized_sha256": "49cb3aa399339b5fd1c2c1fc064b9f56c8d659ab9f0a4bed813fdaa732fa87cb",
+      "reviewed_app_commit": "bee54a9b451b5af9765a5e77d22080cdf7f10b61",
+      "accuracy_review": "Use corroborated source rows to enlarge inset notation. Tie direction and auxiliary passes to physical adjacency, written numbering and explicit movement boundaries."
     }
   },
   "finite_curved_approach_review": {

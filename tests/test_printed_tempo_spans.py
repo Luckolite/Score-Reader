@@ -93,6 +93,21 @@ class PrintedTempoSpanTests(unittest.TestCase):
                                   dash.attrib['number'], direction.findtext('offset')))
         self.assertEqual([('1', 'start', '1', '0'), ('3', 'stop', '1', '0')], found)
 
+    def test_restart_cannot_complete_a_tempo_span_from_another_arrangement(self):
+        for first, pickup in ((0, False), (0, True), (1, True)):
+            doc = document()
+            left, right = doc['pages']
+            left['score'].update(firstMeasureNumber=first, openingPickup=pickup)
+            beats = 1 if pickup else 4
+            left.update(measureBeats=[beats], totalBeats=beats)
+            left['score']['expressiveEvents'][0]['evidence'][1]['sourceId'] = OPEN + '1'
+            right['score']['firstMeasureNumber'] = 1
+            self.assertTrue(has_open(resolve_pages(doc['pages'])[0]['score']['expressiveEvents'][0]))
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / 'restart.musicxml'
+                write_musicxml(doc, path)
+                self.assertEqual([], ET.parse(path).findall('.//dashes'))
+
     def test_pickup_ordinal_controls_written_and_performed_arrival(self):
         for first in (0, 1):
             doc = document()

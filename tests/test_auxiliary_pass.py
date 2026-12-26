@@ -33,6 +33,35 @@ def source_page(index, boundary, kind):
 
 
 class AuxiliaryPassTest(unittest.TestCase):
+    def test_only_written_successors_inherit_the_second_pass_instruction(self):
+        for first, pickup, split, successor in (
+                (0, True, False, 2), (1, True, False, 2), (0, False, False, None),
+                (12, False, False, 14), (12, False, True, 13)):
+            for following in (0, 1, 2, 3, 13, 14):
+                with self.subTest(first=first, pickup=pickup, split=split, following=following):
+                    left, right = source_page(0, 0, 4), source_page(1, 1, 5)
+                    left['score'].update(firstMeasureNumber=first, openingPickup=pickup)
+                    right['score']['firstMeasureNumber'] = following
+                    left['measureBeats'] = [2, 2] if split else [1 if pickup else 4, 4]
+                    left['totalBeats'] = sum(left['measureBeats'])
+                    for event in left['score']['expressiveEvents']:
+                        event['end']['measureIndex'] = 2
+                    if split:
+                        left['printedMeasureContinuations'] = [1]
+                        left['score']['measures'] = [dict(top=.1, bottom=.4), dict(top=.5, bottom=.8)]
+                    resolved = _auxiliary_staff_continuations([left, right])
+                    self.assertEqual({0, 1} if following == successor else set(),
+                                     _second_only_owners(resolved[1]))
+
+    def test_pickup_alone_cannot_mute_a_new_arrangement(self):
+        for first in (0, 1):
+            left, right = source_page(0, 0, 4), source_page(1, 1, 5)
+            left['score'].update(firstMeasureNumber=first, openingPickup=True, playbackDirections=[])
+            left.update(measureBeats=[1], totalBeats=1)
+            right['score']['firstMeasureNumber'] = 1
+            resolved = _auxiliary_staff_continuations([left, right])
+            self.assertEqual(set(), _second_only_owners(resolved[1]))
+
     def test_only_a_complete_bound_cohort_carries_to_the_following_page(self):
         pages = [source_page(0, 0, 4), source_page(1, 1, 5)]
         for case in ('bound', 'unbound', 'incomplete'):

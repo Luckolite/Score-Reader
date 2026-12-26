@@ -110,8 +110,8 @@ def resolve(pages, initial_key):
         previous, following = pages[i-1], pages[i+1]
         before, after = previous.get('score', {}), following.get('score', {})
         if (not _bound_source_adjacent(previous, page) or not _bound_source_adjacent(page, following)
-                or not written_successor(previous, page, reject_one=True)
-                or not written_successor(page, following, reject_one=True)):
+                or not written_successor(previous, page)
+                or not written_successor(page, following)):
             continue
         left, middle, right = _roster(before), _roster(score), _roster(after)
         if left is None or middle is None or right is None or len(left) != len(middle) or len(right) != len(middle):

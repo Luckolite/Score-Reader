@@ -12,7 +12,9 @@ public final class ScorePageTimeline {
      * Physical adjacency, ownership and compatible musical evidence are separate requirements. */
     static boolean writtenSuccessor(ScorePageInterpretation previous, ScorePageInterpretation next,
             boolean requireNumbers) {
-        if (previous.measures().isEmpty() || next.measures().isEmpty() || next.openingPickup())
+        // Match restart(): bar one starts another arrangement, even after a pickup-only page.
+        if (previous.measures().isEmpty() || next.measures().isEmpty()
+                || next.openingPickup() || next.firstMeasureNumber() == 1)
             return false;
         if (next.firstMeasureNumber() == 0 || !previous.openingPickup() && previous.firstMeasureNumber() == 0)
             return !requireNumbers;

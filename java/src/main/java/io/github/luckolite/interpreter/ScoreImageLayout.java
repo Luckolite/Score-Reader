@@ -22,7 +22,7 @@ final class ScoreImageLayout {
 
     // A small system on a wide white canvas spends most of the preview
     // resolution on paper. Detect the staff before requesting a larger source.
-    private static List<Region> inset(byte[] gray, int width, int height) {
+    private static List<Region> inset(byte[] gray, int width, int height, float minimumGap) {
         if (width < 1024 || height < 64 || width > 4096) return List.of();
         int left = width, right = 0, border = width / 12;
         for (int row = 0; row < gray.length; row += width) {
@@ -36,7 +36,7 @@ final class ScoreImageLayout {
             if (right > width - border) return List.of();
         }
         int span = right - left;
-        if (span < .36 * width || span > .73 * width) return List.of();
+        if (span < .29 * width || span > .82 * width) return List.of();
         int[] rules = new int[10];
         int count = 0, peak = 0, stride = Math.max(1, span / 256);
         for (int y = 0; y < height; y++) {
@@ -52,7 +52,8 @@ final class ScoreImageLayout {
         }
         if (count != 5 && count != 10) return List.of();
         float gap = (rules[4] - rules[0]) * .25f;
-        if (gap < 4 || gap > 8.5f || rules[0] < gap || rules[count - 1] + gap >= height)
+        if (gap < minimumGap || gap > 8.5f || span > .73 * width && gap > 7.5f
+                || rules[0] < gap || rules[count - 1] + gap >= height)
             return List.of();
         for (int i = 1; i < count; i++) {
             int spacing = rules[i] - rules[i - 1];
@@ -70,15 +71,26 @@ final class ScoreImageLayout {
     }
 
     static boolean sufficientDetail(Region r, DistantSheet.Original source, int width, int height) {
-        return source != null && source.width() >= 1.4 * width
-                && Math.abs((double) source.height() * width / source.width() - height) <= 1
-                && source.width() * (r.right() - r.left()) >= Math.min(width, 2048);
+        if (source == null || source.width() <= width
+                || Math.abs((double) source.height() * width / source.width() - height) > 1) return false;
+        double fraction = r.right() - r.left();
+        double detail = source.width() * fraction;
+        int target = Math.min(width, 2048);
+        if (source.width() >= 1.4 * width && detail >= target) return true;
+        if (source.width() < 1.12 * width || detail < 740) return false;
+        // A modestly sharper render can still supply the complete staff.
+        // Require the source itself to prove the same inset and margins.
+        var proof = inset(source.pixels(), source.width(), source.height(), 6);
+        if (proof.size() != 1) return false;
+        var original = proof.get(0);
+        return Math.abs(r.left() - original.left()) <= .018
+                && Math.abs(r.right() - original.right()) <= .018;
     }
 
 
     static List<Region> detect(byte[] gray, int width, int height) {
         if (gray == null || width < 400 || height <= 0 || (long) width * height != gray.length) return List.of();
-        if (width > 2.15 * height) return inset(gray, width, height);
+        if (width > 2.15 * height) return inset(gray, width, height, 4);
         if (height < 400 || height > 1.95 * width) return List.of();
         var page = preview(gray, width, height);
         if (width >= 1.06 * height) {
