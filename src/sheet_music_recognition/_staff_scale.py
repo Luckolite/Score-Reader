@@ -14,6 +14,7 @@ def has_oversized_staff_system(gray):
     skipped = False
     previous = None
     run = 0
+    straight, support = None, 0
     for left in range(64, width - 95, 128):
         coverage = np.count_nonzero(gray[:, left:left + 96] < 190, axis=1)
         dark_rows = np.flatnonzero(coverage >= 62)
@@ -24,8 +25,16 @@ def has_oversized_staff_system(gray):
         if valid:
             staves = lines.reshape(-1, 5)
             gaps = np.diff(staves, axis=1)
-            valid = (gaps.min() >= (30 if tall else 34) and gaps.max() <= 44
-                     and np.ptp(gaps, axis=1).max() <= 3)
+            shortest = gaps.min()
+            regular = shortest >= 30 and gaps.max() <= 44 and np.ptp(gaps, axis=1).max() <= 3
+            # A capped multi-rest can swallow the middle rule in several adjacent
+            # windows. Require the same five straight rails on both sides of it.
+            if not tall and count == 5 and regular:
+                if straight is None:
+                    straight = lines
+                if np.max(np.abs(lines - straight)) <= 2:
+                    support += 1
+            valid = regular and (tall or shortest >= 34)
             if tall:
                 valid = (valid and lines[-1] - lines[0] >= height // 2
                          and np.all(staves[1:, 0] - staves[:-1, 4] >= 60))
@@ -43,4 +52,8 @@ def has_oversized_staff_system(gray):
         if run >= 7:
             return True
         previous = lines
-    return False
+    if support < 10:
+        return False
+    # Islands of ink at the same height are insufficient. Every rule must
+    # remain visible across the bulk of the original image.
+    return all(np.count_nonzero(gray[y] < 190) * 4 >= width * 3 for y in straight)

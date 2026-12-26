@@ -41,6 +41,15 @@ class OversizedStaffScaleTest(unittest.TestCase):
         self.assertEqual(recognition_grayscale(Image.fromarray(dense)).shape, dense.shape)
         self.assertFalse(has_oversized_staff_system(np.minimum(large, dense)))
 
+    def test_one_long_system_keeps_its_scale_through_an_interrupted_middle_rule(self):
+        image = score_raster(gap=39, count=1, end=1930)
+        image[238:279, 845:1200] = 10
+        self.assertTrue(has_oversized_staff_system(image))
+        image[:, 845:1200] = 255
+        self.assertFalse(has_oversized_staff_system(image))
+        self.assertTrue(has_oversized_staff_system(score_raster(gap=30, count=1, end=1930)))
+        self.assertFalse(has_oversized_staff_system(score_raster(gap=29, count=1, end=1930)))
+
     def test_fixed_width_retains_the_requested_raster(self):
         image = Image.fromarray(score_raster())
         self.assertEqual(recognition_grayscale(image).shape, (469, 960))
