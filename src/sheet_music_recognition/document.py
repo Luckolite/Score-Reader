@@ -17,6 +17,7 @@ from threading import Event, RLock, Timer
 from PIL import Image
 
 from .boundary_ties import resolve_boundary_ties
+from .clef_continuity import resolve as resolve_document_clefs
 from .clock_context import bind_document
 from .page_processing_budget import decoder_timeout_seconds
 from .reader import _DEFAULT_METER
@@ -292,5 +293,5 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
         "initialBpm": bpm,
         "initialMeter": initial_meter,
         "initialKeyFifths": key_fifths,
-        "pages": results,
+        "pages": resolve_document_clefs(results, key_fifths),
     })
