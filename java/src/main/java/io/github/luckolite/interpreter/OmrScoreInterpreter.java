@@ -3015,6 +3015,19 @@ final class OmrScoreInterpreter {
                     : upperSpaceAtBeamBoundary ? 17
                     : unpitched ? printedPitchStep(gray, width, height, head, localBottom, localGap)
                     : printedPitchStep(gray, annotationGray, width, height, head, localBottom, localGap);
+            if (!unpitched && step >= 1 && step <= 7 && (step & 1) != 0
+                    && localGap >= 10 && localGap <= 28 && staff.pitchTrack != null
+                    && staff.pitchTrack.verifiedAt(head.centerX)
+                    && head.maxX - head.minX + 1 <= localGap * .7f
+                    && head.maxY - head.minY + 1 <= localGap * .7f
+                    && annotationGray != gray && sameRaster(gray, annotationGray)) {
+                float ruleY = localBottom - (step - 1) * localGap * .5f;
+                float offset = ruleY - head.centerY - localGap * .25f;
+                int cx = Math.round(head.centerX);
+                if (offset >= 0 && offset <= .5f
+                        && splitRuleBody(gray, width, height, cx, ruleY, localGap)
+                        && splitRuleBody(annotationGray, width, height, cx, ruleY, localGap)) step--;
+            }
             if (ledgerBeam) step = 11;
             if (!unpitched && step == -2 && staff.count >= 3 && head.centerY - localBottom > 1.14f * localGap
                     && LedgerSpaceRails.firstBelow(gray, labels, width, height,
@@ -54251,6 +54264,39 @@ final class OmrScoreInterpreter {
     }
 
     /** Recover the space below two short rules when the oval nearly reaches the missing third rule. */
+    /** A staff rule can clip the lower half of a filled semantic mask at a rounding boundary. */
+    private static boolean splitRuleBody(
+            byte[] gray, int width, int height, int x, float expected, float gap) {
+        int wing = Math.round(gap), y = Math.round(expected);
+        if (x < wing || x + wing >= width || y < wing || y + wing >= height) return false;
+        // Require a real staff line emerging on both sides and a dark core crossing it.
+        boolean through = false;
+        for (int row = y - 1; row <= y + 1; row++) {
+            int dx = -wing;
+            while (dx <= wing && (gray[row * width + x + dx] & 255) < 195) dx++;
+            if (dx > wing) through = true;
+        }
+        if (!through) return false;
+        int half = Math.round(gap * .5f), radius = Math.round(gap * .15f);
+        int common = (1 << (2 * radius + 1)) - 1;
+        for (int dy = -Math.round(gap * .6f); dy <= Math.round(gap * .6f); dy++) {
+            int at = (y + dy) * width + x;
+            int run = 0, widest = 0, core = 0;
+            for (int dx = -half; dx <= half; dx++) {
+                run = (gray[at + dx] & 255) < 125 ? run + 1 : 0;
+                if (run > 0 && Math.abs(dx) <= radius) core |= 1 << (dx + radius);
+                if (dx - run < radius && dx >= -radius) widest = Math.max(widest, run);
+            }
+            if (dy == -Math.round(gap * .6f) && widest > gap * .2f) return false;
+            if (dy == Math.round(gap * .6f) && widest > gap * .4f) return false;
+            if (dy >= -Math.round(gap * .3f) && dy <= Math.round(gap * .2f)) {
+                common &= core;
+                if (common == 0 || widest < gap * (dy <= 0 ? .5f : .36f)) return false;
+            }
+        }
+        return true;
+    }
+
     /** A ledger crossing a compact head can split its semantic mask above the true center. */
     private static boolean compactFirstLedger(
             byte[] gray, int width, int height, Component head, float bottom, float gap) {
