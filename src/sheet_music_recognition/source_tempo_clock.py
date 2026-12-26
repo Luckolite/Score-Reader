@@ -20,7 +20,7 @@ def _visual(region, p):
 def onset(page, tempo):
     from .performance import _column_members
     score, events = page.get('score', {}), page.get('events', [])
-    if tempo not in score.get('tempoChanges', []):
+    if not score.get('expressiveEvents') or tempo not in score.get('tempoChanges', []):
         return None
     notes, regions = score.get('notes', []), score.get('measures', [])
     m, p = tempo.get('measureIndex'), position(tempo.get('positionInMeasure'))

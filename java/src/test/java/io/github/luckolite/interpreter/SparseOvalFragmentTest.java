@@ -10,7 +10,7 @@ import java.util.List;
 import org.junit.Test;
 
 public class SparseOvalFragmentTest {
-    private enum Variant { COMPLETE, FILLED_SOURCE, MISSING_STEM, OPEN_RIM, BILATERAL, INTACT_HEAD }
+    private enum Variant { COMPLETE, FILLED_SOURCE, MISSING_STEM, OPEN_RIM, CRESCENTS, BLOCKED_CRESCENTS, BILATERAL, INTACT_HEAD }
 
     @Test
     public void fragmentsCannotVetoAnEnclosedOvalWithItsOwnShaft() {
@@ -29,6 +29,16 @@ public class SparseOvalFragmentTest {
         assertEquals(ScoreNoteEvent.DURATION_HALF, notes.get(0).unbeamedDurationBeats(), 0);
         assertEquals(1, notes.get(0).stemDirection());
         assertEquals(.5f, notes.get(0).positionInMeasure(), .006f);
+    }
+
+    @Test
+    public void requireTheSameSlantedOpeningBeforeAcceptingBroadFragments() {
+        var notes = decode(-1, Variant.CRESCENTS);
+        assertEquals(1, notes.size());
+        assertEquals(ScoreNoteEvent.DURATION_HALF, notes.get(0).unbeamedDurationBeats(), 0);
+        assertEquals(.5f, notes.get(0).positionInMeasure(), .006f);
+        var blocked = decode(-1, Variant.BLOCKED_CRESCENTS);
+        assertTrue(blocked.stream().noneMatch(n -> n.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_HALF));
     }
 
     @Test
@@ -69,7 +79,8 @@ public class SparseOvalFragmentTest {
                     labels[p] = OmrMeasurePostProcessor.SYMBOL;
                     gray[p] = 22;
                 }
-                if (variant == Variant.INTACT_HEAD || dx >= 5 && dx <= 9 && dy >= -6 && dy <= -3)
+                if (variant == Variant.INTACT_HEAD || variant != Variant.CRESCENTS
+                        && variant != Variant.BLOCKED_CRESCENTS && dx >= 5 && dx <= 9 && dy >= -6 && dy <= -3)
                     labels[p] = OmrMeasurePostProcessor.NOTEHEAD;
             }
         }
@@ -83,8 +94,18 @@ public class SparseOvalFragmentTest {
                 Arrays.fill(labels, row + cx + 5, row + cx + 10, OmrMeasurePostProcessor.NOTEHEAD);
             }
         }
+        if (variant == Variant.CRESCENTS || variant == Variant.BLOCKED_CRESCENTS) {
+            for (int j = 0; j < 9; j++) {
+                int row = (cy + j) * width;
+                Arrays.fill(labels, row + cx - 15, row + cx - 12, OmrMeasurePostProcessor.NOTEHEAD);
+            }
+            for (int j = -10; j < 5; j++) {
+                int row = (cy + j) * width;
+                Arrays.fill(labels, row + cx + 11, row + cx + 15, OmrMeasurePostProcessor.NOTEHEAD);
+            }
+        }
         var source = gray.clone();
-        if (variant == Variant.FILLED_SOURCE)
+        if (variant == Variant.FILLED_SOURCE || variant == Variant.BLOCKED_CRESCENTS)
             for (int j = -8; j <= 8; j++)
                 Arrays.fill(source, (cy + j) * width + cx - 11, (cy + j) * width + cx + 12, (byte) 22);
         return OmrScoreInterpreter.analyze(labels, gray, width, height,

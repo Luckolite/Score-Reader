@@ -479,10 +479,12 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False):
         raise ValueError('Navigation performance is unresolved: '+str(route['diagnostics']))
     require_retained_navigation(pages, route['occurrences'])
     tempos.sort(key=lambda item: item[0])
+    tempo_positions = [at for at, _ in tempos]
     output_notes, output_tempos, spans = [], [], []
     prior_end = None
     run_predecessors = {}
     unpitched_visits = {}
+    open_glides = {}
     run_visit = None
     slide_run_visit = None
     first_visits = _first_full_repeat_visits(route['occurrences'])
@@ -498,6 +500,7 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False):
         if not contiguous:
             run_predecessors.clear()
             unpitched_visits.clear()
+            open_glides.clear()
             run_visit = occurrence["occurrenceId"]
         for note in sorted(note_buckets[first['measureIndex']], key=lambda row: row['startBeat']):
             if occurrence['occurrenceId'] == first_visits.get(note.get('_secondOnlyBar')):
@@ -515,6 +518,17 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False):
                     _unpitchedContinuation=continuation, clippedEntry=onset < a))
                 unpitched_visits[owner] = b
                 continue
+            # Bar slicing must not restart a single written glissando. Distinct
+            # glissando heads cannot use ordinary pitch-based tie coalescing.
+            glide = note.get('glissando') is not None
+            if glide:
+                pending = open_glides.pop(id(note), None)
+                if pending and math.isclose(pending[0], a, abs_tol=1e-8):
+                    head = pending[1]
+                    head['durationBeats'] = performed + b - source_start - head['startBeat']
+                    if b < finish:
+                        open_glides[id(note)] = b, head
+                    continue
             tied = bool(note['tiedFromPrevious'])
             if onset < source_start: tied = contiguous
             elif tied:
@@ -529,8 +543,11 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False):
             output_notes.append(dict(note, measureIndex=index, startBeat=performed+a-source_start,
                 durationBeats=b-a, tiedFromPrevious=tied, boundaryTies=0,
                 occurrenceId=occurrence['occurrenceId']))
+            if glide and b < finish:
+                open_glides[id(note)] = b, output_notes[-1]
             if onset < a and not tied:
                 output_notes[-1].pop('_trillUpperMidi', None)
+                output_notes[-1].pop('_articulationGate', None)
             if note.get('_slideOrigins'):
                 output_notes[-1]['_slideContext'] = dict(
                     visitId=f'navigation:{source_page_offset}:{slide_run_visit}',
@@ -538,15 +555,18 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False):
                     clippedEntry=onset < a, clippedRelease=b < finish)
             lane = (note['staffCount'], note['staffIndex'], note['midi'])
             run_predecessors[lane] = min(onset, run_predecessors.get(lane, onset))
-        current = bpm
-        for at, value in tempos:
-            if at <= source_start: current = value
-            else: break
+        # A jump restores the last visible source tempo, including the jump
+        # point. A contiguous visit preserves all changes there in stable order.
         if not contiguous or not output_tempos:
+            first_change = bisect_right(tempo_positions, source_start)
+            current = tempos[first_change - 1][1] if first_change else bpm
             output_tempos.append(dict(measureIndex=index, positionInMeasure=0, bpm=current))
-        for at, value in tempos:
-            if source_start < at < source_end or contiguous and at == source_start:
-                output_tempos.append(dict(measureIndex=index, positionInMeasure=(at-source_start)/span, bpm=value))
+        else:
+            first_change = bisect_left(tempo_positions, source_start)
+        limit = bisect_left(tempo_positions, source_end, first_change)
+        for change in range(first_change, limit):
+            at, value = tempos[change]
+            output_tempos.append(dict(measureIndex=index, positionInMeasure=(at-source_start)/span, bpm=value))
         prior_end = source_end
     total = route['occurrences'][-1]['performanceEndBeat'] if spans else 0
     return dict(document, navigationDiagnostics=route['diagnostics'], navigationOccurrences=route['occurrences'],

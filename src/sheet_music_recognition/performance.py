@@ -352,7 +352,8 @@ def _perform_one(pages, bpm, slide_group=0):
             source_keys.append((page_index, index))
         source_offset += page['totalBeats']
     source_links = releasing_links(source_rows, lambda row: sound_lanes(row, .125, .04),
-            lambda old, row: row['note'].get('guitarEffect', {}) == old['note'].get('guitarEffect', {}))
+            lambda old, row: row['note'].get('glissando') is None and old['note'].get('glissando') is None
+            and row['note'].get('guitarEffect', {}) == old['note'].get('guitarEffect', {}))
     prior_keys = {source_keys[current]: source_keys[earlier] for current, earlier in source_links.items()}
     offset = 0.
     for page_index, page in enumerate(pages):
@@ -388,6 +389,11 @@ def _perform_one(pages, bpm, slide_group=0):
                 prior_page, prior_index = prior
                 prior_physical = pages[prior_page].get('sourcePage', prior_page)
                 old = aliases.get(f'note:{prior_physical}:{prior_index}')
+            # Compare the attack owner's subdivision, even across unmarked
+            # middle heads. A newly printed pulse must get its own interval.
+            subdivision = note.get('tremoloBeats', 0)
+            if old is not None and subdivision and subdivision != payloads[old].get('tremoloBeats', 0):
+                old = None
             if (old is not None and note.get('_slideRelation')
                     and note['_slideRelation'] != payloads[old].get('_slideRelation')):
                 old = None

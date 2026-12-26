@@ -1001,7 +1001,8 @@ final class OmrScoreInterpreter {
                                 recovered.bottom(),
                                 recovered.x(),
                                 recovered.y());
-                var fragments = sparseOvalFragments(rawHeadComponents, candidate, owner.gap);
+                var fragments = sparseOvalFragments(rawHeadComponents, candidate, owner.gap,
+                        gray, annotationGray, width, height);
                 if (fragments == null || !fragments.isEmpty() && annotationGray == null
                         || !printedOpenOval(labels, gray, width, height, candidate, owner.gap)
                         // A washed filled core or open hook can pass the ordinary brightness
@@ -5773,6 +5774,8 @@ final class OmrScoreInterpreter {
                 rests.add(exchange.rest());
             }
         }
+        rests = PrintedEighthRestRecovery.withoutAttachedFlags(
+                rests, result, measures, restStaffs, gray, annotationGray, width, height);
         List<ScoreNoteEvent> withRests = new ArrayList<>();
         for (DetectedNote note : joined) {
             ScoreNoteEvent event = note.event;
@@ -40381,19 +40384,23 @@ final class OmrScoreInterpreter {
     // Segmentation can leave small islands in the rim of an otherwise
     // complete hollow head. Null protects a competing owner. Only merge
     // fragments after the independent contour and shaft checks pass.
-    private static List<Component> sparseOvalFragments(List<Component> heads, Component oval, float gap) {
+    private static List<Component> sparseOvalFragments(List<Component> heads, Component oval, float gap,
+            byte[] gray, byte[] original, int width, int height) {
         List<Component> fragments = null;
         boolean left = false, right = false, plausible = false;
         int area = 0;
+        boolean broad = false;
         for (var h : heads) {
             if (Math.abs(h.centerX - oval.centerX) >= gap * .8f
                     || Math.abs(h.centerY - oval.centerY) >= gap * .65f) continue;
-            if (h.minX < oval.minX || h.maxX > oval.maxX
+            if (h.minX < oval.minX - 1 || h.maxX > oval.maxX + 1
+                    || h.minY < oval.minY - 1 || h.maxY > oval.maxY + 1
+                    || h.maxX - h.minX + 1 > gap * 1.15f || h.maxY - h.minY + 1 > gap) return null;
+            broad |= h.minX < oval.minX || h.maxX > oval.maxX
                     || h.minY < oval.minY || h.maxY > oval.maxY
-                    || h.maxX - h.minX + 1 > gap * .55f || h.maxY - h.minY + 1 > gap * .55f)
-                return null;
+                    || h.maxX - h.minX + 1 > gap * .55f || h.maxY - h.minY + 1 > gap * .55f;
             area += h.area;
-            if (area > oval.area * .4f) return null;
+            if (area > oval.area * .6f) return null;
             plausible |= plausibleHead(h, gap);
             if (h.area >= gap * gap * .05f) {
                 left |= h.maxX < oval.centerX && h.centerX < oval.centerX - gap * .24f;
@@ -40403,8 +40410,33 @@ final class OmrScoreInterpreter {
             fragments.add(h);
         }
         if (fragments == null) return List.of();
-        if ((plausible || area > oval.area * .25f) && !(left && right)) return null;
+        boolean needPocket = broad || area > oval.area * .4f
+                || (plausible || area > oval.area * .25f) && !(left && right);
+        if (needPocket && !dividedHalf(fragments, oval, gap, gray, original, width, height)) return null;
         return fragments;
+    }
+
+    // A staff rule may split the mask into a broad crescent and a narrow
+    // remnant. Both flanks must fit the same slanted half-note pocket in
+    // the original and prepared images before the shaft checks can run.
+    private static boolean dividedHalf(List<Component> fragments, Component oval, float gap,
+            byte[] gray, byte[] original, int width, int height) {
+        if (original == null || gap < 12 || gap > 40 || fragments.size() < 2) return false;
+        int first = oval.maxX, last = oval.minX;
+        for (var h : fragments) {
+            if (h.area > gap * gap * .21f || plausibleHead(h, gap)
+                    && h.maxX - h.minX + 1 >= gap * .9f && h.maxY - h.minY + 1 >= gap * .8f)
+                return false;
+            first = Math.min(first, h.minX);
+            last = Math.max(last, h.maxX);
+        }
+        if (oval.centerX - first < gap * .44f || last - oval.centerX < gap * .44f)
+            return false;
+        int x = Math.round(oval.centerX), y = Math.round(oval.centerY);
+        int rx = Math.round(gap * .64f), ry = Math.round(gap * .57f);
+        return WholeHeadPocketEvidence.slantedHalf(gray, width, height, x - rx, y - ry, x + rx, y + ry, gap)
+                && (gray == original || WholeHeadPocketEvidence.slantedHalf(
+                        original, width, height, x - rx, y - ry, x + rx, y + ry, gap));
     }
 
     private static boolean plausibleHead(Component head, float gap) {

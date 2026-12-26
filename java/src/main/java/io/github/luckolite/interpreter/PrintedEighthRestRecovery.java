@@ -406,4 +406,75 @@ final class PrintedEighthRestRecovery {
         return new ScoreRestEvent(measure, position, (minY + maxY) * .5f / height, (maxY - minY + 1f) / height,
                 0, staffCount, dotted ? .75 : .5);
     }
+    /** A returning eighth flag can look like a separate rest after staff suppression.
+     * Check ink ownership before the rest contributes time to any voice. */
+    static List<ScoreRestEvent> withoutAttachedFlags(List<ScoreRestEvent> rests,
+            List<ScoreNoteEvent> notes, List<MeasureRegion> measures, List<Staff> staffs,
+            byte[] gray, byte[] raw, int w, int h) {
+        if (gray == null || raw == null || w <= 0 || h <= 0 || gray.length != (long) w * h
+                || raw.length != gray.length) return rests;
+        List<ScoreRestEvent> kept = null;
+        for (var rest : rests) {
+            if (rest.durationBeats() != .5 || rest.measureIndex() < 0 || rest.measureIndex() >= measures.size())
+                continue;
+            var bar = measures.get(rest.measureIndex());
+            float span = w * (bar.right() - bar.left());
+            float rx = w * bar.left() + span * rest.positionInMeasure(), ry = h * rest.pageY();
+            for (var staff : staffs) {
+                if (staff.index() != rest.staffIndex() || staff.count() != rest.staffCount()) continue;
+                float gap = staff.gap();
+                if (!(gap >= 9 && gap <= h / 4f && rest.pageHeight() * h >= 1.45f * gap
+                        && rest.pageHeight() * h <= 2.65f * gap
+                        && ry >= staff.top() - gap && ry <= staff.bottom() + gap)) continue;
+                if (!ownsFlag(notes, rest, span, rx, ry, gap, gray, raw, w, h)) continue;
+                if (kept == null) kept = new ArrayList<>(rests);
+                kept.remove(rest);
+                break;
+            }
+        }
+        return kept == null ? rests : kept;
+    }
+
+    private static boolean ownsFlag(List<ScoreNoteEvent> notes, ScoreRestEvent rest, float span,
+            float rx, float ry, float gap, byte[] gray, byte[] raw, int w, int h) {
+        for (var n : notes) {
+            if (n.measureIndex() != rest.measureIndex() || n.staffIndex() != rest.staffIndex()
+                    || n.staffCount() != rest.staffCount() || n.beamCount() != 1 || n.stemDirection() < 0
+                    || n.crossStaffBeam() || n.unbeamedDurationBeats() > 0) continue;
+            float dx = span * (rest.positionInMeasure() - n.positionInMeasure());
+            float dy = h * n.pageY() - ry;
+            if (dx < .95f * gap || dx > 1.55f * gap || dy < 1.15f * gap || dy > 2.25f * gap) continue;
+            for (int x = Math.round(rx - dx + .43f * gap); x <= rx - dx + .75f * gap; x++)
+                if (attachedFlag(gray, w, h, x, Math.round(ry), gap, dy)
+                        && (gray == raw || attachedFlag(raw, w, h, x, Math.round(ry), gap, dy))) return true;
+        }
+        return false;
+    }
+
+    // A solid shaft and joined shoulder above an open aperture. The outer stroke
+    // must bend back towards the shaft below the widest part of the flag.
+    static boolean attachedFlag(byte[] ink, int w, int h, int x, int y, float gap, float dy) {
+        int start = y - Math.round(1.38f * gap), end = y + Math.round(dy - .15f * gap);
+        if (x < 0 || x + Math.ceil(1.25 * gap) >= w || start < 0 || end >= h) return false;
+        int shaft = 0, joins = 0, open = 0, returns = 0;
+        for (int row = start; row <= end; row++) {
+            int at = row * w + x;
+            if ((ink[at] & 255) > 170) continue;
+            shaft++;
+            float phase = (row - y) / gap;
+            if (phase < -.85f) {
+                int i = 1;
+                while (i <= .48f * gap && (ink[at + i] & 255) <= 170) i++;
+                if (i > .48f * gap) joins++;
+            } else if (phase >= -.55f && phase <= .9f) {
+                int i = Math.round(.22f * gap);
+                while (i <= 1.2f * gap && (ink[at + i] & 255) > 175) i++;
+                if (phase < .15f && i >= .57f * gap && i <= 1.15f * gap) open++;
+                if (phase >= .42f && i >= .32f * gap && i <= .75f * gap) returns++;
+            }
+        }
+        return shaft >= .91f * (end - start + 1) && joins >= .12f * gap
+                && open >= .35f * gap && returns >= .14f * gap;
+    }
+
 }
