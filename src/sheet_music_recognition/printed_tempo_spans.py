@@ -76,9 +76,9 @@ def _latest(marks, fallback):
     return last['bpm'] if len(values) == 1 else None
 
 
-def resolve_pages(pages):
-    """Resolve only within the supplied continuous movement or playback range."""
-    result = copy.deepcopy(pages)
+def resolve_pages(pages, *, copy_input=True):
+    """Resolve continuous movements. With copy_input=False, callers must treat shared data as read-only."""
+    result = copy.deepcopy(pages) if copy_input else list(pages)
     carried = None
     for i, page in enumerate(result):
         if page is None or not page['measureBeats']:
@@ -97,9 +97,9 @@ def resolve_pages(pages):
         openings = [t for t in next_page.get('score', {}).get('tempoChanges', [])
                     if t['measureIndex'] == 0 and t['positionInMeasure'] == 0] if adjacent else []
         events = score.get('expressiveEvents', [])
-        candidates = [e for e in events if has_open(e)]
+        candidates = [(index, event) for index, event in enumerate(events) if has_open(event)]
         if len(candidates) == 1 and openings and len({t['bpm'] for t in openings}) == 1:
-            event = candidates[0]
+            event_index, event = candidates[0]
             measure, delta = _measure(event), _hint(event, OPEN)
             anchor = event.get('start')
             if measure is not None and event['targetEventId'].startswith('expression-rest-column:'):
@@ -125,6 +125,11 @@ def resolve_pages(pages):
                     evidence = [e for e in event['evidence'] if not e['sourceId'].startswith(OPEN)]
                     evidence.extend(dict(event['evidence'][0], sourceId=s) for s in (
                         SOURCE, END + str(delta), 'printed-tempo-dash-adjacent-page-v1'))
+                    if not copy_input:
+                        event = dict(event)
+                        changed_events = list(events)
+                        changed_events[event_index] = event
+                        result[i] = dict(page, score=dict(score, expressiveEvents=changed_events))
                     event.update(kind='ACCELERANDO' if faster else event['kind'], evidence=evidence,
                                  end=dict(measureIndex=count, quarterBeatOffset=0) if anchor is not None else None,
                                  start=anchor, scope='SCORE' if anchor is not None else 'UNRESOLVED')

@@ -44995,6 +44995,7 @@ final class OmrScoreInterpreter {
                         labels, gray, width, height, candidates, staffs, false, fragments);
         List<AccidentalCandidate> result = new ArrayList<>();
         List<Component> nearby = new ArrayList<>();
+        var neighbors = new AccidentalNeighbors(candidates);
         // Preserve compact crosses before a greedy union can absorb nearby ledger ink.
         // Only complete four-arm glyphs qualify; partial islands remain ordinary candidates.
         for (int i = 0; i < candidates.size(); i++) {
@@ -45002,11 +45003,12 @@ final class OmrScoreInterpreter {
             Staff staff = nearestHeadStaff(staffs, a.centerY);
             if (staff == null) continue;
             nearby.clear();
-            for (int j = i + 1; j < candidates.size(); j++) {
-                Component b = candidates.get(j).component;
-                if (Math.max(a.maxX, b.maxX) - Math.min(a.minX, b.minX) + 1 <= staff.gap * 1.4f
-                        && Math.max(a.maxY, b.maxY) - Math.min(a.minY, b.minY) + 1
-                                <= staff.gap * 1.4f) nearby.add(b);
+            int span = (int) (staff.gap * 1.4f);
+            int count = neighbors.collect(a, i, span, span);
+            for (int j = 0; j < count; j++) {
+                Component b = candidates.get(neighbors.indices[j]).component;
+                if (Math.max(a.maxX, b.maxX) - Math.min(a.minX, b.minX) + 1 <= span
+                        && Math.max(a.maxY, b.maxY) - Math.min(a.minY, b.minY) + 1 <= span) nearby.add(b);
             }
             for (int j = 0; j < nearby.size(); j++)
                 for (int k = j; k < nearby.size(); k++) {
@@ -45075,8 +45077,10 @@ final class OmrScoreInterpreter {
             java.util.IdentityHashMap<Object, List<Object>> fragments) {
         if (gray == null || gray.length != labels.length) return candidates;
         List<AccidentalCandidate> joined = new ArrayList<>(candidates);
+        var available = new AccidentalNeighbors(joined);
         for (int i = 0; i < joined.size(); i++) {
             AccidentalCandidate a = joined.get(i);
+            if (a == null) continue;
             Staff staff = nearestHeadStaff(staffs, a.component.centerY);
             if (staff == null) continue;
             float gap = staff.gap;
@@ -45084,73 +45088,121 @@ final class OmrScoreInterpreter {
             float maximumWidth = gap * 1.65f, maximumHeight = gap * 3.70f;
             if (a.component.maxX - a.component.minX + 1 > maximumWidth
                     || a.component.maxY - a.component.minY + 1 > maximumHeight) continue;
-            for (int j = i + 1; j < joined.size(); j++) {
-                AccidentalCandidate b = joined.get(j);
-                if (!mixedLabels && a.label != b.label) continue;
-                Component ac = a.component, bc = b.component;
-                int left = Math.min(ac.minX, bc.minX), right = Math.max(ac.maxX, bc.maxX);
-                int top = Math.min(ac.minY, bc.minY), bottom = Math.max(ac.maxY, bc.maxY);
-                if (right - left + 1 > maximumWidth
-                        || bottom - top + 1 > maximumHeight
-                        || Math.max(ac.minX, bc.minX) - Math.min(ac.maxX, bc.maxX) > reach
-                        || Math.max(ac.minY, bc.minY) - Math.min(ac.maxY, bc.maxY) > reach)
-                    continue;
-                boolean connected = false;
-                int firstX = Math.max(ac.minX, bc.minX - reach);
-                int lastX = Math.min(ac.maxX, bc.maxX + reach);
-                int firstY = Math.max(ac.minY, bc.minY - reach);
-                int lastY = Math.min(ac.maxY, bc.maxY + reach);
-                for (int y = firstY; y <= lastY && !connected; y++)
-                    for (int x = firstX; x <= lastX && !connected; x++) {
-                        if (!a.matches(labels[y * width + x])) continue;
-                        for (int by = Math.max(bc.minY, y - reach);
-                                by <= Math.min(bc.maxY, y + reach) && !connected;
-                                by++)
-                            for (int bx = Math.max(bc.minX, x - reach);
-                                    bx <= Math.min(bc.maxX, x + reach);
-                                    bx++) {
-                                if (!b.matches(labels[by * width + bx])) continue;
-                                int steps = Math.max(Math.abs(bx - x), Math.abs(by - y));
-                                if (steps == 0) continue;
-                                boolean ink = true;
-                                for (int k = 1; k < steps; k++) {
-                                    int px = Math.round(x + (bx - x) * (float) k / steps),
-                                            py = Math.round(y + (by - y) * (float) k / steps);
-                                    if ((gray[py * width + px] & 255) > 180) {
-                                        ink = false;
+            boolean merged;
+            do {
+                merged = false;
+                int count = available.collect(a.component, i, (int) maximumWidth, (int) maximumHeight);
+                for (int next = 0; next < count; next++) {
+                    int j = available.indices[next];
+                    AccidentalCandidate b = joined.get(j);
+                    if (!mixedLabels && a.label != b.label) continue;
+                    Component ac = a.component, bc = b.component;
+                    int left = Math.min(ac.minX, bc.minX), right = Math.max(ac.maxX, bc.maxX);
+                    int top = Math.min(ac.minY, bc.minY), bottom = Math.max(ac.maxY, bc.maxY);
+                    if (right - left + 1 > maximumWidth
+                            || bottom - top + 1 > maximumHeight
+                            || Math.max(ac.minX, bc.minX) - Math.min(ac.maxX, bc.maxX) > reach
+                            || Math.max(ac.minY, bc.minY) - Math.min(ac.maxY, bc.maxY) > reach)
+                        continue;
+                    boolean connected = false;
+                    int firstX = Math.max(ac.minX, bc.minX - reach);
+                    int lastX = Math.min(ac.maxX, bc.maxX + reach);
+                    int firstY = Math.max(ac.minY, bc.minY - reach);
+                    int lastY = Math.min(ac.maxY, bc.maxY + reach);
+                    for (int y = firstY; y <= lastY && !connected; y++)
+                        for (int x = firstX; x <= lastX && !connected; x++) {
+                            if (!a.matches(labels[y * width + x])) continue;
+                            for (int by = Math.max(bc.minY, y - reach);
+                                    by <= Math.min(bc.maxY, y + reach) && !connected;
+                                    by++)
+                                for (int bx = Math.max(bc.minX, x - reach);
+                                        bx <= Math.min(bc.maxX, x + reach);
+                                        bx++) {
+                                    if (!b.matches(labels[by * width + bx])) continue;
+                                    int steps = Math.max(Math.abs(bx - x), Math.abs(by - y));
+                                    if (steps == 0) continue;
+                                    boolean ink = true;
+                                    for (int k = 1; k < steps; k++) {
+                                        int px = Math.round(x + (bx - x) * (float) k / steps),
+                                                py = Math.round(y + (by - y) * (float) k / steps);
+                                        if ((gray[py * width + px] & 255) > 180) {
+                                            ink = false;
+                                            break;
+                                        }
+                                    }
+                                    if (ink) {
+                                        connected = true;
                                         break;
                                     }
                                 }
-                                if (ink) {
-                                    connected = true;
-                                    break;
-                                }
-                            }
+                        }
+                    if (!connected) continue;
+                    int area = ac.area + bc.area;
+                    a =
+                            new AccidentalCandidate(
+                                    new Component(
+                                            area,
+                                            left,
+                                            right,
+                                            top,
+                                            bottom,
+                                            (ac.centerX * ac.area + bc.centerX * bc.area) / area,
+                                            (ac.centerY * ac.area + bc.centerY * bc.area) / area),
+                                    (byte) (a.label == b.label ? a.label : 0));
+                    if (fragments != null) {
+                        var originals = new ArrayList<>(fragments.getOrDefault(ac, List.of(ac)));
+                        originals.addAll(fragments.getOrDefault(bc, List.of(bc)));
+                        fragments.put(a.component(), List.copyOf(originals));
                     }
-                if (!connected) continue;
-                int area = ac.area + bc.area;
-                a =
-                        new AccidentalCandidate(
-                                new Component(
-                                        area,
-                                        left,
-                                        right,
-                                        top,
-                                        bottom,
-                                        (ac.centerX * ac.area + bc.centerX * bc.area) / area,
-                                        (ac.centerY * ac.area + bc.centerY * bc.area) / area),
-                                (byte) (a.label == b.label ? a.label : 0));
-                if (fragments != null) {
-                    var originals = new ArrayList<>(fragments.getOrDefault(ac, List.of(ac)));
-                    originals.addAll(fragments.getOrDefault(bc, List.of(bc)));
-                    fragments.put(a.component(), List.copyOf(originals));
+                    joined.set(i, a);
+                    joined.set(j, null);
+                    merged = true;
+                    break;
                 }
-                joined.set(i, a);
-                joined.remove(j);
-                j = i;
-            }
+            } while (merged);
         }
+        joined.removeIf(candidate -> candidate == null);
         return joined;
+    }
+
+    /**
+     * Bounds the fragment search by the largest permitted union. The index
+     * contains only the original left edges. Joining can move the current
+     * candidate, but later surviving candidates retain their original edges.
+     */
+    private static final class AccidentalNeighbors {
+        private final List<AccidentalCandidate> candidates;
+        private final long[] byLeft;
+        private final int[] indices;
+
+        AccidentalNeighbors(List<AccidentalCandidate> candidates) {
+            this.candidates = candidates;
+            byLeft = new long[candidates.size()];
+            indices = new int[byLeft.length];
+            for (int i = 0; i < byLeft.length; i++) {
+                byLeft[i] = ((long) candidates.get(i).component.minX << 32) | i;
+            }
+            Arrays.sort(byLeft);
+        }
+
+        int collect(Component a, int after, int width, int height) {
+            int minX = a.maxX - width + 1, maxX = a.minX + width - 1;
+            int minY = a.maxY - height + 1, maxY = a.minY + height - 1;
+            if (minX > maxX || minY > maxY) return 0;
+            int start = Arrays.binarySearch(byLeft, (long) minX << 32);
+            if (start < 0) start = -start - 1;
+            int count = 0;
+            for (int i = start; i < byLeft.length && (int) (byLeft[i] >> 32) <= maxX; i++) {
+                int index = (int) byLeft[i];
+                if (index <= after) continue;
+                var candidate = candidates.get(index);
+                if (candidate == null) continue;
+                int y = candidate.component.minY;
+                if (minY <= y && y <= maxY) indices[count++] = index;
+            }
+            Arrays.sort(indices, 0, count);
+            return count;
+        }
     }
 
     /** A low, slanted sharp may lose the center of one thin spine in the staff rule.
@@ -47547,11 +47599,9 @@ final class OmrScoreInterpreter {
                             annotationGray, width, height, c.minX, c.minY, edge, c.maxY, gap))
                     return true;
             }
-            if (head.minX - c.maxX < gap * .1f
-                    || (head.minX - c.maxX > gap * 1.35f
-                            && !staggeredChordCrossOwner(
-                                    labels, width, height, candidates, c, head, heads, gap))
-                    || Math.abs((c.minY + c.maxY) / 2f - head.centerY) > gap * .35f) continue;
+            if (distance < gap * .1f || Math.abs(pitch - head.centerY) > gap * .35f
+                    || (distance > gap * 1.35f && !staggeredChordCrossOwner(
+                            labels, width, height, candidates, c, head, heads, gap))) continue;
             if (DoubleSharpGlyph.matchesRaw(
                     gray, width, height, c.minX, c.minY, c.maxX, c.maxY, gap)) return true;
             int seedWidth = c.maxX - c.minX + 1;

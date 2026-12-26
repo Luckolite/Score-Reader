@@ -238,7 +238,8 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
                     row['note'].get('_trillUpperMidi')]
             tones.append(tone)
             owners[index] = tone
-    active = {}
+    active = [[] for _ in range(16)]
+    pitched_channels = tuple(range(9)) + tuple(range(10, 16))
     channel_parts = {}
     pedal_controls = []
     pedal_offset = 0.
@@ -281,6 +282,10 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
             performed.append((start, end, pitch, effect, attack, part, continuous))
     spread = []
     for start, end, pitch, effect, attack, part, continuous in performed:
+        # The ordinary empty effect needs neither validation nor a timing shift.
+        if type(effect) is dict and not effect:
+            spread.append((start, end, pitch, effect, attack, part, continuous))
+            continue
         kind, _, rank = validate_guitar(effect)
         start += round(rank * min(ppq * .024, (end-start)/14))
         if kind == 'dead' or effect.get('palmMute'):
@@ -299,16 +304,23 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
         expressive = kind in ("slide", "bend", "bend_release", "whammy", "whammy_release", "pre_bend") or effect.get("vibrato", False) or attack is not None or continuous is not None
         # Bend and expression controls affect every sounding note on a channel.
         exclusive = expressive or shape is not None
-        channel = next((c for c in range(16) if c != 9 and (not has_pedal or channel_parts.get(c, part) == part) and all(
-            stop <= start or (not exclusive and not bent and other != pitch)
-            for stop, other, bent in active.get(c, []))), None)
+        channel = None
+        for candidate in pitched_channels:
+            if has_pedal and channel_parts.get(candidate, part) != part:
+                continue
+            for stop, other, bent in active[candidate]:
+                if stop > start and (exclusive or bent or other == pitch):
+                    break
+            else:
+                channel = candidate
+                break
         if channel is None:
             if lanes and sustain_levels:
                 raise _ChannelPressure
             raise ValueError("MIDI channel capacity exceeded by overlapping voices/effects")
         if has_pedal:
             channel_parts[channel] = part
-        active[channel] = [(stop, other, bent) for stop, other, bent in active.get(channel, []) if stop > start]
+        active[channel] = [(stop, other, bent) for stop, other, bent in active[channel] if stop > start]
         release = end
         spans = pedal_spans.get(part)
         if spans:

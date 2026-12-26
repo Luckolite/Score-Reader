@@ -166,7 +166,7 @@ class TypedFrontendCliTests(unittest.TestCase):
                 decoding.set()
                 self.assertTrue(next_ready.wait(5))
             return dict(events=[], measureBeats=[], totalBeats=0,
-                        score=dict(notes=[], measures=[], keyChanges=[dict(fifths=-2)],
+                        score=dict(notes=[], measures=[{}], keyChanges=[dict(measureIndex=0, fifths=-2)],
                                    meterChanges=[dict(measureIndex=0, numerator=3, denominator=8)]))
 
         with patch.object(self.engine, '_prepare_page', side_effect=prepare), \

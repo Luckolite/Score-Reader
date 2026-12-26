@@ -146,6 +146,8 @@ final class StaffPitchRasterEvidence {
         int flankStride = flank * stride;
         int radius = Math.max(2, Math.round(gap * .35f));
         int[] support = null;
+        float minimumPeak = width * .55f;
+        int minimumShoulder = (int) Math.ceil((int) Math.ceil(minimumPeak) * .85f);
         for (int line = 0; line < 5; line++) {
             int center = Math.round(bottom - line * gap),
                     first = center - radius,
@@ -159,12 +161,21 @@ final class StaffPitchRasterEvidence {
                     count = 0;
                     int rowStart = y * stride;
                     if (offsets != null) {
-                        for (int column = 0; column < width; column++) {
-                            int pixel = rowStart + offsets[column];
-                            int ink = gray[pixel] & 255;
-                            if (ink <= darkestAllowedCenter
-                                    && (gray[pixel - flankStride] & 255) > ink + minimumContrast
-                                    && (gray[pixel + flankStride] & 255) > ink + minimumContrast) count++;
+                        // Below this count a row cannot affect a qualifying peak or its shoulders.
+                        int end = width - minimumShoulder + 1;
+                        for (int column = 0; column < width;) {
+                            for (; column < end; column++) {
+                                int pixel = rowStart + offsets[column];
+                                int ink = gray[pixel] & 255;
+                                if (ink <= darkestAllowedCenter
+                                        && (gray[pixel - flankStride] & 255) > ink + minimumContrast
+                                        && (gray[pixel + flankStride] & 255) > ink + minimumContrast) count++;
+                            }
+                            if (count + width - column < minimumShoulder) {
+                                count = 0;
+                                break;
+                            }
+                            end = Math.min(width, column + 24);
                         }
                     } else {
                         for (int pixel = rowStart; pixel < rowStart + width; pixel++) {
@@ -182,7 +193,7 @@ final class StaffPitchRasterEvidence {
                     at = y - first;
                 }
             }
-            if (peak < width * .55f) return null;
+            if (peak < minimumPeak) return null;
             int lo = at, hi = at;
             while (lo > 0 && support[lo - 1] >= peak * .85f) lo--;
             while (hi + 1 < support.length && support[hi + 1] >= peak * .85f) hi++;

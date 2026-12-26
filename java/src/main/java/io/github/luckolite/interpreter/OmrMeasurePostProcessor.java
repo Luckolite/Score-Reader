@@ -520,9 +520,11 @@ final class OmrMeasurePostProcessor {
     /** The source must independently preserve every printed system and backed divider. */
     static boolean sourceGeometryBetter(
             byte[] labels, byte[] original, byte[] prepared, int width, int height) {
+        int minimumOriginalSystems = 3;
         var normalized = detectSystems(labels, prepared, width, height, null).systems;
+        if (normalized.size() <= minimumOriginalSystems) return false;
         var source = detectSystems(labels, original, width, height, null).systems;
-        if (source.size() < 3 || normalized.size() <= source.size()) return false;
+        if (source.size() < minimumOriginalSystems || normalized.size() <= source.size()) return false;
         int falseDividers = 0, matchedSystems = 0;
         for (var washed : normalized) {
             var matching = source.stream().filter(candidate ->

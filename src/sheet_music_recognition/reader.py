@@ -32,6 +32,7 @@ from ._tile_plan import (
 )
 from .runtime import (
     _ARCHIVE_TRAIN_AND_GEOMETRY_MAX_PIXELS,
+    _SHORT_DECODER_MAX_PIXELS,
     inference_interpreter,
     java_executable,
     ready_page_decoder,
@@ -656,6 +657,15 @@ class Interpreter:
                 prepared = self._prepare_page(
                     image, width, annotations, prepare_geometry=prepare_geometry, start_decoder=start_decoder,
                     **release)
+                if (pipe is None and getattr(self, "_retry_uncertain", False)
+                        and prepared.gray.shape[1] >= 1024
+                        and prepared.gray.size > _SHORT_DECODER_MAX_PIXELS
+                        and not prepared.annotations.get("tabWords")):
+                    # Keep the decoded preview available for a review of a large page.
+                    try:
+                        pipe = stack.enter_context(_decoder_pipe([java_executable(), "-Xmx1g"], self.jar))
+                    except OSError:
+                        pass
                 if pipe is not None:
                     try:
                         return self._decode_page(

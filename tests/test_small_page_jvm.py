@@ -84,7 +84,7 @@ class SmallPageJvmTest(unittest.TestCase):
         engine.jar = Path("interpreter.jar")
         engine.model_sha256 = "model"
         paper = SimpleNamespace(changed=False, raw_sha256="raw", decoder_sha256="raw")
-        prepared = reader._PreparedPage(SimpleNamespace(size=200), None, {}, paper)
+        prepared = reader._PreparedPage(SimpleNamespace(size=200, shape=(10, 20)), None, {}, paper)
         packet_log = []
         closed = []
 
@@ -182,6 +182,39 @@ class SmallPageJvmTest(unittest.TestCase):
         send.assert_not_called()
         write_page.assert_not_called()
         self.assertIs(run, decode.call_args.kwargs["run_decoder"])
+
+    def test_large_automatic_review_uses_one_decoder_without_a_warm_archive(self):
+        engine = reader.Interpreter.__new__(reader.Interpreter)
+        engine.jar = Path("interpreter.jar")
+        engine._retry_uncertain = True
+        gray = SimpleNamespace(shape=(1024, 2048), size=1024 * 2048)
+        prepared = SimpleNamespace(gray=gray, annotations={})
+        send, run = Mock(), Mock()
+
+        with (patch.object(engine, "_prepare_page", return_value=prepared),
+              patch.object(engine, "_decode_page", return_value="score") as decode,
+              patch.object(reader, "java_executable", return_value="java"),
+              patch.object(document, "_decoder_pipe", return_value=nullcontext((send, run))) as launch):
+            self.assertEqual("score", engine.interpret(None))
+        launch.assert_called_once_with(["java", "-Xmx1g"], engine.jar)
+        send.assert_not_called()
+        self.assertIs(run, decode.call_args.kwargs["run_decoder"])
+
+    def test_failed_large_review_pipe_preserves_the_prepared_page(self):
+        engine = reader.Interpreter.__new__(reader.Interpreter)
+        engine.jar = Path("interpreter.jar")
+        engine._retry_uncertain = True
+        gray = SimpleNamespace(shape=(1024, 2048), size=1024 * 2048)
+        prepared = SimpleNamespace(gray=gray, annotations={})
+
+        with (patch.object(engine, "_prepare_page", return_value=prepared) as prepare,
+              patch.object(engine, "_decode_page", return_value="score") as decode,
+              patch.object(reader, "java_executable", return_value="java"),
+              patch.object(document, "_decoder_pipe", side_effect=OSError("failed"))):
+            self.assertEqual("score", engine.interpret(None))
+        prepare.assert_called_once()
+        self.assertIs(prepared, decode.call_args.args[0])
+        self.assertNotIn("run_decoder", decode.call_args.kwargs)
 
     def test_failed_geometry_pipe_reuses_the_prepared_page_for_ordinary_decode(self):
         engine = reader.Interpreter.__new__(reader.Interpreter)

@@ -37,7 +37,30 @@ public final class Main {
         });
     }
 
+    private record ReviewInput(byte[] rasterDigest, int width, int height,
+            SheetInterpreter.Annotations annotations, int page, ScoreMeterChange meter, int key,
+            boolean standardViolin) {
+        boolean matches(ReviewInput other) {
+            return width == other.width && height == other.height && page == other.page
+                    && key == other.key && standardViolin == other.standardViolin
+                    && meter.equals(other.meter) && annotations.equals(other.annotations)
+                    && Arrays.equals(rasterDigest, other.rasterDigest);
+        }
+    }
+
+    private record ReviewPreview(ReviewInput input, Map<String, Object> result) {}
+
+    static final class ReviewSession {
+        private ReviewPreview preview;
+    }
+
     public static void main(String[] args) throws Exception {
+        decode(args, null);
+    }
+
+    static void decode(String[] args, ReviewSession session) throws Exception {
+        var previous = session == null ? null : session.preview;
+        if (session != null) session.preview = null;
         if (args.length < 5 || args.length > 17 || args.length % 2 != 1)
             throw new IllegalArgumentException(
                     "Expected page, output, meter, key and optional page-index, decoder-gray and"
@@ -173,9 +196,26 @@ public final class Main {
                     physicalPage, initialMeter, initialKey, standardViolin, null, null, null, false, false);
         }
         if (result == null) {
-            result = decodePage(labels, gray, decoderGray, width, height,
-                    annotations, physicalPage, initialMeter, initialKey, standardViolin, false, null);
-            if (width >= 1024 && annotations.tabWords().isEmpty()
+            // The pipe sees both the preview and the response. Verify raster
+            // content and the complete decoder context before reusing the preview.
+            ReviewInput reviewInput = null;
+            if (session != null && width >= 1024 && annotations.tabWords().isEmpty()
+                    && (cropRequest != null || (review != null && previous != null))) {
+                var digest = java.security.MessageDigest.getInstance("SHA-256");
+                digest.update(labels);
+                digest.update(gray);
+                if (decoderGray != null) digest.update(decoderGray);
+                reviewInput = new ReviewInput(digest.digest(), width, height, annotations, physicalPage,
+                        initialMeter, initialKey, standardViolin);
+            }
+            if (review != null && previous != null && reviewInput != null
+                    && reviewInput.matches(previous.input())) {
+                result = previous.result();
+            } else {
+                result = decodePage(labels, gray, decoderGray, width, height,
+                        annotations, physicalPage, initialMeter, initialKey, standardViolin, false, null);
+            }
+            if (width >= 1024 && (review != null || cropRequest != null) && annotations.tabWords().isEmpty()
                     && ((List<?>) result.get("tablatureWarnings")).isEmpty()
                     && result.get("score") instanceof ScorePageInterpretation score) {
                 var request = RecognitionReview.plan(score, initialMeter, width, physicalPage,
@@ -186,6 +226,8 @@ public final class Main {
                             initialMeter, initialKey, standardViolin, score, result, request, reduced);
                     if (alternative != null) result = alternative;
                 } else if ((request.needed() || reduced > 0) && cropRequest != null) {
+                    if (reviewInput != null)
+                        session.preview = new ReviewPreview(reviewInput, new LinkedHashMap<>(result));
                     result.put("reviewRequest", true);
                     if (reduced > 0) result.put("reviewWidth", reduced);
                     if (reduced > 0 || physicalPage > 0 || width == 2048 || !score.meterChanges().isEmpty())

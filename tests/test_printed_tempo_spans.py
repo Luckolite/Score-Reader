@@ -42,6 +42,17 @@ class PrintedTempoSpanTests(unittest.TestCase):
         self.assertAlmostEqual(expected, performed['expressivePerformance'][0]['durationSeconds'])
         self.assertEqual(before, doc)
 
+    def test_export_shares_unmodified_pages_and_preserves_the_input(self):
+        doc = document()
+        before = copy.deepcopy(doc)
+        resolved = resolve_pages(doc['pages'], copy_input=False)
+        self.assertEqual(resolve_pages(doc['pages']), resolved)
+        self.assertIs(resolved[1], doc['pages'][1])
+        self.assertEqual('ACCELERANDO', resolved[0]['score']['expressiveEvents'][0]['kind'])
+        with tempfile.TemporaryDirectory() as folder:
+            write_musicxml(doc, Path(folder) / 'voice.musicxml')
+        self.assertEqual(before, doc)
+
     def test_excluded_endpoint_does_not_invent_acceleration(self):
         doc = document()
         doc['pages'] = doc['pages'][:1]

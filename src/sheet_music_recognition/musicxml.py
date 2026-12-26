@@ -386,7 +386,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None):
                 full_measure_span(page, row)
     document = resolve_boundary_ties(document)
     from .printed_tempo_spans import resolve_pages, preserve_end, GRADUAL
-    document = dict(document, pages=resolve_pages(document['pages']))
+    document = dict(document, pages=resolve_pages(document['pages'], copy_input=False))
     single_shared_direction = grand_staff_export.has_complete_pair(document['pages'])
     from .navigation import tempo_restart_pages
     tempo_restarts = tempo_restart_pages(document['pages'])

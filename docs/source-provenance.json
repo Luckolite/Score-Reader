@@ -8250,13 +8250,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "35c6ea5cd8b35a7fcebffa3aa278a2ef518cb0ea0b644b611d60510232f2e3c3",
+      "source_sha256": "6e73650e479c63807e55e8e5f9b6c48157da7e645a3a9b3a5e3dd86a45640aa1",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "35c6ea5cd8b35a7fcebffa3aa278a2ef518cb0ea0b644b611d60510232f2e3c3",
+      "source_normalized_sha256": "cb51139ec87a3c6ca88eddb755e5a2f1c3d37753d08283f4288c05473a81a25b",
       "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters.",
-      "standalone_sha256": "8b5e2e1bf0bdda78b1164f20adb0a7236a88a95a49febf2bdc5898fde6ebddda",
-      "reviewed_app_commit": "b957eb96d57172e439c57ceccb9f9951f796c917",
+      "standalone_sha256": "174636b1bd36e6798e920b96a35be4e95f92adfaee5d9035d691742b5a4eb870",
+      "reviewed_app_commit": "366c328f9785272df5b1113198ead74262334818",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -8275,7 +8275,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "8b5e2e1bf0bdda78b1164f20adb0a7236a88a95a49febf2bdc5898fde6ebddda",
+      "standalone_normalized_sha256": "bb064001655f82e1a517b753fab5cac58bc67cd500e91a0033be692b4849a330",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8317,7 +8317,8 @@
       "local_integration_review": "Merge the verified detached-staff grouping proof with the separately reviewed staff-angle and barline improvements. Existing platform-specific admission and raster selection remain.",
       "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata.",
       "release_gate_review": "Paired barline recovery proves a genuinely missing continuous lower-axis segment before treating a lower bar as covered; interrupted upper connectors require bilateral local dark contrast. Both changed method bodies are identical; existing platform-specific geometry adapters are retained. Nine inherited geometry failures and 40 retained controls passed per runtime.",
-      "accuracy_review": "Verify disputed cuts against printed rules, heads and attached flags on both staves and both exposures. Disambiguate printed words from isolated tuplet digits and cover rest count precedence."
+      "accuracy_review": "Verify disputed cuts against printed rules, heads and attached flags on both staves and both exposures. Disambiguate printed words from isolated tuplet digits and cover rest count precedence.",
+      "speed_review": "Skip the source raster geometry check when too few prepared systems would make source selection impossible."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -8405,15 +8406,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "0079213c3682d1e515cd5032e5794b4c30c97615f451987897fb94ef20d521a9",
+      "source_sha256": "ef43b627591eb6ce65f5066ba86d411443ee16f08385a6574a3af0cd71ef9acb",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "0079213c3682d1e515cd5032e5794b4c30c97615f451987897fb94ef20d521a9",
+      "source_normalized_sha256": "ae78e58be41c650cccdc0eb23b11858a18d7ecf09700d516d830c5f245a05c81",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "a244b80992a17a8b3b0331586d1ac3deb4a35425a70d7481b6a7fd438ba56121",
+      "standalone_sha256": "96a0ab32eb83cb997fc6e6384059a33df69d81e69378c8399ff21c7faa3a5c5a",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "b8419124818cde78265659ef6720e4bee6d5f45b",
+      "reviewed_app_commit": "366c328f9785272df5b1113198ead74262334818",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8424,7 +8425,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "a244b80992a17a8b3b0331586d1ac3deb4a35425a70d7481b6a7fd438ba56121",
+      "standalone_normalized_sha256": "3e00218db15d8d766dc6c54dcdb0023fcce1f8a609c5e207754fd225a2b79bad",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8646,7 +8647,8 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks."
+      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks.",
+      "speed_review": "Bound accidental unions by source geometry in original greedy order and check pitch alignment before visiting neighboring chord owners."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -15052,10 +15054,10 @@
     },
     "java/src/main/java/io/github/luckolite/interpreter/Main.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
-      "reviewed_sha256": "2ef10ceb9c6f713424f55479a1a88850392351609da5198fbd5caeec971f3a90",
+      "reviewed_sha256": "1ce092b92b8ae9120fc5209226cd4629f591ab03f130f121f55c20a9480a0fa6",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "2ef10ceb9c6f713424f55479a1a88850392351609da5198fbd5caeec971f3a90",
+      "standalone_sha256": "1ce092b92b8ae9120fc5209226cd4629f591ab03f130f121f55c20a9480a0fa6",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
       "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
@@ -15070,9 +15072,10 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "2ef10ceb9c6f713424f55479a1a88850392351609da5198fbd5caeec971f3a90",
+      "standalone_normalized_sha256": "b79530410f935830ef4d0456c7ff8037366965011ceed3503bc3629937ea75f8",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
-      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules."
+      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules.",
+      "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -15204,20 +15207,21 @@
     },
     "src/sheet_music_recognition/midi.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "8cd42e61c8fa7e88afb83850a407b6c763d5280b1ea9c5c2439d61ca1e3e348c",
+      "reviewed_sha256": "b73deb6c936535094cfd156633042660f9cad5c65deb2dd881f365aafe8cb0ff",
       "reviewed_app_commit": "6355a0d6c91348398ca54e04c7bb9feb8479f7b3",
       "reviewed_source_state": "committed",
       "review_note": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests.",
-      "standalone_sha256": "8cd42e61c8fa7e88afb83850a407b6c763d5280b1ea9c5c2439d61ca1e3e348c",
-      "standalone_normalized_sha256": "8cd42e61c8fa7e88afb83850a407b6c763d5280b1ea9c5c2439d61ca1e3e348c",
-      "accuracy_review": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests."
+      "standalone_sha256": "b73deb6c936535094cfd156633042660f9cad5c65deb2dd881f365aafe8cb0ff",
+      "standalone_normalized_sha256": "6a4f47cf2068b442cb879daae86353e40d4edec21c88923370cfa48d6ee56253",
+      "accuracy_review": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests.",
+      "midi_performance_review": "Use the existing first-compatible pitched channel and bypass effect processing for the ordinary empty effect. Android uses its existing direct pitch-end channel table."
     },
     "src/sheet_music_recognition/musicxml.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
-      "reviewed_sha256": "e8f2259c016c694bba78ecdd505cead2120ab6538baa1ae28da299b188ea0f38",
+      "reviewed_sha256": "01057d573b37f7d4fede34d3d56753e48b95b34edf73ae2077adef2e18e95883",
       "review_note": "MusicXML retains performed pitch and emits written octave displacement in final note order; grace transitions, mixed voices, independent staves and global object numbering have original source-free controls. Existing MIDI sounding pitch is unchanged.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "e8f2259c016c694bba78ecdd505cead2120ab6538baa1ae28da299b188ea0f38",
+      "standalone_sha256": "01057d573b37f7d4fede34d3d56753e48b95b34edf73ae2077adef2e18e95883",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
@@ -15229,11 +15233,12 @@
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "e8f2259c016c694bba78ecdd505cead2120ab6538baa1ae28da299b188ea0f38",
+      "standalone_normalized_sha256": "c5fd128f8ea093821470fecaf819c0ca17de060afd1602afeeace528ed9965e1",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly.",
+      "tempo_export_performance_review": "MusicXML reads unchanged page data directly and copies the event and parent records only when printed evidence resolves a tempo span. The resolver still defaults to independent copies."
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -19182,14 +19187,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffPitchRasterEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffPitchRasterEvidence.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "0507d1807c3c04d94ebc85869894c1fa8241ef11",
+      "reviewed_app_commit": "366c328f9785272df5b1113198ead74262334818",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared straight staff-rule proofs, preserving the original stepping and packed raster reads.",
-      "source_sha256": "af6dc0cb633cbc9781c7e322443e4ce51b7cd2106620096e9d8b313afbcecf28",
-      "source_normalized_sha256": "af6dc0cb633cbc9781c7e322443e4ce51b7cd2106620096e9d8b313afbcecf28",
-      "standalone_sha256": "02cf3cd07b33e827e179725390c180f27f063ec750d6dcb6c6246553425e6511",
-      "standalone_normalized_sha256": "02cf3cd07b33e827e179725390c180f27f063ec750d6dcb6c6246553425e6511",
-      "direct_rail_rows_review": "Read deskewed staff evidence directly from the original raster with identical geometry, contrast, and bilateral checks."
+      "source_sha256": "5bf5355cb1aca5e8ca94d74ecb50f70fd987b67a8b18578f391e12f6d6b9739f",
+      "source_normalized_sha256": "145e687af7c7f3a03dfdbf0277c9896962e621826eefd854b7c9e523c2d92c08",
+      "standalone_sha256": "e332012eadb1189639a247e8403391799dffb5062e27e8db83a4c91e9655f63a",
+      "standalone_normalized_sha256": "eb705bc28aba0df48572f5aa840f81c496975b9546e6986160934fb8e15e16e8",
+      "direct_rail_rows_review": "Read deskewed staff evidence directly from the original raster with identical geometry, contrast, and bilateral checks.",
+      "speed_review": "Stop scanning rows that cannot reach a qualifying peak or shoulder."
     },
     "StaffPitchTracking.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffPitchTracking.java",
@@ -22597,11 +22603,12 @@
       "reviewed_app_commit": "35d21c15682c08ea59388d0b2630ee17de2479a3",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "2ef10ceb9c6f713424f55479a1a88850392351609da5198fbd5caeec971f3a90",
-      "standalone_normalized_sha256": "2ef10ceb9c6f713424f55479a1a88850392351609da5198fbd5caeec971f3a90",
+      "standalone_sha256": "1ce092b92b8ae9120fc5209226cd4629f591ab03f130f121f55c20a9480a0fa6",
+      "standalone_normalized_sha256": "b79530410f935830ef4d0456c7ff8037366965011ceed3503bc3629937ea75f8",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
-      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules."
+      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules.",
+      "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review."
     },
     "PenultimateHarmonicQuarterClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClock.java",
@@ -25871,12 +25878,13 @@
       "source_sha256": "5a89f227dfdfd555cc686663b34768d973e6085371289c67c633f2617f7b4f03",
       "source_normalized_sha256": "5a89f227dfdfd555cc686663b34768d973e6085371289c67c633f2617f7b4f03",
       "standalone_path": "src/sheet_music_recognition/reader.py",
-      "standalone_sha256": "d5292d33d5a059616b77920c699d8ea3614c4f28b10a77fb6cb352b877472c1b",
-      "standalone_normalized_sha256": "d5292d33d5a059616b77920c699d8ea3614c4f28b10a77fb6cb352b877472c1b",
+      "standalone_sha256": "1ce1c6047989bd741299a75f89ab36c368ceaaac2573dc8e11cf9e672413c0af",
+      "standalone_normalized_sha256": "f30fef9721426e9ad12f7e2b22ea739ef6cd73bac51fbfeb2c9bb71c5f637f6d",
       "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
       "license": "Apache-2.0",
       "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback.",
-      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
+      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback.",
+      "review_preview_performance": "Use the decoder pipe for automatic review of large pages. Keep qualified short-page launch and fallback behavior."
     },
     "LocalStaffAssignmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalStaffAssignmentTest.java",
@@ -33886,6 +33894,40 @@
       "standalone_normalized_sha256": "3061e86095d70b6ab3af8bdcc160db2bf9385d521710ee97ff9433fbec17d4f0",
       "reviewed_app_commit": "b8419124818cde78265659ef6720e4bee6d5f45b",
       "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks."
+    },
+    "AccidentalFragmentOrderTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/AccidentalFragmentOrderTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AccidentalFragmentOrderTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "918da0a19d11a35ac2629408fcdf4e45751be9167499b13ccd19f832bf21f583",
+      "source_normalized_sha256": "eb82e523ecd9cafdfe8504fca142e87e6432a97410ee2328cb4ea826ef7fe3ca",
+      "standalone_sha256": "68a5b75154dfecbabaa16727960b83eeae597837bc6eab53b8049159b5c2a17e",
+      "standalone_normalized_sha256": "ad23b0e989e5f24b3640fbea33a42c868102fc1ecac940bdaa787f6a782a795f",
+      "reviewed_app_commit": "366c328f9785272df5b1113198ead74262334818",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Limit accidental fragment searches to possible bounding-box unions while preserving greedy input order and restarting the search after each accepted union. Windows also limits the stroke scan to the same overlapping reach used in standalone. Existing retained ownership records keep their adapters.",
+      "speed_review": "Verify greedy accidental joining over source-order rather than spatial-order candidates."
+    },
+    "java/src/main/java/io/github/luckolite/interpreter/DocumentPageDecoder.java": {
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DocumentPageDecoder.java",
+      "origin": "Original standalone file adapter. Apache-2.0.",
+      "standalone_sha256": "f697d10c7fcb573fcad57c5ebe5c530c90f76e20c18534cc7bcdf358ac535e94",
+      "standalone_normalized_sha256": "f2461b81b57ff9921507b1c2d65b882b007968c7278311d7a26b55251a4c2a73",
+      "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review."
+    },
+    "src/sheet_music_recognition/printed_tempo_spans.py": {
+      "standalone_path": "src/sheet_music_recognition/printed_tempo_spans.py",
+      "license": "Apache-2.0",
+      "standalone_sha256": "e1529d83c4b4b2c0798dfa01c38c4bb40c9b2281ad818b14fc143f8f955ecd0c",
+      "standalone_normalized_sha256": "832310162147601787b5527a846c55b1e8d4d2b55db0cd0f83e6be5de22bc103",
+      "tempo_export_performance_review": "MusicXML reads unchanged page data directly and copies the event and parent records only when printed evidence resolves a tempo span. The resolver still defaults to independent copies."
+    },
+    "tests/test_printed_tempo_spans.py": {
+      "standalone_path": "tests/test_printed_tempo_spans.py",
+      "license": "Apache-2.0",
+      "standalone_sha256": "b382d796ea686cb6ee52b7c05e6b40c0a386b54db59b20407a1db8d0d4241ca8",
+      "standalone_normalized_sha256": "00ac2e10fcd54e1878b3171fcd4a7c80e0cc984d1e06b6086fb0ed7a2a936b20",
+      "tempo_export_performance_review": "MusicXML reads unchanged page data directly and copies the event and parent records only when printed evidence resolves a tempo span. The resolver still defaults to independent copies."
     }
   },
   "finite_curved_approach_review": {

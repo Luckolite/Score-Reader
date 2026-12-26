@@ -68,6 +68,7 @@ public final class DocumentPageDecoder {
     public static void main(String[] args) throws Exception {
         try (var in = new DataInputStream(new BufferedInputStream(System.in))) {
             PreparedGeometry pending = null;
+            var reviews = new Main.ReviewSession();
             for (int count; (count = in.read()) != -1;) {
                 if (count != 2 && (count < 5 || count > 17 || (count & 1) == 0))
                     throw new IOException("Invalid document page arguments");
@@ -81,12 +82,15 @@ public final class DocumentPageDecoder {
                     page[i] = new String(value, StandardCharsets.UTF_8);
                 }
                 if (count == 2) {
+                    reviews = new Main.ReviewSession();
                     pending = prepareGeometry(page[0], page[1]);
                     continue;
                 }
                 try {
                     if (pending != null) PREPARED.set(pending);
-                    Main.main(page);
+                    // A precomputed geometry can carry a different provisional state.
+                    // Only reuse previews from the ordinary pipe decode path.
+                    Main.decode(page, pending == null ? reviews : null);
                 } finally {
                     PREPARED.remove();
                     pending = null;
