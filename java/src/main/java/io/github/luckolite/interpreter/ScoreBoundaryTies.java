@@ -133,9 +133,8 @@ final class ScoreBoundaryTies {
     private static int accidental(ScoreNoteEvent note, List<ScoreKeyChange> keys) {
         if (note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY)
             return note.writtenAccidental();
-        Integer fifths = null;
-        for (var key : keys) if (key.measureIndex() <= note.measureIndex()) fifths = key.fifths();
-        if (fifths == null) return Integer.MIN_VALUE;
+        int fifths = ScoreTiePitchGuard.keyAt(note.measureIndex(), keys);
+        if (fifths == Integer.MIN_VALUE) return Integer.MIN_VALUE;
         int letter = Math.floorMod(note.diatonicPitchIdentity(), 7);
         int[] order = fifths >= 0 ? SharpOrder.VALUES : FlatOrder.VALUES;
         for (int k = 0; k < Math.min(7, Math.abs(fifths)); k++)

@@ -194,26 +194,29 @@ final class RecognitionReview {
     }
 
     // These readings come from the original pixels. A missing fit is not a clear pitch.
-    record ReviewRequest(boolean rhythm, List<StaffGeometryReview.Flag> geometry) {
-        boolean needed() { return rhythm || !geometry.isEmpty(); }
+    record ReviewRequest(boolean rhythm, List<StaffGeometryReview.Flag> geometry,
+            StaffGeometryReview.Pair pair) {
+        boolean needed() { return rhythm || !geometry.isEmpty() || pair != null; }
     }
 
     static ReviewRequest plan(ScorePageInterpretation score, ScoreMeterChange initial,
             int width, int pageIndex, int[] flags, byte[] labels, byte[] source, int height) {
         boolean rhythm = requestReview(score, initial, width, pageIndex, flags);
+        var pair = pairReview(score, pageIndex, labels, source, width, height);
         if (score == null || score.notes().size() < 8 || score.measures().size() < 2)
-            return new ReviewRequest(rhythm, List.of());
+            return new ReviewRequest(rhythm, List.of(), pair);
         var positions = StaffGeometryReview.inspect(score, labels, source, width, height);
         // Isolated borderline centres are common even on clean pages. A locally
         // fitted staff that independently points across the midpoint is stronger.
         for (var point : positions)
             if (Math.abs(point.opticalPosition() - point.step()) >= .65f)
-                return new ReviewRequest(rhythm, positions);
-        return new ReviewRequest(rhythm, List.of());
+                return new ReviewRequest(rhythm, positions, pair);
+        return new ReviewRequest(rhythm, List.of(), pair);
     }
 
     static boolean preferPitch(ScorePageInterpretation primary, ScorePageInterpretation retry,
             ReviewRequest request, byte[] labels, byte[] source, int width, int height) {
+        if (request != null && restoresPair(primary, retry, request.pair(), labels, source, width, height)) return true;
         if (request == null || request.geometry().isEmpty() || retry == null
                 || primary.notes().size() != retry.notes().size()
                 || primary.measures().size() != retry.measures().size()
@@ -616,4 +619,152 @@ final class RecognitionReview {
         }
         return votes;
     }
+
+    private static StaffGeometryReview.Pair pairReview(ScorePageInterpretation score, int pageIndex,
+            byte[] labels, byte[] source, int width, int height) {
+        if (width >= 2048 || width < 1024 || score == null
+                || pageIndex > 0 && score.keyChanges().isEmpty()) return null;
+        for (var n : score.notes()) if (!plainOwner(n)) return null;
+        return StaffGeometryReview.undersampled(score, labels, source, width, height);
+    }
+
+    // Re-reading a small, dense system must resolve the clocks on both
+    // staves without dropping a visible attack or a performance marking.
+    static boolean restoresPair(ScorePageInterpretation a, ScorePageInterpretation b,
+            StaffGeometryReview.Pair original, byte[] labels, byte[] gray, int width, int height) {
+        if (original == null || a == null || labels == null || labels.length != (long) width * height
+                || b == null || b.openingPickup() || !sameContext(a, b)
+                || b.measures().size() < 3 || b.notes().size() <= a.notes().size()
+                || !a.rests().isEmpty() || !a.meterChanges().equals(b.meterChanges())
+                || b.meterChanges().size() != 1 || b.meterChanges().get(0).measureIndex() != 0) return false;
+        if (!a.keyChanges().equals(b.keyChanges()) && !(a.keyChanges().isEmpty()
+                && b.keyChanges().size() == 1 && b.keyChanges().get(0).measureIndex() == 0
+                && b.keyChanges().get(0).fifths() == 0 && a.firstMeasureNumber() <= 1)) return false;
+        var first = b.measures().get(0);
+        var last = b.measures().get(b.measures().size() - 1);
+        var frame = StaffGeometryReview.frame(gray, width, height, first.left(), last.right());
+        if (frame == null || frame.contrast() < Math.max(36, original.contrast() + 5)
+                || Math.abs(frame.upper() - original.upper()) > .3f * original.step()
+                || Math.abs(frame.lower() - original.lower()) > .3f * original.step()
+                || Math.abs(frame.step() - original.step()) > .12f * original.step()
+                || !StaffGeometryReview.joined(b, frame, gray, width, height)) return false;
+        var lines = chordLines(b);
+        var spans = measureSpans(b, null);
+        if (lines.size() != 2 * spans.length) return false;
+        for (var entry : lines.entrySet()) {
+            var line = entry.getValue();
+            if (line.ambiguous || Math.abs(line.sum - spans[entry.getKey().bar()]) > .001) return false;
+        }
+        for (var n : b.notes()) {
+            float bottom = n.staffIndex() == 0 ? frame.upper() : frame.lower();
+            if (Math.abs(n.pageY() + n.staffStep() * .5f * frame.step() - bottom) > .4f * frame.step()
+                    || !plainOwner(n)) return false;
+        }
+        // Index by horizontal position so a long system need not compare every pair.
+        int[] heads = new int[width], links = new int[b.notes().size()];
+        float[] xs = new float[links.length];
+        for (int i = 0; i < links.length; i++) {
+            float x = site(b, i).x;
+            if (!(x >= 0 && x < 1)) return false;
+            xs[i] = x;
+            int column = (int) (x * width);
+            links[i] = heads[column];
+            heads[column] = i + 1;
+        }
+        float radius = 1.65f * original.unitX();
+        int[] used = new int[b.notes().size()];
+        for (int i = 0; i < a.notes().size(); i++) {
+            var old = a.notes().get(i);
+            if (!plainOwner(old)) return false;
+            var before = site(a, i);
+            int match = -1;
+            if (!(before.x >= 0 && before.x < 1)) return false;
+            int left = Math.max(0, (int) ((before.x - radius) * width));
+            int right = Math.min(width - 1, (int) ((before.x + radius) * width));
+            for (int x = left; x <= right; x++) {
+                for (int j = heads[x] - 1; j >= 0; j = links[j] - 1) {
+                    var n = b.notes().get(j);
+                    if (n.staffStep() != old.staffStep()
+                            || old.staffCount() == 2 && n.staffIndex() != old.staffIndex()
+                            || old.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN
+                                    && n.clefBottomDiatonic() != old.clefBottomDiatonic()
+                            || Math.abs(before.x - xs[j]) > radius
+                            || Math.abs(before.y - n.pageY()) > .48f * original.step()) continue;
+                    if (match >= 0) return false;
+                    match = j;
+                }
+            }
+            if (match < 0) return false;
+            if (used[match] != 0) {
+                int prior = used[match] - 1;
+                int partner = displacedPartner(a, prior, i, b, match, original);
+                if (partner < 0 || used[partner] != 0) return false;
+                used[partner] = i + 1;
+                continue;
+            }
+            used[match] = i + 1;
+            if (old.writtenAccidental() != b.notes().get(match).writtenAccidental()
+                    && !(cancelledCarry(a, i, b, match) && StaffGeometryReview.sign(frame, gray, labels,
+                            width, height, xs[match], b.notes().get(match).pageY()))) return false;
+        }
+        return true;
+    }
+
+
+    // Two touching heads can quantize to one step. Keep both only when
+    // their vertical order agrees with a separately read adjacent dyad.
+    private static int displacedPartner(ScorePageInterpretation a, int i, int j, ScorePageInterpretation b,
+            int match, StaffGeometryReview.Pair frame) {
+        var first = a.notes().get(i);
+        var second = a.notes().get(j);
+        var owner = b.notes().get(match);
+        float dy = first.pageY() - second.pageY();
+        if (first.measureIndex() != second.measureIndex() || first.stemDirection() == 0
+                || first.stemDirection() != second.stemDirection()
+                || first.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || second.writtenAccidental() != first.writtenAccidental()
+                || owner.writtenAccidental() != first.writtenAccidental()
+                || Math.abs(site(a, i).x - site(a, j).x) > .82f * frame.unitX()
+                || Math.abs(dy) < .3f * frame.step() || Math.abs(dy) > .65f * frame.step()) return -1;
+        int result = -1;
+        for (int k = 0; k < b.notes().size(); k++) {
+            var peer = b.notes().get(k);
+            if (k == match || peer.measureIndex() != owner.measureIndex()
+                    || peer.staffIndex() != owner.staffIndex()
+                    || Math.abs(peer.positionInMeasure() - owner.positionInMeasure()) > .006f) continue;
+            if (result >= 0 || Math.abs(owner.staffStep() - peer.staffStep()) != 1
+                    || peer.writtenAccidental() != owner.writtenAccidental()
+                    || peer.clefBottomDiatonic() != owner.clefBottomDiatonic()
+                    || (peer.pageY() - owner.pageY()) * dy <= 0
+                    || Math.abs(peer.pageY() - first.pageY()) > .36f * frame.step()
+                    || Math.abs(owner.pageY() - second.pageY()) > .36f * frame.step()) return -1;
+            result = k;
+        }
+        return result;
+    }
+
+    private static boolean plainOwner(ScoreNoteEvent n) {
+        return metrical(n) && n.articulations() == 0 && !n.tiedFromPrevious() && n.boundaryTies() == 0
+                && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && n.harmonicSemitones() == 0
+                && n.octaveShift() == 0 && n.openStringTouch() == null && !n.crossStaffBeam()
+                && n.tupletDivisor() == 1 && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
+                && Float.isFinite(n.positionInMeasure() + n.pageY());
+    }
+
+    private static boolean cancelledCarry(ScorePageInterpretation a, int i, ScorePageInterpretation b, int j) {
+        var old = a.notes().get(i);
+        var next = b.notes().get(j);
+        if (next.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_NATURAL
+                || Math.abs(old.writtenAccidental()) != 1) return false;
+        return earlierMark(a, old, old.writtenAccidental()) && earlierMark(b, next, old.writtenAccidental());
+    }
+
+    private static boolean earlierMark(ScorePageInterpretation page, ScoreNoteEvent note, int mark) {
+        for (var n : page.notes())
+            if (n.measureIndex() == note.measureIndex() && n.staffIndex() == note.staffIndex()
+                    && n.staffStep() == note.staffStep() && n.positionInMeasure() < note.positionInMeasure()
+                    && n.writtenAccidental() == mark) return true;
+        return false;
+    }
+
 }

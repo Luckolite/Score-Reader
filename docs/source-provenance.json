@@ -2690,26 +2690,26 @@
       "source_sha256": "54a654f79d9a3d0f0de9d1a12c11c1ba1fdab4f431fc711dd0b030f91d040cdb",
       "source_normalized_sha256": "408dad301533dc6c9d137f610d839f37a4acdecd2f7a8722854f58d1c52b4a18",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
-      "standalone_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
-      "standalone_normalized_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
+      "standalone_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
+      "standalone_normalized_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both generated guides and inline standalone prefer the existing opening meter before considering the registered pair.",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
       "layout_sync_review": "Both select registered origins then paired-header evidence only if no earlier opening meter is present. The guide template supplies its own list insertion prefix.",
       "integrated_source_review": "Both recover partial paired signatures and use overlapping voice evidence for opening measure lengths. Standalone inlines the generated step. Both select registered origins then paired-header evidence only if no earlier opening meter is present. The guide template supplies its own list insertion prefix.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "PairedStaffHeaderTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedStaffHeaderTest.java",
-      "source_sha256": "0e2bd68d55c9a9eff3e37702a068c335faa76444e2afd6e4669699fc916d475a",
-      "source_normalized_sha256": "0e2bd68d55c9a9eff3e37702a068c335faa76444e2afd6e4669699fc916d475a",
+      "source_sha256": "00bc21af790369722f683d0625087595d400ac2304531eaf76ce4bac0425415a",
+      "source_normalized_sha256": "00bc21af790369722f683d0625087595d400ac2304531eaf76ce4bac0425415a",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedStaffHeaderTest.java",
-      "standalone_sha256": "f203cd64c48d697dc82a1280536f3e6d00987933eb78b25da16309037646f8f1",
-      "standalone_normalized_sha256": "f203cd64c48d697dc82a1280536f3e6d00987933eb78b25da16309037646f8f1",
+      "standalone_sha256": "b44e5cb720a3651124656605b771ff848f756e10b4b9ba10f381c567287a7c12",
+      "standalone_normalized_sha256": "b44e5cb720a3651124656605b771ff848f756e10b4b9ba10f381c567287a7c12",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
       "review_note": "Paired historical header geometry controls.",
@@ -2720,17 +2720,17 @@
       "sequence62_review": "Procedural paired controls for PairedStaffHeader.",
       "sequence107_review": "Procedural paired controls for PairedStaffHeader.",
       "sequence108_review": "Procedural paired controls for PairedStaffHeader.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "PairedStaffHeader.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedStaffHeader.java",
-      "source_sha256": "6e6074ab504ffabaf9b86c8e1f14eb36498c80cac4a9c7b38632fb4e04b5d8ff",
-      "source_normalized_sha256": "6e6074ab504ffabaf9b86c8e1f14eb36498c80cac4a9c7b38632fb4e04b5d8ff",
+      "source_sha256": "bae58c20becd13ce6efc997f9cc44e313a5d0c6387a2d935bbcd429542737649",
+      "source_normalized_sha256": "bae58c20becd13ce6efc997f9cc44e313a5d0c6387a2d935bbcd429542737649",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedStaffHeader.java",
-      "standalone_sha256": "73b788744f0f898ef15eaf23146e8bd02a9d04f8245b61ee6d78e92740dea146",
-      "standalone_normalized_sha256": "73b788744f0f898ef15eaf23146e8bd02a9d04f8245b61ee6d78e92740dea146",
+      "standalone_sha256": "3781786dbf28801b5a24137269120377a645b53c4f387d27f6f4636b18a15e92",
+      "standalone_normalized_sha256": "3781786dbf28801b5a24137269120377a645b53c4f387d27f6f4636b18a15e92",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both readers register the common and cut time signs against the paired opening staves and preserve claimed notes.",
       "review_note": "Recognize complete split treble silhouettes and ordered sharp signatures between original opening G and F clefs on isolated staffs.",
@@ -2747,7 +2747,7 @@
       "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of PairedStaffHeader.",
       "sequence107_review": "Verify inset numerals and clipped final sharps using independently placed signatures.",
       "sequence108_review": "Require ten locally fitted lines for recovered keys and check bass clef dots.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "SharedChordEntryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedChordEntryTest.java",
@@ -8401,15 +8401,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "b705e2b02c95d1728c1c9abc1b6e5d0dc889d365bc77ebdcbf029eab56858ccb",
+      "source_sha256": "87c9acfdaef6964a808fdda4a0e06b524bac416bed986ba50d564e23b9fd1340",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "b705e2b02c95d1728c1c9abc1b6e5d0dc889d365bc77ebdcbf029eab56858ccb",
+      "source_normalized_sha256": "87c9acfdaef6964a808fdda4a0e06b524bac416bed986ba50d564e23b9fd1340",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "199eb1e680799e8443f082e82d9db55b0eddd19568b55c59496c578b44b7173d",
+      "standalone_sha256": "65c0c340184fa2f67eb74066c5e28235356364ab0a45888eb4b6c45565e7d7f2",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8420,7 +8420,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "199eb1e680799e8443f082e82d9db55b0eddd19568b55c59496c578b44b7173d",
+      "standalone_normalized_sha256": "65c0c340184fa2f67eb74066c5e28235356364ab0a45888eb4b6c45565e7d7f2",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8642,7 +8642,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -11612,19 +11612,19 @@
     },
     "ScoreBoundaryTies.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreBoundaryTies.java",
-      "source_sha256": "bd89ada87937e61a1a84e0483847c79a54a53515bbb195a9bcdc4e56e14fafaf",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
-      "source_normalized_sha256": "bd89ada87937e61a1a84e0483847c79a54a53515bbb195a9bcdc4e56e14fafaf",
+      "source_sha256": "e79e8f7bb01bb98f69d7ef29c800b823105971bafabbec453600b10e3cd995f1",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
+      "source_normalized_sha256": "e79e8f7bb01bb98f69d7ef29c800b823105971bafabbec453600b10e3cd995f1",
       "reviewed_app_state": "Android and standalone Java tie matching require unique owners at both ends. Android conversion uses ScorePageTimeline to exclude arrangement starts from eligible page breaks. Standalone Python exports use the same arrangement boundaries through NavigationBridge. Synthetic tests cover both kinds of ambiguity, a restart and a genuine continuation. The app change is committed locally.",
       "review_note": "Reviewed uncommitted 882 worktree based on 650d1b3a312dcd7eb58f83945a6a3be321c9b4dd; full executable-token parity after package/diagnostics adaptation. Original synthetic geometry and framing controls; no private score, log, library, model, dependency or signing material. Reuse private lazy read-only sharp/flat key-order tables; preserve explicit-accidental/key-presence branches, sign selection, letter/fifths arithmetic, traversal and full tied-note construction. Original synthetic all-key/all-letter and early-return regression. Apache-2.0/JDK-only; no model or record-layout changes. Explicit PITCHED/UNPITCHED kind preserves all22 prior fields and source occurrence ownership; unpitched heads do not supply tonal identity. Actual standalone port and original synthetic regression are selected for the same batch. Physical typed analysis marker-23, guide282/80-byte note and recognition revision4 are reviewed separately from the unchanged protocol1. Models and production dependencies are unchanged. App904 resolves a proven predecessor's accidental from the already-resolved source occurrence, so a three-page true-tie chain preserves sharp/flat inheritance. Endpoint/rest/register/staff/kind checks and all23 components remain unchanged outside the correction. An original eighteen-case scalar regression covers true boundaries, breaks, explicit contradictions, key changes, input immutability and prior-field parity; no private score is included.",
-      "standalone_sha256": "11ab7e468a020483f82c7c72ca4f2b0d08347573e3b388c51ea81fa0c594173b",
+      "standalone_sha256": "ff2d961cdd8a397c690da36ee390ff413c97ebdfd1cb4b58d8632caf189eff1a",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreBoundaryTies.java",
       "license": "Apache-2.0",
       "shared_dynamics_ties_review": "Namespace-equivalent boundary traversal and unique ownership. Direct same-staff position scans avoid stream allocation. The paired app and native audio caller supply declared-key or sounding-pitch policy through ScoreBoundaryTiePlayback.",
-      "standalone_normalized_sha256": "11ab7e468a020483f82c7c72ca4f2b0d08347573e3b388c51ea81fa0c594173b",
+      "standalone_normalized_sha256": "ff2d961cdd8a397c690da36ee390ff413c97ebdfd1cb4b58d8632caf189eff1a",
       "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
       "deduplication_app_candidate_sha256": "829eadb2fcf0c512201b7906870fe57e168ccdcd7ec4dd5a36950cc50a40fe35",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "ScoreClockContextAssembly.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreClockContextAssembly.java",
@@ -12743,16 +12743,16 @@
     },
     "ScoreTiePitchGuard.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreTiePitchGuard.java",
-      "source_sha256": "ec1e18573a74858c48dd111f6aae90e70363a4849c98566404ac42c068de648a",
-      "source_normalized_sha256": "ec1e18573a74858c48dd111f6aae90e70363a4849c98566404ac42c068de648a",
+      "source_sha256": "fe593449bf4046827b7638a7bda8404661ac128c26ae8b5090d1c41fe900624b",
+      "source_normalized_sha256": "fe593449bf4046827b7638a7bda8404661ac128c26ae8b5090d1c41fe900624b",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_sha256": "9498ce3bab6939c9fbb2e961557972461dbda5bcd609ed8a385910ef0842e1bb",
-      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
+      "standalone_sha256": "0a0bacc5168a14afaa07721e4ba85ef122878dcc0e3840239c4868f3f27b2c18",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreTiePitchGuard.java",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
-      "standalone_normalized_sha256": "9498ce3bab6939c9fbb2e961557972461dbda5bcd609ed8a385910ef0842e1bb",
+      "standalone_normalized_sha256": "0a0bacc5168a14afaa07721e4ba85ef122878dcc0e3840239c4868f3f27b2c18",
       "current_source_review": "Namespace-only port including retained harmonic evidence and legacy neutral-field controls.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -12761,7 +12761,7 @@
       "reviewed_source_state": "Committed.",
       "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
       "deduplication_app_candidate_sha256": "4c32c4e9ee67ef85031e025810b0d0dac7c7006e08381299af85d91f0b90e3cd",
-      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "ScoreTremoloOccurrences.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreTremoloOccurrences.java",
@@ -13395,10 +13395,10 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "4b945dab37b1d88e3ef6f90e8aca1ab9fe68ff2f4a64b6d39d2681c6c5a258a3",
       "source_normalized_sha256": "58d9aae2c1ee17111f3694b2737d7fe1769db97bcc895126a0731c12d1b9ec8a",
-      "standalone_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
+      "standalone_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
       "license": "Apache-2.0",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13410,7 +13410,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
+      "standalone_normalized_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13642,7 +13642,7 @@
       "sequence104_review": "Native entry passes the exact provisional crop meter to the paired pulse resolver. Standalone SheetInterpreter already resolves pulse before Main suggests a cropped meter. Verified identical score fields with 6/8 in both decoders.",
       "sequence105_review": "The repeated opening clock runs before secondary beam reconciliation on both paths. The guide generator includes the hook from its shared completion fragment. Standalone also checks the supplied meter.",
       "local_integration_review": "Retain app/worker guide template and standalone inline adapter. Run retained beam consensus on later pages, then B108 closing-rest and ledger-tuplet stages.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -20426,11 +20426,11 @@
       "source_path": "tools/guide-sources/fragments/note-rhythm.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
-      "source_sha256": "5ced71ef7871c4d35077cf698187248ca346b6858e3b44451040edf6f366fed9",
-      "source_normalized_sha256": "5ced71ef7871c4d35077cf698187248ca346b6858e3b44451040edf6f366fed9",
-      "standalone_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
-      "standalone_normalized_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
+      "source_sha256": "c4501e58783a0c585e73cc8377f54c5ba4612b8136690bc156c07dc81b1fab6e",
+      "source_normalized_sha256": "c4501e58783a0c585e73cc8377f54c5ba4612b8136690bc156c07dc81b1fab6e",
+      "standalone_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
+      "standalone_normalized_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
       "historical_piano_voice_review": "The generated Android and Windows guide callers and standalone use the same low ledger half-rest call after pedal-alias removal and before triplet handling.",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "The same header reader and meter ownership run between multi-rest projection and whole-meter handling in the two templates and inline standalone.",
@@ -20442,7 +20442,7 @@
       "sequence57_review": "Reviewed corresponding optical and timing changes in both implementations of note-rhythm.java.",
       "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of note-rhythm.java.",
       "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of note-rhythm.java.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "BeamedNaturalRestOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamedNaturalRestOwnership.java",
@@ -20764,12 +20764,12 @@
     "PrintedTabCapo.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTabCapo.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedTabCapo.java",
-      "source_sha256": "1fa82ae09ab5426b3645816c47be7b0121df29be1ef508c383672fd9dcc9ee7a",
-      "source_normalized_sha256": "1fa82ae09ab5426b3645816c47be7b0121df29be1ef508c383672fd9dcc9ee7a",
+      "source_sha256": "6641c2501754cce36818a1eb96ccb3094c855cad984fbed65292aefacb7e4d7a",
+      "source_normalized_sha256": "6641c2501754cce36818a1eb96ccb3094c855cad984fbed65292aefacb7e4d7a",
       "standalone_sha256": "7b6aa246ee2f1e7546d9f9624c32c82e616e36559d90694cfe2c4ecde9e81906",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
-      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "PrintedTabFretEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTabFretEvidence.java",
@@ -22279,15 +22279,15 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "source_sha256": "d959f3f78fcd9c46b11aaa448fb68e3f86341d469c9b21ddab08a6f11563459a",
       "source_normalized_sha256": "325ab53b867c59fc9e584d57241d5415602d1f60b3b9588c9d4942d003a16bb8",
-      "standalone_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
-      "standalone_normalized_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
+      "standalone_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
+      "standalone_normalized_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
       "layout_sync_review": "The six fingering filter calls match the standalone source in order, owners and both raster arguments. The app uses generated OCR words and aligned staves. Standalone additionally retains octave export metadata and uses the shared-shaft pass through SixteenthBeamRailAlias.remove.",
       "integrated_source_review": "Android and Windows generate the alias filters from this fragment. SheetInterpreter invokes the whole and paired filters and delegates harmonic and staff cleanup to FingeringAnnotationFilter. The six fingering filter calls match the standalone source in order, owners and both raster arguments. The app uses generated OCR words and aligned staves. Standalone additionally retains octave export metadata and uses the shared-shaft pass through SixteenthBeamRailAlias.remove.",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "OctaveFloodFillTraversalParityTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OctaveFloodFillTraversalParityTest.java",
@@ -22474,41 +22474,41 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "source_sha256": "099933708232fe7ec73734f7394043ef50da6344bc9201a96fa27525a88a1812",
       "source_normalized_sha256": "43dff697fcd129b3e0be423957a9bbf4b9fd142c70c529973b39e9dd2e2dfe90",
-      "standalone_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
-      "standalone_normalized_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
+      "standalone_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
+      "standalone_normalized_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
       "layout_sync_review": "Both capture source beams after closing dyads and tertiary beamlets, then check unclaimed dense pages and paired slurs. Standalone also resolves closed dotted hooks and captures harmonic ownership first.",
       "integrated_source_review": "Both run the shared printed beam recovery with raw and prepared images. The app uses a generated phase and standalone calls the decoder directly. Both capture source beams after closing dyads and tertiary beamlets, then check unclaimed dense pages and paired slurs. Standalone also resolves closed dotted hooks and captures harmonic ownership first.",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "prepare-expression.java.inc": {
       "source_path": "tools/guide-sources/fragments/prepare-expression.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "source_sha256": "306a08a3335d75eef25dce2d9467af86fdb605fbbfbc67ad5d6ea24a17a4d963",
       "source_normalized_sha256": "6d64d5ec7ae7f487df8d7f45f05e99bd0a36b78b635aa3d7c9d64b336ba648cd",
-      "standalone_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
-      "standalone_normalized_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
+      "standalone_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
+      "standalone_normalized_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
       "layout_sync_review": "The guides provide generated dynamic, direction and text adapters. Standalone uses its annotation lists and the same opening pickup, fermata and navigation readers.",
       "integrated_source_review": "The generated guide prepares expression inputs for the app page model. The standalone page pipeline builds the corresponding observations inline and exports them through Main. The guides provide generated dynamic, direction and text adapters. Standalone uses its annotation lists and the same opening pickup, fermata and navigation readers.",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "measure-boundaries.java.inc": {
       "source_path": "tools/guide-sources/fragments/measure-boundaries.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "source_sha256": "d2d0c73898343ef203351b12c966431cf78c99ef652943ec41e5e66d995701ff",
       "source_normalized_sha256": "1d73e8ed33cbfc7fc9be56c26e5f7943032fac99a12b75af79a14ad9e2282cb1",
-      "standalone_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
-      "standalone_normalized_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
+      "standalone_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
+      "standalone_normalized_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
       "layout_sync_review": "Both restore clipped openings and closings and recover interrupted header meters. Standalone performs its ledger and overlapping-row checks before evaluating interrupted openings. The guides provide a boundary reader.",
       "integrated_source_review": "Both call PairedBeamDivider and ContinuousBeamDivider before assigning the remaining boundaries. The generated fragment serves Android and the Windows worker. Standalone inlines these calls in SheetInterpreter.",
       "sequence48_review": "HeaderMeterBoundary runs after FingeringGuideBarlines in both the shared fragment and standalone recognition path.",
@@ -22516,7 +22516,7 @@
       "sequence49_review": "Preserve header removal evidence across meter inference and printed system start checks.",
       "sequence57_review": "Reviewed corresponding optical and timing changes in both implementations of measure-boundaries.java.",
       "sequence90_review": "Retain the original header for independent bracket recovery. Never restore a dismissed instrument-name column.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "PenultimateHarmonicQuarterClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClockTest.java",
@@ -22790,13 +22790,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "8054441e31aaf6e812f36a5e494f64fe7d0913385407a85a870083080a3d2a7a",
-      "standalone_normalized_sha256": "8054441e31aaf6e812f36a5e494f64fe7d0913385407a85a870083080a3d2a7a",
-      "source_sha256": "3f516c66872c49da8ccfd74244858938a541c29fa94c22f117f36bf6bff0523f",
-      "source_normalized_sha256": "3f516c66872c49da8ccfd74244858938a541c29fa94c22f117f36bf6bff0523f",
-      "reviewed_app_commit": "0f83d87be9d68d39c5b5541a3df61d7eafdf99d4",
+      "standalone_sha256": "9c00d9214602a792e81440fef60e8b3d5f4fd1695a6c23f9277b44e5a72679d4",
+      "standalone_normalized_sha256": "9c00d9214602a792e81440fef60e8b3d5f4fd1695a6c23f9277b44e5a72679d4",
+      "source_sha256": "e58128dd7603e4b38ebd570a50f72eb158d30189353e40b29e10d74d96d30185",
+      "source_normalized_sha256": "e58128dd7603e4b38ebd570a50f72eb158d30189353e40b29e10d74d96d30185",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "layout_review": "Package rename only. Both readers share layout and timing checks.",
-      "accuracy_review": "Validate chord pulse and shared stem evidence. Distinguish heads on rules from half rests and paired meter ink. Check navigation owners across continuous pages."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -27045,11 +27045,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/EnsembleBeamThickness.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/EnsembleBeamThickness.java",
       "license": "Apache-2.0",
-      "source_sha256": "5c1946c6fd58108e00fe7489938f0b1195d69d908061af06687e3a116be97aef",
-      "source_normalized_sha256": "5c1946c6fd58108e00fe7489938f0b1195d69d908061af06687e3a116be97aef",
-      "standalone_sha256": "e1eaee524769970da49a2b822973bd5968261007b301f38af9d2fbf6664ca75e",
-      "standalone_normalized_sha256": "e1eaee524769970da49a2b822973bd5968261007b301f38af9d2fbf6664ca75e",
-      "reviewed_app_commit": "985f50475ce0804b77b32bd24b97eccde5fb2c74",
+      "source_sha256": "9534ba0b3771fb260e1ec21b23c1c4dc3af4f5e8b5915442602ed8084f1bfb65",
+      "source_normalized_sha256": "9534ba0b3771fb260e1ec21b23c1c4dc3af4f5e8b5915442602ed8084f1bfb65",
+      "standalone_sha256": "a2aa955089af37d8988bc2bfa44dfcbf11f5a0a8be6abad87fcfc99d682dc8eb",
+      "standalone_normalized_sha256": "a2aa955089af37d8988bc2bfa44dfcbf11f5a0a8be6abad87fcfc99d682dc8eb",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "reviewed_source_state": "committed-app-source",
       "sequence47_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
@@ -27057,7 +27057,7 @@
       "sequence60_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
       "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
       "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
-      "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "EnsembleBeamThicknessTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleBeamThicknessTest.java",
@@ -31355,12 +31355,12 @@
       "license": "Apache-2.0",
       "source_sha256": "a1385026c8759b1770c48d818ada80a9475cdc3da62027677fae8070f6d39f58",
       "source_normalized_sha256": "7db504f10921da91c05e74037bb6c5d74fd6a42e66a78214de75a2068cae4166",
-      "standalone_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
-      "standalone_normalized_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
+      "standalone_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
+      "standalone_normalized_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "AlignedAugmentations.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AlignedAugmentations.java",
@@ -32589,12 +32589,12 @@
       "license": "Apache-2.0",
       "source_sha256": "c323b201526f462fff7d8f91b19bf9984c5d23d0a6e777056c6fda39730f2bb9",
       "source_normalized_sha256": "43c9d52f31c841d5bac80579270343a7edd58ea1d21caa0c4f35cc40afd54e85",
-      "standalone_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
-      "standalone_normalized_sha256": "73f574c5748da181283ebb238c3f85fdbbb0bde38f7675d3536663d01b6b0975",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
+      "standalone_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
+      "standalone_normalized_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "CompoundEighthLanesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundEighthLanesTest.java",
@@ -32768,12 +32768,12 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffGeometryReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffGeometryReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "acfa5836babae0d07ffa2df7cfe7266bc23a7ea551ce560d4c2c4f7a9e2cb634",
-      "source_normalized_sha256": "acfa5836babae0d07ffa2df7cfe7266bc23a7ea551ce560d4c2c4f7a9e2cb634",
-      "standalone_sha256": "cc6931760dcef8fec4f572afe63914f6dc10cd7e5ba6a7101bc29f1cefc95331",
-      "standalone_normalized_sha256": "cc6931760dcef8fec4f572afe63914f6dc10cd7e5ba6a7101bc29f1cefc95331",
-      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
-      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
+      "source_sha256": "ab0fb456fb395cb93f945eb294e0f6bb628d89e024186db114e7e9e47d93fcd9",
+      "source_normalized_sha256": "ab0fb456fb395cb93f945eb294e0f6bb628d89e024186db114e7e9e47d93fcd9",
+      "standalone_sha256": "cfac5402a62e77fc2b0dc7c99dddecf75128daea2798f8406fcd27c887080974",
+      "standalone_normalized_sha256": "cfac5402a62e77fc2b0dc7c99dddecf75128daea2798f8406fcd27c887080974",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "StaffGeometryReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffGeometryReviewTest.java",
@@ -33019,12 +33019,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MixedBeamEndingTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MixedBeamEndingTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "5840aac32bbed05d4f9bbd1ee5b5979723d7a0cbad0e9abbf6263768fb6f5ec0",
-      "source_normalized_sha256": "5840aac32bbed05d4f9bbd1ee5b5979723d7a0cbad0e9abbf6263768fb6f5ec0",
-      "standalone_sha256": "59871caedd71e9cfca29c0cd0430797775d38de54a5c579d36addff7a264cf25",
-      "standalone_normalized_sha256": "59871caedd71e9cfca29c0cd0430797775d38de54a5c579d36addff7a264cf25",
-      "reviewed_app_commit": "985f50475ce0804b77b32bd24b97eccde5fb2c74",
-      "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
+      "source_sha256": "f2b9b702e5ba6111a7f6dae974801ab19879a6883a6d0495b07f9011f90d5c78",
+      "source_normalized_sha256": "f2b9b702e5ba6111a7f6dae974801ab19879a6883a6d0495b07f9011f90d5c78",
+      "standalone_sha256": "81e3a0f21132ac8154776b42b255ec3ddf5d94f2ba4294f1f4a246b216ca5910",
+      "standalone_normalized_sha256": "81e3a0f21132ac8154776b42b255ec3ddf5d94f2ba4294f1f4a246b216ca5910",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     },
     "PolyphonicHalfRestsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PolyphonicHalfRestsTest.java",
@@ -33135,6 +33135,39 @@
       "standalone_normalized_sha256": "d851f64174af06a0cc2b738b837e3aebe34521c59d600e0f743db15bc444ff21",
       "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
       "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+    },
+    "MixedTieColumnTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MixedTieColumnTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MixedTieColumnTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "ec6a5b7c840a8ecd2bc625b565d21faba29e0139263ada34035ba46a4156a45d",
+      "source_normalized_sha256": "ec6a5b7c840a8ecd2bc625b565d21faba29e0139263ada34035ba46a4156a45d",
+      "standalone_sha256": "5191dfeed7e5567d9af2fdda9f8a7a6de2c7bd2ddbe6c53f04f0b076e6081159",
+      "standalone_normalized_sha256": "5191dfeed7e5567d9af2fdda9f8a7a6de2c7bd2ddbe6c53f04f0b076e6081159",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
+    },
+    "SharedStemFringeTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedStemFringeTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SharedStemFringeTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "da798c0c413e4cb9446d77ba63029175621f834c61ac901f70c5e2830e912c1f",
+      "source_normalized_sha256": "da798c0c413e4cb9446d77ba63029175621f834c61ac901f70c5e2830e912c1f",
+      "standalone_sha256": "78606c9d0f0a23509dcaa5f3b57807ab813797bea5c0a033e4c4ca1255375067",
+      "standalone_normalized_sha256": "78606c9d0f0a23509dcaa5f3b57807ab813797bea5c0a033e4c4ca1255375067",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
+    },
+    "StaffPairReviewTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffPairReviewTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaffPairReviewTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "7a40d4b56dd83d3798d0fd192eb382c9e2e3e4243a2c603f8bb7bc28b0d14de3",
+      "source_normalized_sha256": "7a40d4b56dd83d3798d0fd192eb382c9e2e3e4243a2c603f8bb7bc28b0d14de3",
+      "standalone_sha256": "17f5834b6522a60c70fcc08d4bf997b690f85380b068558f63c0a58142fceca9",
+      "standalone_normalized_sha256": "17f5834b6522a60c70fcc08d4bf997b690f85380b068558f63c0a58142fceca9",
+      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
+      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
     }
   },
   "finite_curved_approach_review": {

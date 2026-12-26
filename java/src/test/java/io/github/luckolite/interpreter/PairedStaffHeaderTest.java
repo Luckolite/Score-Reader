@@ -774,8 +774,9 @@ public class PairedStaffHeaderTest {
 
     private OmrScoreInterpreter.Analysis readSingleKey(OmrScoreInterpreter.Analysis score, byte[] source) {
         var staff = new PlayingTechniqueDetector.Staff(40, 80, 10, 0, 1);
-        return PairedStaffHeader.singleKey(score, List.of(staff), List.of(bar(78)),
-                labels, gray, source, W, H);
+        var prior = new MeterChangeDetector.OpeningMeterOwnership(score.notes(), null);
+        return PairedStaffHeader.singleKey(score, prior, List.of(staff), List.of(bar(78)),
+                labels, gray, source, W, H).score();
     }
 
     @Test public void isolatedKeyNeedsACompleteClefSpecificRunAndPrintedMeter() {
@@ -808,6 +809,35 @@ public class PairedStaffHeaderTest {
                 openingAttack(100, 6, 1).withClef(ScoreNoteEvent.CLEF_BASS))) {
             var score = new OmrScoreInterpreter.Analysis(List.of(attack), List.of(), List.of());
             assertSame(score, readSingleKey(score, gray.clone()));
+        }
+    }
+
+    private MeterChangeDetector.OpeningMeterOwnership readKeyAndMeter(
+            List<ScoreNoteEvent> notes, ScoreMeterChange meter) {
+        var score = new OmrScoreInterpreter.Analysis(notes, List.of(), List.of());
+        var prior = new MeterChangeDetector.OpeningMeterOwnership(notes, meter);
+        var staff = new PlayingTechniqueDetector.Staff(40, 80, 10, 0, 1);
+        return PairedStaffHeader.singleKey(score, prior, List.of(staff), List.of(bar(78)),
+                labels, gray, gray.clone(), W, H).ownership();
+    }
+
+    @Test public void keyAndMeterBoundariesCanExplainAdjacentHeaderPredictions() {
+        header(true, false);
+        var key = openingAttack(96, 7, 0).withClef(ScoreNoteEvent.CLEF_BASS);
+        var digit = openingAttack(130, 1, 0).withClef(ScoreNoteEvent.CLEF_BASS);
+        var music = openingAttack(164, 6, 1).withClef(ScoreNoteEvent.CLEF_BASS);
+        var read = readKeyAndMeter(List.of(key, digit, music), null);
+        assertEquals(new ScoreMeterChange(0, 3, 4), read.meter());
+        assertEquals(List.of(music), read.notes());
+        var known = new ScoreMeterChange(0, 6, 8);
+        assertEquals(known, readKeyAndMeter(List.of(key, digit, music), known).meter());
+        assertNull(readKeyAndMeter(List.of(key, music), null).meter());
+        assertNull(readKeyAndMeter(List.of(key, digit), null).meter());
+        for (var genuine : List.of(digit.withCompactOpening(), digit.withStemDirection(1),
+                digit.withBoundaryTies(4), digit.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FLAT),
+                digit.withBeamAndStem(0, 0, 4), openingAttack(144, 6, -1))) {
+            var notes = List.of(key, digit, genuine, music);
+            assertEquals(notes, readKeyAndMeter(notes, null).notes());
         }
     }
 }

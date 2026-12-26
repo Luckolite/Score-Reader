@@ -81,7 +81,15 @@ def _alterations(page, events, notes, owners):
             continue
         alter = PRINTED_ACCIDENTALS[value][0]
         octave, letter = divmod(slot[-1], 7)
-        if (octave + 1) * 12 + NATURAL[letter] + alter != event.get('writtenMidi', event.get('midi')):
+        written = event.get('writtenMidi', event.get('midi'))
+        # Paired tablature shifts the sound before ornaments are bound. Validate
+        # the local mark against its original register, without aliasing tie owners.
+        if event.get('_printedCapoSounding') and 'writtenMidi' not in event:
+            shift = event.get('_printedCapoShift')
+            if type(shift) is not int or not -12 <= shift <= 12 or type(written) is not int:
+                continue
+            written -= shift + note.get('harmonicSemitones', 0)
+        if (octave + 1) * 12 + NATURAL[letter] + alter != written:
             continue
         lanes.setdefault(slot, []).append((position, alter))
     for lane in lanes.values():
@@ -96,7 +104,7 @@ def bind(document):
     for page, key, _ in openings(document['pages'], key, page_keys=True):
         score = page.get('score', {})
         notes = score.get('notes', ())
-        changes = sorted((row['measureIndex'], row['fifths']) for row in score.get('keyChanges', ()))
+        changes = sorted({row['measureIndex']: row['fifths'] for row in score.get('keyChanges', ())}.items())
         events = list(page['events'])
         changed = False
         for index, event in enumerate(events):

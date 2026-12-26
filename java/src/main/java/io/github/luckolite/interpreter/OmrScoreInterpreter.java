@@ -13602,11 +13602,19 @@ final class OmrScoreInterpreter {
                                         ? Math.min(a.head.minY, b.head.minY)
                                         : Math.max(a.head.maxY, b.head.maxY);
                         int count = 0, samples = 0;
+                        // A component boundary can land on the pale edge of a shaft.
+                        // Require the adjoining dark core on one consistent side.
+                        boolean fringe = touching && !whole && x > 0 && x < width - 1
+                                && (x == left || x == right);
+                        int inward = x == left ? -1 : 1;
                         for (int k = 1; k <= Math.round(gap * 1.8f); k++) {
                             int y = edge + direction * k;
                             if (y < 0 || y >= height) break;
                             samples++;
-                            if ((gray[y * width + x] & 255) < 165) count++;
+                            int p = y * width + x;
+                            int ink = gray[p] & 255;
+                            if (ink < 165 || fringe && ink < 205 && (gray[p + inward] & 255) < 110)
+                                count++;
                         }
                         if (samples >= gap * 1.6f && count >= samples * .92f) shared = true;
                     }
@@ -72346,6 +72354,38 @@ final class OmrScoreInterpreter {
     }
 
 
+    // Neither a partial semantic mask nor a dark band is enough to
+    // restore a note. Require a staff line through the filled body and
+    // the middle shaft of an independently traced mixed beam group.
+    private static boolean recoverMixedCap(Component part, Staff staff, List<Component> heads,
+            List<Component> filled, byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        float g = staff.pitchGap;
+        if (part.area < .07f * g * g || part.maxX - part.minX + 1 < .38f * g) return false;
+        int x = Math.round(part.centerX);
+        int cy = EnsembleBeamThickness.bodyBelowCap(gray, raw, w, h, x, Math.round(part.centerY), g);
+        if (cy < 0) return false;
+        float line = (staff.pitchBottom + (x - w * .5f) * staff.pitchSlope - cy) / g;
+        if (line < -.2f || line > 4.2f || Math.abs(line - Math.round(line)) > .2f) return false;
+        Component left = null, right = null;
+        for (Component other : heads) {
+            if (other == part || Math.abs(other.centerY - cy) > g * 1.2f) continue;
+            float distance = other.centerX - x;
+            if (Math.abs(distance) < g * 1.65f) return false;
+            if (distance < 0 && (left == null || other.centerX > left.centerX)) left = other;
+            if (distance > 0 && (right == null || other.centerX < right.centerX)) right = other;
+        }
+        if (left == null || right == null || !EnsembleBeamThickness.mixedEnding(labels, gray, raw, w, h,
+                Math.round(left.centerX), Math.round(left.centerY), x, cy,
+                Math.round(right.centerX), Math.round(right.centerY), g)) return false;
+        int radius = Math.round(g * .42f);
+        var restored = new Component(Math.round(g * g * .56f), x - radius, x + radius,
+                cy - radius, cy + radius, x, cy);
+        heads.remove(part);
+        heads.add(restored);
+        filled.add(restored);
+        return true;
+    }
+
     private static void recoverCrossedCrowns(List<Staff> staffs, List<Component> heads, List<Component> filled,
             List<Component> fragments, java.util.Set<Component> downstems, java.util.Set<Component> eighths,
             byte[] labels, byte[] gray, byte[] raw, int w, int h) {
@@ -72356,6 +72396,7 @@ final class OmrScoreInterpreter {
             if (part.area < g * g * .03f || part.area > g * g * .28f
                     || part.maxX - part.minX + 1 > g || part.maxY - part.minY + 1 > .65f * g) continue;
             int x = Math.round(part.centerX), y = Math.round(part.centerY);
+            if (recoverMixedCap(part, staff, heads, filled, labels, gray, raw, w, h)) continue;
             float expected = staff.pitchBottom + (x - w * .5f) * staff.pitchSlope - g * 5;
             if (Math.abs(expected - y) > g) continue;
             int cy = ClosedLedgerHeadBody.crossedCrown(labels, gray, raw, w, h, x, y, g);

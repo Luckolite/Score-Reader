@@ -154,7 +154,9 @@ final class ScoreTiePitchGuard {
             if (n.staffIndex() != current.staffIndex()) continue;
             if (n.staffCount() != current.staffCount()) return -1;
             if (column >= 0 && !sameColumn(n, notes.get(column))) break;
-            boolean matching = n.diatonicPitchIdentity() + 7 * n.octaveShift() == register;
+            // An unpitched attack still occupies its column, but cannot own a written tie.
+            boolean matching = n.kind() == ScoreNoteEvent.Kind.PITCHED
+                    && n.diatonicPitchIdentity() + 7 * n.octaveShift() == register;
             if (column < 0 && sameColumn(n, current)) {
                 if (matching) return -1;
                 continue;
@@ -172,7 +174,7 @@ final class ScoreTiePitchGuard {
                         && !earlier.tiedFromPrevious()) return -1;
         for (int j = i + 1; j < notes.size() && sameColumn(notes.get(j), current); j++) {
             var n = notes.get(j);
-            if (n.staffIndex() == current.staffIndex()
+            if (n.kind() == ScoreNoteEvent.Kind.PITCHED && n.staffIndex() == current.staffIndex()
                     && n.diatonicPitchIdentity() + 7 * n.octaveShift() == register)
                 return -1;
         }
@@ -261,13 +263,22 @@ final class ScoreTiePitchGuard {
         }
     }
 
+    /** Latest effective bar wins. Preserve source order for declarations on the same bar. */
+    static int keyAt(int bar, List<ScoreKeyChange> keys) {
+        int latest = -1, fifths = Integer.MIN_VALUE;
+        for (var key : keys) {
+            if (key.measureIndex() < latest || key.measureIndex() > bar) continue;
+            latest = key.measureIndex();
+            fifths = key.fifths();
+        }
+        return fifths;
+    }
+
     static int midi(ScoreNoteEvent note, List<ScoreKeyChange> keys) {
         if (note.kind() != ScoreNoteEvent.Kind.PITCHED
                 || note.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN)
             return Integer.MIN_VALUE;
-        int fifths = Integer.MIN_VALUE;
-        for (ScoreKeyChange key : keys)
-            if (key.measureIndex() <= note.measureIndex()) fifths = key.fifths();
+        int fifths = keyAt(note.measureIndex(), keys);
         if (fifths == Integer.MIN_VALUE) return Integer.MIN_VALUE;
         return writtenMidi(note.diatonicPitchIdentity(), note.writtenAccidental(), fifths)
                 + 12 * note.octaveShift() + note.harmonicSemitones();

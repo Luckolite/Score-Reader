@@ -382,6 +382,33 @@ final class EnsembleBeamThickness {
         return thin >= 7;
     }
 
+    // A rule may absorb the lower part of a filled head's mask. Only
+    // propose a new center for a dense, contiguous body on both planes.
+    static int bodyBelowCap(byte[] gray, byte[] raw, int w, int h, int x, int y, float gap) {
+        if (gray == null || raw == null || gray == raw || !(gap >= 9 && gap <= 36)
+                || gray.length != (long) w * h || raw.length != gray.length
+                || x < gap || x + gap >= w || y < gap || y + gap * 1.3f >= h) return -1;
+        int left = x - Math.round(.55f * gap), right = x + Math.round(.55f * gap);
+        int first = -1, last = -1;
+        for (int row = y - Math.round(.7f * gap); row <= y + Math.round(1.1f * gap); row++) {
+            int ink = 0;
+            for (int i = row * w + left; i <= row * w + right; i++)
+                if ((raw[i] & 255) < 120 && (gray[i] & 255) < 145) ink++;
+            if (ink < gap * .53f) continue;
+            if (first < 0) first = row;
+            else if (last + 1 != row) return -1;
+            last = row;
+        }
+        int center = (first + last + 1) / 2;
+        if (first < 0 || last - first + 1 < gap * .65f || last - first + 1 > gap * 1.15f
+                || center - y < gap * .18f || center - y > gap * .47f) return -1;
+        int r = Math.round(gap * .15f);
+        for (int row = center - r; row <= center + r; row++)
+            for (int col = x - r; col <= x + r; col++)
+                if ((raw[row * w + col] & 255) >= 140 || (gray[row * w + col] & 255) >= 155) return -1;
+        return center;
+    }
+
     /** A primary continues across three shafts while the secondary starts on
      * the middle shaft. Trace each connection even when stems incline. */
     static boolean mixedEnding(byte[] labels, byte[] gray, byte[] raw, int w, int h,

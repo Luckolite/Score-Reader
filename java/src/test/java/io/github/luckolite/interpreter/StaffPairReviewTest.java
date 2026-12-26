@@ -1,0 +1,104 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import static org.junit.Assert.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.Test;
+
+public class StaffPairReviewTest {
+    private static final int W = 1200, H = 160;
+    private final byte[] raw = new byte[W * H], labels = new byte[W * H];
+
+    private void print(boolean joined, boolean heads) {
+        Arrays.fill(raw, (byte) 250);
+        Arrays.fill(labels, (byte) 0);
+        for (int base : new int[] {28, 100}) {
+            for (int y = base; y <= base + 24; y += 6)
+                Arrays.fill(raw, y * W + 60, y * W + 1140, (byte) 125);
+            if (heads) for (int x = 100; x < 1140; x += 80)
+                for (int y = base + 12; y < base + 19; y++) {
+                    Arrays.fill(raw, y * W + x, y * W + x + 8, (byte) 40);
+                    Arrays.fill(labels, y * W + x, y * W + x + 8, OmrMeasurePostProcessor.NOTEHEAD);
+                }
+        }
+        if (joined) for (int y = 28; y <= 132; y++) {
+            raw[y * W + 420] = 80;
+            raw[y * W + 780] = 80;
+        }
+    }
+
+    private byte[] detail() {
+        byte[] out = raw.clone();
+        for (int i = 0; i < out.length; i++) if (out[i] == 125) out[i] = 40;
+        return out;
+    }
+
+    private ScorePageInterpretation page(int keep, int changed, int shortBar) {
+        var bars = new ArrayList<MeasureRegion>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 3; i++) {
+            bars.add(new MeasureRegion(.05f + i * .3f, .35f + i * .3f,
+                    keep == 1 ? .52f : .08f, keep == 0 ? .48f : .92f));
+            for (int staff = 0; staff < 2; staff++) {
+                if (keep >= 0 && staff != keep) continue;
+                for (int j = 0; j < 4; j++) {
+                    if (shortBar == i && staff == 1 && j == 3) continue;
+                    int step = j == 0 && i == changed ? 5 : 4;
+                    float y = ((staff == 0 ? 52 : 124) - step * 3f) / H;
+                    notes.add(new ScoreNoteEvent(i, .1f + j * .22f, step, keep < 0 ? staff : 0,
+                            keep < 0 ? 2 : 1, y, false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1));
+                }
+            }
+        }
+        return new ScorePageInterpretation(bars, notes).withMeterChanges(List.of(new ScoreMeterChange(0, 4, 4)));
+    }
+
+    @Test public void eitherRetainedStaffNeedsItsPrintedCompanion() {
+        print(true, true);
+        for (int i = 0; i < 2; i++) {
+            var a = page(i, -1, -1);
+            var request = RecognitionReview.plan(a, null, W, 0, null, labels, raw, H);
+            assertTrue(request.needed());
+            assertNotNull(request.pair());
+            assertTrue(RecognitionReview.restoresPair(a, page(-1, -1, -1), request.pair(), labels, detail(), W, H));
+            assertFalse(RecognitionReview.restoresPair(a, page(-1, 1, -1), request.pair(), labels, detail(), W, H));
+            assertFalse(RecognitionReview.restoresPair(a, page(-1, -1, 2), request.pair(), labels, detail(), W, H));
+        }
+    }
+
+    @Test public void independentSystemsEmptyRulesAndMissingLineDoNotTrigger() {
+        var a = page(0, -1, -1);
+        print(false, true);
+        assertNull(StaffGeometryReview.undersampled(a, labels, raw, W, H));
+        print(true, false);
+        assertNull(StaffGeometryReview.undersampled(a, labels, raw, W, H));
+        print(true, true);
+        Arrays.fill(raw, 106 * W, 107 * W, (byte) 250);
+        assertNull(StaffGeometryReview.undersampled(a, labels, raw, W, H));
+        assertNull(StaffGeometryReview.undersampled(a, labels, raw, W, H + 1));
+    }
+
+    @Test public void rejectInterpolatedRulesAndUnconnectedBars() {
+        print(true, true);
+        var a = page(0, -1, -1);
+        var b = page(-1, -1, -1);
+        var frame = StaffGeometryReview.undersampled(a, labels, raw, W, H);
+        assertNotNull(frame);
+        assertFalse(RecognitionReview.restoresPair(a, b, frame, labels, raw, W, H));
+        assertFalse(RecognitionReview.restoresPair(a, b, frame, null, detail(), W, H));
+        print(false, true);
+        assertFalse(RecognitionReview.restoresPair(a, b, frame, labels, detail(), W, H));
+    }
+
+    @Test public void aCompletePairCannotBeReplacedByTheSameNumberOfNotes() {
+        print(true, true);
+        var a = page(-1, -1, -1);
+        var frame = StaffGeometryReview.undersampled(a, labels, raw, W, H);
+        assertNotNull(frame);
+        assertFalse(RecognitionReview.restoresPair(a, a, frame, labels, detail(), W, H));
+        assertFalse(RecognitionReview.restoresPair(a, page(0, -1, -1), frame, labels, detail(), W, H));
+    }
+}

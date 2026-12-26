@@ -291,20 +291,23 @@ final class PairedStaffHeader {
         return best;
     }
 
+    record SingleOpening(OmrScoreInterpreter.Analysis score, MeterChangeDetector.OpeningMeterOwnership ownership) {}
+
     // Key signatures follow a known order, but the printed positions depend
     // on the clef. Require the complete run up to an independent printed meter.
-    static OmrScoreInterpreter.Analysis singleKey(OmrScoreInterpreter.Analysis score,
+    static SingleOpening singleKey(OmrScoreInterpreter.Analysis score,
+            MeterChangeDetector.OpeningMeterOwnership prior,
             List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> measures,
             byte[] labels, byte[] gray, byte[] source, int w, int h) {
         if (measures.isEmpty() || score.notes().isEmpty() || score.notes().get(0).staffCount() != 1
                 || labels == null || gray == null || source == null || labels.length != (long) w * h
                 || gray.length != labels.length || source.length != labels.length
-                || score.keyChanges().stream().anyMatch(k -> k.measureIndex() == 0)) return score;
+                || score.keyChanges().stream().anyMatch(k -> k.measureIndex() == 0)) return new SingleOpening(score, prior);
         var first = score.notes().get(0);
         int clef = first.clefBottomDiatonic();
         if (first.measureIndex() != 0 || first.kind() != ScoreNoteEvent.Kind.PITCHED
                 || clef != ScoreNoteEvent.CLEF_BASS && clef != ScoreNoteEvent.CLEF_TREBLE
-                && clef != ScoreNoteEvent.CLEF_ALTO && clef != ScoreNoteEvent.CLEF_TENOR) return score;
+                && clef != ScoreNoteEvent.CLEF_ALTO && clef != ScoreNoteEvent.CLEF_TENOR) return new SingleOpening(score, prior);
         var bar = measures.get(0);
         float firstX = (bar.left() + first.positionInMeasure() * (bar.right() - bar.left())) * w;
         for (var staff : staffs) {
@@ -319,7 +322,8 @@ final class PairedStaffHeader {
             var a = new Strip(labels, gray, w, h, origin, top, gap);
             var one = printedKey(a, clef);
             if (one == null) continue;
-            var two = source == gray ? one : printedKey(new Strip(labels, source, w, h, origin, top, gap), clef);
+            var b = source == gray ? a : new Strip(labels, source, w, h, origin, top, gap);
+            var two = b == a ? one : printedKey(b, clef);
             if (two == null || one.fifths != two.fifths
                     || Math.abs(one.meter - two.meter) > 2
                     || one.num.agreed(two.num) < 2 || one.den.agreed(two.den) == 0) continue;
@@ -328,19 +332,26 @@ final class PairedStaffHeader {
             float end = origin + Math.max(one.meter, two.meter) * gap / 10;
             for (var n : score.notes()) {
                 if (n.measureIndex() != 0) continue;
-                if (n.staffCount() != 1) return score;
+                if (n.staffCount() != 1) return new SingleOpening(score, prior);
                 if (n.stemDirection() == 0 && n.beamCount() == 0 && !n.compactOpening()
                         && n.unbeamedDurationBeats() == 1 && !n.tiedFromPrevious()
                         && n.kind() == ScoreNoteEvent.Kind.PITCHED) continue;
                 float x = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w;
-                if (x < end) return score;
+                if (x < end) return new SingleOpening(score, prior);
             }
             var keys = new ArrayList<>(score.keyChanges());
             keys.add(0, new ScoreKeyChange(0, one.fifths));
-            return new OmrScoreInterpreter.Analysis(score.notes(), keys, score.rests(), score.tremoloSource(),
+            var result = new OmrScoreInterpreter.Analysis(score.notes(), keys, score.rests(), score.tremoloSource(),
                     score.clockProducerSource(), score.clockContextSource());
+            if (prior.meter() == null && (one.num.value == 2 || one.num.value == 3)
+                    && one.den.value == 4 && openingQuarterMeter(a, one.meter) == one.num.value
+                    && (a == b || openingQuarterMeter(b, two.meter) == one.num.value)) {
+                prior = numeralOwnership(prior, bar, w, gap, origin + 3.4f * gap, end,
+                        end + 1.9f * gap, one.num.value);
+            }
+            return new SingleOpening(result, prior);
         }
-        return score;
+        return new SingleOpening(score, prior);
     }
 
     private static int soloStart(byte[] image, int w, int h, float top, float gap, float first) {
@@ -443,28 +454,40 @@ final class PairedStaffHeader {
             if (source != gray && openingQuarterMeter(
                     new Strip(labels, source, w, h, origin, staff.top(), gap), left) != num) continue;
             float end = origin + (right + 1) * gap / 10;
-            boolean music = false;
-            for (var n : notes) {
-                if (n.measureIndex() != 0) continue;
-                float px = start + n.positionInMeasure() * span;
-                if (px > end) {
-                    if (px < end + gap) return prior;
-                    if (n.stemDirection() != 0) music = true;
-                    continue;
-                }
-                if (n.staffStep() < 0 || n.staffStep() > 8 || n.stemDirection() != 0
-                        || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.tupletDivisor() != 1
-                        || n.compactOpening() || n.augmentationDots() != 0
-                        || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
-                        || n.tiedFromPrevious() || (n.boundaryTies() & 12) != 0
-                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL)
-                    return prior;
-            }
-            if (music) return new MeterChangeDetector.OpeningMeterOwnership(
-                    notes.stream().filter(n -> n.measureIndex() != 0
-                            || start + n.positionInMeasure() * span > end).toList(),
-                    new ScoreMeterChange(0, num, 4));
+            var owned = numeralOwnership(prior, bar, w, gap, x, x, end, num);
+            if (owned != prior) return owned;
         }
+        return prior;
+    }
+
+    private static MeterChangeDetector.OpeningMeterOwnership numeralOwnership(
+            MeterChangeDetector.OpeningMeterOwnership prior, MeasureRegion bar, int w, float gap,
+            float left, float digit, float end, int num) {
+        var notes = prior.notes();
+        float start = bar.left() * w, span = (bar.right() - bar.left()) * w;
+        boolean music = false, numeral = false;
+        for (var n : notes) {
+            if (n.measureIndex() != 0) continue;
+            float px = start + n.positionInMeasure() * span;
+            if (px > end) {
+                if (px < end + gap) return prior;
+                if (n.stemDirection() != 0) music = true;
+                continue;
+            }
+            if (px < left) return prior;
+            if (px >= digit) numeral = true;
+            if (n.staffStep() < 0 || n.staffStep() > 8 || n.stemDirection() != 0
+                    || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.tupletDivisor() != 1
+                    || n.compactOpening() || n.augmentationDots() != 0
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || n.tiedFromPrevious() || (n.boundaryTies() & 12) != 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL)
+                return prior;
+        }
+        if (music && numeral) return new MeterChangeDetector.OpeningMeterOwnership(
+                notes.stream().filter(n -> n.measureIndex() != 0
+                        || start + n.positionInMeasure() * span > end).toList(),
+                new ScoreMeterChange(0, num, 4));
         return prior;
     }
 

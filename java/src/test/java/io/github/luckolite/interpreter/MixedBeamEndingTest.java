@@ -81,4 +81,17 @@ public class MixedBeamEndingTest {
         Arrays.fill(labels, (byte) 0);
         assertFalse(proves());
     }
+
+    @Test public void aDarkCrownRequiresAFullBodyOnBothPlanes() {
+        draw(0);
+        assertEquals(-1, EnsembleBeamThickness.bodyBelowCap(gray, raw, W, H, B, Y - 4, GAP));
+        for (int dx = -7; dx <= 7; dx++)
+            for (int dy = -7; dy <= 7; dy++)
+                if (dx * dx + dy * dy <= 49)
+                    mark(B + dx, Y + dy, OmrMeasurePostProcessor.SYMBOL, 70);
+        assertEquals(Y, EnsembleBeamThickness.bodyBelowCap(gray, raw, W, H, B, Y - 4, GAP));
+        assertEquals(-1, EnsembleBeamThickness.bodyBelowCap(gray, raw, W, H, B, Y, GAP));
+        raw[Y * W + B] = (byte) 240;
+        assertEquals(-1, EnsembleBeamThickness.bodyBelowCap(gray, raw, W, H, B, Y - 4, GAP));
+    }
 }

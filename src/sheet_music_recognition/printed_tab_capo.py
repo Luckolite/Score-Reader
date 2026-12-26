@@ -22,7 +22,11 @@ def _read(event, source):
             or start is None or end is None or start.get('quarterBeatOffset') != 0
             or end.get('quarterBeatOffset') != 0 or not isinstance(payload, str)):
         return None
-    return evidence[0]['pageIndex'], start['measureIndex'], end['measureIndex'], payload
+    physical, left, right = evidence[0].get('pageIndex'), start.get('measureIndex'), end.get('measureIndex')
+    if (type(physical) is not int or physical < 0 or type(left) is not int or type(right) is not int
+            or not 0 <= left < right):
+        return None
+    return physical, left, right, payload
 
 
 def _shift(capo, profile):
@@ -50,7 +54,7 @@ def _written_midi(note, keys, fifths):
                 fifths = key['fifths']
         order = (3, 0, 4, 1, 5, 2, 6) if fifths >= 0 else (6, 2, 5, 1, 4, 0, 3)
         accidental = ((1 if fifths > 0 else -1) if letter in order[:abs(fifths)] else 0)
-    return ((octave+1+note['octaveShift'])*12+_NATURAL[letter]
+    return ((octave+1+note.get('octaveShift', 0))*12+_NATURAL[letter]
             + (2 if accidental == 3 else accidental) + note.get('harmonicSemitones', 0))
 
 
@@ -70,7 +74,10 @@ def apply_capo(document):
             first, declared = map(int, header.split(':'))
         except ValueError:
             first, declared = -1, -3
-        if start != 0 or end != len(page['measureBeats']) or first < 0 or not -2 <= declared <= 12:
+        origin = (score.get('clockContextSource') or {}).get('origin') or {}
+        index = origin.get('physicalPageIndex', -1)
+        if (type(index) is not int or index not in (-1, physical) or start != 0
+                or end != len(page['measureBeats']) or first < 0 or not -2 <= declared <= 12):
             previous, context, capo = page, None, -1
             pages.append(page)
             continue
@@ -97,6 +104,7 @@ def apply_capo(document):
         events = list(page['events'])
         notes = score.get('notes', [])
         indexes = unique_event_indexes(events)
+        keys = sorted(score.get('keyChanges', ()), key=lambda k: k['measureIndex'])
         for i, event in enumerate(events):
             owner = event.get('sourceNoteIndex')
             if (type(owner) is not int or not 0 <= owner < len(notes) or indexes.get(owner) != i
@@ -110,9 +118,9 @@ def apply_capo(document):
                            for field in ('staffIndex', 'staffCount', 'measureIndex', 'clefBottomDiatonic',
                                          'octaveShift'))):
                 continue
-            midi = _written_midi(note, score.get('keyChanges', []), current)+shift
+            midi = _written_midi(note, keys, current)+shift
             if 0 <= midi <= 127:
-                events[i] = dict(event, midi=midi, _printedCapoSounding=True)
+                events[i] = dict(event, midi=midi, _printedCapoSounding=True, _printedCapoShift=shift)
                 changed = True
         pages.append(dict(page, events=events))
     return dict(document, pages=pages) if changed else document

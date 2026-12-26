@@ -119,4 +119,134 @@ final class StaffGeometryReview {
             if (Math.abs(rows[a + i] - middle - (i - 2) * gap) > gap * .12f) return false;
         return true;
     }
+
+    // Small staves can lose most of a voice yet leave a plausible clock.
+    // Use the original paper for both frames, independently of segmented lines.
+    record Pair(float upper, float lower, float step, float unitX, float contrast) {}
+
+    static Pair frame(byte[] gray, int w, int h, float start, float end) {
+        if (w < 1024 || w > 2048 || !Float.isFinite(start + end) || h < 48 || gray == null || gray.length != (long) w * h) return null;
+        int left = Math.round(start * w), right = Math.round(end * w);
+        if (left < 0 || right > w || right - left < .55f * w) return null;
+        int[] rows = new int[10];
+        int stride = w / 256, required = Math.round(.72f * (right - left) / stride);
+        int count = 0, peak = 0;
+        for (int y = 1; y < h - 1; y++) {
+            int hits = 0, mass = 0;
+            for (int x = left; x < right; x += stride)
+                if ((gray[y * w + x] & 255) < 220) {
+                    hits++;
+                    mass += 255 - (gray[y * w + x] & 255);
+                }
+            if (hits < required) peak = 0;
+            else {
+                if (peak == 0 && ++count > rows.length) return null;
+                if (mass > peak) rows[count - 1] = y;
+                peak = Math.max(peak, mass);
+            }
+        }
+        if (count != rows.length) return null;
+        float gap = (rows[4] - rows[0] + rows[9] - rows[5]) * .125f;
+        if (gap < 4 || gap > 22 || rows[5] - rows[4] < 2 * gap || rows[5] - rows[4] > 12 * gap)
+            return null;
+        for (int i = 1; i < rows.length; i++)
+            if (i != 5 && Math.abs(rows[i] - rows[i - 1] - gap) > .25f * gap) return null;
+        // Blowing up a preview blurs these narrow strokes. Require an
+        // independent gain in rule contrast before replacing a reading.
+        int contrast = 0, samples = 0;
+        for (int row : rows) {
+            for (int x = left; x < right; x += stride) {
+                int at = row * w + x;
+                contrast += Math.min(gray[at - w] & 255, gray[at + w] & 255) - (gray[at] & 255);
+                samples++;
+            }
+        }
+        return new Pair((float) rows[4] / h, (float) rows[9] / h, gap / h, gap / w, (float) contrast / samples);
+    }
+
+    static Pair undersampled(ScorePageInterpretation score, byte[] labels, byte[] gray, int w, int h) {
+        if (score == null || w >= 2048 || w < 1024 || labels == null || labels.length != (long) w * h
+                || score.meterChanges().size() != 1 || score.meterChanges().get(0).measureIndex() != 0
+                || score.measures().size() < 3 || score.notes().size() < 8 || score.openingPickup()
+                || !score.rests().isEmpty() || !score.multiRestGroups().isEmpty()) return null;
+        int count = score.notes().get(0).staffCount();
+        if (count < 1 || count > 2) return null;
+        for (var n : score.notes())
+            if (n.staffCount() != count || n.staffIndex() < 0 || n.staffIndex() >= count
+                    || n.measureIndex() < 0 || n.measureIndex() >= score.measures().size()) return null;
+        var first = score.measures().get(0);
+        var last = score.measures().get(score.measures().size() - 1);
+        if (Math.abs(last.bottom() - first.top()) * h > 280) return null;
+        var frame = frame(gray, w, h, first.left(), last.right());
+        if (frame == null || frame.step() * h > 7.5f) return null;
+        int gap = Math.round(frame.step() * h);
+        for (int hand = 0; hand < 2; hand++) {
+            int bottom = Math.round((hand == 0 ? frame.upper() : frame.lower()) * h);
+            int occupied = 0;
+            for (int zone = 0; zone < 4; zone++) {
+                int ink = 0;
+                for (int y = Math.max(0, bottom - 4 * gap); y <= bottom; y++)
+                    for (int x = w * zone / 4; x < w * (zone + 1) / 4; x++)
+                        if (labels[y * w + x] == OmrMeasurePostProcessor.NOTEHEAD
+                                && (gray[y * w + x] & 255) < 160) ink++;
+                if (ink >= gap * gap * .7f) occupied++;
+            }
+            if (occupied < 3) return null;
+        }
+        if (count == 1) {
+            int top = Math.round((frame.lower() - 4 * frame.step()) * h);
+            int bottom = Math.round(frame.upper() * h);
+            int firstJoin = -1;
+            for (int x = 0; x < w; x++) {
+                int ink = 0;
+                for (int y = bottom + 1; y < top; y++)
+                    if ((gray[y * w + x] & 255) < 238) ink++;
+                if (ink < .9f * (top - bottom - 1)) continue;
+                if (firstJoin < 0) firstJoin = x;
+                else if (x - firstJoin > w * .15f) return frame;
+            }
+            return null;
+        }
+        return frame;
+    }
+
+
+    // Require physical connectors at the proposed internal bar boundaries.
+    static boolean joined(ScorePageInterpretation score, Pair frame, byte[] gray, int w, int h) {
+        int top = Math.round(frame.upper() * h) + 1;
+        int bottom = Math.round((frame.lower() - 4 * frame.step()) * h);
+        int spread = Math.round(.8f * frame.unitX() * w);
+        for (int i = 1; i < score.measures().size(); i++) {
+            var left = score.measures().get(i - 1);
+            var right = score.measures().get(i);
+            if (!(left.left() < left.right() && left.right() <= right.left()
+                    && right.left() < right.right())) return false;
+            int x = Math.round((left.right() + right.left()) * .5f * w);
+            int peak = 0;
+            for (int j = Math.max(0, x - spread); j <= Math.min(w - 1, x + spread); j++) {
+                int ink = 0;
+                for (int y = top; y < bottom; y++)
+                    if ((gray[y * w + j] & 255) < 238) ink++;
+                peak = Math.max(peak, ink);
+            }
+            if (peak < .9f * (bottom - top)) return false;
+        }
+        return true;
+    }
+
+    // An explicit cancellation needs ink before the note, independently of pitch carry.
+    static boolean sign(Pair frame, byte[] gray, byte[] labels, int w, int h, float x, float y) {
+        int gap = Math.round(frame.unitX() * w);
+        int rows = 0, hits = 0;
+        for (int j = Math.max(0, Math.round(y * h) - gap); j <= Math.min(h - 1, Math.round(y * h) + gap); j++) {
+            int before = hits;
+            for (int i = Math.max(0, Math.round(x * w) - 2 * gap); i < Math.round(x * w) - gap / 2; i++) {
+                int p = j * w + i;
+                if (labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY && (gray[p] & 255) < 160) hits++;
+            }
+            if (hits > before) rows++;
+        }
+        return rows >= gap && hits >= gap * gap * .25f;
+    }
+
 }

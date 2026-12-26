@@ -446,9 +446,10 @@ public final class SheetInterpreter {
         if (pairedHeader != null)
             openingMeter = PairedStaffHeader.own(openingMeter, pairedHeader, measures.get(0), width);
         else {
-            score = PairedStaffHeader.singleKey(score, physicalStaffs, measures,
+            var single = PairedStaffHeader.singleKey(score, openingMeter, physicalStaffs, measures,
                     labels, gray, annotationGray, width, height);
-            openingMeter = PairedStaffHeader.ownSingle(openingMeter, physicalStaffs, measures,
+            score = single.score();
+            openingMeter = PairedStaffHeader.ownSingle(single.ownership(), physicalStaffs, measures,
                     labels, gray, annotationGray, width, height);
         }
         var wholeMeterAlias = MeterNumeralWholeNoteAlias.capture(
