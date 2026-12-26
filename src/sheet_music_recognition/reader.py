@@ -1050,6 +1050,10 @@ class Interpreter:
                                       "from repeated written rhythms. Verify against the original score.")
         if result.get("recognitionReview", {}).get("unavailable"):
             result["warnings"].append("The second meter check was unavailable. Check the opening meter.")
+        if result.get("tempoReviewMeasures"):
+            bars = ", ".join(str(i + 1) for i in result["tempoReviewMeasures"])
+            result["warnings"].append("Check the printed tempo unit in page measures " + bars
+                                      + ". Playback skips the unclear mark.")
         if result.get("timingReviewMeasures"):
             measures = ", ".join(str(i + 1) for i in result["timingReviewMeasures"])
             result["warnings"].append("Check rhythm in these page measures (counting from 1): " + measures)

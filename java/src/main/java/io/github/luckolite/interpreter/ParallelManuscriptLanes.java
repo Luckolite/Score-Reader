@@ -188,6 +188,143 @@ final class ParallelManuscriptLanes {
         return replace(score,page,changes,dropped,aliases,additions,insertions,established);
     }
 
+    // When an established manuscript system loses an entire line of
+    // halves, enumerate its actual marks. Two large hollow heads, or a
+    // literal half rest followed by one such head, must fill the bar.
+    private record Body(int l,int t,int r,int b,int area) {
+        int x(){return (l+r)/2;}
+        int y(){return (t+b)/2;}
+    }
+
+    private static ScorePageInterpretation sparseHalves(ScorePageInterpretation score,byte[] gray,byte[] raw,
+            int w,int h,List<PlayingTechniqueDetector.Staff> rows,int page) {
+        if (score.openingPickup() || !score.multiRestGroups().isEmpty()
+                || score.clockContextSource().restCount()!=score.rests().size()
+                || score.beamSource().groups().size()<2
+                || score.beamSource().groups().stream().filter(g->g.id().startsWith("parallel-rail-")).limit(2).count()<2)
+            return score;
+        var notes=score.notes();
+        var windows=new HashMap<Integer,Map<Lane,List<Integer>>>();
+        var system=new HashMap<Lane,Integer>();
+        for (int i=0;i<notes.size();i++) {
+            var n=notes.get(i);
+            if (n.staffCount()<3) continue;
+            var lane=new Lane(n.staffIndex(),n.staffCount());
+            windows.computeIfAbsent(n.measureIndex(),k->new HashMap<>()).computeIfAbsent(lane,k->new ArrayList<>()).add(i);
+            system.putIfAbsent(lane,i);
+        }
+        var changes=new HashMap<Integer,Edit>();
+        var insertions=new ArrayList<Edit>();
+        var additions=new ArrayList<ScoreRestEvent>();
+        var established=new ArrayList<Plan>();
+        var components=new PrintedInkComponents();
+        var bound=beamOwners(score);
+        for (var entry:windows.entrySet()) {
+            int m=entry.getKey();
+            if (m<0 || m>=score.measures().size() || m==0 && page!=0 || !duple(score,m)) continue;
+            var region=score.measures().get(m);
+            float left=region.left()*w,width=(region.right()-region.left())*w;
+            for (var row:rows) {
+                float g=row.gap();
+                var lane=new Lane(row.index(),row.count());
+                if (row.count()<3 || g<10 || g>26 || width<19*g || width>44*g
+                        || entry.getValue().size()<row.count()-1 || !system.containsKey(lane)
+                        || row.top()<region.top()*h || row.bottom()>region.bottom()*h) continue;
+                var ids=entry.getValue().getOrDefault(lane,List.of());
+                if (ids.size()>1 || score.rests().stream().anyMatch(r->r.measureIndex()==m && r.staffIndex()==row.index())) continue;
+                int id=ids.isEmpty()?-1:ids.get(0);
+                var anchor=notes.get(id<0?system.get(lane):id);
+                if (Math.abs(anchor.pageY()*h-row.top()-(8-anchor.staffStep())*.5f*g)>g
+                        || anchor.clefBottomDiatonic()!=ScoreNoteEvent.CLEF_UNKNOWN || !plain(anchor)
+                        || anchor.octaveShift()!=0 || anchor.compactOpening()) continue;
+                if (id>=0 && (bound.get(id) || score.clockContextSource().ownsNote(id) || !freeEndpoint(score,id)
+                        || anchor.augmentationDots()!=0 || anchor.beamCount()!=0 || anchor.stemDirection()!=0
+                        || anchor.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || anchor.unbeamedDurationBeats()!=1 || anchor.positionInMeasure()<.38f)) continue;
+                int l=Math.round(left+g),r=Math.round(left+width-g);
+                int t=Math.round(row.top()-.72f*g),b=Math.round(row.bottom()+.08f*g);
+                if (l<0 || t<0 || r>w || b>h) continue;
+                var bodies=new ArrayList<Body>();
+                var fragments=new ArrayList<Body>();
+                if (!components.scan(raw,w,l,t,r,b,125,(x,y,right,bottom,n)->{
+                    if (n<.04*g*g) return true;
+                    var body=new Body(x,y,right,bottom,n);
+                    if (n<.18*g*g) {fragments.add(body); return fragments.size()<=5;}
+                    bodies.add(body);
+                    return bodies.size()<=2;
+                }) || bodies.size()!=2) continue;
+                bodies.sort(Comparator.comparingInt(Body::l));
+                var first=bodies.get(0); var last=bodies.get(1);
+                if ((first.x()-left)/width>.34f || (last.x()-left)/width<.38f || (last.x()-left)/width>.8f
+                        || last.x()-first.x()<.3f*width || last.x()-first.x()>.65f*width) continue;
+                var source=new LoopedDownFlags.Ink(raw,w,h,g);
+                var ink=new LoopedDownFlags.Ink(gray,w,h,g);
+                var second=sparseHalf(last,row,source,ink,m,left,width);
+                if (second==null || fragments.stream().anyMatch(f->!stemTip(f,last,g)
+                        && (id>=0 || !stemTip(f,first,g)))) continue;
+                if (id<0) {
+                    var start=sparseHalf(first,row,source,ink,m,left,width);
+                    if (start==null) continue;
+                    var pair=List.of(new Edit(-1,start),new Edit(-1,second));
+                    insertions.addAll(pair);
+                    established.add(new Plan(pair,List.of(0)));
+                } else {
+                    if (anchor.staffStep()!=second.staffStep()
+                            || Math.abs(anchor.pageY()-second.pageY())*h>.45f*g
+                            || Math.abs(anchor.positionInMeasure()-second.positionInMeasure())*width>1.35f*g
+                            || first.r-first.l<1.15f*g || first.r-first.l>2.05f*g
+                            || first.b-first.t<.28f*g || first.b-first.t>.7f*g
+                            || first.area<.54f*(first.r-first.l)*(first.b-first.t)
+                            || Math.abs(first.b-row.top()-2*g)>.24f*g
+                            || ink.band(first.y(),first.l,first.r,140)<.8f*g) continue;
+                    var edit=new Edit(id,second.withLeadingRest(2));
+                    changes.put(id,edit);
+                    established.add(new Plan(List.of(edit),List.of()));
+                    additions.add(new ScoreRestEvent(m,(first.x()-left)/width,first.y()/(float)h,
+                            (first.b-first.t)/(float)h,row.index(),row.count(),2));
+                }
+            }
+        }
+        return replace(score,page,changes,new BitSet(),new BitSet(),additions,insertions,established);
+    }
+
+    private static boolean stemTip(Body fragment,Body head,float g) {
+        return Math.abs(fragment.x()-head.r)<.5f*g && fragment.t>=head.t+1.6f*g
+                && fragment.r-fragment.l<.45f*g;
+    }
+
+    private static ScoreNoteEvent sparseHalf(Body body,PlayingTechniqueDetector.Staff row,
+            LoopedDownFlags.Ink source,LoopedDownFlags.Ink ink,int m,float left,float width) {
+        float g=row.gap();
+        if (body.r-body.l<2*g || body.r-body.l>3.1*g || body.b-body.t<1.8*g || body.b-body.t>5*g
+                || body.area<1.55f*g*g || body.area>3.6f*g*g) return null;
+        int lo=-1,hi=-1,seed=body.t+ink.dx(.68);
+        for (int x=body.x()-ink.dx(.42);x<=body.x()+ink.dx(.42);x++) {
+            int y=aperture(source,ink,x,seed);
+            if (y<0 || !wideOval(source,x,y) || !wideOval(ink,x,y)) continue;
+            if (lo<0) lo=x;
+            else if (hi+2<x) return null;
+            hi=x;
+        }
+        if (lo<0 || hi-lo<.15*g) return null;
+        int x=(lo+hi)/2,y=aperture(source,ink,x,seed);
+        if (y<0 || !wideOval(source,x,y) || !wideOval(ink,x,y)) {
+            if (++x>hi) return null;
+            y=aperture(source,ink,x,seed);
+        }
+        int step=ink.localStep(x,y,row.top());
+        if (step<4 || step>9 || !wideOval(source,x,y) || !wideOval(ink,x,y)) return null;
+        int shaft=0;
+        for (int d=ink.dx(.85);d<=ink.dx(3.15);d++) {
+            int u=x+ink.dx(.72),v=x+ink.dx(1.42);
+            if (source.band(y+d,u,v,178)>0 && ink.band(y+d,u,v,178)>0) shaft++;
+        }
+        if (shaft<1.7f*g) return null;
+        return new ScoreNoteEvent(m,(x-left)/width,step,row.index(),row.count(),y/(float)source.h(),false)
+                .withBeamAndStem(0,-1,2);
+    }
+
+
     // Wait until the accidental and open-head passes have resolved the
     // companion voice. Inspect only bars with a prospective witness.
     static ScorePageInterpretation openings(ScorePageInterpretation score,byte[] gray,byte[] raw,int w,int h,
@@ -195,6 +332,8 @@ final class ParallelManuscriptLanes {
         var notes=score.notes();
         if (page<0 || raw==null || gray==null || raw==gray || gray.length!=(long)w*h || raw.length!=gray.length
                 || rows.size()<3 || notes.size()>2048 || score.clockContextSource().noteCount()!=notes.size()) return score;
+        score=sparseHalves(score,gray,raw,w,h,rows,page);
+        notes=score.notes();
         var candidates=new BitSet();
         var unresolved=new BitSet();
         for (var n:notes) {
@@ -287,7 +426,7 @@ final class ParallelManuscriptLanes {
         var result=score.withNotes(entries.stream().map(Edit::note).toList(),owners)
                 .withBeamSource(new ScoreBeamSource(groups,detached,anchors));
         var revised=context;
-        if (!aliases.isEmpty()) {
+        if (!aliases.isEmpty() || !additions.isEmpty()) {
             var kept=new ArrayList<ScoreRestEvent>();
             for (int i=0;i<score.rests().size();i++) if (!aliases.get(i)) kept.add(score.rests().get(i));
             kept.addAll(additions);

@@ -47,6 +47,17 @@ final class ScoreCrossStaffAttackClock {
                     return confirmedBetweenAdjacentAttacks(target, allNotes, voice, beatsPerMeasure, proposed)
                             ? proposed : voiceOnset;
                 }
+                // A header can compress two long values just below the
+                // usual full-bar span. A neighboring subdivision must not
+                // move the first into the second's independently fixed time.
+                if (n != target && voice.size() == 2 && target.staffCount() >= 3
+                        && voiceOnset == 0 && proposed > voiceOnset && beatsPerMeasure >= 4
+                        && local == beatsPerMeasure / 2 && Math.abs(candidate - local) < .0001
+                        && target.stemDirection() != 0 && target.stemDirection() == n.stemDirection()
+                        && n.positionInMeasure() - target.positionInMeasure()
+                                >= .45 * (1 - target.positionInMeasure())
+                        && target.positionInMeasure() <= MAX_LEARNABLE_MEASURE_INSET + LEARNED_INSET_TOLERANCE
+                        && sustained(target, local) && sustained(n, local)) return voiceOnset;
                 // A denser part may supply a nearby subdivision. Do not let
                 // it shorten a contiguous pair in a separate ensemble line.
                 if (plain && n != target
@@ -60,6 +71,14 @@ final class ScoreCrossStaffAttackClock {
             }
         }
         return proposed;
+    }
+
+    private static boolean sustained(ScoreNoteEvent n, double beats) {
+        return n.unbeamedDurationBeats() == beats && n.beamCount() == 0 && n.augmentationDots() == 0
+                && n.tupletDivisor() == 1 && n.kind() == ScoreNoteEvent.Kind.PITCHED
+                && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && !n.crossStaffBeam()
+                && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
+                && !n.tiedFromPrevious() && n.boundaryTies() == 0 && n.articulations() == 0;
     }
 
     private static boolean ordinaryEighth(ScoreNoteEvent n) {

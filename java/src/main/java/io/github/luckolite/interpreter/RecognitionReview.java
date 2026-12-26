@@ -15,9 +15,45 @@ final class RecognitionReview {
 
     private record Attack(float x, double beat) {}
 
+
+    private record StemLane(int measure, int staff, int direction) {}
+    private record StemAttack(float position, double onset, double duration, int beams) {}
+
+    // Same-direction dense attacks often survive a mistaken subdivision guess.
+    // Require an overfull written line as well as repeated sounding overlaps.
+    private static boolean crowdedStemClock(List<StemAttack> notes, double span, boolean requireOverlap) {
+        if (notes.size() < 12 || !Double.isFinite(span) || span <= 0) return false;
+        notes.sort(Comparator.comparingDouble(StemAttack::position));
+        int columns = 0, overlaps = 0, beamKinds = 0;
+        double duration = 0;
+        StemAttack last = null;
+        for (var note : notes) {
+            if (last != null) {
+                if (note.position() - last.position() < .009f) continue;
+                double release = note.onset() - last.onset();
+                if (release > .01 && release < last.duration() - .05) overlaps++;
+            }
+            columns++;
+            beamKinds |= 1 << note.beams();
+            duration += note.duration();
+            last = note;
+        }
+        return columns >= 12 && (!requireOverlap || overlaps >= 3) && Integer.bitCount(beamKinds) >= 2
+                && duration > span + .24;
+    }
+
+    private static boolean supportedStemLane(ScoreNoteEvent note) {
+        return note.stemDirection() != 0 && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && NoteOrnament.tremoloBeams(note.articulations()) == 0
+                && !note.crossStaffBeam() && !note.tiedFromPrevious()
+                && note.boundaryTies() == 0 && note.tupletDivisor() == 1
+                && note.leadingRestBeats() == 0 && note.followingRestBeats() == 0;
+    }
+
     private static final class Conflicts {
         private final List<List<Attack>> bars;
         private final int[] pairs;
+        private final Map<StemLane, List<StemAttack>> stemLanes = new HashMap<>();
 
         Conflicts(int count) {
             bars = new ArrayList<>(count);
@@ -29,6 +65,14 @@ final class RecognitionReview {
             int m = note.measureIndex();
             if (m < 0 || m >= pairs.length || pairs[m] >= 2 || !Double.isFinite(onset)
                     || !Double.isFinite(note.positionInMeasure()) || !metrical(note)) return;
+            if (supportedStemLane(note)) {
+                double value = ScoreNoteTiming.writtenDurationBeats(note);
+                if (value > 0 && value <= 1) {
+                    var lane = new StemLane(m, note.staffIndex(), note.stemDirection());
+                    stemLanes.computeIfAbsent(lane, unused -> new ArrayList<>())
+                            .add(new StemAttack(note.positionInMeasure(), onset, value, note.beamCount()));
+                }
+            }
             double x = note.positionInMeasure();
             var bar = bars.get(m);
             for (var other : bar) {
@@ -41,7 +85,12 @@ final class RecognitionReview {
             bar.add(new Attack(note.positionInMeasure(), onset));
         }
 
-        int[] indices() {
+        int[] indices(java.util.function.IntToDoubleFunction span) {
+            stemLanes.forEach((lane, notes) -> {
+                int measure = lane.measure();
+                if (pairs[measure] < 2 && crowdedStemClock(notes, span.applyAsDouble(measure), true))
+                    pairs[measure] = 2;
+            });
             int[] result = new int[pairs.length];
             int size = 0;
             for (int m = 0; m < pairs.length; m++)
@@ -71,7 +120,7 @@ final class RecognitionReview {
             } else if (e.get("startBeat") instanceof Number start)
                 conflicts.add(note, start.doubleValue() - starts[m]);
         }
-        return conflicts.indices();
+        return conflicts.indices(m -> m + 1 < starts.length ? starts[m + 1] - starts[m] : 0);
     }
 
     static int[] suspectMeasures(ScorePageInterpretation score, ScoreMeterChange initial) {
@@ -88,7 +137,7 @@ final class RecognitionReview {
                 } else conflicts.add(note, ScoreNoteTiming.beatInMeasure(note, score.notes(), beats[m]));
             }
         }
-        return conflicts.indices();
+        return conflicts.indices(m -> m < beats.length ? beats[m] : 0);
     }
 
     private static float[] measureSpans(ScorePageInterpretation score, ScoreMeterChange initial) {
@@ -168,11 +217,31 @@ final class RecognitionReview {
                 || !score.multiRestGroups().isEmpty()) return false;
         var review = inspect(score, initial);
         if (review.alignedConflict() || crowdedChords(score, initial)) return true;
+        if ((flags == null || flags.length != 0) && flaggedDenseClock(score, initial, flags)) return true;
         var over = review.excess();
         if (over.isEmpty()) return false;
         int[] suspect = flags == null ? suspectMeasures(score, initial) : flags;
         for (var lane : over.keySet())
             if (Arrays.binarySearch(suspect, lane.bar()) >= 0) return true;
+        return false;
+    }
+
+    private static boolean flaggedDenseClock(ScorePageInterpretation score,
+            ScoreMeterChange initial, int[] flags) {
+        float[] spans = measureSpans(score, initial);
+        var lines = new HashMap<StemLane, List<StemAttack>>();
+        for (var note : score.notes()) {
+            int bar = note.measureIndex();
+            if (bar < 0 || bar >= spans.length || flags != null && Arrays.binarySearch(flags, bar) < 0
+                    || !metrical(note) || !supportedStemLane(note)) continue;
+            double value = ScoreNoteTiming.writtenDurationBeats(note);
+            if (!(value > 0 && value <= 1)) continue;
+            var lane = new StemLane(bar, note.staffIndex(), note.stemDirection());
+            lines.computeIfAbsent(lane, unused -> new ArrayList<>())
+                    .add(new StemAttack(note.positionInMeasure(), Double.NaN, value, note.beamCount()));
+        }
+        for (var entry : lines.entrySet())
+            if (crowdedStemClock(entry.getValue(), spans[entry.getKey().measure()], false)) return true;
         return false;
     }
 

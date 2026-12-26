@@ -49,6 +49,29 @@ public final class RecognitionReviewTest {
         return RecognitionReview.suspectMeasures(score, events, new double[] {0, 4, 8});
     }
 
+
+    @Test public void crowdedSameStemClockRequiresReviewOnlyWhenItsValuesOverlap() {
+        var correct = new ArrayList<ScoreNoteEvent>();
+        var overfull = new ArrayList<ScoreNoteEvent>();
+        var events = new ArrayList<Map<String, Object>>();
+        double beat = 0;
+        for (int i = 0; i < 24; i++) {
+            int flags = i % 3 == 2 ? 2 : 3;
+            var attack = note(1, 0, 1, .04f + i * .038f, i % 7, 0).withBeamAndStem(flags, -1);
+            correct.add(attack);
+            overfull.add(i % 3 == 0 ? attack.withBeamCount(2) : attack);
+            events.add(event(i, beat));
+            beat += flags == 3 ? .125 : .25;
+        }
+        var healthy = new ScorePageInterpretation(BARS, correct);
+        var conflicting = new ScorePageInterpretation(BARS, overfull);
+        assertArrayEquals(new int[0], flags(healthy, events));
+        assertArrayEquals(new int[] {1}, flags(conflicting, events));
+        assertTrue(RecognitionReview.needsDeepReview(conflicting, COMMON, new int[] {1}));
+        assertTrue(RecognitionReview.needsDeepReview(conflicting, COMMON, null));
+        assertFalse(RecognitionReview.needsDeepReview(healthy, COMMON, new int[0]));
+    }
+
     @Test public void flagsRepeatedConflictsOncePerBarInScoreOrder() {
         var row = row(.1f, .4f, .7f);
         assertArrayEquals(new int[] {1}, flags(row, List.of(event(1, 1), event(2, 0), event(0, 2))));

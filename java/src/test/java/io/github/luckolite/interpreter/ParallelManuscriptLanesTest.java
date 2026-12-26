@@ -823,4 +823,60 @@ public class ParallelManuscriptLanesTest {
         var input=page.withNotes(notes,owners);
         assertSame(input,ParallelManuscriptLanes.openings(input,ink,ink.clone(),W,H,staves,0));
     }
+
+    private ScorePageInterpretation spareBar(boolean rest) {
+        ink=new byte[W*H];
+        java.util.Arrays.fill(ink,(byte)244);
+        var notes=new ArrayList<ScoreNoteEvent>();
+        var origins=new ArrayList<Optional<ScoreBeamSource.Anchor>>();
+        var groups=new ArrayList<ScoreBeamSource.Group>();
+        notes.add(new ScoreNoteEvent(0,.3f,6,1,3,226f/H,false));
+        origins.add(Optional.empty());
+        for (int k:new int[]{0,2}) {
+            var columns=new ArrayList<ScoreBeamSource.Column>();
+            for (int i=0;i<8;i++) {
+                var anchor=new ScoreBeamSource.Anchor(0,notes.size());
+                origins.add(Optional.of(anchor));
+                columns.add(new ScoreBeamSource.Column(List.of(anchor)));
+                notes.add(new ScoreNoteEvent(1,.08f+i*.12f,5,k,3,(74+160*k)/(float)H,false).withBeamAndStem(1,-1,0));
+            }
+            groups.add(new ScoreBeamSource.Group("parallel-rail-0-1-"+k+"-0",columns,List.of(1,1,1,1,1,1,1),List.of()));
+        }
+        for (int line=0;line<5;line++) fill(130,210+line*16,440,1,166);
+        if (rest) {
+            fill(208,235,24,8,32);
+            notes.add(new ScoreNoteEvent(1,(391-130)/440f,7,1,3,218f/H,false).withBeamAndStem(0,0,1));
+            origins.add(Optional.empty());
+        }
+        for (int x:rest?new int[]{408}:new int[]{220,408}) {
+            fill(x-18,208,37,20,35);
+            fill(x-15,215,29,6,245);
+            fill(x+15,218,3,51,35);
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0,130f/W,0,1),
+                new MeasureRegion(130f/W,570f/W,0,1)),notes)
+                .withBeamSource(new ScoreBeamSource(groups,List.of(),origins));
+    }
+
+    @Test public void sparseHalfBarRequiresBothWrittenColumnsAndUnbrokenStems() {
+        for (boolean rest:new boolean[]{false,true}) {
+            var input=spareBar(rest);
+            var fixed=ParallelManuscriptLanes.openings(input,ink,ink.clone(),W,H,staves,0);
+            var row=fixed.notes().stream().filter(n->n.staffIndex()==1 && n.measureIndex()==1).toList();
+            assertEquals(rest?1:2,row.size());
+            assertEquals(rest?2:0,row.get(0).leadingRestBeats(),0);
+            assertTrue(row.stream().allMatch(n->n.staffStep()==7 && n.unbeamedDurationBeats()==2 && n.stemDirection()==-1));
+            assertEquals(rest?1:0,fixed.rests().size());
+            assertEquals(fixed.rests().size(),fixed.clockContextSource().restCount());
+            assertEquals(fixed.notes().size(),fixed.clockContextSource().noteCount());
+            assertSame(fixed,ParallelManuscriptLanes.openings(fixed,ink,ink.clone(),W,H,staves,0));
+            for (int[] area:new int[][]{{423,239,4,33,245},{391,215,33,6,35},{340,225,5,5,30},
+                    {197,204,46,67,245},{261,218,3,48,30}}) {
+                var raw=ink.clone();
+                for (int y=area[1];y<area[1]+area[3];y++)
+                    java.util.Arrays.fill(raw,y*W+area[0],y*W+area[0]+area[2],(byte)area[4]);
+                assertSame(input,ParallelManuscriptLanes.openings(input,raw,raw.clone(),W,H,staves,0));
+            }
+        }
+    }
 }

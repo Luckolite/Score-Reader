@@ -1090,6 +1090,8 @@ public final class Main {
             if (!bowPositions.connectors().isEmpty())
                 result.put("printedBowPositionConnectors", bowPositions.connectors());
         }
+        var tempoReview = decoded.tempoReview().stream().map(PrintedTempoReview.Mark::measureIndex).toList();
+        if (!tempoReview.isEmpty()) result.put("tempoReviewMeasures", tempoReview);
         int[] reviewBars = RecognitionReview.suspectMeasures(score, events, starts);
         if (reviewBars.length > 0) result.put("timingReviewMeasures", reviewBars);
         if (initialMeter.quarterBeats() == 4 && (physicalPage == -1 || physicalPage == 0)) {

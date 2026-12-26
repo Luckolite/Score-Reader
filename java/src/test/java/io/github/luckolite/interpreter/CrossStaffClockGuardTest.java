@@ -132,4 +132,39 @@ public class CrossStaffClockGuardTest {
             assertEquals(1.25,ScoreNoteTiming.beatInMeasure(middle.get(1),notes,4),.0001);
         }
     }
+
+    private static List<ScoreNoteEvent> ensemble(ScoreNoteEvent longNote,ScoreNoteEvent next) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i=0;i<8;i++) {
+            var x=.11f+.125f*i;
+            notes.add(new ScoreNoteEvent(0,x,5,0,3,.2f,false).withBeamAndStem(1,-1,0));
+        }
+        notes.add(longNote);
+        notes.add(next);
+        notes.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        return notes;
+    }
+
+    @Test public void aCompleteSustainedPairCannotOverlapForAnAdjacentSubdivision() {
+        var first=new ScoreNoteEvent(0,.235f,4,1,3,.4f,false).withBeamAndStem(0,-1,2);
+        var last=new ScoreNoteEvent(0,.61f,6,1,3,.38f,false).withBeamAndStem(0,-1,2);
+        var lane=ensemble(first,last);
+        assertEquals(.5,ScoreNoteTiming.candidateCrossStaffOnset(first,lane,4,0),1e-6);
+        assertEquals(0,ScoreCrossStaffAttackClock.alignedCrossStaffOnset(first,lane,4,0),1e-6);
+        assertEquals(2,ScoreCrossStaffAttackClock.alignedCrossStaffOnset(last,lane,4,2),1e-6);
+    }
+
+    @Test public void aStaggeredEntranceAndAnExplicitCrossStaffBeamKeepTheirOwnEvidence() {
+        var first=new ScoreNoteEvent(0,.235f,4,1,3,.4f,false).withBeamAndStem(0,-1,2);
+        var last=new ScoreNoteEvent(0,.61f,6,1,3,.38f,false).withBeamAndStem(0,-1,2);
+        for (var linked:List.of(first.withCrossStaffBeam(),first.withStemDirection(1),first.withBoundaryTies(1))) {
+            var lane=ensemble(linked,last);
+            assertEquals(.5,ScoreCrossStaffAttackClock.alignedCrossStaffOnset(linked,lane,4,0),1e-6);
+        }
+        var delayed=first.withLeadingRest(.5f);
+        var closing=last.withBeamDotsAndStem(0,1,-1,1);
+        var staggered=ensemble(delayed,closing);
+        assertEquals(.5,ScoreNoteTiming.beatInMeasure(delayed,staggered,4),1e-6);
+        assertEquals(2.5,ScoreNoteTiming.beatInMeasure(closing,staggered,4),1e-6);
+    }
 }
