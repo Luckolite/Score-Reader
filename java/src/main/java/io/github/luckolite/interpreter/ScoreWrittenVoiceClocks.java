@@ -553,7 +553,37 @@ final class ScoreWrittenVoiceClocks {
         float ordinaryLimit = MAX_ORDINARY_MEASURE_INSET;
         if (Float.isFinite(learnedInset) && learnedInset <= MAX_LEARNABLE_MEASURE_INSET)
             ordinaryLimit = Math.max(ordinaryLimit, learnedInset + LEARNED_INSET_TOLERANCE);
-        return correctedFirstPosition <= ordinaryLimit;
+        return correctedFirstPosition <= ordinaryLimit
+                || target.staffCount() >= 3 && correctedFirstPosition <= MAX_ORDINARY_MEASURE_INSET + LEARNED_INSET_TOLERANCE
+                && adjacentDownbeat(allNotes, groups, beatsPerMeasure);
+    }
+
+    private static boolean adjacentDownbeat(
+            List<ScoreNoteEvent> allNotes, List<RhythmGroup> groups, double beatsPerMeasure) {
+        // An early attack recovered elsewhere can lower the page-wide padding
+        // estimate. A complete neighboring part can prove the local downbeat.
+        if (groups.size() < 3 || groups.get(0).notes.size() != 1) return false;
+        var first = groups.get(0).notes.get(0);
+        if (!literalOpeningAttack(first) || ScoreNoteTiming.writtenDurationBeats(first) != 1) return false;
+        for (var n : ScoreNoteTiming.measureNotes(first, allNotes)) {
+            if (Math.abs(first.staffIndex() - n.staffIndex()) != 1
+                    || Math.abs(first.positionInMeasure() - n.positionInMeasure()) > SAME_ONSET_POSITION
+                    || ScoreNoteTiming.writtenDurationBeats(n) != 1) continue;
+            var part = ScoreNoteTiming.measureVoice(n, allNotes);
+            if (part.size() < 3 || part.get(0) != n) continue;
+            float last = -1;
+            double written = 0;
+            for (var note : part) {
+                if (!literalOpeningAttack(note) || note.positionInMeasure() - last <= CROSS_STAFF_ONSET_POSITION) {
+                    written = 0;
+                    break;
+                }
+                written += ScoreNoteTiming.writtenDurationBeats(note);
+                last = note.positionInMeasure();
+            }
+            if (written == beatsPerMeasure) return true;
+        }
+        return false;
     }
 
     private static boolean literalOpeningAttack(ScoreNoteEvent note) {

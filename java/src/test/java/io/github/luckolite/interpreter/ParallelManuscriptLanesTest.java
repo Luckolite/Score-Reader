@@ -123,4 +123,76 @@ public class ParallelManuscriptLanesTest {
         input=print(false,false).withMeterChanges(List.of(new ScoreMeterChange(1,3,4)));
         assertSame(input,decode(input,ink.clone()));
     }
+
+    private ScorePageInterpretation pulse(boolean separate) {
+        ink=new byte[W*H];
+        java.util.Arrays.fill(ink,(byte)240);
+        var notes=new ArrayList<ScoreNoteEvent>();
+        int[] heights={6,8,4,6,5,7,6,8,7};
+        for (int staff:new int[]{0,2}) {
+            int top=50+160*staff;
+            for (int j=0;j<5;j++) fill(130,top+16*j,440,1,145);
+            for (int i=0;i<9;i++) {
+                int x=column(i),step=heights[i],y=top+(8-step)*8;
+                fill(x-6,y-6,13,13,50);
+                fill(x+1,y,3,top+64-y,45);
+                if (i==3 && staff==2 || !separate && staff==0 && i==0) continue;
+                var note=new ScoreNoteEvent(1,(x-130)/440f,step,staff,3,y/(float)H,false,0,i>=7?2:1);
+                notes.add(staff==0 && i==(separate?0:1)?note.withLeadingRest(separate?1:.5f):note);
+            }
+            fill(column(0)+1,top+60,129,8,50);
+            fill(column(4)+1,top+60,171,8,50);
+            fill(column(7)+1,top+47,45,7,50);
+        }
+        notes.add(new ScoreNoteEvent(1,.12f,5,1,3,.48f,false).withBeamDotsAndStem(0,0,-1,2));
+        notes.add(new ScoreNoteEvent(1,.55f,4,1,3,.50f,false).withBeamDotsAndStem(0,1,-1,1));
+        notes.add(new ScoreNoteEvent(1,.87f,3,1,3,.52f,false).withBeamDotsAndStem(1,0,-1,0));
+        var page=new ScorePageInterpretation(List.of(new MeasureRegion(0,130f/W,.02f,.98f),
+                new MeasureRegion(130f/W,570f/W,.02f,.98f)),notes);
+        return page.withRests(List.of(new ScoreRestEvent(1,separate?.02f:(column(0)-130)/440f,66f/H,
+                18f/H,0,3,separate?1:.5))).withClockContextSource(page.clockContextSource().withRestCount(1));
+    }
+
+    @Test public void openingHeadNeedsRegisteredBodyAndClosedPartner() {
+        var input=pulse(false);
+        var result=decode(input,ink.clone());
+        assertEquals(21,result.notes().size());
+        assertTrue(result.rests().isEmpty());
+        assertEquals(4,result.beamSource().groups().size());
+        assertTrue(result.notes().stream().allMatch(n -> n.leadingRestBeats()==0));
+        byte[] copy=ink.clone();
+        fill(column(0)-6,60,13,13,230);
+        byte[] raw=ink;
+        ink=copy;
+        assertSame(input,decode(input,raw));
+        var off=input.withRests(List.of(new ScoreRestEvent(1,.19f,66f/H,18f/H,0,3,.5)));
+        assertSame(off,decode(off,ink.clone()));
+    }
+
+    @Test public void independentOpeningMarkKeepsItsOwnPartUnchanged() {
+        var input=pulse(true);
+        var result=decode(input,ink.clone());
+        assertEquals(21,result.notes().size());
+        assertEquals(input.rests(),result.rests());
+        assertEquals(2,result.beamSource().groups().size());
+        assertEquals(input.notes().stream().filter(n -> n.staffIndex()==0).toList(),
+                result.notes().stream().filter(n -> n.staffIndex()==0).toList());
+    }
+
+    @Test public void neighboringDuplePartCanConfirmAnInsetDownbeat() {
+        var part=List.of(new ScoreNoteEvent(2,.15f,5,1,3,.5f,false,0,0,2,1),
+                new ScoreNoteEvent(2,.4f,6,1,3,.5f,false,0,1),
+                new ScoreNoteEvent(2,.7f,4,1,3,.5f,false,0,1));
+        var groups=ScoreNoteTiming.rhythmGroups(part);
+        var notes=new ArrayList<>(part);
+        notes.add(new ScoreNoteEvent(3,.07f,3,1,3,.5f,false,0,1));
+        notes.add(new ScoreNoteEvent(2,.159f,5,2,3,.82f,false,0,0,2,1));
+        notes.add(new ScoreNoteEvent(2,.4f,5,2,3,.82f,false,0,0,2,1));
+        double[] lengths={1,.5,.5};
+        assertFalse(ScoreWrittenVoiceClocks.startsAtBarline(part.get(0),notes,groups,lengths,4,.15f));
+        notes.add(new ScoreNoteEvent(2,.66f,3,2,3,.82f,false,0,0,2,2));
+        assertTrue(ScoreWrittenVoiceClocks.startsAtBarline(part.get(0),notes,groups,lengths,4,.15f));
+        notes.set(4,notes.get(4).withLeadingRest(.25f));
+        assertFalse(ScoreWrittenVoiceClocks.startsAtBarline(part.get(0),notes,groups,lengths,4,.15f));
+    }
 }

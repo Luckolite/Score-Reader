@@ -45,25 +45,35 @@ final class ParallelManuscriptLanes {
             if (measure<=0 || measure>=score.measures().size() || !duple(score,measure)) continue;
             var region=score.measures().get(measure);
             // A closed neighboring lane fixes the clock independently of both beam runs.
-            var runs=new HashMap<Lane,Run>();
             List<Run> selected=List.of();
             for (var middle:bar.getValue().entrySet()) {
                 if (!closed(middle.getValue(),notes)) continue;
+                var runs=new HashMap<Lane,Run>();
+                boolean registered=score.rests().stream().anyMatch(rest -> rest.measureIndex()==measure
+                        && rest.staffCount()==middle.getKey().count() && Math.abs(rest.staffIndex()-middle.getKey().staff())==1);
                 for (int delta:new int[]{-1,1}) {
                     var lane=new Lane(middle.getKey().staff()+delta,middle.getKey().count());
-                    if (runs.containsKey(lane)) continue;
                     var ids=bar.getValue().get(lane);
                     if (ids==null || ids.size()<5 || ids.size()>9 || ids.stream().anyMatch(i -> bound.get(i)
-                            || context.ownsNote(i) || !plain(notes.get(i)))
-                            || score.rests().stream().anyMatch(r -> r.measureIndex()==measure
-                                && r.staffIndex()==lane.staff() && r.staffCount()==lane.count())) continue;
-                    var found=read(region,rows,lane,ids,notes,raw,gray,w,h,false);
+                            || context.ownsNote(i) || !plain(registered?notes.get(i).withLeadingRest(0):notes.get(i)))) continue;
+                    var found=read(region,rows,lane,ids,notes,raw,gray,w,h,false,registered);
                     if (found!=null) runs.put(lane,found);
                 }
                 var top=runs.get(new Lane(middle.getKey().staff()-1,middle.getKey().count()));
                 var bottom=runs.get(new Lane(middle.getKey().staff()+1,middle.getKey().count()));
                 if (top==null || bottom==null || !aligned(top,bottom,(region.right()-region.left())*w)) continue;
                 selected=List.of(top,bottom);
+                if (registered) {
+                    var a=pulseRest(score,top,w,h);
+                    var b=pulseRest(score,bottom,w,h);
+                    if (a==null || b==null || a!=RestClaim.CLEAR && b!=RestClaim.CLEAR || !sameShape(top,bottom)) {
+                        selected=List.of();
+                        continue;
+                    }
+                    if (a.alias()>=0 || b.alias()>=0) aliases.set(Math.max(a.alias(),b.alias()));
+                    if (a.preserve()) selected=List.of(bottom);
+                    if (b.preserve()) selected=List.of(top);
+                }
                 break;
             }
             // In parallel parts without a separate pulse witness, require
@@ -81,7 +91,7 @@ final class ParallelManuscriptLanes {
                             || !eligible(notes.get(i)) || notes.get(i).stemDirection()>0
                             || notes.get(i).beamCount()>2 || notes.get(i).augmentationDots()!=0
                             || notes.get(i).unbeamedDurationBeats()>1)) break;
-                    var run=read(region,rows,key,ids,notes,raw,gray,w,h,true);
+                    var run=read(region,rows,key,ids,notes,raw,gray,w,h,true,false);
                     if (run==null) break;
                     pair.add(run);
                 }
@@ -205,6 +215,42 @@ final class ParallelManuscriptLanes {
         return claimed>=0 && alias<0?-2:alias;
     }
 
+    private record RestClaim(int alias,boolean preserve) {
+        static final RestClaim CLEAR=new RestClaim(-1,false);
+        static final RestClaim PRESERVE=new RestClaim(-1,true);
+    }
+
+    // A head claimed as a rest can be recovered only on a fully registered
+    // paired run. A separate mark before the first head remains untouched.
+    private static RestClaim pulseRest(ScorePageInterpretation score,Run run,int w,int h) {
+        var edits=run.edits();
+        int measure=edits.get(0).note().measureIndex(),claimed=-1;
+        for (int i=0;i<edits.size();i++) {
+            int id=edits.get(i).owner();
+            if (id<0 || score.notes().get(id).leadingRestBeats()==0) continue;
+            if (claimed>=0 || i>1) return null;
+            claimed=i;
+        }
+        var region=score.measures().get(measure);
+        RestClaim choice=RestClaim.CLEAR;
+        for (int i=0;i<score.rests().size();i++) {
+            var rest=score.rests().get(i);
+            if (rest.measureIndex()!=measure || rest.staffIndex()!=run.lane().staff()) continue;
+            if (claimed<0 || choice!=RestClaim.CLEAR || rest.staffCount()!=run.lane().count() || rest.isFullMeasure()
+                    || rest.durationBeats()!=score.notes().get(edits.get(claimed).owner()).leadingRestBeats()
+                    || i>=score.clockContextSource().restCount() || score.clockContextSource().ownsRest(i,measure)) return null;
+            var head=run.hits().get(0).head();
+            float x=w*(region.left()+rest.positionInMeasure()*(region.right()-region.left()));
+            float gap=run.gap();
+            if (claimed==0 && x<head.x()-gap) choice=RestClaim.PRESERVE;
+            else if (claimed==1 && edits.get(0).owner()<0 && rest.durationBeats()==.5
+                    && rest.pageHeight()*h<1.75f*gap && Math.abs(x-head.x())<.35f*gap
+                    && Math.abs(rest.pageY()*h-head.y())<.35f*gap) choice=new RestClaim(i,false);
+            else return null;
+        }
+        return claimed>=0 && choice==RestClaim.CLEAR?null:choice;
+    }
+
     private static boolean bareShaft(LoopedDownFlags.Ink ink,ScriptRailGroups.Head head,boolean prepared) {
         for (int j=ink.dx(.68);j<=ink.dx(1.8);j++) {
             int row=head.y()+j,left=head.x()-ink.dx(.6),right=head.x()+ink.dx(.65);
@@ -249,11 +295,12 @@ final class ParallelManuscriptLanes {
         return true;
     }
 
-    private static List<Hit> sourceHits(byte[] raw,int w,int h,PlayingTechniqueDetector.Staff row,List<Hit> hits) {
-        var ink=new LoopedDownFlags.Ink(raw,w,h,row.gap());
-        var detector=new ScriptRailGroups.Reader(ink,row.top(),row.gap(),true);
+    private static List<Hit> sourceHits(byte[] raw,int w,int h,PlayingTechniqueDetector.Staff row,List<Hit> hits,
+            float gap,List<Integer> pattern) {
+        var ink=new LoopedDownFlags.Ink(raw,w,h,gap);
+        var detector=new ScriptRailGroups.Reader(ink,row.top(),gap,true);
         var heads=hits.stream().map(Hit::head).toList();
-        if (!bridges(detector,heads,EIGHTHS)) return List.of();
+        if (!bridges(detector,heads,pattern)) return List.of();
         var result=new ArrayList<Hit>();
         for (var head:heads) {
             int x=head.x(),y=head.y();
@@ -261,14 +308,14 @@ final class ParallelManuscriptLanes {
             int support=0;
             for (int j=ink.dx(.6);j<=ink.dx(1.85);j++)
                 if (ink.band(y+j,x-ink.dx(.25),x+ink.dx(.55),165)>0) support++;
-            if (support<row.gap()) return List.of();
+            if (support<(pattern==EIGHTHS?gap:Math.round(gap))) return List.of();
             result.add(new Hit(head,ink.localStep(x,y,row.top())));
         }
         return result;
     }
 
     private static Run read(MeasureRegion region,List<PlayingTechniqueDetector.Staff> rows,Lane lane,
-            List<Integer> ids,List<ScoreNoteEvent> notes,byte[] raw,byte[] gray,int w,int h,boolean even) {
+            List<Integer> ids,List<ScoreNoteEvent> notes,byte[] raw,byte[] gray,int w,int h,boolean even,boolean registered) {
         int clef=notes.get(ids.get(0)).clefBottomDiatonic();
         if (ids.stream().anyMatch(i -> notes.get(i).clefBottomDiatonic()!=clef)) return null;
         float start=region.left()*w,span=(region.right()-region.left())*w;
@@ -292,29 +339,41 @@ final class ParallelManuscriptLanes {
                 if (seen<4) return null;
             }
             var pattern=even?EIGHTHS:BRIDGES;
-            var corrected=readPlane(gray,w,h,row,start,span,true,pattern);
+
+            // In a rest dispute use the same physical gap for the two scans.
+            // The raw raster must confirm every body, stem and bridge.
+            var scan=readPlane(gray,w,h,row,start,span,true,pattern,registered);
+            var corrected=scan.hits();
             if (corrected.isEmpty()) return null;
-            var source=even?sourceHits(raw,w,h,row,corrected):readPlane(raw,w,h,row,start,span,false,pattern);
+            var source=even || registered?sourceHits(raw,w,h,row,corrected,even?row.gap():scan.gap(),pattern)
+                    :readPlane(raw,w,h,row,start,span,false,pattern,false).hits();
             if (source.size()!=corrected.size()) return null;
             var used=new BitSet(); var edits=new ArrayList<Edit>();
             for (int column=0;column<corrected.size();column++) {
                 var original=source.get(column);var hit=corrected.get(column);var a=hit.head();var b=original.head();
                 if (Math.abs(a.x()-b.x())>.28f*row.gap() || Math.abs(a.y()-b.y())>.28f*row.gap()
-                        || hit.step()<0 || original.step()>=0 && original.step()!=hit.step()) return null;
+                        || original.step()>=0 && original.step()!=hit.step()) return null;
                 int owner=-1;
                 for (int id:ids) {
                     var n=notes.get(id);
                     if (Math.abs(start+span*n.positionInMeasure()-a.x())>.48f*row.gap()
                             || Math.abs(n.pageY()*h-a.y())>.44f*row.gap()) continue;
-                    if (owner>=0 || used.get(id) || Math.abs(n.staffStep()-hit.step())>1) return null;
+                    if (owner>=0 || used.get(id) || hit.step()>=0 && Math.abs(n.staffStep()-hit.step())>1) return null;
                     owner=id;
+                }
+                if (hit.step()<0) {
+                    // Preserve a known pitch when local rules are obscured.
+                    // Never infer a new pitch from the other part.
+                    if (owner<0 || !registered) return null;
+                    hit=new Hit(a,notes.get(owner).staffStep());
+                    corrected.set(column,hit);
                 }
                 int beams=!even && column>=7?2:1;
                 var n=owner<0?new ScoreNoteEvent(notes.get(ids.get(0)).measureIndex(),(a.x()-start)/span,hit.step(),
                         lane.staff(),lane.count(),a.y()/(float)h,false).withClef(clef)
                         :notes.get(owner).withStaffStep(hit.step());
                 if (owner>=0) used.set(owner);
-                if (even && n.leadingRestBeats()!=0) n=n.withLeadingRest(0);
+                if (n.leadingRestBeats()!=0) n=n.withLeadingRest(0);
                 edits.add(new Edit(owner,n.withBeamDotsAndStem(beams,0,-1,0)));
             }
             return used.cardinality()==ids.size()?new Run(lane,corrected,edits,row.gap()):null;
@@ -322,8 +381,10 @@ final class ParallelManuscriptLanes {
         return null;
     }
 
-    private static List<Hit> readPlane(byte[] raster,int w,int h,PlayingTechniqueDetector.Staff row,
-            float start,float span,boolean requirePitch,List<Integer> pattern) {
+    private record Scan(List<Hit> hits,float gap) {}
+
+    private static Scan readPlane(byte[] raster,int w,int h,PlayingTechniqueDetector.Staff row,
+            float start,float span,boolean requirePitch,List<Integer> pattern,boolean registered) {
         for (float scale:new float[]{1,1.04f,.96f,1.08f}) {
             float gap=row.gap()*scale;
             var ink=new LoopedDownFlags.Ink(raster,w,h,gap);
@@ -332,9 +393,10 @@ final class ParallelManuscriptLanes {
                     .filter(n -> n.dir()==1 && n.y()<row.bottom()+.55f*gap).toList();
             if (!bridges(detector,heads,pattern)) continue;
             var hits=heads.stream().map(head -> new Hit(head,ink.localStep(head.x(),head.y(),row.top()))).toList();
-            if (!requirePitch || hits.stream().allMatch(hit -> hit.step()>=0)) return hits;
+            if (!requirePitch || hits.stream().allMatch(hit -> hit.step()>=0)) return new Scan(hits,gap);
+            if (registered) return new Scan(new ArrayList<>(hits),gap);
         }
-        return List.of();
+        return new Scan(List.of(),row.gap());
     }
 
     private static boolean bridges(ScriptRailGroups.Reader reader,List<ScriptRailGroups.Head> heads,List<Integer> pattern) {
