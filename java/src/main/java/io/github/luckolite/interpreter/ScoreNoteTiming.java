@@ -184,6 +184,12 @@ public final class ScoreNoteTiming {
         return placement != null && placement.span() == beats ? placement : null;
     }
 
+    static GrandStaffPulseClock.Placement confirmedCompoundPeer(ScoreNoteEvent note, double span) {
+        if (span != 3 || note.staffCount() < 3) return null;
+        var pulse = grandStaffPulsePlacement(note, (float) span);
+        return pulse != null && pulse.confirmsPeerOnset() ? pulse : null;
+    }
+
     private static AlternatingRestLedTriplets.RestPulse restPulse(ScoreNoteEvent note, float beats) {
         var session = SESSION.get();
         if (session == null || note == null || session.restPulses.isEmpty()) return null;

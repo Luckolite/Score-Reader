@@ -46,7 +46,10 @@ final class ScoreCrossStaffAttackClock {
                                 beatsPerMeasure,
                                 ScoreNoteTiming.voiceBeatInMeasure(n, allNotes, beatsPerMeasure));
                 if (n.positionInMeasure() - position > SAME_ONSET_POSITION
-                        && candidate <= previous + .0001) return voiceOnset;
+                        && candidate <= previous + .0001) {
+                    return confirmedBetweenAdjacentAttacks(target, allNotes, voice, beatsPerMeasure, proposed)
+                            ? proposed : voiceOnset;
+                }
                 previous = candidate;
                 position = n.positionInMeasure();
             }
@@ -214,5 +217,32 @@ final class ScoreCrossStaffAttackClock {
 
     private static boolean finitePosition(ScoreNoteEvent note) {
         return Float.isFinite(note.positionInMeasure());
+    }
+
+    // A collision elsewhere in this voice's candidate clock cannot invalidate an
+    // independently confirmed attack whose own neighboring slots can accommodate it.
+    private static boolean confirmedBetweenAdjacentAttacks(ScoreNoteEvent target, List<ScoreNoteEvent> allNotes,
+            List<ScoreNoteEvent> voice, double span, double proposed) {
+        if (span != 3 || target.staffCount() < 3) return false;
+        var bar = ScoreNoteTiming.measureNotes(target, allNotes);
+        boolean confirmed = false;
+        for (var note : bar) {
+            if (note.staffIndex() == target.staffIndex()
+                    || Math.abs(note.positionInMeasure() - target.positionInMeasure()) > .0025f) continue;
+            var placement = ScoreNoteTiming.confirmedCompoundPeer(note, span);
+            if (placement == null) continue;
+            if (Math.abs(placement.onset() - proposed) > .0001) return false;
+            confirmed = true;
+        }
+        if (!confirmed) return false;
+        double end = proposed + ScoreNoteTiming.writtenDurationBeats(target);
+        if (end > span + .0001) return false;
+        for (var note : voice) {
+            double gap = note.positionInMeasure() - target.positionInMeasure();
+            if (Math.abs(gap) <= SAME_ONSET_POSITION) continue;
+            double onset = ScoreNoteTiming.voiceBeatInMeasure(note, allNotes, span);
+            if ((gap < 0 && onset >= proposed - .0001) || (gap > 0 && onset < end - .0001)) return false;
+        }
+        return true;
     }
 }

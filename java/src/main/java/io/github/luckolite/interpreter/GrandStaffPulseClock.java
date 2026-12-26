@@ -1077,7 +1077,11 @@ final class GrandStaffPulseClock {
     }
 
 
-    record Placement(double onset, double duration, float span) {}
+    record Placement(double onset, double duration, float span, boolean confirmsPeerOnset) {
+        Placement(double onset, double duration, float span) {
+            this(onset, duration, span, false);
+        }
+    }
 
     // A hand can move to the other staff without leaving its own beam.
     // Prove two simultaneous voices by their opposing stems and a complete
@@ -1704,6 +1708,7 @@ final class GrandStaffPulseClock {
         ParallelSubdivisionClock.place(score, result);
         ClippedBassRun.place(score, rows, result);
         CompoundEighthLanes.place(score, result);
+        OpposedCompoundAttacks.place(score, result);
         return result;
     }
 
