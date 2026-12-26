@@ -339,6 +339,112 @@ final class RecognitionReview {
         return lines;
     }
 
+    // A displaced second can be mistaken for two consecutive half notes,
+    // or a small closed head can be read as an augmentation dot. Only
+    // request more detail when the opposing staff independently closes.
+    private static boolean disputedSecond(ScorePageInterpretation score, ScoreMeterChange initial) {
+        if (score == null || score.meterChanges().size() != 1 || !score.rests().isEmpty()
+                || score.openingPickup() || score.notes().size() > 1024) return false;
+        var lines = chordLines(score);
+        if (lines.size() != score.measures().size() * 2) return false;
+        var spans = measureSpans(score, initial);
+        for (var entry : lines.entrySet()) {
+            var k = entry.getKey();
+            var line = entry.getValue();
+            var peer = lines.get(new Lane(k.bar(), 1 - k.staff()));
+            if (line.ambiguous || peer == null || peer.ambiguous
+                    || peer.sum != spans[k.bar()] || line.columns < 3) continue;
+            double excess = line.sum - peer.sum;
+            if (excess == .25 && line.chord && line.starts.stream()
+                    .anyMatch(n -> n.beamCount() == 1 && n.augmentationDots() == 1)) return true;
+            if (excess != 2) continue;
+            for (int i = 1; i < line.columns; i++) {
+                var a = line.starts.get(i - 1);
+                var b = line.starts.get(i);
+                if (b.positionInMeasure() - a.positionInMeasure() <= .13f
+                        && Math.abs(a.staffStep() - b.staffStep()) == 1
+                        && a.unbeamedDurationBeats() == 2 && b.unbeamedDurationBeats() == 2
+                        && a.stemDirection() * b.stemDirection() >= 0) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean secondEvidence(List<ScoreNoteEvent> notes, ScoreNoteEvent note,
+            double x, StaffGeometryReview.Pair frame, boolean hollow) {
+        ScoreNoteEvent partner = null;
+        for (var other : notes) {
+            if (other == note || other.measureIndex() != note.measureIndex()
+                    || other.staffIndex() != note.staffIndex()
+                    || Math.abs(other.positionInMeasure() - note.positionInMeasure()) > .006f) continue;
+            if (Math.abs(note.staffStep() - other.staffStep()) != 1 || other.tiedFromPrevious()
+                    || other.boundaryTies() != 0 || other.beamCount() != note.beamCount()
+                    || other.unbeamedDurationBeats() != note.unbeamedDurationBeats()
+                    || other.augmentationDots() != 0) return false;
+            if (partner != null) return false;
+            partner = other;
+        }
+        if (partner == null || note.tiedFromPrevious() || note.boundaryTies() != 0) return false;
+        int w = frame.width(), h = frame.source().length / w;
+        double g = w * frame.unitX();
+        if (g < 9 || g > 22) return false;
+        int u = (int) Math.round(x * w);
+        int v = Math.round(note.pageY() * h);
+        if (u < 2*g || u + 3*g >= w || v < 4*g || v + 4*g >= h) return false;
+        var upper = note.staffStep() > partner.staffStep() ? note : partner;
+        var lower = upper == note ? partner : note;
+        if (Math.abs((lower.pageY() - upper.pageY()) * h - .5*g) > .2*g) return false;
+        // The two ovals must be on opposite sides of the proposed stem.
+        for (int sign : new int[]{-1, 1}) {
+            int y = Math.round((sign < 0 ? lower : upper).pageY() * h);
+            int xHead = u + (int) Math.round((hollow ? .55 + sign*.61 : sign*.55) * g);
+            int dark = 0;
+            for (int i = -(int)(.4*g); i <= .4*g; i++)
+                for (int j = -(int)(.4*g); j <= .4*g; j++)
+                    if ((frame.source()[(y + i)*w + xHead + j] & 255) < 165) dark++;
+            if (dark < (hollow ? .14 : .41)*g*g) return false;
+        }
+        if (hollow) {
+            // The upper head moved left to the lower head's attack.
+            // Verify a central shaft in exactly one direction.
+            boolean up = false, down = false;
+            for (int j = (int)(.39*g); j <= .81*g; j++) {
+                int above = 0, below = 0;
+                for (int i = (int) g; i <= 3*g; i++) {
+                    if ((frame.source()[(v - i)*w + u + j] & 255) < 170) above++;
+                    if ((frame.source()[(v + i)*w + u + j] & 255) < 170) below++;
+                }
+                up |= above > 1.8*g;
+                down |= below > 1.8*g;
+            }
+            return up != down && note.stemDirection() * (up ? 1 : -1) >= 0;
+        }
+        // Inspect the space after the displaced head. A barline or
+        // neighboring shaft continues through the space. A dot does not.
+        int center = v - (note.staffStep() % 2 == 0 ? (int) Math.round(.5*g) : 0);
+        int run = 0, middle = 0;
+        boolean tall = false;
+        for (int j = (int) g; j <= 2.8*g; j++) {
+            int dark = 0, core = 0;
+            for (int i = -(int)(.39*g); i <= .39*g; i++) {
+                if ((frame.source()[(center + i)*w + u + j] & 255) >= 200) continue;
+                dark++;
+                if (Math.abs(i) <= .22*g) core++;
+            }
+            if (core > 0) {
+                run++;
+                if (j >= 1.25*g && j <= 2.35*g) middle += core;
+                if (dark > .64*g) tall = true;
+            }
+            if (core == 0 || j + 1 > 2.8*g) {
+                if (!tall && run <= .65*g && middle >= .026*g*g) return false;
+                run = middle = 0;
+                tall = false;
+            }
+        }
+        return true;
+    }
+
     private static boolean crowdedChords(ScorePageInterpretation score, ScoreMeterChange initial) {
         if (score.openingPickup() || score.meterChanges().isEmpty()
                 || !score.multiRestGroups().isEmpty() || score.notes().size() < 12) return false;
@@ -391,7 +497,9 @@ final class RecognitionReview {
                         || !samePulse(after.get(peer), before.get(peer)))
                         || a.measures().get(key.bar()).cadenceQuarterBeats() != 0) return false;
             }
-            if (old.ambiguous || next.ambiguous || old.columns != next.columns
+            boolean displaced = detail != null && old.columns == next.columns + 1
+                    && old.sum - next.sum == 2 && next.chord;
+            if (old.ambiguous || next.ambiguous || old.columns != next.columns && !displaced
                     || Math.abs(next.sum - spans[key.bar()]) > .001 || old.sum < next.sum
                     || !after.containsKey(new Lane(key.bar(), 1 - key.staff()))) return false;
         }
@@ -402,6 +510,20 @@ final class RecognitionReview {
             var right = b.measures().get(y.measureIndex());
             double xa = left.left() + (left.right() - left.left()) * x.positionInMeasure();
             double xb = right.left() + (right.right() - right.left()) * y.positionInMeasure();
+            if (detail != null && Math.abs(x.pageY() - y.pageY()) < .26 * detail.step()
+                    && x.stemDirection() * y.stemDirection() >= 0 && y.augmentationDots() == 0) {
+                var lane = new Lane(x.measureIndex(), x.staffIndex());
+                double excess = before.get(lane).sum - after.get(lane).sum;
+                boolean shifted = excess == 2 && xa - xb > .85 * detail.unitX()
+                        && xa - xb < 1.5 * detail.unitX() && x.unbeamedDurationBeats() == 2
+                        && y.unbeamedDurationBeats() == 2 && x.augmentationDots() == 0;
+                boolean dotted = excess == .25 && Math.abs(xa - xb) < .25 * detail.unitX()
+                        && x.augmentationDots() == 1 && x.beamCount() == 1 && y.beamCount() == 1;
+                if ((shifted || dotted) && secondEvidence(second, y, xb, detail, shifted)) {
+                    changed = true;
+                    continue;
+                }
+            }
             if (Math.abs(xa - xb) > .004 || Math.abs(x.pageY() - y.pageY()) > .012
                     || x.stemDirection() * y.stemDirection() < 0 || x.augmentationDots() != y.augmentationDots())
                 return false;
@@ -410,12 +532,37 @@ final class RecognitionReview {
             if (before.get(key).sum <= after.get(key).sum || x.beamCount() != 0 || y.beamCount() != 1
                     || x.unbeamedDurationBeats() != 1 || y.unbeamedDurationBeats() != 0
                     || y.augmentationDots() != 0 || x.tiedFromPrevious() || x.boundaryTies() != 0) return false;
-            if (detail != null && !visibleFlag(detail, xb, y)) return false;
+            if (detail != null && !visibleFlag(detail, xb, y)
+                    && !sharedFlag(second, y, detail, xb)) return false;
             changed = true;
         }
         return changed && suspectMeasures(b, initial).length == 0;
     }
 
+
+    // For a second, the head at the opposite end of the chord from
+    // the flag owns the central shaft. Trace that shaft once per origin.
+    private static boolean sharedFlag(List<ScoreNoteEvent> notes, ScoreNoteEvent n,
+            StaffGeometryReview.Pair detail, double x) {
+        ScoreNoteEvent partner = null;
+        for (var other : notes) {
+            if (other == n || other.measureIndex() != n.measureIndex() || other.staffIndex() != n.staffIndex()
+                    || Math.abs(other.positionInMeasure() - n.positionInMeasure()) > .006f) continue;
+            if (partner != null || Math.abs(other.staffStep() - n.staffStep()) != 1 || other.beamCount() != 1
+                    || other.tiedFromPrevious() || other.boundaryTies() != 0 || other.augmentationDots() != 0
+                    || n.stemDirection() * other.stemDirection() < 0) return false;
+            partner = other;
+        }
+        if (partner == null) return false;
+        int direction = n.stemDirection() == 0 ? partner.stemDirection() : n.stemDirection();
+        if (direction == 0) return false;
+        int w = detail.width(), h = detail.source().length / w;
+        float gap = w * detail.unitX();
+        double y = direction > 0 ? Math.max(n.pageY(), partner.pageY()) : Math.min(n.pageY(), partner.pageY());
+        var stem = PairedTremoloInk.stem(detail.source(), w, h, x * w - direction * .6 * gap, y * h, gap, direction);
+        return stem != null && Math.abs(stem.x() - x * w) <= .24 * gap
+                && OmrScoreInterpreter.printedFlag(detail.source(), w, h, stem, gap, direction > 0);
+    }
 
     // The reported attack can be the centre of a single oval or the shared
     // shaft between two displaced heads. Trace the shaft before testing its hook.
@@ -651,7 +798,8 @@ final class RecognitionReview {
                 || score.meterChanges().isEmpty() && (pageIndex > 0
                         || initial != null && (initial.numerator() != 4 || initial.denominator() != 4))) return null;
         for (var n : score.notes()) if (!previewOwner(n)) return null;
-        return StaffGeometryReview.undersampled(score, labels, source, width, height, rhythm);
+        return StaffGeometryReview.undersampled(score, labels, source, width, height,
+                rhythm || disputedSecond(score, initial));
     }
 
     // Re-reading a small, dense system must resolve the clocks on both

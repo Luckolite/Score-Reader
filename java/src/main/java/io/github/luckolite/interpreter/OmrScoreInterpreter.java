@@ -2367,6 +2367,9 @@ final class OmrScoreInterpreter {
         recoverLedgerCrossings(staffs, heads, recoveredFilledFragmentHeads, measures, labels, gray, annotationGray, width, height);
         recoverChordBand(staffs, heads, recoveredFilledFragmentHeads, symbolComponents, labels, gray, annotationGray, width, height);
         recoverDoubleRailEnds(symbolComponents, heads, recoveredFilledFragmentHeads, staffs, gray, annotationGray, width, height);
+        var reservedHeads = tremoloEndpoints(pairedProbe, pairedComponents);
+        recoverCompactFilledSeconds(staffs, heads, recoveredFilledFragmentHeads, symbolComponents,
+                labels, gray, annotationGray, width, height, reservedHeads);
         recoverNarrowStacks(labels, gray, annotationGray, width, height, staffs, heads, recoveredFilledFragmentHeads);
         recoverOpposedHeads(symbolComponents, heads, staffs, labels, gray, annotationGray, width, height);
         heads.addAll(recoverSymbolBassChordMembers(labels, gray, annotationGray, width, height, staffs, heads));
@@ -4961,6 +4964,8 @@ final class OmrScoreInterpreter {
             if (seconds.isEmpty() && !unpitched) {
                 var pair = sourceDisplacedSeconds(labels, gray, annotationGray, width, height,
                         head, staff.gap, localBottom, localGap);
+                if (pair == null && staff.gap <= 8 && !reservedHeads.contains(head))
+                    pair = compactFilledPair(labels, gray, annotationGray, width, height, head, staff.gap);
                 if (pair != null) {
                     seconds = pair.heads();
                     secondStem = pair.stem();
@@ -4972,9 +4977,18 @@ final class OmrScoreInterpreter {
             if (secondStem != 0) {
                 var owner = seconds.get(secondStem > 0 ? 0 : 1);
                 var ownMeasure = measures.get(measureIndex);
-                chordPosition += (owner.centerX - head.centerX) / width / (ownMeasure.right() - ownMeasure.left());
+                // A compact reconstruction locates the shaft directly. Use
+                // that common axis as the onset, independent of stem direction.
+                float onset = staff.gap <= 8
+                        ? (seconds.get(0).centerX + seconds.get(1).centerX) * .5f : owner.centerX;
+                chordPosition += (onset - head.centerX) / width / (ownMeasure.right() - ownMeasure.left());
             }
             int secondBeams = beamCount;
+            if (secondBeams == 0 && secondStem != 0 && staff.gap <= 8
+                    && smallSecondFlag(labels, gray, annotationGray, width, height, seconds, staff.gap, secondStem)) {
+                secondBeams = 1;
+                unbeamedDuration = 0;
+            }
             if (secondBeams == 1 && seconds.size() == 2
                     && displacedSecondDoubleFlag(beamLabels, gray, annotationGray, width, height,
                             head, rhythmStaff)) secondBeams = 2;
@@ -24324,6 +24338,188 @@ final class OmrScoreInterpreter {
         return 0;
     }
 
+    // Paired tremolos are resolved by component identity after recognition.
+    // Never split or replace a head that has already become an endpoint.
+    private static java.util.Set<Component> tremoloEndpoints(List<PairedTremoloInk.Pair> pairs,
+            Map<Integer, Component> components) {
+        if (pairs.isEmpty()) return java.util.Set.of();
+        var anchors = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Component, Boolean>());
+        for (var pair : pairs) {
+            for (int id : pair.firstIds()) anchors.add(components.get(id));
+            for (int id : pair.secondIds()) anchors.add(components.get(id));
+        }
+        return anchors;
+    }
+
+    // At small scales the two heads may be one symbol with only a small
+    // notehead fragment surviving. Hand the complete body to rhythm detection
+    // so both pitches use the same center stem, onset and number of flags.
+    private static void recoverCompactFilledSeconds(List<Staff> staffs, List<Component> heads,
+            List<Component> filled, List<Component> symbols, byte[] labels, byte[] gray,
+            byte[] raw, int width, int height, java.util.Set<Component> protectedHeads) {
+        if (!sameRaster(gray, raw) || !sameRaster(gray, labels) || !hasCompactStaff(staffs)) return;
+        for (var symbol : symbols) {
+            if (symbol.area < 16 || symbol.area > 160) continue;
+            var staff = nearestHeadStaff(staffs, symbol.centerY);
+            if (staff == null) continue;
+            float g = staff.pitchGap;
+            var pair = compactFilledPair(labels, gray, raw, width, height, symbol, g);
+            if (pair == null) continue;
+            var pieces = pair.heads();
+            float x = (pieces.get(0).centerX + pieces.get(1).centerX) * .5f;
+            float y = (pieces.get(0).centerY + pieces.get(1).centerY) * .5f;
+            Component fragment = null;
+            boolean occupied = false;
+            for (var head : heads) {
+                // A few detached mask pixels at the rim otherwise survive as
+                // an additional note beside the reconstructed chord.
+                float reach = head.area < .25f * g * g ? .9f : .7f;
+                if (Math.abs(head.centerX - x) >= 1.1f * g || Math.abs(head.centerY - y) >= reach * g) continue;
+                if (fragment != null || head.area > 1.3f * g * g || head.maxX - head.minX > 1.75f * g) {
+                    occupied = true;
+                    break;
+                }
+                fragment = head;
+            }
+            if (occupied || fragment != null && protectedHeads.contains(fragment)) continue;
+            if (fragment != null) heads.remove(fragment);
+            var left = pieces.get(0);
+            var right = pieces.get(1);
+            var parent = new Component(left.area + right.area, left.minX, right.maxX,
+                    right.minY, left.maxY, x, y);
+            heads.add(parent);
+            filled.add(parent);
+        }
+    }
+
+    private static boolean hasCompactStaff(List<Staff> staffs) {
+        for (var staff : staffs)
+            if (staff.pitchGap >= 5 && staff.pitchGap <= 8) return true;
+        return false;
+    }
+
+    private static StemmedPair compactFilledPair(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, Component parent, float gap) {
+        float w = parent.maxX - parent.minX + 1, h = parent.maxY - parent.minY + 1;
+        if (!(gap >= 5 && gap <= 8) || w < gap * 1.4f || w > gap * 2.8f
+                || h < gap || h > gap * 1.9f || parent.area < .63f * gap * gap
+                || parent.centerX < 2 * gap || parent.centerX >= width - 2 * gap
+                || parent.centerY < 3 * gap || parent.centerY >= height - 3 * gap
+                || !sameRaster(gray, raw) || !sameRaster(gray, labels)
+                || gray.length != (long) width * height) return null;
+        int mid = Math.round(parent.centerY);
+        int seam = 0, best = 0, stem = 0;
+        for (int x = Math.round(parent.centerX - .46f * gap); x <= Math.round(parent.centerX + .46f * gap); x++) {
+            for (int direction = -1; direction <= 1; direction += 2) {
+                int hits = 0, ink = 0;
+                for (int d = Math.round(.92f * gap); d <= Math.round(2.7f * gap); d++) {
+                    int at = (mid + d * direction) * width + x;
+                    int value = Math.max(gray[at] & 255, raw[at] & 255);
+                    if (labels[at] == OmrMeasurePostProcessor.STEM_OR_REST && value < 200) {
+                        hits++;
+                        ink += 255 - value;
+                    }
+                }
+                if (hits < 1.15f * gap) continue;
+                if (stem == direction) return null; // Opposed stems belong to separate voices.
+                if (ink > best) {
+                    seam = x;
+                    best = ink;
+                    stem = -direction;
+                }
+            }
+        }
+        if (stem == 0) return null;
+        float leftY = compactSolidCenter(gray, width, seam, mid, -1, gap);
+        float rightY = compactSolidCenter(gray, width, seam, mid, 1, gap);
+        float separation = leftY - rightY;
+        if (!(separation > .3f * gap && separation < .72f * gap)) return null;
+        float axis = (leftY + rightY) * .5f;
+        mid = Math.round(axis);
+        // Both tilted elliptical cores must be dense. Check the opposite
+        // corners for paper so a solid block or touching rest cannot qualify.
+        for (int sign = -1; sign <= 1; sign += 2) {
+            int core = 0, solid = 0, exterior = 0, clear = 0;
+            for (int dx = 1; dx <= Math.round(.98f * gap); dx++) {
+                for (int dy = 0; dy <= Math.round(.87f * gap); dy++) {
+                    float rx = dx / gap - .55f;
+                    float ry = dy / gap - .25f - .35f * rx;
+                    if (rx * rx / (.56f * .56f) + ry * ry / (.43f * .43f) < .76f) {
+                        int p = (mid - sign * dy) * width + seam + sign * dx;
+                        core++;
+                        if (Math.max(gray[p] & 255, raw[p] & 255) < 155) solid++;
+                    }
+                    if (dx > .3f * gap && dy > .45f * gap) {
+                        int p = (mid + sign * dy) * width + seam + sign * dx;
+                        exterior++;
+                        if (Math.min(gray[p] & 255, raw[p] & 255) > 155) clear++;
+                    }
+                }
+            }
+            if (solid < .8f * core || clear < .65f * exterior) return null;
+        }
+        int dx = Math.round(.55f * gap), dy = Math.round(.43f * gap);
+        int area = Math.round(gap * gap);
+        var left = new Component(area, seam - 2 * dx, seam, mid - dy + Math.round(.25f * gap),
+                mid + dy + Math.round(.25f * gap), seam - .55f * gap, axis + .25f * gap);
+        var right = new Component(area, seam, seam + 2 * dx, mid - dy - Math.round(.25f * gap),
+                mid + dy - Math.round(.25f * gap), seam + .55f * gap, axis - .25f * gap);
+        return new StemmedPair(List.of(left, right), stem);
+    }
+
+    private static float compactSolidCenter(byte[] gray, int width, int seam, int mid,
+            int side, float gap) {
+        int total = 0, weighted = 0;
+        for (int dx = Math.round(.28f * gap); dx <= .87f * gap; dx++) {
+            for (int dy = -Math.round(gap); dy <= Math.round(gap); dy++) {
+                int weight = 165 - (gray[(mid + dy) * width + seam + side * dx] & 255);
+                if (weight > 0) {
+                    weighted += weight * dy;
+                    total += weight;
+                }
+            }
+        }
+        return total == 0 ? Float.NaN : mid + (float) weighted / total;
+    }
+
+    // Outside-edge flag detection can miss the hook when the shaft is in
+    // the middle of a chord. Require an attached root and an outward sweep.
+    private static boolean smallSecondFlag(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, List<Component> parts, float gap, int direction) {
+        var a = parts.get(0);
+        var b = parts.get(1);
+        int x = Math.round((a.centerX + b.centerX) * .5f);
+        int mid = Math.round((a.centerY + b.centerY) * .5f);
+        int length = Math.round(.95f * gap);
+        while (length <= gap * 4.8f) {
+            int y = mid - length * direction;
+            if (y < 0 || y >= height) return false;
+            if (Math.max(gray[y * width + x] & 255, raw[y * width + x] & 255) >= 205) break;
+            length++;
+        }
+        length--;
+        if (length < gap * 2.8f || length > gap * 4.7f) return false;
+        int tip = mid - direction * length;
+        int symbols = 0, root = 0, hook = 0;
+        for (int dy = 0; dy < gap * 2; dy++) {
+            boolean attached = false, curved = false;
+            for (int dx = Math.round(.3f * gap); dx <= gap * 1.4f; dx++) {
+                int p = (tip + direction * dy) * width + x + dx;
+                if (labels[p] != OmrMeasurePostProcessor.SYMBOL
+                        || Math.max(gray[p] & 255, raw[p] & 255) >= 165) continue;
+                symbols++;
+                if (dy < gap && dx <= .55f * gap) attached = true;
+                if (dy > gap && dx > .65f * gap && dx <= 1.1f * gap) curved = true;
+            }
+            if (attached) root++;
+            if (curved) hook++;
+        }
+        if (symbols < .22f * gap * gap) return false;
+        if (root >= .5f * gap && hook >= .58f * gap) return true;
+        return hasCurvedFlag(labels, gray, width, height, a, gap, x, tip, direction > 0)
+                && hasCurvedFlag(labels, raw, width, height, a, gap, x, tip, direction > 0);
+    }
+
     private record StemmedPair(List<Component> heads, int stem) {}
 
     /** The merged mask can include ink above a displaced pair. Trim only to the local pitch grid,
@@ -42738,14 +42934,7 @@ final class OmrScoreInterpreter {
             List<Component> recovered, Map<Component, Integer> halfShafts) {
         if (!sameRaster(gray, raw) || !sameRaster(gray, labels)
                 || gray.length != (long) width * height) return;
-        boolean miniature = false;
-        for (var staff : staffs) {
-            if (staff.pitchGap >= 5 && staff.pitchGap <= 8) {
-                miniature = true;
-                break;
-            }
-        }
-        if (!miniature) return;
+        if (!hasCompactStaff(staffs)) return;
         int original = heads.size();
         for (int i = 0; i < original; i++) {
             var head = heads.get(i);
@@ -73393,9 +73582,13 @@ final class OmrScoreInterpreter {
     }
 
     static boolean printedUpFlag(byte[] source, int width, int height, PairedTremoloInk.Stem stem, float gap) {
+        return printedFlag(source, width, height, stem, gap, true);
+    }
+
+    static boolean printedFlag(byte[] source, int width, int height, PairedTremoloInk.Stem stem, float gap, boolean up) {
         int x = stem.x(), y = stem.headY();
         return hasCurvedFlag(null, source, width, height,
-                new Component(0, x, x, y, y, x, y), gap, x, stem.endY(), true);
+                new Component(0, x, x, y, y, x, y), gap, x, stem.endY(), up);
     }
 
     /** A short paper gap can make a nearby staff rule the apparent tip of a true upstem. */

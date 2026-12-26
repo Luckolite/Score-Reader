@@ -1,0 +1,84 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import static org.junit.Assert.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.Test;
+
+public class DisplacedSecondReviewTest {
+    private static final int W = 1800, H = 300, X = 198;
+    private final byte[] raw = new byte[W * H];
+
+    private void fill(int x, int y, int width, int height) {
+        for (int i = y; i < y + height; i++)
+            Arrays.fill(raw, i * W + x, i * W + x + width, (byte) 45);
+    }
+
+    private void print(boolean hollow) {
+        Arrays.fill(raw, (byte) 250);
+        for (int base : new int[]{42, 180})
+            for (int i = 0; i < 5; i++) fill(90, base + 12*i, 1620, 1);
+        for (int x : new int[]{630, 1170}) fill(x, 42, 1, 187);
+        int axis = X + (hollow ? 7 : 0);
+        fill(axis - 12, 67, 11, 10);
+        fill(axis, 61, 11, 10);
+        if (hollow) {
+            for (int y = 0; y < 4; y++) {
+                Arrays.fill(raw, (70+y)*W+axis-9, (70+y)*W+axis-4, (byte) 250);
+                Arrays.fill(raw, (64+y)*W+axis+3, (64+y)*W+axis+8, (byte) 250);
+            }
+        }
+    }
+
+    private ScorePageInterpretation page(boolean hollow, boolean preview) {
+        var bars = new ArrayList<MeasureRegion>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 3; i++) {
+            bars.add(new MeasureRegion(.05f+.3f*i, .35f+.3f*i, .05f, .95f));
+            for (int hand = 0; hand < 2; hand++) {
+                if (i == 0 && hand == 0) {
+                    for (int step : new int[]{3, 4})
+                        notes.add(new ScoreNoteEvent(0, .2f+(hollow && preview && step==4 ? 14f/540 : 0),
+                                step, 0, 2, (90-6f*step)/H, false, !hollow && preview ? 1 : 0,
+                                hollow ? 0 : 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, hollow ? 2 : 0));
+                    if (!hollow)
+                        notes.add(new ScoreNoteEvent(0, .3f, 6, 0, 2, 54f/H, false, 0, 1,
+                                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0));
+                }
+                for (int j = i == 0 && hand == 0 ? (hollow ? 2 : 1) : 0; j < 4; j++)
+                    notes.add(new ScoreNoteEvent(i, .2f*j+.2f, 0, hand, 2, (90+138f*hand)/H,
+                            false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1));
+            }
+        }
+        return new ScorePageInterpretation(bars, notes).withMeterChanges(List.of(new ScoreMeterChange(0, 4, 4)));
+    }
+
+    private boolean accepts(boolean hollow) {
+        var frame = StaffGeometryReview.frame(raw, W, H, .05f, .95f);
+        assertNotNull(frame);
+        return RecognitionReview.restoresPair(page(hollow, true), page(hollow, false),
+                frame, new byte[raw.length], raw, W, H);
+    }
+
+    @Test public void aRealDotOrMissingBodyPreventsRemoval() {
+        print(false);
+        assertTrue(accepts(false));
+        fill(X+17, 70, 4, 4);
+        assertFalse(accepts(false));
+        print(false);
+        for (int y = 67; y < 77; y++) Arrays.fill(raw, y*W+X-12, y*W+X-1, (byte) 250);
+        assertFalse(accepts(false));
+    }
+
+    @Test public void oneShaftCanReuniteHollowSecondsButOpposedStemsCannot() {
+        print(true);
+        assertFalse(accepts(true));
+        fill(X+7, 66, 2, 40);
+        assertTrue(accepts(true));
+        fill(X+7, 26, 2, 40);
+        assertFalse(accepts(true));
+    }
+}

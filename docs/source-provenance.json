@@ -8402,15 +8402,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "ac1d0a04fcbdb1899b33af32342ee15d6377ad2d8f331516535c398982b31dd5",
+      "source_sha256": "f35f5df6709110f51c45c83e8fbe1b2992daae8cdb18a438807302ad2bf2e32d",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "ac1d0a04fcbdb1899b33af32342ee15d6377ad2d8f331516535c398982b31dd5",
+      "source_normalized_sha256": "f35f5df6709110f51c45c83e8fbe1b2992daae8cdb18a438807302ad2bf2e32d",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "8930d21987321e3268e6a7b5ca6bb42820a605b6e7b487792e339a57afc2e9cc",
+      "standalone_sha256": "5a9582c74229e4a4fe533938df40eabb96430d80559cd54ca2afe4b89af5575d",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "1b261cba1a2cbefc6c4b0e90cfe157a168e5a49f",
+      "reviewed_app_commit": "442b00ac98bcdee033fd03a5870990b87e505450",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8421,7 +8421,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "8930d21987321e3268e6a7b5ca6bb42820a605b6e7b487792e339a57afc2e9cc",
+      "standalone_normalized_sha256": "5a9582c74229e4a4fe533938df40eabb96430d80559cd54ca2afe4b89af5575d",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8643,7 +8643,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Move the unchanged retained tremolo pair loop into a separate method to preserve JVM bytecode capacity. Keep existing lane-specific endpoint handling."
+      "accuracy_review": "Check displaced seconds against both images, the printed shaft, and independent staff clocks. Preserve genuine dots, opposed stems, and tremolo anchors."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -22803,13 +22803,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "1f18e2324ccf858b6c6b9d2deaac5ebd891a7b30ac334e815e7da9670585aaf3",
-      "standalone_normalized_sha256": "1f18e2324ccf858b6c6b9d2deaac5ebd891a7b30ac334e815e7da9670585aaf3",
-      "source_sha256": "4408cb5ebbabc03ba470c5746c64e6408acd2bf0998ae0df57516273fd3148d6",
-      "source_normalized_sha256": "4408cb5ebbabc03ba470c5746c64e6408acd2bf0998ae0df57516273fd3148d6",
-      "reviewed_app_commit": "2ce622f1cb8a13d3ae2467d0b884d74a9dd78065",
+      "standalone_sha256": "d28e87246e4f310d57d58c6341f94473a7517793943870998f0880f1bccb3607",
+      "standalone_normalized_sha256": "d28e87246e4f310d57d58c6341f94473a7517793943870998f0880f1bccb3607",
+      "source_sha256": "6cfad991abcc2ab13218899aae4e92a041456bc784b5275234dacaef74cb9842",
+      "source_normalized_sha256": "6cfad991abcc2ab13218899aae4e92a041456bc784b5275234dacaef74cb9842",
+      "reviewed_app_commit": "442b00ac98bcdee033fd03a5870990b87e505450",
       "layout_review": "Package rename only. Both readers share layout and timing checks.",
-      "accuracy_review": "Compare actual flag roots and connected shafts on the reread. Separate shared chord tie ink and reject false incoming arcs on headers and hollow seconds, and distinguish returning flags and beam corners."
+      "accuracy_review": "Check displaced seconds against both images, the printed shaft, and independent staff clocks. Preserve genuine dots, opposed stems, and tremolo anchors."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -33356,6 +33356,28 @@
       "standalone_sha256": "b87a8a3f23e8e813b1c6bd7672c457ae5316c6a2d823b20a5145f683eae92b8f",
       "standalone_normalized_sha256": "b87a8a3f23e8e813b1c6bd7672c457ae5316c6a2d823b20a5145f683eae92b8f",
       "accuracy_review": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests."
+    },
+    "CompactFilledSecondTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactFilledSecondTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactFilledSecondTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "df884f29356bf60263484b0c928466f155e2ca1e094c1b6e265dbd5ed3b9ab90",
+      "source_normalized_sha256": "df884f29356bf60263484b0c928466f155e2ca1e094c1b6e265dbd5ed3b9ab90",
+      "standalone_sha256": "955b9197ab78e45c1ebada6d03243cf2d396cb19246358adb533dfbb42bd9f6a",
+      "standalone_normalized_sha256": "955b9197ab78e45c1ebada6d03243cf2d396cb19246358adb533dfbb42bd9f6a",
+      "reviewed_app_commit": "442b00ac98bcdee033fd03a5870990b87e505450",
+      "accuracy_review": "Check displaced seconds against both images, the printed shaft, and independent staff clocks. Preserve genuine dots, opposed stems, and tremolo anchors."
+    },
+    "DisplacedSecondReviewTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedSecondReviewTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DisplacedSecondReviewTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "6d852dab280bc61c199299c9f43e07df672cd0ba716aa81135e05421c0200310",
+      "source_normalized_sha256": "6d852dab280bc61c199299c9f43e07df672cd0ba716aa81135e05421c0200310",
+      "standalone_sha256": "a71b6503ba116b4bdddb98bd0c4ba009bf5ebe891fe2894312f80588ba2556a4",
+      "standalone_normalized_sha256": "a71b6503ba116b4bdddb98bd0c4ba009bf5ebe891fe2894312f80588ba2556a4",
+      "reviewed_app_commit": "442b00ac98bcdee033fd03a5870990b87e505450",
+      "accuracy_review": "Check displaced seconds against both images, the printed shaft, and independent staff clocks. Preserve genuine dots, opposed stems, and tremolo anchors."
     }
   },
   "finite_curved_approach_review": {
