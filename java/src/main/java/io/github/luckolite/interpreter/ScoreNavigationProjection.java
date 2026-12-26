@@ -135,6 +135,12 @@ public final class ScoreNavigationProjection {
         try (var timing = ScoreNoteTiming.beginTimingSession(source)) {
             var dynamicSource = new DynamicSource(source, defaults, orderedTempos);
             for (var run : runs) {
+                int fifths = defaults.fifths(), openingFifths = fifths;
+                for (var key : orderedKeys) {
+                    if (key.measureIndex() > run.source()) break;
+                    openingFifths = key.fifths();
+                    if (key.measureIndex() < run.source()) fifths = openingFifths;
+                }
                 var end = new ScoreAnchor(run.end(), 0);
                 for (var event : source.expressiveEvents())
                     if (event.start().isPresent()
@@ -173,7 +179,7 @@ public final class ScoreNavigationProjection {
                                         n.tiedFromPrevious()
                                                 && !(run.playback() > 0
                                                         && n.measureIndex() == run.source()
-                                                        && !hasEarlierPitch(source.notes(), n)));
+                                                        && !hasEarlierPitch(source.notes(), n, openingFifths)));
                         notes.add(projected);
                         noteOwners.put(
                                 projected,
@@ -192,11 +198,9 @@ public final class ScoreNavigationProjection {
                                         r.staffCount(),
                                         r.durationBeats(),
                                         r.kind()));
-                int fifths = defaults.fifths(),
-                        num = defaults.numerator(),
+                int num = defaults.numerator(),
                         den = defaults.denominator();
                 double bpm = defaults.bpm(), unit = 1;
-                for (var k : orderedKeys) if (k.measureIndex() < run.source()) fifths = k.fifths();
                 for (var t : orderedTempos)
                     if (t.measureIndex() < run.source()) {
                         bpm = t.bpm();
@@ -365,17 +369,43 @@ public final class ScoreNavigationProjection {
         return result;
     }
 
-    private static boolean hasEarlierPitch(List<ScoreNoteEvent> notes, ScoreNoteEvent note) {
-
-        if (note.kind() != ScoreNoteEvent.Kind.PITCHED) return false;
-        for (var prior : notes)
-            if (prior.kind() == ScoreNoteEvent.Kind.PITCHED
-                    && prior.measureIndex() == note.measureIndex()
-                    && prior.staffIndex() == note.staffIndex()
-                    && prior.diatonicPitchIdentity() == note.diatonicPitchIdentity()
-                    && prior.octaveShift() == note.octaveShift()
-                    && prior.positionInMeasure() < note.positionInMeasure() - .00001f) return true;
-        return false;
+    /** A jump cuts the incoming tie unless the revisited bar owns its release.
+     * The latest matching register wins, even when an earlier accidental sounded right. */
+    private static boolean hasEarlierPitch(
+            List<ScoreNoteEvent> notes, ScoreNoteEvent note, int fifths) {
+        if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.leadingRestBeats() > 0
+                || (note.articulations() & NoteOrnament.GRACE) != 0) return false;
+        boolean inferred = note.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN;
+        int register = note.diatonicPitchIdentity() + 7 * note.octaveShift();
+        ScoreNoteEvent owner = null;
+        boolean ambiguous = false;
+        int targets = 0;
+        for (var prior : notes) {
+            if (prior.measureIndex() != note.measureIndex()
+                    || prior.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || prior.staffIndex() != note.staffIndex() || prior.staffCount() != note.staffCount()
+                    || (prior.articulations() & NoteOrnament.GRACE) != 0
+                    || (prior.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN) != inferred
+                    || prior.diatonicPitchIdentity() + 7 * prior.octaveShift() != register
+                    || prior.harmonicSemitones() != note.harmonicSemitones()
+                    || !TabTieIdentity.compatible(prior.boundaryTies(), note.boundaryTies())) continue;
+            if (Math.abs(prior.positionInMeasure() - note.positionInMeasure()) <= .00001f) {
+                if (prior.tiedFromPrevious() && ++targets > 1) return false;
+                continue;
+            }
+            if (prior.positionInMeasure() > note.positionInMeasure()) continue;
+            if (owner == null || prior.positionInMeasure() > owner.positionInMeasure() + .00001f) {
+                owner = prior;
+                ambiguous = false;
+            } else if (Math.abs(prior.positionInMeasure() - owner.positionInMeasure()) <= .00001f)
+                ambiguous = true;
+        }
+        if (owner == null || ambiguous || owner.followingRestBeats() > 0) return false;
+        if (inferred)
+            return owner.octaveShift() == note.octaveShift()
+                    && owner.writtenAccidental() == note.writtenAccidental();
+        return ScoreTiePitchGuard.writtenMidi(register, owner.writtenAccidental(), fifths)
+                == ScoreTiePitchGuard.writtenMidi(register, note.writtenAccidental(), fifths);
     }
 
     private static ScoreNoteEvent noteAt(ScoreNoteEvent n, int m, boolean tied) {

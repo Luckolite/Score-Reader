@@ -148,4 +148,28 @@ public class OutlinedHookHeadTest {
                 OutlinedHookHead.matches(
                         gray, W, H, 91, 117, 9, 8, 45, 112, 78, 300, new int[] {100, H, 1}, 20));
     }
+
+    @Test
+    public void shortRailRequiresPaperBetweenBandsAndBeyondTheHook() {
+        for (int direction : new int[] {-1, 1}) {
+            int[] stem = {90, 100, direction};
+            byte[] plane = new byte[W * H], labels = new byte[W * H];
+            Arrays.fill(plane, (byte) 245);
+            for (int d = 0; d < 24; d++)
+                for (int q = 0; q < 5; q++) {
+                    int pixel = (100 - direction * q) * W + 90 - direction * d;
+                    plane[pixel] = 10;
+                    labels[pixel] = OmrMeasurePostProcessor.SYMBOL;
+                    if (d < 12) plane[pixel - direction * 8 * W] = 10;
+                }
+            float x = 90 - direction * 5, y = 100 - direction * 10;
+            assertTrue(OutlinedHookHead.shortRail(labels, plane, W, H, stem, x, y, 10));
+            int beyond = (100 - direction * 9) * W + 90 - direction * 16;
+            plane[beyond] = 10;
+            assertFalse(OutlinedHookHead.shortRail(labels, plane, W, H, stem, x, y, 10));
+            plane[beyond] = (byte) 245;
+            for (int q = 5; q <= 7; q++) plane[(100 - direction * q) * W + 90 - direction * 5] = 10;
+            assertFalse(OutlinedHookHead.shortRail(labels, plane, W, H, stem, x, y, 10));
+        }
+    }
 }

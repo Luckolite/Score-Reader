@@ -442,15 +442,18 @@ public final class SheetInterpreter {
         score = BracketedMeter.keys(score, bracketed, annotationGray, width, height);
         var openingMeter = MeterChangeDetector.captureOpeningMeterAlias(
                 labels, gray, annotationGray, width, height, measures, score.notes(), score.rests());
+        var physicalStaffs = pageAnalysis.physicalStaffs();
         if (pairedHeader != null)
             openingMeter = PairedStaffHeader.own(openingMeter, pairedHeader, measures.get(0), width);
+        else
+            openingMeter = PairedStaffHeader.ownSingle(openingMeter, physicalStaffs, measures,
+                    labels, gray, annotationGray, width, height);
         var wholeMeterAlias = MeterNumeralWholeNoteAlias.capture(
                 openingMeter.notes(), measures, labels, gray, annotationGray, width, height,
                 ocr == null ? null : ocr::readBoundaryMeterWithOcr);
         var tripleAlias = InlineTripleMeterNoteAlias.capture(
                 wholeMeterAlias.notes(), measures, labels, gray, annotationGray, width, height);
         var noteOwners = tripleRuns.retain(tripleAlias.notes(), labels, gray, annotationGray, width, height);
-        var physicalStaffs = pageAnalysis.physicalStaffs();
         noteOwners = SplitDyadHeads.apply(noteOwners, measures, physicalStaffs, labels, annotationGray, width, height);
         noteOwners = ChordStemContact.apply(noteOwners, measures, physicalStaffs, labels, annotationGray, width, height);
         noteOwners = SlopingBeamHeads.apply(noteOwners, measures, physicalStaffs, annotationGray, width, height);

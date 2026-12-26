@@ -671,4 +671,68 @@ public class PairedStaffHeaderTest {
         Arrays.fill(labels, (byte) 0);
         assertFalse(PairedStaffHeader.fragmentedOpeningBass(labels, gray, gray, W, H, 40, 10, 130));
     }
+
+
+    private ScoreNoteEvent openingAttack(int x, int step, int stem) {
+        return new ScoreNoteEvent(0, (x - 78) / 354f, step, 0, 1, (80 - step * 5f) / H,
+                false, 0, 0).withBeamAndStem(0, stem, 1);
+    }
+
+    private MeterChangeDetector.OpeningMeterOwnership singleHeader(
+            MeterChangeDetector.OpeningMeterOwnership prior, byte[] source) {
+        var staff = new PlayingTechniqueDetector.Staff(40, 80, 10, 0, 1);
+        return PairedStaffHeader.ownSingle(prior, List.of(staff), List.of(bar(78)),
+                labels, gray, source, W, H);
+    }
+
+    @Test public void bothDigitsCanExplainMultipleOpeningHeads() {
+        header(false, false);
+        var first = openingAttack(92, 7, 0);
+        var last = openingAttack(99, 1, 0);
+        var music = openingAttack(130, 5, 1);
+        var prior = new MeterChangeDetector.OpeningMeterOwnership(List.of(first, last, music), null);
+        var read = singleHeader(prior, gray.clone());
+        assertEquals(new ScoreMeterChange(0, 3, 4), read.meter());
+        assertEquals(List.of(music), read.notes());
+        byte[] broken = gray.clone();
+        for (int y = 41; y < 60; y++)
+            Arrays.fill(broken, y * W + 86, y * W + 106, (byte) 255);
+        assertSame(prior, singleHeader(prior, broken));
+        assertSame(prior, singleHeader(prior, null));
+        assertEquals(read, singleHeader(prior, gray));
+    }
+
+    @Test public void compactAttacksAndIndependentMusicKeepTheirOwnership() {
+        header(false, false);
+        var first = openingAttack(92, 7, 0);
+        var music = openingAttack(130, 5, 1);
+        for (var attack : List.of(first.withStemDirection(1), first.withBeamAndStem(0, 0, 4),
+                first.withBoundaryTies(4), first.withCompactOpening(),
+                first.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FLAT), first.withBeamAndStem(1, 0), openingAttack(107, 5, 1))) {
+            var prior = new MeterChangeDetector.OpeningMeterOwnership(List.of(first, attack, music), null);
+            assertSame(prior, singleHeader(prior, gray.clone()));
+        }
+        var known = new MeterChangeDetector.OpeningMeterOwnership(
+                List.of(first, music), new ScoreMeterChange(0, 6, 8));
+        assertSame(known, singleHeader(known, gray.clone()));
+    }
+
+
+    @Test public void alignedHeadsAloneCannotSupplyTwoPrintedDigits() {
+        header(false, false);
+        for (int y = 40; y <= 80; y++) {
+            if (y % 10 == 0) continue;
+            Arrays.fill(gray, y * W + 86, y * W + 106, (byte) 255);
+            Arrays.fill(labels, y * W + 86, y * W + 106, (byte) 0);
+        }
+        for (int y : new int[] {45, 65}) {
+            for (int j = -4; j <= 4; j++) {
+                Arrays.fill(gray, (y + j) * W + 89, (y + j) * W + 101, (byte) 0);
+                Arrays.fill(labels, (y + j) * W + 89, (y + j) * W + 101, (byte) 2);
+            }
+        }
+        var prior = new MeterChangeDetector.OpeningMeterOwnership(List.of(
+                openingAttack(95, 7, 0), openingAttack(95, 3, 0), openingAttack(131, 1, 1)), null);
+        assertSame(prior, singleHeader(prior, gray.clone()));
+    }
 }

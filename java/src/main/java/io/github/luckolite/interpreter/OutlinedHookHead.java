@@ -64,4 +64,45 @@ final class OutlinedHookHead {
                 || (x - stem[0]) * (mainX - stem[0]) >= 0) return false;
         return OutlinedBeamInk.count(gray, width, height, stem, mainY, gap) >= 2;
     }
+
+    // Follow the outer rail away from the owner. The inner rail must
+    // terminate on paper, with a clear slit between both strokes.
+    static boolean shortRail(byte[] labels, byte[] gray, int w, int h, int[] stem, float x, float y, float gap) {
+        int sign = stem[2], side = x < stem[0] ? -1 : 1;
+        float offset = Math.abs(x - stem[0]), inset = sign * (stem[1] - y);
+        if (offset < gap * .24f || offset > gap * .85f || inset < gap * .45f || inset > gap * 1.3f
+                || stem[0] < 2 * gap || stem[0] >= w - 2 * gap
+                || stem[1] < 3 * gap || stem[1] >= h - 3 * gap) return false;
+        int tip = stem[1], support = 0, shortEnd = Math.round(gap * .9f);
+        for (int d = Math.round(gap * .24f); d <= Math.round(gap * 1.9f); d++) {
+            int col = stem[0] + side * d;
+            int outer = tip + 2 * sign;
+            while ((outer - tip) * sign >= -2 && (gray[outer * w + col] & 255) > 140) outer -= sign;
+            if (Math.abs(outer - tip) > 2 || Math.abs(outer - stem[1]) > gap * .85f) return false;
+            int inner = outer;
+            while ((outer - inner) * sign <= gap * .72f && (gray[inner * w + col] & 255) <= 140)
+                inner -= sign;
+            int thickness = (outer - inner) * sign;
+            if (thickness < gap * .32f || thickness > gap * .72f) return false;
+            if (labels[(outer - sign * (thickness / 2)) * w + col] == OmrMeasurePostProcessor.SYMBOL)
+                support++;
+            tip = outer;
+            if (d >= gap * 1.45f) {
+                if ((gray[(outer - sign * Math.round(gap * .92f)) * w + col] & 255) <= 140) return false;
+            } else if (d <= shortEnd) {
+                int hook = inner;
+                while ((inner - hook) * sign <= gap * .42f && (gray[hook * w + col] & 255) > 140)
+                    hook -= sign;
+                if ((inner - hook) * sign > gap * .42f) return false;
+                int edge = hook;
+                while ((hook - edge) * sign <= gap * .75f && (gray[edge * w + col] & 255) <= 140)
+                    edge -= sign;
+                int depth = (hook - edge) * sign;
+                if (depth < gap * .32f || depth > gap * .75f
+                        || Math.abs(d - offset) < 1 && Math.abs(y - (hook + edge) * .5f) > gap * .33f)
+                    return false;
+            }
+        }
+        return support >= gap * 1.1f;
+    }
 }

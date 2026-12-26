@@ -291,6 +291,76 @@ final class PairedStaffHeader {
         return best;
     }
 
+    // A printed numeral can split into several apparent attacks on a
+    // single staff. Require full digits in every available plane and later stemmed music.
+    static MeterChangeDetector.OpeningMeterOwnership ownSingle(
+            MeterChangeDetector.OpeningMeterOwnership prior, List<PlayingTechniqueDetector.Staff> staffs,
+            List<MeasureRegion> measures, byte[] labels, byte[] gray, byte[] source, int w, int h) {
+        var notes = prior.notes();
+        if (prior.meter() != null || measures.isEmpty() || gray == null || source == null || labels == null
+                || labels.length != (long) w * h || gray.length != labels.length
+                || source.length != labels.length) return prior;
+        ScoreNoteEvent first = null;
+        for (var n : notes) {
+            if (n.measureIndex() != 0) continue;
+            if (n.staffCount() != 1) return prior;
+            if (first == null || n.positionInMeasure() < first.positionInMeasure()) first = n;
+        }
+        if (first == null || first.stemDirection() != 0 || first.positionInMeasure() > .5f) return prior;
+        var bar = measures.get(0);
+        float start = bar.left() * w, span = (bar.right() - bar.left()) * w;
+        float x = start + first.positionInMeasure() * span;
+        for (var staff : staffs) {
+            float gap = staff.gap();
+            float center = (staff.top() + staff.bottom()) * .5f;
+            if (staff.count() != 1 || center < bar.top() * h || center > bar.bottom() * h
+                    || gap < 10 || x - start > 6 * gap) continue;
+            int origin = Math.round(x - 2.5f * gap);
+            if (origin < 0) continue;
+            var a = new Strip(labels, gray, w, h, origin, staff.top(), gap);
+            // Bound the first segmented run without swallowing a neighboring sign.
+            int left = 25, right = 25;
+            while (left > 0 && a.density[left - 1] >= 3) left--;
+            while (right < 50 && a.density[right + 1] >= 3) right++;
+            if (right - left < 10 || right - left > 21 || left < 2 || right >= 49) continue;
+            int num = openingQuarterMeter(a, left);
+            if (num == 0) continue;
+            if (source != gray && openingQuarterMeter(
+                    new Strip(labels, source, w, h, origin, staff.top(), gap), left) != num) continue;
+            float end = origin + (right + 1) * gap / 10;
+            boolean music = false;
+            for (var n : notes) {
+                if (n.measureIndex() != 0) continue;
+                float px = start + n.positionInMeasure() * span;
+                if (px > end) {
+                    if (px < end + gap) return prior;
+                    if (n.stemDirection() != 0) music = true;
+                    continue;
+                }
+                if (n.staffStep() < 0 || n.staffStep() > 8 || n.stemDirection() != 0
+                        || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.tupletDivisor() != 1
+                        || n.compactOpening() || n.augmentationDots() != 0
+                        || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || n.tiedFromPrevious() || (n.boundaryTies() & 12) != 0
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL)
+                    return prior;
+            }
+            if (music) return new MeterChangeDetector.OpeningMeterOwnership(
+                    notes.stream().filter(n -> n.measureIndex() != 0
+                            || start + n.positionInMeasure() * span > end).toList(),
+                    new ScoreMeterChange(0, num, 4));
+        }
+        return prior;
+    }
+
+
+    private static int openingQuarterMeter(Strip strip, int left) {
+        var upper = strip.digit(left, TOP + 10, false);
+        if ((upper.value != 2 && upper.value != 3) || upper.score < .65f || upper.margin < .045f) return 0;
+        var lower = strip.digit(left, TOP + 30, true);
+        return lower.value == 4 && lower.score >= .65f && lower.margin >= .045f ? upper.value : 0;
+    }
+
     // An enlarged F clef can fragment into disconnected semantic islands.
     // Verify the whole printed silhouette and both dots at the staff scale.
     static boolean fragmentedOpeningBass(byte[] labels, byte[] gray, byte[] source,

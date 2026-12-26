@@ -62423,6 +62423,30 @@ final class OmrScoreInterpreter {
         return true;
     }
 
+    // A short secondary can borrow the terminal shaft in reverse. Require
+    // its filled owner and a continuous primary extending beyond the hook.
+    private static boolean borrowedHookStem(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            Component fragment, Staff staff, List<Component> heads, List<Staff> staffs) {
+        float gap = staff.gap;
+        int[] reverse = attachedRawStem(gray, width, height, fragment, gap);
+        if (reverse == null) return false;
+        for (Component head : heads) {
+            if (head == fragment || Math.abs(head.centerY - reverse[1]) > gap * .55f
+                    || Math.abs(head.centerX - reverse[0]) > gap * .8f
+                    || head.area < gap * gap * .72f || nearestHeadStaff(staffs, head.centerY) != staff
+                    || !filledBeamEndpointCore(gray, width, height, head, gap)
+                    || !filledBeamEndpointCore(raw, width, height, head, gap)) continue;
+            int[] stem = attachedRawStem(gray, width, height, head, gap);
+            if (stem == null || stem[2] != -reverse[2] || Math.abs(stem[0] - reverse[0]) > 1
+                    || (head.centerX - stem[0]) * (fragment.centerX - stem[0]) >= 0
+                    || Math.abs(head.centerY - fragment.centerY) < gap * 2.2f) continue;
+            if (OutlinedHookHead.shortRail(labels, gray, width, height, stem, fragment.centerX, fragment.centerY, gap)
+                    && (raw == gray || OutlinedHookHead.shortRail(labels, raw, width, height, stem,
+                            fragment.centerX, fragment.centerY, gap))) return true;
+        }
+        return false;
+    }
+
     /** A backward terminal hook has no own shaft and joins only the last shaft of the pair. */
     private static List<Component> terminalSecondaryHookHeads(
             byte[] labels, byte[] gray, byte[] raw, int width, int height, List<Component> heads,
@@ -62434,6 +62458,13 @@ final class OmrScoreInterpreter {
             if (staff == null) continue;
             float gap = staff.gap;
             float fw = fragment.maxX - fragment.minX + 1, fh = fragment.maxY - fragment.minY + 1;
+            if (gap >= 8 && gap <= 16 && fw >= gap * .45f && fw <= gap * 1.25f
+                    && fh >= gap * .35f && fh <= gap * .85f
+                    && fragment.area >= gap * gap * .18f && fragment.area <= gap * gap * .65f
+                    && borrowedHookStem(labels, gray, raw, width, height, fragment, staff, heads, staffs)) {
+                rejected.add(fragment);
+                continue;
+            }
             if (gap < 8 || fw < .28f * gap || fw > .7f * gap
                     || fh < .4f * gap || fh > .85f * gap
                     || fragment.area < .09f * gap * gap || fragment.area > .3f * gap * gap)

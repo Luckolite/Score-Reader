@@ -2,9 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.luckolite.interpreter;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-
 /** A sustained written oval requires a closed central pocket and its own complete printed shaft. */
 final class ClosedWrittenHeadPocket {
     private ClosedWrittenHeadPocket() {}
@@ -103,9 +100,26 @@ final class ClosedWrittenHeadPocket {
                             brightLeak = true;
                     }
             }
-            if (!brightLeak) return true;
+            if (!brightLeak) {
+                // A shaft and staff rule can close the paper beside a filled
+                // chord tone. A true aperture interrupts the core even when
+                // a thin staff line crosses it.
+                if (gap >= 12 && solidCore(gray, w, l, r, t, b, cx, cy, gap, threshold)) return false;
+                return true;
+            }
         }
         return false;
+    }
+
+    private static boolean solidCore(byte[] gray, int w, int l, int r, int t, int b,
+            float cx, float cy, float gap, int threshold) {
+        int x0 = Math.round(cx - gap * .22f), x1 = Math.round(cx + gap * .22f);
+        int y0 = Math.round(cy - gap * .20f), y1 = Math.round(cy + gap * .20f);
+        if (x0 < l || x1 > r || y0 < t || y1 > b) return false;
+        for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+                if ((gray[y * w + x] & 255) >= threshold) return false;
+        return true;
     }
 
     private static int percentile(int[] a, int n, int p) {

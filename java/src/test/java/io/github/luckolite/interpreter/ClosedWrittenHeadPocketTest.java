@@ -151,4 +151,18 @@ public final class ClosedWrittenHeadPocketTest {
         assertFalse(ClosedWrittenHeadPocket.proved(new byte[1], W, H, L, T, R, B, X, Y, G, 0));
         assertFalse(ClosedWrittenHeadPocket.proved(p, W, H, L, T, R, B, X, Y, G, Float.NaN));
     }
+
+    @Test
+    public void shaftAndRuleBesideFilledCoreCannotProveHalf() {
+        int gap = 24;
+        byte[] plane = new byte[W * H];
+        Arrays.fill(plane, (byte) 245);
+        for (int y = Y - 12; y <= Y + 12; y++)
+            for (int x = X - 14; x <= X + 14; x++)
+                if (y >= Y + 11 || y <= Y - 11 || y - Y + .6 * (x - X) <= 9)
+                    plane[y * W + x] = 10;
+        for (int y = Y - 70; y <= Y + 11; y++)
+            for (int x = X + 12; x <= X + 14; x++) plane[y * W + x] = 10;
+        assertFalse(ClosedWrittenHeadPocket.proved(plane, W, H, X - 14, Y - 12, X + 14, Y + 12, X, Y, gap, 0));
+    }
 }
