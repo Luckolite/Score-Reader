@@ -260,7 +260,7 @@ final class TupletNumeralSearch {
                 && (boundedSecondary
                         || validNumeralContext(
                                 gray, width, height, normal, firstX, lastX, gap, number)))
-            return number == 3 && shortNotes && descendingTwo(gray, width, normal, gap) ? null : normal;
+            return disagreesWithSource(gray, width, normal, gap, number, shortNotes) ? null : normal;
         // Photometric retries may remove a four's pale crossbar. Keep the complete
         // original component and its unchanged physical ownership authoritative.
         Glyph originalFour =
@@ -396,7 +396,7 @@ final class TupletNumeralSearch {
                                     retry.top() + local.top(),
                                     retry.right() + local.left(),
                                     retry.bottom() + local.top());
-                    if (number == 3 && shortNotes && descendingTwo(gray, width, found, gap)) continue;
+                    if (disagreesWithSource(gray, width, found, gap, number, shortNotes)) continue;
                     if (originalFour != null
                             && originalFourOwnsRetry(gray, width, originalFour, found)) continue;
                     if (pendingEnabled) {
@@ -462,6 +462,15 @@ final class TupletNumeralSearch {
                 || candidate == null || candidateLevel != 120)
             return fallback;
         return darkCoreThree(gray, width, height, gap, candidate) ? candidate : null;
+    }
+
+    // A threshold retry can close a five's lower aperture. Check its original
+    // outline before the retry can claim all six attacks.
+    private static boolean disagreesWithSource(byte[] gray, int width, Glyph g, float gap,
+            int number, boolean shortNotes) {
+        return number == 3 && shortNotes && descendingTwo(gray, width, g, gap)
+                || number == 6 && TupletSixGlyph.competingFive(gray, width, g.left(), g.top(),
+                        g.right() - g.left() + 1, g.bottom() - g.top() + 1);
     }
 
     // A two's lower diagonal retreats one row at a time into a broad terminal.

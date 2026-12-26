@@ -42,7 +42,8 @@ final class NestedSextupletPrint {
         for (int cutoff : new int[] {155, 165, 125, 140}) {
             var components = window.capture(gray, w, h, cutoff);
             for (var six : components) {
-                if (!digit(six, gap) || Math.abs(middle - center(six)) > gap * .85f || !normalizedSix(six, w)) continue;
+                if (!digit(six, gap) || Math.abs(middle - center(six)) > gap * .85f || !normalizedSix(six, w)
+                        || competingFive(gray, w, six)) continue;
                 for (var three : components) {
                     if (!digit(three, gap) || three.bottom >= six.top - gap * .15f
                             || six.top - three.top > gap * 2.25f
@@ -84,7 +85,8 @@ final class NestedSextupletPrint {
                 if (!digit(three, gap)) continue;
                 if (!TripletRhythmDetector.isIsolatedThree(three, w)) {
                     // An unread figure in the candidate trio may itself justify its ratio.
-                    if (center(three) >= x[1] && center(three) <= x[4] && !normalizedSix(three, w)) return false;
+                    if (center(three) >= x[1] && center(three) <= x[4] && !normalizedSix(three, w)
+                            && !competingFive(gray, w, three)) return false;
                     continue;
                 }
                 int l = Math.round(rest), r = window.endpoint();
@@ -196,6 +198,10 @@ final class NestedSextupletPrint {
 
     private static int center(RawNumeralComponents.Component c) {
         return (c.left + c.right) / 2;
+    }
+
+    private static boolean competingFive(byte[] gray, int stride, RawNumeralComponents.Component c) {
+        return TupletSixGlyph.competingFive(gray, stride, c.left, c.top, c.right - c.left + 1, c.bottom - c.top + 1);
     }
 
     private static boolean normalizedSix(RawNumeralComponents.Component c, int stride) {

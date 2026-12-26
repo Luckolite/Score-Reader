@@ -6,6 +6,13 @@ package io.github.luckolite.interpreter;
 final class TupletSixGlyph {
     private TupletSixGlyph() {}
 
+    // The open space between a five's cap and terminal can also resemble the
+    // pocket of a six. Keep the competing five only when its lower bowl is open.
+    static boolean competingFive(byte[] gray, int stride, int left, int top, int w, int h) {
+        return TupletNumeralShapes.looksLikeFive(gray, stride, left, top, w, h)
+                && OctaveClefDigit.holes(gray, stride, left, top, w, h) == 0;
+    }
+
     static boolean matches(byte[] gray, int width, int left, int top, int w, int h) {
         if (gray == null
                 || width <= 0

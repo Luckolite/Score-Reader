@@ -14695,17 +14695,18 @@
     },
     "TupletSixGlyph.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletSixGlyph.java",
-      "source_sha256": "b5d1d6095a2427386c60658c47406eeca5279c685edd51e1b1c38c29d754ef33",
-      "reviewed_app_commit": "acff70a2040e1cf9fc62027a417b176ea2b2af27",
-      "source_normalized_sha256": "b5d1d6095a2427386c60658c47406eeca5279c685edd51e1b1c38c29d754ef33",
-      "standalone_sha256": "749535b8fc718e979fff2049f0ee1d8013f2c4362894f0116254842a6093751e",
+      "source_sha256": "bea5fe1ee3d369bb0dd43511be782566639aef9e76195a324c1dcbdc2a8f3d83",
+      "reviewed_app_commit": "59bffcb76d49baad0ffc9acf5adfb996ac8b6dfa",
+      "source_normalized_sha256": "bea5fe1ee3d369bb0dd43511be782566639aef9e76195a324c1dcbdc2a8f3d83",
+      "standalone_sha256": "38ee3fa69acac484a9d63e5d8f9e2283de8d9fbb73527eeed9f120af68691b65",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Retain short upper returns in a printed six using a height-scaled pocket bound. Extend fully connected bounded secondary-beam and owned-numeral proof to ten staff gaps. Original hooked-six and tall-rail positive/reject, timing/grid, mirrored/sloped/partial-beam controls; no score-specific rules.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TupletSixGlyph.java",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "license": "Apache-2.0",
       "parallel_interpreter_review": "Namespace-identical source checked against the previous interpreter paths.",
-      "standalone_normalized_sha256": "749535b8fc718e979fff2049f0ee1d8013f2c4362894f0116254842a6093751e"
+      "standalone_normalized_sha256": "38ee3fa69acac484a9d63e5d8f9e2283de8d9fbb73527eeed9f120af68691b65",
+      "accuracy_review": "Require source-supported tuplet ownership when a five resembles a six."
     },
     "TwoLaneTileExecutor.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TwoLaneTileExecutor.java",
@@ -19366,16 +19367,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletNumeralSearch.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TupletNumeralSearch.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "d179e6a894916c6f6a053c792f2640e675efa5a6",
+      "reviewed_app_commit": "59bffcb76d49baad0ffc9acf5adfb996ac8b6dfa",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared contrast and local context in tuplet numeral search.",
-      "source_sha256": "c935dc21d30c9ad545e8828acd631dafb6f0477739b31136521be829a36c582d",
-      "source_normalized_sha256": "c935dc21d30c9ad545e8828acd631dafb6f0477739b31136521be829a36c582d",
-      "standalone_sha256": "922c7084c09f188c126846d5e5f58775e08307178af6f4444444dc6845a29758",
-      "standalone_normalized_sha256": "922c7084c09f188c126846d5e5f58775e08307178af6f4444444dc6845a29758",
+      "source_sha256": "e74283f723c3c6f8ede69b34aab0923891e1d8f10b3f89128e543b6f12beddf8",
+      "source_normalized_sha256": "e74283f723c3c6f8ede69b34aab0923891e1d8f10b3f89128e543b6f12beddf8",
+      "standalone_sha256": "2c3910b858f78f4cc56157de194ade424b14527eb21752720c071695e02799b6",
+      "standalone_normalized_sha256": "2c3910b858f78f4cc56157de194ade424b14527eb21752720c071695e02799b6",
       "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
       "deduplication_app_candidate_sha256": "449c06ca2dd842d4893266d4675f891cab7ac5171544a45fa1f680e979d2e2db",
-      "accuracy_review": "Check a dark local core for pale tuplet digits and preserve the descending diagonal and foot that distinguish a two from a three."
+      "accuracy_review": "Require source-supported tuplet ownership when a five resembles a six."
     },
     "TupletNumeralShapes.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletNumeralShapes.java",
@@ -34140,23 +34141,23 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NestedSextupletPrint.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NestedSextupletPrint.java",
       "license": "Apache-2.0",
-      "source_sha256": "0174cdc2003f54b35679297d835144eaf6c649817aac93b903ebbd927ce9c55b",
-      "source_normalized_sha256": "0174cdc2003f54b35679297d835144eaf6c649817aac93b903ebbd927ce9c55b",
-      "standalone_sha256": "3377bbf8bd8be16b0c598b7021df16331801cd33fe536518b3e54da149e672fb",
-      "standalone_normalized_sha256": "3377bbf8bd8be16b0c598b7021df16331801cd33fe536518b3e54da149e672fb",
-      "reviewed_app_commit": "d7318f802e641f08dea1e1c471e8a7c64a20fcaf",
-      "accuracy_review": "Report ambiguous supported tuplet brackets without changing recorded clocks or raster selection."
+      "source_sha256": "b1fe426feb9a4fe52ff339a07a63e5abf446c26e40669aea328413d598859bc5",
+      "source_normalized_sha256": "b1fe426feb9a4fe52ff339a07a63e5abf446c26e40669aea328413d598859bc5",
+      "standalone_sha256": "e4336795e5db61fca0a579e0b6143f2ec2d0eb9a152d5b8d4869231981c90dab",
+      "standalone_normalized_sha256": "e4336795e5db61fca0a579e0b6143f2ec2d0eb9a152d5b8d4869231981c90dab",
+      "reviewed_app_commit": "59bffcb76d49baad0ffc9acf5adfb996ac8b6dfa",
+      "accuracy_review": "Require source-supported tuplet ownership when a five resembles a six."
     },
     "NestedTupletOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/NestedTupletOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/NestedTupletOwnershipTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "5e145afaf0cbaaff1279c3580f95afb5392ad94ebd342e4227a3b1f8c94d3c25",
-      "source_normalized_sha256": "5e145afaf0cbaaff1279c3580f95afb5392ad94ebd342e4227a3b1f8c94d3c25",
-      "standalone_sha256": "65f2e9d60909d994165c4c6a2a0a36dec02f0b8239a9b8b4c975a92c0a112898",
-      "standalone_normalized_sha256": "65f2e9d60909d994165c4c6a2a0a36dec02f0b8239a9b8b4c975a92c0a112898",
-      "reviewed_app_commit": "d7318f802e641f08dea1e1c471e8a7c64a20fcaf",
-      "accuracy_review": "Report ambiguous supported tuplet brackets without changing recorded clocks or raster selection."
+      "source_sha256": "13f10e963aae8a8a92b6240cd44bd0014983dfaea74fa9630fdfceea9b62e9ea",
+      "source_normalized_sha256": "13f10e963aae8a8a92b6240cd44bd0014983dfaea74fa9630fdfceea9b62e9ea",
+      "standalone_sha256": "cf39b117d33dff08a0ee6b8d955b2d67cf87a121314e194ace0bcca38416ce0c",
+      "standalone_normalized_sha256": "cf39b117d33dff08a0ee6b8d955b2d67cf87a121314e194ace0bcca38416ce0c",
+      "reviewed_app_commit": "59bffcb76d49baad0ffc9acf5adfb996ac8b6dfa",
+      "accuracy_review": "Require source-supported tuplet ownership when a five resembles a six."
     },
     "SubdivisionDigitTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SubdivisionDigitTest.java",

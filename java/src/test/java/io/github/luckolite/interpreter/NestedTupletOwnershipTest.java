@@ -118,4 +118,33 @@ public class NestedTupletOwnershipTest {
         review.observe(disputed, ink, W-1, H);
         assertTrue(review.selected(disputed).isEmpty());
     }
+
+    private void openFive() {
+        rect(269, 98, 9, 3);
+        rect(268, 101, 3, 4);
+        rect(267, 105, 3, 2);
+        rect(266, 107, 10, 1);
+        rect(273, 108, 4, 2);
+        rect(263, 110, 4, 5);
+        rect(273, 110, 4, 5);
+        rect(265, 115, 10, 1);
+        rect(266, 116, 8, 1);
+        rect(268, 117, 4, 1);
+    }
+
+    @Test public void openFiveCannotSupplyTheInnerSixOrBorrowTheOuterThree() {
+        draw();
+        openFive();
+        assertTrue(TupletNumeralShapes.looksLikeFive(ink, W, 263, 98, 15, 20));
+        var rhythm = read();
+        for (var n : rhythm.notes()) assertEquals(1, n.tupletDivisor());
+        assertEquals(.5, rhythm.rests().get(0).durationBeats(), 1e-6);
+    }
+
+    @Test public void looseSixOutlineCannotOverruleTheSourceFive() {
+        draw();
+        openFive();
+        assertNull(TupletNumeralSearch.findContrastedNumeral(ink, W, H, 160, 360, 213, 213,
+                20, true, Float.NaN, Float.NaN, 6));
+    }
 }
