@@ -27,6 +27,7 @@ from ._musicxml_voice_evidence import (
     rest_led_columns, rest_led_continuations, terminal_opposed_quarter_voices, tied_eighth_voices, tied_half_voices,
 )
 from .beam_source import checked as checked_beams
+from .page_extent import owns_terminal_span
 from .fall_off_notation import MARK as FALL_OFF_MARK
 from .musicxml_notation import (
     DIVISIONS, duration_parts, element, exact_written_parts as exact_written_parts,
@@ -580,13 +581,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 start, duration, is_grace = placement['start'], placement['duration'], placement['grace']
             end = start if is_grace else start + duration
             if end > nominal_end + 2:
-                owner = note.get('sourceNoteIndex')
-                # Preserve recognized attacks when the inferred terminal bar is too short.
-                # Source-less events and unmatched measure ownership still fail validation.
-                if (last_measure < 0 or note.get('measureIndex') != last_measure
-                        or type(owner) is not int or not 0 <= owner < len(source_notes)
-                        or source_notes[owner].get('measureIndex') != last_measure
-                        or not last_measure_start <= start < end <= last_measure_start + ticks(128)):
+                if not owns_terminal_span(note, source_notes, last_measure, last_measure_start, start, end):
                     raise ValueError('MusicXML note duration lies outside the page timeline')
                 local_start = max(local_start, end)
             if duration <= 0:

@@ -48,6 +48,52 @@ final class NoteArticulationDetector {
         }
     }
 
+    /** A contrast adjustment can cut a pale staff crossing into a separate dot. */
+    static boolean paleRuleFragment(Anchor note, Glyph glyph, byte[] labels, byte[] source,
+            int width, int height) {
+        float gap = note.gap;
+        if (!Float.isFinite(gap) || gap < 8 || gap > 48 || glyph.count < 3 || glyph.bottom - glyph.top + 1 > gap * .48f
+                || glyph.right - glyph.left + 1 > gap * .6f
+                || Math.abs(glyph.y() - note.y) < gap * 1.5f) return false;
+        int core = 255;
+        for (int i = 0; i < glyph.count; i++) core = Math.min(core, source[glyph.pixels[i]] & 255);
+        if (core < 175) return false;
+        int x = Math.round(glyph.x()), flank = Math.round(gap * .72f);
+        int direction = glyph.y() < note.y ? 1 : -1;
+        int edge = direction > 0 ? glyph.bottom : glyph.top;
+        int reach = Math.round(gap * .32f) + Math.round(gap * .3f);
+        if (x < flank || x + flank >= width || edge < reach || edge + reach >= height) return false;
+        int rule = 0;
+        for (int offset = 1; offset <= Math.round(gap * .32f); offset++) {
+            int at = (edge + direction * offset) * width + x;
+            if (labels[at - flank] == OmrMeasurePostProcessor.STAFF
+                    && labels[at + flank] == OmrMeasurePostProcessor.STAFF) {
+                rule = offset;
+                break;
+            }
+        }
+        if (rule < 2) return false;
+
+        // Require the same ink columns through the source seam, the rule and its far side.
+        int through = 0;
+        for (int column = glyph.left; column <= glyph.right; column++) {
+            boolean connected = true;
+            for (int offset = 0; offset <= rule; offset++) {
+                int at = (edge + direction * offset) * width + column;
+                if ((source[at] & 255) > core + 8) connected = false;
+            }
+            for (int offset = rule + 1; offset <= rule + Math.round(gap * .3f); offset++) {
+                int row = (edge + direction * offset) * width;
+                int tone = source[row + column] & 255;
+                if (tone > 208 || tone + 12 > Math.min(source[row + x - flank] & 255,
+                        source[row + x + flank] & 255)) connected = false;
+            }
+            through = connected ? through + 1 : 0;
+            if (through >= Math.max(2, Math.round(gap * .14f))) return true;
+        }
+        return false;
+    }
+
     private static boolean ownedLedgerDash(Anchor note, Glyph glyph) {
         if (note.ownedLedgers == null || Math.abs(note.x - glyph.x()) > note.gap * .52f
                 || !note.ownedLedgers.contains(glyph.y(), note.gap)) return false;
@@ -2427,6 +2473,9 @@ final class NoteArticulationDetector {
                             && raisedOctaveDot(notes.get(best), glyph, notes, gray, sourceGray, width, height)) continue;
                     if (raw && mark == NoteArticulation.STACCATO
                             && pedalReleasePetal(notes.get(best), glyph, gray, sourceGray, width, height))
+                        continue;
+                    if (raw && sourceGray != gray && mark == NoteArticulation.STACCATO
+                            && paleRuleFragment(notes.get(best), glyph, labels, sourceGray, width, height))
                         continue;
                     if (ownedFar) evidence.claim(best);
                     if (faint) claimedAccents.add(glyph);

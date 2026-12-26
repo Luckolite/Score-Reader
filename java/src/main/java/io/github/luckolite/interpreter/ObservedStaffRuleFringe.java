@@ -64,8 +64,69 @@ final class ObservedStaffRuleFringe {
             if (sourceRuleOnAdjacentRow(labels, original, width, height, gap, observation, y - 1)
                     || sourceRuleOnAdjacentRow(labels, original, width, height, gap, observation, y + 1)) retained--;
         }
+        if (count == 2 && prepared != null && prepared.length == original.length
+                && oneConnectedRail(labels, prepared, original, width, height, gap, observation)) return 1;
         return retained == 0 && bareDownshaft(labels, prepared, original, width, height, gap, observation)
                 ? 0 : count;
+    }
+
+    /**
+     * A continuous primary can cross a downstem just below a staff rule. Require
+     * a real shaft through the suspect row, empty wings above it and a dark
+     * two-sided beam core in both planes. Never drop a distinct second stroke.
+     */
+    private static boolean oneConnectedRail(byte[] labels, byte[] prepared, byte[] original,
+            int width, int height, float gap, Observation observation) {
+        var primary = observation.bands.get(1);
+        if (!Float.isFinite(gap) || gap < 8 || gap > 48 || observation.bands.get(0).size() != 1
+                || primary.size() < gap * .45f || primary.size() > gap * 1.2f) return false;
+        int x = observation.stemX, tip = observation.stemEnd;
+        int row = observation.bands.get(0).get(0);
+        int first = primary.get(0), last = primary.get(primary.size() - 1);
+        int wing = Math.round(gap), radius = Math.round(gap * .2f);
+        int start = row - Math.round(gap * .55f);
+        if (start < 0 || last >= height || x < wing || x + wing >= width
+                || first <= row + 1 || first - row > gap * .5f
+                || last - first + 1 != primary.size() || tip < first || tip > last) return false;
+
+        if (!sourceRuleOnAdjacentRow(labels, original, width, height, gap, observation, row + 1))
+            return false;
+        // A separate beam crossing this row elsewhere cannot own the current stem.
+        // The line itself may darken, but a second branch above or on it vetoes the change.
+        for (int y = start; y <= first; y++) {
+            int at = y * width + x;
+            if ((original[at] & 255) > 165 || (prepared[at] & 255) > 165) return false;
+            if (y == first) break;
+            if (y > row) {
+                // A short secondary hook may merge with the adjacent staff label.
+                for (int dx = radius + 1; dx <= Math.round(gap * .45f); dx++)
+                    if ((original[at + dx] & 255) < 120 || (original[at - dx] & 255) < 120
+                            || labels[at + dx] == OmrMeasurePostProcessor.SYMBOL
+                            || labels[at - dx] == OmrMeasurePostProcessor.SYMBOL) return false;
+                continue;
+            }
+            if (y == row && StemStrokeEvidence.rowLabelCount(
+                    labels, width, y, x - wing, x + wing, OmrMeasurePostProcessor.SYMBOL) != 0) return false;
+            int limit = y == row ? 165 : 185;
+            for (int dx = radius + 1; dx <= wing; dx++) {
+                if ((original[at + dx] & 255) <= limit || (original[at - dx] & 255) <= limit
+                        || labels[at + dx] == OmrMeasurePostProcessor.SYMBOL
+                        || labels[at - dx] == OmrMeasurePostProcessor.SYMBOL) return false;
+            }
+        }
+        int depth = 0;
+        for (int y = first; y <= last; y++) {
+            int at = y * width + x, dx = -wing;
+            if ((original[at] & 255) > 165 || (prepared[at] & 255) > 165) return false;
+            for (; dx <= wing; dx++) {
+                if ((original[at + dx] & 255) > 120 || (prepared[at + dx] & 255) > 120
+                        || (Math.abs(dx) > radius && labels[at + dx] != OmrMeasurePostProcessor.SYMBOL))
+                    break;
+            }
+            depth = dx > wing ? depth + 1 : 0;
+            if (depth >= gap * .3f && Math.abs(tip - y) <= gap * .28f) return true;
+        }
+        return false;
     }
 
     private static boolean bareDownshaft(byte[] labels, byte[] prepared, byte[] original,

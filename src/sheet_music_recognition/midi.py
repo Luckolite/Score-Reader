@@ -8,6 +8,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from .boundary_ties import resolve_boundary_ties
+from .page_extent import performed_extent
 from .printed_tab_capo import apply_capo
 from .navigation import project_navigation
 from .source_tempo_clock import onset as tempo_onset
@@ -87,7 +88,7 @@ def performed_document(document, bpm=120):
     from .cue_caption import playback_document
     document = prepare_slides(trill_performance.bind(bind_performance_gates(apply_capo(playback_document(document)))))
     unpitched_intervals(document)
-    document = resolve_boundary_ties(document)
+    document = performed_extent(resolve_boundary_ties(document))
     document = realize_rhythmic_feel(document)
     if not math.isfinite(bpm) or not 15 <= bpm <= 400:
         raise ValueError("Initial BPM must be 15..400 quarter notes per minute")
