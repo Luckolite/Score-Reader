@@ -1589,6 +1589,7 @@ public final class SheetInterpreter {
         complete = CompoundEighthLanes.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs, physicalPage);
         complete = OpposedCompoundAttacks.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);
         complete = RepeatedCurvedEighthRests.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);
+        complete = DottedCompoundEntrances.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);
         return new AnalyzedPage(
                 complete,
                 clockAnalysis.notes(),

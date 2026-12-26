@@ -113,6 +113,10 @@ final class OpposedCompoundAttacks {
         return new Position(Math.round(w*(bar.left()+(bar.right()-bar.left())*n.positionInMeasure())),Math.round(h*n.pageY()));
     }
 
+    static boolean quarterStroke(LoopedDownFlags.Ink ink, int x, int y, int outward) {
+        return flag(ink, new Position(x, y), outward) == 0;
+    }
+
     private static int flag(LoopedDownFlags.Ink ink,Position p,int dir) {
         int x=p.x(),y=p.y(),from=ink.dx(.48),to=ink.dx(2.06);
         if(x-ink.dx(.7)<0 || x+ink.dx(2.5)>=ink.w() || y-ink.dx(3.2)<0 || y+ink.dx(3.2)>=ink.h()) return -1;
