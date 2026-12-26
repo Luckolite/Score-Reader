@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 
-/** Distinguish a cursive lyric's descending loop from an isolated whole head. */
+/** Distinguish cursive lyric glyphs and punctuation from isolated noteheads. */
 final class LyricOpenBodies {
     private LyricOpenBodies() {}
 
@@ -18,6 +18,9 @@ final class LyricOpenBodies {
                 || score.notes().size() > 2048) return score;
         var context = score.clockContextSource();
         if (context.noteCount() != score.notes().size() || context.partWords().isEmpty()) return score;
+        var opaque = new BitSet();
+        for (var value : context.printedValues())
+            if ("OPAQUE_DEFAULT_QUARTER".equals(value.originalExit())) opaque.set(value.noteIndex());
         var bound = new BitSet();
         for (var group : score.beamSource().resolve().groups())
             for (var column : group.columns()) column.owners().forEach(bound::set);
@@ -26,10 +29,11 @@ final class LyricOpenBodies {
         var owners = new ArrayList<Integer>();
         for (int i = 0; i < score.notes().size(); i++) {
             var n = score.notes().get(i);
+            boolean punctuation = n.unbeamedDurationBeats() == 1 && opaque.get(i);
             if (!bound.get(i) && !context.ownsNote(i)
                     && n.staffCount() >= 3 && n.staffStep() < 0 && n.staffStep() >= -2
                     && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.stemDirection() == 0
-                    && n.beamCount() == 0 && n.unbeamedDurationBeats() == 4
+                    && n.beamCount() == 0 && (n.unbeamedDurationBeats() == 4 || punctuation)
                     && n.tupletDivisor() == 1 && n.augmentationDots() == 0
                     && !n.tiedFromPrevious() && n.boundaryTies() == 0 && !n.crossStaffBeam()
                     && n.articulations() == 0 && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY) {
@@ -39,7 +43,7 @@ final class LyricOpenBodies {
                 boolean word = context.partWords().stream().anyMatch(t -> {
                     var b = t.bounds();
                     return t.role() == ScoreClockContextSource.WordRole.OUTSIDE_PART_SLOT
-                            && t.text().chars().filter(Character::isLetter).count() >= 5
+                            && t.text().chars().filter(Character::isLetter).count() >= (punctuation ? 2 : 5)
                             && b.left() <= x && x <= b.right() && b.top() <= y && y <= b.bottom();
                 });
                 if (word) {
@@ -52,10 +56,13 @@ final class LyricOpenBodies {
                         float delta = Math.abs(y * height - candidate.bottom());
                         if (delta < distance) { row = candidate; distance = delta; }
                     }
-                    if (row != null && distance > .3f * row.gap() && distance < 2.4f * row.gap()
-                            && letter(gray, width, height, Math.round(x * width), Math.round(y * height), row.gap())
-                            && letter(raw, width, height, Math.round(x * width), Math.round(y * height), row.gap()))
-                        continue;
+                    if (row != null && distance > .3f * row.gap() && distance < 2.4f * row.gap()) {
+                        int u = Math.round(x * width), v = Math.round(y * height);
+                        float gap = row.gap();
+                        if (punctuation ? dot(gray, width, height, u, v, gap) && dot(raw, width, height, u, v, gap)
+                                : letter(gray, width, height, u, v, gap) && letter(raw, width, height, u, v, gap))
+                            continue;
+                    }
                 }
             }
             kept.add(n);
@@ -63,6 +70,26 @@ final class LyricOpenBodies {
         }
         if (kept.size() == score.notes().size()) return score;
         return score.withNotes(kept, owners).withClockContextSource(context.afterNoteInsertions(owners));
+    }
+
+    static boolean dot(byte[] raster, int width, int height, int x, int y, float gap) {
+        if (gap < 7 || gap > 32 || raster.length != (long) width * height) return false;
+        int radius = Math.round(.84f * gap);
+        int left = x - radius, top = y - radius, right = x + radius + 1, bottom = y + radius + 1;
+        if (left < 0 || top < 0 || right > width || bottom > height) return false;
+        int[] central = {0};
+        boolean clean = new PrintedInkComponents().scan(raster, width, left, top, right, bottom, 159,
+                (l, t, r, b, mass) -> {
+                    if (r < x - .28f * gap || l > x + .28f * gap
+                            || b < y - .28f * gap || t > y + .28f * gap) return true;
+                    if (l == left || t == top || r == right || b == bottom
+                            || r - l > .67f * gap || b - t > .59f * gap
+                            || mass > .24f * gap * gap) return false;
+                    if (mass >= .06f * gap * gap && Math.abs((l+r)/2f - x) < .3f * gap
+                            && Math.abs((t+b)/2f - y) < .3f * gap) central[0]++;
+                    return central[0] <= 1;
+                });
+        return clean && central[0] == 1;
     }
 
     static boolean letter(byte[] raster, int width, int height, int x, int y, float gap) {

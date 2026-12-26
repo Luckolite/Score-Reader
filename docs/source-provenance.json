@@ -32019,11 +32019,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LyricOpenBodies.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/LyricOpenBodies.java",
       "license": "Apache-2.0",
-      "source_sha256": "423f74abe43dbb1a81c7163591b770eda13040da59fa645f8848432138582aba",
-      "source_normalized_sha256": "b4062fdf8a216349f20d13edfec3ca9a9024cd2b09b9de9de615c3f65dcb0119",
-      "standalone_sha256": "432e0e005ef305f5f0761f95294843b749e8e27cfe39fd041de037261d75d842",
-      "standalone_normalized_sha256": "947c6f1006bbd979b63295834c809df5214b17b7b24523e7d75d508b4d6effe3",
-      "reviewed_app_commit": "bb37f2f572159b3f56c2610dc51e2b379d1ed3b1",
+      "source_sha256": "ae1f080ac0a97f8cbf87da171b23b898a397185145b78851ca2cbff6f229db6c",
+      "source_normalized_sha256": "9246e6ba774ca4712263d7150b42d0525d90c66f0153ddb83d7c85bd0c39c165",
+      "standalone_sha256": "e0d02b7718d9794cff335f86d4aea86245bef592dd7bc7d0b512e822c8810747",
+      "standalone_normalized_sha256": "d786ad7553a538bfc29edae2d1e4203f581defdd2cb1d1c8f9b310321df75cf3",
+      "reviewed_app_commit": "1725e25d5cc21762757176ceeb267d61b195ac34",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Review paired sloping manuscript beams, ledger ink, unbarred text, attached ornaments, compound and simple pulse evidence while preserving platform adapters."
     },
@@ -32132,6 +32132,18 @@
       "standalone_sha256": "360de07bcaffa1e72b541807f177bdd657578e9ba941f5a1fac3213825a1ee55",
       "standalone_normalized_sha256": "1566b2a7e20738d4685711984e6bbf8e8c37967f930607f32e8c7a65c06fbfa6",
       "reviewed_app_commit": "e7d9140eafe6831fb7bb90b99c133e4b77fbd948",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Review paired sloping manuscript beams, ledger ink, unbarred text, attached ornaments, compound and simple pulse evidence while preserving platform adapters."
+    },
+    "LyricDotTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LyricDotTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LyricDotTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "3072a630f9e8582d25155813c4ef9dbd4142da1d0ee39336f40f4b36cd02d2a0",
+      "source_normalized_sha256": "3072a630f9e8582d25155813c4ef9dbd4142da1d0ee39336f40f4b36cd02d2a0",
+      "standalone_sha256": "ea2cb82a6d0b4915adc804c0f2d801b28b54d5fd0dac1375f5996a95b91c5e03",
+      "standalone_normalized_sha256": "ea2cb82a6d0b4915adc804c0f2d801b28b54d5fd0dac1375f5996a95b91c5e03",
+      "reviewed_app_commit": "1725e25d5cc21762757176ceeb267d61b195ac34",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Review paired sloping manuscript beams, ledger ink, unbarred text, attached ornaments, compound and simple pulse evidence while preserving platform adapters."
     }
