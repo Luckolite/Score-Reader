@@ -367,12 +367,14 @@ def _exact_pulse_measure(measure, pulses):
             node.find('duration').text = str(abs(points[end] - points[start]) * scale)
 
 
-def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
+def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None):
     """Write uncompressed .musicxml; each decoded staff becomes a concert-pitch part.
 
     Voices, gap rests and enharmonic spellings are reconstructed. Source geometry
     can supply page and system starts. Printed directions stay in score order.
     Expressive symbols preserve written evidence; preview holds never lengthen notation.
+    Opening defaults come from the document, then explicit arguments, then the
+    first decoded page. Without this context the defaults are 4/4 and zero fifths.
     """
     from .boundary_ties import resolve_boundary_ties
     for page in document['pages']:
@@ -402,12 +404,22 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     exact_pulses = defaultdict(set)
     printed_string_attacks = {}
     printed_string_count = 0
-    meter = tuple(document.get('initialMeter', meter))
+    # A standalone decoded page can be exported without its document wrapper.
+    # Its decode context is not a printed change or proof for a recovered phrase.
+    opening = document['pages'][0] if document['pages'] else {}
+    if meter is None:
+        meter = opening.get('initialMeter', (4, 4))
+    if key_fifths is None:
+        key_fifths = opening.get('initialKeyFifths', 0)
+    try:
+        meter = tuple(document.get('initialMeter', meter))
+    except TypeError as exc:
+        raise ValueError('Invalid MusicXML initial meter') from exc
     key_fifths = document.get('initialKeyFifths', key_fifths)
     bpm = document.get('initialBpm', 120) if bpm is None else bpm
-    if len(meter) != 2 or not all(isinstance(n, int) and 1 <= n <= 32 for n in meter) or meter[1] & (meter[1]-1):
+    if len(meter) != 2 or not all(type(n) is int and 1 <= n <= 32 for n in meter) or meter[1] & (meter[1]-1):
         raise ValueError('Invalid MusicXML initial meter')
-    if not isinstance(key_fifths, int) or not -7 <= key_fifths <= 7 or not math.isfinite(bpm) or not 15 <= bpm <= 400:
+    if type(key_fifths) is not int or not -7 <= key_fifths <= 7 or not math.isfinite(bpm) or not 15 <= bpm <= 400:
         raise ValueError('Invalid MusicXML key or tempo')
     bow_position_directions, string_continuations = [], []
     bars, events, expressions, full_rests, literal_rests = [], [], [], [], []

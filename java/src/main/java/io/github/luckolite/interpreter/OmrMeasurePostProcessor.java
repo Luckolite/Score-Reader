@@ -5047,7 +5047,13 @@ final class OmrMeasurePostProcessor {
                 }
                 if (firstHead >= 0) {
                     int headLeft = Math.max(0, firstHead - Math.max(2, Math.round(system.gap * .12f)));
-                    playableLeft = Math.min(playableLeft, headLeft);
+                    // Never reopen the leading margin for the bulb of a
+                    // complete bass clef followed by a proven numeral stack.
+                    if (system.members.size() != 1 || firstHead + 2 * system.gap >= playableLeft
+                            || !PairedStaffHeader.bassMeterAtCut(labels, gray, width, height, rawLeft,
+                                    Math.round(headerRight + system.gap * 1.7f), system.top, system.gap,
+                                    Math.round(headTop), Math.round(headBottom)))
+                        playableLeft = Math.min(playableLeft, headLeft);
                 }
             }
             int playableRight = rawRight - inset;

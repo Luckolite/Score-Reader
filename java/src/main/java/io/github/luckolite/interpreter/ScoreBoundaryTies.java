@@ -30,6 +30,7 @@ final class ScoreBoundaryTies {
     static List<ScoreNoteEvent> resolve(
             List<ScoreNoteEvent> notes, List<ScoreKeyChange> keys, List<Integer> boundaries,
             Map<Integer, Integer> sounding) {
+        var result = new ArrayList<>(notes);
         var byMeasure = new HashMap<Integer, List<Integer>>();
         for (int index = 0; index < notes.size(); index++) {
             var note = notes.get(index);
@@ -37,9 +38,12 @@ final class ScoreBoundaryTies {
                     && (note.tiedFromPrevious() || note.boundaryTies() != 0))
                 throw new IllegalArgumentException(
                         "Unpitched source tie flags do not prove shared instrument ownership");
+            // A cached incoming shoulder belonged to the old page selection. Keep its
+            // written pitch and evidence, but require the new neighbor to prove the tie.
+            if (note.tiedFromPrevious() && (note.boundaryTies() & 3) != 0)
+                result.set(index, note.withoutIncomingTie());
             byMeasure.computeIfAbsent(note.measureIndex(), ignored -> new ArrayList<>()).add(index);
         }
-        var result = new ArrayList<>(notes);
         // Resolve in score order so a note can carry an accidental through several page breaks.
         int firstBar = 0;
         for (int boundary : new TreeSet<>(boundaries)) {

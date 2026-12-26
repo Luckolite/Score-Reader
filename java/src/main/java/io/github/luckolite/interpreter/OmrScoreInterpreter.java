@@ -6053,6 +6053,7 @@ final class OmrScoreInterpreter {
             beamletHeads.add(new OwnedTertiaryBeamlets.Head(
                     i, rhythm.event, rhythm.head.centerX, rhythm.head.centerY, rhythm.staffGap));
         }
+        OwnedTertiaryBeamlets.restoreDottedPairs(gray, annotationGray, width, height, beamletHeads, withRests);
         for (int index : OwnedTertiaryBeamlets.recoverSpacedUpwardTriples(
                 gray, annotationGray, width, height, beamletHeads))
             withRests.set(index, withRests.get(index).withBeamDotsAndStem(3, 0, 1, 0));

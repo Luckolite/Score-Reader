@@ -375,6 +375,47 @@ final class OwnedTertiaryBeamlets {
         return List.copyOf(result);
     }
 
+    // A dotted sixteenth and a thirty-second share two full rails.
+    // Require the short third rail on just the undotted shaft in both views.
+    static void restoreDottedPairs(byte[] prepared, byte[] raw, int w, int h,
+            List<Head> heads, List<ScoreNoteEvent> notes) {
+        if (prepared == null || raw == null || raw.length != (long) w * h || prepared.length != raw.length)
+            return;
+        var budget = new PrintedBeamShafts.Budget(1_000_000);
+        for (int i = 1; i < heads.size(); i++) {
+            Head a = heads.get(i - 1), b = heads.get(i);
+            if (a.note.beamCount() != 2 || b.note.beamCount() != 2
+                    || a.note.augmentationDots() + b.note.augmentationDots() != 1) continue;
+            boolean backward = a.note.augmentationDots() == 1;
+            Head owner = backward ? b : a, dotted = backward ? a : b;
+            float gap = owner.gap;
+            int stem = owner.note.stemDirection(), side = backward ? -1 : 1;
+            if (gap < 12 || gap > 36 || Math.abs(dotted.gap - gap) > gap * .12f
+                    || !plain(owner, 2, 0, stem) || !plain(dotted, 2, 1, stem)
+                    || !separate(a, b, gap)
+                    || i > 1 && sameColumn(heads.get(i - 2), a)
+                    || i + 1 < heads.size() && sameColumn(b, heads.get(i + 1))) continue;
+            int direction = exclusiveHook(prepared, w, h, owner, dotted, gap, side, budget);
+            if (direction != 0 && (stem == 0 || stem == direction)
+                    && (raw == prepared || exclusiveHook(raw, w, h, owner, dotted, gap, side, budget) == direction))
+                notes.set(owner.index, owner.note.withBeamAndStem(3, direction));
+            if (budget.refused()) return;
+        }
+    }
+
+    private static int exclusiveHook(byte[] gray, int w, int h, Head owner, Head dotted,
+            float gap, int side, PrintedBeamShafts.Budget budget) {
+        // Event stem directions can still be unknown at this stage.
+        var a = PrintedBeamShafts.at(gray, w, h, owner.x, owner.y, gap, budget);
+        var b = PrintedBeamShafts.at(gray, w, h, dotted.x, dotted.y, gap, budget);
+        if (budget.refused() || a.size() != 1 || b.size() != 1
+                || a.get(0).direction() != b.get(0).direction()) return 0;
+        var own = axes(a.get(0));
+        var peer = axes(b.get(0));
+        return proveSide(gray, w, h, own, peer, gap, side)
+                && !proveSide(gray, w, h, peer, own, gap, -side) ? -a.get(0).direction() : 0;
+    }
+
     static boolean provesMonophonicBackwardHook(
             byte[] gray, int width, int height, Head owner, Head preceding, float gap) {
         if (owner.note().stemDirection() == 0
@@ -438,7 +479,10 @@ final class OwnedTertiaryBeamlets {
         var shafts = PrintedBeamShafts.at(gray, width, height, note.x(), note.y(), gap, budget);
         if (shafts.size() != 1 || shafts.get(0).direction() != -note.note().stemDirection())
             return List.of();
-        var shaft = shafts.get(0);
+        return axes(shafts.get(0));
+    }
+
+    private static List<Axis> axes(PrintedBeamShafts.Shaft shaft) {
         return shaft.columns().stream()
                 .map(column -> new Axis(column.x(), column.endY(), shaft.direction()))
                 .toList();

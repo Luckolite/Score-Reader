@@ -291,6 +291,121 @@ final class PairedStaffHeader {
         return best;
     }
 
+    // Key signatures follow a known order, but the printed positions depend
+    // on the clef. Require the complete run up to an independent printed meter.
+    static OmrScoreInterpreter.Analysis singleKey(OmrScoreInterpreter.Analysis score,
+            List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> measures,
+            byte[] labels, byte[] gray, byte[] source, int w, int h) {
+        if (measures.isEmpty() || score.notes().isEmpty() || score.notes().get(0).staffCount() != 1
+                || labels == null || gray == null || source == null || labels.length != (long) w * h
+                || gray.length != labels.length || source.length != labels.length
+                || score.keyChanges().stream().anyMatch(k -> k.measureIndex() == 0)) return score;
+        var first = score.notes().get(0);
+        int clef = first.clefBottomDiatonic();
+        if (first.measureIndex() != 0 || first.kind() != ScoreNoteEvent.Kind.PITCHED
+                || clef != ScoreNoteEvent.CLEF_BASS && clef != ScoreNoteEvent.CLEF_TREBLE
+                && clef != ScoreNoteEvent.CLEF_ALTO && clef != ScoreNoteEvent.CLEF_TENOR) return score;
+        var bar = measures.get(0);
+        float firstX = (bar.left() + first.positionInMeasure() * (bar.right() - bar.left())) * w;
+        for (var staff : staffs) {
+            float center = .5f * (staff.top() + staff.bottom());
+            if (staff.count() != 1 || center < bar.top() * h || center > bar.bottom() * h || staff.gap() < 9)
+                continue;
+            var rules = PrintedDirectionStaff.printedRules(gray, w, h, firstX, staff.bottom(), staff.gap());
+            if (rules == null) continue;
+            float gap = rules[1], top = rules[0] - 4 * gap;
+            int origin = soloStart(gray, w, h, top, gap, firstX);
+            if (origin < 0) continue;
+            var a = new Strip(labels, gray, w, h, origin, top, gap);
+            var one = printedKey(a, clef);
+            if (one == null) continue;
+            var two = source == gray ? one : printedKey(new Strip(labels, source, w, h, origin, top, gap), clef);
+            if (two == null || one.fifths != two.fifths
+                    || Math.abs(one.meter - two.meter) > 2
+                    || one.num.agreed(two.num) < 2 || one.den.agreed(two.den) == 0) continue;
+            // Preserve genuine attacks in the signature region. A stemless
+            // quarter prediction can instead be the bowl of a sign.
+            float end = origin + Math.max(one.meter, two.meter) * gap / 10;
+            for (var n : score.notes()) {
+                if (n.measureIndex() != 0) continue;
+                if (n.staffCount() != 1) return score;
+                if (n.stemDirection() == 0 && n.beamCount() == 0 && !n.compactOpening()
+                        && n.unbeamedDurationBeats() == 1 && !n.tiedFromPrevious()
+                        && n.kind() == ScoreNoteEvent.Kind.PITCHED) continue;
+                float x = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w;
+                if (x < end) return score;
+            }
+            var keys = new ArrayList<>(score.keyChanges());
+            keys.add(0, new ScoreKeyChange(0, one.fifths));
+            return new OmrScoreInterpreter.Analysis(score.notes(), keys, score.rests(), score.tremoloSource(),
+                    score.clockProducerSource(), score.clockContextSource());
+        }
+        return score;
+    }
+
+    private static int soloStart(byte[] image, int w, int h, float top, float gap, float first) {
+        if (top < gap * .2f || top + gap * 4.2f >= h || !(gap >= 9 && gap <= 55)) return -1;
+        if (!Float.isFinite(top) || !Float.isFinite(first)) return -1;
+        int count = 0, pad = Math.round(gap * .11f);
+        int start = Math.max(0, Math.round(first - 18 * gap));
+        for (int x = start; x < Math.min(w, first - 3 * gap); x++) {
+            int dark = 0;
+            for (int i = 0; i < 5; i++) {
+                int y = Math.round(top + i * gap);
+                for (int row = y - pad; row <= y + pad; row++)
+                    if ((image[row * w + x] & 255) < 160) { dark++; break; }
+                if (dark <= i) break;
+            }
+            count = dark == 5 ? count + 1 : 0;
+            if (count >= gap) return start > 0 && x - count + 1 == start ? -1 : x - count + 1;
+        }
+        return -1;
+    }
+
+    private record KeyRun(int fifths, int meter, Digit num, Digit den) {}
+
+    private static KeyRun printedKey(Strip s, int clef) {
+        // Require a clef-sized vertical span before the first accidental.
+        int clefRows = 0;
+        for (int y = TOP; y <= TOP + 35; y++)
+            if ((s.ink[5][y] & 0x7ffffff) != 0) clefRows++;
+        if (clefRows < 18) return null;
+        var flat = keyRun(s, clef, true);
+        var sharp = keyRun(s, clef, false);
+        return flat == null ? sharp : sharp == null ? flat : null;
+    }
+
+    private static KeyRun keyRun(Strip s, int clef, boolean flat) {
+        int shift = clef == ScoreNoteEvent.CLEF_BASS ? 2 : clef == ScoreNoteEvent.CLEF_ALTO ? 1
+                : clef == ScoreNoteEvent.CLEF_TENOR ? -1 : 0;
+        Shape glyph = flat ? FLAT : SHARP;
+        int edge = 32;
+        float total = 0;
+        for (int i = 0; i < 7; i++) {
+            int line = (flat ? FLATS : SHARPS)[i] + shift;
+            // Tenor F# and G# sit one octave below the shifted treble positions.
+            if (clef == ScoreNoteEvent.CLEF_TENOR && line < 0) line += 7;
+            int y = TOP + line * 5;
+            var symbol = match(s.ink, glyph, edge + (i == 0 ? 9 : 1), y, i == 0 ? 6 : 4, 3, 7, 13, 1);
+            if (symbol.score < .45f || symbol.left < edge - 3) return null;
+            if (symbol.score < .58f && match(s.symbols, glyph, symbol.left, y, 2, 3, 7, 13, 1).score < .70f)
+                return null;
+            total += symbol.score;
+            edge = symbol.right;
+            int blank = 0;
+            for (int x = edge; x <= Math.min(edge + 15, COLS - 1); x++) {
+                int dark = 0;
+                for (int row = TOP - 12; row <= TOP + 45; row++) dark += s.ink[x][row] & 1;
+                if (dark < 3) { blank++; continue; }
+                if (blank < 5) { blank = 0; continue; }
+                if (total < .60f * (i + 1)) return null;
+                return new KeyRun(flat ? -i - 1 : i + 1, x,
+                        s.digit(x, TOP + 10, false), s.digit(x, TOP + 30, true));
+            }
+        }
+        return null;
+    }
+
     // A printed numeral can split into several apparent attacks on a
     // single staff. Require full digits in every available plane and later stemmed music.
     static MeterChangeDetector.OpeningMeterOwnership ownSingle(

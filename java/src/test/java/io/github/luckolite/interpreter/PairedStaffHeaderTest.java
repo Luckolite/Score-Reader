@@ -771,4 +771,43 @@ public class PairedStaffHeaderTest {
     private boolean meterCut() {
         return PairedStaffHeader.bassMeterAtCut(labels, gray, W, H, 44, 95, 40, 10, 20, 100);
     }
+
+    private OmrScoreInterpreter.Analysis readSingleKey(OmrScoreInterpreter.Analysis score, byte[] source) {
+        var staff = new PlayingTechniqueDetector.Staff(40, 80, 10, 0, 1);
+        return PairedStaffHeader.singleKey(score, List.of(staff), List.of(bar(78)),
+                labels, gray, source, W, H);
+    }
+
+    @Test public void isolatedKeyNeedsACompleteClefSpecificRunAndPrintedMeter() {
+        header(true, false);
+        var attack = openingAttack(161, 6, 1).withClef(ScoreNoteEvent.CLEF_BASS);
+        var later = new ScoreKeyChange(2, 2);
+        var score = new OmrScoreInterpreter.Analysis(List.of(attack), List.of(later), List.of());
+        var recovered = readSingleKey(score, gray.clone());
+        assertEquals(List.of(new ScoreKeyChange(0, -3), later), recovered.keyChanges());
+        assertEquals(score.notes(), recovered.notes());
+        assertEquals(recovered.keyChanges(), readSingleKey(score, gray).keyChanges());
+        assertSame(recovered, readSingleKey(recovered, gray.clone()));
+        byte[] damaged = gray.clone();
+        for (int y = 35; y < 68; y++)
+            if (y % 10 != 0) Arrays.fill(damaged, y * W + 94, y * W + 105, (byte) 255);
+        assertSame(score, readSingleKey(score, damaged));
+        damaged = gray.clone();
+        for (int y = 61; y < 80; y++)
+            if (y % 10 != 0) Arrays.fill(damaged, y * W + 122, y * W + 144, (byte) 255);
+        assertSame(score, readSingleKey(score, damaged));
+        header(false, false);
+        assertSame(score, readSingleKey(score, gray));
+    }
+
+    @Test public void realOpeningMusicAndWrongClefBlockSoloKeyRecovery() {
+        header(true, false);
+        for (var attack : List.of(openingAttack(161, 6, 1).withClef(ScoreNoteEvent.CLEF_TREBLE),
+                openingAttack(100, 6, 0).withCompactOpening().withClef(ScoreNoteEvent.CLEF_BASS),
+                openingAttack(100, 6, 0).withBeamAndStem(0, 0, 4).withClef(ScoreNoteEvent.CLEF_BASS),
+                openingAttack(100, 6, 1).withClef(ScoreNoteEvent.CLEF_BASS))) {
+            var score = new OmrScoreInterpreter.Analysis(List.of(attack), List.of(), List.of());
+            assertSame(score, readSingleKey(score, gray.clone()));
+        }
+    }
 }

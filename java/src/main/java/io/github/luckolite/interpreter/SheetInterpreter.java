@@ -445,9 +445,12 @@ public final class SheetInterpreter {
         var physicalStaffs = pageAnalysis.physicalStaffs();
         if (pairedHeader != null)
             openingMeter = PairedStaffHeader.own(openingMeter, pairedHeader, measures.get(0), width);
-        else
+        else {
+            score = PairedStaffHeader.singleKey(score, physicalStaffs, measures,
+                    labels, gray, annotationGray, width, height);
             openingMeter = PairedStaffHeader.ownSingle(openingMeter, physicalStaffs, measures,
                     labels, gray, annotationGray, width, height);
+        }
         var wholeMeterAlias = MeterNumeralWholeNoteAlias.capture(
                 openingMeter.notes(), measures, labels, gray, annotationGray, width, height,
                 ocr == null ? null : ocr::readBoundaryMeterWithOcr);

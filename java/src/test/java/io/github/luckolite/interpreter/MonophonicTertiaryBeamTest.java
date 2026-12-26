@@ -15,6 +15,32 @@ public final class MonophonicTertiaryBeamTest {
     private static final int GAP = 16;
 
     @Test
+    public void isolatedHookRequiresItsOwnShaftAndBothViews() {
+        byte[] gray = new byte[WIDTH * HEIGHT];
+        Arrays.fill(gray, (byte) 255);
+        var heads = new ArrayList<OwnedTertiaryBeamlets.Head>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 2; i++) {
+            int x = 118 + 40 * i;
+            oval(gray, x, 97);
+            ink(gray, x + 8, 36, x + 10, 97);
+            var note = new ScoreNoteEvent(0, x / (float) WIDTH, 1, 0, 1, 97f / HEIGHT,
+                    false, 1 - i, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);
+            notes.add(note);
+            heads.add(new OwnedTertiaryBeamlets.Head(i, note, x, 97, GAP));
+        }
+        ink(gray, 126, 36, 168, 43);
+        ink(gray, 126, 49, 168, 56);
+        byte[] bare = gray.clone();
+        ink(gray, 152, 62, 168, 69);
+        OwnedTertiaryBeamlets.restoreDottedPairs(gray, bare, WIDTH, HEIGHT, heads, notes);
+        assertEquals(2, notes.get(1).beamCount());
+        OwnedTertiaryBeamlets.restoreDottedPairs(gray, gray.clone(), WIDTH, HEIGHT, heads, notes);
+        assertEquals(2, notes.get(0).beamCount());
+        assertEquals(3, notes.get(1).beamCount());
+    }
+
+    @Test
     public void recoversAnOwnedHookBeforeASeparateOpposingGroup() {
         assertEquals(List.of(2), read(true, true));
     }

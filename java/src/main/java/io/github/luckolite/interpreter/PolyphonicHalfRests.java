@@ -348,6 +348,8 @@ final class PolyphonicHalfRests {
             Shaft other = projected.shaft(gray, w, h, gap);
             if (other == null || other.direction() != 1 || other.right() > peerRight
                     || !projected.continuesToHead(gray, w, center)) continue;
+            if (owner.beamCount() == 3 && peer.beamCount() == 2
+                    && shortThirdRail(gray, w, gap, other.right(), shaft.left(), left, center)) return true;
             int joined = 0, length = shaft.left() - other.right() + 1;
             float minimumInk = length * .95f;
             for (int row = bounds[0]; row <= bounds[1]; row++) {
@@ -357,6 +359,29 @@ final class PolyphonicHalfRests {
             }
         }
         return false;
+    }
+
+    // A short third rail can sit directly on a staff line. Its two
+    // longer companions still run all the way to the preceding shaft.
+    static boolean shortThirdRail(byte[] gray, int w, float gap, int start, int end, int left, int center) {
+        int length = end - start + 1;
+        if (!(gap >= 8) || start < 0 || end >= w || center + gap >= gray.length / w
+                || length < gap * 1.6f || left - start < gap * .4f || end - left > gap * 1.5f
+                || end - left < gap * .7f || center < gap * 1.8f) return false;
+        int core = Math.max(left, end - Math.round(gap * .85f));
+        int pad = Math.max(1, Math.round(gap * .12f));
+        for (int k = -pad; k <= pad; k++) {
+            int row = center + k;
+            if (!hasInk(gray, row * w + core, 1, end - core + 1, end - core + 1)
+                    || !hasInk(gray, (row - Math.round(gap * .75f)) * w + start, 1, length, length * .95f)
+                    || !hasInk(gray, (row - Math.round(gap * 1.5f)) * w + start, 1, length, length * .95f))
+                return false;
+        }
+        int shoulder = Math.round(gap * .2f);
+        for (int x = core; x < end - shoulder; x++)
+            if (dark(gray, w, x, center - Math.round(gap * .375f))
+                    || dark(gray, w, x, center - Math.round(gap * 1.125f))) return false;
+        return true;
     }
 
     private static final class BeamContinuation {
