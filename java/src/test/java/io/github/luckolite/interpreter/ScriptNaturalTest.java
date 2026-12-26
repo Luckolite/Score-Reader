@@ -19,4 +19,60 @@ public class ScriptNaturalTest {
         assertTrue(ScriptNatural.printed(page, 480, 240, 120, 110, 20));
         assertFalse(ScriptNatural.printed(page, 480, 240, 120, 30, 20));
     }
+    private static final int W = 360, H = 520;
+    private final byte[] ink = new byte[W*H];
+
+    private void box(int x, int y, int w, int h) {
+        for (int row=y; row<y+h; row++) Arrays.fill(ink,row*W+x,row*W+x+w,(byte)35);
+    }
+
+    private ScorePageInterpretation sample(int accidental, boolean upperRight, boolean lowerRight) {
+        Arrays.fill(ink,(byte)245);
+        for (int row=0; row<5; row++) box(12,50+row*20,330,2);
+        box(124,84,13,13);
+        box(136,50,2,40);
+        box(94,50,2,49);
+        box(105,82,2,17);
+        box(94,82,13,4);
+        box(94,95,13,4);
+        if (upperRight) box(105,50,2,32);
+        if (lowerRight) box(105,99,2,31);
+        var note = new ScoreNoteEvent(0,130f/W,4,0,3,90f/H,false,0,0,accidental,1);
+        return new ScorePageInterpretation(java.util.List.of(new MeasureRegion(0,1,0,1)),java.util.List.of(note));
+    }
+
+    private ScorePageInterpretation review(ScorePageInterpretation input, byte[] raw) {
+        return ScriptNatural.ensemble(input,ink,raw,W,H,java.util.List.of(
+                new PlayingTechniqueDetector.Staff(50,130,20,0,3),
+                new PlayingTechniqueDetector.Staff(210,290,20,1,3),
+                new PlayingTechniqueDetector.Staff(370,450,20,2,3)));
+    }
+
+    @Test public void naturalRequiresIndependentTailsAndKeepsAllOtherNoteFields() {
+        for (int accidental : new int[]{ScoreNoteEvent.ACCIDENTAL_FROM_KEY,ScoreNoteEvent.ACCIDENTAL_FLAT}) {
+            var input = sample(accidental,false,true);
+            var output = review(input,ink.clone());
+            assertEquals(input.notes().get(0).withWrittenAccidental(0),output.notes().get(0));
+            assertEquals(input.clockContextSource(),output.clockContextSource());
+            assertEquals(input.beamSource(),output.beamSource());
+            assertSame(output,review(output,ink.clone()));
+        }
+    }
+
+    @Test public void flatSharpSourceDisagreementAndCrowdingVetoReassignment() {
+        var input = sample(2,false,false);
+        var flat = ink.clone();
+        assertSame(input,review(input,flat));
+        sample(2,true,true);
+        box(94,99,2,31);
+        assertSame(input,review(input,ink.clone()));
+        sample(2,false,true);
+        assertSame(input,review(input,flat));
+        assertSame(input,review(input,ink));
+        var other = new ScoreNoteEvent(0,100f/W,5,0,3,80f/H,false,0,0,2,1);
+        var crowded = new ScorePageInterpretation(input.measures(),java.util.List.of(other,input.notes().get(0)));
+        assertSame(crowded,review(crowded,ink.clone()));
+        var sharp = sample(1,false,true);
+        assertSame(sharp,review(sharp,ink.clone()));
+    }
 }

@@ -124,6 +124,27 @@ final class StaffGeometryReview {
     // Use the original paper for both frames, independently of segmented lines.
     record Pair(float upper, float lower, float step, float unitX, float contrast, int width, byte[] source) {}
 
+    // An unjoined preview can mistake the two hooks for an isolated
+    // approach. Keep that approach if any oblique ink survives on the
+    // incoming side of the target away from the staff rules.
+    static boolean clearApproach(Pair frame, ScoreNoteEvent n, float x) {
+        if (frame == null || frame.source() == null || frame.width() <= 0) return false;
+        int w = frame.width(), h = frame.source().length / w;
+        float g = w * frame.unitX();
+        int left = Math.round(x * w - 1.6f * g), right = Math.round(x * w - .8f * g);
+        int first = Math.round(n.pageY() * h), last = first + Math.round(1.6f * g);
+        float bottom = (n.staffIndex() == 0 ? frame.upper() : frame.lower()) * h;
+        if (!(g >= 9 && g <= 24 && left >= 0 && right < w && first >= 0 && last < h)) return false;
+        for (int row = first; row <= last; row++) {
+            float phase = (bottom - row) / g;
+            int line = Math.round(phase);
+            if (line >= 0 && line <= 4 && Math.abs(phase - line) < .14f) continue;
+            for (int col = left; col <= right; col++)
+                if ((frame.source()[row * w + col] & 255) < 190) return false;
+        }
+        return true;
+    }
+
     static Pair frame(byte[] gray, int w, int h, float start, float end) {
         return fit(gray, w, h, start, end, 10);
     }

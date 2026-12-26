@@ -135,7 +135,7 @@ final class DottedFlagClosure {
         for (var n : notes) {
             if (n.staffCount() != count || n.staffIndex() < 0 || n.staffIndex() >= count
                     || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()) return page;
-            if (n.augmentationDots() == 1 && n.beamCount() <= 1
+            if (n.augmentationDots() == 1 && n.beamCount() <= 2
                     || n.beamCount() == 0 && n.unbeamedDurationBeats() == 1 && n.stemDirection() == 1)
                 candidate = true;
         }
@@ -185,7 +185,7 @@ final class DottedFlagClosure {
         var notes = page.notes();
         float span = (bar.right() - bar.left()) * ink.w;
         double time = 0;
-        boolean dotted = false;
+        boolean dotted = false, shortDotted = false;
         long mask = 0;
         for (int start = 0, end; start < ids.size(); start = end) {
             int index = ids.get(start);
@@ -242,6 +242,21 @@ final class DottedFlagClosure {
                     value = .25;
                 }
             }
+            // A dotted sixteenth and a thirty-second close the same half-beat.
+            // Verify the third ribbon before shortening a detached attack.
+            if (shortDotted && value == .25 && n.beamCount() == 2 && n.augmentationDots() == 0
+                    && end == start + 1 && direction != 0 && !owned.get(index)
+                    && !page.clockContextSource().ownsNote(index) && !n.tiedFromPrevious()
+                    && n.boundaryTies() == 0 && time % .5 == .375) {
+                float x = bar.left() * ink.w + span * n.positionInMeasure();
+                float y = n.pageY() * ink.h;
+                if (ink.triple(x, y, gap, direction < 0)
+                        && PairedTremoloInk.stem(ink.gray, ink.w, ink.h, x, y, gap, direction) != null) {
+                    mask |= 1L << start;
+                    value = .125;
+                }
+            }
+            shortDotted = n.augmentationDots() == 1 && value == .375;
             dotted = n.augmentationDots() == 1 && value == .75;
             time += value;
         }

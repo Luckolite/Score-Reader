@@ -148,4 +148,25 @@ public class DottedFlagClosureTest {
         assertEquals(1, result.notes().get(1).beamCount());
         assertEquals(0, result.notes().get(3).beamCount());
     }
+
+    @Test public void thirdReturnNeedsAStemAndAnOverfullHalfBeat() {
+        var notes = List.of(
+                new ScoreNoteEvent(0, .12f, 4, 0, 1, .5f, false, 1, 2, 2, 0).withStemDirection(1),
+                new ScoreNoteEvent(0, .5f, 4, 0, 1, .5f, false, 0, 2, 2, 0).withStemDirection(1),
+                new ScoreNoteEvent(0, .8f, 4, 0, 1, .5f, false, 0, 1, 2, 0).withStemDirection(1));
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 2, 8)));
+        var line = List.of(new PlayingTechniqueDetector.Staff(208, 272, 16, 0, 1));
+        byte[] labels = new byte[ink.length];
+        for (int root : new int[]{28, 41, 54})
+            for (int i = 0; i < 12; i++)
+                for (int j = 0; j < 5; j++) ink[(240 - root - j + i / 3) * W + 209 + i] = 0;
+        assertSame(page, DottedFlagClosure.shortFlags(page, labels, ink, W, H, line));
+        for (int y = 182; y <= 240; y++) ink[y * W + 209] = 0;
+        var result = DottedFlagClosure.shortFlags(page, labels, ink, W, H, line);
+        assertEquals(3, result.notes().get(1).beamCount());
+        assertSame(result, DottedFlagClosure.shortFlags(result, labels, ink, W, H, line));
+        var longer = page.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 8)));
+        assertSame(longer, DottedFlagClosure.shortFlags(longer, labels, ink, W, H, line));
+    }
 }

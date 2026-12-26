@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.luckolite.interpreter;
 
+import java.util.List;
+import java.util.ArrayList;
+
 /** Staggered shafts joined by two slanting bars, not an extra beamed attack. */
 final class ScriptNatural {
     static boolean printed(byte[] ink, int w, int h, float cx, float cy, float g) {
@@ -68,4 +71,127 @@ final class ScriptNatural {
         return false;
     }
 
+    // The first pass can mistake the loop for a flat or discard the sign
+    // entirely. Keep all existing owners and clocks when changing the mark.
+    static ScorePageInterpretation ensemble(ScorePageInterpretation score, byte[] gray, byte[] raw,
+            int w, int h, List<PlayingTechniqueDetector.Staff> rows) {
+        if (rows == null || rows.size() < 3 || raw == null || gray == null || raw == gray
+                || raw.length != (long) w*h || gray.length != raw.length) return score;
+        var notes = score.notes();
+        ArrayList<ScoreNoteEvent> edited = null;
+        for (var row : rows) {
+            float gap = row.gap();
+            if (row.count() < 3 || !(gap >= 9 && gap <= 26)) continue;
+            var source = new LoopedDownFlags.Ink(raw,w,h,gap);
+            var prepared = new LoopedDownFlags.Ink(gray,w,h,gap);
+            ScoreNoteEvent previous = null;
+            for (int i=0; i<notes.size(); i++) {
+                var n = notes.get(i);
+                if (n.staffCount() != row.count() || n.staffIndex() != row.index()) continue;
+                // Columns are commonly ordered by measure and x, interleaving the staves.
+                // Skip crowded pairs cheaply, then verify the full lane for each match.
+                var before = previous;
+                previous = n;
+                if (n.staffStep()<0 || n.staffStep()>8 || n.tiedFromPrevious() || n.crossStaffBeam()
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        && n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT
+                        || n.measureIndex()<0 || n.measureIndex()>=score.measures().size()) continue;
+                int y = Math.round(n.pageY()*h);
+                if (Math.abs(y-row.top()-(8-n.staffStep())*.5f*gap)>.62f*gap) continue;
+                var measure = score.measures().get(n.measureIndex());
+                float width = (measure.right()-measure.left())*w;
+                int x = Math.round(measure.left()*w+n.positionInMeasure()*width);
+                if (before != null && crowds(before,n,width,gap)) continue;
+                if (x < measure.left()*w+2.4f*gap || !source.dark(x,y,150)
+                        || !staggered(source,prepared,x,y) || source.mass(x,y)<48 || prepared.mass(x,y)<55
+                        || crowded(notes,n,width,gap)) continue;
+                if (edited == null) edited = new ArrayList<>(notes);
+                edited.set(i,n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL));
+            }
+        }
+        if (edited == null) return score;
+        return new ScorePageInterpretation(score.measures(), edited, score.firstMeasureNumber(),
+                score.keyChanges(), score.tempoChanges(), score.meterChanges(), score.rests(), score.techniqueChanges(),
+                score.dynamicChanges(), score.playbackDirections(), score.expressiveEvents(), score.slurSource(),
+                score.openingPickup(), score.tremoloSource(), score.multiRestGroups(), score.beamSource(),
+                score.clockContextSource());
+    }
+
+    private static boolean crowded(List<ScoreNoteEvent> notes, ScoreNoteEvent owner, float width, float gap) {
+        for (var n : notes) if (crowds(n,owner,width,gap)) return true;
+        return false;
+    }
+
+    private static boolean crowds(ScoreNoteEvent n, ScoreNoteEvent owner, float width, float gap) {
+        if (n == owner || n.measureIndex() != owner.measureIndex() || n.staffIndex() != owner.staffIndex()) return false;
+        float d = (owner.positionInMeasure()-n.positionInMeasure())*width;
+        return d > -.7f*gap && d < 2.45f*gap;
+    }
+
+    // Staggered stems of a handwritten natural can lean away from
+    // the eye. Both tails must end on opposite sides of the opening.
+    static boolean staggered(LoopedDownFlags.Ink raw,LoopedDownFlags.Ink gray,int x,int y) {
+        // An adjacent head may fill the middle. Check for a shaft on
+        // both sides of the staff position before searching for an eye.
+        for (int sign=-1;sign<=1;sign+=2) {
+            int shaft=0;
+            for (int d=0;d<6;d++) {
+                int v=y+sign*raw.dx(.94+.13*d);
+                if (raw.band(v,x-raw.dx(2.58),x-raw.dx(.64),183)>0) shaft++;
+            }
+            if (shaft<3) return false;
+        }
+        int hits=0,split=0;
+        for (int d=-4;d<=4;d++) {
+            int v=y+raw.dx(d*.12);
+            int ink=raw.band(v,x-raw.dx(2.48),x-raw.dx(.74),177);
+            if (ink>0) hits++;
+            if (ink>=raw.dx(.3)) split++;
+        }
+        if (hits<7 || split<4) return false;
+        int r=raw.dx(.28);
+        for (int cx=x-raw.dx(2.12);cx<=x-raw.dx(.94);cx++) {
+            for (int cy=y-r;cy<=y+r;cy++) {
+                if (!eye(raw,cx,cy) || !eye(gray,cx,cy)) continue;
+                if (tail(raw,cx,cy,-1) && tail(raw,cx,cy,1)
+                        && tail(gray,cx,cy,-1) && tail(gray,cx,cy,1)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean eye(LoopedDownFlags.Ink ink,int x,int y) {
+        int a=ink.dx(.44),b=ink.dx(.26),middle=0;
+        for (int v=y-b;v<=y+b;v++)
+            if (!ink.dark(x,v,136) && ink.band(v,x-a,x-1,180)>0 && ink.band(v,x+1,x+a,180)>0) middle++;
+        if (middle<ink.dx(.18)) return false;
+        for (int sign=-1;sign<=1;sign+=2) {
+            int bars=0;
+            for (int j=ink.dx(.25);j<=ink.dx(.64);j++) {
+                int row=y+sign*j;
+                // Long horizontal ink crossing both margins is a staff line.
+                if (ink.band(row,x-b,x+b,175)>.36*ink.gap()
+                        && (ink.band(row,x-ink.dx(.94),x-a,175)<ink.dx(.34)
+                        || ink.band(row,x+a,x+ink.dx(.87),175)<ink.dx(.31))) bars++;
+            }
+            if (bars<ink.dx(.11)) return false;
+        }
+        return true;
+    }
+
+    private static boolean tail(LoopedDownFlags.Ink ink,int x,int y,int sign) {
+        int n=0,far=0;
+        for (int v=ink.dx(.75);v<=ink.dx(1.68);v++) {
+            int j=y+sign*v;
+            int lo=x-ink.dx(.56),hi=x+ink.dx(.56);
+            int arm=sign<0?ink.band(j,lo,x+1,183):ink.band(j,x-1,hi,183);
+            int blank=sign<0?ink.band(j,x+ink.dx(.19),hi,151):ink.band(j,lo,x-ink.dx(.19),151);
+            if (arm>0 && blank==0 && arm<=ink.dx(.39)) {
+                n++;
+                if (v>=ink.dx(1.27)) far++;
+            }
+        }
+        return n>=ink.dx(.35) && far>=Math.max(2,ink.dx(.11));
+    }
 }

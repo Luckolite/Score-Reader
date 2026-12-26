@@ -52,4 +52,26 @@ public final class TwinFlagReviewTest {
             assertFalse(RecognitionReview.twinFlag(cropped, .5, n));
         }
     }
+
+    @Test public void aThinReturnMustEnterFromTheShaftSideAndLeaveTheDotSpaceClear() {
+        for (int gap = 9; gap <= 24; gap++) for (int sign : new int[]{-1, 1}) {
+            int w = gap * 12;
+            var paper = new byte[w*w];
+            var frame = new StaffGeometryReview.Pair(.4f, .8f, gap/(float)w, gap/(float)w, 65, w, paper);
+            for (int step : new int[]{2, 3}) {
+                var note = new ScoreNoteEvent(0, .5f, step, 0, 2, .5f, false, 0, 2, 2, 0)
+                        .withStemDirection(sign);
+                int x = w / 2 + gap;
+                for (int side : new int[]{-1, 1}) {
+                    int center = w / 2 + (step == 2 ? side * Math.round(.5f * gap) : 0);
+                    Arrays.fill(paper, (byte) 255);
+                    for (int dy = 0; dy <= .35f * gap; dy++) paper[(center - sign * dy)*w+x+dy/3] = 60;
+                    assertTrue(RecognitionReview.clearDotSpace(frame, .5, note));
+                    int dot = x + Math.round(.51f * gap);
+                    for (int dy = -1; dy <= 1; dy++) paper[(center+dy)*w+dot] = 80;
+                    assertFalse(RecognitionReview.clearDotSpace(frame, .5, note));
+                }
+            }
+        }
+    }
 }

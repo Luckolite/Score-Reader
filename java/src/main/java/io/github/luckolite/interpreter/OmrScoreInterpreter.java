@@ -2374,6 +2374,8 @@ final class OmrScoreInterpreter {
         recoverNarrowStacks(labels, gray, annotationGray, width, height, staffs, heads, recoveredFilledFragmentHeads);
         recoverOpenSeconds(labels, gray, annotationGray, width, height, staffs, symbolComponents, heads,
                 reservedHeads, unlabelledHalfShafts, ruledHalfChordColumns);
+        recoverIsolatedOpenHeads(labels, gray, annotationGray, width, height, staffs,
+                symbolComponents, heads, unlabelledHalfShafts);
         recoverOpposedHeads(symbolComponents, heads, staffs, labels, gray, annotationGray, width, height);
         heads.addAll(recoverSymbolBassChordMembers(labels, gray, annotationGray, width, height, staffs, heads));
         var closedTrebleDyads = recoverClosedTrebleDyads(gray, annotationGray, width, height, staffs,
@@ -43234,6 +43236,101 @@ final class OmrScoreInterpreter {
             }
         }
         return false;
+    }
+
+    /** Recover a lone open head split into symbol fragments at a capped shaft. */
+    private static void recoverIsolatedOpenHeads(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            List<Staff> staffs, List<Component> symbols, List<Component> heads, Map<Component, Integer> shafts) {
+        if (gray == raw || !sameRaster(gray, raw) || !sameRaster(labels, gray)
+                || labels.length != (long) width * height) return;
+        boolean large = false;
+        for (var staff : staffs) if (staff.pitchGap >= 16) large = true;
+        if (!large) return;
+        for (Component seed : symbols) {
+            if (seed.area < 40 || seed.maxX - seed.minX < 8) continue;
+            Staff staff = nearestHeadStaff(staffs, seed.centerY);
+            if (staff == null) continue;
+            float g = staff.pitchGap;
+            int w = seed.maxX - seed.minX + 1, h = seed.maxY - seed.minY + 1;
+            if (g < 16 || g > 36 || w < .55f * g || w > 1.4f * g || h < .32f * g || h > 1.15f * g
+                    || seed.area < g * g * .14f || seed.area > g * g * .55f
+                    || seed.centerX < 2 * g || seed.centerX >= width - 2 * g
+                    || seed.centerY < 4.75f * g || seed.centerY >= height - 4.75f * g) continue;
+            float bottom = staff.pitchBottom + staff.pitchSlope * (seed.centerX - width * .5f);
+            // A bowl in a space can be tested for a clear outline between the staff rules.
+            int step = Math.round((bottom - seed.centerY) / g - .5f) * 2 + 1;
+            if (step < 1 || step > 7) continue;
+            int y = Math.round(bottom - step * .5f * g);
+            if (Math.abs(seed.centerY - y) > .38f * g) continue;
+            // Both sides are possible until the shaft is traced. Reject opposing stems.
+            int direction = 0, axis = -1, best = 0;
+            for (int side = -1; side <= 1; side += 2) {
+                for (int dx = Math.round(.32f * g); dx <= .78f * g; dx++) {
+                    int x = Math.round(seed.centerX) + side * dx;
+                    int ink = 0;
+                    for (int dy = Math.round(.8f * g); dy <= 3.3f * g; dy++) {
+                        int at = (y - side * dy) * width + x;
+                        int shade = Math.max(gray[at] & 255, raw[at] & 255);
+                        if (shade >= 155 || labels[at] != OmrMeasurePostProcessor.STEM_OR_REST) {
+                            ink = 0;
+                            break;
+                        }
+                        ink += 255 - shade;
+                    }
+                    if (ink == 0) continue;
+                    if (direction == -side) {
+                        best = -1;
+                        break;
+                    }
+                    if (ink > best) {
+                        best = ink;
+                        axis = x;
+                        direction = side;
+                    }
+                }
+            }
+            if (best <= 0) continue;
+            boolean near = false;
+            for (var head : heads)
+                if (Math.abs(head.centerX - seed.centerX) < 1.65f * g
+                        && Math.abs(head.centerY - seed.centerY) < 1.5f * g) {
+                    near = true;
+                    break;
+                }
+            if (near) continue;
+            float center = axis - direction * .55f * g;
+            Component recovered = openSecondMember(gray, raw, width, center, y, g);
+            if (recovered == null || !isolatedHalfOutline(labels, gray, raw, width, recovered, direction, g)) continue;
+            heads.add(recovered);
+            shafts.put(recovered, direction);
+        }
+    }
+
+    private static boolean isolatedHalfOutline(byte[] labels, byte[] gray, byte[] raw, int width,
+            Component head, int side, float gap) {
+        int cx = Math.round(head.centerX), cy = Math.round(head.centerY);
+        int mixed = 0, rim = 0;
+        for (int y = head.minY; y <= head.maxY; y++)
+            for (int x = head.minX; x <= head.maxX; x++) {
+                int at = y * width + x;
+                if (Math.max(gray[at] & 255, raw[at] & 255) >= 155) continue;
+                if (labels[at] == OmrMeasurePostProcessor.SYMBOL) mixed++;
+                if (labels[at] == OmrMeasurePostProcessor.NOTEHEAD) rim++;
+            }
+        if (mixed < .28f * gap * gap || rim < .018f * gap * gap) return false;
+        for (int dy = -Math.round(1.25f * gap); dy <= 4.05f * gap; dy++) {
+            float row = dy / gap;
+            if (Math.abs(row - Math.round(row - .5f) - .5f) < .15f) continue;
+            int y = cy - side * dy;
+            for (int dx = -Math.round(.92f * gap); dx <= 1.19f * gap; dx++) {
+                float column = dx / gap;
+                if (Math.abs(row) <= .59f && Math.abs(column) < .69f) continue;
+                if (row >= 0 && row < 3.68f && Math.abs(column - .55f) < .15f) continue;
+                int at = y * width + cx + side * dx;
+                if (Math.min(gray[at] & 255, raw[at] & 255) < 155) return false;
+            }
+        }
+        return true;
     }
 
     private static Component openSecondMember(byte[] gray, byte[] raw, int width, float x, float y, float gap) {

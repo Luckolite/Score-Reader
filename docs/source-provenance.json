@@ -2691,16 +2691,16 @@
       "source_sha256": "54a654f79d9a3d0f0de9d1a12c11c1ba1fdab4f431fc711dd0b030f91d040cdb",
       "source_normalized_sha256": "408dad301533dc6c9d137f610d839f37a4acdecd2f7a8722854f58d1c52b4a18",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
-      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
-      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
+      "standalone_normalized_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both generated guides and inline standalone prefer the existing opening meter before considering the registered pair.",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
       "layout_sync_review": "Both select registered origins then paired-header evidence only if no earlier opening meter is present. The guide template supplies its own list insertion prefix.",
       "integrated_source_review": "Both recover partial paired signatures and use overlapping voice evidence for opening measure lengths. Standalone inlines the generated step. Both select registered origins then paired-header evidence only if no earlier opening meter is present. The guide template supplies its own list insertion prefix.",
-      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "PairedStaffHeaderTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedStaffHeaderTest.java",
@@ -8403,15 +8403,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "ebcc370d062342d7fcf06c73d55cfd4d1ab7c29763a2b34cee06b22837d36e0e",
+      "source_sha256": "382da13f60d0116b362ea6c4f0d836721f303e6a6071e3216384bb8aa4751d4a",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "ebcc370d062342d7fcf06c73d55cfd4d1ab7c29763a2b34cee06b22837d36e0e",
+      "source_normalized_sha256": "382da13f60d0116b362ea6c4f0d836721f303e6a6071e3216384bb8aa4751d4a",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "cd057f251fd0ddcc1f064a2b1353c0417dd4c93b6e5d957beb14c63cf1a56b42",
+      "standalone_sha256": "71d2c9cb8bd73da64d6f0d8be596cc1ca2637182b1befc24b4fe4ed410e674d8",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "f9990234b2e32840174dffdf074a698c0500a378",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8422,7 +8422,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "cd057f251fd0ddcc1f064a2b1353c0417dd4c93b6e5d957beb14c63cf1a56b42",
+      "standalone_normalized_sha256": "71d2c9cb8bd73da64d6f0d8be596cc1ca2637182b1befc24b4fe4ed410e674d8",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8644,7 +8644,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Separate small sharps from rests and verify their opening owner in both exposures. Resolve split hollow second outlines from either fragment and reject paired F-clef dots only beside a confirmed clef."
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -13406,10 +13406,10 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "72c8c1ef9e126e1232895e62f9cf16dd7524ef877852a79f6281b10c0795fb30",
       "source_normalized_sha256": "72c8c1ef9e126e1232895e62f9cf16dd7524ef877852a79f6281b10c0795fb30",
-      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
       "license": "Apache-2.0",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13421,7 +13421,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_normalized_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13653,7 +13653,7 @@
       "sequence104_review": "Native entry passes the exact provisional crop meter to the paired pulse resolver. Standalone SheetInterpreter already resolves pulse before Main suggests a cropped meter. Verified identical score fields with 6/8 in both decoders.",
       "sequence105_review": "The repeated opening clock runs before secondary beam reconciliation on both paths. The guide generator includes the hook from its shared completion fragment. Standalone also checks the supplied meter.",
       "local_integration_review": "Retain app/worker guide template and standalone inline adapter. Run retained beam consensus on later pages, then B108 closing-rest and ledger-tuplet stages.",
-      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -20453,11 +20453,11 @@
       "source_path": "tools/guide-sources/fragments/note-rhythm.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "source_sha256": "c4501e58783a0c585e73cc8377f54c5ba4612b8136690bc156c07dc81b1fab6e",
       "source_normalized_sha256": "c4501e58783a0c585e73cc8377f54c5ba4612b8136690bc156c07dc81b1fab6e",
-      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
-      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
+      "standalone_normalized_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
       "historical_piano_voice_review": "The generated Android and Windows guide callers and standalone use the same low ledger half-rest call after pedal-alias removal and before triplet handling.",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "The same header reader and meter ownership run between multi-rest projection and whole-meter handling in the two templates and inline standalone.",
@@ -20469,7 +20469,7 @@
       "sequence57_review": "Reviewed corresponding optical and timing changes in both implementations of note-rhythm.java.",
       "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of note-rhythm.java.",
       "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of note-rhythm.java.",
-      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "BeamedNaturalRestOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamedNaturalRestOwnership.java",
@@ -22310,15 +22310,15 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "source_sha256": "d959f3f78fcd9c46b11aaa448fb68e3f86341d469c9b21ddab08a6f11563459a",
       "source_normalized_sha256": "325ab53b867c59fc9e584d57241d5415602d1f60b3b9588c9d4942d003a16bb8",
-      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
-      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
+      "standalone_normalized_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
       "layout_sync_review": "The six fingering filter calls match the standalone source in order, owners and both raster arguments. The app uses generated OCR words and aligned staves. Standalone additionally retains octave export metadata and uses the shared-shaft pass through SixteenthBeamRailAlias.remove.",
       "integrated_source_review": "Android and Windows generate the alias filters from this fragment. SheetInterpreter invokes the whole and paired filters and delegates harmonic and staff cleanup to FingeringAnnotationFilter. The six fingering filter calls match the standalone source in order, owners and both raster arguments. The app uses generated OCR words and aligned staves. Standalone additionally retains octave export metadata and uses the shared-shaft pass through SixteenthBeamRailAlias.remove.",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "OctaveFloodFillTraversalParityTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OctaveFloodFillTraversalParityTest.java",
@@ -22506,41 +22506,41 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "source_sha256": "099933708232fe7ec73734f7394043ef50da6344bc9201a96fa27525a88a1812",
       "source_normalized_sha256": "43dff697fcd129b3e0be423957a9bbf4b9fd142c70c529973b39e9dd2e2dfe90",
-      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
-      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
+      "standalone_normalized_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
       "layout_sync_review": "Both capture source beams after closing dyads and tertiary beamlets, then check unclaimed dense pages and paired slurs. Standalone also resolves closed dotted hooks and captures harmonic ownership first.",
       "integrated_source_review": "Both run the shared printed beam recovery with raw and prepared images. The app uses a generated phase and standalone calls the decoder directly. Both capture source beams after closing dyads and tertiary beamlets, then check unclaimed dense pages and paired slurs. Standalone also resolves closed dotted hooks and captures harmonic ownership first.",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "prepare-expression.java.inc": {
       "source_path": "tools/guide-sources/fragments/prepare-expression.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "source_sha256": "306a08a3335d75eef25dce2d9467af86fdb605fbbfbc67ad5d6ea24a17a4d963",
       "source_normalized_sha256": "6d64d5ec7ae7f487df8d7f45f05e99bd0a36b78b635aa3d7c9d64b336ba648cd",
-      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
-      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
+      "standalone_normalized_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
       "layout_sync_review": "The guides provide generated dynamic, direction and text adapters. Standalone uses its annotation lists and the same opening pickup, fermata and navigation readers.",
       "integrated_source_review": "The generated guide prepares expression inputs for the app page model. The standalone page pipeline builds the corresponding observations inline and exports them through Main. The guides provide generated dynamic, direction and text adapters. Standalone uses its annotation lists and the same opening pickup, fermata and navigation readers.",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "measure-boundaries.java.inc": {
       "source_path": "tools/guide-sources/fragments/measure-boundaries.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "source_sha256": "d2d0c73898343ef203351b12c966431cf78c99ef652943ec41e5e66d995701ff",
       "source_normalized_sha256": "1d73e8ed33cbfc7fc9be56c26e5f7943032fac99a12b75af79a14ad9e2282cb1",
-      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
-      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
+      "standalone_normalized_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
       "layout_sync_review": "Both restore clipped openings and closings and recover interrupted header meters. Standalone performs its ledger and overlapping-row checks before evaluating interrupted openings. The guides provide a boundary reader.",
       "integrated_source_review": "Both call PairedBeamDivider and ContinuousBeamDivider before assigning the remaining boundaries. The generated fragment serves Android and the Windows worker. Standalone inlines these calls in SheetInterpreter.",
       "sequence48_review": "HeaderMeterBoundary runs after FingeringGuideBarlines in both the shared fragment and standalone recognition path.",
@@ -22548,7 +22548,7 @@
       "sequence49_review": "Preserve header removal evidence across meter inference and printed system start checks.",
       "sequence57_review": "Reviewed corresponding optical and timing changes in both implementations of measure-boundaries.java.",
       "sequence90_review": "Retain the original header for independent bracket recovery. Never restore a dismissed instrument-name column.",
-      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "PenultimateHarmonicQuarterClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClockTest.java",
@@ -22824,13 +22824,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "c7d3cbefc2a872b90d172393773f75c2d896d84eca5e649c58813a6ea0d65d25",
-      "standalone_normalized_sha256": "c7d3cbefc2a872b90d172393773f75c2d896d84eca5e649c58813a6ea0d65d25",
-      "source_sha256": "7148ddb6baa40f1d433743eef0d3bc498f1be796090a17f8f760b9fa60ad2480",
-      "source_normalized_sha256": "7148ddb6baa40f1d433743eef0d3bc498f1be796090a17f8f760b9fa60ad2480",
-      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "standalone_sha256": "fdb315e674adc5d4aed5ad22662791c26543d6eb152b0f60fdb01de88cbb2acd",
+      "standalone_normalized_sha256": "fdb315e674adc5d4aed5ad22662791c26543d6eb152b0f60fdb01de88cbb2acd",
+      "source_sha256": "613c51a574169348f5ffa2362e16e9d6e8c7d016e23627ef6e476b8d897ba770",
+      "source_normalized_sha256": "613c51a574169348f5ffa2362e16e9d6e8c7d016e23627ef6e476b8d897ba770",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "layout_review": "Package rename only. Both readers share layout and timing checks.",
-      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -28261,29 +28261,29 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedFlagClosure.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DottedFlagClosure.java",
       "license": "Apache-2.0",
-      "source_sha256": "8b62754e26ff8740727c210a1218192fdebaf956799c562d9cd71a9ad60913c5",
-      "source_normalized_sha256": "8b62754e26ff8740727c210a1218192fdebaf956799c562d9cd71a9ad60913c5",
-      "standalone_sha256": "07665675d7b42b917da6d458a35f225659fd57bbaf0d6e0d035723e7159acd23",
-      "standalone_normalized_sha256": "07665675d7b42b917da6d458a35f225659fd57bbaf0d6e0d035723e7159acd23",
-      "reviewed_app_commit": "4d981be9fcf90c0dde87c8bca2179c7a31361da9",
+      "source_sha256": "4f027e8d90d4a4a0562ef5d2e99274a7793be1b11cd962171469e6537204ad9f",
+      "source_normalized_sha256": "4f027e8d90d4a4a0562ef5d2e99274a7793be1b11cd962171469e6537204ad9f",
+      "standalone_sha256": "c18cd690812c621e2974336edbba74f3d1606ac39db7f9f76d0e3dd6ac5c4456",
+      "standalone_normalized_sha256": "c18cd690812c621e2974336edbba74f3d1606ac39db7f9f76d0e3dd6ac5c4456",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "reviewed_source_state": "committed-app-source",
       "sequence50_review": "Reviewed corresponding optical and timing changes in both implementations of DottedFlagClosure.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of DottedFlagClosure.",
-      "accuracy_review": "Use original detail for a compact staff inset on white paper, project its guide and preserve explicit layout modes. Require paired printed signs for overlong denominator aliases and close isolated flagged rhythms against the written meter."
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "DottedFlagClosureTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedFlagClosureTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DottedFlagClosureTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "7c3c73cf94ba8d12cd69e8d0f179c53fce587d65ca5436b1c57a9af074244167",
-      "source_normalized_sha256": "7c3c73cf94ba8d12cd69e8d0f179c53fce587d65ca5436b1c57a9af074244167",
-      "standalone_sha256": "59b251b48c94465b7965a7cc33a14e6be0da3b29caaaec331edd78ef9e1e0ad0",
-      "standalone_normalized_sha256": "59b251b48c94465b7965a7cc33a14e6be0da3b29caaaec331edd78ef9e1e0ad0",
-      "reviewed_app_commit": "f8a9a02b97cedbf20ae0ffc8360cb1e5c4317390",
+      "source_sha256": "89c9f7ed02364a298a0ce1a214875167a7ad5dbfc7647ad6c022ff6460b75cde",
+      "source_normalized_sha256": "89c9f7ed02364a298a0ce1a214875167a7ad5dbfc7647ad6c022ff6460b75cde",
+      "standalone_sha256": "0c5a0af6b30fe7004bd9c6919dab1128bc0ee2751c8454d4ed09900e4b8c0c64",
+      "standalone_normalized_sha256": "0c5a0af6b30fe7004bd9c6919dab1128bc0ee2751c8454d4ed09900e4b8c0c64",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "reviewed_source_state": "committed-app-source",
       "sequence50_review": "Procedural paired controls for DottedFlagClosure.",
       "review_note": "Procedural paired controls for DottedFlagClosure.",
-      "accuracy_review": "Check miniature hollow seconds on both exposures. Use a connected shaft, two visible hook bands and written duration closure to confirm detached sixteenths. Exclude straight rails from tie sampling and staff/shaft intersections from articulation marks."
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "IsolatedBeamEndsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/IsolatedBeamEndsTest.java",
@@ -31110,25 +31110,27 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScriptNatural.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScriptNatural.java",
       "license": "Apache-2.0",
-      "source_sha256": "d67f1b9795d285e90c933c20295800e9dac0eb2fe1f1f900712659fb35037e87",
-      "source_normalized_sha256": "be1a29195fea0490de2c3a3b0a4b6c934aef13ea61c951ee895d53b4156edc35",
-      "standalone_sha256": "ae059516d65cce5e7cfc7dfcb2f7bd438c79159b9ce4ae5a6a6ea7eb8b88982e",
-      "standalone_normalized_sha256": "84c2fa53e3fb20f18849ca1429f64cf090d59df738ba5e8ff9e4b66297b0c22f",
-      "reviewed_app_commit": "a6c843cc5262424dff2336bcfdb433a883ddac93",
+      "source_sha256": "68006fcc9d630c8a621c194b19f96043ddec2b960eb3ebf5f79ccbf56e605343",
+      "source_normalized_sha256": "68006fcc9d630c8a621c194b19f96043ddec2b960eb3ebf5f79ccbf56e605343",
+      "standalone_sha256": "606d54a74a418ff9a81f0c46bcd123b941a700987496853c44a05663c73f8448",
+      "standalone_normalized_sha256": "606d54a74a418ff9a81f0c46bcd123b941a700987496853c44a05663c73f8448",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters."
+      "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters.",
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "ScriptNaturalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScriptNaturalTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScriptNaturalTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "42857f737ef35c44d1bb76252a5fc410e9dc2a23efea631c0ef1a66d5525e9d4",
-      "source_normalized_sha256": "42857f737ef35c44d1bb76252a5fc410e9dc2a23efea631c0ef1a66d5525e9d4",
-      "standalone_sha256": "412d025040ef6928b49af4bb19b945954cf4fec1f6a4e30e0d69ca1966683606",
-      "standalone_normalized_sha256": "412d025040ef6928b49af4bb19b945954cf4fec1f6a4e30e0d69ca1966683606",
-      "reviewed_app_commit": "3058049d46fc0dcf102fbdc2923f68eba789f51c",
+      "source_sha256": "1cde21bd2691a208d69c6e1bb9f9809e2d05d9a9d00041e74cc47de555628213",
+      "source_normalized_sha256": "1cde21bd2691a208d69c6e1bb9f9809e2d05d9a9d00041e74cc47de555628213",
+      "standalone_sha256": "97d4f783469f87f4be986a7dad98c01c547a8672557d53276e0bdf8097cd3432",
+      "standalone_normalized_sha256": "97d4f783469f87f4be986a7dad98c01c547a8672557d53276e0bdf8097cd3432",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Review paired handwritten source geometry, signatures, natural signs, repeated rhythm and rest evidence while retaining platform adapters."
+      "review_note": "Review paired handwritten source geometry, signatures, natural signs, repeated rhythm and rest evidence while retaining platform adapters.",
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "ScriptTerminalInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScriptTerminalInk.java",
@@ -31400,12 +31402,12 @@
       "license": "Apache-2.0",
       "source_sha256": "a1385026c8759b1770c48d818ada80a9475cdc3da62027677fae8070f6d39f58",
       "source_normalized_sha256": "7db504f10921da91c05e74037bb6c5d74fd6a42e66a78214de75a2068cae4166",
-      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
-      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
-      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "standalone_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
+      "standalone_normalized_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "AlignedAugmentations.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AlignedAugmentations.java",
@@ -32638,14 +32640,14 @@
       "source_path": "tools/guide-sources/fragments/guide-completion.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
-      "source_sha256": "c42c41ff4c87d7392519c72bf780f63550123ac930b38ab6cf695a7a9c7b2771",
-      "source_normalized_sha256": "c42c41ff4c87d7392519c72bf780f63550123ac930b38ab6cf695a7a9c7b2771",
-      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
-      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
-      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "source_sha256": "699c9d5cb020b62f4034cbade89fb0617c53bcb175e38a036001d0692781ce6d",
+      "source_normalized_sha256": "699c9d5cb020b62f4034cbade89fb0617c53bcb175e38a036001d0692781ce6d",
+      "standalone_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
+      "standalone_normalized_sha256": "cd2a812e6bbbf9e4319115a95ebac612def690d151652f245a048efb357917b5",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "CompoundEighthLanesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundEighthLanesTest.java",
@@ -32819,12 +32821,12 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffGeometryReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffGeometryReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "13447a015675d48f3aedc5144d69c95225904bd3fa988eb10cab5e1763f9cfa1",
-      "source_normalized_sha256": "13447a015675d48f3aedc5144d69c95225904bd3fa988eb10cab5e1763f9cfa1",
-      "standalone_sha256": "36ad846564a8724de541f9fe878702222d5bb0ed1fd445dde863b943c6aeb3cc",
-      "standalone_normalized_sha256": "36ad846564a8724de541f9fe878702222d5bb0ed1fd445dde863b943c6aeb3cc",
-      "reviewed_app_commit": "aae4731e2d63b84117ba15ff50ee0a27b28e74ff",
-      "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence."
+      "source_sha256": "6954e63934c15c85c51fdcc870666af5a9acd922ce58a8f3d52a4722d94be66e",
+      "source_normalized_sha256": "6954e63934c15c85c51fdcc870666af5a9acd922ce58a8f3d52a4722d94be66e",
+      "standalone_sha256": "67ff04c93e3a39d020c6626105d98afbe975db6918ba1478289c4e2118296ebc",
+      "standalone_normalized_sha256": "67ff04c93e3a39d020c6626105d98afbe975db6918ba1478289c4e2118296ebc",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "StaffGeometryReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffGeometryReviewTest.java",
@@ -33589,12 +33591,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TwinFlagReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TwinFlagReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "f6fa621e713e3711b8814e33de502fecc08fab3c1fc470fc1706b2917e44a315",
-      "source_normalized_sha256": "f6fa621e713e3711b8814e33de502fecc08fab3c1fc470fc1706b2917e44a315",
-      "standalone_sha256": "34dadf1c33d80a558f2e353938752dd60ea23785e6b57fd8b715e0c356f62240",
-      "standalone_normalized_sha256": "34dadf1c33d80a558f2e353938752dd60ea23785e6b57fd8b715e0c356f62240",
-      "reviewed_app_commit": "6860fccd4153f6493f0a434917643cedac783357",
-      "accuracy_review": "Check the printed flag returns and paired clocks before accepting a fuller view. Quantize the staff crossing height to raster samples. Distinguish a single ledger-divided oval from two hollow heads. Align identical rest numeral coverage."
+      "source_sha256": "a020af0534944d680427c0d76a9234ad7c59970d5e2674b9ed038f67341d0b6f",
+      "source_normalized_sha256": "a020af0534944d680427c0d76a9234ad7c59970d5e2674b9ed038f67341d0b6f",
+      "standalone_sha256": "761bd1ccbab992d35d7a34547c4a5fcc90a523c018c897faf0737873aeb4689a",
+      "standalone_normalized_sha256": "761bd1ccbab992d35d7a34547c4a5fcc90a523c018c897faf0737873aeb4689a",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     },
     "ChordNaturalCarryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ChordNaturalCarryTest.java",
@@ -33639,6 +33641,28 @@
       "standalone_normalized_sha256": "192b9dd876c8b4b5162347632895140bc118257081f4cc25c3c694cd8026137f",
       "reviewed_app_commit": "f9990234b2e32840174dffdf074a698c0500a378",
       "accuracy_review": "Separate small sharps from rests and verify their opening owner in both exposures. Resolve split hollow second outlines from either fragment and reject paired F-clef dots only beside a confirmed clef."
+    },
+    "SingleOpenHeadTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SingleOpenHeadTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SingleOpenHeadTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "7a04719ca9b41676ee7717158a0c662aa1b4f2f3646ad959b4f92189741c4fba",
+      "source_normalized_sha256": "7a04719ca9b41676ee7717158a0c662aa1b4f2f3646ad959b4f92189741c4fba",
+      "standalone_sha256": "cb56947f24b8ee9c3e2c85e024f28c7a1c9ac4afc93bf35ccd2e8020144eca06",
+      "standalone_normalized_sha256": "cb56947f24b8ee9c3e2c85e024f28c7a1c9ac4afc93bf35ccd2e8020144eca06",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
+    },
+    "SplitStaffReviewTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SplitStaffReviewTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SplitStaffReviewTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "17918f1e745f4b129a2188c5400bfbaa99420096bf24bd656bb5e6e5e05b7b52",
+      "source_normalized_sha256": "17918f1e745f4b129a2188c5400bfbaa99420096bf24bd656bb5e6e5e05b7b52",
+      "standalone_sha256": "c2ece2b1ec96c3f9a7c636098ce0f145f44a7aa6ed3f60d2241dc684c2f7fef2",
+      "standalone_normalized_sha256": "c2ece2b1ec96c3f9a7c636098ce0f145f44a7aa6ed3f60d2241dc684c2f7fef2",
+      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
+      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
     }
   },
   "finite_curved_approach_review": {
