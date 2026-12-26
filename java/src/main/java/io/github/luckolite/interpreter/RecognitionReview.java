@@ -420,6 +420,23 @@ final class RecognitionReview {
             if (score.meterChanges().isEmpty() || line.ambiguous || peer == null || peer.ambiguous
                     || peer.sum != spans[k.bar()] || line.columns < 3) continue;
             double excess = line.sum - peer.sum;
+            // A spurious dot on a sixteenth only adds an eighth of a beat.
+            // Trigger review when the other hand prints the same attack unaugmented.
+            if (excess == .125) {
+                var last = line.starts.get(line.columns - 1);
+                if (last.beamCount() == 2 && last.augmentationDots() == 1
+                        && last.positionInMeasure() > .85f && !last.tiedFromPrevious()
+                        && last.boundaryTies() == 0) return true;
+            }
+            if (excess == .125 && line.columns == peer.columns) {
+                for (int i = 0; i < line.columns; i++) {
+                    var x = line.starts.get(i);
+                    var y = peer.starts.get(i);
+                    if (x.beamCount() == 2 && x.augmentationDots() == 1 && y.beamCount() == 2
+                            && y.augmentationDots() == 0
+                            && Math.abs(x.positionInMeasure() - y.positionInMeasure()) <= .025f) return true;
+                }
+            }
             if (excess == .25 && line.chord && line.starts.stream()
                     .anyMatch(n -> n.beamCount() == 1 && n.augmentationDots() == 1)) return true;
             if (excess != 2) continue;
@@ -607,10 +624,29 @@ final class RecognitionReview {
                     changed = true;
                     continue;
                 }
+                if (dotted && samePulse(after.get(lane), before.get(new Lane(lane.bar(), 1 - lane.staff())))
+                        && visibleFlag(detail, xb, y) && clearDotSpace(detail, xb, y)) {
+                    changed = true;
+                    continue;
+                }
                 if ((shifted || dotted) && secondEvidence(second, y, xb, detail, shifted)) {
                     changed = true;
                     continue;
                 }
+            }
+            if (detail != null && x.beamCount() == 2 && y.beamCount() == 2
+                    && x.augmentationDots() == 1 && y.augmentationDots() == 0
+                    && x.positionInMeasure() > .85f && y.positionInMeasure() > .85f
+                    && !x.tiedFromPrevious() && x.boundaryTies() == 0
+                    && Math.abs(xa - xb) < .25 * detail.unitX()
+                    && Math.abs(x.pageY() - y.pageY()) < .26 * detail.step()
+                    && x.stemDirection() * y.stemDirection() >= 0
+                    && before.get(new Lane(x.measureIndex(), x.staffIndex())).sum
+                            - after.get(new Lane(x.measureIndex(), x.staffIndex())).sum == .125
+                    && (twinFlag(detail, xb, y) || sharedFlag(second, y, detail, xb))
+                    && clearDotSpace(detail, xb, y)) {
+                changed = true;
+                continue;
             }
             if (Math.abs(xa - xb) > .004 || Math.abs(x.pageY() - y.pageY()) > .012
                     || x.stemDirection() * y.stemDirection() < 0 || x.augmentationDots() != y.augmentationDots())
@@ -625,8 +661,8 @@ final class RecognitionReview {
                         || x.beamCount() >= 1 && x.beamCount() < 3 && y.beamCount() == 3 && y.augmentationDots() == 0)
                     && (x.beamCount() == 0 || x.unbeamedDurationBeats() == 0) && y.unbeamedDurationBeats() == 0
                     && !x.tiedFromPrevious() && x.boundaryTies() == 0
-                    && (y.beamCount() == 3 ? thirdReturn(detail, xb, y, after.get(key))
-                            : twinFlag(detail, xb, y))) {
+                    && ((y.beamCount() == 3 ? visibleReturns(detail, xb, y, true)
+                            : twinFlag(detail, xb, y)) || sharedFlag(second, y, detail, xb))) {
                 changed = true;
                 continue;
             }
@@ -700,7 +736,10 @@ final class RecognitionReview {
                 for (int col = right + 1; rim && col <= extent; col++)
                     rim = (paper[at + col] & 255) < 140;
             }
-            if (first >= 0 && (end - first + 1 > .23f * gap
+            // Two pale antialiasing fringes can straddle one dark return.
+            boolean fringed = last >= 0 && end - first == 2 && (paper[at + first] & 255) >= 190
+                    && (paper[at + end] & 255) >= 190 && (paper[at + first + 1] & 255) < 130;
+            if (first >= 0 && (end - first + 1 > .23f * gap && !fringed
                     || d > -band && (last < 0 || Math.abs(last - end) > 1))) thin = false;
             if (!rim && !thin) return false;
             last = end;
@@ -735,11 +774,12 @@ final class RecognitionReview {
     // the flag owns the central shaft. Trace that shaft once per origin.
     private static boolean sharedFlag(List<ScoreNoteEvent> notes, ScoreNoteEvent n,
             StaffGeometryReview.Pair detail, double x) {
+        if (n.beamCount() < 1 || n.beamCount() > 3) return false;
         ScoreNoteEvent partner = null;
         for (var other : notes) {
             if (other == n || other.measureIndex() != n.measureIndex() || other.staffIndex() != n.staffIndex()
                     || Math.abs(other.positionInMeasure() - n.positionInMeasure()) > .006f) continue;
-            if (partner != null || Math.abs(other.staffStep() - n.staffStep()) != 1 || other.beamCount() != 1
+            if (partner != null || Math.abs(other.staffStep() - n.staffStep()) != 1 || other.beamCount() != n.beamCount()
                     || other.tiedFromPrevious() || other.boundaryTies() != 0 || other.augmentationDots() != n.augmentationDots()
                     || n.stemDirection() * other.stemDirection() < 0) return false;
             partner = other;
@@ -752,7 +792,10 @@ final class RecognitionReview {
         double y = direction > 0 ? Math.max(n.pageY(), partner.pageY()) : Math.min(n.pageY(), partner.pageY());
         var stem = PairedTremoloInk.stem(detail.source(), w, h, x * w - direction * .6 * gap, y * h, gap, direction);
         return stem != null && Math.abs(stem.x() - x * w) <= .24 * gap
-                && OmrScoreInterpreter.printedFlag(detail.source(), w, h, stem, gap, direction > 0);
+                && (n.beamCount() == 1
+                        ? OmrScoreInterpreter.printedFlag(detail.source(), w, h, stem, gap, direction > 0)
+                        : PairedTremoloInk.flagRibbons(detail.source(), w, h, stem, gap, direction,
+                                Math.max(2, Math.round(.24f * gap)), n.beamCount() == 3));
     }
 
     // The reported attack can be the centre of a single oval or the shared
@@ -770,8 +813,27 @@ final class RecognitionReview {
                     n.pageY() * h, gap, 1);
             if (stem != null && OmrScoreInterpreter.printedUpFlag(detail.source(), w, h, stem, gap))
                 return true;
+            // A staff line can extend a shaft by one row. Move to the first
+            // dark shaft pixel only when the preceding row is a thin rule.
+            if (stem != null && stem.endY() >= 0 && stem.endY() + 1 < h
+                    && stem.x() >= 0 && stem.x() < w && gap >= 9
+                    && (detail.source()[stem.endY() * w + stem.x()] & 255) > 120
+                    && (detail.source()[(stem.endY() + 1) * w + stem.x()] & 255) < 100
+                    && ruleAtTip(detail.source(), w, stem.endY(), stem.x(), gap)
+                    && OmrScoreInterpreter.printedUpFlag(detail.source(), w, h,
+                            new PairedTremoloInk.Stem(stem.x(), stem.headY(), stem.endY() + 1), gap))
+                return true;
         }
         return false;
+    }
+
+    private static boolean ruleAtTip(byte[] source, int width, int row, int x, float gap) {
+        int reach = Math.round(1.4f * gap);
+        if (x < reach || x + reach >= width) return false;
+        for (int u = Math.round(.6f * gap); u <= reach; u++)
+            if ((source[row * width + x - u] & 255) > 175 || (source[row * width + x + u] & 255) > 175)
+                return false;
+        return true;
     }
 
     private static boolean improvesRhythm(ScorePageInterpretation a, ScorePageInterpretation b,
@@ -1288,6 +1350,8 @@ final class RecognitionReview {
             boolean grace = old.articulations() == NoteOrnament.GRACE;
             var before = site(a, i);
             int match = -1, adjacent = -1;
+            float nearest = Float.POSITIVE_INFINITY;
+            float runnerUp = Float.POSITIVE_INFINITY;
             if (!(before.x >= 0 && before.x < 1)) return false;
             int left = Math.max(0, (int) ((before.x - radius) * width));
             int right = Math.min(width - 1, (int) ((before.x + radius) * width));
@@ -1307,10 +1371,21 @@ final class RecognitionReview {
                             adjacent = adjacent == -1 ? j : -2;
                         continue;
                     }
-                    if (match >= 0) return false;
-                    match = j;
+                    float dx = Math.abs(before.x - xs[j]);
+                    if (dx < nearest) {
+                        runnerUp = nearest;
+                        nearest = dx;
+                        match = j;
+                    } else runnerUp = Math.min(runnerUp, dx);
                 }
             }
+            // Repeated pitches can share the search window. Only an almost
+            // coincident head can outrank a separate, well-spaced attack.
+            if (Float.isFinite(runnerUp) && (nearest > .25f * original.unitX()
+                    || runnerUp < 1.2f * original.unitX()
+                    || old.measureIndex() != b.notes().get(match).measureIndex()
+                    || Math.abs(before.y - b.notes().get(match).pageY()) > .18f * original.step()))
+                return false;
             if (match < 0) {
                 if (adjacent < 0 || grace
                         || a.measures().size() < b.measures().size()
@@ -1366,6 +1441,7 @@ final class RecognitionReview {
             }
             used[match] = i + 1;
             if (old.writtenAccidental() != b.notes().get(match).writtenAccidental()
+                    && !recoveredSign(old, b, match, frame, labels, xs[match])
                     && !(cancelledCarry(a, i, b, match) && StaffGeometryReview.sign(frame, gray, labels,
                             width, height, xs[match], b.notes().get(match).pageY()))) return false;
         }
@@ -1382,13 +1458,15 @@ final class RecognitionReview {
         var y = b.notes().get(j);
         if (!plainOwner(x) || !plainOwner(y) || x.staffCount() != 2 || x.staffIndex() != y.staffIndex()
                 || x.measureIndex() != y.measureIndex() || x.clefBottomDiatonic() != y.clefBottomDiatonic()
-                || x.stemDirection() * y.stemDirection() < 0 || x.beamCount() != 0 || x.unbeamedDurationBeats() != 1 || x.augmentationDots() != 0
+                || x.stemDirection() * y.stemDirection() < 0 || x.beamCount() != 0 || x.unbeamedDurationBeats() != 1 || x.augmentationDots() > 1
                 || y.beamCount() != 1 || y.augmentationDots() > 1 || x.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                 || x.writtenAccidental() != y.writtenAccidental() || Math.abs(x.staffStep() - y.staffStep()) != 1
                 || Math.abs(x.pageY() - y.pageY()) >= .4f * original.step()) return -1;
         int sign = y.staffStep() - x.staffStep();
         float center = site(b, j).x;
         float offset = sign * (center - site(a, i).x) / original.unitX();
+        if (x.augmentationDots() == 1 && (x.stemDirection() != 0 || sign != 1
+                || y.augmentationDots() != 0 || !emptyRimSpace(frame, x, center))) return -1;
         if (offset < .55f || offset > 1.12f
                 || !StaffGeometryReview.supported(original, frame, gray, labels, width, height, center, y)
                 || !printedAttack(b, j, frame, labels, gray, width, height, center, true)
@@ -1517,6 +1595,47 @@ final class RecognitionReview {
                 && Float.isFinite(n.positionInMeasure() + n.pageY());
     }
 
+    // The miniature preview can merge a sign with the barline or a chord.
+    // Only recover a new sign where the detail labels, printed strokes and
+    // registered pitch agree. A natural must cancel an earlier sharp.
+    static boolean recoveredSign(ScoreNoteEvent old, ScorePageInterpretation page, int index,
+            StaffGeometryReview.Pair frame, byte[] labels, float x) {
+        var n = page.notes().get(index);
+        if (old.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || old.staffCount() != 2 || n.staffCount() != 2
+                || old.measureIndex() != n.measureIndex() || old.staffIndex() != n.staffIndex()
+                || old.staffStep() != n.staffStep() || old.clefBottomDiatonic() != n.clefBottomDiatonic()
+                || n.staffStep() % 2 == 0 || !plainOwner(n) || !plainOwner(old)) return false;
+        int w = frame.width(), h = frame.source().length / w;
+        float gap = frame.unitX() * w, cx = x * w;
+        float y = ((n.staffIndex() == 0 ? frame.upper() : frame.lower()) - n.staffStep() * .5f * frame.step()) * h;
+        if (!(gap >= 9 && gap <= 11 && cx >= 3 * gap && cx < w && y >= 2 * gap && y < h - 2 * gap)
+                || Math.abs(y - old.pageY() * h) > .2f * gap || Math.abs(y - n.pageY() * h) > .2f * gap
+                || !StaffGeometryReview.sign(frame, frame.source(), labels, w, h, x, n.pageY())) return false;
+        if (n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP)
+            return PrintedLocalAccidentalInk.compactSharp(frame.source(), frame.source(),
+                    w, h, cx - 1.3f * gap, y, gap);
+        return n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL
+                && earlierMark(page, n, ScoreNoteEvent.ACCIDENTAL_SHARP)
+                && PrintedNaturalStrokes.labeled(frame.source(), w, cx, y, (int) gap);
+    }
+
+    // A second split into separate attacks can place a stem fragment where a
+    // dot would be. Preserve even a faint dot in the original space.
+    static boolean emptyRimSpace(StaffGeometryReview.Pair frame, ScoreNoteEvent rim, float center) {
+        int w = frame.width(), h = frame.source().length / w;
+        float gap = w * frame.unitX(), cy = (rim.staffIndex() == 0 ? frame.upper() : frame.lower()) * h
+                - rim.staffStep() * .5f * gap;
+        if (rim.staffStep() % 2 == 0 || !(gap >= 9 && cy > gap && cy + gap < h)) return false;
+        int left = Math.round(center * w + .16f * gap), right = Math.round(center * w + 1.9f * gap);
+        if (left < 0 || right >= w) return false;
+        for (int y = Math.round(cy - .14f * gap); y <= cy + .14f * gap; y++)
+            for (int col = left; col <= right; col++)
+                if ((frame.source()[y * w + col] & 255) < 204) return false;
+        return true;
+    }
+
+
     private static boolean cancelledCarry(ScorePageInterpretation a, int i, ScorePageInterpretation b, int j) {
         var old = a.notes().get(i);
         var next = b.notes().get(j);
@@ -1634,7 +1753,7 @@ final class RecognitionReview {
         if (a.staffCount() != 2 || a.staffIndex() != b.staffIndex()
                 || a.measureIndex() != b.measureIndex() || a.measureIndex() != owner.measureIndex()
                 || Math.abs(a.positionInMeasure() - b.positionInMeasure()) > .006f
-                || a.stemDirection() != 0 || b.stemDirection() != 0 || owner.stemDirection() != 0
+                || a.stemDirection() != b.stemDirection() || owner.stemDirection() != 0
                 || a.articulations() != 0 || b.articulations() != 0
                 || a.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                 || b.writtenAccidental() != a.writtenAccidental() || owner.writtenAccidental() != a.writtenAccidental()
@@ -1643,6 +1762,15 @@ final class RecognitionReview {
                 || Math.abs(a.pageY() - b.pageY()) >= .4f * frame.step()) return false;
         var rim = owner.staffStep() == a.staffStep() ? b : a;
         int sign = owner.staffStep() - rim.staffStep();
+        // One shaft may have been assigned to both fragments of the displaced
+        // head. The extra rim must lie on the stem side, much closer than a
+        // real second, and the reread must retain the unstemmed chord member.
+        if (a.stemDirection() != 0 && (sign * a.stemDirection() != -1
+                || Math.abs(a.pageY() - b.pageY()) >= .25f * frame.step()
+                || Math.abs(a.pageY() - owner.pageY()) >= .3f * frame.step()
+                || Math.abs(b.pageY() - owner.pageY()) >= .3f * frame.step()
+                || a.augmentationDots() != 0 || b.augmentationDots() != 0 || owner.augmentationDots() != 0))
+            return false;
         float bottom = owner.staffIndex() == 0 ? frame.upper() : frame.lower();
         int w = frame.width(), h = frame.source().length / w;
         float gap = frame.step() * h;

@@ -10,6 +10,18 @@ final class PrintedNaturalStrokes {
         if (gray == null || raw == null || raw == gray || gray.length != raw.length
                 || gray.length != (long) width * height || !(gap >= 8 && gap <= 36)
                 || !(cx >= 3 * gap && cx < width && cy >= 2 * gap && cy < height - 2 * gap)) return -1;
+        return search(gray, raw, width, cx, cy, gap);
+    }
+
+    // Segmentation already confirmed the sign. Verify its strokes on the
+    // single detail raster provided for pair review.
+    static boolean labeled(byte[] gray, int width, float cx, float cy, float gap) {
+        return gray != null && width > 0 && gap >= 8 && gap <= 36 && cx >= 3 * gap && cx < width
+                && cy >= 2 * gap && cy < gray.length / width - 2 * gap
+                && search(gray, null, width, cx, cy, gap) >= 0;
+    }
+
+    private static int search(byte[] gray, byte[] raw, int width, float cx, float cy, float gap) {
         int y = Math.round(cy);
         int fallback = -1, threshold = -1;
         for (int left = Math.round(cx - gap * 1.45f); left >= cx - gap * 2.4f; left--) {
@@ -18,6 +30,7 @@ final class PrintedNaturalStrokes {
                     right <= Math.min(left + .73f * gap, cx - .81f * gap); right++) {
                 if (!stem(gray, width, right, y, gap, 1, 165)
                         || !bars(gray, width, left, right, y, gap, 165)) continue;
+                if (raw == null) return (left + right) / 2;
                 if (stem(raw, width, left, y, gap, -1, 165)
                         && stem(raw, width, right, y, gap, 1, 165)
                         && bars(raw, width, left, right, y, gap, 165)) return (left + right) / 2;

@@ -103,4 +103,26 @@ public class CompactGraceNaturalOwnershipTest {
             }
         }
     }
+
+    @Test public void aSecondMovesTheShaftInsideTheHeadPair() throws ReflectiveOperationException {
+        var glyph = component.newInstance(116, 86, 99, 74, 110, 92f, 92f);
+        var pair = component.newInstance(244, 72, 100, 110, 128, 86f, 119f);
+        var note = component.newInstance(98, 111, 125, 95, 106, 118f, 100f);
+        for (int side : new int[]{-1, 1})
+            for (int y = -6; y <= 6; y++)
+                for (int x = -7; x <= 7; x++) {
+                    if (x * x / 49.0 + y * y / 36.0 > 1) continue;
+                    int at = (119 - 3 * side + y) * WIDTH + 86 + 7 * side + x;
+                    labels[at] = OmrMeasurePostProcessor.NOTEHEAD;
+                    gray[at] = 25;
+                }
+        fill(86, 74, 1, 46, 20);
+        for (int root : new int[]{77, 87})
+            for (int x = 1; x <= 11; x++) fill(86 + x, root + x - 1, 1, 3, 20);
+        assertTrue((boolean) borrowedFlag.invoke(null, labels, gray, WIDTH, HEIGHT, glyph, note,
+                List.of(pair, note), 12f));
+        fill(86, 82, 1, 20, 255);
+        assertFalse((boolean) borrowedFlag.invoke(null, labels, gray, WIDTH, HEIGHT, glyph, note,
+                List.of(pair, note), 12f));
+    }
 }

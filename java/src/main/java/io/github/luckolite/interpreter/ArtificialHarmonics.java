@@ -407,6 +407,16 @@ final class ArtificialHarmonics {
                 }
             }
             boolean strictDiamond = diamond(gray, w, h, x, y - 1.5f * gap, gap);
+            // A displaced second puts the shared attack on the shaft itself.
+            // The flag pocket above it can match all four diamond edges.
+            if (strictDiamond && pairedTouch == null && n.beamCount() == 1 && n.stemDirection() == 1
+                    && PairedTremoloInk.flagSlot(labels, gray, original, w, h, x, y, gap, 1)
+                    && notes.stream().anyMatch(q -> q.kind() == ScoreNoteEvent.Kind.PITCHED
+                            && q.measureIndex() == n.measureIndex() && q.staffIndex() == n.staffIndex()
+                            && q.positionInMeasure() == n.positionInMeasure()
+                            && q.staffStep() == n.staffStep() + 1 && q.beamCount() == 1
+                            && q.augmentationDots() == n.augmentationDots() && q.stemDirection() == 0))
+                continue;
             boolean symbolTouch =
                     pairedTouch == null
                             && n.beamCount() >= 2

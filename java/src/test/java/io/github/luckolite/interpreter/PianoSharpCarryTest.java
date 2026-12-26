@@ -189,4 +189,25 @@ public final class PianoSharpCarryTest {
         Arrays.fill(blank, (byte) 255);
         assertSame(chord, PianoSharpCarry.apply(chord, labels, blank, ink, W, H, m -> {}));
     }
+
+    @Test public void aThirdReturnNeedsBothImagesAndLeavesAnIndependentSharpAlone() {
+        var prior = head(0, 100, 0).withStemDirection(1);
+        var next = head(0, 167, 3);
+        var notes = List.of(prior, next);
+        sharp(144, 160);
+        for (int y = 110; y <= 190; y++) ink[y * W + 111] = 20;
+        for (int x = 112; x <= 129; x++) {
+            for (int d : new int[]{5, 21, 37}) {
+                int y = 110 + x - 111 + d;
+                for (int row = y - 2; row <= y + 2; row++) ink[row * W + x] = 20;
+            }
+        }
+        var bar = new MeasureRegion(0, 1, 0, 1);
+        byte[] clear = new byte[ink.length];
+        Arrays.fill(clear, (byte) 255);
+        assertEquals(-1, PianoSharpCarry.precedingFlag(notes, next, bar, ink, clear, W, H, 167, 160, 20));
+        assertEquals(131, PianoSharpCarry.precedingFlag(notes, next, bar, ink, ink.clone(), W, H, 167, 160, 20));
+        var actual = PianoSharpCarry.apply(score(notes), new byte[ink.length], ink, ink.clone(), W, H, p -> {});
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, actual.notes().get(1).writtenAccidental());
+    }
 }

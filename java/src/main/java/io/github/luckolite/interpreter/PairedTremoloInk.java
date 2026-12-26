@@ -18,6 +18,38 @@ final class PairedTremoloInk {
 
     record Stem(int x, int headY, int endY) {}
 
+    // A single flag can curl back to the head, enclosing a long slot. Trace the
+    // straight shaft and a separate labelled return across both source planes.
+    static boolean flagSlot(byte[] labels, byte[] ink, byte[] raw, int w, int h,
+            float axis, float headY, float gap, int sign) {
+        if (raw == null || ink == null || labels == null || ink == raw || labels.length != ink.length
+                || raw.length != ink.length || ink.length != (long) w * h || !(gap >= 6 && gap <= 30)
+                || !(axis > gap && axis + 2 * gap < w && headY > 2.5 * gap && headY + 2.5 * gap < h)
+                || sign != 1 && sign != -1) return false;
+        int start = Math.round(.95f * gap), stop = Math.round(2.05f * gap);
+        shaftSearch:
+        for (int x = Math.round(axis) - 1; x <= Math.round(axis) + 1; x++) {
+            int open = 0, marked = 0, shaft = 0;
+            for (int d = start; d <= stop; d++) {
+                int at = (Math.round(headY) - sign * d) * w + x;
+                if (Math.max(ink[at] & 255, raw[at] & 255) > 185) continue shaftSearch;
+                if (labels[at] == OmrMeasurePostProcessor.STEM_OR_REST) shaft++;
+                boolean clear = true;
+                for (int u = Math.round(.24f * gap); u <= Math.round(.47f * gap); u++)
+                    if (Math.min(ink[at + u] & 255, raw[at + u] & 255) < 210) clear = false;
+                if (!clear) continue;
+                for (int u = Math.round(.56f * gap); u <= Math.round(1.2f * gap); u++) {
+                    if (Math.max(ink[at + u] & 255, raw[at + u] & 255) >= 125) continue;
+                    open++;
+                    if (labels[at + u] == OmrMeasurePostProcessor.SYMBOL) marked++;
+                    break;
+                }
+            }
+            if (open >= .68f * gap && marked >= .4f * gap && shaft >= .6f * gap) return true;
+        }
+        return false;
+    }
+
     record Head(
             int id,
             int measure,
@@ -1681,6 +1713,90 @@ final class PairedTremoloInk {
         }
         return false;
     }
+
+    /** A low-contrast pair is not evidence of a tremolo if each proposed stroke
+     * simply follows a staff line already visible beyond both endpoints. */
+    static boolean explainedByPrint(Pair pair, List<Head> heads, byte[] gray, byte[] raw,
+            byte[] labels, int w, int h) {
+        if (!pair.unresolvedPhysicalSource || pair.marks.size() != 1
+                || pair.firstIds.size() != 1 || pair.secondIds.size() != 1
+                || gray == null || gray == raw || raw == null || labels == null || w < 1 || h < 1
+                || raw.length != (long) w * h || gray.length != raw.length || labels.length != raw.length)
+            return false;
+        Head a = heads.get(pair.firstId()), b = heads.get(pair.secondId());
+        float gap = (float) a.gap;
+        if (!(gap >= 5 && gap <= 24) || a.staff != b.staff || a.measure != b.measure
+                || !Double.isFinite(a.staffTop) || !Double.isFinite(b.staffTop)
+                || Math.abs(a.staffTop - b.staffTop) > .25 * gap
+                || a.direction == 0 || a.direction != b.direction) return false;
+        Mark mark = pair.marks.get(0);
+        if (mark.bands.size() < 2 || mark.bands.size() != pair.strokeCount) return false;
+        if (Math.abs(mark.slope) > .28)
+            return insideDetachedFlag(mark, a, b, gray, w, h, gap)
+                    && insideDetachedFlag(mark, a, b, raw, w, h, gap);
+        int previous = -1;
+        for (Band band : mark.bands) {
+            int row = (int) Math.round((band.center - a.staffTop) / gap);
+            if (row < 0 || row > 4 || previous >= 0 && row != previous + 1
+                    || band.thickness > .36f * gap
+                    || !continuesRule(gray, raw, labels, w, h, mark.left, mark.right,
+                            band.center, a.staffTop + row * gap, gap)) return false;
+            previous = row;
+        }
+        return true;
+    }
+
+    private static boolean continuesRule(byte[] gray, byte[] raw, byte[] labels, int w, int h,
+            int left, int right, double center, double rule, float gap) {
+        int flank = Math.round(1.5f * gap), radius = Math.round(.16f * gap);
+        int margin = Math.round(.25f * gap), middle = (int) Math.round(center);
+        if (left < flank || right + flank >= w || right <= left
+                || middle < radius + margin || middle + radius + margin >= h) return false;
+        for (int y = middle - radius; y <= middle + radius; y++) {
+            if (Math.abs(y - rule) > .23f * gap) continue;
+            int level = 0, staff = 0, before = 0, after = 0;
+            for (int x = left - flank; x <= right + flank; x++) {
+                if (x >= left && x <= right) continue;
+                int p = y * w + x;
+                if ((gray[p] & 255) >= 210 || (raw[p] & 255) >= 210) continue;
+                if (x < left) before++; else after++;
+                if (labels[p] == OmrMeasurePostProcessor.STAFF) staff++;
+                level = Math.max(level, raw[p] & 255);
+            }
+            if (level < 40 || level > 185 || staff == 0 || Math.min(before, after) < .8f * flank) continue;
+            int run = 0, longest = 0, clear = 0;
+            for (int x = left; x <= right; x++) {
+                int p = y * w + x, ink = raw[p] & 255;
+                if (ink >= level - 27 && ink < 210 && (gray[p] & 255) < 210
+                        && (raw[p - margin * w] & 255) > 211 && (raw[p + margin * w] & 255) > 211) {
+                    longest = Math.max(longest, ++run);
+                    clear++;
+                } else run = 0;
+            }
+            if (longest >= .4f * gap && clear >= .33f * (right - left + 1)) return true;
+        }
+        return false;
+    }
+
+    /** A detached flag is wholly to the right of a single shaft. */
+    private static boolean insideDetachedFlag(Mark mark, Head a, Head b, byte[] ink,
+            int w, int h, float gap) {
+        if (mark.bands.size() != 2 || mark.right - mark.left > .8f * gap
+                || mark.slope * a.direction < .4) return false;
+        Stem first = stem(ink, w, h, a.x, a.y, gap, a.direction);
+        Stem second = stem(ink, w, h, b.x, b.y, gap, b.direction);
+        if (first == null || second == null || mark.left <= first.x || mark.right > first.x + gap
+                || second.x - mark.right < .9f * gap) return false;
+        double offset = (mark.left + mark.right) * .5 - first.x;
+        for (int i = 0; i < 2; i++) {
+            double distance = (mark.bands.get(i).center - first.endY) * a.direction - offset;
+            double expected = (i == (a.direction > 0 ? 0 : 1) ? .27 : 1.06) * gap;
+            if (Math.abs(distance - expected) > .3 * gap) return false;
+        }
+        return doubleHook(ink, w, h, first, gap, a.direction, 2)
+                && doubleHook(ink, w, h, second, gap, b.direction, 2);
+    }
+
 
     /** direction is the note's stem direction: +1 up, -1 down. */
     /** Verify two sloping ribbons separated by an open seam on one stem. */

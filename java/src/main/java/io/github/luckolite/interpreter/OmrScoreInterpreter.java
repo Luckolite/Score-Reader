@@ -1013,6 +1013,21 @@ final class OmrScoreInterpreter {
                         || !independentHollowContours(gray, width, height, candidate, owner.gap))
                     continue;
                 int[] own = attachedRawStem(gray, width, height, candidate, owner.gap);
+                if (own != null && fragments.isEmpty() && own[1] > candidate.centerY
+                        && rawHeadComponents.stream().anyMatch(head ->
+                                Math.abs(head.centerX - candidate.centerX) < .25f * owner.gap
+                                && candidate.centerY - head.centerY >= .45f * owner.gap
+                                && candidate.centerY - head.centerY <= .9f * owner.gap
+                                && printedFilledOval(gray, width, head, owner.gap)
+                                && PairedTremoloInk.flagSlot(labels, gray, annotationGray, width, height,
+                                        own[0], head.centerY, owner.gap, -1)
+                                // On a second the aligned centre is the shared axis, not the right lobe.
+                                || Math.abs(head.centerX - own[0]) < .2f * owner.gap
+                                && candidate.centerY - head.centerY >= .7f * owner.gap
+                                && candidate.centerY - head.centerY <= 1.1f * owner.gap
+                                && filledSecondCores(labels, gray, width, head, owner.gap)
+                                && PairedTremoloInk.flagSlot(labels, gray, annotationGray, width, height,
+                                        own[0], head.centerY + .25f * owner.gap, owner.gap, -1))) continue;
                 if (own == null || recoveredHookPocket(labels, gray, annotationGray, width, height,
                         candidate, rawHeadComponents, owner.gap)
                         || sparseOvalBorrowsDivider(annotationGray, gray, width, height,
@@ -1757,7 +1772,10 @@ final class OmrScoreInterpreter {
                 new java.util.IdentityHashMap<Component, Boolean>());
         for (var pair : pairedDiscovery.pairs())
             if (!continuesPrintedBeam(gray, width, pairedProbeHeads, pairedComponents,
-                    pair, continuedBeamHeads)) pairedProbe.add(pair);
+                    pair, continuedBeamHeads)
+                    && !PairedTremoloInk.explainedByPrint(
+                            pair, pairedProbeHeads, gray, annotationGray, labels, width, height))
+                pairedProbe.add(pair);
         var printedEndpointPremises =
                 new java.util.IdentityHashMap<Object, PrintedTremoloEndpointValue.Premise>();
         var ambiguousPrintedEndpointPremises =
@@ -1902,7 +1920,8 @@ final class OmrScoreInterpreter {
         heads.removeIf(
                 head ->
                         isHeaderMeterDigit(
-                                labels, gray, width, height, head, staffs, headerGlyphs));
+                                labels, gray, width, height, head, staffs, headerGlyphs)
+                                && !flaggedSecond(labels, gray, annotationGray, width, height, head, staffs));
         List<PlayingTechniqueDetector.Staff> directionStaffs = new ArrayList<>();
         for (Staff staff : staffs)
             directionStaffs.add(
@@ -4820,6 +4839,17 @@ final class OmrScoreInterpreter {
             }
             var opposed = secondBeams == 0 && augmentationDots == 0
                     ? opposedSecond(labels, gray, annotationGray, width, height, seconds, staff.gap) : null;
+            // Two displaced heads put their shared shaft inside the component.
+            // The outside-edge scan may therefore miss both returns, not just one.
+            if (opposed == null && secondBeams == 0 && secondStem == 0 && seconds.size() == 2
+                    && augmentationDots == 0 && unbeamedDuration == ScoreNoteEvent.DURATION_QUARTER
+                    && seconds.get(0).centerY > seconds.get(1).centerY
+                    && displacedSecondDoubleFlag(beamLabels, gray, annotationGray, width, height,
+                            head, rhythmStaff, true)) {
+                secondBeams = 2;
+                secondStem = 1;
+                unbeamedDuration = 0;
+            }
             if (seconds.isEmpty()) detected.add(new DetectedNote(event, head, staff.gap));
             else
                 for (Component part : seconds) {
@@ -11826,7 +11856,8 @@ final class OmrScoreInterpreter {
                         isHeaderMeterDigit(
                                 labels, gray, width, height, head, staffs, headerGlyphs)
                                 && !opposedStemMeterStack(gray, annotationGray, width, height,
-                                        head, physicalSplitCache.get(head), staffs));
+                                        head, physicalSplitCache.get(head), staffs)
+                                && !flaggedSecond(labels, gray, annotationGray, width, height, head, staffs));
         notationHeads.removeIf(head -> inlineEightMeterFragment(gray, width, height, head, staffs));
         notationHeads.removeAll(tallOpeningFourFragments(gray, width, height, notationHeads, staffs, measures));
         notationHeads.removeIf(
@@ -11844,6 +11875,14 @@ final class OmrScoreInterpreter {
         if (annotationGray != null && annotationGray != gray && staffs.stream().anyMatch(t -> t.clipped != null))
             notationHeads.removeAll(alignedCommonTimeHeads(annotationGray, annotationGray, width, height,
                     notationHeads, staffs, measures));
+    }
+
+    private static boolean flaggedSecond(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, Component head, List<Staff> staffs) {
+        Staff staff = nearestHeadStaff(staffs, head.centerY);
+        return staff != null && filledSecondCores(labels, gray, width, head, staff.gap)
+                && PairedTremoloInk.flagSlot(labels, gray, raw, width, height,
+                        head.centerX, head.centerY + .25f * staff.gap, staff.gap, 1);
     }
 
     private static void removeOpeningHeaderFragments(List<DetectedNote> detected, List<MeasureRegion> measures,
@@ -39328,6 +39367,13 @@ final class OmrScoreInterpreter {
                 if (extendsMetricalBeam(labels, gray, width, height, detected, i)) break;
                 boolean compactGroup =
                         compactGraceGroup(labels, gray, width, height, detected, prefix, next);
+                if (prefix.size() == 1 && events.get(i).articulations() == 0) {
+                    int direction = clippedMetricalFlag(first, gray, source, width, height);
+                    if (direction != 0) {
+                        events.set(i, events.get(i).withBeamDotsAndStem(2, 0, direction, 0));
+                        break;
+                    }
+                }
                 if (prefix.size() == 1 && (fullPrintedHead(first, gray, source, width, height)
                         || metricalSecond(detected, i) || printedHeadNearby(first, gray, source, width, height))) break;
                 if (compactGroup
@@ -40824,17 +40870,55 @@ final class OmrScoreInterpreter {
                         note.head.centerX, note.head.centerY, note.staffGap));
     }
 
+    /** A flag return and its own stem can divide a full-size head in the mask.
+     * Require the full printed oval on that shaft and the two separated ribbons
+     * in both planes before restoring the metrical sixteenth. */
+    private static int clippedMetricalFlag(DetectedNote note, byte[] gray, byte[] source,
+            int width, int height) {
+        var e = note.event;
+        float gap = note.staffGap;
+        if (!(gap >= 5 && gap <= 12) || gray == source || !sameRaster(gray, source)
+                || gray.length != (long) width * height || !smallGraceHead(note)
+                || note.head.area > .5f * gap * gap || e.beamCount() != 0
+                || e.kind() != ScoreNoteEvent.Kind.PITCHED || e.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || e.unbeamedDurationBeats() != 1 || e.articulations() != 0) return 0;
+        for (int side = -1; side <= 1; side += 2) {
+            if (e.stemDirection() == -side) continue;
+            var shaft = PairedTremoloInk.stem(gray, width, height,
+                    note.head.centerX, note.head.centerY, gap, side);
+            if (shaft == null || side * (shaft.headY() - shaft.endY()) < 3f * gap
+                    || side * (shaft.headY() - shaft.endY()) > 3.95f * gap) continue;
+            float center = shaft.x() - side * .5f * gap;
+            if (Math.abs(center - note.head.centerX) > .32f * gap
+                    || !fullGraceCandidateInk(gray, width, height, center, note.head.centerY, gap, 155)
+                    || !fullGraceCandidateInk(source, width, height, center, note.head.centerY, gap, 155)) continue;
+            var raw = PairedTremoloInk.stem(source, width, height,
+                    note.head.centerX, note.head.centerY, gap, side);
+            int minimum = Math.max(2, Math.round(.24f * gap));
+            if (raw != null && Math.abs(shaft.x() - raw.x()) <= .15f * gap
+                    && Math.abs(shaft.endY() - raw.endY()) <= .2f * gap
+                    && PairedTremoloInk.doubleHook(gray, width, height, shaft, gap, side, minimum)
+                    && PairedTremoloInk.doubleHook(source, width, height, raw, gap, side, minimum)) return side;
+        }
+        return 0;
+    }
+
     static boolean fullGraceCandidateInk(byte[] ink, int width, int height, float x, float y, float gap) {
+        return fullGraceCandidateInk(ink, width, height, x, y, gap, 138);
+    }
+
+    private static boolean fullGraceCandidateInk(byte[] ink, int width, int height, float x, float y,
+            float gap, int threshold) {
         if (ink == null || ink.length != (long) width * height || !(gap >= 5 && gap <= 14)) return false;
         int cx = Math.round(x), cy = Math.round(y), radius = Math.round(.61f * gap);
         if (cx < radius || cy < radius || cx + radius >= width || cy + radius >= height) return false;
         int area = 0, broad = 0;
         for (int row = cy - radius; row <= cy + radius; row++) {
             int center = row * width + cx;
-            if ((ink[center] & 255) >= 138) continue;
+            if ((ink[center] & 255) >= threshold) continue;
             int span = 1;
-            for (int i = 1; i <= radius && (ink[center - i] & 255) < 138; i++) span++;
-            for (int i = 1; i <= radius && (ink[center + i] & 255) < 138; i++) span++;
+            for (int i = 1; i <= radius && (ink[center - i] & 255) < threshold; i++) span++;
+            for (int i = 1; i <= radius && (ink[center + i] & 255) < threshold; i++) span++;
             if (span >= Math.round(.95f * gap)) broad++;
             area += span;
         }
@@ -47615,10 +47699,8 @@ final class OmrScoreInterpreter {
         return false;
     }
 
-    /** A hooked flag may be labelled as a natural between two attacks. */
-    private static boolean naturalOnPreviousFlag(
-            byte[] labels, byte[] gray, int width, int height, Component glyph,
-            Component target, List<Component> heads, float gap) {
+    private static boolean priorDoubleFlag(byte[] labels, byte[] gray, int width, int height,
+            Component glyph, Component target, List<Component> heads, float gap) {
         if (gray == null || heads == null) return false;
         if (gap >= 6 && gap <= 24 && glyph.maxX - glyph.minX <= 1.4f * gap
                 && glyph.maxY - glyph.minY >= 1.7f * gap && glyph.maxY - glyph.minY <= 3.2f * gap) {
@@ -47629,13 +47711,29 @@ final class OmrScoreInterpreter {
                 int tip = sign > 0 ? glyph.minY : glyph.maxY;
                 float length = sign * (prior.centerY - tip);
                 if (length < 2.8f * gap || length > 4.5f * gap) continue;
-                var stem = PairedTremoloInk.stem(gray, width, height, prior.centerX, prior.centerY, gap, sign, 205);
-                if (stem != null && Math.abs(stem.x() - glyph.minX) <= .22f * gap
-                        && Math.abs(stem.endY() - tip) <= .25f * gap
-                        && PairedTremoloInk.doubleHook(gray, width, height, stem, gap, sign,
-                                Math.max(2, Math.round(.31f * gap)))) return true;
+                // A displaced second has a shaft between the two oval cores.
+                // Probe the inner axis only after both cores have been confirmed.
+                for (int side = 0; side <= 1; side++) {
+                    if (side == 1 && (Math.abs(prior.centerX - glyph.minX) > .22f * gap
+                            || !filledSecondCores(labels, gray, width, prior, gap))) break;
+                    double x = prior.centerX - side * sign * .55 * gap;
+                    var stem = PairedTremoloInk.stem(gray, width, height, x, prior.centerY, gap, sign, 205);
+                    if (stem != null && Math.abs(stem.x() - glyph.minX) <= .22f * gap
+                            && Math.abs(stem.endY() - tip) <= .25f * gap
+                            && PairedTremoloInk.doubleHook(gray, width, height, stem, gap, sign,
+                                    Math.max(2, Math.round(.31f * gap)))) return true;
+                }
             }
         }
+        return false;
+    }
+
+    /** A hooked flag may be labelled as a natural between two attacks. */
+    private static boolean naturalOnPreviousFlag(
+            byte[] labels, byte[] gray, int width, int height, Component glyph,
+            Component target, List<Component> heads, float gap) {
+        if (gray == null || heads == null) return false;
+        if (priorDoubleFlag(labels, gray, width, height, glyph, target, heads, gap)) return true;
         if (glyph.maxY - glyph.minY < gap * 2.6f)
             return naturalOnCompactGraceFlag(gray, width, height, glyph, target, heads, gap);
         for (var prior : heads) {
@@ -48703,6 +48801,9 @@ final class OmrScoreInterpreter {
                 continue;
             if (accidental == ScoreNoteEvent.ACCIDENTAL_NATURAL
                     && naturalOnPreviousFlag(labels, gray, width, height, glyph, head, heads, gap))
+                continue;
+            if (accidental == ScoreNoteEvent.ACCIDENTAL_SHARP
+                    && priorDoubleFlag(labels, gray, width, height, glyph, head, heads, gap))
                 continue;
             if (accidental == ScoreNoteEvent.ACCIDENTAL_FLAT
                     && flatFragmentOnOwnedShaft(gray, width, height, glyph, head, heads, gap))
@@ -67408,6 +67509,12 @@ final class OmrScoreInterpreter {
     /** A displaced second chord may attach its upstem between the two filled heads. */
     private static boolean displacedSecondDoubleFlag(
             byte[] labels, byte[] gray, byte[] raw, int width, int height, Component head, Staff staff) {
+        return displacedSecondDoubleFlag(labels, gray, raw, width, height, head, staff, false);
+    }
+
+    private static boolean displacedSecondDoubleFlag(
+            byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            Component head, Staff staff, boolean bothReturns) {
         float gap = staff.gap;
         if (gray == null || raw == null || gap < 8
                 || head.maxX - head.minX < gap * 1.75f) return false;
@@ -67418,6 +67525,13 @@ final class OmrScoreInterpreter {
             if (prepared == null) continue;
             int[] source = centeredUpShaft(raw, width, height, head, gap, x);
             if (source == null || Math.abs(source[1] - prepared[1]) > gap * .18f) continue;
+            if (bothReturns) {
+                int y = Math.round(head.centerY);
+                if (gray == raw || !PairedTremoloInk.doubleHook(gray, width, height,
+                        new PairedTremoloInk.Stem(x, y, prepared[1]), gap, 1, .31 * gap)
+                        || !PairedTremoloInk.doubleHook(raw, width, height,
+                        new PairedTremoloInk.Stem(x, y, source[1]), gap, 1, .31 * gap)) continue;
+            }
             if (hasCurvedFlag(labels, gray, width, height, head, gap, x, prepared[1], true)
                     && hasCurvedFlag(labels, raw, width, height, head, gap, x, source[1], true)
                     && detectBeamCount(labels, gray, width, height, head, staff, false, false, prepared) == 2

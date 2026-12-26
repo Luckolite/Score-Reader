@@ -105,6 +105,40 @@ public class RecenteredFlagRootTest {
                         true);
     }
 
+    private boolean fromQuarter(byte[] raw) throws Exception {
+        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = hc.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
+        st.setAccessible(true);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("displacedSecondDoubleFlag",
+                byte[].class, byte[].class, byte[].class, int.class, int.class, hc, sc, boolean.class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, labels, gray, raw, W, H,
+                ctor.newInstance(600, 90, 130, 137, 157, 110f, 150f),
+                st.newInstance(70f, 134f, 16f), true);
+    }
+
+    @Test public void upgradingAQuarterNeedsTwoIndependentReturns() throws Exception {
+        Arrays.fill(gray, (byte) 255);
+        rect(110, 110, 80, 150, 35);
+        for (int base : new int[]{83, 96}) {
+            rect(110, 112, base - 3, base + 1, 35);
+            line(112, base, 122, base + 12);
+            line(112, base + 1, 122, base + 13);
+            line(122, base + 12, 117, base + 21);
+        }
+        assertTrue(fromQuarter(gray.clone()));
+        assertFalse(fromQuarter(gray));
+        byte[] intact = gray.clone();
+        rect(111, 125, 93, 109, 255);
+        assertFalse(fromQuarter(intact));
+        byte[] single = gray.clone();
+        System.arraycopy(intact, 0, gray, 0, gray.length);
+        assertFalse(fromQuarter(single));
+    }
+
     private boolean centered(byte[] raw) throws Exception {
         var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var ctor = hc.getDeclaredConstructors()[0];

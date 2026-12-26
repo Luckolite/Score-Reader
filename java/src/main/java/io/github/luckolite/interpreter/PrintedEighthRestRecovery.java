@@ -437,18 +437,63 @@ final class PrintedEighthRestRecovery {
 
     private static boolean ownsFlag(List<ScoreNoteEvent> notes, ScoreRestEvent rest, float span,
             float rx, float ry, float gap, byte[] gray, byte[] raw, int w, int h) {
+        boolean paired = rest.staffCount() == 2 && gray != raw && gap <= 24;
+        boolean left = false, right = false, occupied = false;
         for (var n : notes) {
             if (n.measureIndex() != rest.measureIndex() || n.staffIndex() != rest.staffIndex()
-                    || n.staffCount() != rest.staffCount() || n.beamCount() != 1 || n.stemDirection() < 0
-                    || n.crossStaffBeam() || n.unbeamedDurationBeats() > 0) continue;
+                    || n.staffCount() != rest.staffCount()) continue;
             float dx = span * (rest.positionInMeasure() - n.positionInMeasure());
+            if (paired) {
+                if (Math.abs(dx) < 1.4f * gap) occupied = true;
+                if (Math.abs(h * n.pageY() - ry) < 1.6f * gap && !n.crossStaffBeam()) {
+                    if (dx > 1.6f * gap && dx < 3.3f * gap) left = true;
+                    if (dx < -1.6f * gap && dx > -3.3f * gap) right = true;
+                }
+            }
+            if (n.beamCount() != 1 || n.stemDirection() < 0 || n.crossStaffBeam()
+                    || n.unbeamedDurationBeats() > 0) continue;
             float dy = h * n.pageY() - ry;
             if (dx < .95f * gap || dx > 1.55f * gap || dy < 1.15f * gap || dy > 2.25f * gap) continue;
             for (int x = Math.round(rx - dx + .43f * gap); x <= rx - dx + .75f * gap; x++)
                 if (attachedFlag(gray, w, h, x, Math.round(ry), gap, dy)
                         && (gray == raw || attachedFlag(raw, w, h, x, Math.round(ry), gap, dy))) return true;
+            if (paired && flagPocket(gray, raw, w, h, rx - dx, ry + dy, rx, ry, gap, 1)) return true;
         }
-        return false;
+        // Staff suppression can split a down-stem head away from its flag.
+        // Only probe a vacant column flanked by nearby attacks in the same lane.
+        return left && right && !occupied && flagPocket(gray, raw, w, h, rx, ry - .8f * gap, rx, ry, gap, -1);
+    }
+
+    // A flag can close around a pale gap with a rest-sized bounding box.
+    // The same shaft, filled head and open pocket must survive on both rasters.
+    private static boolean flagPocket(byte[] gray, byte[] raw, int w, int h, float x, float y,
+            float rx, float ry, float gap, int direction) {
+        if (gray == raw) return false;
+        var a = PairedTremoloInk.stem(gray, w, h, x, y, gap, direction);
+        if (a == null || !pocket(gray, w, h, x, y, rx, ry, gap, direction, a)) return false;
+        var b = PairedTremoloInk.stem(raw, w, h, x, y, gap, direction);
+        return b != null && Math.abs(a.x() - b.x()) <= .18f * gap
+                && Math.abs(a.endY() - b.endY()) <= .25f * gap
+                && pocket(raw, w, h, x, y, rx, ry, gap, direction, b);
+    }
+
+    private static boolean pocket(byte[] image, int w, int h, float x, float y,
+            float rx, float ry, float gap, int direction, PairedTremoloInk.Stem stem) {
+        float phase = direction * (ry - stem.endY()) / gap;
+        float length = direction * (y - stem.endY()) / gap;
+        if (phase < 1.4f || phase > 2.8f || length < 2.8f || length > 4.3f
+                || rx - stem.x() < .38f * gap || rx - stem.x() > .98f * gap) return false;
+        var ink = new LoopedDownFlags.Ink(image, w, h, gap);
+        if (ink.mass(Math.round(x), Math.round(y)) < 70
+                || !OmrScoreInterpreter.printedFlag(image, w, h, stem, gap, direction > 0)) return false;
+        int clear = 0;
+        for (int v = Math.round(ry - .6f * gap); v <= Math.round(ry + .6f * gap); v++) {
+            if (!ink.dark(stem.x(), v, 170)
+                    || ink.band(v, stem.x() + ink.dx(.19), stem.x() + ink.dx(.57), 173) != 0) continue;
+            int edge = ink.band(v, stem.x() + ink.dx(.57) + 1, stem.x() + ink.dx(1.2), 175);
+            if (edge > 0 && edge < .5f * gap) clear++;
+        }
+        return clear >= .55f * gap;
     }
 
     // A solid shaft and joined shoulder above an open aperture. The outer stroke

@@ -338,7 +338,7 @@ final class UnsupportedStaffMarks {
         ArrayList<ScoreNoteEvent> fixed=null;
         for (int i=0;i<notes.size();i++) {
             var n=notes.get(i);
-            if (n.staffStep()<8 || n.staffStep()>9 || n.stemDirection()>0 || n.beamCount()<1 || !unclaimed(n)
+            if (n.staffStep()<8 || n.staffStep()>10 || n.stemDirection()>0 || n.beamCount()<1 || !unclaimed(n)
                     || n.staffCount()<3 || n.staffIndex()<0 || n.staffIndex()>=n.staffCount()
                     || n.measureIndex()<0 || n.measureIndex()>=page.measures().size()
                     || page.clockContextSource().ownsNote(i)) continue;
@@ -356,16 +356,22 @@ final class UnsupportedStaffMarks {
             if (!(gap>=9 && gap<=30) || x<2*gap || x+2*gap>=w || y<gap || y+gap>=h
                     || !(top>=gap && top+2*gap<h)) continue;
             float mask=maskArea(labels,w,x,y,gap);
-            if (mask<.1f || mask>.4f) continue;
-            float a=bodyCenter(raw,w,x,y,gap,95), b=bodyCenter(raw,w,x,y,gap,125);
-            float c=bodyCenter(gray,w,x,y,gap,95), d=bodyCenter(gray,w,x,y,gap,125);
-            float center=(a+b+c+d)*.25f;
-            if (!(center-y>.1f*gap && center-y<.32f*gap)
-                    || Math.max(Math.max(a,b),Math.max(c,d))-Math.min(Math.min(a,b),Math.min(c,d))>.15f*gap) continue;
-            float first=ruleCenter(labels,gray,raw,w,x,Math.round(top),gap);
-            float local=ruleCenter(labels,gray,raw,w,x,Math.round(top+gap),gap)-first;
-            if (!(Math.abs(local-gap)<=.12f*gap && Math.abs(8-2*(center-first)/local-(n.staffStep()-1))<=.31f))
-                continue;
+            if (n.staffStep()==10) {
+                if (mask<.1f || !aboveRule(notes,n,bar,gray,raw,w,h,x,y,top,gap)) continue;
+            } else if (n.staffStep()==9 && mask<.1f) {
+                if (!crossesRule(notes,n,bar,labels,gray,raw,w,h,x,y,top,gap)) continue;
+            } else {
+                if (mask<.1f || mask>.4f) continue;
+                float a=bodyCenter(raw,w,x,y,gap,95), b=bodyCenter(raw,w,x,y,gap,125);
+                float c=bodyCenter(gray,w,x,y,gap,95), d=bodyCenter(gray,w,x,y,gap,125);
+                float center=(a+b+c+d)*.25f;
+                if (!(center-y>.1f*gap && center-y<.32f*gap)
+                        || Math.max(Math.max(a,b),Math.max(c,d))-Math.min(Math.min(a,b),Math.min(c,d))>.15f*gap) continue;
+                float first=ruleCenter(labels,gray,raw,w,x,Math.round(top),gap);
+                float local=ruleCenter(labels,gray,raw,w,x,Math.round(top+gap),gap)-first;
+                if (!(Math.abs(local-gap)<=.12f*gap && Math.abs(8-2*(center-first)/local-(n.staffStep()-1))<=.31f))
+                    continue;
+            }
             // Keep chord members and tightly packed seconds together.
             boolean crowded=false;
             float span=(bar.right()-bar.left())*w;
@@ -385,6 +391,82 @@ final class UnsupportedStaffMarks {
         for (int i=0;i<notes.size();i++) owners.add(i);
         return page.withNotes(fixed,owners).withClockContextSource(page.clockContextSource());
     }
+
+    // A beamed owner can come from the shafts even when the head mask is
+    // missing. Require its dark body to straddle a measured top rule, with
+    // another aligned body on the same rule. A clipped first space is unsafe.
+    private static boolean crossesRule(List<ScoreNoteEvent> notes, ScoreNoteEvent n,MeasureRegion bar,
+            byte[] labels,byte[] gray,byte[] raw,int w,int h,int x,int y,float top,float gap) {
+        if (Math.abs(top-y)>.4f*gap) return false;
+        float line=ruleCenter(labels,gray,raw,w,x,Math.round(top),gap);
+        float next=ruleCenter(labels,gray,raw,w,x,Math.round(top+gap),gap);
+        if (!(Math.abs(next-line-gap)<.12f*gap && crosses(raw,w,x,y,line,gap)
+                && crosses(gray,w,x,y,line,gap))) return false;
+        for (var other:notes) {
+            if (other==n || other.measureIndex()!=n.measureIndex() || other.staffIndex()!=n.staffIndex()
+                    || other.staffCount()!=n.staffCount() || other.staffStep()<8 || other.staffStep()>9
+                    || other.beamCount()==0 || other.stemDirection()>0 || !unclaimed(other)) continue;
+            int u=Math.round((bar.left()+other.positionInMeasure()*(bar.right()-bar.left()))*w);
+            int v=Math.round(other.pageY()*h);
+            if (u<2*gap || u+2*gap>=w || Math.abs(x-u)>5*gap || Math.abs(y-v)>.17f*gap
+                    || v<gap || v+gap>=h || maskArea(labels,w,u,v,gap)<.15f) continue;
+            float rule=ruleCenter(labels,gray,raw,w,u,Math.round(top),gap);
+            if (Math.abs(rule-line)<.16f*gap && crosses(raw,w,u,v,rule,gap)
+                    && crosses(gray,w,u,v,rule,gap)) return true;
+        }
+        return false;
+    }
+
+    private static boolean crosses(byte[] image,int w,int x,int y,float line,float gap) {
+        int r=Math.round(.38f*gap),row=Math.round(line+.10f*gap),count=0;
+        for (int u=x-r;u<=x+r;u++) if ((image[row*w+u]&255)<120) count++;
+        return count>=.39f*gap && Math.abs(bodyCenter(image,w,x,y,gap,95)-line)<.28f*gap
+                && Math.abs(bodyCenter(image,w,x,y,gap,125)-line)<.28f*gap;
+    }
+
+    // Above the staff, an absent ledger alone cannot establish a pitch.
+    // Compare the two printed levels on the same staff, requiring a clear
+    // ledger on the higher example and a matching open space on the lower.
+    private static boolean aboveRule(List<ScoreNoteEvent> notes, ScoreNoteEvent n,MeasureRegion bar,
+            byte[] gray,byte[] raw,int w,int h,int x,int y,float top,float gap) {
+        if (top<2*gap || y<top-.99f*gap || y>top-.54f*gap) return false;
+        float a=bodyCenter(raw,w,x,y,gap,95),b=bodyCenter(gray,w,x,y,gap,95);
+        if (!(Math.abs(a-b)<.15f*gap && Math.abs(top-.67f*gap-a)<.18f*gap)
+                || !ledger(raw,w,x,y,gap,false) || !ledger(gray,w,x,y,gap,false)) return false;
+        boolean higher=false,space=false;
+        for (var other:notes) {
+            if (other==n || other.measureIndex()!=n.measureIndex() || other.staffIndex()!=n.staffIndex()
+                    || other.staffCount()!=n.staffCount() || other.staffStep()<9 || other.staffStep()>10
+                    || other.stemDirection()>0 || !unclaimed(other)) continue;
+            int u=Math.round((bar.left()+other.positionInMeasure()*(bar.right()-bar.left()))*w);
+            int v=Math.round(other.pageY()*h);
+            if (u<2*gap || u+2*gap>=w || v<gap || v+gap>=h || Math.abs(u-x)>22*gap) continue;
+            if (other.staffStep()==10) {
+                if (y-v>=.24f*gap && y-v<.8f*gap && Math.abs(top-gap-v)<.32f*gap
+                        && ledger(raw,w,u,v,gap,true) && ledger(gray,w,u,v,gap,true)) higher=true;
+            } else if (Math.abs(v-y)<=.28f*gap && Math.abs(top-.56f*gap-v)<.2f*gap
+                    && Math.abs(bodyCenter(raw,w,u,v,gap,95)-a)<.23f*gap
+                    && Math.abs(bodyCenter(gray,w,u,v,gap,95)-b)<.23f*gap
+                    && ledger(raw,w,u,v,gap,false) && ledger(gray,w,u,v,gap,false)) space=true;
+            if (space && higher) return true;
+        }
+        return false;
+    }
+
+    private static boolean ledger(byte[] image,int w,int x,int y,float gap,boolean present) {
+        int rows=0,a=Math.round(.72f*gap),b=Math.round(1.23f*gap),d=Math.round(.32f*gap);
+        for (int v=y-d;v<=y+d;v++) {
+            int left=0,right=0;
+            for (int u=a;u<=b;u++) {
+                if ((image[v*w+x-u]&255)<177) left++;
+                if ((image[v*w+x+u]&255)<177) right++;
+            }
+            if (present && Math.min(left,right)>=.7f*(b-a+1) && ++rows>=.10f*gap) return true;
+            if (!present && Math.max(left,right)>.32f*(b-a+1)) return false;
+        }
+        return !present;
+    }
+
 
     private static float bodyCenter(byte[] image,int w,int x,int y,float gap,int threshold) {
         int d=Math.round(.72f*gap),first=-1,last=-1;

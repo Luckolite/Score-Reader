@@ -1550,6 +1550,120 @@ final class GrandStaffPulseClock {
     }
 
 
+    /** Resolve an overfull line only between reciprocal printed attacks.
+     * The other line must independently fill the measure. */
+    private static void anchoredDivisions(ScorePageInterpretation score,
+            Map<Integer, List<ScoreNoteEvent>> rows, Map<Integer, List<ScoreRestEvent>> rests,
+            Map<ScoreNoteEvent, Placement> result) {
+        if (score.meterChanges().size() != 1
+                || !score.clockContextSource().voiceGroups().isEmpty()
+                || !score.clockContextSource().syncAnchors().isEmpty()) return;
+        var meter = score.meterChanges().get(0);
+        int span = meter.numerator();
+        if (meter.measureIndex() != 0 || meter.denominator() != 4 || span < 2 || span > 6) return;
+        if (score.clockContextSource().printedValues().stream().anyMatch(v -> v.selectedMembers() != 0
+                || v.status() == ScoreClockContextSource.Status.SOURCE_PREMISE)) return;
+        // Tremolo ownership protects its own measures. A tremolo elsewhere
+        // on the page must not change the clock of an unrelated passage.
+        var paired = new java.util.HashSet<Integer>();
+        if (!score.tremoloSource().pairs().isEmpty()) {
+            var ownership = score.tremoloSource().resolve();
+            if (!ownership.unresolved().isEmpty()) return;
+            for (var pair : ownership.resolved()) {
+                for (int i : pair.first()) paired.add(score.notes().get(i).measureIndex());
+                for (int i : pair.second()) paired.add(score.notes().get(i).measureIndex());
+            }
+        }
+        for (var entry : rows.entrySet()) {
+            int m = entry.getKey();
+            var notes = entry.getValue();
+            if (m < 0 || m >= score.measures().size() || m == 0 && score.openingPickup()
+                    || score.measures().get(m).cadenceQuarterBeats() != 0 || rests.containsKey(m) || paired.contains(m)
+                    || notes.size() < 6 || notes.size() > 80 || notes.get(0).staffCount() != 2
+                    || notes.stream().noneMatch(n -> n.beamCount() >= 2)) continue;
+            var top = new Lane();
+            var bottom = new Lane();
+            for (int i = 0; i < notes.size(); i++) {
+                var n = notes.get(i);
+                if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.articulations() != 0
+                        || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.crossStaffBeam()
+                        || n.tupletDivisor() != 1 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || n.beamCount() > 3 || n.augmentationDots() > 1 || result.containsKey(n)) {
+                    top.valid = false;
+                    break;
+                }
+                var lane = n.staffIndex() == 0 ? top : bottom;
+                if (!lane.attacks.isEmpty()) {
+                    var last = lane.attacks.get(lane.attacks.size() - 1);
+                    float dx = n.positionInMeasure() - last.x;
+                    if (dx < ScoreNoteTiming.SAME_ONSET_POSITION && (Math.abs(dx) > .005f
+                            || n.stemDirection() * notes.get(last.owners.get(0)).stemDirection() < 0)) {
+                        lane.valid = false;
+                        break;
+                    }
+                }
+                lane.add(n.positionInMeasure(), ScoreNoteTiming.writtenDurationBeats(n), i, -1);
+            }
+            if (!top.valid || !bottom.valid) continue;
+            if (top.fills(span) && bottom.span > span) anchorIntervals(notes, top, bottom, span, result);
+            if (bottom.fills(span) && top.span > span) anchorIntervals(notes, bottom, top, span, result);
+        }
+    }
+
+    private static void anchorIntervals(List<ScoreNoteEvent> notes, Lane clock, Lane target, int span,
+            Map<ScoreNoteEvent, Placement> result) {
+        var slots = target.attacks;
+        int count = slots.size();
+        if (count < 4 || Math.abs(slots.get(0).x - clock.attacks.get(0).x) > .005f) return;
+        var anchors = new ArrayList<Integer>();
+        var beats = new ArrayList<Double>();
+        int at = 0;
+        double time = 0;
+        for (var pulse : clock.attacks) {
+            while (at < count && slots.get(at).x < pulse.x - .005f) at++;
+            if (at < count && Math.abs(slots.get(at).x - pulse.x) < .005f) {
+                anchors.add(at++);
+                beats.add(time);
+            }
+            time += pulse.length;
+        }
+        if (anchors.size() < 2 || anchors.get(0) != 0) return;
+        anchors.add(count);
+        beats.add(time);
+        var plan = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        for (int k = 0; k + 1 < anchors.size(); k++) {
+            int a = anchors.get(k), b = anchors.get(k + 1);
+            double start = beats.get(k), budget = beats.get(k + 1) - start;
+            double written = 0;
+            for (int j = a; j < b; j++) written += slots.get(j).length;
+            int shorten = -1;
+            if (written != budget) {
+                double excess = written - budget;
+                if (excess <= 0) return;
+                for (int j = a; j < b; j++) {
+                    var attack = slots.get(j);
+                    double value = attack.length - excess;
+                    // Only one missing flag, two missing flags or an apparent
+                    // augmentation dot may account for the entire excess.
+                    if (value < .125 || value * 2 != attack.length && value * 4 != attack.length
+                            && !(value * 1.5 == attack.length
+                                && notes.get(attack.owners.get(0)).augmentationDots() == 1)) continue;
+                    if (shorten >= 0) return;
+                    shorten = j;
+                }
+                if (shorten < 0) return;
+            }
+            for (int j = a; j < b; j++) {
+                var slot = slots.get(j);
+                double length = j == shorten ? slot.length - (written - budget) : slot.length;
+                for (int i : slot.owners) plan.put(notes.get(i), new Placement(start, length, span));
+                start += length;
+            }
+        }
+        result.putAll(plan);
+    }
+
     static Map<ScoreNoteEvent, Placement> resolve(ScorePageInterpretation score) {
         if (score.notes().size() < 5) return Map.of();
         var rows = new HashMap<Integer, List<ScoreNoteEvent>>();
@@ -1710,6 +1824,7 @@ final class GrandStaffPulseClock {
         ClippedBassRun.place(score, rows, result);
         CompoundEighthLanes.place(score, result);
         OpposedCompoundAttacks.place(score, result);
+        anchoredDivisions(score, rows, rests, result);
         return result;
     }
 

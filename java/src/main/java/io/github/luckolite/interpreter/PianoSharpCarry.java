@@ -71,6 +71,10 @@ final class PianoSharpCarry {
             if (!known && sign == ScoreNoteEvent.ACCIDENTAL_SHARP && n.beamCount() > 0
                     && lowerNatural(original, i, bar, labels, raw, gray, width, height, g))
                 sign = ScoreNoteEvent.ACCIDENTAL_NATURAL;
+            if (!known && sign == ScoreNoteEvent.ACCIDENTAL_SHARP && n.beamCount() > 0) {
+                int edge = precedingFlag(original, n, bar, raw, gray, width, height, x, y, g);
+                if (edge >= 0 && !sharp(raw, gray, width, x, y, g, other >= 0, edge + 1)) continue;
+            }
             if (edits == null) edits = new ArrayList<>(original);
             if (!known) {
                 var fixed = n.withWrittenAccidental(sign);
@@ -373,10 +377,37 @@ final class PianoSharpCarry {
         return false;
     }
 
+    // A third hook can still be provisional here. The stacked strokes of
+    // a preceding flag can supply two oblique bars
+    // and both apparent spines. Keep looking for a sharp outside its ink.
+    static int precedingFlag(List<ScoreNoteEvent> notes, ScoreNoteEvent current, MeasureRegion bar,
+            byte[] raw, byte[] gray, int w, int h, float x, float y, float gap) {
+        for (var prior : notes) {
+            if (prior.measureIndex() != current.measureIndex() || prior.staffIndex() != current.staffIndex()
+                    || prior.beamCount() < 2 || prior.stemDirection() != 1 || !eligible(prior)) continue;
+            float cx = x(prior, bar, w), cy = prior.pageY() * h;
+            if (!(x - cx >= 1.5f * gap && x - cx <= 3.5f * gap && cy > y && cy - y < 4 * gap)) continue;
+            var a = PairedTremoloInk.stem(raw, w, h, cx, cy, gap, 1);
+            var b = PairedTremoloInk.stem(gray, w, h, cx, cy, gap, 1);
+            if (a == null || b == null || Math.abs(a.x() - b.x()) > .16f * gap
+                    || Math.abs(a.endY() - b.endY()) > .2f * gap
+                    || y - a.endY() < gap || y - a.endY() > 3.2f * gap) continue;
+            if (PairedTremoloInk.flagRibbons(raw, w, h, a, gap, 1, .23 * gap, true)
+                    && PairedTremoloInk.flagRibbons(gray, w, h, b, gap, 1, .23 * gap, true))
+                return Math.round(a.x() + gap);
+        }
+        return -1;
+    }
+
     private static boolean sharp(byte[] raw, byte[] gray, int width, float x, float y, float g, boolean paired) {
+        return sharp(raw, gray, width, x, y, g, paired, 0);
+    }
+
+    private static boolean sharp(byte[] raw, byte[] gray, int width, float x, float y, float g, boolean paired,
+            int left) {
         // Several adjacent fits are required, even if a companion sharp corroborates the column.
         int hits = 0;
-        for (int cx = Math.round(x - 1.7f * g); cx <= x - .65f * g; cx++) {
+        for (int cx = Math.max(left, Math.round(x - 1.7f * g)); cx <= x - .65f * g; cx++) {
             for (int cy = Math.round(y - .24f * g); cy <= y + .24f * g; cy++) {
                 if (angledSharp(raw, width, cx, cy, g) && angledSharp(gray, width, cx, cy, g)
                         && (cx <= x - 1.05f * g || outerSpine(raw, width, cx, cy, g)

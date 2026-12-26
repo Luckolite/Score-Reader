@@ -67,4 +67,50 @@ public final class AttachedFlagRestTest {
         for (int y : new int[]{22, 23}) Arrays.fill(paper, y * 60 + 25, y * 60 + 30, (byte) 245);
         assertEquals(1, retained(6, paper, paper.clone(), 1, 0));
     }
+    private static byte[] ribbon(int g, boolean up, boolean head, boolean bulb) {
+        int w = 10 * g;
+        byte[] paper = new byte[w * w];
+        Arrays.fill(paper, (byte)245);
+        int sign = up ? 1 : -1, sx = 4 * g;
+        int cx = Math.round(sx - sign * .6f * g);
+        int cy = Math.round((up ? 6.7f : 4.2f) * g);
+        int tip = cy - Math.round(sign * 3.5f * g);
+        for (int y = 0; y < w; y++) {
+            double v = sign * (y - tip) / (double)g;
+            if (v >= 0 && v <= 3.5) paper[y * w + sx] = 25;
+            for (int x = 2*g; x < 6*g; x++) {
+                double u = (x - sx) / (double)g;
+                double a = (x - cx) / (double)g, b = (y - cy) / (double)g;
+                if (head && a*a + 1.6*b*b <= .42
+                        || v >= 0 && v < 1.45 && u >= Math.max(0, .9*v-.65) && u < Math.min(.99,.95*v+.12)
+                        || v >= 1.35 && v <= 2.82 && Math.abs(u - .95) < .14
+                        || bulb && u >= .1 && u < .96 && Math.abs(y - 5*g) < .52*g) paper[y*w+x] = 25;
+            }
+        }
+        return paper;
+    }
+
+    private static int rests(int g, byte[] gray, byte[] raw, boolean up, boolean right) {
+        var a = new ScoreNoteEvent(0, up ? .34f : .25f, 0, 0, 2, up ? .67f : .48f, false, 0, 1, 2);
+        var b = new ScoreNoteEvent(0, .68f, 0, 0, 2, .45f, false, 0, 1, 2);
+        var r = new ScoreRestEvent(0, .46f, .5f, .21f, 0, 2, .5);
+        var frame = new SixteenthRestDetector.Staff(3*g, 7*g, g, 0, 2);
+        return PrintedEighthRestRecovery.withoutAttachedFlags(List.of(r), right ? List.of(a, b) : List.of(a),
+                List.of(new MeasureRegion(0, 1, 0, 1)), List.of(frame), gray, raw, g*10, g*10).size();
+    }
+
+    @Test public void openRibbonNeedsItsHeadAndBothImages() {
+        for (boolean up : new boolean[]{true, false}) {
+            for (int g : new int[]{6, 8, 10, 12, 16, 20}) {
+                var paper = ribbon(g, up, true, false);
+                assertEquals("g " + g + " up " + up, 0, rests(g, paper, paper.clone(), up, true));
+                if (!up) assertEquals(1, rests(g, paper, paper.clone(), false, false));
+                for (var control : List.of(ribbon(g, up, false, false), ribbon(g, up, true, true))) {
+                    assertEquals("g " + g + " up " + up, 1, rests(g, paper, control, up, true));
+                    assertEquals(1, rests(g, control, paper, up, true));
+                }
+            }
+        }
+    }
+
 }

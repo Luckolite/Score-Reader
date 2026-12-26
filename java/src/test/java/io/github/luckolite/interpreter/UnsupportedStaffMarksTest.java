@@ -197,4 +197,55 @@ public class UnsupportedStaffMarksTest {
         topLineBody(213);
         assertEquals(n,centered(gray.clone(),n));
     }
+
+    private List<ScoreNoteEvent> corrected(byte[] raw,ScoreNoteEvent... notes) {
+        var score=new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)),List.of(notes));
+        return UnsupportedStaffMarks.centeredSteps(score,labels,gray,raw,W,H,staff).notes();
+    }
+
+    private void ledgerBody(int x,int y) {
+        block(gray,x-6,y-5,13,11,45);
+        block(labels,x-4,y-4,9,9,OmrMeasurePostProcessor.NOTEHEAD);
+    }
+
+    @Test public void offStaffPitchNeedsSeparateSpaceAndLedgerEvidence() {
+        var space=noteAt(70,198,9,1);
+        var ledger=noteAt(145,191,10,1);
+        var disputed=noteAt(220,196,10,1).withBeamAndStem(1,-1,0);
+        ledgerBody(70,198);
+        ledgerBody(145,191);
+        ledgerBody(220,196);
+        assertEquals(List.of(space,ledger,disputed),corrected(gray.clone(),space,ledger,disputed));
+        block(gray,124,190,43,3,90);
+        assertEquals(List.of(ledger,disputed),corrected(gray.clone(),ledger,disputed));
+        var restored=disputed.withStaffStep(9);
+        assertEquals(List.of(restored,ledger,space),corrected(gray.clone(),disputed,ledger,space));
+        var raw=gray.clone();
+        block(raw,200,195,10,2,110);
+        assertEquals(List.of(space,ledger,disputed),corrected(raw,space,ledger,disputed));
+        var tied=disputed.withBoundaryTies(1);
+        assertEquals(List.of(space,ledger,tied),corrected(gray.clone(),space,ledger,tied));
+        var chord=disputed.withStaffStep(8);
+        assertEquals(List.of(space,ledger,disputed,chord),corrected(gray.clone(),space,ledger,disputed,chord));
+        block(gray,199,195,43,3,100);
+        assertEquals(List.of(space,ledger,disputed),corrected(gray.clone(),space,ledger,disputed));
+    }
+
+    @Test public void missedMaskNeedsTwoBodiesCrossingTheTopRule() {
+        var anchor=noteAt(150,206,8,1).withBeamAndStem(1,-1,0);
+        var n=noteAt(210,204,9,1).withBeamAndStem(1,-1,0);
+        for (int line:new int[]{208,224}) {
+            block(labels,115,line,135,1,OmrMeasurePostProcessor.STAFF);
+            block(gray,115,line,135,1,145);
+        }
+        ledgerBody(150,206);
+        block(gray,204,199,13,12,45);
+        assertEquals(List.of(n),corrected(gray.clone(),n));
+        assertEquals(List.of(n.withStaffStep(8),anchor),corrected(gray.clone(),n,anchor));
+        var raw=gray.clone();
+        block(raw,204,209,13,2,255);
+        assertEquals(List.of(anchor,n),corrected(raw,anchor,n));
+        block(labels,225,224,22,1,0);
+        assertEquals(List.of(anchor,n),corrected(gray.clone(),anchor,n));
+    }
 }

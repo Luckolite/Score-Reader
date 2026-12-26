@@ -270,4 +270,60 @@ public class StaffPairReviewTest {
         Arrays.fill(labels, W * 54 + 593, W * 54 + 607, OmrMeasurePostProcessor.NOTEHEAD);
         assertFalse(RecognitionReview.printedThird(chord, 0, frame, labels, raw, W, H, .5f));
     }
+
+    @Test public void sharedStemNeverHidesASpaceAtNormalPitchDistance() {
+        Arrays.fill(raw, (byte)255);
+        var frame = new StaffGeometryReview.Pair(52f/H,124f/H,6f/H,6f/W,65,W,raw);
+        var head = new ScoreNoteEvent(0,.5f,4,1,2,112f/H,false,0,1,2,0);
+        var stem = head.withStemDirection(-1);
+        var rim = new ScoreNoteEvent(0,.5f,3,1,2,113f/H,false,0,1,2,0).withStemDirection(-1);
+        assertTrue(RecognitionReview.splitChordRim(stem,rim,head,frame,.5f));
+        assertFalse(RecognitionReview.splitChordRim(stem.withStemDirection(1),rim.withStemDirection(1),head,frame,.5f));
+        assertFalse(RecognitionReview.splitChordRim(stem,rim,stem,frame,.5f));
+        var separate = new ScoreNoteEvent(0,.5f,3,1,2,115f/H,false,0,1,2,0).withStemDirection(-1);
+        assertFalse(RecognitionReview.splitChordRim(stem,separate,head,frame,.5f));
+        Arrays.fill(raw,116*W+597,116*W+604,(byte)25);
+        assertFalse(RecognitionReview.splitChordRim(stem,rim,head,frame,.5f));
+    }
+
+    @Test public void smallSharpAndLaterCancellationNeedTheirOwnPrintedStrokes() {
+        var frame = new StaffGeometryReview.Pair(52f/H, 124f/H, 10f/H, 10f/W, 65, W, raw);
+        var old = new ScoreNoteEvent(0, .5f, 1, 0, 2, 47f/H, false, 0, 1, 2);
+        var sharp = old.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP);
+        var natural = old.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL);
+        var prior = new ScoreNoteEvent(0, .2f, 1, 0, 2, 47f/H, false, 0, 1, 1);
+        var bars = List.of(new MeasureRegion(0, 1, 0, 1));
+        var attack = new ScorePageInterpretation(bars, List.of(sharp));
+        var cancel = new ScorePageInterpretation(bars, List.of(prior, natural));
+        var alone = new ScorePageInterpretation(bars, List.of(natural));
+        for (boolean up : new boolean[]{true, false}) {
+            Arrays.fill(raw, (byte)250);
+            int left = up ? 585 : 581, right = up ? 589 : 587;
+            for (int y = 32; y <= 62; y++) {
+                int row = y * W;
+                if (up || y <= 53) raw[row + left] = 30;
+                if (up || y >= 41) raw[row + right] = 30;
+                if (Math.abs(Math.abs(y - 47) - 5) <= 1)
+                    Arrays.fill(raw, row + left, row + right + 1, (byte)30);
+            }
+            Arrays.fill(labels, (byte)0);
+            assertFalse(RecognitionReview.recoveredSign(old, attack, 0, frame, labels, .5f));
+            assertFalse(RecognitionReview.recoveredSign(old, cancel, 1, frame, labels, .5f));
+            Arrays.fill(labels, OmrMeasurePostProcessor.CLEF_OR_KEY);
+            assertEquals(up, RecognitionReview.recoveredSign(old, attack, 0, frame, labels, .5f));
+            assertEquals(!up, RecognitionReview.recoveredSign(old, cancel, 1, frame, labels, .5f));
+            assertFalse(RecognitionReview.recoveredSign(old, alone, 0, frame, labels, .5f));
+            assertFalse(RecognitionReview.recoveredSign(sharp, cancel, 1, frame, labels, .5f));
+            assertFalse(RecognitionReview.recoveredSign(natural, attack, 0, frame, labels, .5f));
+        }
+    }
+
+    @Test public void faintDotAtTheDisplacedHeadVetoesTheRim() {
+        var frame = new StaffGeometryReview.Pair(52f/H, 124f/H, 10f/H, 10f/W, 65, W, raw);
+        var rim = new ScoreNoteEvent(0, .5f, 3, 0, 2, 37f/H, false, 1, 0, 2, 1);
+        Arrays.fill(raw, (byte)250);
+        assertTrue(RecognitionReview.emptyRimSpace(frame, rim, .5f));
+        raw[37 * W + 608] = (byte)193;
+        assertFalse(RecognitionReview.emptyRimSpace(frame, rim, .5f));
+    }
 }

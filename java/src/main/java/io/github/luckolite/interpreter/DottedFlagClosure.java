@@ -304,6 +304,123 @@ final class DottedFlagClosure {
         }
     }
 
+    /** An exact bar is already protected by shortFlags. In an overfull bar
+     * recover only isolated, independently visible extra ribbons. */
+    static ScorePageInterpretation compactFlags(ScorePageInterpretation page, byte[] gray, byte[] raw,
+            int w, int h, List<PlayingTechniqueDetector.Staff> lines) {
+        var notes = page.notes();
+        if (notes.isEmpty() || notes.size() > 1024 || gray == raw || gray == null || raw == null
+                || w < 1 || h < 1 || gray.length != (long) w * h || gray.length != raw.length
+                || page.meterChanges().size() != 1 || lines.isEmpty()) return page;
+        int count = notes.get(0).staffCount();
+        var meter = page.meterChanges().get(0);
+        if (count < 1 || count > 2 || meter.measureIndex() != 0 || meter.quarterBeats() > 6
+                || lines.stream().noneMatch(s -> s.gap() >= 5 && s.gap() <= 10)) return page;
+        var rows = new TreeMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != count || n.staffIndex() < 0 || n.staffIndex() >= count
+                    || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()) return page;
+            rows.computeIfAbsent(n.measureIndex() * count + n.staffIndex(), k -> new ArrayList<>()).add(i);
+        }
+        var protectedNotes = new BitSet();
+        for (var group : page.beamSource().resolve().groups())
+            for (var column : group.columns()) for (int i : column.owners()) protectedNotes.set(i);
+        var changes = new BitSet();
+        var thirds = new BitSet();
+        for (var ids : rows.values()) {
+            var first = notes.get(ids.get(0));
+            var bar = page.measures().get(first.measureIndex());
+            if (bar.cadenceQuarterBeats() != 0 || first.measureIndex() == 0 && page.openingPickup()
+                    || ids.size() < 4 || ids.size() > 48) continue;
+            float gap = 0;
+            for (var staff : lines) {
+                if (staff.index() != first.staffIndex() || staff.count() != count) continue;
+                float y = first.pageY() * h + first.staffStep() * .5f * staff.gap();
+                if (Math.abs(y - staff.bottom()) > .55f * staff.gap()) continue;
+                if (gap != 0) { gap = 0; break; }
+                gap = staff.gap();
+            }
+            if (!(gap >= 5 && gap <= 10)) continue;
+            float span = (bar.right() - bar.left()) * w;
+            double time = 0;
+            long blocked = 0;
+            for (int j = 0; j < ids.size(); j++) {
+                var n = notes.get(ids.get(j));
+                if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.crossStaffBeam() || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)) {
+                    time = 0;
+                    break;
+                }
+                if (j != 0) {
+                    var previous = notes.get(ids.get(j - 1));
+                    float dx = (n.positionInMeasure() - previous.positionInMeasure()) * span;
+                    if (dx < gap) {
+                        blocked |= 3L << (j - 1);
+                        if (dx < -.2f * gap || ScoreNoteTiming.writtenDurationBeats(n)
+                                != ScoreNoteTiming.writtenDurationBeats(previous)) { time = 0; break; }
+                        continue;
+                    }
+                }
+                time += ScoreNoteTiming.writtenDurationBeats(n);
+            }
+            if (time <= meter.quarterBeats()) continue;
+            long mask = 0, triple = 0;
+            for (int j = 0; j < ids.size(); j++) {
+                int i = ids.get(j);
+                var n = notes.get(i);
+                int sign = n.stemDirection(), beams = n.beamCount();
+                if ((blocked & (1L << j)) != 0 || beams < 1 || beams > 2 || sign == 0
+                        || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.articulations() != 0
+                        || protectedNotes.get(i) || page.clockContextSource().ownsNote(i)) continue;
+                float x = bar.left() * w + span * n.positionInMeasure(), y = n.pageY() * h;
+                int value = pairedHooks(gray, raw, w, h, x, y, gap, sign, beams);
+                if (value <= beams) continue;
+                time -= ScoreNoteTiming.writtenDurationBeats(n) * (1 - 1. / (1 << (value - beams)));
+                if (time < meter.quarterBeats()) break;
+                mask |= 1L << j;
+                if (value == 3) triple |= 1L << j;
+            }
+            if (time < meter.quarterBeats()) continue;
+            for (int j = 0; j < ids.size(); j++) {
+                if ((mask & (1L << j)) != 0) changes.set(ids.get(j));
+                if ((triple & (1L << j)) != 0) thirds.set(ids.get(j));
+            }
+        }
+        if (changes.isEmpty()) return page;
+        var edited = new ArrayList<>(notes);
+        for (int i = changes.nextSetBit(0); i >= 0; i = changes.nextSetBit(i + 1))
+            edited.set(i, notes.get(i).withBeamDotsAndStem(thirds.get(i) ? 3 : 2,
+                    notes.get(i).augmentationDots(), notes.get(i).stemDirection(), 0));
+        return page.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(page.clockContextSource());
+    }
+
+    private static int pairedHooks(byte[] gray, byte[] raw, int w, int h,
+            float x, float y, float gap, int sign, int beams) {
+        var shaft = PairedTremoloInk.stem(gray, w, h, x, y, gap, sign);
+        if (shaft == null || Math.abs(shaft.x() - x - sign * .53f * gap) > .23f * gap) return beams;
+        float length = sign * (shaft.headY() - shaft.endY()) / gap;
+        if (length < 3 || length > 4.8f) return beams;
+        var source = PairedTremoloInk.stem(raw, w, h, x, y, gap, sign);
+        if (source == null || Math.abs(source.x() - shaft.x()) > .15f * gap
+                || Math.abs(source.endY() - shaft.endY()) > .2f * gap) return beams;
+        boolean third = length >= 3.8f;
+        if (!third && beams == 2) return beams;
+        // The final pixel of a downsampled stem can sit one row inside or
+        // outside its printed end. Both planes must agree at a common phase.
+        for (int delta : new int[]{0, -1, 1}) {
+            var a = delta == 0 ? shaft : new PairedTremoloInk.Stem(
+                    shaft.x(), shaft.headY(), shaft.endY() + delta);
+            var b = delta == 0 ? source : new PairedTremoloInk.Stem(
+                    source.x(), source.headY(), source.endY() + delta);
+            if (PairedTremoloInk.flagRibbons(gray, w, h, a, gap, sign, 2, third)
+                    && PairedTremoloInk.flagRibbons(raw, w, h, b, gap, sign, 2, third))
+                return third ? 3 : 2;
+        }
+        return beams;
+    }
+
     private static boolean symbolBands(byte[] labels, int width, int height,
             PairedTremoloInk.Stem stem, float gap, int sign, boolean third) {
         int first = Math.round(.27f * gap), second = Math.round(1.06f * gap), last = Math.round(1.86f * gap);
