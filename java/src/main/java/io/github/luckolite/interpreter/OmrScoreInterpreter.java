@@ -13687,6 +13687,31 @@ final class OmrScoreInterpreter {
         return dark >= (last - first + 1) * .78f;
     }
 
+    // In large print the semantic seam between two open heads may sit a pixel
+    // outside the central stem. Demand a sustained two-column core on the ink.
+    private static boolean insetHalfStem(DetectedNote a, DetectedNote b, byte[] gray,
+            int width, int height, float gap) {
+        if (gap < 18 || a.event.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_HALF
+                || b.event.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_HALF
+                || a.event.beamCount() != 0 || b.event.beamCount() != 0
+                || a.event.stemDirection() * b.event.stemDirection() < 0) return false;
+        int center = Math.round((a.head.centerX + b.head.centerX) * .5f);
+        int length = Math.round(1.8f * gap), margin = Math.round(.12f * gap);
+        for (int side : new int[] {-1, 1}) {
+            int edge = side < 0 ? Math.min(a.head.minY, b.head.minY) : Math.max(a.head.maxY, b.head.maxY);
+            if (edge + side * length < 0 || edge + side * length >= height) continue;
+            for (int x = Math.max(0, center - margin); x < Math.min(width - 1, center + margin); x++) {
+                int misses = 0;
+                for (int d = 1; d <= length; d++) {
+                    int p = (edge + side * d) * width + x;
+                    if (Math.max(gray[p] & 255, gray[p + 1] & 255) >= 115 && ++misses > .06f * length) break;
+                }
+                if (misses <= .06f * length) return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Adjacent chord pitches can occupy opposite sides of one shared stem even when segmentation
      * returns two separate components. Their horizontal offset is engraving, not an extra attack
@@ -13756,6 +13781,8 @@ final class OmrScoreInterpreter {
                         }
                         if (samples >= gap * 1.6f && count >= samples * .92f) shared = true;
                     }
+                if (!shared && touching && dx <= 1.3f * gap)
+                    shared = insetHalfStem(a, b, gray, width, height, gap);
                 // Opposing voices can place their touching second on opposite sides
                 // of two outer shafts. Their offset is also engraving, while the
                 // independently printed beams/dots must remain different.
@@ -42666,7 +42693,18 @@ final class OmrScoreInterpreter {
                         && centralHeadRule(gray, width, height, head, gap)
                 || pocketRows >= Math.max(4, Math.round(gap * .22f))
                         && enclosed >= Math.max(8, Math.round(headWidth * headHeight * .04f))
-                || fadedEnclosedHeadPocket(gray, width, head, gap, left, right, top, bottom);
+                || fadedEnclosedHeadPocket(gray, width, head, gap, left, right, top, bottom)
+                        && !filledSecondCores(labels, gray, width, head, gap);
+    }
+
+    // A staff rule can bound the white corner outside two touching ovals.
+    // Require ink and notehead labels in both cores before rejecting that pocket.
+    private static boolean filledSecondCores(byte[] labels, byte[] gray, int width, Component head, float gap) {
+        if (labels == null || labels.length != gray.length || head.maxX - head.minX + 1 < 1.8f * gap)
+            return false;
+        var pair = sideBySideSeconds(labels, width, head, gap);
+        return pair.size() == 2 && filledThirdCore(labels, gray, width, pair.get(0), gap)
+                && filledThirdCore(labels, gray, width, pair.get(1), gap);
     }
 
     private static boolean centralHeadRule(

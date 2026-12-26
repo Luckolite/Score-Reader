@@ -2509,7 +2509,7 @@ final class NoteArticulationDetector {
                                                 glyph, note, gray, annotationGray, width, height)))
                             continue;
                         if (raw && candidate == NoteArticulation.STACCATO
-                                && onContinuousStroke(glyph, note.gap, gray, sourceGray, width, height))
+                                && onContinuousStroke(glyph, note, gray, sourceGray, width, height))
                             continue;
                         if (raw && candidate == NoteArticulation.STACCATO
                                 && detachedFingeringTwoSerif(glyph, note, gray, annotationGray, width, height))
@@ -6017,13 +6017,36 @@ final class NoteArticulationDetector {
 
     /** Thresholding the antialiased return of a flag can isolate its darkest pixels.
      * Keep a dot unless the same narrow ink path passes through it on both rasters. */
-    private static boolean onContinuousStroke(Glyph dot, float gap, byte[] gray, byte[] source,
+    private static boolean onContinuousStroke(Glyph dot, Anchor note, byte[] gray, byte[] source,
             int width, int height) {
+        float gap = note.gap;
         if (gray == source || !(gap >= 5 && gap <= 20) || dot.count > .16f * gap * gap
                 || dot.right - dot.left > .38f * gap || dot.bottom - dot.top > .45f * gap) return false;
         int margin = Math.round(.33f * gap);
         int left = dot.left - margin, right = dot.right + margin;
-        int above = dot.top - Math.round(.4f * gap), below = dot.bottom + Math.round(.4f * gap);
+        int end = Math.round(.4f * gap);
+        if (strokePath(dot, gray, source, width, height, left, right, dot.top - end, dot.bottom + end, 190))
+            return true;
+        // A flag tip has paper on one side. Require a long connected return
+        // into three independently visible ribbons on the note's own shaft.
+        int side = dot.y() > note.y ? -1 : 1;
+        float distance = Math.abs(dot.y() - note.y);
+        if (distance < .75f * gap || distance > 1.5f * gap) return false;
+        int reach = Math.round(1.05f * gap);
+        if (!strokePath(dot, gray, source, width, height, left, right,
+                dot.top - (side > 0 ? reach : 0), dot.bottom + (side < 0 ? reach : 0), 205)) return false;
+        for (byte[] ink : new byte[][] {gray, source}) {
+            var shaft = PairedTremoloInk.stem(ink, width, height, note.x, note.y, gap, side);
+            if (shaft == null || dot.x() - shaft.x() < .6f * gap || dot.x() - shaft.x() > 1.1f * gap
+                    || side * (dot.y() - shaft.endY()) < 3f * gap || side * (dot.y() - shaft.endY()) > 3.8f * gap
+                    || !PairedTremoloInk.flagRibbons(ink, width, height, shaft, gap, side,
+                            Math.max(2, Math.round(.24f * gap)), true)) return false;
+        }
+        return true;
+    }
+
+    private static boolean strokePath(Glyph dot, byte[] gray, byte[] source, int width, int height,
+            int left, int right, int above, int below, int threshold) {
         if (left < 0 || right >= width || above < 0 || below >= height) return false;
         int live = -1;
         for (int y = above; y <= below; y++) {
@@ -6034,7 +6057,7 @@ final class NoteArticulationDetector {
                 if ((near & bit) == 0 || y >= dot.top && y <= dot.bottom
                         && (x < dot.left || x > dot.right)) continue;
                 int p = y * width + x;
-                if (Math.max(gray[p] & 255, source[p] & 255) < 190) live |= bit;
+                if (Math.max(gray[p] & 255, source[p] & 255) < threshold) live |= bit;
             }
             if (live == 0) return false;
         }

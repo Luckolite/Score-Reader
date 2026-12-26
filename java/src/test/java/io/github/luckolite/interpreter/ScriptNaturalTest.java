@@ -91,4 +91,46 @@ public class ScriptNaturalTest {
         box(94,99,2,31);
         assertSame(flat,review(flat,ink.clone()));
     }
+
+    @Test public void compactNaturalNeedsTwoFullTailsEvenOnThickRules() {
+        var input = sample(2,false,true);
+        for (int line=0;line<5;line++) box(12,50+20*line,330,2);
+        box(105,99,2,12);
+        for (int y=111; y<=130; y++) Arrays.fill(ink,y*W+105,y*W+107,(byte)245);
+        assertSame(input,review(input,ink.clone()));
+        box(105,99,2,31);
+        assertEquals(0,review(input,ink.clone()).notes().get(0).writtenAccidental());
+    }
+
+    @Test public void nearNeighborRequiresSpaceOnTheOtherSideOfTheSign() {
+        var input = sample(2,false,true);
+        var head = input.notes().get(0);
+        var earlier = new ScoreNoteEvent(0,84f/W,5,0,3,80f/H,false,0,0,2,1);
+        var page = new ScorePageInterpretation(input.measures(),java.util.List.of(earlier,head));
+        assertSame(page,review(page,ink.clone()));
+        for (int y=50;y<=130;y++) {
+            System.arraycopy(ink,y*W+94,ink,y*W+101,13);
+            Arrays.fill(ink,y*W+94,y*W+101,(byte)245);
+        }
+        var expected = java.util.List.of(earlier,head.withWrittenAccidental(0));
+        assertEquals(expected,review(page,ink.clone()).notes());
+        var reversed = new ScorePageInterpretation(input.measures(),java.util.List.of(head,earlier));
+        assertEquals(0,review(reversed,ink.clone()).notes().get(0).writtenAccidental());
+    }
+
+    @Test public void reducedEyeStillNeedsBothLongStaggeredTails() {
+        Arrays.fill(ink,(byte)245);
+        for (int row=0;row<5;row++) box(20,40+row*20,170,1);
+        box(120,74,13,13);
+        box(132,40,2,40);
+        box(97,40,2,47);
+        box(102,74,2,47);
+        box(97,74,7,4);
+        box(97,83,7,4);
+        var raw = new LoopedDownFlags.Ink(ink,W,H,20);
+        var gray = new LoopedDownFlags.Ink(ink.clone(),W,H,20);
+        assertTrue(ScriptNatural.staggered(raw,gray,126,80,45));
+        for (int y=101;y<=120;y++) Arrays.fill(ink,y*W+102,y*W+104,(byte)245);
+        assertFalse(ScriptNatural.staggered(raw,gray,126,80,45));
+    }
 }

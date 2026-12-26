@@ -102,13 +102,22 @@ final class ScriptNatural {
                 var measure = score.measures().get(n.measureIndex());
                 float width = (measure.right()-measure.left())*w;
                 int x = Math.round(measure.left()*w+n.positionInMeasure()*width);
-                if (before != null && crowds(before,n,width,gap)) continue;
-                if (x < measure.left()*w+2.4f*gap || !source.dark(x,y,150)
-                        || !possibleSign(source,x,y) || source.mass(x,y)<48 || prepared.mass(x,y)<55
-                        || crowded(notes,n,width,gap)) continue;
-                boolean natural = staggered(source,prepared,x,y);
+                if (x < measure.left()*w+2.4f*gap || !source.dark(x,y,150)) continue;
+                float prior = before == null ? Float.POSITIVE_INFINITY : clearance(before,n,width,gap);
+                if (prior<2.12f*gap || prior<2.45f*gap && !supported(source,x-source.dx(1.16),y,-1)) continue;
+                if (!possibleSign(source,x,y) || source.mass(x,y)<48 || prepared.mass(x,y)<55) continue;
+                float room = prior;
+                for (var other : notes) {
+                    room = Math.min(room,clearance(other,n,width,gap));
+                    if (room < 2.12f*gap) break;
+                }
+                if (room<2.12f*gap || prior>=2.45f*gap && room<2.45f*gap
+                        && !supported(source,x-source.dx(1.16),y,-1)) continue;
+                // Keep the accidental center clear of the previous head and barline.
+                float reach = Math.min(room-1.04f*gap, x-measure.left()*w-.58f*gap);
+                boolean natural = staggered(source,prepared,x,y,reach);
                 boolean sharp = sharp(source,prepared,x,y);
-                if (natural == sharp || sharp && n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY)
+                if (natural == sharp || sharp && (room<2.45f*gap || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY))
                     continue;
                 if (edited == null) edited = new ArrayList<>(notes);
                 edited.set(i,n.withWrittenAccidental(sharp ? ScoreNoteEvent.ACCIDENTAL_SHARP
@@ -123,15 +132,11 @@ final class ScriptNatural {
                 score.clockContextSource());
     }
 
-    private static boolean crowded(List<ScoreNoteEvent> notes, ScoreNoteEvent owner, float width, float gap) {
-        for (var n : notes) if (crowds(n,owner,width,gap)) return true;
-        return false;
-    }
-
-    private static boolean crowds(ScoreNoteEvent n, ScoreNoteEvent owner, float width, float gap) {
-        if (n == owner || n.measureIndex() != owner.measureIndex() || n.staffIndex() != owner.staffIndex()) return false;
+    private static float clearance(ScoreNoteEvent n, ScoreNoteEvent owner, float width, float gap) {
+        if (n == owner || n.measureIndex() != owner.measureIndex() || n.staffIndex() != owner.staffIndex())
+            return Float.POSITIVE_INFINITY;
         float d = (owner.positionInMeasure()-n.positionInMeasure())*width;
-        return d > -.7f*gap && d < 2.45f*gap;
+        return d > -.7f*gap ? d : Float.POSITIVE_INFINITY;
     }
 
     private static boolean possibleSign(LoopedDownFlags.Ink raw,int x,int y) {
@@ -158,13 +163,44 @@ final class ScriptNatural {
     // Staggered stems of a handwritten natural can lean away from
     // the eye. Both tails must end on opposite sides of the opening.
     static boolean staggered(LoopedDownFlags.Ink raw,LoopedDownFlags.Ink gray,int x,int y) {
-        int r=raw.dx(.28);
-        for (int cx=x-raw.dx(2.12);cx<=x-raw.dx(.94);cx++) {
+        return naturalAtScale(raw,gray,x,y,raw.dx(2.12),raw,raw.dx(.28));
+    }
+
+    // A smaller eye can be part of a full-height sign. Keep the search
+    // window and tail length in staff units even when the center shrinks.
+    static boolean staggered(LoopedDownFlags.Ink raw,LoopedDownFlags.Ink gray,int x,int y,float free) {
+        float gap=raw.gap();
+        int reach=Math.min(raw.dx(2.28),Math.round(free));
+        if (naturalAtScale(raw,gray,x,y,reach,raw,raw.dx(.36))) return true;
+        var small=new LoopedDownFlags.Ink(raw.gray(),raw.w(),raw.h(),gap*.875f);
+        var smallGray=new LoopedDownFlags.Ink(gray.gray(),gray.w(),gray.h(),gap*.875f);
+        return naturalAtScale(small,smallGray,x,y,reach,raw,raw.dx(.36));
+    }
+
+    private static boolean naturalAtScale(LoopedDownFlags.Ink raw,LoopedDownFlags.Ink gray,
+            int x,int y,int reach,LoopedDownFlags.Ink source,int r) {
+        for (int cx=x-reach;cx<=x-raw.dx(.94);cx++) {
             for (int cy=y-r;cy<=y+r;cy++) {
                 if (!eye(raw,cx,cy) || !eye(gray,cx,cy)) continue;
                 if (!rails(raw,cx,cy,-1) && !rails(raw,cx,cy,1)
                         && tail(raw,cx,cy,-1) && tail(raw,cx,cy,1)
-                        && tail(gray,cx,cy,-1) && tail(gray,cx,cy,1)) return true;
+                        && tail(gray,cx,cy,-1) && tail(gray,cx,cy,1)
+                        && supported(source,cx,y,1) && supported(source,cx,y,-1)) return true;
+            }
+        }
+        return false;
+    }
+
+    // Measure from the note center. Sliding a compact eye toward a short
+    // stem must not turn that stem into a full accidental tail.
+    private static boolean supported(LoopedDownFlags.Ink source,int x,int y,int sign) {
+        int hits=0,limit=source.dx(1.65),half=source.dx(.55),need=source.dx(.18);
+        for (int i=source.dx(1.15);i<=limit;i++) {
+            int row=y+sign*i;
+            for (int u=x-half;u<=x+half;u++) {
+                if (!source.dark(u,row,183)) continue;
+                if (++hits>=need) return true;
+                break;
             }
         }
         return false;
