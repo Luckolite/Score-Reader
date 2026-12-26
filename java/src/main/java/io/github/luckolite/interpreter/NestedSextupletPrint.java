@@ -191,6 +191,46 @@ final class NestedSextupletPrint {
         }
     }
 
+    /** Isolated six-attack group with a compact italic numeral above the stems. */
+    static TripletRhythmDetector.Glyph aboveBeam(byte[] gray, int width, int height,
+            float[] xs, float[] ys, float gap) {
+        if (gray == null || gray.length != (long) width * height || gap < 6 || gap > 40
+                || xs.length != 6 || ys.length != 6) return null;
+        var tips = tips(gray, width, height, xs, ys, gap);
+        if (tips == null || !rails(gray, width, height, tips, gap)) return null;
+        float center = (tips[2][0] + tips[3][0]) * .5f;
+        float beam = (tips[2][1] + tips[3][1]) * .5f;
+        int left = Math.max(0, Math.round(xs[0])), right = Math.min(width - 1, Math.round(xs[5] + gap));
+        int top = Math.max(0, Math.round(beam - gap * 3.7f)), bottom = Math.round(beam - gap * .1f);
+        if (left >= right || top >= bottom || bottom >= height) return null;
+        var band = new Window(left, top, right, bottom, tips[5][0]);
+        TripletRhythmDetector.Glyph prior = null;
+        for (int cutoff : new int[] {155, 165, 125}) {
+            TripletRhythmDetector.Glyph match = null;
+            boolean figure = false;
+            for (var c : band.capture(gray, width, height, cutoff)) {
+                int w = c.right - c.left + 1, h = c.bottom - c.top + 1;
+                if (h < gap * .85f || h > gap * 1.7f || w < gap * .3f || w > gap * 1.45f) continue;
+                if (figure || !digit(c, gap) || c.top <= top || c.bottom >= bottom
+                        || Math.abs(center(c) - center) > gap * .45f
+                        || beam - c.bottom > gap * 1.55f
+                        || TupletSixGlyph.competingFive(gray, width, c.left, c.top, w, h)
+                        || TupletNumeralNeighbors.joinedText(gray, width, height, c.left, c.top, c.right, c.bottom))
+                    return null;
+                figure = true;
+                if (normalizedSix(c, width) && OctaveClefDigit.holes(gray, width, c.left, c.top, w, h) == 1)
+                    match = new TripletRhythmDetector.Glyph(c.left, c.top, c.right, c.bottom);
+            }
+            if (match == null) continue;
+            if (prior != null && Math.abs(prior.left() - match.left()) <= 1
+                    && Math.abs(prior.right() - match.right()) <= 1
+                    && Math.abs(prior.top() - match.top()) <= 1
+                    && Math.abs(prior.bottom() - match.bottom()) <= 1) return match;
+            prior = match;
+        }
+        return null;
+    }
+
     private static boolean digit(RawNumeralComponents.Component c, float gap) {
         int w = c.right - c.left + 1, h = c.bottom - c.top + 1;
         return w >= gap * .65f && w <= gap * 1.45f && h >= gap * .85f && h <= gap * 1.7f;

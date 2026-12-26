@@ -14567,11 +14567,11 @@
         "integrated_app_normalized_sha256": "821fa7e9ac4f4c29bd00821cc39c86648178705533281574dadf7db6c70e37bc"
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TripletRhythmDetector.java",
-      "source_sha256": "e27f80d643d6e7c3761661973ec0178b11306451e823c665606c8a8ffcb59b60",
-      "source_normalized_sha256": "e27f80d643d6e7c3761661973ec0178b11306451e823c665606c8a8ffcb59b60",
+      "source_sha256": "7ee0f5cde6cd832b589a0d78cdfd7c7ed6e2e1b04b31515286b4c035b4b88646",
+      "source_normalized_sha256": "7ee0f5cde6cd832b589a0d78cdfd7c7ed6e2e1b04b31515286b4c035b4b88646",
       "review_note": "Shared compound duplet call only. Retained platform-specific rest adapters.",
-      "standalone_sha256": "14e72500441cc0a61288a41775150ae37d4ea3d9fc391d5893cff03e9cbc8ab5",
-      "reviewed_app_commit": "780166dc0e7dbc1cd1fd7631a5d94368d2902ac2",
+      "standalone_sha256": "242958eb742f81302f70512371600f93e9151d8c4351042a5a3a1668c1cacc70",
+      "reviewed_app_commit": "e3a5075fd754ddaddef20c13952cac0756b5c0aa",
       "reviewed_app_base_commit": "e9ed7bb25697a8d657285ebd9bdef7bb8df15880",
       "scoped_reviewed_app_commit": "cb837eed837cdbe6f36214e34e0079053adae02c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TripletRhythmDetector.java",
@@ -14605,7 +14605,7 @@
         "reviewed_app_commit": "c8206f732dbc4b1e09f8f4e184c252560a2712a2"
       },
       "recognition151_review_note": "Both include complete bracket and beam ownership, evidence-gated neutral pairs, source rest offsets, and correct chord/voice clocks. Standalone retains indexed groups and work reuse while preserving source note fields in ratio and rest copies.",
-      "standalone_normalized_sha256": "14e72500441cc0a61288a41775150ae37d4ea3d9fc391d5893cff03e9cbc8ab5",
+      "standalone_normalized_sha256": "242958eb742f81302f70512371600f93e9151d8c4351042a5a3a1668c1cacc70",
       "dense_decode_performance_review": "Retains slope order, ink thresholds, shape and ownership. Both bracket searches share bounded call-local pixel probes and reject a slope only when remaining columns cannot meet a threshold.",
       "app_optimization_port_review": "Raw four eligibility and middle-band proof preserve app numeral callback order, including repeated observations needed by literal fallback.",
       "optimization_port_review": "Ports packed next-ink scanning using portable byte loads without replacing Android's existing component traversal.",
@@ -14625,7 +14625,7 @@
       },
       "integrated_source_review": "Both check repeated seven-note runs against the source raster through readRepeatedSevens and BoundedTupletBeam. Staff geometry and enclosing bar evidence remain local to the two adapters.",
       "sequence44_review": "Shared compound duplet call only. Retained platform-specific rest adapters.",
-      "accuracy_review": "Verify nested tuplet numeral ownership and require local staff, stem and hollow-head evidence for manuscript half notes."
+      "accuracy_review": "Recover an isolated six through two complete rails and a source-supported numeral above the center."
     },
     "TupletConsensusFont.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TupletConsensusFont.java",
@@ -34141,12 +34141,12 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NestedSextupletPrint.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NestedSextupletPrint.java",
       "license": "Apache-2.0",
-      "source_sha256": "b1fe426feb9a4fe52ff339a07a63e5abf446c26e40669aea328413d598859bc5",
-      "source_normalized_sha256": "b1fe426feb9a4fe52ff339a07a63e5abf446c26e40669aea328413d598859bc5",
-      "standalone_sha256": "e4336795e5db61fca0a579e0b6143f2ec2d0eb9a152d5b8d4869231981c90dab",
-      "standalone_normalized_sha256": "e4336795e5db61fca0a579e0b6143f2ec2d0eb9a152d5b8d4869231981c90dab",
-      "reviewed_app_commit": "59bffcb76d49baad0ffc9acf5adfb996ac8b6dfa",
-      "accuracy_review": "Require source-supported tuplet ownership when a five resembles a six."
+      "source_sha256": "720cb214b167631c0f785c994086f11a883c4f6b6dfc7e85dded653305279a32",
+      "source_normalized_sha256": "720cb214b167631c0f785c994086f11a883c4f6b6dfc7e85dded653305279a32",
+      "standalone_sha256": "fa012bbfe6524b87d8b491193798b4772e293c816e4923d1d0469c34e375767c",
+      "standalone_normalized_sha256": "fa012bbfe6524b87d8b491193798b4772e293c816e4923d1d0469c34e375767c",
+      "reviewed_app_commit": "e3a5075fd754ddaddef20c13952cac0756b5c0aa",
+      "accuracy_review": "Recover an isolated six through two complete rails and a source-supported numeral above the center."
     },
     "NestedTupletOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/NestedTupletOwnershipTest.java",
@@ -34207,6 +34207,17 @@
       "standalone_sha256": "d2728746bfbb4d765fd94b85c4564dafaf68917f90ce36aa4432a1434921f8ac",
       "standalone_normalized_sha256": "d2728746bfbb4d765fd94b85c4564dafaf68917f90ce36aa4432a1434921f8ac",
       "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures."
+    },
+    "IsolatedSextupletTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/IsolatedSextupletTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/IsolatedSextupletTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "75458041cb52c5f003a029bd3c7f6d3f1960b152f58282182ab5d7008d54ccf9",
+      "source_normalized_sha256": "75458041cb52c5f003a029bd3c7f6d3f1960b152f58282182ab5d7008d54ccf9",
+      "standalone_sha256": "d910c95db58acd6a8cebc9693fd098b536532554fa49c2a4119d87a3616f7f5d",
+      "standalone_normalized_sha256": "d910c95db58acd6a8cebc9693fd098b536532554fa49c2a4119d87a3616f7f5d",
+      "reviewed_app_commit": "e3a5075fd754ddaddef20c13952cac0756b5c0aa",
+      "accuracy_review": "Recover an isolated six through two complete rails and a source-supported numeral above the center."
     }
   },
   "finite_curved_approach_review": {

@@ -3218,23 +3218,37 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
     }
 
     /**
-     * A numeral on the side opposite the stems can align with the two central heads even
-     * when a distant high head rises into its row. Require the complete engraved beam.
+     * Match the number to the middle of a complete beam. For upward stems,
+     * require an isolated six-note measure and a numeral above the beam.
      */
     private static Glyph centeredSextupletSix(List<Onset> run, List<ScoreNoteEvent> notes,
             int virtualStart, ScoreNoteEvent first, MeasureRegion bar, List<MeasureRegion> measures,
             byte[] gray, int width, int height, float gap, float highestHead) {
-        if (first.stemDirection() != -1 || gap < 6 || gap > 48) return null;
+        boolean above = first.stemDirection() == 1 && first.staffCount() == 1;
+        if ((!above && first.stemDirection() != -1) || gap < 6 || gap > 48) return null;
         float[] x = new float[6], y = new float[6];
         for (int i = 0; i < x.length; i++) {
             var onset = run.get(i);
             if (onset.indices().size() != 1 || onset.indices().get(0) >= virtualStart) return null;
             var head = notes.get(onset.indices().get(0));
-            if (head.kind() != ScoreNoteEvent.Kind.PITCHED || head.stemDirection() != -1
+            if (above && (head.beamCount() != 2 || head.augmentationDots() != 0 || ScoreNoteTiming.grace(head)))
+                return null;
+            if (head.kind() != ScoreNoteEvent.Kind.PITCHED || head.stemDirection() != first.stemDirection()
                     || head.crossStaffBeam() || head.visualSize() != ScoreNoteEvent.VisualSize.FULL)
                 return null;
             x[i] = (bar.left() + onset.position() * (bar.right() - bar.left())) * width;
             y[i] = head.pageY() * height;
+        }
+        if (above) {
+            var digit = NestedSextupletPrint.aboveBeam(gray, width, height, x, y, gap);
+            if (digit == null || notes.stream().filter(n -> n.measureIndex() == first.measureIndex()).count() != 6
+                    || TupletNumeralOwnership.insideOtherSystem(digit, bar, measures, width, height)
+                    || TupletNumeralOwnership.numeralCrossedByShaft(digit, gray, width, height, gap)
+                    || !TupletNumeralInk.hasGlyphContrast(gray, width, height,
+                            digit.left(), digit.top(), digit.right(), digit.bottom(), gap)
+                    || !TupletNumeralOwnership.ownsNumeral(digit, first, notes, bar, gap, width, height))
+                return null;
+            return digit;
         }
         float center = (x[2] + x[3]) * .5f, localHeight = (y[2] + y[3]) * .5f;
         if (localHeight - highestHead < gap * 1.2f) return null;
