@@ -266,4 +266,81 @@ public class IncomingTieIntegrationTest {
     public void actualRulesAloneCannotMarkTie() throws Exception {
         assertFalse(onRuleTied(false, false));
     }
+
+    private Object changingStaffEndpoint(int measure, int x, int y, int count, int accidental) throws Exception {
+        return detected(new ScoreNoteEvent(measure, measure == 0 ? .7f : .1f, 2, 0, count,
+                y / (float) H, false, 0, 0, accidental, 2, 1, 0, 0, 18, false, 0), x, y);
+    }
+
+    private void changingStaffInk(int beforeCount, int afterCount, int depth, boolean incoming) {
+        gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        for (int system = 0; system < 2; system++) {
+            int top = system == 0 ? 174 : 524;
+            int count = system == 0 ? beforeCount : afterCount;
+            for (int staff = 0; staff < count; staff++) {
+                for (int rule = 0; rule < 5; rule++) {
+                    int y = top + staff * 80 + rule * 12;
+                    WideSystemIncomingTieControlsTest.box(gray, 20, y, 979, y, 0);
+                }
+            }
+        }
+        WideSystemIncomingTieControlsTest.box(gray, 742, 206, 758, 214, 0);
+        WideSystemIncomingTieControlsTest.box(gray, 232, 556, 248, 564, 0);
+        arc(762, 838, 210);
+        if (incoming) {
+            for (int x = 175; x <= 230; x++) {
+                float t = (x - 175f) / 55;
+                int y = Math.round(566 + depth * 4 * t * (1 - t));
+                WideSystemIncomingTieControlsTest.box(gray, x, y - 1, x, y + 1, 0);
+            }
+        }
+    }
+
+    private ScoreNoteEvent changingStaffTie(int beforeCount, int afterCount, int depth,
+            int beforeAccidental, int afterAccidental, boolean incoming) throws Exception {
+        changingStaffInk(beforeCount, afterCount, depth, incoming);
+        var input = List.of(changingStaffEndpoint(0, 750, 210, beforeCount, beforeAccidental),
+                changingStaffEndpoint(1, 240, 560, afterCount, afterAccidental));
+        var changingStaffTies = new IdentityHashMap<>();
+        var mark = OmrScoreInterpreter.class.getDeclaredMethod("markTieContinuations",
+                byte[].class, byte[].class, int.class, int.class, List.class, List.class,
+                byte[].class, byte[].class, Map.class, Map.class, Map.class, Map.class);
+        mark.setAccessible(true);
+        var marked = (List<?>) mark.invoke(null, labels, gray, W, H, input, List.of(),
+                gray, gray, Map.of(), new IdentityHashMap<>(), Map.of(), changingStaffTies);
+        var apply = OmrScoreInterpreter.class.getDeclaredMethod("applyAccidentalState",
+                List.class, Set.class, Set.class, Set.class, IdentityHashMap.class, Map.class);
+        apply.setAccessible(true);
+        var resolved = (List<?>) apply.invoke(null, marked, Set.of(), Set.of(), Set.of(),
+                new IdentityHashMap<>(), changingStaffTies);
+        return read(resolved.get(1));
+    }
+
+    @Test
+    public void actualSystemTieRetainsAccidentalWhenTopStaffChangesCount() throws Exception {
+        for (int count = 1; count <= 2; count++) {
+            for (int accidental : new int[]{ScoreNoteEvent.ACCIDENTAL_FLAT, ScoreNoteEvent.ACCIDENTAL_SHARP}) {
+                var end = changingStaffTie(count, 3 - count, 11, accidental,
+                        ScoreNoteEvent.ACCIDENTAL_FROM_KEY, true);
+                assertTrue(end.tiedFromPrevious());
+                assertEquals(accidental, end.writtenAccidental());
+            }
+        }
+    }
+
+    @Test
+    public void noAccidentalCarryWithoutTheChangingStaffTie() throws Exception {
+        var end = changingStaffTie(2, 1, 11, ScoreNoteEvent.ACCIDENTAL_SHARP,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, false);
+        assertFalse(end.tiedFromPrevious());
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_FROM_KEY, end.writtenAccidental());
+    }
+
+    @Test
+    public void changingStaffTieDoesNotOverruleExplicitTargetAccidental() throws Exception {
+        var end = changingStaffTie(2, 1, 11, ScoreNoteEvent.ACCIDENTAL_SHARP,
+                ScoreNoteEvent.ACCIDENTAL_NATURAL, true);
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_NATURAL, end.writtenAccidental());
+    }
 }

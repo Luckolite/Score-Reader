@@ -3150,13 +3150,14 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MultiMeasureRestDetectorTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MultiMeasureRestDetectorTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "56a3f5376d6af8df1496efdb1e4524a18295fde0e15e06a68161093636c3f306",
-      "source_normalized_sha256": "56a3f5376d6af8df1496efdb1e4524a18295fde0e15e06a68161093636c3f306",
-      "standalone_sha256": "4425e51736f00947694d3121b0c10218115c4c0a57fe5c789b2ad3bb4fe4d1dd",
-      "standalone_normalized_sha256": "4425e51736f00947694d3121b0c10218115c4c0a57fe5c789b2ad3bb4fe4d1dd",
-      "reviewed_app_commit": "ba538b01ca30eceb4be8af6589bd5f4440e1058a",
+      "source_sha256": "00eefea1cd12cc1706a1c9044b4f5e2e37278e2c3975627c6b79500f20385262",
+      "source_normalized_sha256": "00eefea1cd12cc1706a1c9044b4f5e2e37278e2c3975627c6b79500f20385262",
+      "standalone_sha256": "80a176e888ea3dbc209f37361d6eb557421d5c5eba52f0f343811c47a61eb66f",
+      "standalone_normalized_sha256": "80a176e888ea3dbc209f37361d6eb557421d5c5eba52f0f343811c47a61eb66f",
+      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
       "reviewed_source_state": "committed-app-source",
-      "photo_recognition_review": "Same generated symbol regressions and negative controls."
+      "photo_recognition_review": "Same generated symbol regressions and negative controls.",
+      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
     },
     "StemSlashOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StemSlashOwnershipTest.java",
@@ -6593,10 +6594,10 @@
     },
     "HalfRestRuleBody.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/HalfRestRuleBody.java",
-      "source_sha256": "e128ea4f725c5015841ca66d04af6f4801ee371e2f9d7609c5194f491fcefcca",
-      "reviewed_app_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
-      "source_normalized_sha256": "32fdc86ed6b481c9a0c4e83fcbf1831a8278a6714a1f8a10de06a2a8fb3ea71e",
-      "standalone_sha256": "138f3e13537944e7f366f413d9de0ec2f7be4659a9e80e7e0736cfbf8889595e",
+      "source_sha256": "5817fb7ef5b7b484e76d7d2d0bf6e5ad8e7294f264e68960bcdc773381940fd0",
+      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
+      "source_normalized_sha256": "5817fb7ef5b7b484e76d7d2d0bf6e5ad8e7294f264e68960bcdc773381940fd0",
+      "standalone_sha256": "4de44e7c696d13fd301be8a37827a56032c712b00ae0dc6e76d03999221e057f",
       "reviewed_source_state": "Recognition84 source committed; source and packaged checks passed, live rollout pending",
       "review_note": "Standing half-rest plates require a complete bilaterally supported staff-rule core and a one-row fading support edge. New proposals pass existing ownership and classification guards after the complete released detector; stable merge preserves earlier rests and dot associations. Original Apache-2.0 procedural optical and merge controls; no private score material, model, dependency or record-layout change.",
       "reviewed_app_base_commit": "ad7ef113893dde7b2ab1aedfe377146525c37c52",
@@ -6611,7 +6612,9 @@
         "scope": "Complete literal late eighth proof in genuine retained view/full mapped-source context; actual original64M/64M invocation pool, completed-prior atomic fallback, exact final secondary bounds, same source/frame/raw/meter, all rival/old-priority controls. Parent hook preserved. No native/assembled-clock authority.",
         "rollout": "Source only; matching cumulative packaging deferred during active goal.",
         "app_commit": "b55d17a49272925c65fddbf5c41c14a49b75535a"
-      }
+      },
+      "standalone_normalized_sha256": "4de44e7c696d13fd301be8a37827a56032c712b00ae0dc6e76d03999221e057f",
+      "contrary_evidence_review": "Confirm a continuous standing plate within the wider attachment proposal and ignore proven fading rule edges."
     },
     "HandwrittenTwoHeadInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/HandwrittenTwoHeadInk.java",
@@ -7136,16 +7139,16 @@
         "standalone_lf_sha256": "47f66703935a1da16c1195c672a2a359ce7b28403490ca80e23022fdf85b597b",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "dc2ef5af201abf56fbe8a20e00380796ee16263b30110b791a68a15956bca2e4",
+      "source_sha256": "d42b517a1166f58ade07dc105cc0b942bf4ad3ece12e96ea389bc4e123303cee",
       "review_note": "Both corroborate repeated printed time numerals and silent ensemble partners; retain established opening meter ownership and reject isolated numeral aliases.",
-      "source_normalized_sha256": "45ff30dff55d2f8793ccc61123bd8e352addef927145a2b7ba7e905fcf20d5ff",
-      "standalone_sha256": "864b555831a2ba46d39ab01ed108180d256f1f8f822a0486d1fe0fc295577d3a",
-      "reviewed_app_commit": "c95419d64722478a4a284c4cb2f2d92b74a7cdd4",
+      "source_normalized_sha256": "cf3ac31eacf42b2d6164e0cfe01e3d5f6c9739820a23f73326aee3eb0813395d",
+      "standalone_sha256": "c2c9c2906702f36030ef72a4cb744dce3f4a528a42b4aa1671d04394e3e53087",
+      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeterChangeDetector.java",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "reviewed_app_state": "Reviewed recognition95 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_normalized_sha256": "f8faf43af6956bdf7ffc2afc3cb325a9444c79111654e556b25a5861ccc66253",
+      "standalone_normalized_sha256": "c2c9c2906702f36030ef72a4cb744dce3f4a528a42b4aa1671d04394e3e53087",
       "current_source_review": "Shared OCR-only half-note meter admissibility and written-bar contradiction. Standalone uses equivalent read-only stream results and its own package, retaining the same raster and note authority.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -7203,7 +7206,8 @@
       "large_staff_and_filled_chord_review": "Use the existing staff count and index separately for meter lane evidence, preventing collisions in large systems.",
       "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of MeterChangeDetector.",
       "sequence45_review": "Reviewed corresponding optical and timing changes in both implementations of MeterChangeDetector.",
-      "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of MeterChangeDetector."
+      "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of MeterChangeDetector.",
+      "contrary_evidence_review": "Use repeated complete written clocks to arbitrate conflicting printed meter while preserving possible corroboration."
     },
     "MeterComponentSeeds.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeterComponentSeeds.java",
@@ -7452,20 +7456,21 @@
         "scope": "Paired compound opening proof with the printed count, common-time header, breve plate and hanging whole plate. Earlier detector differences remain under prior review."
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MultiMeasureRestDetector.java",
-      "source_sha256": "80e856f82a88ac3b3b1c2da5b93df061a1470a5ad7a1018a9d59cbdda43104af",
-      "reviewed_app_commit": "ba538b01ca30eceb4be8af6589bd5f4440e1058a",
-      "source_normalized_sha256": "80e856f82a88ac3b3b1c2da5b93df061a1470a5ad7a1018a9d59cbdda43104af",
+      "source_sha256": "a45d12daddae8b6e35dbbb37bf69d1cc6a0278a4f2730962fb4c3804cc5e21b5",
+      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
+      "source_normalized_sha256": "a45d12daddae8b6e35dbbb37bf69d1cc6a0278a4f2730962fb4c3804cc5e21b5",
       "review_note": "Invocation-local physical region birth and actual accepted multi-rest identity project logical full rests only for exact source and sealed aliases; no origin is reconstructed from equal values. Interior written heads survive rest-fragment cleanup when an eligible own shaft exists, selected before cap-length competition. Native and standalone consumers use equivalent ordered lifecycle; original procedural regressions contain no private score pixels. Recognition82, Guide290/audio96 unchanged layouts.",
       "reviewed_source_state": "committed-app-source",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
-      "standalone_sha256": "3dc3bd9480047ab7599ab116e29f9929b564906e92ba3218e7b6ce85ed1d86d0",
+      "standalone_sha256": "ebe6dc49e2662080e7d43dfa2c698b09857955471f2bebfc9e83d40e5997578f",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MultiMeasureRestDetector.java",
       "shared_multi_rest_review": "Shared candidate and count recognition throughout both builds. The cached geometry is retained on the paired path and the standalone path retains inline one-shot geometry.",
-      "standalone_normalized_sha256": "3dc3bd9480047ab7599ab116e29f9929b564906e92ba3218e7b6ce85ed1d86d0",
+      "standalone_normalized_sha256": "ebe6dc49e2662080e7d43dfa2c698b09857955471f2bebfc9e83d40e5997578f",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
-      "photo_recognition_review": "Shared dark-core retry on pale paper only over a capped multi-rest."
+      "photo_recognition_review": "Shared dark-core retry on pale paper only over a capped multi-rest.",
+      "contrary_evidence_review": "Resolve same-glyph count conflicts only with independent raster proof and retain disjoint candidates."
     },
     "MusicMetadataCatalogue.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/MusicMetadataCatalogue.java",
@@ -8380,15 +8385,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "3c5d911b6d04020d6b4b7de9d0d4b29849aa46f31cd694d1df273345598502cd",
+      "source_sha256": "1afe61af24b8c0e0bbc4aba36ed86dcc2f61c2052ed1d86e52544c031493d30c",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "3c5d911b6d04020d6b4b7de9d0d4b29849aa46f31cd694d1df273345598502cd",
+      "source_normalized_sha256": "1afe61af24b8c0e0bbc4aba36ed86dcc2f61c2052ed1d86e52544c031493d30c",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "22453665b7824d3d31c352c254796649e2c789bd1ffdfa8ffcc7372977887967",
+      "standalone_sha256": "58702d815f71737e84973140a5fe7e7a48278b7aebc1a366c6c3eaa1ba4dde83",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "f4341d233e9e721508aa00337afb8e5a736fe2d3",
+      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8399,7 +8404,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "22453665b7824d3d31c352c254796649e2c789bd1ffdfa8ffcc7372977887967",
+      "standalone_normalized_sha256": "58702d815f71737e84973140a5fe7e7a48278b7aebc1a366c6c3eaa1ba4dde83",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8619,7 +8624,8 @@
       "local_integration_review": "Combine existing paired staff ledger ownership, compact triad/tie recovery, single grace rail and verified B108 recognition changes. Preserve the platform-specific decoder and accidental interfaces.",
       "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata.",
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
-      "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere."
+      "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
+      "contrary_evidence_review": "Require a resolved key vote independent hollow-head evidence at an extended divider, and exact accidental ownership for ties across changing staff counts."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -14317,14 +14323,14 @@
     },
     "TempoChangeDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TempoChangeDetector.java",
-      "source_sha256": "abcc40594c903202a4e8b01d0af5347bec3a5c1f50e48f20a7fc63adebf87b18",
-      "source_normalized_sha256": "abcc40594c903202a4e8b01d0af5347bec3a5c1f50e48f20a7fc63adebf87b18",
+      "source_sha256": "cdde5342971c9210c1f44010eda665668c5fb27860dfeba7bb22d826e2f5ad38",
+      "source_normalized_sha256": "cdde5342971c9210c1f44010eda665668c5fb27860dfeba7bb22d826e2f5ad38",
       "review_note": "Own an elevated complete opening metronome equation through an independently printed part caption, paired header rows, unique staff and clear corridor. Recover clipped meter crop staff geometry only with agreeing bilateral printed-rule witnesses and owned stacked ink. Add blank context around isolated OCR digits without changing source pixels, scale consensus or font thresholds. Sixty-six original procedural and licensed-font regressions; no private score assets, song predicates, model or wire-layout changes.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "891f1abf713bbb21db6b0f3a89e12af19ef68736fd6264e18bded5fe26688d60",
-      "reviewed_app_commit": "b707e0632f0d730e53c5b70b2ebdda5172b31f1f",
+      "standalone_sha256": "f40dee1db3d221bf9b8c97cc1b77992fea328316a1e90bd4b1727b4954497d8c",
+      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TempoChangeDetector.java",
-      "standalone_normalized_sha256": "891f1abf713bbb21db6b0f3a89e12af19ef68736fd6264e18bded5fe26688d60",
+      "standalone_normalized_sha256": "f40dee1db3d221bf9b8c97cc1b77992fea328316a1e90bd4b1727b4954497d8c",
       "license": "Apache-2.0",
       "current_source_review": "Small hollow metronome pulse and elevated system ownership match after namespace and formatting. Standalone keeps its existing fast return when either input of both subsequent contextual loops is empty, so the same ordinary result is returned.",
       "reviewed_app_state": "Reviewed and committed recognition 147 sources. Original synthetic controls cover tempo dots, paired equation strokes, and a compact staff with real musical ink.",
@@ -14337,7 +14343,7 @@
       "wrapped_approximate_tempo_note": "Recognize a parenthesized approximate metronome equation inside a printed heading with independent glyph, equals, and digit proof.",
       "printed_numeric_boundary_note": "Use independently printed equations and their written bar boundaries for named tempos and accelerations after counted rests.",
       "parallel_interpreter_review": "Namespace-identical outer search with the original lower and elevated owner paths.",
-      "contrary_evidence_review": "Paired contrary-evidence and crop-stability rules. Reviewed the affected production methods and focused paired fixtures."
+      "contrary_evidence_review": "Preserve a previously established tempo at the same written anchor."
     },
     "TerminalCreditStroke.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/TerminalCreditStroke.java",
@@ -17934,18 +17940,19 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/WrittenMeterLaneEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/WrittenMeterLaneEvidence.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "e1789f257b29845e241902350f632b36e688464e",
+      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
       "reviewed_source_state": "committed-app-source",
       "shared_notation_review": "Shared written-lane duration and tolerance proofs for meter corroboration.",
-      "source_sha256": "77e58e5e5421467e42322e4452f9aaea03e961b12db1bf42da107b193b601ea8",
-      "source_normalized_sha256": "77e58e5e5421467e42322e4452f9aaea03e961b12db1bf42da107b193b601ea8",
-      "standalone_sha256": "ce6b527507fe9a322e4ab014b3375a2bd762ed6b70834fb47623b2d7b020f547",
-      "standalone_normalized_sha256": "ce6b527507fe9a322e4ab014b3375a2bd762ed6b70834fb47623b2d7b020f547",
+      "source_sha256": "59c8ad6f7294c5ca7ae98e61a34ac9ea24f3483e71c81a4a7480265fd9ae8bd4",
+      "source_normalized_sha256": "59c8ad6f7294c5ca7ae98e61a34ac9ea24f3483e71c81a4a7480265fd9ae8bd4",
+      "standalone_sha256": "c1a1ecd24056c65efdbb9ba0243e8235aa484be95a09ec2231a9b9535cb44dd9",
+      "standalone_normalized_sha256": "c1a1ecd24056c65efdbb9ba0243e8235aa484be95a09ec2231a9b9535cb44dd9",
       "parallel_interpreter_review": "Shared rhythmic meter corroboration, preserving each buildÃ¢â‚¬â„¢s independent reading-list contract.",
       "fresh_work_meter_review": "A repeated complete written staff clock supplies a cropped opening meter while independently stemmed voices and contrary complete clocks veto inference.",
       "review_note": "Use exact staff topology identity so unrelated large-system lanes cannot share a written clock.",
       "free_time_and_deep_rails_review": "Reuse the existing complete written-lane check for independent surrounding measure clocks.",
-      "large_staff_and_filled_chord_review": "Use exact staff topology identity so unrelated large-system lanes cannot share a written clock."
+      "large_staff_and_filled_chord_review": "Use exact staff topology identity so unrelated large-system lanes cannot share a written clock.",
+      "contrary_evidence_review": "Track complete lane clocks separately from possible totals."
     },
     "ArticulationGlyphFlood.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ArticulationGlyphFlood.java",
@@ -32282,12 +32289,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TempoChangeDetectorTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TempoChangeDetectorTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "7b20e2f0db0f26644992bbf62294f42d3df3e524d775a8dcc14f34b5fb01bde5",
-      "source_normalized_sha256": "7b20e2f0db0f26644992bbf62294f42d3df3e524d775a8dcc14f34b5fb01bde5",
-      "standalone_sha256": "7be44464b112c3598842b7bda54738e1c53fc8d4ae7e27318d8a1c3214924fec",
-      "standalone_normalized_sha256": "7be44464b112c3598842b7bda54738e1c53fc8d4ae7e27318d8a1c3214924fec",
-      "reviewed_app_commit": "b707e0632f0d730e53c5b70b2ebdda5172b31f1f",
-      "contrary_evidence_review": "Paired contrary-evidence and crop-stability rules. Reviewed the affected production methods and focused paired fixtures."
+      "source_sha256": "732479138290f5d7b53fb201b22c3c5d9c7f1de6fadcf793764db025bca64237",
+      "source_normalized_sha256": "732479138290f5d7b53fb201b22c3c5d9c7f1de6fadcf793764db025bca64237",
+      "standalone_sha256": "42d1ccfd0b08a993766a1488fcc335eb828fe36bf168e38ddcde5781a89cebb8",
+      "standalone_normalized_sha256": "42d1ccfd0b08a993766a1488fcc335eb828fe36bf168e38ddcde5781a89cebb8",
+      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
+      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
     },
     "ParallelManuscriptLanes.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParallelManuscriptLanes.java",
@@ -32334,6 +32341,72 @@
       "standalone_normalized_sha256": "b69e9541aefd69179470f6434110581085a50e329bb86e7fb16639afd259d804",
       "reviewed_app_commit": "f4341d233e9e721508aa00337afb8e5a736fe2d3",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere."
+    },
+    "HalfRestRuleBodyTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/HalfRestRuleBodyTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/HalfRestRuleBodyTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "53d37087c5eacdf35c4d9fac38c2b71833e8b5db9795294da1337db56dcc746e",
+      "source_normalized_sha256": "53d37087c5eacdf35c4d9fac38c2b71833e8b5db9795294da1337db56dcc746e",
+      "standalone_sha256": "bda695953a7f747bf493aafa9b9335b65835bf5bd4274f6f9c2f1581818fcb9a",
+      "standalone_normalized_sha256": "bda695953a7f747bf493aafa9b9335b65835bf5bd4274f6f9c2f1581818fcb9a",
+      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
+      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
+    },
+    "IncomingTieIntegrationTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/IncomingTieIntegrationTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/IncomingTieIntegrationTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "e9601bab3b2864b6b85ea7a8bc21c35d5521ec10caf19c4914cb1370e0a22757",
+      "source_normalized_sha256": "e9601bab3b2864b6b85ea7a8bc21c35d5521ec10caf19c4914cb1370e0a22757",
+      "standalone_sha256": "3b9e052b274ccc810e6109580658bb7e1bfbeb46300fda38f1f0812ac63603b6",
+      "standalone_normalized_sha256": "3b9e052b274ccc810e6109580658bb7e1bfbeb46300fda38f1f0812ac63603b6",
+      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
+      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
+    },
+    "KeySignatureConsensusTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/KeySignatureConsensusTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/KeySignatureConsensusTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "5f2b2db05c50756a71706d0ede32a2273b2d486da990422c2662903e59fc7696",
+      "source_normalized_sha256": "5f2b2db05c50756a71706d0ede32a2273b2d486da990422c2662903e59fc7696",
+      "standalone_sha256": "c539747e4aed1885c72effffa6c1613eebeb98626b18aa12ed140205b45962de",
+      "standalone_normalized_sha256": "c539747e4aed1885c72effffa6c1613eebeb98626b18aa12ed140205b45962de",
+      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
+      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
+    },
+    "MeterEvidenceArbitrationTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeterEvidenceArbitrationTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeterEvidenceArbitrationTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "f926b2cf386d473b19b02e3e7402cc97c286282936f16defefbd9cdc758263c2",
+      "source_normalized_sha256": "f926b2cf386d473b19b02e3e7402cc97c286282936f16defefbd9cdc758263c2",
+      "standalone_sha256": "b106c75e751faa6dbde2e0f94cb70bae57a5c9db364cd5d3ed915ff0ba924b8b",
+      "standalone_normalized_sha256": "b106c75e751faa6dbde2e0f94cb70bae57a5c9db364cd5d3ed915ff0ba924b8b",
+      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
+      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
+    },
+    "OcrMultiDigitRestTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OcrMultiDigitRestTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OcrMultiDigitRestTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "cc5ac47bd5fbed205738af4166ca3536cd20f1352116d7c53cec7fbeab8e6194",
+      "source_normalized_sha256": "cc5ac47bd5fbed205738af4166ca3536cd20f1352116d7c53cec7fbeab8e6194",
+      "standalone_sha256": "f43d4d49039d171281931be65059f7aff91f3fad725eacffe49b7a6916681da6",
+      "standalone_normalized_sha256": "f43d4d49039d171281931be65059f7aff91f3fad725eacffe49b7a6916681da6",
+      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
+      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
+    },
+    "SparseOvalDividerTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SparseOvalDividerTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SparseOvalDividerTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "e07f97dc646e5786732ea00775fc01e9c3b1b459064a5ceae3aae6f376454750",
+      "source_normalized_sha256": "e07f97dc646e5786732ea00775fc01e9c3b1b459064a5ceae3aae6f376454750",
+      "standalone_sha256": "1378ac5d874b0706f073416c6d87ec9964ce3dd344c281d17d6587f2f9090e81",
+      "standalone_normalized_sha256": "1378ac5d874b0706f073416c6d87ec9964ce3dd344c281d17d6587f2f9090e81",
+      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
+      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
     }
   },
   "finite_curved_approach_review": {

@@ -38,6 +38,47 @@ public class HalfRestRuleBodyTest {
     }
 
     @Test
+    public void standingPlateSurvivesWidenedAttachmentAndFadingRuleEdge() {
+        for (int offset = 0; offset < 3; offset++) {
+            drawFlaredStandingPlate(offset);
+            assertArrayEquals(new int[] {74, 81}, findFlaredStandingPlate(offset));
+        }
+    }
+
+    @Test
+    public void widenedAttachmentCannotHideAnOpenCoreOrAConnectedStroke() {
+        drawFlaredStandingPlate(0);
+        box(111, 74, 111, 79, 245);
+        assertNull(findFlaredStandingPlate(0));
+        drawFlaredStandingPlate(0);
+        box(108, 70, 109, 75, 0);
+        assertNull(findFlaredStandingPlate(0));
+        drawFlaredStandingPlate(0);
+        box(95, 77, 101, 81, 0);
+        assertNull(findFlaredStandingPlate(0));
+    }
+
+    private void drawFlaredStandingPlate(int offset) {
+        box(90 + offset, 69, 130 + offset, 81, 245);
+        box(102 + offset, 74, 120 + offset, 79, 0);
+        box(100 + offset, 80, 124 + offset, 81, 0);
+        box(95 + offset, 81, 99 + offset, 81, 140);
+        box(125 + offset, 81, 129 + offset, 81, 140);
+    }
+
+    private int[] findFlaredStandingPlate(int offset) {
+        int[] ink = new int[BOTTOM - TOP + 1];
+        int left = 100 + offset;
+        int right = 124 + offset;
+        for (int y = 69; y < 82; y++) {
+            for (int x = left; x <= right; x++) {
+                if ((g[y * W + x] & 255) < 170) ink[y - TOP]++;
+            }
+        }
+        return HalfRestRuleBody.find(g, W, H, 50, 16, left, right, TOP, ink);
+    }
+
+    @Test
     public void rawRectangleSurvivesGloballyErasedBottomRows() {
         half();
         assertArrayEquals(new int[] {74, 81}, find());

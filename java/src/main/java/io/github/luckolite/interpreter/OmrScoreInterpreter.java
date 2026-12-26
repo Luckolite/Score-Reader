@@ -1017,7 +1017,9 @@ final class OmrScoreInterpreter {
                     continue;
                 int[] own = attachedRawStem(gray, width, height, candidate, owner.gap);
                 if (own == null || sparseOvalBorrowsDivider(annotationGray, gray, width, height,
-                        measures, staffs, owner, candidate, own)) continue;
+                        measures, staffs, owner, candidate, own)
+                        || sparseOvalBorrowsExtendedRule(annotationGray, gray, width, height,
+                                measures, owner, candidate, own)) continue;
                 boolean rawDerived = !sparse.contains(recovered);
                 int[] originalShaft = own;
                 if (rawDerived) {
@@ -5256,15 +5258,17 @@ final class OmrScoreInterpreter {
         resolveDisplacedLedgerSharps(detected, gray, annotationGray, width, height);
         resolveLongNaturals(detected, gray, annotationGray, width, height);
         var tieSources = new IdentityHashMap<Component, Component>();
+        var changingStaffTieSources = new IdentityHashMap<Component, Component>();
         var withTies = markTieContinuations(
                 tieLabels, tieGray, width, height,
                 restoreUpperLedgerTiePitches(removeSplitDuplicates(detected), upperLedgerTies, ledgerQuarterTies),
                 staffs, gray, annotationGray, ledgerQuarterTies, tieSources,
-                recoveredThirdFlatInk(recoveredThirdPartners, writtenAccidentalChoices, clefKeyMembers));
+                recoveredThirdFlatInk(recoveredThirdPartners, writtenAccidentalChoices, clefKeyMembers),
+                changingStaffTieSources);
         retainCompactMiddleTies(withTies, compactChords, compactMiddleBows, tieSources);
         List<DetectedNote> joined = applyAccidentalState(
                 withTies, beamedThirdNaturals.keySet(), sharpFragments.keySet(), flatBowls.keySet(),
-                accidentalCarryOwners);
+                accidentalCarryOwners, changingStaffTieSources);
         retainSlurredLedgerLeads(joined, rawHeadComponents, measures, gray, annotationGray,
                 width, height, paleOpeningGraceHeads);
         logHeadCoverage(staffs, rawHeadComponents, headComponents, heads, demotedDotHeads, joined);
@@ -9553,6 +9557,31 @@ final class OmrScoreInterpreter {
             return OmrMeasurePostProcessor.verticalRuleAt(source, width, shaft[0],
                     Math.round(owner.top), Math.round(lower.bottom), gap)
                     && !independentHollowContours(source, width, height, oval, gap);
+        }
+        return false;
+    }
+
+    private static boolean sparseOvalBorrowsExtendedRule(byte[] source, byte[] gray,
+            int width, int height, List<MeasureRegion> measures, Staff staff, Component oval, int[] shaft) {
+        if (source == null || source == gray || source.length != gray.length) return false;
+        float gap = staff.gap;
+        int top = Math.round(staff.top - gap), bottom = Math.round(staff.bottom + gap);
+        if (top < 0 || bottom >= height) return false;
+        float y = oval.centerY / height;
+        int tolerance = Math.max(1, Math.round(gap * .16f));
+        for (int i = 1; i < measures.size(); i++) {
+            var before = measures.get(i - 1);
+            var after = measures.get(i);
+            float left = before.right() * width, right = after.left() * width;
+            if (oval.centerX <= left || oval.centerX >= right
+                    || y < Math.max(before.top(), after.top()) || y > Math.min(before.bottom(), after.bottom())
+                    || Math.min(Math.abs(shaft[0] - left), Math.abs(shaft[0] - right)) > tolerance) continue;
+            // A divider survives beyond both staff edges; a finite note stem beside it does not own it.
+            for (int x = shaft[0] - tolerance; x <= shaft[0] + tolerance; x++) {
+                if (OmrMeasurePostProcessor.verticalRuleAt(source, width, x, top, bottom, gap)
+                        && OmrMeasurePostProcessor.verticalRuleAt(gray, width, x, top, bottom, gap))
+                    return !independentHollowContours(source, width, height, oval, gap);
+            }
         }
         return false;
     }
@@ -17640,13 +17669,18 @@ final class OmrScoreInterpreter {
                 if (witnesses >= 3 && witnesses*4 >= 3*staffs.size()) votes.put(1, witnesses);
             }
             int bestFifths = 0, bestVotes = 0;
-            for (Map.Entry<Integer, Integer> vote : votes.entrySet())
+            boolean tiedBest = false;
+            for (Map.Entry<Integer, Integer> vote : votes.entrySet()) {
                 if (vote.getValue() > bestVotes) {
                     bestFifths = vote.getKey();
                     bestVotes = vote.getValue();
+                    tiedBest = false;
+                } else if (vote.getValue() == bestVotes) {
+                    tiedBest = true;
                 }
-            if (bestFifths == 1 && measureIndex == 0 && staffs.size() >= 4 && votes.size() == 2
-                    && votes.getOrDefault(1, 0).equals(votes.get(2))
+            }
+            if (tiedBest && measureIndex == 0 && staffs.size() >= 4 && votes.size() == 2
+                    && votes.getOrDefault(1, 0) == bestVotes && votes.getOrDefault(2, 0) == bestVotes
                     && staffs.get(0).count == staffs.size() && courtesy == null) {
                 int start = Math.round(measure.left() * width);
                 int witnesses = 0, first = -1;
@@ -17657,9 +17691,12 @@ final class OmrScoreInterpreter {
                     if (first < 0) first = center;
                     if (Math.abs(center - first) < .5f * line.gap) witnesses++;
                 }
-                if (witnesses >= 3 && witnesses * 4 >= 3 * staffs.size()) bestFifths = 2;
+                if (witnesses >= 3 && witnesses * 4 >= 3 * staffs.size()) {
+                    bestFifths = 2;
+                    tiedBest = false;
+                }
             }
-            if (bestFifths == 2 && measureIndex == 0 && staffs.size() >= 4
+            if (!tiedBest && bestFifths == 2 && measureIndex == 0 && staffs.size() >= 4
                     && staffs.get(0).count == staffs.size() && courtesy == null) {
                 int start = Math.round(measure.left()*width);
                 int witnesses = 0, first = -1;
@@ -17680,17 +17717,14 @@ final class OmrScoreInterpreter {
                 var bottom = headerPrintedFrame(staffs.get(1), edge - 3 * staffs.get(1).gap);
                 int paired = PairedFlatHeader.count(labels, gray, width, height, edge,
                         top.top, top.gap, bottom.top, bottom.gap);
-                if (paired > 0) bestFifths = -paired;
+                if (paired > 0) {
+                    bestFifths = -paired;
+                    tiedBest = false;
+                }
             }
 
-            // A damaged repeated header on one stave must not outvote the intact matching
-            // header on another. Preserve the established key when support is tied.
-            if (!result.isEmpty()) {
-                int inherited = result.get(result.size() - 1).fifths();
-                if (votes.getOrDefault(inherited, 0) == bestVotes && bestVotes > 0)
-                    bestFifths = inherited;
-            }
-            if (bestVotes > 0
+            // An unresolved disagreement cannot establish a score-wide key.
+            if (!tiedBest && bestVotes > 0
                     && (result.isEmpty() || result.get(result.size() - 1).fifths() != bestFifths)) {
                 retainAlignedInlineSharpOwners(completeInlineSharpOwners, bestFifths, headerAccidentals);
                 result.add(new ScoreKeyChange(measureIndex, bestFifths));
@@ -72922,8 +72956,19 @@ final class OmrScoreInterpreter {
             List<DetectedNote> source, java.util.Set<Component> beamedThirdNaturals,
             java.util.Set<Component> sharpFragments, java.util.Set<Component> flatBowls,
             IdentityHashMap<Component, Component> carryOwners) {
+        return applyAccidentalState(source, beamedThirdNaturals, sharpFragments, flatBowls, carryOwners, Map.of());
+    }
+
+    private static List<DetectedNote> applyAccidentalState(
+            List<DetectedNote> source, java.util.Set<Component> beamedThirdNaturals,
+            java.util.Set<Component> sharpFragments, java.util.Set<Component> flatBowls,
+            IdentityHashMap<Component, Component> carryOwners, Map<Component, Component> changingStaffTieSources) {
         Map<AccidentalStateKey, AccidentalOwner> measureState = new HashMap<>();
         Map<PitchKey, Integer> lastResolved = new HashMap<>();
+        boolean hasChangingStaffTies = !changingStaffTieSources.isEmpty();
+        Map<Component, Integer> resolvedTieSources = hasChangingStaffTies ? new IdentityHashMap<>() : Map.of();
+        for (var head : changingStaffTieSources.values())
+            resolvedTieSources.put(head, ScoreNoteEvent.ACCIDENTAL_FROM_KEY);
         List<DetectedNote> result = new ArrayList<>(source.size());
         for (DetectedNote note : source) {
             ScoreNoteEvent event = note.event;
@@ -72948,42 +72993,18 @@ final class OmrScoreInterpreter {
             var prior = measureState.get(stateKey);
             if (accidental != ScoreNoteEvent.ACCIDENTAL_FROM_KEY)
                 measureState.put(stateKey, new AccidentalOwner(note.head, accidental));
+            else if (hasChangingStaffTies && event.tiedFromPrevious() && changingStaffTieSources.containsKey(note.head))
+                accidental = resolvedTieSources.get(changingStaffTieSources.get(note.head));
             else if (prior != null) {
                 accidental = prior.accidental;
                 carryOwners.put(note.head, prior.head);
             } else if (event.tiedFromPrevious() && lastResolved.containsKey(pitchKey))
                 accidental = lastResolved.get(pitchKey);
             lastResolved.put(pitchKey, accidental);
+            if (hasChangingStaffTies && resolvedTieSources.containsKey(note.head))
+                resolvedTieSources.put(note.head, accidental);
             if (accidental != event.writtenAccidental()) {
-                event =
-                        new ScoreNoteEvent(
-                                        event.measureIndex(),
-                                        event.positionInMeasure(),
-                                        event.staffStep(),
-                                        event.staffIndex(),
-                                        event.staffCount(),
-                                        event.pageY(),
-                                        event.tiedFromPrevious(),
-                                        event.augmentationDots(),
-                                        event.beamCount(),
-                                        accidental,
-                                        event.unbeamedDurationBeats(),
-                                        event.tupletDivisor(),
-                                        event.followingRestBeats(),
-                                        event.articulations(),
-                                        event.clefBottomDiatonic(),
-                                        event.crossStaffBeam(),
-                                        event.leadingRestBeats(),
-                                        event.compactOpening(),
-                                        event.octaveShift(),
-                                        event.boundaryTies(),
-                                        event.tupletNormalNotes())
-                                .withStemDirection(event.stemDirection())
-                                .withTupletRatio(event.tupletDivisor(), event.tupletNormalNotes())
-                                .withKind(event.kind())
-                                .withVisualSize(event.visualSize())
-                                .withHarmonicSemitones(event.harmonicSemitones())
-                                .withOpenStringTouch(event.openStringTouch());
+                event = event.withWrittenAccidental(accidental);
                 note = new DetectedNote(event, note.head, note.staffGap);
             }
             result.add(note);
@@ -73189,7 +73210,7 @@ final class OmrScoreInterpreter {
             byte[] annotationGray,
             Map<Component, Component> ledgerQuarterTies) {
         return markTieContinuations(labels, gray, width, height, source,
-                staffs, guideGray, annotationGray, ledgerQuarterTies, null, Map.of());
+                staffs, guideGray, annotationGray, ledgerQuarterTies, null, Map.of(), null);
     }
 
     private static List<DetectedNote> markTieContinuations(
@@ -73203,7 +73224,8 @@ final class OmrScoreInterpreter {
             byte[] annotationGray,
             Map<Component, Component> ledgerQuarterTies,
             Map<Component, Component> tieSources,
-            Map<Component, int[]> recoveredThirdFlatMasks) {
+            Map<Component, int[]> recoveredThirdFlatMasks,
+            Map<Component, Component> changingStaffTieSources) {
         List<DetectedNote> result = new ArrayList<>(source);
         var accepted = new ArrayList<OwnedPrintedTie>();
         restoreDisplacedOpeningTiePitches(labels, gray, width, height, staffs, result);
@@ -73447,11 +73469,17 @@ final class OmrScoreInterpreter {
         }
         discardSharedSystemTieInk(labels, gray, width, height, source, result, systemPredecessors);
         discardBorrowedWideTieInk(labels, guideGray, annotationGray, width, height, result, accepted);
-        if (tieSources != null)
-            for (var pair : accepted)
-                if (pair.start.event.measureIndex() == pair.end.event.measureIndex()
-                        && result.get(pair.index).event.tiedFromPrevious())
+        if (tieSources != null) {
+            for (var pair : accepted) {
+                if (!result.get(pair.index).event.tiedFromPrevious()) continue;
+                if (pair.start.event.measureIndex() == pair.end.event.measureIndex())
                     tieSources.put(pair.end.head, pair.start.head);
+                else if (changingStaffTieSources != null
+                        && pair.start.event.staffCount() != pair.end.event.staffCount()
+                        && ScoreTiePitchGuard.sameContinuingStaff(pair.start.event, pair.end.event))
+                    changingStaffTieSources.put(pair.end.head, pair.start.head);
+            }
+        }
         return result;
     }
 

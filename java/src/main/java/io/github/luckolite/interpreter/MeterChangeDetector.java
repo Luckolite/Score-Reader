@@ -1246,87 +1246,60 @@ public final class MeterChangeDetector {
         return false;
     }
 
-    /** Resolve contradictory staff copies only when two complete written bars support one reading. */
+    /** Resolve contradictory staff copies only when repeated complete clocks support one unopposed reading. */
     static ScoreMeterChange resolveConflict(
             java.util.Set<ScoreMeterChange> choices, List<ScoreNoteEvent> notes, int nextChange) {
+        if (choices.isEmpty()) return null;
+        int from = choices.iterator().next().measureIndex();
+        if (choices.stream().anyMatch(choice -> choice.measureIndex() != from)) return null;
+        var bars = new ArrayList<WrittenMeterLaneEvidence.BarTotals>();
+        for (int bar = from; bar < Math.min(nextChange, from + 3); bar++)
+            bars.add(WrittenMeterLaneEvidence.barTotals(notes, bar));
         ScoreMeterChange winner = null;
+        int plausibleChoices = 0;
         for (var choice : choices) {
-            int supportedBars = 0;
-            for (int bar = choice.measureIndex();
-                    bar < Math.min(nextChange, choice.measureIndex() + 3);
-                    bar++) {
-                java.util.Map<ScoreStaffLane, List<ScoreNoteEvent>> lanes = new java.util.HashMap<>();
-                for (var note : notes)
-                    if (note.measureIndex() == bar)
-                        lanes.computeIfAbsent(
-                                        new ScoreStaffLane(note.staffCount(), note.staffIndex()),
-                                        ignored -> new ArrayList<>())
-                                .add(note);
-                boolean supported = false;
-                for (var lane : lanes.values()) {
-                    lane.sort(
-                            java.util.Comparator.comparingDouble(
-                                    ScoreNoteEvent::positionInMeasure));
-                    double total = 0, duration = 0;
-                    float position = -1;
-                    boolean reliable = true;
-                    for (var note : lane) {
-                        if (note.crossStaffBeam()
-                                || (note.beamCount() == 0 && note.unbeamedDurationBeats() == 0)) {
-                            reliable = false;
-                            break;
-                        }
-                        if (position < 0 || note.positionInMeasure() - position > .018f) {
-                            total += duration;
-                            duration = 0;
-                            position = note.positionInMeasure();
-                        }
-                        duration =
-                                Math.max(
-                                        duration,
-                                        ScoreNoteTiming.writtenDurationBeats(note)
-                                                + note.followingRestBeats()
-                                                + note.leadingRestBeats());
-                    }
-                    if (reliable && Math.abs(total + duration - choice.quarterBeats()) < .01)
-                        supported = true;
+            double beats = choice.quarterBeats();
+            int completeBars = 0, possibleBars = 0;
+            for (var totals : bars) {
+                if (totals.complete().stream().anyMatch(total -> Math.abs(total - beats) < .01)) {
+                    completeBars++;
+                    possibleBars++;
+                } else if (totals.possible().stream().anyMatch(total -> Math.abs(total - beats) < .01)) {
+                    possibleBars++;
                 }
-                if (supported) supportedBars++;
             }
-            if (supportedBars >= 2) {
-                if (winner != null)
-                    return null; // Equal-duration alternatives such as 3/4 and 6/8 stay ambiguous.
-                winner = choice;
-            }
+            if (possibleBars >= 2 && ++plausibleChoices > 1)
+                return null; // Repeated partial evidence can preserve a plausible printed reading.
+            if (completeBars >= 2) winner = choice;
         }
         return winner;
     }
 
-    /**
-     * Reject a lone OCR meter reading only when two later printed bars independently agree on
-     * the same different duration. Sparse or partly unreadable passages remain inconclusive.
-     */
+    /** Only a unique, repeated complete clock can contradict a printed reading. */
     public static boolean contradictedByWrittenBars(
             ScoreMeterChange choice, List<ScoreNoteEvent> notes, int nextChange) {
-        var alternatives = new ArrayList<Double>();
-        for (int bar = choice.measureIndex();
-                bar < Math.min(nextChange, choice.measureIndex() + 3);
-                bar++) {
-            List<Double> totals = WrittenMeterLaneEvidence.reliableLaneTotals(notes, bar);
-            if (totals.stream().anyMatch(total -> WrittenMeterLaneEvidence.closeDuration(total, choice.quarterBeats())))
+        var bars = new ArrayList<List<Double>>();
+        for (int bar = choice.measureIndex(); bar < Math.min(nextChange, choice.measureIndex() + 3); bar++) {
+            var totals = WrittenMeterLaneEvidence.barTotals(notes, bar);
+            if (totals.possible().stream()
+                    .anyMatch(total -> WrittenMeterLaneEvidence.closeDuration(total, choice.quarterBeats())))
                 return false;
-            for (double total : totals) {
-                if (total <= 0) continue;
-                int supportingBars = 1;
-                for (int later = bar + 1;
-                        later < Math.min(nextChange, choice.measureIndex() + 3);
-                        later++)
-                    if (WrittenMeterLaneEvidence.reliableLaneTotals(notes, later).stream()
-                            .anyMatch(other -> WrittenMeterLaneEvidence.closeDuration(other, total))) supportingBars++;
-                if (supportingBars >= 2) alternatives.add(total);
+            bars.add(totals.complete());
+        }
+        double alternative = Double.NaN;
+        for (int i = 0; i < bars.size(); i++) {
+            for (double total : bars.get(i)) {
+                for (int later = i + 1; later < bars.size(); later++) {
+                    if (bars.get(later).stream()
+                            .noneMatch(other -> WrittenMeterLaneEvidence.closeDuration(other, total))) continue;
+                    if (Double.isFinite(alternative) && !WrittenMeterLaneEvidence.closeDuration(alternative, total))
+                        return false;
+                    alternative = total;
+                    break;
+                }
             }
         }
-        return !alternatives.isEmpty();
+        return Double.isFinite(alternative);
     }
 
     /** An OCR-only change can be a clef or other stacked ink in the same header slot. */
@@ -1382,22 +1355,7 @@ public final class MeterChangeDetector {
                 filterWholeNoteOcrReadings(
                         score.meterChanges(), score.notes(), score.measures().size());
         if (meters.equals(score.meterChanges())) return score;
-        return new ScorePageInterpretation(
-                        score.measures(),
-                        score.notes(),
-                        score.firstMeasureNumber(),
-                        score.keyChanges(),
-                        score.tempoChanges(),
-                        meters,
-                        score.rests(),
-                        score.techniqueChanges(),
-                        score.dynamicChanges(),
-                        score.playbackDirections(),
-                        score.expressiveEvents(),
-                        score.slurSource(),
-                        score.openingPickup(),
-                        score.tremoloSource()).withBeamSource(score.beamSource())
-                .carryMultiRestGroupsFrom(score);
+        return score.withMeterChanges(meters);
     }
 
     public static List<Crop> candidates(byte[] labels, byte[] gray, int width, int height) {

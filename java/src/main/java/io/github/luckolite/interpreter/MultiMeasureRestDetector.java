@@ -101,10 +101,10 @@ final class MultiMeasureRestDetector {
             var count = standaloneCount(gray, width, height, candidate, true);
             if (count != null
                     && MultiRestCountPlacement.aboveStaff(count, labels, gray, width, height, candidate.region())) {
-                // OCR can invert a nine into six. Only the independently proved upper-bowl
-                // glyph at the same location may replace that single-digit reading.
-                if (count.value() == 9)
-                    readings.removeIf(token -> token.value() == 6 && MultiRestCountPlacement.sameCountGlyph(token, count));
+                // A proved glyph can settle conflicting OCR for these same printed pixels.
+                readings.removeIf(token -> token.value() != count.value()
+                        && token.value() >= 2 && token.value() <= 9
+                        && MultiRestCountPlacement.sameCountGlyph(token, count));
                 // The centered printed count can disqualify a separate off-center OCR token.
                 if (MultiRestCountPlacement.centeredCount(count, candidate.region()))
                     readings.removeIf(token -> token.value() >= 2 && token.value() <= 32
@@ -115,11 +115,12 @@ final class MultiMeasureRestDetector {
                                     (token.left() + token.right()) * .5f,
                                     (token.top() + token.bottom()) * .5f, null) == candidate.measureIndex()
                             && (!MultiRestSourcePolicy.REQUIRE_COUNT_INK || hasCountTextInk(token, gray, width, height)));
-                readings.add(count);
+                // Shape-only recovery reads one digit. It cannot truncate an OCR numeral.
+                if (readings.stream().noneMatch(token -> token.value() >= 10 && token.value() <= 32
+                        && MultiRestCountPlacement.sameCountGlyph(token, count))) readings.add(count);
             }
         }
-        List<MeasureNumberReconciler.NumberToken> result = new ArrayList<>();
-        boolean[] claimedMeasures = new boolean[measures.size()];
+        var countsByMeasure = new java.util.LinkedHashMap<Integer, List<LocatedCount>>();
         for (MeasureNumberReconciler.NumberToken token : readings) {
             // Counts above multi-measure rests are normally 2-32. Larger values are overwhelmingly
             // likely to be a tempo, copyright year, or printed system number.
@@ -128,7 +129,7 @@ final class MultiMeasureRestDetector {
             float centerY = (token.top() + token.bottom()) * .5f;
             RestBarCandidate[] matched = new RestBarCandidate[1];
             int measureIndex = containingRestBar(restBars, measures, centerX, centerY, matched);
-            if (measureIndex < 0 || claimedMeasures[measureIndex]
+            if (measureIndex < 0
                     || (MultiRestSourcePolicy.ALLOW_COMPOUND_NINE
                             ? matched[0].exactOpeningCount() != 0 && token.value() != matched[0].exactOpeningCount()
                             : matched[0].compoundOpening() && token.value() != 3)) continue;
@@ -137,11 +138,30 @@ final class MultiMeasureRestDetector {
             if (MultiRestBarGeometry.cappedRestWindow(gray, width, height, measures.get(measureIndex)) != null
                     && !MultiRestCountPlacement.aboveStaff(token, labels, gray, width, height, measures.get(measureIndex)))
                 continue;
-            claimedMeasures[measureIndex] = true;
-            result.add(token);
-            if (origins != null) origins.admitted(token, matched[0], measureIndex, readings);
+            countsByMeasure.computeIfAbsent(measureIndex, ignored -> new ArrayList<>())
+                    .add(new LocatedCount(token, matched[0]));
+        }
+        List<MeasureNumberReconciler.NumberToken> result = new ArrayList<>();
+        for (var entry : countsByMeasure.entrySet()) {
+            var candidates = entry.getValue();
+            var accepted = candidates.stream()
+                    .filter(count -> candidates.stream().noneMatch(other ->
+                            conflictingCountGlyph(count.token(), other.token())))
+                    .findFirst().orElse(null);
+            if (accepted == null) continue;
+            result.add(accepted.token());
+            if (origins != null) origins.admitted(accepted.token(), accepted.candidate(), entry.getKey(), readings);
         }
         return List.copyOf(result);
+    }
+
+    private record LocatedCount(MeasureNumberReconciler.NumberToken token, RestBarCandidate candidate) {}
+
+    private static boolean conflictingCountGlyph(
+            MeasureNumberReconciler.NumberToken first, MeasureNumberReconciler.NumberToken other) {
+        return first.value() != other.value()
+                && (MultiRestCountPlacement.sameCountGlyph(first, other)
+                        || MultiRestCountPlacement.sameCountGlyph(other, first));
     }
 
     private static boolean hasCountTextInk(

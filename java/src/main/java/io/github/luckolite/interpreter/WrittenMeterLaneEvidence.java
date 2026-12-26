@@ -9,17 +9,42 @@ import java.util.ArrayList;
 final class WrittenMeterLaneEvidence {
     private WrittenMeterLaneEvidence() {}
 
-    static List<Double> reliableLaneTotals(List<ScoreNoteEvent> notes, int bar) {
-        java.util.Map<ScoreStaffLane, List<ScoreNoteEvent>> lanes = new java.util.HashMap<>();
+    record BarTotals(List<Double> possible, List<Double> complete) {}
+
+    private static java.util.Collection<List<ScoreNoteEvent>> metricLanes(List<ScoreNoteEvent> notes, int bar) {
+        var lanes = new java.util.HashMap<ScoreStaffLane, List<ScoreNoteEvent>>();
         for (var note : notes)
-            if (note.measureIndex() == bar)
-                lanes.computeIfAbsent(
-                                new ScoreStaffLane(note.staffCount(), note.staffIndex()),
-                                ignored -> new ArrayList<>())
-                        .add(note);
-        var totals = new ArrayList<Double>();
-        for (var lane : lanes.values()) {
+            if (note.measureIndex() == bar && !ScoreNoteTiming.grace(note))
+                lanes.computeIfAbsent(new ScoreStaffLane(note.staffCount(), note.staffIndex()),
+                        ignored -> new ArrayList<>()).add(note);
+        for (var lane : lanes.values())
             lane.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        return lanes.values();
+    }
+
+    static List<Double> reliableLaneTotals(List<ScoreNoteEvent> notes, int bar) {
+        return possibleTotals(metricLanes(notes, bar));
+    }
+
+    static BarTotals barTotals(List<ScoreNoteEvent> notes, int bar) {
+        var lanes = metricLanes(notes, bar);
+        return new BarTotals(possibleTotals(lanes), completeTotals(lanes));
+    }
+
+    private static List<Double> completeTotals(java.util.Collection<List<ScoreNoteEvent>> lanes) {
+        var totals = new ArrayList<Double>();
+        for (var lane : lanes) {
+            if (lane.stream().anyMatch(note -> note.beamCount() == 0 && note.unbeamedDurationBeats() == 0))
+                continue;
+            double total = completeSortedClock(lane);
+            if (Double.isFinite(total)) totals.add(total);
+        }
+        return totals;
+    }
+
+    private static List<Double> possibleTotals(java.util.Collection<List<ScoreNoteEvent>> lanes) {
+        var totals = new ArrayList<Double>();
+        for (var lane : lanes) {
             double total = 0, duration = 0;
             float position = -1;
             boolean reliable = true;
@@ -98,6 +123,10 @@ final class WrittenMeterLaneEvidence {
 
     static double completeClock(List<ScoreNoteEvent> lane) {
         lane.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        return completeSortedClock(lane);
+    }
+
+    private static double completeSortedClock(List<ScoreNoteEvent> lane) {
         float first = lane.get(0).positionInMeasure(), column = first;
         int columns = 1, stems = 0;
         double total = 0, duration = 0;

@@ -166,6 +166,13 @@ final class HalfRestRuleBody {
                     }
                 }
 
+                // Rule fringe can widen the proposal without widening the plate itself.
+                boolean refitted = !hanging && quarterBudget == null
+                        && rule - first < Math.max(3, Math.round(gap * .25f));
+                if (refitted) {
+                    first = standingPlateStart(gray, width, left, right, rule, gap);
+                }
+
                 int rows = Math.abs(rule - first),
                         minY = hanging ? rule + 1 : first,
                         maxY = hanging ? first : rule - 1;
@@ -192,24 +199,14 @@ final class HalfRestRuleBody {
                                                 margin * .2f, Math.max(1, Math.round(gap * .10f)))
                                         : margin * .2f;
                         boolean firstHangingRow = hanging && y == rule + 1;
-                        if (sideInk(
-                                                gray,
-                                                width,
-                                                left - margin,
-                                                left - 1,
-                                                y,
-                                                firstHangingRow,
-                                                quarterBudget)
-                                        > fringeLimit
-                                || sideInk(
-                                                gray,
-                                                width,
-                                                right + 1,
-                                                right + margin,
-                                                y,
-                                                firstHangingRow,
-                                                quarterBudget)
-                                        > fringeLimit) clear = false;
+                        boolean attachedStandingRow = refitted && y == rule - 1;
+                        int leftInk = attachedStandingRow
+                                ? standingSideInk(gray, width, left - margin, left - 1, y, true)
+                                : sideInk(gray, width, left - margin, left - 1, y, firstHangingRow, quarterBudget);
+                        int rightInk = attachedStandingRow
+                                ? standingSideInk(gray, width, right + 1, right + margin, y, true)
+                                : sideInk(gray, width, right + 1, right + margin, y, firstHangingRow, quarterBudget);
+                        if (leftInk > fringeLimit || rightInk > fringeLimit) clear = false;
                     }
                 }
 
@@ -248,6 +245,31 @@ final class HalfRestRuleBody {
         }
 
         return null;
+    }
+
+    /**
+     * Follow a continuous standing plate through a locally widened rule fringe. Retain the
+     * original proposal for all side-ink, attachment and outside-ink checks.
+     */
+    private static int standingPlateStart(
+            byte[] gray, int width, int left, int right, int rule, float gap) {
+        int minWidth = Math.max((int) Math.ceil(gap * .7f),
+                right - left + 1 - (int) Math.floor(gap * .4f));
+        int sharedLeft = left, sharedRight = right;
+        int y = rule - 1;
+        for (; y > 0 && rule - y <= Math.ceil(gap * .7f); y--) {
+            int rowLeft = sharedLeft, rowRight = sharedRight;
+            int offset = y * width;
+            while (rowLeft <= rowRight && (gray[offset + rowLeft] & 255) >= 170) rowLeft++;
+            while (rowRight > rowLeft && (gray[offset + rowRight] & 255) >= 170) rowRight--;
+            if (rowRight - rowLeft + 1 < minWidth) break;
+            int x = rowLeft;
+            while (x <= rowRight && (gray[offset + x] & 255) < 170) x++;
+            if (x <= rowRight) break;
+            sharedLeft = rowLeft;
+            sharedRight = rowRight;
+        }
+        return y + 1;
     }
 
     static int[] findSupportedCore(

@@ -128,7 +128,9 @@ final class TempoChangeDetector {
         for (var reading : readings)
             if (!TempoEquationDetection.conflictingNumeral(reading, readings)
                     && score.tempoChanges().stream().noneMatch(mark ->
-                            mark.measureIndex() == reading.change().measureIndex() && mark.bpm() == reading.change().bpm())
+                            mark.measureIndex() == reading.change().measureIndex()
+                                    && (mark.positionInMeasure() == reading.change().positionInMeasure()
+                                            || mark.bpm() == reading.change().bpm()))
                     && !added.contains(reading.change())) added.add(reading.change());
         if (added.isEmpty()) return score;
         added.addAll(score.tempoChanges());

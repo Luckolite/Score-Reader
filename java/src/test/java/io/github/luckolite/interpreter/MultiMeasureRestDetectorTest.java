@@ -260,6 +260,16 @@ public final class MultiMeasureRestDetectorTest {
                 List.of(region), List.of());
         assertEquals(1, counts.size());
         assertEquals(2, counts.get(0).value());
+        var alternate = new MeasureNumberReconciler.NumberToken(3,
+                138f / width, 65f / height, 163f / width, 97f / height);
+        var cropReading = new MeasureNumberReconciler.NumberToken(2,
+                alternate.left(), alternate.top(), alternate.right(), alternate.bottom());
+        for (var readings : List.of(List.of(alternate, cropReading), List.of(cropReading, alternate))) {
+            var supported = MultiMeasureRestDetector.detect(labels, gray, width, height, List.of(region), readings);
+            assertEquals(1, supported.size());
+            assertEquals(2, supported.get(0).value());
+        }
+
     }
 
     @Test

@@ -373,6 +373,20 @@ public final class TempoChangeDetectorTest {
             assertEquals(noteY < 150 ? List.of(new ScoreTempoChange(0, 0, 85)) : List.of(),
                     replay.tempoChanges());
         }
+        var elevated = new ScoreNoteEvent(0, 1f / 7, 16, 0, 1, 121f / height,
+                false, 0, 0, 0, 4f);
+        var recovery = new ScoreTempoChange(0, 0, 85);
+        for (var incumbent : List.of(
+                new ScoreTempoChange(0, 0, 120),
+                new ScoreTempoChange(0, .5f, 120),
+                new ScoreTempoChange(0, 0, 85))) {
+            var score = new ScorePageInterpretation(bars, List.of(elevated), 1, List.of(), List.of(incumbent),
+                    List.of(new ScoreMeterChange(0, 4, 4)), List.of(), List.of(), List.of());
+            var replay = TempoChangeDetector.recoverAboveLedgerTempos(
+                    score, List.of(mark), List.of(staff), gray, width, height);
+            assertEquals(incumbent.positionInMeasure() == 0
+                    ? List.of(incumbent) : List.of(recovery, incumbent), replay.tempoChanges());
+        }
     }
 
 

@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 
 public class OcrMultiDigitRestTest {
     private List<MeasureNumberReconciler.NumberToken> read(
-            boolean note, boolean bar, boolean inside) {
+            boolean note, boolean bar, boolean inside, int... values) {
         int w = 400, h = 240;
         byte[] labels = new byte[w * h], gray = new byte[w * h];
         Arrays.fill(gray, (byte) 255);
@@ -36,16 +36,24 @@ public class OcrMultiDigitRestTest {
                     labels[y * w + x] = 2;
                     gray[y * w + x] = 0;
                 }
-        var token =
-                new MeasureNumberReconciler.NumberToken(
-                        16, 181f / w, (top - 1f) / h, 214f / w, (top + 25f) / h);
+        var tokens = new ArrayList<MeasureNumberReconciler.NumberToken>();
+        for (int value : values.length == 0 ? new int[]{16} : values) {
+            int shift = value == 22 ? 45 : 0;
+            if (shift != 0)
+                for (int y = top; y < top + 24; y++)
+                    for (int x = 182; x <= 212; x++)
+                        if (x < 187 || x > 206) gray[y * w + x + shift] = 0;
+            tokens.add(new MeasureNumberReconciler.NumberToken(
+                    value, (181f + shift) / w, (top - 1f) / h, (214f + shift) / w,
+                    (top + 25f) / h));
+        }
         return MultiMeasureRestDetector.detect(
                 labels,
                 gray,
                 w,
                 h,
                 List.of(new MeasureRegion(.2f, .8f, .35f, .85f)),
-                List.of(token));
+                tokens);
     }
 
     @Test
@@ -53,6 +61,15 @@ public class OcrMultiDigitRestTest {
         var r = read(false, true, false);
         assertEquals(1, r.size());
         assertEquals(16, r.get(0).value());
+    }
+
+    @Test
+    public void competingOcrReadingsOfTheSameGlyphDoNotExpandTheMeasure() {
+        assertTrue(read(false, true, false, 16, 18).isEmpty());
+        assertTrue(read(false, true, false, 18, 16).isEmpty());
+        assertEquals(16, read(false, true, false, 16, 16).get(0).value());
+        assertEquals(22, read(false, true, false, 16, 18, 22).get(0).value());
+        assertEquals(22, read(false, true, false, 22, 18, 16).get(0).value());
     }
 
     @Test
