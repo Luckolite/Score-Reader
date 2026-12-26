@@ -44,4 +44,31 @@ public final class TerminalRuleTailTest {
         assertEquals(6,read(1,1).notes().size());
         assertEquals(6,read(2,2).notes().size());
     }
+    private ScorePageInterpretation lowCadence(boolean broad, boolean doubleBar,boolean ordinary) {
+        var notes=List.of(note(42,95,0,0,1),note(42,240,1,0,1).withBeamAndStem(2,0,0),
+                note(90,261,1,0,1).withStaffStep(1),note(138,289,1,0,1).withStaffStep(-3),
+                note(145,275,1,0,1).withStaffStep(-1).withStemDirection(ordinary ? 1:0));
+        var score=new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)),notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0,3,4)));
+        byte[] g=new byte[W*H];
+        java.util.Arrays.fill(g,(byte)255);
+        for (int y=67;y<=268;y++) {
+            g[y*W+198]=0;
+            if(doubleBar) g[y*W+208]=0;
+        }
+        for(int y=272;y<=278;y++) for(int x=broad?124:140;x<=152;x++) g[y*W+x]=0;
+        for(int y=284;y<=294;y++) for(int x=133;x<=143;x++) g[y*W+x]=0;
+        return TerminalRuleTail.apply(score,g,W,H,List.of(new PlayingTechniqueDetector.Staff(67,123,14,0,2),
+                new PlayingTechniqueDetector.Staff(212,268,14,1,2)));
+    }
+
+    @Test public void broadLedgerAboveSeparateHeadCannotTakeTheLastQuarter() {
+        var s=lowCadence(true,true,false);
+        assertEquals(4,s.notes().size());
+        assertEquals(0,s.notes().get(1).beamCount());
+        assertEquals(1,s.notes().get(1).unbeamedDurationBeats(),0);
+        assertEquals(5,lowCadence(false,true,false).notes().size());
+        assertEquals(5,lowCadence(true,false,false).notes().size());
+        assertEquals(5,lowCadence(true,true,true).notes().size());
+    }
 }

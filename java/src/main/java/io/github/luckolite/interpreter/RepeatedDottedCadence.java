@@ -11,9 +11,14 @@ final class RepeatedDottedCadence {
 
     private record Ink(byte[] g,int w,int h,float gap) {
         boolean flag(int x,int y) {
+            return flag(x,y,false);
+        }
+
+        boolean flag(int x,int y,boolean single) {
+            int first=-1,last=-1;
             if (x<gap || x+2*gap>=w || y<0 || y+4*gap>=h) return false;
             int left=x-Math.round(.5f*gap), r=Math.round(.1f*gap);
-            for (int j=Math.round(2.2f*gap);j<=3.55*gap;j++) {
+            for (int j=Math.round((single ? 1.72f:2.2f)*gap);j<=3.55*gap;j++) {
                 int hits=0,total=0;
                 for (int i=1;i<=1.2*gap;i++) {
                     int row=y+j-Math.round(1.22f*i);
@@ -22,9 +27,14 @@ final class RepeatedDottedCadence {
                         total++;
                     }
                 }
-                if (hits>.88*total) return true;
+                if (hits>.88*total) {
+                    if (!single) return true;
+                    if(first<0) first=j;
+                    else if (j!=last+1) return false;
+                    last=j;
+                }
             }
-            return false;
+            return first>=2.14*gap && last-first<.5*gap;
         }
 
         boolean dot(int x,int y) {
@@ -59,6 +69,10 @@ final class RepeatedDottedCadence {
 
     static ScorePageInterpretation apply(ScorePageInterpretation score,byte[] g,int w,int h,
             List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs.size()>1 && score.meterChanges().size()>1 && g!=null && g.length==(long)w*h && w>0 && h>0) {
+            float gap=staffs.get(0).gap();
+            if (gap>=10 && gap<=28) return section(score,new Ink(g,w,h,gap),null);
+        }
         if (staffs.size()!=1 || g==null || g.length!=(long)w*h || w<3L*h || score.notes().size()>128
                 || score.measures().size()>24 || !score.beamSource().groups().isEmpty() || score.openingPickup()
                 || score.meterChanges().stream().anyMatch(m->m.quarterBeats()!=4)
@@ -120,5 +134,49 @@ final class RepeatedDottedCadence {
         if (pairs<2 || printedDot==0 || printedFlag==0) return score;
         return score.withNotes(edited,keep).withRests(rests)
                 .withClockContextSource(score.clockContextSource().withRestCount(rests.size()));
+    }
+    // A new system can open a section with a short pickup after a meter change.
+    // The other staff must print the same short value at the same horizontal point.
+    static ScorePageInterpretation section(ScorePageInterpretation score,Ink ink,
+            java.util.Map<ScoreNoteEvent,GrandStaffPulseClock.Placement> plan) {
+        if (score.meterChanges().size()<2 || score.meterChanges().size()>64 || score.rests().isEmpty() || !score.tremoloSource().pairs().isEmpty())
+            return score;
+        var notes=score.notes();
+        ArrayList<ScoreNoteEvent> edited=null;
+        for (var c:score.meterChanges()) {
+            int m=c.measureIndex();
+            if (m<1 || m+1>=score.measures().size() || c.numerator()!=2 || c.denominator()!=4) continue;
+            var bar=score.measures().get(m);
+            var prior=score.measures().get(m-1);
+            if (bar.left()>=prior.left() || bar.top()<=prior.top() || bar.cadenceQuarterBeats()!=0
+                    || score.measures().get(m+1).left()<bar.right()) continue;
+            int i=-1;
+            for (int j=0;j<notes.size();j++) if (notes.get(j).measureIndex()==m) {
+                if (i>=0) { i=-1;break; }
+                i=j;
+            }
+            if(i<0 || score.clockContextSource().ownsNote(i)) continue;
+            var n=notes.get(i);
+            if(n.staffCount()!=2 || n.staffIndex()!=0 || n.positionInMeasure()<.67 || n.stemDirection()!=-1
+                    || n.augmentationDots()!=0 || n.tupletDivisor()!=1 || n.tiedFromPrevious() || n.boundaryTies()!=0
+                    || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0 || n.crossStaffBeam()
+                    || n.articulations()!=0 || n.kind()!=ScoreNoteEvent.Kind.PITCHED) continue;
+            var rests=score.rests().stream().filter(r->r.measureIndex()==m).toList();
+            if(rests.size()!=1) continue;
+            var rest=rests.get(0);
+            if(rest.staffCount()!=2 || rest.staffIndex()!=1 || rest.kind()!=ScoreRestEvent.Kind.LITERAL
+                    || rest.durationBeats()!=.5 || Math.abs(rest.positionInMeasure()-n.positionInMeasure())>.05) continue;
+            if(ink==null) {
+                if(n.beamCount()==1) plan.putIfAbsent(n,new GrandStaffPulseClock.Placement(0,.5,2));
+                continue;
+            }
+            int x=Math.round((bar.left()+(bar.right()-bar.left())*n.positionInMeasure())*ink.w);
+            int y=Math.round(n.pageY()*ink.h);
+            if(n.beamCount()!=2 || !(ink.flag(x,y,true) || ink.flag(x+1,y,true))) continue;
+            if(edited==null) edited=new ArrayList<>(notes);
+            edited.set(i,n.withBeamAndStem(1,-1,0));
+        }
+        return edited==null ? score : score.withNotes(edited,java.util.stream.IntStream.range(0,notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
     }
 }

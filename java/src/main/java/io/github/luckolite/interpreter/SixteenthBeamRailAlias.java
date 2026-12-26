@@ -19,7 +19,8 @@ final class SixteenthBeamRailAlias {
             List<MeasureRegion> bars, byte[] gray, byte[] raw, int width, int height) {
         if (input.size() != owners.size() || gray == null || raw == null || width <= 0 || height <= 0
                 || gray.length != (long) width * height || raw.length != gray.length) return input;
-        var notes = removeBackwardHooks(input, owners, bars, gray, raw, width, height);
+        var tips = removeSlopingTips(input, owners, bars, raw, width, height);
+        var notes = removeBackwardHooks(tips, owners, bars, gray, raw, width, height);
         var rows = new HashMap<Integer, List<Integer>>();
         for (var n : notes) {
             if (interiorCandidate(n) && n.measureIndex() >= 0 && n.measureIndex() < bars.size())
@@ -1160,4 +1161,103 @@ final class SixteenthBeamRailAlias {
         }
         return upper >= limit * .84f && lower >= limit * .90f && whiteBelow >= limit * .92f;
     }
+
+    // A handwritten single beam can be broadest at its first shaft. Require
+    // the upper head, its thin shaft and an uninterrupted rising band exiting
+    // the lower candidate, with blank paper behind the tip.
+    private static List<ScoreNoteEvent> removeSlopingTips(List<ScoreNoteEvent> notes, List<?> owners,
+            List<MeasureRegion> bars, byte[] ink, int w, int h) {
+        if (notes.size() < 4 || notes.size() > 2048 || notes.stream().noneMatch(n -> n.staffCount() >= 3))
+            return notes;
+        var remove = new java.util.BitSet();
+        var upper = new java.util.BitSet();
+        var columns = new HashMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (plainTip(n) && n.staffStep() >= 2)
+                columns.computeIfAbsent(n.measureIndex(), k -> new ArrayList<>()).add(i);
+        }
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (!plainTip(n) || n.staffStep() > 2 || n.staffStep() < -3
+                    || n.measureIndex() < 0 || n.measureIndex() >= bars.size()) continue;
+            var b = bars.get(n.measureIndex());
+            float span = (b.right() - b.left()) * w;
+            int x = Math.round(b.left() * w + span * n.positionInMeasure());
+            int y = Math.round(n.pageY() * h);
+            for (int j : columns.getOrDefault(n.measureIndex(), List.of())) {
+                var a = notes.get(j);
+                if (a.staffIndex() != n.staffIndex()
+                        || a.staffCount() != n.staffCount()) continue;
+                int steps = a.staffStep() - n.staffStep();
+                if (steps < 5 || steps > 7) continue;
+                int ax = Math.round(b.left() * w + span * a.positionInMeasure());
+                int ay = Math.round(a.pageY() * h);
+                float gap = 2f * (y - ay) / steps;
+                if (gap >= 8 && gap <= 32 && Math.abs(ax - x) <= .4f * gap
+                        && x + 1.8f * gap < b.right() * w && singleTip(ink, w, h, x, y, ax, ay, gap)) {
+                    remove.set(i);
+                    upper.set(j);
+                    break;
+                }
+            }
+        }
+        if (remove.cardinality() < 2 || remove.cardinality() != upper.cardinality()
+                || remove.intersects(upper)) return notes;
+        var result = new ArrayList<>(notes);
+        for (int i = upper.nextSetBit(0); i >= 0; i = upper.nextSetBit(i + 1))
+            result.set(i, notes.get(i).withBeamAndStem(1, -1, 0));
+        for (int i = remove.length() - 1; i >= 0; i = remove.previousSetBit(i - 1)) {
+            result.remove(i);
+            owners.remove(i);
+        }
+        return result;
+    }
+
+    private static boolean plainTip(ScoreNoteEvent n) {
+        return n.staffCount() >= 3 && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.stemDirection() == 0
+                && n.beamCount() <= 2 && n.unbeamedDurationBeats() <= 1 && !n.crossStaffBeam()
+                && n.augmentationDots() == 0 && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0 && n.articulations() == 0
+                && n.tupletDivisor() == 1 && n.boundaryTies() == 0 && !n.tiedFromPrevious();
+    }
+
+    static boolean singleTip(byte[] ink, int w, int h, int x, int y, int ax, int ay, float gap) {
+        if (x < gap || x + 2 * gap >= w || y + gap >= h || ay < gap) return false;
+        int pixels = 0, radius = Math.round(.39f * gap);
+        for (int row = ay - radius; row <= ay + radius; row++)
+            for (int col = ax - radius; col <= ax + radius; col++)
+                if ((ink[row * w + col] & 255) < 135) pixels++;
+        if (pixels < .35f * gap * gap) return false;
+        int left = x - Math.round(.68f * gap), right = x + Math.round(1.74f * gap);
+        for (int row = y - Math.round(.5f * gap); row <= y + Math.round(.65f * gap); row++)
+            if ((ink[row * w + left] & 255) < 135) return false;
+        int count = 0, rows = 0;
+        for (int row = ay + Math.round(.65f * gap); row < y - .8f * gap; row++) {
+            int centre = Math.round(ax + (x - ax) * (row - ay) / (float)(y - ay));
+            int dark = 0;
+            for (int col = centre - Math.round(.28f * gap); col <= centre + Math.round(.28f * gap); col++)
+                if ((ink[row * w + col] & 255) < 155) dark++;
+            if (dark > 0 && dark <= .38f * gap) count++;
+            rows++;
+        }
+        if (count < .82f * rows) return false;
+        int first = 0, last = 0, start = x + Math.round(.24f * gap);
+        for (int col = start; col <= right; col++) {
+            int lo = h, hi = -1;
+            for (int row = y - Math.round(1.6f * gap); row <= y + Math.round(.8f * gap); row++) {
+                if ((ink[row * w + col] & 255) >= 130) continue;
+                if (hi >= 0 && row != hi + 1) return false;
+                lo = Math.min(lo, row);
+                hi = row;
+            }
+            if (hi - lo + 1 < .28f * gap || hi - lo + 1 > 1.02f * gap) return false;
+            int mid = (hi + lo) / 2;
+            if (col == start) first = mid;
+            else if (Math.abs(mid - last) > 2) return false;
+            last = mid;
+        }
+        return Math.abs(first - y) < .45f * gap && first - last > .32f * gap && first - last < 1.2f * gap;
+    }
+
 }

@@ -58,6 +58,7 @@ final class SharedDottedDuples {
     }
 
     static void pickup(ScorePageInterpretation score,java.util.Map<ScoreNoteEvent,GrandStaffPulseClock.Placement> plan) {
+        RepeatedDottedCadence.section(score,null,plan);
         if (!score.openingPickup() || !score.meterChanges().equals(List.of(new ScoreMeterChange(0,2,4)))
                 || score.notes().size()<2 || score.notes().get(1).measureIndex()==0
                 || score.rests().stream().anyMatch(r->r.measureIndex()==0)) return;

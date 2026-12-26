@@ -223,4 +223,50 @@ public class SixteenthBeamRailAliasTest {
         assertEquals(List.of(left,right),SixteenthBeamRailAlias.removeInteriorRails(input,owners,List.of(BAR),g,g,WIDTH,HEIGHT));
         assertEquals(List.of(0,2),owners);
     }
+    private static List<ScoreNoteEvent> slopingPair(List<Integer> owners, int defect) {
+        var ns = new ArrayList<ScoreNoteEvent>();
+        byte[] raw = new byte[WIDTH * HEIGHT];
+        Arrays.fill(raw, (byte) 241);
+        for (int x : new int[] { 120, 380 }) {
+            for (int y = 178; y <= 214; y++)
+                if (x != 380 || defect != 1)
+                    raw[y * WIDTH + x] = raw[y * WIDTH + x + 1] = 50;
+            if (x != 380 || defect != 2)
+                for (int y = 172; y <= 182; y++)
+                    Arrays.fill(raw, y * WIDTH + x - 5, y * WIDTH + x + 6, (byte) 50);
+            for (int dx = -3; dx <= 28; dx++) {
+                int y = 214 - dx / 2;
+                for (int dy = -4; dy <= 4; dy++) raw[(y + dy) * WIDTH + x + dx] = 50;
+                if (x == 380 && defect == 3) raw[(y - 10) * WIDTH + x + dx] = 50;
+            }
+            if (x == 380 && defect == 4) raw[214 * WIDTH + x - 8] = 50;
+            for (int step : new int[] {7, 1}) {
+                float pos = (x - LEFT) / (float) (RIGHT - LEFT);
+                ns.add(new ScoreNoteEvent(0, pos, step, 1, 3, (220 - 6 * step) / (float) HEIGHT,
+                        false).withBeamAndStem(0, 0, 1));
+                owners.add(owners.size());
+            }
+        }
+        return SixteenthBeamRailAlias.removeInteriorRails(ns, owners, List.of(BAR), raw, raw, WIDTH, HEIGHT);
+    }
+
+    @Test public void twoIndependentTipsKeepUpperHeadAndOwner() {
+        var owners = new ArrayList<Integer>();
+        var notes = slopingPair(owners, 0);
+        assertEquals(List.of(0, 2), owners);
+        assertEquals(2, notes.size());
+        for (var n : notes) {
+            assertEquals(7, n.staffStep());
+            assertEquals(1, n.beamCount());
+            assertEquals(-1, n.stemDirection());
+        }
+    }
+
+    @Test public void retainUnconfirmedTipsAndSecondRails() {
+        for (int i = 1; i <= 4; i++) {
+            var owners = new ArrayList<Integer>();
+            assertEquals(4, slopingPair(owners, i).size());
+            assertEquals(List.of(0, 1, 2, 3), owners);
+        }
+    }
 }

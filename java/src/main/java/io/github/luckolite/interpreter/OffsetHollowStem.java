@@ -32,7 +32,7 @@ final class OffsetHollowStem {
                 if (row.index() != n.staffIndex() || row.count() != n.staffCount()
                         || row.bottom() / height < bar.top() || row.top() / height > bar.bottom()
                         || Math.abs(y - (row.bottom() - n.staffStep() * g / 2)) > .8f * g
-                        || x - bar.left() * width < 2 * g || bar.right() * width - x < 2.6f * g) continue;
+                        || x - bar.left() * width < 1.6f * g || bar.right() * width - x < 2.6f * g) continue;
                 if (read(gray, width, height, Math.round(x), Math.round(y), g)
                         && read(raw, width, height, Math.round(x), Math.round(y), g)) {
                     notes.set(i, n.withBeamAndStem(0, -1, 2));
