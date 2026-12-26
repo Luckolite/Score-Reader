@@ -84,4 +84,23 @@ public final class SplitStaffReviewTest {
         assertFalse(RecognitionReview.sameShaft(lower, upper.withArticulations(NoteArticulation.ACCENT), owner));
         assertFalse(RecognitionReview.sameShaft(lower, upper, owner.withBoundaryTies(1)));
     }
+
+    @Test public void aRealRestOnACompleteLineIsNotARescanRequest() {
+        var bar = new MeasureRegion(.05f, .95f, .08f, .92f);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 3; i++)
+            notes.add(new ScoreNoteEvent(0, .1f + .2f * i, 4, 0, 2, .25f,
+                    false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1));
+        notes.set(0, notes.get(0).withFollowingRest(.5f));
+        notes.add(new ScoreNoteEvent(0, .7f, 4, 0, 2, .25f, false, 0, 1, 2, 0));
+        var rest = new ScoreRestEvent(0, .2f, .3f, .13f, 0, 2, .5);
+        var page = new ScorePageInterpretation(List.of(bar), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 4, 4)));
+        assertFalse(RecognitionReview.loneEighth(page.withRests(List.of(rest))));
+        var over = page.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)));
+        assertTrue(RecognitionReview.loneEighth(over.withRests(List.of(rest))));
+        assertFalse(RecognitionReview.loneEighth(over.withRests(List.of(rest, rest))));
+        var other = new ScoreRestEvent(0, .2f, .3f, .13f, 1, 2, .5);
+        assertFalse(RecognitionReview.loneEighth(over.withRests(List.of(other))));
+    }
 }

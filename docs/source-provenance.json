@@ -7869,20 +7869,20 @@
     },
     "NoteArticulationDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NoteArticulationDetector.java",
-      "source_sha256": "13fbff32a8d42e48612b82569a983735cca40d23bdc41710ea2fc2f5d246d333",
+      "source_sha256": "dc1e8d193747b8979f22155f4c858e7bcf6d291bc53feb7b7096b286c60d629d",
       "review_note": "Both readers confirm repeated outer accents on the facing voice in two scans and check the neck of an up-bow touching a staccato dot. Reviewed against the earlier pair, retaining scratch and platform adapters.",
-      "source_normalized_sha256": "4a59aa44d6e5ce2253ad30abdbfe7fc8edb698baee0659ef5782087ecaa986e1",
+      "source_normalized_sha256": "7571ace804449c41ee03436768b433890a6f877f0ba73e0bcaaed761af8692f5",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "reviewed_app_state": "Shared compact printed octave-extension ownership excludes false staccato while preserving independently printed dots and vertically elongated notation.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NoteArticulationDetector.java",
-      "standalone_sha256": "907ceaeef4f691489df68d4f81a9f705e1ff0119abe60e85297e159bbbb54793",
+      "standalone_sha256": "61b8466c8c45fcfd6ea4eca4ad8c5d46f0dc19f79b9515c029dba20e6d0f5158",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "ee68fd58814fce9bdea005822e494ea7b302e468",
+      "reviewed_app_commit": "dfa992da5753217437c7d689c591a897904ead0f",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Add complete measured bow-cap/two-leg detection with unique actual attack and above-own-staff context; existing articulation exclusions and opposite-rule continuation guards remain unchanged.",
       "ruled_caret_review_note": "An interior crossbar must close an already observed raw opening. A distant ruled caret additionally requires its own continuous thin terminated stem; independently proved short ledger crossings retain their finite raw envelope. Original procedural controls include AA text crossbars, detached/broken shafts and thick/partial ledger refusals. No private score content or model changes.",
       "recognition93_review_note": "Reviewed recognition93: complete same-owner accent/returning-slur partitions carry their proven chevron classification through the ordinary caller; dot recognition and subsequent contrast/text/numeral/semantic guards remain. The released slur fit and complete finite-strip proof are retained, with one prepaid weighted8M search ledger and at most8 bounded strip certificates; no absolute CPU cap claim. One independent high-arch synthetic rendering remains uncovered. Complete legato directions preserve original unresolved expressive text, without a new performance policy. Tuplet five reads its terminal raster band. A new full-depth bulb-only rest scan requires a complete two-bulb sixteenth and existing note/raw-beam/staff/text ownership. Original procedural regressions only; models, Guide291/audio97 and record layouts unchanged.",
-      "standalone_normalized_sha256": "ea638014bc2720b6bf5521d458c5c3068bed93200828e4e2c875f909d3832204",
+      "standalone_normalized_sha256": "13eb0d060ff78e63b7ae1d6be79af0d8e0d876194d0d75f29f5c1924b0896a94",
       "current_source_review": "Both copies attach a ruled marcato to the single owner of a proved closing double beam, using the local staff phase.",
       "complete_raw_staccato_review": "Complete original raw dot components use the existing raster law before dark-core extraction. Joined/normalized additions retain existing admission. Original procedural controls; thresholds, models, palettes and caps unchanged.",
       "closed_dot_fringe_review": "New optional local acquisition requires a complete convex monotone literal fringe around one existing raw core, unchanged unique owner and existing compact raster admission. Legacy shapes retain priority and all later role guards remain. Original procedural controls; bounded optional work refuses all additions atomically.",
@@ -7908,7 +7908,7 @@
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "integrated_source_review": "The two outerAccents passes assign repeated marks to the facing voice and joinedUpBowMark separates dots from a joined bow. The existing scratch storage and detector adapters differ.",
       "contrary_evidence_review": "Paired contrary-evidence and crop-stability rules. Reviewed the affected production methods and focused paired fixtures.",
-      "accuracy_review": "Require physical support for separate flag strokes and validate both clocks on rescan. Exclude stem fragments from accents and repeat rails, recover shared flags and two-rail manuscript sharps."
+      "accuracy_review": "Recheck an isolated literal eighth only on an overfull lane when both missing chord members share a visible flag. Require continuity through suspected flag fragments on both exposures before rejecting a staccato."
     },
     "NoteOrnament.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NoteOrnament.java",
@@ -22825,13 +22825,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "6214e53bdab5ffbb4443afeceb88818fbf984ec640edc6f0d2def0f29dc16d4e",
-      "standalone_normalized_sha256": "6214e53bdab5ffbb4443afeceb88818fbf984ec640edc6f0d2def0f29dc16d4e",
-      "source_sha256": "3c3f93811ad407c42c7c1133bf50c0926307d2b544d08937abd2550189f43d3a",
-      "source_normalized_sha256": "3c3f93811ad407c42c7c1133bf50c0926307d2b544d08937abd2550189f43d3a",
-      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
+      "standalone_sha256": "910bb9b6eaacecd67adb7423e9ffc798c6ca51f58ddd74b305b6fcd383a6884e",
+      "standalone_normalized_sha256": "910bb9b6eaacecd67adb7423e9ffc798c6ca51f58ddd74b305b6fcd383a6884e",
+      "source_sha256": "3d1db9c9edf31834a708aaacf5f35fcf87464c5b626fc705731a5a5a4dc1c02f",
+      "source_normalized_sha256": "3d1db9c9edf31834a708aaacf5f35fcf87464c5b626fc705731a5a5a4dc1c02f",
+      "reviewed_app_commit": "dfa992da5753217437c7d689c591a897904ead0f",
       "layout_review": "Package rename only. Both readers share layout and timing checks.",
-      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
+      "accuracy_review": "Recheck an isolated literal eighth only on an overfull lane when both missing chord members share a visible flag. Require continuity through suspected flag fragments on both exposures before rejecting a staccato."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -33658,12 +33658,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SplitStaffReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SplitStaffReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "e94516b726afc152204d3032038468ffe6e011cde8d9bfaad2ec67e7e9ccdb00",
-      "source_normalized_sha256": "e94516b726afc152204d3032038468ffe6e011cde8d9bfaad2ec67e7e9ccdb00",
-      "standalone_sha256": "fed146339eab9d3d54319f5433b0e85016f2d8ac54f38f4f5b15573e389d2b18",
-      "standalone_normalized_sha256": "fed146339eab9d3d54319f5433b0e85016f2d8ac54f38f4f5b15573e389d2b18",
-      "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
-      "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
+      "source_sha256": "b0a0f083141a17f9f16806342a56f0e20921500a9ac913c87bfeabefc3446ba2",
+      "source_normalized_sha256": "b0a0f083141a17f9f16806342a56f0e20921500a9ac913c87bfeabefc3446ba2",
+      "standalone_sha256": "3becb514d34b42685d21af863c4aa44d76b5e8a7c95d5bff924c28e76f759bf2",
+      "standalone_normalized_sha256": "3becb514d34b42685d21af863c4aa44d76b5e8a7c95d5bff924c28e76f759bf2",
+      "reviewed_app_commit": "dfa992da5753217437c7d689c591a897904ead0f",
+      "accuracy_review": "Recheck an isolated literal eighth only on an overfull lane when both missing chord members share a visible flag. Require continuity through suspected flag fragments on both exposures before rejecting a staccato."
     },
     "RepeatInterveningNoteTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatInterveningNoteTest.java",
@@ -33763,6 +33763,17 @@
       "standalone_normalized_sha256": "814e6023d3f0500868e36c7b53b1f21389e8ebcfe1f60cc8c2fd578cb2b37269",
       "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
       "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
+    },
+    "FlagReturnDotTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FlagReturnDotTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FlagReturnDotTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "9e36973e9e39c75ac8f6c434cee2280d480a9aa82b0017a90c844fdb8429c62e",
+      "source_normalized_sha256": "9e36973e9e39c75ac8f6c434cee2280d480a9aa82b0017a90c844fdb8429c62e",
+      "standalone_sha256": "34e48fd69043d369f2818c90d00cedff1f5e9c6d6ae2cf66443e916eabc31349",
+      "standalone_normalized_sha256": "34e48fd69043d369f2818c90d00cedff1f5e9c6d6ae2cf66443e916eabc31349",
+      "reviewed_app_commit": "dfa992da5753217437c7d689c591a897904ead0f",
+      "accuracy_review": "Recheck an isolated literal eighth only on an overfull lane when both missing chord members share a visible flag. Require continuity through suspected flag fragments on both exposures before rejecting a staccato."
     }
   },
   "finite_curved_approach_review": {

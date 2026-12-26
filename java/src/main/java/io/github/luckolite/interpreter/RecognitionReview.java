@@ -1130,6 +1130,63 @@ final class RecognitionReview {
         return true;
     }
 
+    // A recovered rest can be the only surviving label on the shaft
+    // of a missing chord. Permit inspection without changing the preview.
+    static boolean loneEighth(ScorePageInterpretation page) {
+        if (page.rests().size() != 1 || page.notes().size() > 1024 || page.meterChanges().size() != 1) return false;
+        var rest = page.rests().get(0);
+        if (rest.staffCount() != 2 || rest.durationBeats() != .5 || rest.kind() != ScoreRestEvent.Kind.LITERAL
+                || rest.measureIndex() < 0 || rest.measureIndex() >= page.measures().size()) return false;
+        int count = 0;
+        double pulse = 0;
+        float previous = -1;
+        for (var n : page.notes()) {
+            if (n.measureIndex() == rest.measureIndex() && n.staffIndex() == rest.staffIndex()
+                    && n.positionInMeasure() > previous + .025f) {
+                pulse += ScoreNoteTiming.writtenDurationBeats(n);
+                previous = n.positionInMeasure();
+            }
+            if (n.followingRestBeats() == 0) continue;
+            if (n.measureIndex() != rest.measureIndex() || n.staffIndex() != rest.staffIndex()
+                    || n.staffCount() != 2 || n.followingRestBeats() != .5
+                    || n.positionInMeasure() >= rest.positionInMeasure() || ++count > 1) return false;
+        }
+        // A legitimate rest on a complete line must not trigger a scan.
+        return count == 1 && pulse > measureSpans(page, null)[rest.measureIndex()];
+    }
+
+    private static ScorePageInterpretation previewWithoutRest(ScorePageInterpretation page) {
+        var notes = new ArrayList<>(page.notes());
+        for (int i = 0; i < notes.size(); i++)
+            if (notes.get(i).followingRestBeats() != 0) notes.set(i, notes.get(i).withFollowingRest(0));
+        return page.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withRests(List.of());
+    }
+
+    private static boolean restOnFlag(ScorePageInterpretation a, ScorePageInterpretation b,
+            byte[] labels, byte[] gray, int w, int h) {
+        if (!b.rests().isEmpty() || b.measures().size() != a.measures().size()
+                || b.notes().size() < a.notes().size() + 2 || b.notes().size() > 1024
+                || labels == null || labels.length != (long) w * h) return false;
+        var frame = StaffGeometryReview.frame(gray, w, h, b.measures().get(0).left(),
+                b.measures().get(b.measures().size() - 1).right());
+        if (frame == null) return false;
+        var rest = a.rests().get(0);
+        var region = a.measures().get(rest.measureIndex());
+        float x = region.left() + (region.right() - region.left()) * rest.positionInMeasure();
+        for (int i = 0; i < b.notes().size(); i++) {
+            var n = b.notes().get(i);
+            if (n.staffIndex() != rest.staffIndex() || n.measureIndex() != rest.measureIndex()
+                    || n.beamCount() != 1 || n.stemDirection() == 0 || n.augmentationDots() != 0) continue;
+            float axis = site(b, i).x;
+            float distance = n.stemDirection() * (n.pageY() - rest.pageY()) / frame.step();
+            if (Math.abs(axis - x) < .4f * frame.unitX() && distance > 1.5f && distance < 3
+                    && printedAttack(b, i, frame, labels, gray, w, h, axis, true)
+                    && sharedFlag(b.notes(), n, frame, axis)) return true;
+        }
+        return false;
+    }
+
     private static StaffGeometryReview.Pair pairReview(ScorePageInterpretation score, ScoreMeterChange initial,
             int pageIndex,
             byte[] labels, byte[] source, int width, int height, boolean rhythm) {
@@ -1137,7 +1194,9 @@ final class RecognitionReview {
                 || pageIndex > 0 && score.keyChanges().isEmpty()
                 || score.meterChanges().isEmpty() && (pageIndex > 0
                         || initial != null && (initial.numerator() != 4 || initial.denominator() != 4))) return null;
-        boolean timing = rhythm || disputedSubdivision(score, initial);
+        boolean disputedRest = loneEighth(score);
+        if (disputedRest) score = previewWithoutRest(score);
+        boolean timing = rhythm || disputedRest || disputedSubdivision(score, initial);
         for (var n : score.notes()) {
             if (!previewOwner(n, score.meterChanges().size() == 2) || !timing && (n.articulations() & NoteArticulation.ARTICULATIONS) != 0)
                 return null;
@@ -1150,6 +1209,10 @@ final class RecognitionReview {
     // staves without dropping a visible attack or a performance marking.
     static boolean restoresPair(ScorePageInterpretation a, ScorePageInterpretation b,
             StaffGeometryReview.Pair original, byte[] labels, byte[] gray, int width, int height) {
+        if (original != null && a != null && b != null && loneEighth(a)) {
+            if (!restOnFlag(a, b, labels, gray, width, height)) return false;
+            a = previewWithoutRest(a);
+        }
         if (original == null || a == null || labels == null || labels.length != (long) width * height
                 || b == null || b.openingPickup() || !sameContext(a, b, true)
                 || b.measures().size() < 3 || b.notes().size() < a.notes().size()

@@ -2509,6 +2509,9 @@ final class NoteArticulationDetector {
                                                 glyph, note, gray, annotationGray, width, height)))
                             continue;
                         if (raw && candidate == NoteArticulation.STACCATO
+                                && onContinuousStroke(glyph, note.gap, gray, sourceGray, width, height))
+                            continue;
+                        if (raw && candidate == NoteArticulation.STACCATO
                                 && detachedFingeringTwoSerif(glyph, note, gray, annotationGray, width, height))
                             continue;
                         if (raw && !joinedOwners.containsKey(glyph))
@@ -6010,6 +6013,32 @@ final class NoteArticulationDetector {
             if (hits >= (bottom - top + 1) * .91f) return true;
         }
         return false;
+    }
+
+    /** Thresholding the antialiased return of a flag can isolate its darkest pixels.
+     * Keep a dot unless the same narrow ink path passes through it on both rasters. */
+    private static boolean onContinuousStroke(Glyph dot, float gap, byte[] gray, byte[] source,
+            int width, int height) {
+        if (gray == source || !(gap >= 5 && gap <= 20) || dot.count > .16f * gap * gap
+                || dot.right - dot.left > .38f * gap || dot.bottom - dot.top > .45f * gap) return false;
+        int margin = Math.round(.33f * gap);
+        int left = dot.left - margin, right = dot.right + margin;
+        int above = dot.top - Math.round(.4f * gap), below = dot.bottom + Math.round(.4f * gap);
+        if (left < 0 || right >= width || above < 0 || below >= height) return false;
+        int live = -1;
+        for (int y = above; y <= below; y++) {
+            int near = live | live << 1 | live >>> 1;
+            live = 0;
+            for (int x = left; x <= right; x++) {
+                int bit = 1 << (x - left);
+                if ((near & bit) == 0 || y >= dot.top && y <= dot.bottom
+                        && (x < dot.left || x > dot.right)) continue;
+                int p = y * width + x;
+                if (Math.max(gray[p] & 255, source[p] & 255) < 190) live |= bit;
+            }
+            if (live == 0) return false;
+        }
+        return true;
     }
 
     private static boolean durationDot(Glyph glyph, List<Anchor> notes) {
