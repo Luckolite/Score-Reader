@@ -121,6 +121,11 @@ public class CompactGraceNaturalOwnershipTest {
             for (int x = 1; x <= 11; x++) fill(86 + x, root + x - 1, 1, 3, 20);
         assertTrue((boolean) borrowedFlag.invoke(null, labels, gray, WIDTH, HEIGHT, glyph, note,
                 List.of(pair, note), 12f));
+        // A pale staff rule grazes the shaft above the printed tip.
+        fill(35, 69, 110, 1, 179);
+        fill(86, 70, 1, 4, 199);
+        assertTrue((boolean) borrowedFlag.invoke(null, labels, gray, WIDTH, HEIGHT, glyph, note,
+                List.of(pair, note), 12f));
         fill(86, 82, 1, 20, 255);
         assertFalse((boolean) borrowedFlag.invoke(null, labels, gray, WIDTH, HEIGHT, glyph, note,
                 List.of(pair, note), 12f));

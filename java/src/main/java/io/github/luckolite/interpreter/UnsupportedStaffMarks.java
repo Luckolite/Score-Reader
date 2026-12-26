@@ -175,9 +175,13 @@ final class UnsupportedStaffMarks {
             byte[] gray, int width, int height, int x, int y) {
         if (note.staffCount() < 3 || note.staffCount() > 8 || note.staffIndex() + 1 >= note.staffCount()
                 || note.staffStep() > -2 || note.staffStep() < -3 || note.stemDirection() != 0
-                || note.beamCount() != 0 || note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
-                || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0 || note.crossStaffBeam()
-                || note.unbeamedDurationBeats() != 4 && note.unbeamedDurationBeats() != 2) return false;
+                || note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0 || note.crossStaffBeam()) return false;
+        // A detached curl can acquire one or two beams from the next staff
+        // when resized. It still needs the same isolated loop and no ledger.
+        if (note.beamCount() == 0) {
+            if (note.unbeamedDurationBeats() != 4 && note.unbeamedDurationBeats() != 2) return false;
+        } else if (note.beamCount() > 2 || note.unbeamedDurationBeats() != 0) return false;
         // Page-wide staff lists can include unrelated systems or spare rails.
         float gap = 0;
         for (var staff : staffs) {

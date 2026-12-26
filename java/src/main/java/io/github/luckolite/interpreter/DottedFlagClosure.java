@@ -315,7 +315,7 @@ final class DottedFlagClosure {
         int count = notes.get(0).staffCount();
         var meter = page.meterChanges().get(0);
         if (count < 1 || count > 2 || meter.measureIndex() != 0 || meter.quarterBeats() > 6
-                || lines.stream().noneMatch(s -> s.gap() >= 5 && s.gap() <= 10)) return page;
+                || lines.stream().noneMatch(s -> s.gap() >= 5 && s.gap() <= 18)) return page;
         var rows = new TreeMap<Integer, List<Integer>>();
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
@@ -328,6 +328,7 @@ final class DottedFlagClosure {
             for (var column : group.columns()) for (int i : column.owners()) protectedNotes.set(i);
         var changes = new BitSet();
         var thirds = new BitSet();
+        var returns = new BitSet();
         for (var ids : rows.values()) {
             var first = notes.get(ids.get(0));
             var bar = page.measures().get(first.measureIndex());
@@ -341,7 +342,7 @@ final class DottedFlagClosure {
                 if (gap != 0) { gap = 0; break; }
                 gap = staff.gap();
             }
-            if (!(gap >= 5 && gap <= 10)) continue;
+            if (!(gap >= 5 && gap <= 18)) continue;
             float span = (bar.right() - bar.left()) * w;
             double time = 0;
             long blocked = 0;
@@ -382,6 +383,82 @@ final class DottedFlagClosure {
                 if (value == 3) triple |= 1L << j;
             }
             if (time < meter.quarterBeats()) continue;
+            // A printed second shares one shaft between its heads. Only
+            // the inner head gives the true flag-to-head distance.
+            for (int j = 1; blocked != 0 && time > meter.quarterBeats() && j < ids.size(); j++) {
+                long dyad = 3L << (j - 1);
+                if ((blocked & dyad) != dyad) continue;
+                int i = ids.get(j - 1), k = ids.get(j);
+                var a = notes.get(i);
+                var b = notes.get(k);
+                if (a.positionInMeasure() != b.positionInMeasure()
+                        || Math.abs(a.staffStep() - b.staffStep()) != 1
+                        || Math.abs(Math.abs(a.pageY() - b.pageY()) * h - .5f * gap) > .2f * gap
+                        || a.leadingRestBeats() != 0 || b.leadingRestBeats() != 0
+                        || a.followingRestBeats() != 0 || b.followingRestBeats() != 0
+                        || a.beamCount() != b.beamCount() || a.beamCount() > 1
+                        || a.augmentationDots() != 0 || b.augmentationDots() != 0
+                        || a.stemDirection() * b.stemDirection() < 0
+                        || a.tiedFromPrevious() || b.tiedFromPrevious()
+                        || (a.boundaryTies() | b.boundaryTies() | a.articulations() | b.articulations()) != 0
+                        || protectedNotes.get(i) || protectedNotes.get(k)
+                        || page.clockContextSource().ownsNote(i) || page.clockContextSource().ownsNote(k)
+                        || j > 1 && (a.positionInMeasure() - notes.get(ids.get(j - 2)).positionInMeasure()) * span < gap
+                        || j + 1 < ids.size() && (notes.get(ids.get(j + 1)).positionInMeasure()
+                                - b.positionInMeasure()) * span < gap) continue;
+                int sign = a.stemDirection() != 0 ? a.stemDirection() : b.stemDirection();
+                double value = ScoreNoteTiming.writtenDurationBeats(a);
+                if (sign == 0 || value != (a.beamCount() == 0 ? 1 : .5)
+                        || time - value + .25 < meter.quarterBeats()) continue;
+                float x = bar.left() * w + span * a.positionInMeasure() - sign * .53f * gap;
+                float y = (sign > 0 ? Math.min(a.pageY(), b.pageY()) : Math.max(a.pageY(), b.pageY())) * h;
+                if (pairedHooks(gray, raw, w, h, x, y, gap, sign, 1) != 2) continue;
+                mask |= dyad;
+                time -= value - .25;
+            }
+            if (time == meter.quarterBeats() + .125) {
+                int candidate = -1;
+                for (int j = ids.size() - 1; j >= 0; j--) {
+                    int i = ids.get(j);
+                    var n = notes.get(i);
+                    long bit = 1L << j;
+                    if (n.augmentationDots() != 1 || n.stemDirection() <= 0
+                            || ((blocked | triple) & bit) != 0 || n.followingRestBeats() != 0
+                            || n.leadingRestBeats() != 0 || protectedNotes.get(i)
+                            || page.clockContextSource().ownsNote(i) || n.tiedFromPrevious()
+                            || n.boundaryTies() != 0 || n.articulations() != 0) continue;
+                    float x = bar.left() * w + span * n.positionInMeasure(), y = n.pageY() * h;
+                    boolean space = (n.staffStep() & 1) != 0;
+                    float right = bar.right() * w;
+                    if (j + 1 < ids.size()) {
+                        var next = notes.get(ids.get(j + 1));
+                        int sign = next.stemDirection();
+                        float sx = bar.left() * w + span * next.positionInMeasure(), sy = next.pageY() * h;
+                        if (sign == 0 || sign > 0 && sy - y < 1.35f * gap) continue;
+                        var shaft = PairedTremoloInk.stem(gray, w, h, sx, sy, gap, sign);
+                        if (shaft == null || (shaft.endY() - y) * sign > 0
+                                || (shaft.headY() - y) * sign < .5f * gap) continue;
+                        var source = PairedTremoloInk.stem(raw, w, h, sx, sy, gap, sign);
+                        if (source == null || source.x() != shaft.x() || (source.endY() - y) * sign > 0) continue;
+                        // A lower following upstem leaves the entire intervening space visible.
+                        right = sign > 0 ? sx : shaft.x() - 1;
+                    }
+                    if ((mask & bit) == 0 && (n.beamCount() != 2
+                            || pairedHooks(gray, raw, w, h, x, y, gap, 1, 1) != 2)) continue;
+                    if (flagReturn(gray, w, h, x, y, gap, right, space)
+                            && flagReturn(raw, w, h, x, y, gap, right, space)) {
+                        if (candidate >= 0) {
+                            candidate = -1;
+                            break;
+                        }
+                        candidate = j;
+                    }
+                }
+                if (candidate >= 0) {
+                    mask |= 1L << candidate;
+                    returns.set(ids.get(candidate));
+                }
+            }
             for (int j = 0; j < ids.size(); j++) {
                 if ((mask & (1L << j)) != 0) changes.set(ids.get(j));
                 if ((triple & (1L << j)) != 0) thirds.set(ids.get(j));
@@ -391,10 +468,43 @@ final class DottedFlagClosure {
         var edited = new ArrayList<>(notes);
         for (int i = changes.nextSetBit(0); i >= 0; i = changes.nextSetBit(i + 1))
             edited.set(i, notes.get(i).withBeamDotsAndStem(thirds.get(i) ? 3 : 2,
-                    notes.get(i).augmentationDots(), notes.get(i).stemDirection(), 0));
+                    returns.get(i) ? 0 : notes.get(i).augmentationDots(),
+                    notes.get(i).stemDirection(), 0));
         return page.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(page.clockContextSource());
     }
+
+    // A curled flag may cross the staff and end inside the dot search window.
+    // Keep any detached ink, even when it is present on only one plane.
+    private static boolean flagReturn(byte[] ink, int w, int h, float x, float y,
+            float gap, float right, boolean space) {
+        int from = Math.round(x + .84f * gap), to = (int) Math.floor(right);
+        int top = Math.round(y - (space ? 1.15f : 1.35f) * gap), bottom = Math.round(y + .72f * gap);
+        if (from < 0 || to >= w || top < 0 || bottom >= h
+                || right - x < 1.8f * gap || right - x > 2.45f * gap) return false;
+        int tip = -1;
+        for (int j = top; j <= bottom; j++) {
+            float offset = (y - j) / gap;
+            boolean rule = Math.abs(offset - (space ? .5f : Math.round(offset))) < .14f;
+            if (!space && rule && offset > .8f) continue;
+            int left = -1, last = -1;
+            for (int i = from; i <= to; i++) {
+                int value = ink[j * w + i] & 255;
+                if (value > 195 || rule && value >= 80)
+                    continue;
+                if (left < 0) left = i;
+                last = i;
+            }
+            if (offset > (space ? .34f : .54f)) {
+                if (left < x + 1.1f * gap || last > x + 1.8f * gap || last - left > .29f * gap
+                        || tip >= 0 && Math.abs(tip - left) > 1) return false;
+                tip = left;
+            } else if (last >= 0 && (offset < (space ? .18f : .32f) || Math.abs(tip - left) > 1
+                    || last - left > .24f * gap)) return false;
+        }
+        return true;
+    }
+
 
     private static int pairedHooks(byte[] gray, byte[] raw, int w, int h,
             float x, float y, float gap, int sign, int beams) {

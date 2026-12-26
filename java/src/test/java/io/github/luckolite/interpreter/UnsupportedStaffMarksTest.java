@@ -73,6 +73,24 @@ public class UnsupportedStaffMarksTest {
         assertEquals(1, run(mark).notes().size());
     }
 
+    @Test public void beamCountCannotTurnADetachedCurlIntoANote() {
+        for (int beams : new int[]{1, 2}) {
+            var mark = new ScoreNoteEvent(0,.5f,-2,1,3,288f/H,false,0,beams,2);
+            Arrays.fill(gray, (byte)255);
+            drawArch(false);
+            assertEquals(List.of(mark), run(mark).notes());
+            drawArch(true);
+            assertTrue(run(mark).notes().isEmpty());
+            assertEquals(1, run(mark.withStemDirection(-1)).notes().size());
+            for (int y = 244; y <= 286; y++) gray[y*W+204] = 0;
+            assertEquals(List.of(mark), run(mark).notes());
+            Arrays.fill(gray, (byte)255);
+            drawArch(true);
+            Arrays.fill(gray, 288*W+180, 288*W+221, (byte)0);
+            assertEquals(List.of(mark), run(mark).notes());
+        }
+    }
+
     @Test public void requireClosedLoopAndRejectAClosedHeadOrLongShaft() {
         var mark = new ScoreNoteEvent(0,.5f,-2,1,3,288f/H,false,0,0,2,4);
         drawArch(false);

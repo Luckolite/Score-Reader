@@ -44,8 +44,15 @@ final class ParallelManuscriptLanes {
             byBar.computeIfAbsent(m,key -> new HashMap<>())
                     .computeIfAbsent(new Lane(n.staffIndex(),n.staffCount()),lane -> new ArrayList<>()).add(i);
         }
+        // Only short rests can participate in the disputed quarter columns.
+        var shortRests=new BitSet();
+        for (var r:score.rests()) {
+            if (r.measureIndex()>0 && r.measureIndex()<score.measures().size() && r.staffCount()>=3
+                    && (r.durationBeats()==.25 || r.durationBeats()==.5)) shortRests.set(r.measureIndex());
+        }
         var changes=new HashMap<Integer,Edit>();
         var aliases=new BitSet();
+        var additions=new ArrayList<ScoreRestEvent>();
         var insertions=new ArrayList<Edit>();
         var established=new ArrayList<Plan>();
         var dropped=new BitSet();
@@ -53,6 +60,18 @@ final class ParallelManuscriptLanes {
             int measure=bar.getKey();
             if (measure<=0 || measure>=score.measures().size() || !duple(score,measure)) continue;
             var region=score.measures().get(measure);
+            if (shortRests.get(measure) && bar.getValue().size()>=3
+                    && bar.getValue().values().stream().anyMatch(ids -> quarterPulse(notes,ids))) {
+                for (var ids:bar.getValue().values()) {
+                    var plan=quarters(score,rows,ids,bound,dropped,aliases,additions,raw,gray,w,h);
+                    if (plan==null) continue;
+                    for (var edit:plan.edits()) {
+                        if (edit.owner()<0) insertions.add(edit);
+                        else changes.put(edit.owner(),edit);
+                    }
+                    established.add(plan);
+                }
+            }
             // A closed neighboring lane fixes the clock independently of both beam runs.
             List<Run> selected=List.of();
             for (var middle:bar.getValue().entrySet()) {
@@ -73,8 +92,8 @@ final class ParallelManuscriptLanes {
                 if (top==null || bottom==null || !aligned(top,bottom,(region.right()-region.left())*w)) continue;
                 selected=List.of(top,bottom);
                 if (registered) {
-                    var a=pulseRest(score,top,w,h);
-                    var b=pulseRest(score,bottom,w,h);
+                    var a=pulseRest(score,top,raw,gray,w,h);
+                    var b=pulseRest(score,bottom,raw,gray,w,h);
                     if (a==null || b==null || a!=RestClaim.CLEAR && b!=RestClaim.CLEAR || !sameShape(top,bottom)) {
                         selected=List.of();
                         continue;
@@ -214,6 +233,7 @@ final class ParallelManuscriptLanes {
         if (!aliases.isEmpty()) {
             var kept=new ArrayList<ScoreRestEvent>();
             for (int i=0;i<score.rests().size();i++) if (!aliases.get(i)) kept.add(score.rests().get(i));
+            kept.addAll(additions);
             result=result.withRests(kept);
             revised=context.withoutRestAliases(aliases).withRestCount(kept.size());
         }
@@ -992,6 +1012,157 @@ final class ParallelManuscriptLanes {
         return null;
     }
 
+    // A bent rest may inherit the head label while a curved downstem
+    // receives a short rest. Require a separate complete pulse as well
+    // as a head, pitch and unbranched shaft on both images at each beat.
+    private static boolean quarterPulse(List<ScoreNoteEvent> notes,List<Integer> ids) {
+        if (ids.size()!=4) return false;
+        int occupied=0;
+        for (int id:ids) {
+            var n=notes.get(id);
+            if (!plain(n) || n.beamCount()!=0 || n.unbeamedDurationBeats()!=1 || n.augmentationDots()!=0)
+                return false;
+            int beat=(int)(4*n.positionInMeasure());
+            if (beat<0 || beat>=4 || Math.abs(4*n.positionInMeasure()-beat-.5f)>.36f) return false;
+            occupied|=1<<beat;
+        }
+        return occupied==15;
+    }
+
+    private record QuarterScan(LoopedDownFlags.Ink ink,int top) {
+        float stroke(int x,double offset,double low,double high) {
+            int y=top+ink.dx(offset),r=ink.dx(1.46),sum=0,n=0,last=-1;
+            for (int u=x-r;u<=x+r;u++) if (ink.dark(u,y,132)) {
+                if (n>0 && u>last+2) return Float.NaN;
+                n++;
+                sum+=u-x;
+                last=u;
+            }
+            return n>=low*ink.gap() && n<=high*ink.gap()?(float)sum/n:Float.NaN;
+        }
+        boolean bend(int x) {
+            float g=ink.gap();
+            float a=stroke(x,1.3,.37,1.32),b=stroke(x,2.24,.28,.95),c=stroke(x,3.56,.1,.57);
+            return a-b>.55f*g && a-b<1.6f*g && c-b>.46f*g && c-b<1.35f*g;
+        }
+        // A thresholded detector can miss a competing note or accidental
+        // between two columns. Veto dense independent strokes on either plane.
+        boolean clear(int left,int right) {
+            int span=ink.dx(1),end=top+ink.dx(4.6);
+            for (int x=left;x<=right;x++) {
+                int count=0,start=top-ink.dx(.5);
+                for (int y=start;y<=end;y++) {
+                    if (ink.dark(x,y,110)) count++;
+                    if (y-start>=span && ink.dark(x,y-span,110)) count--;
+                    if (count>=.5f*ink.gap()) return false;
+                }
+            }
+            return true;
+        }
+        boolean solid(int x,int y) {
+            if (ink.mass(x,y)<55) return false;
+            int shaft=0,opposite=0,branches=0;
+            for (int i=ink.dx(.72);i<ink.dx(2.68);i++) {
+                if (ink.band(y+i,x-ink.dx(.25),x+ink.dx(.75),174)>0) shaft++;
+                if (ink.band(y-i,x-ink.dx(.25),x+ink.dx(.75),174)>0) opposite++;
+                if (ink.band(y+i,x-ink.dx(.5),x+ink.dx(.95),135)>ink.dx(.38)) branches++;
+            }
+            return shaft>=1.52*ink.gap() && opposite<.74*ink.gap() && branches<.56*ink.gap();
+        }
+    }
+
+    private static Plan quarters(ScorePageInterpretation score,List<PlayingTechniqueDetector.Staff> rows,
+            List<Integer> ids,BitSet bound,BitSet dropped,BitSet aliases,List<ScoreRestEvent> additions,
+            byte[] raw,byte[] gray,int w,int h) {
+        if (ids.isEmpty() || ids.size()>2) return null;
+        int last=-1,first=-1,mid=-1;
+        var notes=score.notes();
+        var n=notes.get(ids.get(0));
+        int m=n.measureIndex();
+        var region=score.measures().get(m);
+        float left=region.left()*w,width=(region.right()-region.left())*w;
+        for (int id:ids) {
+            var a=notes.get(id);
+            if (a.beamCount()!=0 || a.unbeamedDurationBeats()!=1 || a.augmentationDots()!=0
+                    || a.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || a.clefBottomDiatonic()!=n.clefBottomDiatonic() || a.stemDirection()>0
+                    || !plain(a.withLeadingRest(0).withFollowingRest(0))
+                    || bound.get(id) || score.clockContextSource().ownsNote(id)) return null;
+            float pos=a.positionInMeasure();
+            if (pos>.76f && pos<.95f && a.stemDirection()<0 && last<0) last=id;
+            else if (pos>.07f && pos<.23f && a.stemDirection()==0 && freeEndpoint(score,id)) first=id;
+            else if (pos>.53f && pos<.7f) mid=id;
+            else return null;
+        }
+        if (last<0) return null;
+        int leading=-1,inner=-1;
+        for (int i=0;i<score.rests().size();i++) {
+            var r=score.rests().get(i);
+            if (r.measureIndex()!=m || r.staffIndex()!=n.staffIndex()) continue;
+            if (r.staffCount()!=n.staffCount() || aliases.get(i)
+                    || i>=score.clockContextSource().restCount() || score.clockContextSource().ownsRest(i,m)) return null;
+            if (r.positionInMeasure()>.07f && r.positionInMeasure()<.23f && r.durationBeats()==.25 && leading<0) leading=i;
+            else if (r.positionInMeasure()>.53f && r.positionInMeasure()<.7f && r.durationBeats()==.5 && inner<0) inner=i;
+            else return null;
+        }
+        if ((first<0)==(leading<0) || (mid<0)==(inner<0)) return null;
+        double claimed=0,printed=0;
+        for (int id:ids) claimed+=notes.get(id).leadingRestBeats()+notes.get(id).followingRestBeats();
+        if (leading>=0) printed+=score.rests().get(leading).durationBeats();
+        if (inner>=0) printed+=score.rests().get(inner).durationBeats();
+        if (claimed!=printed) return null;
+        float restPos=first>=0?notes.get(first).positionInMeasure():score.rests().get(leading).positionInMeasure();
+        float thirdPos=mid>=0?notes.get(mid).positionInMeasure():score.rests().get(inner).positionInMeasure();
+        int rx=Math.round(left+width*restPos);
+        for (var row:rows) {
+            if (row.count()!=n.staffCount() || row.index()!=n.staffIndex()) continue;
+            float gap=row.gap();
+            if (!(gap>=10 && gap<=24 && width>18*gap && width<42*gap)) continue;
+            int top=Math.round(row.top());
+            float restY=h*(first>=0?notes.get(first).pageY():score.rests().get(leading).pageY());
+            if (Math.abs(restY-top-2.25f*gap)>gap) continue;
+            var source=new QuarterScan(new LoopedDownFlags.Ink(raw,w,h,gap),top);
+            var prepared=new QuarterScan(new LoopedDownFlags.Ink(gray,w,h,gap),top);
+            if (!source.bend(rx) || !prepared.bend(rx)) continue;
+            var reader=new ScriptRailGroups.Reader(prepared.ink(),row.top(),gap,true);
+            var heads=reader.read(rx+Math.round(2*gap),Math.round(left+width-gap));
+            if (heads.size()!=3) continue;
+            int margin=Math.round(gap),from=rx+Math.round(1.32f*gap);
+            for (var head:heads) {
+                if (!source.clear(from,head.x()-margin) || !prepared.clear(from,head.x()-margin)) return null;
+                from=head.x()+margin;
+            }
+            int end=Math.round(left+width)-margin;
+            if (!source.clear(from,end) || !prepared.clear(from,end)) return null;
+            var edits=new ArrayList<Edit>();
+            float beat=(left+width*notes.get(last).positionInMeasure()-rx)/3;
+            for (int j=0;j<3;j++) {
+                var head=heads.get(j);
+                int x=head.x(),y=head.y(),id=j==0?-1:j==1?mid:last;
+                float pos=(x-left)/width;
+                if (head.dir()!=1 || Math.abs(x-rx-(j+1)*beat)>gap
+                        || j==1 && Math.abs(pos-thirdPos)*width>.5f*gap
+                        || j==1 && inner>=0 && Math.abs(score.rests().get(inner).pageY()*h-y)>.55f*gap
+                        || !source.solid(x,y) || !prepared.solid(x,y)) return null;
+                int step=prepared.ink().localStep(x,y,row.top());
+                float offset=(row.top()-y)/gap*2+8;
+                if (step<2 || step>8 || Math.abs(offset-step)>(id<0?.4f:.5f)) return null;
+                var owner=id<0?new ScoreNoteEvent(m,pos,step,n.staffIndex(),n.staffCount(),y/(float)h,false)
+                        .withClef(n.clefBottomDiatonic()):notes.get(id);
+                if (owner.staffStep()!=step || Math.abs(owner.pageY()*h-y)>.32f*gap) return null;
+                var event=owner.withBeamDotsAndStem(0,0,-1,1).withLeadingRest(j==0?1:0).withFollowingRest(0);
+                edits.add(new Edit(id,event));
+            }
+            if (leading>=0) aliases.set(leading);
+            if (inner>=0) aliases.set(inner);
+            if (first>=0) dropped.set(first);
+            additions.add(new ScoreRestEvent(m,restPos,(top+2.5f*gap)/h,3*gap/h,n.staffIndex(),n.staffCount(),1));
+            return new Plan(edits,List.of(0,0));
+        }
+        return null;
+    }
+
+
     private static boolean closed(List<Integer> ids,List<ScoreNoteEvent> notes) {
         if (ids.size()!=3) return false;
         var ordered=ids.stream().map(notes::get).sorted(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure)).toList();
@@ -1058,7 +1229,7 @@ final class ParallelManuscriptLanes {
 
     // A head claimed as a rest can be recovered only on a fully registered
     // paired run. A separate mark before the first head remains untouched.
-    private static RestClaim pulseRest(ScorePageInterpretation score,Run run,int w,int h) {
+    private static RestClaim pulseRest(ScorePageInterpretation score,Run run,byte[] raw,byte[] gray,int w,int h) {
         var edits=run.edits();
         int measure=edits.get(0).note().measureIndex(),claimed=-1;
         for (int i=0;i<edits.size();i++) {
@@ -1078,13 +1249,31 @@ final class ParallelManuscriptLanes {
             var head=run.hits().get(0).head();
             float x=w*(region.left()+rest.positionInMeasure()*(region.right()-region.left()));
             float gap=run.gap();
-            if (claimed==0 && x<head.x()-gap) choice=RestClaim.PRESERVE;
+            if (claimed==0 && x<head.x()-gap) {
+                choice=naturalTail(rest,edits.get(0).note(),head,x,gap,raw,gray,w,h)
+                        ?new RestClaim(i,false):RestClaim.PRESERVE;
+            }
             else if (claimed==1 && edits.get(0).owner()<0 && rest.durationBeats()==.5
                     && rest.pageHeight()*h<1.75f*gap && Math.abs(x-head.x())<.35f*gap
                     && Math.abs(rest.pageY()*h-head.y())<.35f*gap) choice=new RestClaim(i,false);
             else return null;
         }
         return claimed>=0 && choice==RestClaim.CLEAR?null:choice;
+    }
+
+    // A long natural can be read twice, once at the head and again as a
+    // quarter rest on its lower tail. Require both offset shafts and the
+    // hollow joint on the two rasters, at the actual rest column.
+    private static boolean naturalTail(ScoreRestEvent rest,ScoreNoteEvent owner,
+            ScriptRailGroups.Head head,float x,float gap,byte[] raw,byte[] gray,int w,int h) {
+        float dy=rest.pageY()*h-head.y(),dx=head.x()-x;
+        if (rest.durationBeats()!=1 || dx<1.25f*gap || dx>1.95f*gap
+                || dy<.6f*gap || dy>1.4f*gap || rest.pageHeight()*h<2*gap || rest.pageHeight()*h>3.6f*gap
+                || owner.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && owner.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_NATURAL) return false;
+        var source=new LoopedDownFlags.Ink(raw,w,h,gap);
+        var prepared=new LoopedDownFlags.Ink(gray,w,h,gap);
+        return ScriptNatural.staggered(source,prepared,head.x(),head.y(),dx+.18f*gap);
     }
 
     private static boolean bareShaft(LoopedDownFlags.Ink ink,ScriptRailGroups.Head head,boolean prepared) {

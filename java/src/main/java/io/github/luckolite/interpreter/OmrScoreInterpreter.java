@@ -3153,6 +3153,9 @@ final class OmrScoreInterpreter {
                     && (annotationGray == gray
                             || hasTallOpenGlyphFragment(annotationGray, width, height, head, localGap)))
                 continue;
+            if (!unpitched && printedValue.exit() == PrintedValueExit.OPEN_WITHOUT_STEM_WHOLE
+                    && tripleFlagWholePocket(gray, annotationGray, width, height, head, heads, localGap))
+                continue;
             printedValueRoutes.put(head, printedValue);
             int provedHalfShaft = unlabelledHalfShafts.getOrDefault(head, 0);
             if (hollowThirdStep != 0) {
@@ -41319,6 +41322,33 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    // Several returns over a staff rule can enclose what looks like the counter of a whole head.
+    // Verify the full attached flag in both planes and require the suspect body to fit its shaft.
+    private static boolean tripleFlagWholePocket(byte[] gray, byte[] raw, int width, int height,
+            Component pocket, List<Component> heads, float gap) {
+        if (gray == raw || !sameRaster(gray, raw) || gray.length != (long) width * height
+                || gap < 6 || gap > 18 || pocket.maxX - pocket.minX + 1 > 1.65f * gap
+                || pocket.maxY - pocket.minY + 1 > 1.5f * gap) return false;
+        for (var head : heads) {
+            float distance = head.centerY - pocket.centerY;
+            if (distance < 1.65f * gap || distance > 3.25f * gap
+                    || Math.abs(head.centerX - pocket.centerX) > 1.6f * gap
+                    || !printedFilledOval(gray, width, head, gap)
+                    || !printedFilledOval(raw, width, head, gap)) continue;
+            var shaft = PairedTremoloInk.stem(gray, width, height, head.centerX, head.centerY, gap, 1);
+            var source = PairedTremoloInk.stem(raw, width, height, head.centerX, head.centerY, gap, 1);
+            if (shaft == null || source == null || Math.abs(shaft.x() - source.x()) > .16f * gap
+                    || Math.abs(shaft.endY() - source.endY()) > .2f * gap) continue;
+            if (pocket.minX < shaft.x() - .2f * gap || pocket.maxX > shaft.x() + 1.4f * gap
+                    || pocket.centerY - shaft.endY() < 1.2f * gap
+                    || pocket.centerY - shaft.endY() > 2.1f * gap) continue;
+            int evidence = Math.max(2, Math.round(.23f * gap));
+            if (PairedTremoloInk.flagRibbons(gray, width, height, shaft, gap, 1, evidence, true)
+                    && PairedTremoloInk.flagRibbons(raw, width, height, source, gap, 1, evidence, true)) return true;
+        }
+        return false;
+    }
+
     // Segmentation can leave small islands in the rim of an otherwise
     // complete hollow head. Null protects a competing owner. Only merge
     // fragments after the independent contour and shaft checks pass.
@@ -47768,6 +47798,12 @@ final class OmrScoreInterpreter {
                             || !filledSecondCores(labels, gray, width, prior, gap))) break;
                     double x = prior.centerX - side * sign * .55 * gap;
                     var stem = PairedTremoloInk.stem(gray, width, height, x, prior.centerY, gap, sign, 205);
+                    // At small sizes a pale rule can extend the shaft past
+                    // the first flag pixel. Refit using only the darker stroke.
+                    if (stem != null && sign * (tip - stem.endY()) > .25f * gap
+                            && sign * (tip - stem.endY()) <= .55f * gap
+                            && StemStrokeEvidence.rawRuleBeyondFlag(gray, width, stem.endY(), stem.x(), gap, 205))
+                        stem = PairedTremoloInk.stem(gray, width, height, x, prior.centerY, gap, sign);
                     if (stem != null && Math.abs(stem.x() - glyph.minX) <= .22f * gap
                             && Math.abs(stem.endY() - tip) <= .25f * gap
                             && PairedTremoloInk.doubleHook(gray, width, height, stem, gap, sign,

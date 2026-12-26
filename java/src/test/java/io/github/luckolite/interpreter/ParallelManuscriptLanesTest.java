@@ -169,6 +169,71 @@ public class ParallelManuscriptLanesTest {
         assertSame(off,decode(off,ink.clone()));
     }
 
+    @Test public void cancellationTailMustBelongToBothRasters() {
+        var page=pulse(true);
+        var rest=new ScoreRestEvent(1,(150-130)/440f,82f/H,48f/H,0,3,1);
+        var input=page.withRests(List.of(rest));
+        byte[] plain=ink.clone();
+        fill(145,34,2,39,35);
+        fill(154,59,2,40,35);
+        fill(145,59,11,3,35);
+        fill(145,70,11,3,35);
+        var result=decode(input,ink.clone());
+        assertTrue(result.rests().isEmpty());
+        assertEquals(4,result.beamSource().groups().size());
+        assertTrue(result.notes().stream().allMatch(n -> n.leadingRestBeats()==0));
+        assertEquals(input.rests(),decode(input,plain).rests());
+        assertEquals(page.rests(),decode(page,ink.clone()).rests());
+        fill(154,34,2,25,35);
+        assertEquals(input.rests(),decode(input,ink.clone()).rests());
+    }
+
+    @Test public void detachedBendAndCurvingDownstemsRequireAPulseAndBothRasters() {
+        ink=new byte[W*H];
+        java.util.Arrays.fill(ink,(byte)245);
+        var notes=new ArrayList<ScoreNoteEvent>();
+        for (int i=0;i<4;i++) {
+            int x=196+100*i;
+            notes.add(new ScoreNoteEvent(1,(x-130)/440f,4,0,3,82f/H,false,0,0,2,1));
+        }
+        notes.add(new ScoreNoteEvent(1,.12f,4,2,3,402f/H,false));
+        notes.add(new ScoreNoteEvent(1,366/440f,6,1,3,226f/H,false,0,0,2,1)
+                .withStemDirection(-1).withLeadingRest(.75f));
+        var bars=List.of(new MeasureRegion(0,130f/W,0,1),new MeasureRegion(130f/W,570f/W,0,1));
+        var rests=List.of(new ScoreRestEvent(1,66/440f,250f/H,48f/H,1,3,.25),
+                new ScoreRestEvent(1,266/440f,226f/H,20f/H,1,3,.5));
+        var page=new ScorePageInterpretation(bars,notes);
+        var input=page.withRests(rests).withClockContextSource(page.clockContextSource().withRestCount(2));
+        for (int j=0;j<5;j++) fill(130,210+16*j,440,1,145);
+        for (int x:new int[]{296,396,496}) {
+            fill(x-6,220,13,13,43);
+            fill(x,226,3,48,42);
+        }
+        var clear=ink.clone();
+        for (int y=226;y<=273;y++) {
+            int offset=y<246?246-y:(y-246)*2/3;
+            int width=y<251?10:4;
+            fill(190+offset-width/2,y,width,1,44);
+        }
+        var out=decode(input,ink.clone());
+        assertEquals(8,out.notes().size());
+        assertEquals(1,out.rests().size());
+        assertEquals(1,out.rests().get(0).durationBeats(),0);
+        assertSame(input,decode(input,clear));
+        var good=ink.clone();
+        fill(340,222,10,12,45);
+        assertSame(input,decode(input,good));
+        assertSame(input,decode(input,ink.clone()));
+        ink=good.clone();
+        fill(287,244,36,15,245);
+        assertSame(input,decode(input,good));
+        ink=good;
+        notes.remove(0);
+        var unconfirmed=new ScorePageInterpretation(bars,notes);
+        unconfirmed=unconfirmed.withRests(rests).withClockContextSource(unconfirmed.clockContextSource().withRestCount(2));
+        assertSame(unconfirmed,decode(unconfirmed,ink.clone()));
+    }
+
     @Test public void independentOpeningMarkKeepsItsOwnPartUnchanged() {
         var input=pulse(true);
         var result=decode(input,ink.clone());

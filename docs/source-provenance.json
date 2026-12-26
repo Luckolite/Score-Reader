@@ -8406,15 +8406,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "ef43b627591eb6ce65f5066ba86d411443ee16f08385a6574a3af0cd71ef9acb",
+      "source_sha256": "57f546dce5a8676da6a98b69c39ccad1f2799f02b571986ac415b6cf79184d64",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "ae78e58be41c650cccdc0eb23b11858a18d7ecf09700d516d830c5f245a05c81",
+      "source_normalized_sha256": "57f546dce5a8676da6a98b69c39ccad1f2799f02b571986ac415b6cf79184d64",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "96a0ab32eb83cb997fc6e6384059a33df69d81e69378c8399ff21c7faa3a5c5a",
+      "standalone_sha256": "ef9ae73fe6fa78fb9f6a4906a167d32a1d41e72001daf1e3bfc26fca89d89c9c",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "366c328f9785272df5b1113198ead74262334818",
+      "reviewed_app_commit": "424e2ecc35efcb19f29e2c7cc82ec69852b403e7",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8425,7 +8425,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "3e00218db15d8d766dc6c54dcdb0023fcce1f8a609c5e207754fd225a2b79bad",
+      "standalone_normalized_sha256": "ef9ae73fe6fa78fb9f6a4906a167d32a1d41e72001daf1e3bfc26fca89d89c9c",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8647,7 +8647,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks.",
+      "accuracy_review": "Check original and prepared flag returns independently. Preserve separate written attacks and repair manuscript lanes only when the real rest and neighboring heads have visual support.",
       "speed_review": "Bound accidental unions by source geometry in original greedy order and check pitch alignment before visiting neighboring chord owners."
     },
     "OnnxOcrInference.java": {
@@ -20656,13 +20656,13 @@
     "CompactGraceNaturalOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactGraceNaturalOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactGraceNaturalOwnershipTest.java",
-      "source_sha256": "8e2b539254ed478b7d1fc0f552325634c9d3bba00d52c7bcb53314bc1f42807b",
-      "source_normalized_sha256": "8e2b539254ed478b7d1fc0f552325634c9d3bba00d52c7bcb53314bc1f42807b",
-      "standalone_sha256": "00d27d8e32c4cbc8d6243e0841da33c73a73ef45625c712c21ab4d9e51f5064e",
+      "source_sha256": "75fa6e20650f04913b25335f26f74c5b1ce62383a6be9e24761917902b37a646",
+      "source_normalized_sha256": "75fa6e20650f04913b25335f26f74c5b1ce62383a6be9e24761917902b37a646",
+      "standalone_sha256": "4141cb4a915d3a4c74b798571b26a14424ac56271facecffe79155f43352bed2",
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "00d27d8e32c4cbc8d6243e0841da33c73a73ef45625c712c21ab4d9e51f5064e",
-      "reviewed_app_commit": "b8419124818cde78265659ef6720e4bee6d5f45b",
-      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks."
+      "standalone_normalized_sha256": "4141cb4a915d3a4c74b798571b26a14424ac56271facecffe79155f43352bed2",
+      "reviewed_app_commit": "424e2ecc35efcb19f29e2c7cc82ec69852b403e7",
+      "accuracy_review": "Check original and prepared flag returns independently. Preserve separate written attacks and repair manuscript lanes only when the real rest and neighboring heads have visual support."
     },
     "DescendingRuledSlurOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DescendingRuledSlurOwnershipTest.java",
@@ -28229,31 +28229,31 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/UnsupportedStaffMarks.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/UnsupportedStaffMarks.java",
       "license": "Apache-2.0",
-      "source_sha256": "1eee2f8e7e50bec22a99839cb0cf4fb7407aeceb78c788c361cf9f4d18fee442",
-      "source_normalized_sha256": "1eee2f8e7e50bec22a99839cb0cf4fb7407aeceb78c788c361cf9f4d18fee442",
-      "standalone_sha256": "b2a6796f1b1e5677ab014e34fe34c54253a2875d14804415c24a92c00562b600",
-      "standalone_normalized_sha256": "b2a6796f1b1e5677ab014e34fe34c54253a2875d14804415c24a92c00562b600",
-      "reviewed_app_commit": "b8419124818cde78265659ef6720e4bee6d5f45b",
+      "source_sha256": "286a47eb4d5a6ecb1bcf6f5dba09f40617f7b5f02d39198e3852b632158b1dd4",
+      "source_normalized_sha256": "286a47eb4d5a6ecb1bcf6f5dba09f40617f7b5f02d39198e3852b632158b1dd4",
+      "standalone_sha256": "554fef9d0dbc38805a8b0c6a615b2ef8cbccbdc9e01a08c4b88df56dbe8792c4",
+      "standalone_normalized_sha256": "554fef9d0dbc38805a8b0c6a615b2ef8cbccbdc9e01a08c4b88df56dbe8792c4",
+      "reviewed_app_commit": "424e2ecc35efcb19f29e2c7cc82ec69852b403e7",
       "reviewed_source_state": "committed-app-source",
       "sequence49_review": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
       "sequence57_review": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
       "sequence60_review": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
-      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks."
+      "accuracy_review": "Check original and prepared flag returns independently. Preserve separate written attacks and repair manuscript lanes only when the real rest and neighboring heads have visual support."
     },
     "UnsupportedStaffMarksTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/UnsupportedStaffMarksTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/UnsupportedStaffMarksTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "76f328b0bc74d0d57342e0cd9ec84308f46b3020e3fe66b8df04c905a7fe4008",
-      "source_normalized_sha256": "76f328b0bc74d0d57342e0cd9ec84308f46b3020e3fe66b8df04c905a7fe4008",
-      "standalone_sha256": "a465d1545103ab0229c08a50521440cc57524ed2c91966bca1d2e38407951200",
-      "standalone_normalized_sha256": "a465d1545103ab0229c08a50521440cc57524ed2c91966bca1d2e38407951200",
-      "reviewed_app_commit": "b8419124818cde78265659ef6720e4bee6d5f45b",
+      "source_sha256": "8a145dff951d7567e2cfa2115c642a8ea95f839d7a14128dd84e6a6563355a5f",
+      "source_normalized_sha256": "8a145dff951d7567e2cfa2115c642a8ea95f839d7a14128dd84e6a6563355a5f",
+      "standalone_sha256": "4c1f3ecf67c4b20b2ce53370f7146aa3adbec5e017d86ecdbef407dafac0568d",
+      "standalone_normalized_sha256": "4c1f3ecf67c4b20b2ce53370f7146aa3adbec5e017d86ecdbef407dafac0568d",
+      "reviewed_app_commit": "424e2ecc35efcb19f29e2c7cc82ec69852b403e7",
       "reviewed_source_state": "committed-app-source",
       "sequence49_review": "Procedural paired controls for UnsupportedStaffMarks.",
       "review_note": "Procedural paired controls for UnsupportedStaffMarks.",
-      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks."
+      "accuracy_review": "Check original and prepared flag returns independently. Preserve separate written attacks and repair manuscript lanes only when the real rest and neighboring heads have visual support."
     },
     "WaveTailTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/WaveTailTest.java",
@@ -28272,15 +28272,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedFlagClosure.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DottedFlagClosure.java",
       "license": "Apache-2.0",
-      "source_sha256": "cf394c0af908868b38e4077eb2aac052f7b790f2b92555d0d3faf2aaacce28ee",
-      "source_normalized_sha256": "cf394c0af908868b38e4077eb2aac052f7b790f2b92555d0d3faf2aaacce28ee",
-      "standalone_sha256": "846f7d89ebdb69d1651bc1486df75c348be3e169e34ecc4e76b9672483175d9a",
-      "standalone_normalized_sha256": "846f7d89ebdb69d1651bc1486df75c348be3e169e34ecc4e76b9672483175d9a",
-      "reviewed_app_commit": "b8419124818cde78265659ef6720e4bee6d5f45b",
+      "source_sha256": "1fd280a38f811816aff880c54f70fb22ce9c6c806a07147c335759fd656cd844",
+      "source_normalized_sha256": "1fd280a38f811816aff880c54f70fb22ce9c6c806a07147c335759fd656cd844",
+      "standalone_sha256": "0c7c866c8f29cdc6e50b3c868d62e9f7a617bfef788c8a687fbcec9d2150c145",
+      "standalone_normalized_sha256": "0c7c866c8f29cdc6e50b3c868d62e9f7a617bfef788c8a687fbcec9d2150c145",
+      "reviewed_app_commit": "424e2ecc35efcb19f29e2c7cc82ec69852b403e7",
       "reviewed_source_state": "committed-app-source",
       "sequence50_review": "Reviewed corresponding optical and timing changes in both implementations of DottedFlagClosure.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of DottedFlagClosure.",
-      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks."
+      "accuracy_review": "Check original and prepared flag returns independently. Preserve separate written attacks and repair manuscript lanes only when the real rest and neighboring heads have visual support."
     },
     "DottedFlagClosureTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedFlagClosureTest.java",
@@ -32437,27 +32437,27 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParallelManuscriptLanes.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ParallelManuscriptLanes.java",
       "license": "Apache-2.0",
-      "source_sha256": "a1af5c510ea60bbb0c113346beaeb2c1554c201a1a312f34df172ff25ba47194",
-      "source_normalized_sha256": "a1af5c510ea60bbb0c113346beaeb2c1554c201a1a312f34df172ff25ba47194",
-      "standalone_sha256": "0e6d42c7799995b1ccab2c234d3e8cd4da95feeadaa277308c7436d598e9bd95",
-      "standalone_normalized_sha256": "0e6d42c7799995b1ccab2c234d3e8cd4da95feeadaa277308c7436d598e9bd95",
-      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
+      "source_sha256": "c1393f8dbd7530b688c8a8de9df72193182b10ddf9c4070d14078478343d9916",
+      "source_normalized_sha256": "c1393f8dbd7530b688c8a8de9df72193182b10ddf9c4070d14078478343d9916",
+      "standalone_sha256": "700d9b56e92aa708338d71995f9b5e8d4445b1ab7e8e3dacc42b6ab9390ee1d0",
+      "standalone_normalized_sha256": "700d9b56e92aa708338d71995f9b5e8d4445b1ab7e8e3dacc42b6ab9390ee1d0",
+      "reviewed_app_commit": "424e2ecc35efcb19f29e2c7cc82ec69852b403e7",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Review paired sloping manuscript beams, ledger ink, unbarred text, attached ornaments, compound and simple pulse evidence while preserving platform adapters.",
-      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
+      "accuracy_review": "Check original and prepared flag returns independently. Preserve separate written attacks and repair manuscript lanes only when the real rest and neighboring heads have visual support."
     },
     "ParallelManuscriptLanesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ParallelManuscriptLanesTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ParallelManuscriptLanesTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "3472931e52e153aaa82b59f1e7a90f4f0ac150ca26ad398a69084d4782012733",
-      "source_normalized_sha256": "3472931e52e153aaa82b59f1e7a90f4f0ac150ca26ad398a69084d4782012733",
-      "standalone_sha256": "747fc503d9a3b4f27a500f326473dbdd89788cdd8e1fbfd9479d0dc3c304c0eb",
-      "standalone_normalized_sha256": "747fc503d9a3b4f27a500f326473dbdd89788cdd8e1fbfd9479d0dc3c304c0eb",
-      "reviewed_app_commit": "464d04bb72598fa3927be260d390ab3bed358cf6",
+      "source_sha256": "8d06d2015c8a8af4c901c107e14729f231020b553f1cd7723b01ebfd0dfbc3ad",
+      "source_normalized_sha256": "8d06d2015c8a8af4c901c107e14729f231020b553f1cd7723b01ebfd0dfbc3ad",
+      "standalone_sha256": "a30db3ddf116864cfad03f353768b435c0b9bb90205047aab1cce0d3cee188ec",
+      "standalone_normalized_sha256": "a30db3ddf116864cfad03f353768b435c0b9bb90205047aab1cce0d3cee188ec",
+      "reviewed_app_commit": "424e2ecc35efcb19f29e2c7cc82ec69852b403e7",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Review paired sloping manuscript beams, ledger ink, unbarred text, attached ornaments, compound and simple pulse evidence while preserving platform adapters.",
-      "accuracy_review": "Require uninterrupted ink between rest and head, check cropped flag and dot evidence on both hands, recover only complete manuscript phrases and protect independently owned heads near third returns."
+      "accuracy_review": "Check original and prepared flag returns independently. Preserve separate written attacks and repair manuscript lanes only when the real rest and neighboring heads have visual support."
     },
     "ConflictingLiteralDynamicTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ConflictingLiteralDynamicTest.java",
@@ -33928,6 +33928,39 @@
       "standalone_sha256": "b382d796ea686cb6ee52b7c05e6b40c0a386b54db59b20407a1db8d0d4241ca8",
       "standalone_normalized_sha256": "00ac2e10fcd54e1878b3171fcd4a7c80e0cc984d1e06b6086fb0ed7a2a936b20",
       "tempo_export_performance_review": "MusicXML reads unchanged page data directly and copies the event and parent records only when printed evidence resolves a tempo span. The resolver still defaults to independent copies."
+    },
+    "CompactSecondHooksTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactSecondHooksTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactSecondHooksTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "852ba6776f04911bc39a9e258b161f3b28472d0a54599edca87bf1e557fe051d",
+      "source_normalized_sha256": "852ba6776f04911bc39a9e258b161f3b28472d0a54599edca87bf1e557fe051d",
+      "standalone_sha256": "1b50603f5f59a1ca45855bb240e1f0f20c19bbb7a285c3d0625e3f4fe4cfd0fb",
+      "standalone_normalized_sha256": "1b50603f5f59a1ca45855bb240e1f0f20c19bbb7a285c3d0625e3f4fe4cfd0fb",
+      "reviewed_app_commit": "424e2ecc35efcb19f29e2c7cc82ec69852b403e7",
+      "accuracy_review": "Check original and prepared flag returns independently. Preserve separate written attacks and repair manuscript lanes only when the real rest and neighboring heads have visual support."
+    },
+    "TerminalFlagReturnTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/TerminalFlagReturnTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TerminalFlagReturnTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "ca80b484e6d4e9c830dbf68cff96863aaf58edcfe3d5440931b8423a16d6efdd",
+      "source_normalized_sha256": "ca80b484e6d4e9c830dbf68cff96863aaf58edcfe3d5440931b8423a16d6efdd",
+      "standalone_sha256": "593d5ba5b1cdf9428e7340efa8f8210527961264de4c7645f0f16060fb345ae6",
+      "standalone_normalized_sha256": "593d5ba5b1cdf9428e7340efa8f8210527961264de4c7645f0f16060fb345ae6",
+      "reviewed_app_commit": "424e2ecc35efcb19f29e2c7cc82ec69852b403e7",
+      "accuracy_review": "Check original and prepared flag returns independently. Preserve separate written attacks and repair manuscript lanes only when the real rest and neighboring heads have visual support."
+    },
+    "TripleFlagWholePocketTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/TripleFlagWholePocketTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TripleFlagWholePocketTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "28b6792820b4d0ffc69d6d5b9dd874c4932594a3950f4cb5e20dce95e634ff1f",
+      "source_normalized_sha256": "28b6792820b4d0ffc69d6d5b9dd874c4932594a3950f4cb5e20dce95e634ff1f",
+      "standalone_sha256": "4bd366a27d41ac3688d8e29ff913f53c2fd1c44e153f98576744defe762ee36b",
+      "standalone_normalized_sha256": "4bd366a27d41ac3688d8e29ff913f53c2fd1c44e153f98576744defe762ee36b",
+      "reviewed_app_commit": "424e2ecc35efcb19f29e2c7cc82ec69852b403e7",
+      "accuracy_review": "Check original and prepared flag returns independently. Preserve separate written attacks and repair manuscript lanes only when the real rest and neighboring heads have visual support."
     }
   },
   "finite_curved_approach_review": {
