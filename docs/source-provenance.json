@@ -4350,13 +4350,13 @@
     },
     "ClosedHeadFragmentJoiner.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedHeadFragmentJoiner.java",
-      "source_sha256": "44e6c5f8e1221dacb24d9f6232ce35508e87d8590b3aa66b62b5c7eb23193f61",
-      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
-      "source_normalized_sha256": "44e6c5f8e1221dacb24d9f6232ce35508e87d8590b3aa66b62b5c7eb23193f61",
+      "source_sha256": "b14f456cb56ad5f91baeb2ff7daf4100feace8d7ed9d4422f41e110e78568e0f",
+      "reviewed_app_commit": "bc97ceb0cf4ef0a16f02afdae188071c7f9c5491",
+      "source_normalized_sha256": "b14f456cb56ad5f91baeb2ff7daf4100feace8d7ed9d4422f41e110e78568e0f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ClosedHeadFragmentJoiner.java",
       "standalone_sha256": "2104f26039f529979b4e8eaf8c0fb56336499908a653aec66889243b81d262c3",
       "standalone_normalized_sha256": "2104f26039f529979b4e8eaf8c0fb56336499908a653aec66889243b81d262c3",
-      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
+      "accuracy_review": "Unify head joining and test both melody scope policies. Exclude unpitched slur companions. Follow tempo changes in sample conversion and attack ramps."
     },
     "ClosedLedgerHeadBody.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedLedgerHeadBody.java",
@@ -8392,15 +8392,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "f1362ee4fc40c0699cbb0072f0748f337da73d3e333a116d22b6543dbd41941c",
+      "source_sha256": "0ff0c00bf72082b4db3903899a256591ee4d3a52090eed85bf5585eae9bef577",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "f1362ee4fc40c0699cbb0072f0748f337da73d3e333a116d22b6543dbd41941c",
+      "source_normalized_sha256": "0ff0c00bf72082b4db3903899a256591ee4d3a52090eed85bf5585eae9bef577",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "8d0103ab248f610b94625cbfac91842477f10466c44a662603dfb9c40fa9d7e4",
+      "standalone_sha256": "0724eda90be79481489e88828b8eb6156c7b522a7ee564b51b8d036e80c24c10",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
+      "reviewed_app_commit": "bc97ceb0cf4ef0a16f02afdae188071c7f9c5491",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8411,7 +8411,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "8d0103ab248f610b94625cbfac91842477f10466c44a662603dfb9c40fa9d7e4",
+      "standalone_normalized_sha256": "0724eda90be79481489e88828b8eb6156c7b522a7ee564b51b8d036e80c24c10",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8633,7 +8633,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
+      "accuracy_review": "Unify head joining and test both melody scope policies. Exclude unpitched slur companions. Follow tempo changes in sample conversion and attack ramps."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -15161,13 +15161,13 @@
     },
     "src/sheet_music_recognition/midi.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "42c952032737cd71c3222361678d9cc0d5776c788d11ed6a8af8275ffe063713",
+      "reviewed_sha256": "5993b534455d875c8f601085c7260dd4217ab7b28a4daae17b8a2ef3880c3c1f",
       "reviewed_app_commit": "f0b52f27e47e3ab3fde9e2b2960a7d97a3033818",
       "reviewed_source_state": "committed",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
-      "standalone_sha256": "42c952032737cd71c3222361678d9cc0d5776c788d11ed6a8af8275ffe063713",
-      "standalone_normalized_sha256": "42c952032737cd71c3222361678d9cc0d5776c788d11ed6a8af8275ffe063713",
-      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
+      "standalone_sha256": "5993b534455d875c8f601085c7260dd4217ab7b28a4daae17b8a2ef3880c3c1f",
+      "standalone_normalized_sha256": "5993b534455d875c8f601085c7260dd4217ab7b28a4daae17b8a2ef3880c3c1f",
+      "accuracy_review": "Unify head joining and test both melody scope policies. Exclude unpitched slur companions. Follow tempo changes in sample conversion and attack ramps."
     },
     "src/sheet_music_recognition/musicxml.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
@@ -32800,12 +32800,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScoreRhythmicFeelTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreRhythmicFeelTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "751dfadb03e8b30d01fc602e92eee0ed04bbbac50e5ed9fa9768da7d9f9818cd",
-      "source_normalized_sha256": "751dfadb03e8b30d01fc602e92eee0ed04bbbac50e5ed9fa9768da7d9f9818cd",
-      "standalone_sha256": "ad76763fd8b8d21189944b7347b8abe3fb55f1932c09536b2477a45237b51225",
-      "standalone_normalized_sha256": "ad76763fd8b8d21189944b7347b8abe3fb55f1932c09536b2477a45237b51225",
-      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
-      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
+      "source_sha256": "03be0e3745d76b443254db2af05dbd7438f0b21e9fadf2e4ad38da10a66f9508",
+      "source_normalized_sha256": "03be0e3745d76b443254db2af05dbd7438f0b21e9fadf2e4ad38da10a66f9508",
+      "standalone_sha256": "04f192f61ace8f4a05fdc3b91bed25d41234b873bea0b4d9c742fd13de2c8bb2",
+      "standalone_normalized_sha256": "04f192f61ace8f4a05fdc3b91bed25d41234b873bea0b4d9c742fd13de2c8bb2",
+      "reviewed_app_commit": "bc97ceb0cf4ef0a16f02afdae188071c7f9c5491",
+      "accuracy_review": "Unify head joining and test both melody scope policies. Exclude unpitched slur companions. Follow tempo changes in sample conversion and attack ramps."
     },
     "WholeRimJoinTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/WholeRimJoinTest.java",
@@ -32817,6 +32817,17 @@
       "standalone_normalized_sha256": "c4ed09a33c3c3449e1dfabd0fd4de193f5f850037c7c5751fc7292c9acd8187c",
       "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
       "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
+    },
+    "DottedChordPitchTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedChordPitchTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DottedChordPitchTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "abc234a55d71004745867ca084d1afee6ab4cc771705849b3955fc1527b78bb3",
+      "source_normalized_sha256": "abc234a55d71004745867ca084d1afee6ab4cc771705849b3955fc1527b78bb3",
+      "standalone_sha256": "1cfa217ffa3f6436eadde6da6d4bc6d5987147e174c6ead143e58f67d0459c88",
+      "standalone_normalized_sha256": "1cfa217ffa3f6436eadde6da6d4bc6d5987147e174c6ead143e58f67d0459c88",
+      "reviewed_app_commit": "bc97ceb0cf4ef0a16f02afdae188071c7f9c5491",
+      "accuracy_review": "Unify head joining and test both melody scope policies. Exclude unpitched slur companions. Follow tempo changes in sample conversion and attack ramps."
     }
   },
   "finite_curved_approach_review": {

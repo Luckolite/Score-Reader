@@ -109,6 +109,31 @@ def performance_events(document, bpm=120, *, unpitched_preview=None):
     return _performance_events_prepared(document, bpm, expressive_document, unpitched_preview)
 
 
+def _attack_reference(attack):
+    if attack is None:
+        return 1.
+    if (not isinstance(attack, dict) or any(type(attack.get(k)) not in (int, float)
+            or not math.isfinite(attack[k]) or attack[k] < 0 for k in ('gain', 'settledGain', 'seconds'))):
+        raise ValueError('Performance attack must be finite and nonnegative')
+    return max(attack['gain'], attack['settledGain'])
+
+
+def _attack_controls(clock, start, end, attack, reference):
+    """Map real-time gain samples to the final MIDI clock, including tempo crossings."""
+    seconds_at, tick_at, _ = clock.timing
+    begin = seconds_at(start)
+    duration = seconds_at(end) - begin
+    for index in range(0 if attack['seconds'] else 6, 7):
+        age = attack['seconds'] * (index / 6)
+        if age >= duration:
+            break
+        tick = round(tick_at(begin + age))
+        if tick >= end:
+            break
+        gain = attack['gain'] + (attack['settledGain'] - attack['gain']) * (index / 6)
+        yield tick, max(0, min(127, round(127 * (gain / reference))))
+
+
 def _performance_events_prepared(document, bpm, expressive_document, unpitched_preview=None):
     ppq = 480
     tempo = round(60_000_000 / bpm)
@@ -124,7 +149,7 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
         gate = min(unpitched_preview.gate_beats, (interval['endBeat']-interval['startBeat'])*(.12 if dead else 1))
         end = min(written_end, start+max(1, round(gate*ppq)))
         attack = note.get('performanceAttack')
-        reference = max(attack['gain'], attack['settledGain']) if attack else 1.
+        reference = _attack_reference(attack)
         gain = reference*(.25 if dead else 1)
         velocity = 0 if gain == 0 else max(1, min(127, round(unpitched_preview.velocity*gain)))
         if velocity:
@@ -221,7 +246,7 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
     gated_written_end = 0
     slide_clock = SlideClock(tuple(events), ppq)
     for start, end, pitch, step, effect, gliss, attack, part, continuous, gate, silent, trill_upper in tones:
-        if silent:
+        if silent or (attack is not None and not _attack_reference(attack)):
             continue
         if continuous is not None:
             end = slide_clock.gated_end(start, end, continuous.get('gate', 1))
@@ -243,6 +268,7 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
         _, _, rank = validate_guitar(effect)
         start += round(rank * min(ppq * .024, (end-start)/14))
         spread.append((start, end, pitch, effect, attack, part, continuous))
+    shaped_channels = set()
     for start, end, pitch, effect, attack, part, continuous in sorted(spread, key=lambda n: (n[0], n[2])):
         kind = effect.get("type", "none")
         delta = effect.get("semitones", 0)
@@ -267,16 +293,13 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
         active[channel].append((release, pitch, expressive))
         velocity = 20 if kind == "dead" else 62 if kind in ("hammer_on", "pull_off", "tap") else 80
         if attack is not None:
-            velocity = max(1, min(127, round(velocity*attack['gain'])))
-            ramp = max(1, round(attack['seconds']*ppq*bpm/60))
-            for index in range(7):
-                tick = start+round(ramp*index/6)
-                if tick >= end:
-                    break
-                gain = attack['gain']+(attack['settledGain']-attack['gain'])*index/6
-                expression = max(0, min(127, round(127*gain/attack['gain'])))
+            reference = max(attack['gain'], attack['settledGain'])
+            velocity = max(1, round(min(127, velocity * reference)))
+            for tick, expression in _attack_controls(slide_clock, start, end, attack, reference):
                 events.append((tick, 2, bytes([0xB0 | channel, 11, expression])))
-        elif expressive_document:
+            shaped_channels.add(channel)
+        elif expressive_document or channel in shaped_channels:
+            shaped_channels.discard(channel)
             # Exclusive attack channels may be reused after their release.
             events.append((start, 2, bytes([0xB0 | channel, 11, 127])))
         sounding_end = start + max(1, round((end-start) * (.12 if kind == "dead" else .45 if effect.get("palmMute") else 1)))
@@ -340,13 +363,7 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
                 events.append((start, 2, bytes([0xb9, 11, 127])))
                 percussion_expression = 127
         else:
-            ramp = max(1, round(attack['seconds']*ppq*bpm/60))
-            for index in range(7):
-                tick = start+round(ramp*index/6)
-                if tick >= end:
-                    break
-                gain = attack['gain']+(attack['settledGain']-attack['gain'])*index/6
-                percussion_expression = max(0,min(127,round(127*gain/reference)))
+            for tick, percussion_expression in _attack_controls(slide_clock, start, end, attack, reference):
                 events.append((tick, 2, bytes([0xb9, 11, percussion_expression])))
         events.extend([(start, 3, bytes([0x99, address, velocity])),
                        (end, 0, bytes([0x89, address, 0]))])

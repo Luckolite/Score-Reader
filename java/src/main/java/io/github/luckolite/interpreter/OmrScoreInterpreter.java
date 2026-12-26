@@ -73372,7 +73372,8 @@ final class OmrScoreInterpreter {
             float y = other.head.centerY - a.head.centerY;
             if (y >= gap * .75f && y <= gap * 2.35f
                     && Math.abs(other.head.centerX - a.head.centerX) <= gap * .22f
-                    && sameGraceVoice(a, other) && event.beamCount() == 1 && event.augmentationDots() == 1)
+                    && sameGraceVoice(a, other) && event.kind() == ScoreNoteEvent.Kind.PITCHED
+                    && event.beamCount() == 1 && event.augmentationDots() == 1)
                 return event.diatonicPitchIdentity();
         }
         return Integer.MIN_VALUE;

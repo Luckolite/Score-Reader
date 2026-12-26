@@ -1,6 +1,7 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 """Stream a synthesized performance preview to an optional local MP3 encoder."""
+from bisect import bisect_right
 import math
 import os
 from pathlib import Path
@@ -70,32 +71,34 @@ def _sample_events(document, bpm, *, unpitched_preview=None):
         ppq, events, end_tick = performance_events(pitched, bpm)
     if len(events) > 1_000_000:
         raise ValueError("Audio preview exceeds one million performance messages")
-    seconds, last_tick, micros = 0.0, 0, round(60_000_000 / bpm)
-    tempo_points = [(0, micros)]
+    # Accumulate integer tick-microseconds until the final sample rounding.
+    # Unrelated messages must never change the timing of a simultaneous attack.
+    scale = ppq * 1_000_000
+    elapsed, last_tick, micros = 0, 0, round(60_000_000 / bpm)
+    ticks, spans = [0], [(0, micros)]
     result = []
     for tick, _, message in events:
-        seconds += (tick-last_tick) * micros / (ppq * 1_000_000)
-        last_tick = tick
+        position = elapsed + (tick - last_tick) * micros
         if message.startswith(b"\xff\x51\x03"):
+            elapsed, last_tick = position, tick
             micros = int.from_bytes(message[3:], "big")
-            tempo_points.append((tick, micros))
             if micros <= 0:
                 raise ValueError("Invalid audio tempo")
+            if has_unpitched:
+                ticks.append(tick)
+                spans.append((elapsed, micros))
         else:
-            result.append((round(seconds*SAMPLE_RATE), message))
-    seconds += (end_tick-last_tick) * micros / (ppq * 1_000_000)
-    if not math.isfinite(seconds) or not 0 <= seconds <= 3600:
+            result.append((round(position * SAMPLE_RATE / scale), message))
+    duration = elapsed + (end_tick - last_tick) * micros
+    if not 0 <= duration <= 3600 * scale:
         raise ValueError("Audio preview must be at most one hour")
     if has_unpitched:
         def sample_at(beat):
-            target = round(beat*ppq)
-            elapsed, prior, tempo = 0., 0, round(60_000_000/bpm)
-            for tick, value in tempo_points:
-                if tick > target:
-                    break
-                elapsed += (tick-prior)*tempo/(ppq*1_000_000)
-                prior, tempo = tick, value
-            return round((elapsed+(target-prior)*tempo/(ppq*1_000_000))*SAMPLE_RATE)
+            target = round(beat * ppq)
+            index = bisect_right(ticks, target) - 1
+            origin, rate = spans[index]
+            position = origin + (target - ticks[index]) * rate
+            return round(position * SAMPLE_RATE / scale)
         for interval in unpitched_intervals(document):
             note = interval['note']
             start = sample_at(interval['startBeat'])
@@ -105,7 +108,7 @@ def _sample_events(document, bpm, *, unpitched_preview=None):
             result.append((start, UnpitchedNoiseAttack(interval['sourceId'], end,
                           .25 if dead else 1., note.get('performanceAttack'))))
         result.sort(key=lambda item: item[0])
-    return result, round(seconds*SAMPLE_RATE)
+    return result, round(duration * SAMPLE_RATE / scale)
 
 
 def _pcm_blocks(events, end_sample):

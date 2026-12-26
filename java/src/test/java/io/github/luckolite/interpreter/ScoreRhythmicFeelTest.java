@@ -42,6 +42,34 @@ public final class ScoreRhythmicFeelTest {
     }
 
     @Test
+    public void capturesFusedMelodyOnlyShuffleForSoloStaffAndLeavesAccompanimentStraight() {
+        var caption = word("J= 155; =J(shuffle feel only on the melody line)", .14f);
+        var solo = List.of(new PlayingTechniqueDetector.Staff(120, 168, 12, 0, 1));
+        var duet = List.of(new PlayingTechniqueDetector.Staff(120, 168, 12, 0, 2));
+        var events = ScoreRhythmicFeel.capture(page(), List.of(caption), solo, 620, 340);
+        if (!RhythmicFeelSourcePolicy.ALLOW_MELODY_SCOPE) {
+            assertEquals(List.of(), events);
+            assertEquals(List.of(), ScoreRhythmicFeel.capture(page(), List.of(caption), duet, 620, 340));
+            return;
+        }
+        assertEquals(1, events.size());
+        assertEquals(ScoreExpressiveEvent.Scope.PART, events.get(0).scope());
+        assertEquals(ScoreRhythmicFeel.Feel.SWING, ScoreRhythmicFeel.read(events.get(0)).orElseThrow());
+        assertEquals(List.of(), ScoreRhythmicFeel.capture(page(), List.of(caption), duet, 620, 340));
+        assertEquals(List.of(), ScoreRhythmicFeel.capture(page(),
+                List.of(word("Review: (shuffle feel only on the melody line)", .14f)), solo, 620, 340));
+
+        var accompaniment = new ScoreNoteEvent(0, .2f, 2, 1, 2, .4f, false, 0, 1, 2);
+        var written = List.of(note(0), note(0), accompaniment, accompaniment);
+        var sounds = List.of(sound(0, 0, .5), sound(1, .5, 1), sound(2, 0, .5), sound(3, .5, 1));
+        var result = ScoreRhythmicFeel.swingPairs(sounds, written, new ScoreMeterMap(4, List.of()), events);
+        assertEquals(new ScoreRhythmicFeel.Interval(0, 2d / 3), result.get(0));
+        assertEquals(new ScoreRhythmicFeel.Interval(2d / 3, 1), result.get(1));
+        assertFalse(result.containsKey(2));
+        assertFalse(result.containsKey(3));
+    }
+
+    @Test
     public void authenticatesAnIsolatedSwingCaptionBeforeTheOpeningBar() {
         var score = new ScorePageInterpretation(
                 List.of(new MeasureRegion(.18f, .32f, .33f, .58f)), List.of(), 1);
