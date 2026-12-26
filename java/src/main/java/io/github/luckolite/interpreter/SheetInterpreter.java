@@ -1588,6 +1588,7 @@ public final class SheetInterpreter {
         complete = PrintedBeamCompletion.secondary(complete, gray, annotationGray, width, height, staffs);
         complete = CompoundEighthLanes.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs, physicalPage);
         complete = OpposedCompoundAttacks.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);
+        complete = RepeatedCurvedEighthRests.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);
         return new AnalyzedPage(
                 complete,
                 clockAnalysis.notes(),
