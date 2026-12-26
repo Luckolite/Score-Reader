@@ -19366,15 +19366,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletNumeralSearch.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TupletNumeralSearch.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "1fb82c7d95761c95656331c4ccb90e9a0858bf10",
+      "reviewed_app_commit": "d179e6a894916c6f6a053c792f2640e675efa5a6",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared contrast and local context in tuplet numeral search.",
-      "source_sha256": "ca667317c676eb3ced32e232d8cb3c8cfd25e4804fe02875b751d9bc4105af32",
-      "source_normalized_sha256": "ca667317c676eb3ced32e232d8cb3c8cfd25e4804fe02875b751d9bc4105af32",
-      "standalone_sha256": "da2fe83362fe468ffec5d34d43db277538de145c6ddf697c021380ebd3da39f3",
-      "standalone_normalized_sha256": "da2fe83362fe468ffec5d34d43db277538de145c6ddf697c021380ebd3da39f3",
+      "source_sha256": "c935dc21d30c9ad545e8828acd631dafb6f0477739b31136521be829a36c582d",
+      "source_normalized_sha256": "c935dc21d30c9ad545e8828acd631dafb6f0477739b31136521be829a36c582d",
+      "standalone_sha256": "922c7084c09f188c126846d5e5f58775e08307178af6f4444444dc6845a29758",
+      "standalone_normalized_sha256": "922c7084c09f188c126846d5e5f58775e08307178af6f4444444dc6845a29758",
       "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
-      "deduplication_app_candidate_sha256": "449c06ca2dd842d4893266d4675f891cab7ac5171544a45fa1f680e979d2e2db"
+      "deduplication_app_candidate_sha256": "449c06ca2dd842d4893266d4675f891cab7ac5171544a45fa1f680e979d2e2db",
+      "accuracy_review": "Check a dark local core for pale tuplet digits and preserve the descending diagonal and foot that distinguish a two from a three."
     },
     "TupletNumeralShapes.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletNumeralShapes.java",
@@ -34156,6 +34157,17 @@
       "standalone_normalized_sha256": "c3c4a1451fc068586c95ff6cd0668f792010459126699bbbd9e931975e915cc5",
       "reviewed_app_commit": "780166dc0e7dbc1cd1fd7631a5d94368d2902ac2",
       "accuracy_review": "Verify nested tuplet numeral ownership and require local staff, stem and hollow-head evidence for manuscript half notes."
+    },
+    "SubdivisionDigitTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SubdivisionDigitTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SubdivisionDigitTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "2ccff9b5f9ffc8d4c9ac495dcd3980630d4c3a183364aa9759f1e06334c86736",
+      "source_normalized_sha256": "2ccff9b5f9ffc8d4c9ac495dcd3980630d4c3a183364aa9759f1e06334c86736",
+      "standalone_sha256": "8c0298d28195c6b2e995bddabe1804f7ca3be216927f051251b63e6f0997577c",
+      "standalone_normalized_sha256": "8c0298d28195c6b2e995bddabe1804f7ca3be216927f051251b63e6f0997577c",
+      "reviewed_app_commit": "d179e6a894916c6f6a053c792f2640e675efa5a6",
+      "accuracy_review": "Check a dark local core for pale tuplet digits and preserve the descending diagonal and foot that distinguish a two from a three."
     }
   },
   "finite_curved_approach_review": {

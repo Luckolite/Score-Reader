@@ -260,7 +260,7 @@ final class TupletNumeralSearch {
                 && (boundedSecondary
                         || validNumeralContext(
                                 gray, width, height, normal, firstX, lastX, gap, number)))
-            return normal;
+            return number == 3 && shortNotes && descendingTwo(gray, width, normal, gap) ? null : normal;
         // Photometric retries may remove a four's pale crossbar. Keep the complete
         // original component and its unchanged physical ownership authoritative.
         Glyph originalFour =
@@ -396,6 +396,7 @@ final class TupletNumeralSearch {
                                     retry.top() + local.top(),
                                     retry.right() + local.left(),
                                     retry.bottom() + local.top());
+                    if (number == 3 && shortNotes && descendingTwo(gray, width, found, gap)) continue;
                     if (originalFour != null
                             && originalFourOwnsRetry(gray, width, originalFour, found)) continue;
                     if (pendingEnabled) {
@@ -440,7 +441,7 @@ final class TupletNumeralSearch {
             }
         }
         if (deferredConsensus != null) return deferredConsensus;
-        return pendingEnabled
+        Glyph fallback = pendingEnabled
                 ? literalFallback(
                         literal,
                         pending,
@@ -457,6 +458,67 @@ final class TupletNumeralSearch {
                         number,
                         boundedSecondary)
                 : null;
+        if (fallback != null || number != 3 || !shortNotes || gap < 7 || gap > 13
+                || candidate == null || candidateLevel != 120)
+            return fallback;
+        return darkCoreThree(gray, width, height, gap, candidate) ? candidate : null;
+    }
+
+    // A two's lower diagonal retreats one row at a time into a broad terminal.
+    // Thresholding can split its right tip off and resemble an open lower bowl.
+    private static boolean descendingTwo(byte[] gray, int stride, Glyph g, float gap) {
+        int w = g.right() - g.left() + 1, h = g.bottom() - g.top() + 1;
+        if (gap < 7 || gap > 13 || w < 7 || h < 10 || w > gap * 1.5f || h > gap * 1.8f) return false;
+        int wide = 0;
+        for (int y = h * 4 / 5; y < h; y++) {
+            int run = 0;
+            for (int x = 0; x < w; x++) {
+                run = (gray[(g.top() + y) * stride + g.left() + x] & 255) <= 165 ? run + 1 : 0;
+                if (run >= w * .72f) {
+                    wide++;
+                    break;
+                }
+            }
+        }
+        if (wide < 2) return false;
+        int prior = -1, descent = 0;
+        for (int y = h / 2; y < h * 4 / 5; y++) {
+            int first = 0;
+            while (first < w && (gray[(g.top() + y) * stride + g.left() + first] & 255) > 165) first++;
+            if (first < prior && first >= prior - 2) descent++;
+            else descent = 0;
+            if (descent >= 3 && first <= w * .3f) return true;
+            prior = first;
+        }
+        return false;
+    }
+
+    // The original ownership decision still applies. A narrow paper opening can
+    // disappear at the default level; test only the same isolated outline.
+    private static boolean darkCoreThree(byte[] gray, int width, int height, float gap, Glyph g) {
+        int left = g.left(), right = g.right(), top = g.top(), bottom = g.bottom();
+        if (left <= 0 || top <= 0 || right >= width - 1 || bottom >= height - 1
+                || right - left > gap * 1.5f || bottom - top > gap * 1.8f) return false;
+        // A two can acquire an apparent second lobe after thresholding. Its
+        // broad baseline still spans the original, unthresholded digit.
+        int w = right - left + 1;
+        for (int y = bottom - (bottom - top) / 5; y <= bottom; y++) {
+            int run = 0;
+            for (int x = left; x <= right; x++) {
+                run = (gray[y * width + x] & 255) <= 165 ? run + 1 : 0;
+                if (run >= w * .78f) return false;
+            }
+        }
+        for (int level : new int[] {100, 110}) {
+            var parts = RawNumeralComponents.captureLongWindow(
+                    gray, width, height, left - 1, top - 1, right + 1, bottom + 1, level).components();
+            if (parts.size() != 1) return false;
+            var ink = parts.get(0);
+            if (Math.abs(ink.left - left) > 1 || Math.abs(ink.right - right) > 1
+                    || Math.abs(ink.top - top) > 1 || Math.abs(ink.bottom - bottom) > 1
+                    || !TripletRhythmDetector.isIsolatedThree(ink, width)) return false;
+        }
+        return true;
     }
 
     /** The retry must be ink from this same complete raw four, not a neighboring glyph. */
