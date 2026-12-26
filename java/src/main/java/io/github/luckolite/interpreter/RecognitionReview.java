@@ -193,6 +193,72 @@ final class RecognitionReview {
         return needsDeepReview(score, initial, flags);
     }
 
+    // These readings come from the original pixels. A missing fit is not a clear pitch.
+    record ReviewRequest(boolean rhythm, List<StaffGeometryReview.Flag> geometry) {
+        boolean needed() { return rhythm || !geometry.isEmpty(); }
+    }
+
+    static ReviewRequest plan(ScorePageInterpretation score, ScoreMeterChange initial,
+            int width, int pageIndex, int[] flags, byte[] labels, byte[] source, int height) {
+        boolean rhythm = requestReview(score, initial, width, pageIndex, flags);
+        if (score == null || score.notes().size() < 8 || score.measures().size() < 2)
+            return new ReviewRequest(rhythm, List.of());
+        var positions = StaffGeometryReview.inspect(score, labels, source, width, height);
+        // Isolated borderline centres are common even on clean pages. A locally
+        // fitted staff that independently points across the midpoint is stronger.
+        for (var point : positions)
+            if (Math.abs(point.opticalPosition() - point.step()) >= .65f)
+                return new ReviewRequest(rhythm, positions);
+        return new ReviewRequest(rhythm, List.of());
+    }
+
+    static boolean preferPitch(ScorePageInterpretation primary, ScorePageInterpretation retry,
+            ReviewRequest request, byte[] labels, byte[] source, int width, int height) {
+        if (request == null || request.geometry().isEmpty() || retry == null
+                || primary.notes().size() != retry.notes().size()
+                || primary.measures().size() != retry.measures().size()
+                || primary.openingPickup() != retry.openingPickup() || !sameContext(primary, retry)
+                || !primary.meterChanges().equals(retry.meterChanges())
+                || !primary.keyChanges().equals(retry.keyChanges())) return false;
+        var disputes = PitchContextReview.rank(primary, retry);
+        if (disputes.size() != 1 || !stableMeterOwners(primary, retry)) return false;
+        var f = disputes.get(0);
+        int index = f.sourceNoteIndex();
+        if (index != f.retryNoteIndex() || f.preference() < 2) return false;
+        var before = primary.notes().get(index);
+        if (before.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN
+                || before.articulations() != 0 || before.compactOpening()) return false;
+        var normalized = new ArrayList<>(primary.notes());
+        normalized.set(index, before.withStaffStep(f.retryStep()));
+        if (!sameWrittenNotes(normalized, retry.notes())) return false;
+        for (int i = 0; i < normalized.size(); i++) {
+            var a = normalized.get(i);
+            var b = retry.notes().get(i);
+            if (a.beamCount() != b.beamCount() || a.augmentationDots() != b.augmentationDots()
+                    || a.unbeamedDurationBeats() != b.unbeamedDurationBeats()
+                    || a.compactOpening() != b.compactOpening() || a.stemDirection() != b.stemDirection())
+                return false;
+        }
+        for (int i = 0; i < primary.measures().size(); i++) {
+            var a = primary.measures().get(i);
+            var b = retry.measures().get(i);
+            if (a.cadenceQuarterBeats() != b.cadenceQuarterBeats()
+                    || Math.abs(a.left() - b.left()) > .005f || Math.abs(a.right() - b.right()) > .005f
+                    || Math.abs(a.top() - b.top()) > .005f || Math.abs(a.bottom() - b.bottom()) > .005f)
+                return false;
+        }
+        // Both independent fits must favour the same visible position. Never
+        // promote a phrase match when either raster leaves the step undecided.
+        for (var first : request.geometry()) {
+            if (first.sourceNoteIndex() != index || first.step() != f.step()
+                    || Math.abs(first.opticalPosition() - f.retryStep()) > .35f) continue;
+            for (var next : StaffGeometryReview.measure(retry, labels, source, width, height, index))
+                if (next.sourceNoteIndex() == index && Math.abs(next.opticalPosition() - f.retryStep()) <= .20f)
+                    return true;
+        }
+        return false;
+    }
+
     static int retryWidth(int width) {
         return width == 2048 ? 1792 : 2048;
     }
@@ -304,6 +370,41 @@ final class RecognitionReview {
         return true;
     }
 
+    private record Site(float x, float y) {
+        boolean near(Site other) {
+            return Math.abs(x - other.x) <= .002f && Math.abs(y - other.y) <= .002f;
+        }
+    }
+
+    private record Owner(Site primary, Site retry) {}
+
+    private static Site site(ScorePageInterpretation page, int i) {
+        var n = page.notes().get(i);
+        var region = page.measures().get(n.measureIndex());
+        return new Site(region.left() + (region.right() - region.left()) * n.positionInMeasure(),
+                n.pageY());
+    }
+
+    // A meter change should not move any attack. After sameWrittenNotes has
+    // established a shared lane and order, require reciprocal, unambiguous
+    // ownership in full-page coordinates, allowing small raster rounding.
+    private static boolean stableMeterOwners(ScorePageInterpretation primary, ScorePageInterpretation retry) {
+        var lanes = new HashMap<Lane, List<Owner>>();
+        for (int i = 0; i < primary.notes().size(); i++) {
+            var note = primary.notes().get(i);
+            if (note.measureIndex() < 0 || note.measureIndex() >= primary.measures().size()) return false;
+            var first = site(primary, i);
+            var second = site(retry, i);
+            if (!first.near(second)) return false;
+            var lane = new Lane(note.measureIndex(), note.staffIndex());
+            var earlier = lanes.computeIfAbsent(lane, k -> new ArrayList<>());
+            for (var owner : earlier)
+                if (owner.primary.near(second) || owner.retry.near(first)) return false;
+            earlier.add(new Owner(first, second));
+        }
+        return true;
+    }
+
     /** Only compare whole, corresponding systems. Do not splice individual timed events. */
     static boolean preferRetry(ScorePageInterpretation primary, ScorePageInterpretation retry,
             ScoreMeterChange initial) {
@@ -343,7 +444,8 @@ final class RecognitionReview {
         for (var note : primary.notes()) if (metrical(note)) attacks++;
         if (attacks < .8 * primary.notes().size()) return false;
         int span = Math.round(8 * meter.quarterBeats());
-        return supports(meterVotes(primary), span) && supports(meterVotes(retry), span);
+        return supports(meterVotes(primary), span) && supports(meterVotes(retry), span)
+                && stableMeterOwners(primary, retry);
     }
 
     // Units are 32nd notes, the shortest denominator supported by ScoreMeterChange.

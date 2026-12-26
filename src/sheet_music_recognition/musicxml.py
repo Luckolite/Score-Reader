@@ -197,6 +197,14 @@ def _system_breaks(score, count):
     return result
 
 
+def _tempo_tick(mark, bar):
+    """One written clock for tempo directions and initial playback resets."""
+    if '_writtenBarOffset' in mark:
+        return mark['_writtenBarOffset']
+    onset = mark.get('_sourceTempoOnset')
+    return ticks(onset) if onset is not None else round(bar['length'] * mark['positionInMeasure'])
+
+
 def _join_printed_measures(bars, continuations, full_rests, rest_groups):
     """Project verified system fragments after resolving their physical source anchors."""
     full = {rest['barIndex'] for rest in full_rests}
@@ -218,9 +226,7 @@ def _join_printed_measures(bars, continuations, full_rests, rest_groups):
             def tempo_at(tempo, physical):
                 if '_writtenBarOffset' in tempo:
                     return tempo
-                source_onset = tempo['_sourceTempoOnset']
-                onset = (ticks(source_onset) if source_onset is not None
-                         else round(physical['length'] * tempo['positionInMeasure']))
+                onset = _tempo_tick(tempo, physical)
                 return dict(tempo, _writtenBarOffset=physical['start'] - first['start'] + onset)
 
             projected[-1] = dict(first, length=length, joined=True, rightBarline=bar.get('rightBarline'),
@@ -428,9 +434,9 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
     octave_system_starts = set()
     printed_octaves = []
     offset = 0
-    current_meter, current_key = meter, key_fifths
+    from .signature_context import openings
     tab_tunings = set()
-    for page_index, page in enumerate(document['pages']):
+    for page_index, (page, current_key, current_meter) in enumerate(openings(document['pages'], key_fifths, meter)):
         score = page['score']
         tuning, paired_tab_frets = printed_tab_export.read(page)
         if page['measureBeats']:
@@ -1369,7 +1375,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             bar_directions = directions_by_bar.get(index, ())
             opening_tempo_word = None
             if (index == 0 or bar['resetTempo']) and not any(
-                    t.get('_writtenBarOffset', t['positionInMeasure']) == 0 for t in tempos):
+                    _tempo_tick(t, bar) == 0 for t in tempos):
                 opening_tempo_word = next((mark for action, mark in bar_directions
                     if action == 'start' and mark['kind'] == 'TEMPO_MARKING'
                     and mark['startTick'] == bar['start'] and any(
@@ -1386,12 +1392,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 for _ in range(dots):
                     element(metronome, 'beat-unit-dot')
                 element(metronome, 'per-minute', format(Decimal(str(marked_bpm)).normalize(), 'f'))
-                source_onset = tempo.get('_sourceTempoOnset')
-                tempo_offset = tempo.get('_writtenBarOffset')
-                if tempo_offset is None:
-                    tempo_offset = (ticks(source_onset) if source_onset is not None
-                                    else round(bar['length'] * tempo['positionInMeasure']))
-                element(direction, 'offset', tempo_offset, sound='yes')
+                element(direction, 'offset', _tempo_tick(tempo, bar), sound='yes')
                 element(direction, 'sound', tempo=str(tempo['bpm']))
             a, b = bar['start'], bar['start']+bar['length']
             for continuation in string_lines_by_bar.get(index, ()):
@@ -1681,21 +1682,26 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         # Rebase each physical fragment's written pulse onto the joined
         # measure's beat origin before recovering its exact clock.
         projected = defaultdict(set)
+        staff_grids, conflicts = {}, set()
         for (physical, part_id), pulses in exact_pulses.items():
             written = physical_to_output[physical]
             shift = Fraction(physical_bars[physical]['start'] - bars[written]['start'], DIVISIONS)
-            projected[written, 'P1' if single_shared_direction else part_id].update(
-                (beat + shift, count, split) for beat, count, split in pulses)
+            target = written, 'P1' if single_shared_direction else part_id
+            for beat, count, split in pulses:
+                # Two staves may subdivide the same beat independently. Keep the
+                # original staff identity until competing readings are excluded.
+                slot = written, part_id, beat + shift
+                if staff_grids.setdefault(slot, (count, split)) != (count, split):
+                    conflicts.add(target)
+                projected[target].add((beat + shift, count, split))
         for part in root.findall('part'):
             staff = part.get('id', '')
             for i, measure in enumerate(part.findall('measure')):
                 # A simile copies the rounded XML first, then needs the original
                 # rational endpoints on its own local direction and voice clock.
-                pulses = projected.get((copies.get(i, i), staff))
-                # Distinct beats may have different exact subdivisions.
-                # Competing grids within the same beat remain ambiguous.
-                if pulses and len({(beat, count) for beat, count, _ in pulses}) == len({
-                        beat for beat, _, _ in pulses}):
+                origin = copies.get(i, i), staff
+                pulses = projected.get(origin)
+                if pulses and origin not in conflicts:
                     _exact_pulse_measure(measure, pulses)
     # The silent TAB staff copies the already recovered written clock.
     if len(tab_tunings) == 1 and None not in tab_tunings:

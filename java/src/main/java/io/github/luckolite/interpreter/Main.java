@@ -177,14 +177,14 @@ public final class Main {
                     annotations, physicalPage, initialMeter, initialKey, standardViolin, false, null);
             if (width >= 1024 && annotations.tabWords().isEmpty()
                     && ((List<?>) result.get("tablatureWarnings")).isEmpty()
-                    && result.get("score") instanceof ScorePageInterpretation score
-                    && RecognitionReview.requestReview(score, initialMeter, width, physicalPage,
-                            (int[]) result.getOrDefault("timingReviewMeasures", new int[0]))) {
-                if (review != null) {
+                    && result.get("score") instanceof ScorePageInterpretation score) {
+                var request = RecognitionReview.plan(score, initialMeter, width, physicalPage,
+                        (int[]) result.getOrDefault("timingReviewMeasures", new int[0]), labels, gray, height);
+                if (request.needed() && review != null) {
                     var alternative = reviewPage(review, gray, width, height, annotations, physicalPage,
-                            initialMeter, initialKey, standardViolin, score, result);
+                            initialMeter, initialKey, standardViolin, score, result, request);
                     if (alternative != null) result = alternative;
-                } else if (cropRequest != null) {
+                } else if (request.needed() && cropRequest != null) {
                     result.put("reviewRequest", true);
                     if (physicalPage > 0 || width == 2048 || !score.meterChanges().isEmpty())
                         result.put("deepReviewRequested", true);
@@ -196,7 +196,8 @@ public final class Main {
 
     private static Map<String,Object> reviewPage(Path response, byte[] preview, int width, int height,
             SheetInterpreter.Annotations annotations, int physicalPage, ScoreMeterChange initial,
-            int key, boolean violin, ScorePageInterpretation primary, Map<String, Object> original) throws Exception {
+            int key, boolean violin, ScorePageInterpretation primary, Map<String, Object> original,
+            RecognitionReview.ReviewRequest request) throws Exception {
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(response)))) {
             if (!Arrays.equals(in.readNBytes(32), java.security.MessageDigest.getInstance("SHA-256").digest(preview)))
                 throw new IOException("Review does not match page");
@@ -215,7 +216,9 @@ public final class Main {
                     physicalPage, initial, key, violin, false, null);
             if (!((List<?>) candidate.get("tablatureWarnings")).isEmpty()) return null;
             var alternate = (ScorePageInterpretation) candidate.get("score");
-            if (!RecognitionReview.preferRetry(primary, alternate, initial, physicalPage <= 0 && width != 2048)) {
+            if (!(request.rhythm() && RecognitionReview.preferRetry(primary, alternate, initial,
+                    physicalPage <= 0 && width != 2048))
+                    && !RecognitionReview.preferPitch(primary, alternate, request, mask, raw, target, h)) {
                 // A musical preference can explain an optical dispute, never replace a printed pitch.
                 var disputes = PitchContextReview.rank(primary, alternate);
                 if (!disputes.isEmpty()) original.put("pitchDisputes", disputes);

@@ -8387,15 +8387,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "38b318f64efc05c1317a757c85dd8ff118736e952162a55a9a216124abf7df46",
+      "source_sha256": "ef591a01fde023916211d5b4e8bf3eee5b05cf39a92070359aa6a7e9f9ed1a61",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "38b318f64efc05c1317a757c85dd8ff118736e952162a55a9a216124abf7df46",
+      "source_normalized_sha256": "ef591a01fde023916211d5b4e8bf3eee5b05cf39a92070359aa6a7e9f9ed1a61",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "40cd05cde2f457dcb4f1b00d381753065a3077491311d38e4b6632102cf71853",
+      "standalone_sha256": "eaa2265d779ecc546013f512342ba308e56c1464561d211958cd7c98680f2acd",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "899e8d9b09f84a9595117b4bad241550086e80bd",
+      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8406,7 +8406,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "40cd05cde2f457dcb4f1b00d381753065a3077491311d38e4b6632102cf71853",
+      "standalone_normalized_sha256": "eaa2265d779ecc546013f512342ba308e56c1464561d211958cd7c98680f2acd",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8627,7 +8627,8 @@
       "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata.",
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
-      "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke."
+      "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -13366,12 +13367,12 @@
         "scope": "Unanchored measure-count split guard and raster wiring. Broader source differences remain subject to review."
       },
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
-      "source_sha256": "43fbdb9afd66e979a8bd9adee37545f85f59f0fc8a3ec7a07a44e2e0ecf9319b",
-      "source_normalized_sha256": "70339059f4b4dac689b3e641c51654750d29a2a51f69d81aa2491e96a1e07aaa",
+      "source_sha256": "58d9aae2c1ee17111f3694b2737d7fe1769db97bcc895126a0731c12d1b9ec8a",
+      "source_normalized_sha256": "58d9aae2c1ee17111f3694b2737d7fe1769db97bcc895126a0731c12d1b9ec8a",
       "standalone_sha256": "e0e11b1b7bf4ba794bdba15b41ba91cdddc8afd633801caeead091757631c80b",
       "license": "Apache-2.0",
       "review_note": "Both runtimes independently confirm the opposed stems and matching written flags in both raster planes before closing a full compound-meter bar. Cross-staff timing allows a near-exact confirmed peer only where the note fits between its own surrounding attacks. The standalone scanner also accepts inherited meter.",
-      "reviewed_app_commit": "a63ad76f78941994b6c097fda2bee9c1427a45e8",
+      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13615,7 +13616,7 @@
       "sequence104_review": "Native entry passes the exact provisional crop meter to the paired pulse resolver. Standalone SheetInterpreter already resolves pulse before Main suggests a cropped meter. Verified identical score fields with 6/8 in both decoders.",
       "sequence105_review": "The repeated opening clock runs before secondary beam reconciliation on both paths. The guide generator includes the hook from its shared completion fragment. Standalone also checks the supplied meter.",
       "local_integration_review": "Retain app/worker guide template and standalone inline adapter. Run retained beam consensus on later pages, then B108 closing-rest and ledger-tuplet stages.",
-      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -15007,10 +15008,10 @@
     },
     "java/src/main/java/io/github/luckolite/interpreter/Main.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
-      "reviewed_sha256": "e00f2f4b893cedf5b67f83f5e855c64c5f2b32f996e3dfc3d1c84d91b27606dc",
+      "reviewed_sha256": "2035bc48b2daf37cd18903ef81ae2f6bfaa68e9552cf29aceefa9b0afe055a9c",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "e00f2f4b893cedf5b67f83f5e855c64c5f2b32f996e3dfc3d1c84d91b27606dc",
+      "standalone_sha256": "2035bc48b2daf37cd18903ef81ae2f6bfaa68e9552cf29aceefa9b0afe055a9c",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
       "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
@@ -15025,9 +15026,9 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "e00f2f4b893cedf5b67f83f5e855c64c5f2b32f996e3dfc3d1c84d91b27606dc",
+      "standalone_normalized_sha256": "2035bc48b2daf37cd18903ef81ae2f6bfaa68e9552cf29aceefa9b0afe055a9c",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
-      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -15151,20 +15152,20 @@
     },
     "src/sheet_music_recognition/midi.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "c522b0a98b6792af74b196c9406c5d5fc865fc3fe4f9831fd871a8e7e3fecdc9",
+      "reviewed_sha256": "42c952032737cd71c3222361678d9cc0d5776c788d11ed6a8af8275ffe063713",
       "reviewed_app_commit": "f0b52f27e47e3ab3fde9e2b2960a7d97a3033818",
       "reviewed_source_state": "committed",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
-      "standalone_sha256": "c522b0a98b6792af74b196c9406c5d5fc865fc3fe4f9831fd871a8e7e3fecdc9",
-      "standalone_normalized_sha256": "c522b0a98b6792af74b196c9406c5d5fc865fc3fe4f9831fd871a8e7e3fecdc9",
-      "accuracy_review": "Separate staff crossings from secondary beams and staccato using unmodified ink. Align source-owned terminal extents in standalone playback and notation."
+      "standalone_sha256": "42c952032737cd71c3222361678d9cc0d5776c788d11ed6a8af8275ffe063713",
+      "standalone_normalized_sha256": "42c952032737cd71c3222361678d9cc0d5776c788d11ed6a8af8275ffe063713",
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
     },
     "src/sheet_music_recognition/musicxml.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
-      "reviewed_sha256": "115136fb1df90d74013950ddac09739e848a4b28338c8776f6933bfd5ba7b555",
+      "reviewed_sha256": "2f18c71f5ef249bfabb172c9f867cf6db86a69cdc05d66a1d661b2b5187d884f",
       "review_note": "MusicXML retains performed pitch and emits written octave displacement in final note order; grace transitions, mixed voices, independent staves and global object numbering have original source-free controls. Existing MIDI sounding pitch is unchanged.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "115136fb1df90d74013950ddac09739e848a4b28338c8776f6933bfd5ba7b555",
+      "standalone_sha256": "2f18c71f5ef249bfabb172c9f867cf6db86a69cdc05d66a1d661b2b5187d884f",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
@@ -15176,11 +15177,11 @@
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "115136fb1df90d74013950ddac09739e848a4b28338c8776f6933bfd5ba7b555",
+      "standalone_normalized_sha256": "2f18c71f5ef249bfabb172c9f867cf6db86a69cdc05d66a1d661b2b5187d884f",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
-      "accuracy_review": "Check isolated beam bands against original shaft and rule ink. Standalone tie resolution revalidates page shoulders and follows unmarked releases. Repeated measures inherit the copied subdivision grid."
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -16499,14 +16500,15 @@
     },
     "RetainedStackLobeOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RetainedStackLobeOriginalTest.java",
-      "source_sha256": "9d5a31a133533255be6b150b3b39faf46c7156b00a6cbb532018556488d61d76",
-      "source_normalized_sha256": "9d5a31a133533255be6b150b3b39faf46c7156b00a6cbb532018556488d61d76",
+      "source_sha256": "ea1896e7c63f1fe22952ef7a6c3c0987342442d6a69d4a78e7e2440541ad9c2c",
+      "source_normalized_sha256": "ea1896e7c63f1fe22952ef7a6c3c0987342442d6a69d4a78e7e2440541ad9c2c",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RetainedStackLobeOriginalTest.java",
-      "standalone_sha256": "6694eb10f4edeeb53cfed8bfc5b09b460b28850f209d7edfdf6f5cec4e720fc2",
-      "standalone_normalized_sha256": "2786927a285aabf2b48f6641df5ea543a53e1f8415d67993df6f3fd769b1a133",
+      "standalone_sha256": "1d6020c48d248331292d3c3327284efea015f79826e1f13dbb772d5a0063071c",
+      "standalone_normalized_sha256": "1d6020c48d248331292d3c3327284efea015f79826e1f13dbb772d5a0063071c",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "5c5992aaf43dd1c7cbee7d24398ebb9fd8dc07a2",
-      "current_source_review": "A retained tall chord lobe may use one further shrinking exact split after the existing producer partition, only when both resulting raw filled ovals share a proved owned shaft. Existing split thresholds remain unchanged; one refinement bounds the result to four heads. Twelve original partition/rival/budget controls,148 focused tests and private full-page proof; no private score input is ported."
+      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
+      "current_source_review": "A retained tall chord lobe may use one further shrinking exact split after the existing producer partition, only when both resulting raw filled ovals share a proved owned shaft. Existing split thresholds remain unchanged; one refinement bounds the result to four heads. Twelve original partition/rival/budget controls,148 focused tests and private full-page proof; no private score input is ported.",
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
     },
     "LedgerHalfUnisonOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LedgerHalfUnisonOriginalTest.java",
@@ -22506,14 +22508,14 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
+      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "e00f2f4b893cedf5b67f83f5e855c64c5f2b32f996e3dfc3d1c84d91b27606dc",
-      "standalone_normalized_sha256": "e00f2f4b893cedf5b67f83f5e855c64c5f2b32f996e3dfc3d1c84d91b27606dc",
+      "standalone_sha256": "2035bc48b2daf37cd18903ef81ae2f6bfaa68e9552cf29aceefa9b0afe055a9c",
+      "standalone_normalized_sha256": "2035bc48b2daf37cd18903ef81ae2f6bfaa68e9552cf29aceefa9b0afe055a9c",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
-      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
     },
     "PenultimateHarmonicQuarterClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClock.java",
@@ -22736,13 +22738,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "497968cad533826ab093a1f2c828dcf0e0d84cf6e409a5c7b6ea1523d039193e",
-      "standalone_normalized_sha256": "497968cad533826ab093a1f2c828dcf0e0d84cf6e409a5c7b6ea1523d039193e",
-      "source_sha256": "21a7633b5350ff4dd00e70377d35d1fea07e50f1111cb2144dd848ce3804cf4b",
-      "source_normalized_sha256": "21a7633b5350ff4dd00e70377d35d1fea07e50f1111cb2144dd848ce3804cf4b",
-      "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
+      "standalone_sha256": "3a051276ac9e9ae05f94830504b5cfa309a33cdf64f034b8375dcaf5d5362230",
+      "standalone_normalized_sha256": "3a051276ac9e9ae05f94830504b5cfa309a33cdf64f034b8375dcaf5d5362230",
+      "source_sha256": "c4def4a868cadf1fb2892f748c9b401128be7b1417acc641f586c22248ba93b1",
+      "source_normalized_sha256": "c4def4a868cadf1fb2892f748c9b401128be7b1417acc641f586c22248ba93b1",
+      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
       "layout_review": "Package rename only. Both readers share layout and timing checks.",
-      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -32621,12 +32623,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PitchContextReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PitchContextReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "087db91efc25458704c73bf3d6aaaf3eda56e84ff23607571f4af9d08cee67c1",
-      "source_normalized_sha256": "087db91efc25458704c73bf3d6aaaf3eda56e84ff23607571f4af9d08cee67c1",
-      "standalone_sha256": "319722172cc3d68b9b3ee0c5837a40423765bc02d614c0049bbe6983413d3eae",
-      "standalone_normalized_sha256": "319722172cc3d68b9b3ee0c5837a40423765bc02d614c0049bbe6983413d3eae",
-      "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
-      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
+      "source_sha256": "199dc1ec3dc7f9cedb27939b62d45c24d9ce0cbd70b523332fdf1da1db63181f",
+      "source_normalized_sha256": "199dc1ec3dc7f9cedb27939b62d45c24d9ce0cbd70b523332fdf1da1db63181f",
+      "standalone_sha256": "b8f6f73822f36fc208e2c8b904dbebd2a528c27ee3448bb2943b9904405b093d",
+      "standalone_normalized_sha256": "b8f6f73822f36fc208e2c8b904dbebd2a528c27ee3448bb2943b9904405b093d",
+      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
     },
     "PaleStaffCrossingTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PaleStaffCrossingTest.java",
@@ -32662,6 +32664,72 @@
       "reviewed_app_commit": "a63ad76f78941994b6c097fda2bee9c1427a45e8",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Both runtimes independently confirm the opposed stems and matching written flags in both raster planes before closing a full compound-meter bar. Cross-staff timing allows a near-exact confirmed peer only where the note fits between its own surrounding attacks. The standalone scanner also accepts inherited meter."
+    },
+    "MeterOwnerReviewTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeterOwnerReviewTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeterOwnerReviewTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "08781113e6d4180c20636c4ba2901dbd04903cf90b570a85eb71cb2e88870824",
+      "source_normalized_sha256": "08781113e6d4180c20636c4ba2901dbd04903cf90b570a85eb71cb2e88870824",
+      "standalone_sha256": "e188dacee568dbd21aa26d33db5056c8b98c1d8305251ea5c79b53fe0b18cf89",
+      "standalone_normalized_sha256": "e188dacee568dbd21aa26d33db5056c8b98c1d8305251ea5c79b53fe0b18cf89",
+      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
+    },
+    "OpeningHeaderInk.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/OpeningHeaderInk.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OpeningHeaderInk.java",
+      "license": "Apache-2.0",
+      "source_sha256": "cb7ea71fc5ca5dc0a789b1e9377685fb89f33ff5b334d1b6385a2a7f29f11153",
+      "source_normalized_sha256": "cb7ea71fc5ca5dc0a789b1e9377685fb89f33ff5b334d1b6385a2a7f29f11153",
+      "standalone_sha256": "d702773247e60bafaf0305cc5b78702bb17cc93cab552115a516760da44d0898",
+      "standalone_normalized_sha256": "d702773247e60bafaf0305cc5b78702bb17cc93cab552115a516760da44d0898",
+      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
+    },
+    "OpeningHeaderInkTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningHeaderInkTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningHeaderInkTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "6c528a4b4069d2a62e83a08298b113ca54e9791e5bd1f8055e42572503bf4a2e",
+      "source_normalized_sha256": "6c528a4b4069d2a62e83a08298b113ca54e9791e5bd1f8055e42572503bf4a2e",
+      "standalone_sha256": "d917e517607edc49bde158d7c1c83d3d75a244bd6e8829bd7e1f7a3b84eae52d",
+      "standalone_normalized_sha256": "d917e517607edc49bde158d7c1c83d3d75a244bd6e8829bd7e1f7a3b84eae52d",
+      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
+    },
+    "SparseOvalFragmentTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SparseOvalFragmentTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SparseOvalFragmentTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "f9f6a5d6a8926e0bdafbdb7a884deeb783fb0f1ec27fa9d4080ae97d3f539a8d",
+      "source_normalized_sha256": "f9f6a5d6a8926e0bdafbdb7a884deeb783fb0f1ec27fa9d4080ae97d3f539a8d",
+      "standalone_sha256": "4a52fcca38b723da43a562503a3e688b835d5c661ce4ea42f68ad93aa766a6a7",
+      "standalone_normalized_sha256": "4a52fcca38b723da43a562503a3e688b835d5c661ce4ea42f68ad93aa766a6a7",
+      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
+    },
+    "StaffGeometryReview.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffGeometryReview.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffGeometryReview.java",
+      "license": "Apache-2.0",
+      "source_sha256": "acfa5836babae0d07ffa2df7cfe7266bc23a7ea551ce560d4c2c4f7a9e2cb634",
+      "source_normalized_sha256": "acfa5836babae0d07ffa2df7cfe7266bc23a7ea551ce560d4c2c4f7a9e2cb634",
+      "standalone_sha256": "cc6931760dcef8fec4f572afe63914f6dc10cd7e5ba6a7101bc29f1cefc95331",
+      "standalone_normalized_sha256": "cc6931760dcef8fec4f572afe63914f6dc10cd7e5ba6a7101bc29f1cefc95331",
+      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
+    },
+    "StaffGeometryReviewTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffGeometryReviewTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaffGeometryReviewTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "3d49c8118591e3e122afcf5ef77b4c8c69b5acb37c4284141c797c7ef628082c",
+      "source_normalized_sha256": "3d49c8118591e3e122afcf5ef77b4c8c69b5acb37c4284141c797c7ef628082c",
+      "standalone_sha256": "4ba9d7903bb1ab8027154c39e030294ad4902d4e0d653834549a17201b9f7f0c",
+      "standalone_normalized_sha256": "4ba9d7903bb1ab8027154c39e030294ad4902d4e0d653834549a17201b9f7f0c",
+      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
+      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
     }
   },
   "finite_curved_approach_review": {

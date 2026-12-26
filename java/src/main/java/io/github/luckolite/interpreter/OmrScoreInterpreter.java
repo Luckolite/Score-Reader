@@ -1000,15 +1000,8 @@ final class OmrScoreInterpreter {
                                 recovered.bottom(),
                                 recovered.x(),
                                 recovered.y());
-                if (rawHeadComponents.stream()
-                                .anyMatch(
-                                        existing ->
-                                                Math.abs(existing.centerX - candidate.centerX)
-                                                                < owner.gap * .8f
-                                                        && Math.abs(
-                                                                        existing.centerY
-                                                                                - candidate.centerY)
-                                                                < owner.gap * .65f)
+                var fragments = sparseOvalFragments(rawHeadComponents, candidate, owner.gap);
+                if (fragments == null || !fragments.isEmpty() && annotationGray == null
                         || !printedOpenOval(labels, gray, width, height, candidate, owner.gap)
                         // A washed filled core or open hook can pass the ordinary brightness
                         // test. New raw admission requires an actually enclosed central pocket.
@@ -1020,7 +1013,7 @@ final class OmrScoreInterpreter {
                         measures, staffs, owner, candidate, own)
                         || sparseOvalBorrowsExtendedRule(annotationGray, gray, width, height,
                                 measures, owner, candidate, own)) continue;
-                boolean rawDerived = !sparse.contains(recovered);
+                boolean rawDerived = !fragments.isEmpty() || !sparse.contains(recovered);
                 int[] originalShaft = own;
                 if (rawDerived) {
                     originalShaft = attachedRawStem(annotationGray, width, height, candidate, owner.gap);
@@ -1094,6 +1087,11 @@ final class OmrScoreInterpreter {
                     }
                 }
                 if (oppositeHead) continue;
+                if (!fragments.isEmpty()) {
+                    if (finiteCapFilledBody || !java.util.Collections.disjoint(recoveredFadedHeads, fragments))
+                        continue;
+                    rawHeadComponents.removeAll(fragments);
+                }
                 rawHeadComponents.add(candidate);
                 if (rawDerived && !finiteCapFilledBody) unlabelledHalfShafts.put(candidate, -own[2]);
                 if (fullStaffAxis && finiteCapFilledBody)
@@ -1147,33 +1145,8 @@ final class OmrScoreInterpreter {
                         PrintedNoteContrast.paperTexture(
                                 gray, width, height, head.minX, head.minY, head.maxX, head.maxY));
         List<Component> headerGlyphs = clefOrKeyComponents;
-        notationHeads.removeIf(
-                head ->
-                        isRoundedHeaderMeter(
-                                labels, gray, width, height, head, staffs, headerGlyphs));
-        notationHeads.removeIf(
-                head ->
-                        isHeaderMeterDigit(
-                                labels, gray, width, height, head, staffs, headerGlyphs)
-                                && !opposedStemMeterStack(gray, annotationGray, width, height,
-                                        head, physicalSplitCache.get(head), staffs));
-        notationHeads.removeIf(head -> inlineEightMeterFragment(gray, width, height, head, staffs));
-        notationHeads.removeAll(tallOpeningFourFragments(gray, width, height, notationHeads, staffs, measures));
-        notationHeads.removeIf(
-                head -> isStackedOpeningMeterFragment(
-                        gray, width, height, head, staffs, measures, headerGlyphs));
-        notationHeads.removeIf(
-                head ->
-                        commonTimeGlyphBounds(
-                                        labels, gray, width, height, head, staffs, headerGlyphs)
-                                != null);
-        notationHeads.removeAll(soloOpeningCommonTimeHeads(gray, annotationGray, width, height,
-                notationHeads, staffs, measures));
-        notationHeads.removeAll(alignedCommonTimeHeads(gray, annotationGray, width, height,
-                notationHeads, staffs, measures));
-        if (annotationGray != null && annotationGray != gray && staffs.stream().anyMatch(t -> t.clipped != null))
-            notationHeads.removeAll(alignedCommonTimeHeads(annotationGray, annotationGray, width, height,
-                    notationHeads, staffs, measures));
+        removeMeterFragments(notationHeads, staffs, measures, headerGlyphs, physicalSplitCache,
+                labels, gray, annotationGray, width, height);
         notationHeads.removeIf(head -> isTempoUnitHead(gray, width, height, head, staffs));
         notationHeads.removeIf(
                 head ->
@@ -5081,6 +5054,8 @@ final class OmrScoreInterpreter {
                     ? new DetectedNote(note.event.withBeamAndStem(2, note.event.stemDirection()),
                             note.head, note.staffGap)
                     : note);
+        removeOpeningHeaderFragments(detected, measures, staffs, annotationGray == null ? gray : annotationGray,
+                width, height);
         removeOwnedSharpFragments(detected, writtenAccidentalChoices, labels, gray, width);
         removePrintedSharpFragments(detected, labels, gray, annotationGray, width, height);
         reclaimPartialBeams(detected, gray, annotationGray, width, height);
@@ -11684,6 +11659,59 @@ final class OmrScoreInterpreter {
      * printed numerals away from staff rules, and only demote fragments in the first measure of a
      * system.
      */
+    private static void removeMeterFragments(List<Component> notationHeads, List<Staff> staffs,
+            List<MeasureRegion> measures, List<Component> headerGlyphs,
+            java.util.Map<Component, List<Component>> physicalSplitCache, byte[] labels, byte[] gray,
+            byte[] annotationGray, int width, int height) {
+        notationHeads.removeIf(
+                head ->
+                        isRoundedHeaderMeter(
+                                labels, gray, width, height, head, staffs, headerGlyphs));
+        notationHeads.removeIf(
+                head ->
+                        isHeaderMeterDigit(
+                                labels, gray, width, height, head, staffs, headerGlyphs)
+                                && !opposedStemMeterStack(gray, annotationGray, width, height,
+                                        head, physicalSplitCache.get(head), staffs));
+        notationHeads.removeIf(head -> inlineEightMeterFragment(gray, width, height, head, staffs));
+        notationHeads.removeAll(tallOpeningFourFragments(gray, width, height, notationHeads, staffs, measures));
+        notationHeads.removeIf(
+                head -> isStackedOpeningMeterFragment(
+                        gray, width, height, head, staffs, measures, headerGlyphs));
+        notationHeads.removeIf(
+                head ->
+                        commonTimeGlyphBounds(
+                                        labels, gray, width, height, head, staffs, headerGlyphs)
+                                != null);
+        notationHeads.removeAll(soloOpeningCommonTimeHeads(gray, annotationGray, width, height,
+                notationHeads, staffs, measures));
+        notationHeads.removeAll(alignedCommonTimeHeads(gray, annotationGray, width, height,
+                notationHeads, staffs, measures));
+        if (annotationGray != null && annotationGray != gray && staffs.stream().anyMatch(t -> t.clipped != null))
+            notationHeads.removeAll(alignedCommonTimeHeads(annotationGray, annotationGray, width, height,
+                    notationHeads, staffs, measures));
+    }
+
+    private static void removeOpeningHeaderFragments(List<DetectedNote> detected, List<MeasureRegion> measures,
+            List<Staff> staffs, byte[] ink, int width, int height) {
+        if (measures.isEmpty()) return;
+        float opening = measures.get(0).left() * width;
+        for (int i = detected.size() - 1; i >= 0; i--) {
+            var candidate = detected.get(i);
+            var event = candidate.event;
+            if (event.measureIndex() != 0 || event.stemDirection() != 0
+                    || event.augmentationDots() != 0 || event.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || event.visualSize() != ScoreNoteEvent.VisualSize.FULL || event.articulations() != 0)
+                continue;
+            var h = candidate.head;
+            var frame = nearestHeadStaff(staffs, h.centerY);
+            if (event.beamCount() != 0 && (event.beamCount() > 1 || h.maxX >= opening)) continue;
+            if (frame != null && OpeningHeaderInk.owns(ink,
+                    width, height, frame.top, frame.gap, opening, h.minX, h.maxX, h.minY, h.maxY, h.area))
+                detected.remove(i);
+        }
+    }
+
     private static boolean isStackedOpeningMeterFragment(
             byte[] gray,
             int width,
@@ -21692,6 +21720,8 @@ final class OmrScoreInterpreter {
                                 ? splitHollowSecondChord(
                                         labels, gray, width, height, component, staff, 0)
                                 : List.of();
+                if (displaced.isEmpty() && staff != null && componentHeight > staff.gap * 3.2f)
+                    displaced = splitTallStack(labels, gray, width, component, staff.gap, lineage);
                 if (displaced.isEmpty()) result.add(component);
                 else result.addAll(displaced);
                 continue;
@@ -22531,6 +22561,46 @@ final class OmrScoreInterpreter {
                     || Math.abs(part.centerY - centers.get(i)) > gap * .3f) return List.of();
             parts.add(part);
             top = bottom + 1;
+        }
+        if (lineage != null) lineage.commit(parts);
+        return parts;
+    }
+
+    // The global contour threshold can lose a faint lobe. Accept a tall
+    // stack only when each oval has a broad printed core and an independent
+    // narrow neck separates each pair, even at lower mask confidence.
+    private static List<Component> splitTallStack(byte[] labels, byte[] gray, int width,
+            Component parent, float gap, ExactComponentMembers.Split lineage) {
+        int w = parent.maxX - parent.minX + 1, h = parent.maxY - parent.minY + 1;
+        if (gray == null || gap < 7 || w < .85f * gap || w > 1.65f * gap
+                || h < 3.65f * gap || h > 4.35f * gap) return List.of();
+        List<Component> parts = new ArrayList<>(4);
+        int previousPeak = 0;
+        for (int i = 0; i < 4; i++) {
+            int top = parent.minY + i * h / 4;
+            int bottom = parent.minY + (i + 1) * h / 4 - 1;
+            int peak = 0, neck = w, core = 0;
+            for (int y = Math.max(parent.minY, top - Math.round(.2f * gap)); y <= bottom; y++) {
+                int count = 0, dark = 0;
+                for (int x = parent.minX; x <= parent.maxX; x++) {
+                    int p = y * width + x;
+                    if (labels[p] != OmrMeasurePostProcessor.NOTEHEAD) continue;
+                    count++;
+                    if ((gray[p] & 255) < 170) dark++;
+                }
+                if (Math.abs(y - top + .5f) <= .2f * gap) neck = Math.min(neck, count);
+                if (Math.abs(y - (top + bottom) * .5f) <= .3f * gap) {
+                    peak = Math.max(peak, count);
+                    if (count >= .75f * gap && dark >= .3f * gap) core++;
+                }
+            }
+            if (core < .3f * gap || (i > 0 && neck > .8f * Math.min(previousPeak, peak)))
+                return List.of();
+            Component slice = componentSlice(labels, width, parent, top, bottom, lineage);
+            if (slice == null || Math.abs(slice.centerY - (top + bottom) * .5f) > .18f * gap
+                    || Math.abs(slice.centerX - parent.centerX) > .23f * gap) return List.of();
+            parts.add(slice);
+            previousPeak = peak;
         }
         if (lineage != null) lineage.commit(parts);
         return parts;
@@ -40242,6 +40312,35 @@ final class OmrScoreInterpreter {
                     && Math.abs(peer.centerX - head.centerX) < .3f * gap) return true;
         }
         return false;
+    }
+
+    // Segmentation can leave small islands in the rim of an otherwise
+    // complete hollow head. Null protects a competing owner. Only merge
+    // fragments after the independent contour and shaft checks pass.
+    private static List<Component> sparseOvalFragments(List<Component> heads, Component oval, float gap) {
+        List<Component> fragments = null;
+        boolean left = false, right = false, plausible = false;
+        int area = 0;
+        for (var h : heads) {
+            if (Math.abs(h.centerX - oval.centerX) >= gap * .8f
+                    || Math.abs(h.centerY - oval.centerY) >= gap * .65f) continue;
+            if (h.minX < oval.minX || h.maxX > oval.maxX
+                    || h.minY < oval.minY || h.maxY > oval.maxY
+                    || h.maxX - h.minX + 1 > gap * .55f || h.maxY - h.minY + 1 > gap * .55f)
+                return null;
+            area += h.area;
+            if (area > oval.area * .4f) return null;
+            plausible |= plausibleHead(h, gap);
+            if (h.area >= gap * gap * .05f) {
+                left |= h.maxX < oval.centerX && h.centerX < oval.centerX - gap * .24f;
+                right |= h.minX > oval.centerX && h.centerX > oval.centerX + gap * .24f;
+            }
+            if (fragments == null) fragments = new ArrayList<>(3);
+            fragments.add(h);
+        }
+        if (fragments == null) return List.of();
+        if ((plausible || area > oval.area * .25f) && !(left && right)) return null;
+        return fragments;
     }
 
     private static boolean plausibleHead(Component head, float gap) {

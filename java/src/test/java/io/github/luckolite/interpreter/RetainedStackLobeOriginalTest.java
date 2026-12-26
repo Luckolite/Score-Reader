@@ -288,4 +288,57 @@ public class RetainedStackLobeOriginalTest {
         m.setAccessible(true);
         assertFalse((boolean) m.invoke(null, s.gray, s.w, s.h, parts.subList(1, 3), (float) s.gap));
     }
+
+    private static Scene unevenFour() {
+        Scene s = new Scene(0, false);
+        Arrays.fill(s.labels, (byte) 0);
+        Arrays.fill(s.gray, (byte) 255);
+        for (int y = 80; y <= 144; y += 16)
+            for (int x = 20; x < 340; x++) s.gray[y * s.w + x] = 0;
+        for (int y = 88; y <= 152; y++) {
+            s.labels[y * s.w + 180] = 2;
+            s.gray[y * s.w + 191] = 0;
+        }
+        s.ellipse(180, 96, 8, 8);
+        s.ellipse(180, 112, 11, 8);
+        s.ellipse(180, 128, 8, 8);
+        s.ellipse(180, 144, 10, 8);
+        return s;
+    }
+
+    @Test
+    public void unequalOvalWidthsKeepAllFourWithExactMembership() throws Exception {
+        Scene s = unevenFour();
+        Object parent = s.head();
+        var collector = capture(s, parent);
+        var parts = s.split(parent, collector);
+        assertEquals(4, parts.size());
+        assertTrue(collector.seal(budget()));
+        for (int i = 0; i < 4; i++) {
+            Object part = parts.get(i);
+            assertEquals(96f + 16 * i, coordinate(part, "centerY"), 1f);
+            var partition = collector.producerPartition(part, budget());
+            assertNotNull(partition);
+            assertTrue(partition.residual().isEmpty());
+            assertTrue(partition.authenticates(s.labels, s.gray, s.w, s.h, budget()));
+        }
+    }
+
+    @Test
+    public void staffLineAloneCannotReplaceMissingPrintedLobe() throws Exception {
+        Scene s = unevenFour();
+        for (int y = 120; y < 136; y++)
+            if (y != 128) Arrays.fill(s.gray, y * s.w + 168, y * s.w + 192, (byte) 255);
+        assertEquals(1, s.split().size());
+    }
+
+    @Test
+    public void solidVerticalColumnHasNoIndependentNecks() throws Exception {
+        Scene s = unevenFour();
+        for (int y = 88; y <= 152; y++) {
+            Arrays.fill(s.labels, y * s.w + 169, y * s.w + 192, (byte) 2);
+            Arrays.fill(s.gray, y * s.w + 169, y * s.w + 192, (byte) 0);
+        }
+        assertEquals(1, s.split().size());
+    }
 }

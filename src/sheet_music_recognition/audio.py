@@ -124,9 +124,10 @@ def _pcm_blocks(events, end_sample):
             indices = np.arange(count, dtype=np.float64)
             mix = np.zeros(count, dtype=np.float64)
             for voice in voices:
-                channel, pitch, velocity, start, released, phase, release_expression, key_released = voice
+                channel, pitch, velocity, start, released, phase, release_expression, key_released, release_bend = voice
                 age = (cursor-start+indices)/SAMPLE_RATE
-                frequency = 440 * 2**((pitch-69+bends[channel])/12)
+                bend = release_bend if key_released else bends[channel]
+                frequency = 440 * 2**((pitch-69+bend)/12)
                 angles = phase + indices*(2*math.pi*frequency/SAMPLE_RATE)
                 envelope = np.minimum(1, age/.005) * (.3+.7*np.exp(-age*1.8))
                 if released is not None:
@@ -176,14 +177,16 @@ def _pcm_blocks(events, end_sample):
         if status == 0x90 and message[2]:
             if len(voices)+len(noise_voices) >= 256:
                 raise ValueError("Audio preview exceeds 256 simultaneous voices")
-            voices.append([channel, message[1], message[2], at, None, 0.0, None, False])
+            voices.append([channel, message[1], message[2], at, None, 0.0, None, False, None])
         elif status == 0x80 or status == 0x90:
             for voice in voices:
                 if voice[0] == channel and voice[1] == message[1] and not voice[7]:
                     voice[7] = True
                     if not pedal[channel]:
                         voice[4] = at
+                    # A channel can be reset or reassigned while this voice fades.
                     voice[6] = expression[channel]
+                    voice[8] = bends[channel]
         elif status == 0xb0:
             controller, value = message[1:]
             if controller == 64:

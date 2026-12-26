@@ -290,17 +290,27 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
                 for tick, bend in continuous_bends:
                     if tick < sounding_end:
                         events.append((tick, 2, bytes([0xE0 | channel, bend & 127, bend >> 7])))
-            count = 0 if continuous_bends is not None else max(2, min(256, (end-start)//15))
-            for i in range(count+1) if count else ():
-                t = i/count
-                smooth = lambda x: x*x*(3-2*x)
-                pitch_offset = guitar_pitch_offset(kind, delta, t)
-                if effect.get("vibrato"):
-                    age = t*(end-start)/ppq*60/bpm
-                    pitch_offset += .18*math.sin(age*math.pi*10)*min(1,t*8)
-                bend = max(0,min(16383,round(8192+pitch_offset/24*8192)))
-                tick = start+round((end-start)*t)
-                if tick < sounding_end:
+            else:
+                # TabEffect uses elapsed seconds for both bend progress and vibrato
+                # phase. Sample on the same final clock as the preview renderer.
+                seconds_at, tick_at, _ = slide_clock.timing
+                begin = seconds_at(start)
+                duration = seconds_at(end) - begin
+                vibrato = effect.get("vibrato")
+                count = max(2, min(256, max((end-start)//15,
+                                           math.ceil(duration * 40) if vibrato else 0)))
+                previous = None
+                for i in range(count):
+                    tick = round(tick_at(begin + duration * i / count))
+                    if tick == previous or tick >= sounding_end:
+                        continue
+                    previous = tick
+                    age = seconds_at(tick) - begin
+                    t = age / max(.001, duration)
+                    pitch_offset = guitar_pitch_offset(kind, delta, t)
+                    if vibrato:
+                        pitch_offset += .18*math.sin(age*math.pi*10)*min(1,t*8)
+                    bend = max(0,min(16383,round(8192+pitch_offset/24*8192)))
                     events.append((tick, 2, bytes([0xE0 | channel, bend & 127, bend >> 7])))
             events.append((release, 1, bytes([0xE0 | channel, 0, 64])))
         events.extend([(start, 3, bytes([0x90 | channel, pitch, velocity])),

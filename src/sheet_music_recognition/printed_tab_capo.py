@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Sound paired guitar tablature under a proved arrangement-local capo."""
 from .navigation import source_pages_adjacent
+from .signature_context import openings
 
 _HEADER = 'printed-tab-capo:v1'
 _ROW = 'printed-tab-capo-row:v1'
@@ -37,12 +38,11 @@ def _shift(capo, profile):
     return capo-delta if highest >= 3 and highest-ranked[1][0] >= 2 else 0
 
 
-def _written_midi(note, keys):
+def _written_midi(note, keys, fifths):
     clef = note['clefBottomDiatonic']
     octave, letter = divmod((30 if clef == -1 else clef)+note['staffStep'], 7)
     accidental = note['writtenAccidental']
     if accidental == 2:
-        fifths = 0
         for key in keys:
             if key['measureIndex'] <= note['measureIndex']:
                 fifths = key['fifths']
@@ -54,7 +54,7 @@ def _written_midi(note, keys):
 
 def apply_capo(document):
     pages, previous, context, capo, changed = [], None, None, -1, False
-    for page in document['pages']:
+    for page, key, _ in openings(document['pages'], document.get('initialKeyFifths', 0), page_keys=True):
         score = page.get('score', {})
         marks = score.get('expressiveEvents', [])
         headers = [parsed for event in marks if (parsed := _read(event, _HEADER)) is not None]
@@ -99,7 +99,7 @@ def apply_capo(document):
             if (not shift or note.get('kind', 'PITCHED') != 'PITCHED'
                     or (note['staffIndex'], note['staffCount']) != (0, 1)):
                 continue
-            midi = _written_midi(note, score.get('keyChanges', []))+shift
+            midi = _written_midi(note, score.get('keyChanges', []), key)+shift
             if 0 <= midi <= 127:
                 events[i] = dict(event, midi=midi, _printedCapoSounding=True)
                 changed = True

@@ -6,6 +6,7 @@ from collections import defaultdict
 from .clef_export import LAYOUT
 from .navigation import _bound_source_adjacent
 from .typed_events import event_kind
+from .signature_context import openings
 
 _NATURAL = (0, 2, 4, 5, 7, 9, 11)
 
@@ -88,13 +89,9 @@ def resolve(pages, initial_key):
     if len(pages) < 3:
         return pages
     output = list(pages)
-    key = initial_key
-    for i, page in enumerate(pages):
+    for i, (page, opening_key, _) in enumerate(openings(pages, initial_key)):
         score = page.get('score', {})
-        opening_key = key
         changes = sorted(score.get('keyChanges', ()), key=lambda mark: mark['measureIndex'])
-        if changes:
-            key = changes[-1]['fifths']
         if i == 0 or i == len(pages) - 1:
             continue
         previous, following = pages[i-1], pages[i+1]

@@ -82,4 +82,45 @@ public class PitchContextReviewTest {
         var rests = List.of(new ScoreRestEvent(0, .3f, .2f, .01f, 0, 1, 1));
         assertEquals(0, rank(old.withRests(rests), retry.withRests(rests)));
     }
+
+    private static byte[][] image(int middle) {
+        byte[] mask = new byte[1024 * 1000], raw = new byte[mask.length];
+        java.util.Arrays.fill(raw, (byte) 255);
+        for (int line = -2; line <= 2; line++) {
+            int row = (middle + line * 20) * 1024;
+            for (int x = 110; x < 220; x++) {
+                mask[row + x] = OmrMeasurePostProcessor.STAFF;
+                raw[row + x] = 24;
+            }
+        }
+        for (int y = 242; y <= 248; y++)
+            for (int x = 159; x < 169; x++) {
+                mask[y * 1024 + x] = OmrMeasurePostProcessor.NOTEHEAD;
+                raw[y * 1024 + x] = 12;
+            }
+        return new byte[][] {mask, raw};
+    }
+
+    @Test public void repeatedFigureNeedsTwoOpticalFitsAndPreservedOwners() {
+        var primary = page(2, 7);
+        var retry = page(1, 7);
+        var first = image(218);
+        var next = image(216);
+        var request = RecognitionReview.plan(primary, null, 1024, 3, new int[0], first[0], first[1], 1000);
+        assertTrue(request.needed());
+        assertFalse(request.rhythm());
+        assertTrue(RecognitionReview.preferPitch(primary, retry, request, next[0], next[1], 1024, 1000));
+        assertFalse(RecognitionReview.preferPitch(primary, retry, request, first[0], first[1], 1024, 1000));
+        assertFalse(RecognitionReview.preferPitch(primary, retry, request, next[0], null, 1024, 1000));
+        var borderline = image(220);
+        assertFalse(RecognitionReview.plan(primary, null, 1024, 3, new int[0],
+                borderline[0], borderline[1], 1000).needed());
+        assertFalse(RecognitionReview.preferPitch(primary, replace(retry, 7,
+                retry.notes().get(7).withWrittenAccidental(1)), request, next[0], next[1], 1024, 1000));
+        assertFalse(RecognitionReview.preferPitch(primary, replace(retry, 7,
+                retry.notes().get(7).withBeamAndStem(1, 0)), request, next[0], next[1], 1024, 1000));
+        assertFalse(RecognitionReview.preferPitch(primary, replace(retry, 0,
+                retry.notes().get(0).withPositionInMeasure(.17f)), request, next[0], next[1], 1024, 1000));
+    }
+
 }

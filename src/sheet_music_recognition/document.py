@@ -21,6 +21,7 @@ from .clef_continuity import resolve as resolve_document_clefs
 from .clock_context import bind_document
 from .page_processing_budget import decoder_timeout_seconds
 from .reader import _DEFAULT_METER
+from .signature_context import outgoing
 
 
 class _DecoderPipeError(RuntimeError):
@@ -138,11 +139,9 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
         )
         page["sourcePage"] = page_number
         results.append(page)
-        if score["keyChanges"]:
-            key = score["keyChanges"][-1]["fifths"]
-        if score["meterChanges"]:
-            last = max(score["meterChanges"], key=lambda change: change["measureIndex"])
-            meter = (last["numerator"], last["denominator"])
+        if len(results) < selected_count:
+            adjacent = selected[len(results)] == page_number + 1
+            key, meter = outgoing(score, len(score["measures"]), adjacent, key, meter)
         if progress is not None:
             progress(len(results), selected_count, page_number)
 

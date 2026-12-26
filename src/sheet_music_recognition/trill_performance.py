@@ -2,10 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 """Bind the written upper neighbor and alternate on the final playback clock."""
 import math
+from bisect import bisect_left
 
 from .articulation_export import source_flags
 from .ornament_export import TRILL, TYPE_MASK
+from .clef_export import LAYOUT
+from .spelling_export import PRINTED_ACCIDENTALS, printed_accidentals
 from .typed_events import event_kind
+from .signature_context import openings
 
 
 NATURAL = (0, 2, 4, 5, 7, 9, 11)
@@ -41,15 +45,58 @@ def _upper_midi(event, source, flags, fifths, accidental):
     return pitch if 0 <= pitch <= 127 and pitch != event['midi'] else None
 
 
+def _slot(note, event, offset):
+    """Retained staff and diatonic register, including any explicit clef change."""
+    bottom, step = note.get('clefBottomDiatonic'), note.get('staffStep')
+    shift = note.get('octaveShift', 0)
+    if (type(bottom) is not int or bottom not in LAYOUT or type(step) is not int
+            or type(shift) is not int or event.get('clefInferred')
+            or event.get('clefBottomDiatonic', bottom) != bottom
+            or event.get('octaveShift', 0) != shift):
+        return None
+    return (note['measureIndex'], note['staffCount'], note['staffIndex'], bottom + step + 7 * shift + offset)
+
+
+def _alterations(page, events, notes, owners):
+    """Index earlier owned attacks once. Tied pitch carry is not a new accidental."""
+    marks = printed_accidentals(page)
+    bars = {notes[i].get('measureIndex') for i in owners}
+    lanes = {}
+    for i, (note, event) in enumerate(zip(notes, events)):
+        if note.get('measureIndex') not in bars:
+            continue
+        value = note.get('writtenAccidental')
+        position = note.get('positionInMeasure')
+        if (type(value) is not int or value not in PRINTED_ACCIDENTALS
+                or type(position) not in (int, float) or not math.isfinite(position)
+                or type(event.get('sourceNoteIndex', i)) is not int or event.get('sourceNoteIndex', i) != i
+                or event_kind(note) != 'PITCHED' or event_kind(event) != 'PITCHED'
+                or any(field not in note or event.get(field) != note[field]
+                       for field in ('measureIndex', 'staffCount', 'staffIndex'))
+                or ((note.get('tiedFromPrevious') or event.get('tiedFromPrevious'))
+                    and marks.get(i) != value)):
+            continue
+        slot = _slot(note, event, 0)
+        if slot is None:
+            continue
+        alter = PRINTED_ACCIDENTALS[value][0]
+        octave, letter = divmod(slot[-1], 7)
+        if (octave + 1) * 12 + NATURAL[letter] + alter != event.get('writtenMidi', event.get('midi')):
+            continue
+        lanes.setdefault(slot, []).append((position, alter))
+    for lane in lanes.values():
+        lane.sort()
+    return lanes
+
+
 def bind(document):
     """Bind source-owned trills before score projection discards raw note identities."""
     key = document.get('initialKeyFifths', 0)
     pages = []
-    for page in document['pages']:
+    for page, key, _ in openings(document['pages'], key, page_keys=True):
         score = page.get('score', {})
         notes = score.get('notes', ())
         changes = sorted((row['measureIndex'], row['fifths']) for row in score.get('keyChanges', ()))
-        initial_key = page.get('initialKeyFifths', key)
         events = list(page['events'])
         changed = False
         for index, event in enumerate(events):
@@ -60,38 +107,33 @@ def bind(document):
         owners = [index for index, note in enumerate(notes)
                   if type(note.get('articulations')) is int and note['articulations'] & TYPE_MASK == TRILL]
         if owners and len(notes) == len(events):
+            lanes = None
             for index in owners:
                 event, note = events[index], notes[index]
                 flags = source_flags(page, index)
                 if (not flags or event_kind(event) != 'PITCHED' or event.get('guitarEffect')
                         or event.get('tremoloBeats') or event.get('glissando') or event.get('grace')):
                     continue
-                fifths = initial_key
+                fifths = key
                 for bar, value in changes:
                     if bar > note['measureIndex']:
                         break
                     fifths = value
                 neighbor_accidental = None
-                if not (flags >> 9) & 3 and type(note.get('staffStep')) is int:
-                    prior = [(other['positionInMeasure'], other['writtenAccidental'])
-                             for other in notes
-                             if event_kind(other) == 'PITCHED'
-                             and other.get('measureIndex') == note['measureIndex']
-                             and other.get('staffIndex') == note['staffIndex']
-                             and other.get('staffCount') == note['staffCount']
-                             and other.get('clefBottomDiatonic') == note.get('clefBottomDiatonic')
-                             and other.get('staffStep') == note['staffStep'] + 1
-                             and other.get('positionInMeasure', math.inf) <= note.get('positionInMeasure', -1)
-                             and other.get('writtenAccidental') in (-2, -1, 0, 1, 3)]
-                    if prior:
-                        neighbor_accidental = max(prior, key=lambda row: row[0])[1]
-                        if neighbor_accidental == 3:
-                            neighbor_accidental = 2
+                position = note.get('positionInMeasure')
+                if not (flags >> 9) & 3 and type(position) in (float, int) and math.isfinite(position):
+                    if lanes is None:
+                        lanes = _alterations(page, events, notes, owners)
+                    lane = lanes.get(_slot(note, event, 1), ())
+                    i = bisect_left(lane, (position,))
+                    if i:
+                        at, neighbor_accidental = lane[i - 1]
+                        if lane[bisect_left(lane, (at,))][1] != neighbor_accidental:
+                            continue  # Conflicting simultaneous signs have no unique owner.
                 upper = _upper_midi(event, note, flags, fifths, neighbor_accidental)
                 if upper is not None:
                     events[index] = dict(event, _trillUpperMidi=upper)
                     changed = True
-        key = changes[-1][1] if changes else initial_key
         pages.append(dict(page, events=events) if changed else page)
     return dict(document, pages=pages)
 
