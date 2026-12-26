@@ -49,7 +49,7 @@ public final class CompactFilledSecondTest {
         }
 
         List<Object> recover(Object fragment, boolean reserved) throws Exception {
-            var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverCompactFilledSeconds",
+            var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverCompactFilledChords",
                     List.class, List.class, List.class, List.class, byte[].class, byte[].class, byte[].class,
                     int.class, int.class, Set.class);
             method.setAccessible(true);

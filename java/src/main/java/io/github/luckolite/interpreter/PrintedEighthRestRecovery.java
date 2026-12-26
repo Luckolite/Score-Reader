@@ -423,7 +423,7 @@ final class PrintedEighthRestRecovery {
             for (var staff : staffs) {
                 if (staff.index() != rest.staffIndex() || staff.count() != rest.staffCount()) continue;
                 float gap = staff.gap();
-                if (!(gap >= 9 && gap <= h / 4f && rest.pageHeight() * h >= 1.45f * gap
+                if (!(gap >= 5.5f && gap <= h / 4f && rest.pageHeight() * h >= 1.45f * gap
                         && rest.pageHeight() * h <= 2.65f * gap
                         && ry >= staff.top() - gap && ry <= staff.bottom() + gap)) continue;
                 if (!ownsFlag(notes, rest, span, rx, ry, gap, gray, raw, w, h)) continue;
@@ -456,6 +456,8 @@ final class PrintedEighthRestRecovery {
     static boolean attachedFlag(byte[] ink, int w, int h, int x, int y, float gap, float dy) {
         int start = y - Math.round(1.38f * gap), end = y + Math.round(dy - .15f * gap);
         if (x < 0 || x + Math.ceil(1.25 * gap) >= w || start < 0 || end >= h) return false;
+        // Preserve a final return sample when the bend falls between pixel rows.
+        float lastReturn = gap < 9 ? (float) Math.ceil(.9f * gap) / gap : .9f;
         int shaft = 0, joins = 0, open = 0, returns = 0;
         for (int row = start; row <= end; row++) {
             int at = row * w + x;
@@ -466,14 +468,14 @@ final class PrintedEighthRestRecovery {
                 int i = 1;
                 while (i <= .48f * gap && (ink[at + i] & 255) <= 170) i++;
                 if (i > .48f * gap) joins++;
-            } else if (phase >= -.55f && phase <= .9f) {
+            } else if (phase >= -.55f && phase <= lastReturn) {
                 int i = Math.round(.22f * gap);
                 while (i <= 1.2f * gap && (ink[at + i] & 255) > 175) i++;
                 if (phase < .15f && i >= .57f * gap && i <= 1.15f * gap) open++;
                 if (phase >= .42f && i >= .32f * gap && i <= .75f * gap) returns++;
             }
         }
-        return shaft >= .91f * (end - start + 1) && joins >= .12f * gap
+        return shaft >= .91f * (end - start + 1) && joins >= (gap < 9 ? 2 : .12f * gap)
                 && open >= .35f * gap && returns >= .14f * gap;
     }
 

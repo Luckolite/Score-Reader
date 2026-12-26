@@ -8403,15 +8403,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "f35f5df6709110f51c45c83e8fbe1b2992daae8cdb18a438807302ad2bf2e32d",
+      "source_sha256": "ee9843877a117006896e4bb2fa527929e95c6bd1656ed9c25ea6dda4696f9d85",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "f35f5df6709110f51c45c83e8fbe1b2992daae8cdb18a438807302ad2bf2e32d",
+      "source_normalized_sha256": "ee9843877a117006896e4bb2fa527929e95c6bd1656ed9c25ea6dda4696f9d85",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "5a9582c74229e4a4fe533938df40eabb96430d80559cd54ca2afe4b89af5575d",
+      "standalone_sha256": "e33351d1569039513ac0c27041360aec9545ffe4f3ed351e8b5a165d2dcc280a",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "442b00ac98bcdee033fd03a5870990b87e505450",
+      "reviewed_app_commit": "d35fc99b29b4cbb5cbbbd58fbbeb872304dc9aa7",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8422,7 +8422,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "5a9582c74229e4a4fe533938df40eabb96430d80559cd54ca2afe4b89af5575d",
+      "standalone_normalized_sha256": "e33351d1569039513ac0c27041360aec9545ffe4f3ed351e8b5a165d2dcc280a",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8644,7 +8644,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Check displaced seconds against both images, the printed shaft, and independent staff clocks. Preserve genuine dots, opposed stems, and tremolo anchors."
+      "accuracy_review": "Prove inner C clefs locally before inheritance. Verify compact flag and third ownership against both exposures and require both meter copies and visible independent attacks before releasing numeral aliases."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -19639,18 +19639,18 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedEighthRestRecovery.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedEighthRestRecovery.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "a52439b6d39fc65e72e52951741e650c14e82632",
+      "reviewed_app_commit": "d35fc99b29b4cbb5cbbbd58fbbeb872304dc9aa7",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared printed eighth-rest recovery from the existing aligned and lowered rest proofs.",
-      "source_sha256": "8660ac711c02c1f899a38265535c928094cc656b412f8a1265052a6d2fe5d310",
-      "source_normalized_sha256": "8660ac711c02c1f899a38265535c928094cc656b412f8a1265052a6d2fe5d310",
-      "standalone_sha256": "f32527219e7e3cb9f7ee828de0bbd3b37589b132c6a0d6e2c19830683010d77e",
-      "standalone_normalized_sha256": "f32527219e7e3cb9f7ee828de0bbd3b37589b132c6a0d6e2c19830683010d77e",
+      "source_sha256": "3885119c283c43b714c3f812df10f74685041deb788716892e41729ede1d45be",
+      "source_normalized_sha256": "3885119c283c43b714c3f812df10f74685041deb788716892e41729ede1d45be",
+      "standalone_sha256": "dda6fa285859363b415a19bd728cb22f4da77a16ad0d26dbb97759dfb889c4f3",
+      "standalone_normalized_sha256": "dda6fa285859363b415a19bd728cb22f4da77a16ad0d26dbb97759dfb889c4f3",
       "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
       "deduplication_app_candidate_sha256": "09bf8373d477f5f758be4ab71c967cd16838dff1c39393fb0607be069ff25e08",
       "review_note": "Locate a missing printed eighth rest from a hand exchange and require matching bulb and tail ink. Retain separate pre-existing dotted versus framed recovery helpers.",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "accuracy_review": "Verify returning flags in both ink planes before assigning rests. Recover split hollow heads while retaining full-size owners. Preserve timed gestures during navigation."
+      "accuracy_review": "Prove inner C clefs locally before inheritance. Verify compact flag and third ownership against both exposures and require both meter copies and visible independent attacks before releasing numeral aliases."
     },
     "HarmonicEventNotation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/HarmonicEventNotation.java",
@@ -22480,16 +22480,17 @@
     },
     "InlineWholeMeterAlias.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/InlineWholeMeterAlias.java",
-      "source_sha256": "da39b023b7db5948d571f9ea1dae6f161fc37943f7a98a147ac77afb86ae5544",
-      "source_normalized_sha256": "be98d6e7ec04d1440b72d8cb3b597172965af893ff4c1fc9b8ea7af044fae9de",
+      "source_sha256": "e25576d93a310e9f8bc6f843299095874a13a3cf5105c1036b232b479d85fc92",
+      "source_normalized_sha256": "e25576d93a310e9f8bc6f843299095874a13a3cf5105c1036b232b479d85fc92",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeterNumeralWholeNoteAlias.java",
-      "standalone_sha256": "b88a0fecd02d91ae9681afe9e7f94c1e2bc73bec23ca76f9273012421f1a5730",
-      "standalone_normalized_sha256": "6ec1b9d543a3c83a694db42a3582f6baf8fa68218b369647affd776eb47ce7bb",
-      "reviewed_app_commit": "47180d9a0205d05650a5338b24574db12ae5a2da",
+      "standalone_sha256": "776f51e472a46cb253d3ea7bdb6ce0266381e5244dd5e3ea829175f5cc4ba5f0",
+      "standalone_normalized_sha256": "776f51e472a46cb253d3ea7bdb6ce0266381e5244dd5e3ea829175f5cc4ba5f0",
+      "reviewed_app_commit": "d35fc99b29b4cbb5cbbbd58fbbeb872304dc9aa7",
       "paired_source_review": "The app combines whole-head and detached 3/4 ownership using a supplied meter reader. Standalone splits detached 3/4 into InlineTripleMeterNoteAlias, uses the bundled font reader and propagates both captures in SheetInterpreter. Both retain proven 2/4 and 4/4 restart meters, paired openings and inline 3/8.",
       "reviewed_source_state": "committed-app-source",
       "sequence34_review": "The app uses musical OCR evidence and the reader uses the font matcher. Both check paired glyph geometry and exclude unsupported numeral heads.",
-      "review_note": "The app uses musical OCR evidence and the reader uses the font matcher. Both check paired glyph geometry and exclude unsupported numeral heads."
+      "review_note": "The app uses musical OCR evidence and the reader uses the font matcher. Both check paired glyph geometry and exclude unsupported numeral heads.",
+      "accuracy_review": "Prove inner C clefs locally before inheritance. Verify compact flag and third ownership against both exposures and require both meter copies and visible independent attacks before releasing numeral aliases."
     },
     "printed-beams.java.inc": {
       "source_path": "tools/guide-sources/fragments/printed-beams.java.inc",
@@ -24120,14 +24121,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedOpeningMeterAliasTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedOpeningMeterAliasTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "6353c125ffd3d8788ad38448727127d9e7ac8bd6067d8e046d95ada3eaf1c1fb",
-      "source_normalized_sha256": "4e7ff6e8db89cf2902a744d14678909c842e71c64e6e84f60fc22a19156504c8",
-      "standalone_sha256": "60f424a76db7582cc144e53d7d2f06bc06756351d2e97867a31e8c4224161873",
-      "standalone_normalized_sha256": "b8991ce0d40b1b0c136d0d92299b6c4fada8e3b3bc4cf6bbd18e05779f73c49f",
-      "reviewed_app_commit": "47180d9a0205d05650a5338b24574db12ae5a2da",
+      "source_sha256": "5cd1260fdc1ce1b3861d040484cb5b8df5c6a4aea883a5e9071fc95656d6fcfb",
+      "source_normalized_sha256": "5cd1260fdc1ce1b3861d040484cb5b8df5c6a4aea883a5e9071fc95656d6fcfb",
+      "standalone_sha256": "55660856453e66143e411a814a5d174aca9ca97f7057e9fd7d14801dda0fe2fe",
+      "standalone_normalized_sha256": "55660856453e66143e411a814a5d174aca9ca97f7057e9fd7d14801dda0fe2fe",
+      "reviewed_app_commit": "d35fc99b29b4cbb5cbbbd58fbbeb872304dc9aa7",
       "reviewed_source_state": "committed-app-source",
       "sequence34_review": "Equivalent opening meter and pickup controls use the native font binding and the standalone inline meter API respectively.",
-      "review_note": "Equivalent opening meter and pickup controls use the native font binding and the standalone inline meter API respectively."
+      "review_note": "Equivalent opening meter and pickup controls use the native font binding and the standalone inline meter API respectively.",
+      "accuracy_review": "Prove inner C clefs locally before inheritance. Verify compact flag and third ownership against both exposures and require both meter copies and visible independent attacks before releasing numeral aliases."
     },
     "RepeatedBarEntrance.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedBarEntrance.java",
@@ -26178,11 +26180,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SquareAltoClef.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SquareAltoClef.java",
       "license": "Apache-2.0",
-      "source_sha256": "9641bd9b5bafbab2924436825c24c0a772e6b17e0248f47c1985c428ae67f41c",
-      "source_normalized_sha256": "9641bd9b5bafbab2924436825c24c0a772e6b17e0248f47c1985c428ae67f41c",
-      "standalone_sha256": "33e9a7c4e83a44bf0bb371a6a37e6cabefab51282a0b9e604c0b0ceeb13a440d",
-      "standalone_normalized_sha256": "33e9a7c4e83a44bf0bb371a6a37e6cabefab51282a0b9e604c0b0ceeb13a440d",
-      "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
+      "source_sha256": "510eb118da1fdfba947575c5146473035078b26b3bccf6a910d4ba65279b1787",
+      "source_normalized_sha256": "510eb118da1fdfba947575c5146473035078b26b3bccf6a910d4ba65279b1787",
+      "standalone_sha256": "046c4e3c1e261e6e9a60ed2d8f1724a18d8f01dfe79b3d39b978f8caa146a73b",
+      "standalone_normalized_sha256": "046c4e3c1e261e6e9a60ed2d8f1724a18d8f01dfe79b3d39b978f8caa146a73b",
+      "reviewed_app_commit": "d35fc99b29b4cbb5cbbbd58fbbeb872304dc9aa7",
       "reviewed_source_state": "committed-app-source",
       "sequence42_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
@@ -26190,17 +26192,18 @@
       "sequence45_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
       "sequence52_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
       "sequence84_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
-      "sequence86_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef."
+      "sequence86_review": "Reviewed corresponding optical and timing changes in both implementations of SquareAltoClef.",
+      "accuracy_review": "Prove inner C clefs locally before inheritance. Verify compact flag and third ownership against both exposures and require both meter copies and visible independent attacks before releasing numeral aliases."
     },
     "SquareAltoClefTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SquareAltoClefTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SquareAltoClefTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "d4bb12433a716bc6f4c71fd92c5ecefb36d085189104772501125e2b6708eeb2",
-      "source_normalized_sha256": "d4bb12433a716bc6f4c71fd92c5ecefb36d085189104772501125e2b6708eeb2",
-      "standalone_sha256": "1b8ac61dc15719dda11c9e9a88908c18908247e94e81bcf16286d9d9b481921e",
-      "standalone_normalized_sha256": "1b8ac61dc15719dda11c9e9a88908c18908247e94e81bcf16286d9d9b481921e",
-      "reviewed_app_commit": "b286cf458a0ae0af97f43dc11e23b5fd61eaacd5",
+      "source_sha256": "73a32a50c5b468b346bf10e9127509f8457f5a31765875afbe9a2ac19051adfa",
+      "source_normalized_sha256": "73a32a50c5b468b346bf10e9127509f8457f5a31765875afbe9a2ac19051adfa",
+      "standalone_sha256": "74aa089d365ea19d606883eb3db241025ab86256f8dbbac231001d40881c1936",
+      "standalone_normalized_sha256": "74aa089d365ea19d606883eb3db241025ab86256f8dbbac231001d40881c1936",
+      "reviewed_app_commit": "d35fc99b29b4cbb5cbbbd58fbbeb872304dc9aa7",
       "reviewed_source_state": "committed-app-source",
       "sequence42_review": "Procedural paired controls for SquareAltoClef.",
       "review_note": "Procedural paired controls for SquareAltoClef.",
@@ -26208,7 +26211,8 @@
       "sequence45_review": "Procedural paired controls for SquareAltoClef.",
       "sequence52_review": "Procedural paired controls for SquareAltoClef.",
       "sequence84_review": "Procedural paired controls for SquareAltoClef.",
-      "sequence86_review": "Procedural paired controls for SquareAltoClef."
+      "sequence86_review": "Procedural paired controls for SquareAltoClef.",
+      "accuracy_review": "Prove inner C clefs locally before inheritance. Verify compact flag and third ownership against both exposures and require both meter copies and visible independent attacks before releasing numeral aliases."
     },
     "StackedLyricOctaveTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StackedLyricOctaveTest.java",
@@ -32927,12 +32931,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/AttachedFlagRestTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AttachedFlagRestTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "0df76c1774e5c8937e35b15a8981b2c355be17d7276e430b66d8c1bf77e913b2",
-      "source_normalized_sha256": "0df76c1774e5c8937e35b15a8981b2c355be17d7276e430b66d8c1bf77e913b2",
-      "standalone_sha256": "2c173fed8da96e0edcb8d8b28d608b1608b7a4121850008b281d0f6e04dbef73",
-      "standalone_normalized_sha256": "2c173fed8da96e0edcb8d8b28d608b1608b7a4121850008b281d0f6e04dbef73",
-      "reviewed_app_commit": "a52439b6d39fc65e72e52951741e650c14e82632",
-      "accuracy_review": "Verify returning flags in both ink planes before assigning rests. Recover split hollow heads while retaining full-size owners. Preserve timed gestures during navigation."
+      "source_sha256": "2d7ad68ec17f9bb3f050ec788ea7d3001c0dfe5ffdeb0da1c855f8d21c14c5b4",
+      "source_normalized_sha256": "2d7ad68ec17f9bb3f050ec788ea7d3001c0dfe5ffdeb0da1c855f8d21c14c5b4",
+      "standalone_sha256": "a83593717793c6a899c0a265f952802b310c23b1277eea1f1ea6b1c4fbcab6a2",
+      "standalone_normalized_sha256": "a83593717793c6a899c0a265f952802b310c23b1277eea1f1ea6b1c4fbcab6a2",
+      "reviewed_app_commit": "d35fc99b29b4cbb5cbbbd58fbbeb872304dc9aa7",
+      "accuracy_review": "Prove inner C clefs locally before inheritance. Verify compact flag and third ownership against both exposures and require both meter copies and visible independent attacks before releasing numeral aliases."
     },
     "DisplacedHalfPairTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedHalfPairTest.java",
@@ -33374,12 +33378,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactFilledSecondTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactFilledSecondTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "df884f29356bf60263484b0c928466f155e2ca1e094c1b6e265dbd5ed3b9ab90",
-      "source_normalized_sha256": "df884f29356bf60263484b0c928466f155e2ca1e094c1b6e265dbd5ed3b9ab90",
-      "standalone_sha256": "955b9197ab78e45c1ebada6d03243cf2d396cb19246358adb533dfbb42bd9f6a",
-      "standalone_normalized_sha256": "955b9197ab78e45c1ebada6d03243cf2d396cb19246358adb533dfbb42bd9f6a",
-      "reviewed_app_commit": "442b00ac98bcdee033fd03a5870990b87e505450",
-      "accuracy_review": "Check displaced seconds against both images, the printed shaft, and independent staff clocks. Preserve genuine dots, opposed stems, and tremolo anchors."
+      "source_sha256": "10764c11d6e81917db33d10d3bbeb5749d469eaabfb2b6221862dadf3f2ed3d2",
+      "source_normalized_sha256": "10764c11d6e81917db33d10d3bbeb5749d469eaabfb2b6221862dadf3f2ed3d2",
+      "standalone_sha256": "4465d1e2a613922d94da37008fff3740569795734d82cd6666e10ed76101ec53",
+      "standalone_normalized_sha256": "4465d1e2a613922d94da37008fff3740569795734d82cd6666e10ed76101ec53",
+      "reviewed_app_commit": "d35fc99b29b4cbb5cbbbd58fbbeb872304dc9aa7",
+      "accuracy_review": "Prove inner C clefs locally before inheritance. Verify compact flag and third ownership against both exposures and require both meter copies and visible independent attacks before releasing numeral aliases."
     },
     "DisplacedSecondReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedSecondReviewTest.java",
@@ -33468,6 +33472,28 @@
       "standalone_normalized_sha256": "dbe5803e64a66b1b25a913ea735dd57531ff0f4aa34edc1dd33deda926388073",
       "reviewed_app_commit": "35d21c15682c08ea59388d0b2630ee17de2479a3",
       "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules."
+    },
+    "CompactFilledThirdTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactFilledThirdTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactFilledThirdTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "6f3dae46b697b651ceb5f4d88a9db26d7914bec7e87870997e713ef7db72bb30",
+      "source_normalized_sha256": "6f3dae46b697b651ceb5f4d88a9db26d7914bec7e87870997e713ef7db72bb30",
+      "standalone_sha256": "91ac73a5fca857b6d31774da34884ca9850a2f9152ebdffa91399a2630ab4991",
+      "standalone_normalized_sha256": "91ac73a5fca857b6d31774da34884ca9850a2f9152ebdffa91399a2630ab4991",
+      "reviewed_app_commit": "d35fc99b29b4cbb5cbbbd58fbbeb872304dc9aa7",
+      "accuracy_review": "Prove inner C clefs locally before inheritance. Verify compact flag and third ownership against both exposures and require both meter copies and visible independent attacks before releasing numeral aliases."
+    },
+    "InlineMeterLowerDigit.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/InlineMeterLowerDigit.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/InlineMeterLowerDigit.java",
+      "license": "Apache-2.0",
+      "source_sha256": "97b05a6d7a861d25298cb59f7f943f23975bbf6c53919166afed0d57cf6da8a7",
+      "source_normalized_sha256": "97b05a6d7a861d25298cb59f7f943f23975bbf6c53919166afed0d57cf6da8a7",
+      "standalone_sha256": "da1e0bf4094946e0a724b53bc405b63047e250ba0291d46e2c610ebff3468775",
+      "standalone_normalized_sha256": "da1e0bf4094946e0a724b53bc405b63047e250ba0291d46e2c610ebff3468775",
+      "reviewed_app_commit": "d35fc99b29b4cbb5cbbbd58fbbeb872304dc9aa7",
+      "accuracy_review": "Prove inner C clefs locally before inheritance. Verify compact flag and third ownership against both exposures and require both meter copies and visible independent attacks before releasing numeral aliases."
     }
   },
   "finite_curved_approach_review": {

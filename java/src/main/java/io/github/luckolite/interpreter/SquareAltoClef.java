@@ -357,4 +357,21 @@ final class SquareAltoClef {
         }
         return upperArm && lowerArm && spines >= 2 * gap && open >= .55f * gap && upper >= .25f * gap && lower >= .25f * gap;
     }
+
+    // Resolve each system before applying a carried clef. The opening rule
+    // anchors the search and both images must agree on which line hosts C.
+    static int innerOpening(byte[] gray, byte[] original, int w, int h, float left, float bottom, float gap) {
+        if (gray == null || original == null || original == gray || gray.length != (long) w * h
+                || original.length != gray.length || !(left > 2 * gap && left < w)) return ScoreNoteEvent.CLEF_UNKNOWN;
+        int sign = opening(gray, w, h, left, bottom, gap);
+        return sign != ScoreNoteEvent.CLEF_UNKNOWN && sign == opening(original, w, h, left, bottom, gap)
+                ? sign : ScoreNoteEvent.CLEF_UNKNOWN;
+    }
+
+    private static int opening(byte[] ink, int w, int h, float left, float bottom, float gap) {
+        boolean alto = historical(ink, w, h, left, bottom - 2 * gap, gap, null) == ScoreNoteEvent.CLEF_ALTO;
+        boolean tenor = historical(ink, w, h, left, bottom - 3 * gap, gap, null) == ScoreNoteEvent.CLEF_ALTO;
+        if (alto == tenor) return ScoreNoteEvent.CLEF_UNKNOWN;
+        return alto ? ScoreNoteEvent.CLEF_ALTO : ScoreNoteEvent.CLEF_TENOR;
+    }
 }

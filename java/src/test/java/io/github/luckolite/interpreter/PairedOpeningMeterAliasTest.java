@@ -73,8 +73,66 @@ public final class PairedOpeningMeterAliasTest {
         assertEquals(notes, result.notes());
     }
 
+    @Test
+    public void inlineCopiesOwnOnlyTheAliasedDigitsBeforeTheFirstAttacks() throws Exception {
+        byte[] image = divided('7', '8');
+        var upper = digitAlias(0, UPPER);
+        var lower = digitAlias(1, LOWER);
+        var a = new ScoreNoteEvent(1, .23f, 2, 0, 2, .19f, false, 0, 1);
+        var b = new ScoreNoteEvent(1, .37f, 3, 1, 2, .68f, false, 0, 1);
+        var previous = new ScoreNoteEvent(0, .5f, 3, 1, 2, .68f, false, 0, 1);
+        for (var notes : List.of(List.of(previous, upper, a, b), List.of(previous, lower, upper, a, b))) {
+            var result = capture(image, image, notes, inlineMeasures());
+            assertEquals(List.of(previous, a, b), result.notes());
+            assertEquals(List.of(new ScoreMeterChange(1, 7, 8)), result.inlineMeters());
+        }
+    }
+
+    @Test
+    public void inlineCopiesRequireDividerAgreementAndIndependentMusicalAttacks() throws Exception {
+        byte[] image = divided('7', '8');
+        var upper = digitAlias(0, UPPER);
+        var lower = digitAlias(1, LOWER);
+        var a = new ScoreNoteEvent(1, .23f, 2, 0, 2, .19f, false, 0, 1);
+        var b = new ScoreNoteEvent(1, .37f, 3, 1, 2, .68f, false, 0, 1);
+        var notes = List.of(upper, lower, a, b);
+        var blank = page('7', '8');
+        assertEquals(notes, capture(blank, blank, notes, inlineMeasures()).notes());
+        assertEquals(notes, capture(image, divided('3', '4'), notes, inlineMeasures()).notes());
+        for (var control : List.of(List.of(upper, lower, b), List.of(upper.withBoundaryTies(1), lower, a, b),
+                List.of(upper.withStemDirection(1), lower, a, b),
+                List.of(upper.withWrittenAccidental(1), lower, a, b),
+                List.of(upper, lower, a.withPositionInMeasure(.09f), b))) {
+            var result = capture(image, image, control, inlineMeasures());
+            assertEquals(control, result.notes());
+            assertEquals(List.of(), result.inlineMeters());
+        }
+    }
+
+    private static ScoreNoteEvent digitAlias(int staff, int row) {
+        return new ScoreNoteEvent(1, (CENTER - 63f) / (RIGHT - 63), 1, staff, 2,
+                (row + 3.5f * GAP) / HEIGHT, false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1f);
+    }
+
+    private static List<MeasureRegion> inlineMeasures() {
+        return List.of(new MeasureRegion(.03f, 47f / WIDTH, .05f, .9f),
+                new MeasureRegion(63f / WIDTH, (float) RIGHT / WIDTH, .05f, .9f));
+    }
+
+    private static byte[] divided(char top, char bottom) throws Exception {
+        var pixels = page(top, bottom);
+        for (int y = UPPER; y <= LOWER + 4 * GAP; y++) pixels[y * WIDTH + 55] = 0;
+        return pixels;
+    }
+
     private static MeterNumeralWholeNoteAlias.Capture capture(
             byte[] gray, byte[] source, List<ScoreNoteEvent> notes) {
+        var measure = new MeasureRegion((float) LEFT / WIDTH, (float) RIGHT / WIDTH, .05f, .9f);
+        return capture(gray, source, notes, List.of(measure));
+    }
+
+    private static MeterNumeralWholeNoteAlias.Capture capture(
+            byte[] gray, byte[] source, List<ScoreNoteEvent> notes, List<MeasureRegion> measures) {
         byte[] labels = new byte[gray.length];
         for (int staff : new int[]{UPPER, LOWER}) {
             for (int y = staff; y <= staff + 4 * GAP; y++) {
@@ -84,8 +142,7 @@ public final class PairedOpeningMeterAliasTest {
                 }
             }
         }
-        var measure = new MeasureRegion((float) LEFT / WIDTH, (float) RIGHT / WIDTH, .05f, .9f);
-        return MeterNumeralWholeNoteAlias.capture(notes, List.of(measure), labels, gray, source, WIDTH, HEIGHT);
+        return MeterNumeralWholeNoteAlias.capture(notes, measures, labels, gray, source, WIDTH, HEIGHT);
     }
 
     private static List<ScoreNoteEvent> notes() {

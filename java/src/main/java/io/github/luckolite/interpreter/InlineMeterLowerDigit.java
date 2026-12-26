@@ -78,4 +78,97 @@ final class InlineMeterLowerDigit {
         return MusicalOcrEvidence.fontMeter(
                 reading.text(), reading.topScore(), reading.bottomScore(), Set.of(), Set.of());
     }
+
+    record Paired(List<ScoreNoteEvent> notes, List<ScoreMeterChange> changes) {}
+
+    /** Both staves must print the same fraction before we release even one segmented digit. */
+    static Paired paired(List<ScoreNoteEvent> notes, List<MeasureRegion> measures, byte[] labels,
+            byte[] gray, byte[] original, int width, int height, List<ScoreMeterChange> existing) {
+        var bars = new java.util.BitSet();
+        for (var note : notes) {
+            int bar = note.measureIndex();
+            if (bar > 0 && bar < measures.size() && note.positionInMeasure() <= .13f
+                    && note.staffStep() > 0 && note.staffStep() < 8 && note.beamCount() == 0
+                    && pairedDigit(note) && measures.get(bar).top() < measures.get(bar - 1).bottom())
+                bars.set(bar);
+        }
+        if (bars.isEmpty()) return null;
+        var staffs = RawStaffLineDetector.detect(gray, width, height);
+        var changes = new java.util.ArrayList<>(existing);
+        var removed = new java.util.HashSet<ScoreNoteEvent>();
+        for (int bar = bars.nextSetBit(0); bar >= 0; bar = bars.nextSetBit(bar + 1)) {
+            var region = measures.get(bar);
+            var pair = staffs.stream().filter(lines -> lines.top() >= region.top() * height
+                    && lines.bottom() <= region.bottom() * height).toList();
+            if (pair.size() != 2 || Math.abs(pair.get(0).gap() - pair.get(1).gap()) > pair.get(0).gap() * .12f)
+                continue;
+            var change = pairedChange(bar, pair, measures, notes, labels, gray, original, width, height, removed);
+            if (change != null) changes.add(change);
+        }
+        if (removed.isEmpty()) return null;
+        return new Paired(notes.stream().filter(note -> !removed.contains(note)).toList(), List.copyOf(changes));
+    }
+
+    private static boolean pairedDigit(ScoreNoteEvent note) {
+        return note.staffCount() == 2 && note.kind() == ScoreNoteEvent.Kind.PITCHED
+                && note.visualSize() == ScoreNoteEvent.VisualSize.FULL && note.stemDirection() == 0
+                && ((note.beamCount() == 0 && note.unbeamedDurationBeats() == 1)
+                        || (note.beamCount() == 1 && note.unbeamedDurationBeats() == 0))
+                && note.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && note.tupletDivisor() == 1 && note.articulations() == 0 && note.augmentationDots() == 0
+                && note.leadingRestBeats() == 0 && note.followingRestBeats() == 0
+                && note.harmonicSemitones() == 0 && note.octaveShift() == 0
+                && !note.tiedFromPrevious() && note.boundaryTies() == 0 && !note.crossStaffBeam();
+    }
+
+    private static ScoreMeterChange pairedChange(
+            int bar, List<RawStaffLineDetector.StaffLines> pair, List<MeasureRegion> measures,
+            List<ScoreNoteEvent> notes, byte[] labels, byte[] gray, byte[] original,
+            int width, int height, Set<ScoreNoteEvent> removed) {
+        var region = measures.get(bar);
+        float seam = (measures.get(bar - 1).right() + region.left()) * width * .5f;
+        if (!Float.isFinite(seam) || seam <= 0 || seam >= width) return null;
+        var aliases = new java.util.ArrayList<ScoreNoteEvent>();
+        String number = null;
+        for (int staff = 0; staff < 2; staff++) {
+            var lines = pair.get(staff);
+            float gap = lines.gap();
+            if (gap < 8 || gap > 32 || lines.top() < gap || lines.bottom() + gap >= height) return null;
+            var frame = new PlayingTechniqueDetector.Staff(lines.top(), lines.bottom(), gap, staff, 2);
+            int divider = PrintedCadenceDurations.boundaryColumn(gray, width, frame, seam, true, false);
+            int sourceDivider = PrintedCadenceDurations.boundaryColumn(original, width, frame, seam, true, false);
+            if (divider < 0 || sourceDivider < 0 || Math.abs(divider - seam) > .5f * gap
+                    || Math.abs(divider - sourceDivider) > .22f * gap) return null;
+            int left = divider + Math.round(.4f * gap), right = divider + Math.round(2.55f * gap);
+            if (right >= region.right() * width || right > width) return null;
+            var crop = new MeterChangeDetector.Crop(left, Math.round(lines.top() - gap * .2f),
+                    right, Math.round(lines.bottom() + gap * .25f), lines.top(), gap);
+            if (MeterChangeDetector.followingMeasure(crop, width, height, measures) != bar) return null;
+            boolean attack = false;
+            for (var note : notes) {
+                if (note.measureIndex() != bar) continue;
+                if (note.staffCount() != 2 || note.staffIndex() < 0 || note.staffIndex() > 1) return null;
+                if (note.staffIndex() != staff) continue;
+                float x = printedX(note, region, width), y = note.pageY() * height;
+                if (!Float.isFinite(x + y)) return null;
+                if (x >= right + gap * .75f) {
+                    if (note.kind() == ScoreNoteEvent.Kind.PITCHED) attack = true;
+                    continue;
+                }
+                if (!pairedDigit(note) || x < left || x >= right || y < lines.top() || y > lines.bottom()
+                        || !MeterSignatureGeometry.noteheadInk(labels, gray, width, crop, x, y)
+                        || !MeterSignatureGeometry.noteheadInk(labels, original, width, crop, x, y)) return null;
+                aliases.add(note);
+            }
+            if (!attack) return null;
+            String reading = read(gray, width, height, crop);
+            if (reading.isBlank() || number != null && !number.equals(reading)
+                    || !reading.equals(read(original, width, height, crop))) return null;
+            number = reading;
+        }
+        if (aliases.isEmpty()) return null;
+        removed.addAll(aliases);
+        var digits = number.split("/");
+        return new ScoreMeterChange(bar, Integer.parseInt(digits[0]), Integer.parseInt(digits[1]));
+    }
 }

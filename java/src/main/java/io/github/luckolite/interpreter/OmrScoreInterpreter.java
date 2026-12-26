@@ -2368,7 +2368,7 @@ final class OmrScoreInterpreter {
         recoverChordBand(staffs, heads, recoveredFilledFragmentHeads, symbolComponents, labels, gray, annotationGray, width, height);
         recoverDoubleRailEnds(symbolComponents, heads, recoveredFilledFragmentHeads, staffs, gray, annotationGray, width, height);
         var reservedHeads = tremoloEndpoints(pairedProbe, pairedComponents);
-        recoverCompactFilledSeconds(staffs, heads, recoveredFilledFragmentHeads, symbolComponents,
+        recoverCompactFilledChords(staffs, heads, recoveredFilledFragmentHeads, symbolComponents,
                 labels, gray, annotationGray, width, height, reservedHeads);
         recoverNarrowStacks(labels, gray, annotationGray, width, height, staffs, heads, recoveredFilledFragmentHeads);
         recoverOpposedHeads(symbolComponents, heads, staffs, labels, gray, annotationGray, width, height);
@@ -14339,6 +14339,13 @@ final class OmrScoreInterpreter {
                         && prev.aligned(choir.get(staffs.get(staff.index - 2)))
                         && !choir.get(staffs.get(staff.index - 2)).dots();
             }
+            if (staff.count >= 3 && staffs.size() > staff.count && staff.index > 0
+                    && staff.index + 1 < staff.count && firstNoteX < width && mark == null
+                    && (clefs.isEmpty() || clefs.get(0).x > firstNoteX)) {
+                int local = SquareAltoClef.innerOpening(gray, source, width, height,
+                        firstNoteX, staff.bottom, gap);
+                if (local != ScoreNoteEvent.CLEF_UNKNOWN) initial = local;
+            }
             if (staff.count == 1 && firstNoteX < width && initial == ScoreNoteEvent.CLEF_UNKNOWN
                     && (clefs.isEmpty() || clefs.get(0).x > firstNoteX || clefs.get(0).clef == ScoreNoteEvent.CLEF_BASS)) {
                 // Either bowl may look like a bass clef or a detached head.
@@ -24351,13 +24358,104 @@ final class OmrScoreInterpreter {
         return anchors;
     }
 
+    /** A compact third can lose its lower head to the key or symbol mask.
+     * Check both lobes and the shaft on the original and prepared paper. */
+    private static Component compactLowerThird(Component upper, Staff staff, byte[] labels, byte[] gray,
+            byte[] raw, int width, int height) {
+        float g = staff.pitchGap;
+        if (g < 5 || g > 8 || upper.area < .5f * g * g || upper.maxX - upper.minX + 1 < .75f * g
+                || upper.maxX - upper.minX + 1 > 1.48f * g || upper.maxY - upper.minY + 1 < .8f * g
+                || upper.maxY - upper.minY + 1 > 1.63f * g) return null;
+        float bottom = staff.pitchBottom + staff.pitchSlope * (upper.centerX - width * .5f);
+        int step = Math.round((bottom - upper.centerY) * 2 / g);
+        int x = Math.round(upper.centerX), y = Math.round(bottom - step * g * .5f);
+        if (step < 1 || step > 10 || x < g || x + g >= width || y < g || y + 2.7f * g >= height) return null;
+        int r = Math.round(.72f * g), center = Math.round(y + g);
+        int mixed = 0;
+        for (int row = center - 1; row <= center + 1; row++) {
+            for (int col = x - r; col <= x + r; col++) {
+                int at = row * width + col;
+                if ((labels[at] == OmrMeasurePostProcessor.SYMBOL || labels[at] == OmrMeasurePostProcessor.CLEF_OR_KEY)
+                        && (gray[at] & 255) < 130 && (raw[at] & 255) < 130) mixed++;
+            }
+        }
+        if (mixed < 1.8f * g) return null;
+        int waist = width;
+        for (int row = y - 1; row <= center + 1; row++) {
+            int ink = 0;
+            for (int col = x - r; col <= x + r; col++) {
+                int at = row * width + col;
+                if ((raw[at] & 255) < 130 && (gray[at] & 255) < 130) ink++;
+            }
+            if (ink > 1.48f * g || ink < .36f * g) return null;
+            if (row <= y + 1 || row >= center - 1) {
+                if (ink < .78f * g) return null;
+            } else waist = Math.min(waist, ink);
+        }
+        if (waist > .84f * g) return null;
+        for (int edge : new int[] {Math.round(y - .7f * g), Math.round(y + 1.7f * g)}) {
+            int ink = 0;
+            for (int col = x - r; col <= x + r; col++) {
+                int at = edge * width + col;
+                if ((raw[at] & 255) < 130 || (gray[at] & 255) < 130) ink++;
+            }
+            if (ink > .58f * g) return null;
+        }
+        int start = Math.round(y + g * 1.55f), end = Math.round(y + g * 2.5f);
+        for (int col = x - r; col <= x - .3f * g; col++) {
+            int shaft = 0;
+            for (int row = start; row < end; row++) {
+                int at = row * width + col;
+                if (labels[at] == OmrMeasurePostProcessor.STEM_OR_REST
+                        && (gray[at] & 255) < 180 && (raw[at] & 255) < 180) shaft++;
+            }
+            if (shaft < (end - start) * .65f) continue;
+            int radius = Math.round(g * .5f);
+            return new Component(Math.round(.7f * g * g), x - radius, x + radius,
+                    center - radius, center + radius, upper.centerX, bottom - (step - 2) * g * .5f);
+        }
+        return null;
+    }
+
+    private static void recoverCompactThirds(List<Staff> staffs, List<Component> heads,
+            List<Component> filled, byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            java.util.Set<Component> protectedHeads) {
+        int count = heads.size();
+        for (int i = 0; i < count; i++) {
+            var upper = heads.get(i);
+            var staff = nearestHeadStaff(staffs, upper.centerY);
+            if (staff == null || staff.count != 2 || protectedHeads.contains(upper)) continue;
+            var partner = compactLowerThird(upper, staff, labels, gray, raw, width, height);
+            if (partner == null || filled.contains(upper)) continue;
+            float g = staff.pitchGap;
+            int fragment = -1;
+            for (int j = 0; j < heads.size(); j++) {
+                var other = heads.get(j);
+                if (other == upper || Math.abs(other.centerX - partner.centerX) >= .8f * g
+                        || Math.abs(other.centerY - partner.centerY) >= .8f * g) continue;
+                if (fragment >= 0 || other.area > .18f * g * g || protectedHeads.contains(other)
+                        || Math.abs(other.centerY - partner.centerY) > .48f * g) {
+                    fragment = -2;
+                    break;
+                }
+                fragment = j;
+            }
+            if (fragment == -2) continue;
+            if (fragment >= 0) {
+                filled.remove(heads.set(fragment, partner));
+            } else heads.add(partner);
+            filled.add(partner);
+        }
+    }
+
     // At small scales the two heads may be one symbol with only a small
     // notehead fragment surviving. Hand the complete body to rhythm detection
     // so both pitches use the same center stem, onset and number of flags.
-    private static void recoverCompactFilledSeconds(List<Staff> staffs, List<Component> heads,
+    private static void recoverCompactFilledChords(List<Staff> staffs, List<Component> heads,
             List<Component> filled, List<Component> symbols, byte[] labels, byte[] gray,
             byte[] raw, int width, int height, java.util.Set<Component> protectedHeads) {
         if (!sameRaster(gray, raw) || !sameRaster(gray, labels) || !hasCompactStaff(staffs)) return;
+        recoverCompactThirds(staffs, heads, filled, labels, gray, raw, width, height, protectedHeads);
         for (var symbol : symbols) {
             if (symbol.area < 16 || symbol.area > 160) continue;
             var staff = nearestHeadStaff(staffs, symbol.centerY);

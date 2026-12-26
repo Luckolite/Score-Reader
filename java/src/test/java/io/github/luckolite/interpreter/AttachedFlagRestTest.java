@@ -38,20 +38,33 @@ public final class AttachedFlagRestTest {
     }
 
     @Test public void returningStrokeAttachedToPrintedShaft() {
-        for (int gap : new int[]{10, 12, 15, 20, 26}) {
+        for (int gap : new int[]{6, 7, 8, 10, 12, 15, 20, 26}) {
             var ink = draw(gap, true, true, true);
             assertEquals("gap " + gap, 0, retained(gap, ink, ink.clone(), 1, 0));
         }
     }
 
     @Test public void detachedRestAndConflictingOriginalStay() {
-        var ink = draw(20, true, true, true);
-        for (var control : List.of(draw(20, false, true, true),
-                draw(20, true, false, true), draw(20, true, true, false))) {
-            assertEquals(1, retained(20, ink, control, 1, 0));
-            assertEquals(1, retained(20, control, ink, 1, 0));
+        for (int gap : new int[]{6, 7, 8, 20}) {
+            var ink = draw(gap, true, true, true);
+            for (var control : List.of(draw(gap, false, true, true),
+                    draw(gap, true, false, true), draw(gap, true, true, false))) {
+                assertEquals(1, retained(gap, ink, control, 1, 0));
+                assertEquals(1, retained(gap, control, ink, 1, 0));
+            }
+            assertEquals(1, retained(gap, ink, ink, 0, 0));
+            assertEquals(1, retained(gap, ink, ink, 1, 1));
         }
-        assertEquals(1, retained(20, ink, ink, 0, 0));
-        assertEquals(1, retained(20, ink, ink, 1, 1));
+    }
+
+    @Test public void compactReturnCanFallOnTheLastRoundedRow() {
+        var paper = draw(6, true, true, false);
+        assertEquals(1, retained(6, paper, paper.clone(), 1, 0));
+        Arrays.fill(paper, 36 * 60 + 25, 36 * 60 + 33, (byte) 245);
+        paper[36 * 60 + 28] = 65;
+        assertEquals(0, retained(6, paper, paper.clone(), 1, 0));
+        // One joining row can be an intersecting staff line.
+        for (int y : new int[]{22, 23}) Arrays.fill(paper, y * 60 + 25, y * 60 + 30, (byte) 245);
+        assertEquals(1, retained(6, paper, paper.clone(), 1, 0));
     }
 }

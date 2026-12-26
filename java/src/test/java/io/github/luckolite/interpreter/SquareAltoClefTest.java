@@ -190,4 +190,19 @@ public class SquareAltoClefTest {
         for (int y = 0; y < H; y++) Arrays.fill(g, y * W, y * W + 72, (byte) 255);
         assertFalse(SquareAltoClef.openingSharp(g, W, H, 54, 276, 20, 124, 180));
     }
+
+    @Test public void systemOpeningDistinguishesTwoCPositionsAndConflictingImages() {
+        oldStyle(236);
+        byte[] alto = g.clone();
+        oldStyle(216);
+        byte[] tenor = g.clone();
+        assertEquals(ScoreNoteEvent.CLEF_ALTO,
+                SquareAltoClef.innerOpening(alto, alto.clone(), W, H, 150, 276, 20));
+        assertEquals(ScoreNoteEvent.CLEF_TENOR,
+                SquareAltoClef.innerOpening(tenor, tenor.clone(), W, H, 150, 276, 20));
+        assertEquals(ScoreNoteEvent.CLEF_UNKNOWN,
+                SquareAltoClef.innerOpening(alto, tenor, W, H, 150, 276, 20));
+        assertEquals(ScoreNoteEvent.CLEF_UNKNOWN,
+                SquareAltoClef.innerOpening(alto, alto.clone(), W, H, 20, 276, 20));
+    }
 }

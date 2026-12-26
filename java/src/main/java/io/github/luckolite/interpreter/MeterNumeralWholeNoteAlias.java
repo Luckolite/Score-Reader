@@ -52,6 +52,12 @@ final class MeterNumeralWholeNoteAlias {
         var opening = pairedOpening(notes, measures, labels, geometryGray, sourceGray, width, height);
         if (opening != null) notes = opening.notes();
         var openingMeters = opening == null ? List.<ScoreMeterChange>of() : opening.inlineMeters();
+        var paired = InlineMeterLowerDigit.paired(
+                notes, measures, labels, geometryGray, sourceGray, width, height, openingMeters);
+        if (paired != null) {
+            notes = paired.notes();
+            openingMeters = paired.changes();
+        }
         var candidates = new ArrayList<Integer>();
         for (int i = 0; i < notes.size(); i++) {
             var note = notes.get(i);
