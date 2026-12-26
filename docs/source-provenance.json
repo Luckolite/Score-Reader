@@ -8414,15 +8414,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "62d709922c03c48ee2cc8a3b6236041a4a914b21f827e8144726e24459680184",
+      "source_sha256": "4e06eecdebb06f1af6480d7ea585a0d6c4e7893d79099c66c038e06f7273885f",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "62d709922c03c48ee2cc8a3b6236041a4a914b21f827e8144726e24459680184",
+      "source_normalized_sha256": "4e06eecdebb06f1af6480d7ea585a0d6c4e7893d79099c66c038e06f7273885f",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "8d3190dd5a50620f917f6121ea482b451348cd9a81eb181832776b30f7fa0686",
+      "standalone_sha256": "604967ae988f9d7b041dcd3b5cdcbc00be30b0216ca869f0e3b4f8c16dc01388",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "a37d9ded58b579d48255359034d058fcbc6f5b9a",
+      "reviewed_app_commit": "6ca719c64516dea57c46c7cd283a9d7e35fff8c2",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8433,7 +8433,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "8d3190dd5a50620f917f6121ea482b451348cd9a81eb181832776b30f7fa0686",
+      "standalone_normalized_sha256": "604967ae988f9d7b041dcd3b5cdcbc00be30b0216ca869f0e3b4f8c16dc01388",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8655,7 +8655,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Confirm independent chord and flag ink before rejecting apparent half heads. Verify complete local manuscript phrases before repairing shared timing.",
+      "accuracy_review": "Recover a locally proved ledger head at the end of its own rail when the global staff phase is displaced.",
       "speed_review": "Bound accidental unions by source geometry in original greedy order and check pitch alignment before visiting neighboring chord owners."
     },
     "OnnxOcrInference.java": {
@@ -34407,6 +34407,17 @@
       "standalone_normalized_sha256": "d92c718a58405fd493073434926ef1439df751087bc0d280b1ad51341a9506d1",
       "reviewed_app_commit": "7739c7c127504c7953be828a3a29dd9fd72e01c7",
       "accuracy_review": "Join adjacent OCR digits within one printed meter. Preserve anchored pedal endpoints through their written barline."
+    },
+    "CurvedLedgerBeamEndTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CurvedLedgerBeamEndTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CurvedLedgerBeamEndTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "53ef823a0d4cabc522c9edc6a666ef65041172a5387189bff6c863e7fdffc214",
+      "source_normalized_sha256": "53ef823a0d4cabc522c9edc6a666ef65041172a5387189bff6c863e7fdffc214",
+      "standalone_sha256": "ed56efb2c82dd2c88f7282c408d490e379d28d43aeed0db2616ddac202e1d191",
+      "standalone_normalized_sha256": "ed56efb2c82dd2c88f7282c408d490e379d28d43aeed0db2616ddac202e1d191",
+      "reviewed_app_commit": "6ca719c64516dea57c46c7cd283a9d7e35fff8c2",
+      "accuracy_review": "Recover a locally proved ledger head at the end of its own rail when the global staff phase is displaced."
     }
   },
   "finite_curved_approach_review": {

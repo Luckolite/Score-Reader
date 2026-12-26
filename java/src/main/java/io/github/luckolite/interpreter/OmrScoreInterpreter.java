@@ -2619,6 +2619,8 @@ final class OmrScoreInterpreter {
                             staffs, heads)
                             && (roundedLedgerGraces.contains(head)
                                     || upperLedgerSourcePhase(annotationGray, width, height, head, physicalStaff)
+                                    || curvedLedgerBeamEnd(labels, gray, annotationGray, width, height,
+                                            head, physicalStaff, staffs, heads)
                                     || sharedDescendingBassLedger(labels, gray, annotationGray, width, height,
                                             head, staff, heads)))
                     && !upperWholeOctaveOnLedger(
@@ -35613,6 +35615,59 @@ final class OmrScoreInterpreter {
 
 
     /** Loose strokes around an upper ledger head must agree with the printed staff phase. */
+    /** A curved staff can leave an otherwise supported beam end out of phase
+     * with the page-wide staff estimate. Re-read the intervening ledgers at
+     * the head and require a single beam back to an independent downstem. */
+    private static boolean curvedLedgerBeamEnd(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, Component head, Staff staff, List<Staff> staffs, List<Component> heads) {
+        float gap = staff.pitchGap;
+        if (staff.count != 1 || raw == null || raw == gray || !sameRaster(gray, raw)
+                || gap < 10 || gap > 28 || staff.top - head.centerY < gap * 1.8f
+                || staff.top - head.centerY > gap * 4.5f
+                || head.area < .44f * gap * gap || head.area > 1.6f * gap * gap
+                || head.maxX - head.minX > gap * 1.55f || head.maxY - head.minY > gap * 1.25f
+                || !FilledSparseBeamHead.completeInterior(gray, width, height, head.centerX, head.centerY, gap)
+                || !FilledSparseBeamHead.completeInterior(raw, width, height, head.centerX, head.centerY, gap)
+                || competingPrintedCore(labels, gray, width, height, head, staff, staffs)) return false;
+        Component left = null;
+        for (var peer : heads) {
+            float dx = head.centerX - peer.centerX;
+            if (dx <= 0 || dx > 8 * gap || peer.centerY < staff.top - 4 * gap
+                    || peer.centerY > staff.bottom + gap) continue;
+            if (left == null || peer.centerX > left.centerX) left = peer;
+        }
+        if (left == null || head.centerX - left.centerX < 2 * gap
+                || left.centerY < staff.top - gap || left.centerY > staff.bottom) return false;
+        var frame = PrintedDirectionStaff.printedRules(gray, width, height, head.centerX, staff.pitchBottom, gap);
+        if (frame == null || Math.abs(frame[1] - gap) > gap * .1f
+                || Math.abs(frame[0] - staff.pitchBottom) > gap * .55f) return false;
+        var other = PrintedDirectionStaff.printedRules(raw, width, height, head.centerX, staff.pitchBottom, gap);
+        if (other == null || Math.abs(frame[1] - other[1]) > .05f * gap
+                || Math.abs(frame[0] - other[0]) > .12f * gap) return false;
+        float level = (frame[0] - head.centerY) * 2 / frame[1];
+        int step = Math.round(level);
+        if (step < 12 || step > 17 || Math.abs(level - step) > .33f
+                || Math.abs((other[0] - head.centerY) * 2 / other[1] - step) > .33f) return false;
+        for (int i = 1; i <= (step - 8) / 2; i++) {
+            float a = frame[0] - (4 + i) * frame[1], b = other[0] - (4 + i) * other[1];
+            float y = ledgerLineWithSingleWing(gray, width, height, head, a, frame[1]);
+            float z = ledgerLineWithSingleWing(raw, width, height, head, b, other[1]);
+            if (!Float.isFinite(y + z) || Math.abs(y - z) > gap * .12f
+                    || Math.abs(y - a) > .18f * gap || Math.abs(z - b) > .18f * gap) return false;
+        }
+        for (byte[] ink : List.of(gray, raw)) {
+            if (!FilledSparseBeamHead.completeInterior(ink, width, height, left.centerX, left.centerY, gap))
+                return false;
+            int[] a = attachedRawStem(ink, width, height, left, gap, 2, 170);
+            int[] b = attachedRawStem(ink, width, height, head, gap, 2, 170);
+            if (a == null || b == null || a[2] != 1 || b[2] != 1 || b[1] < frame[0] - 2 * gap
+                    || Math.abs(b[0] - head.minX) > gap * .22f || Math.abs(a[0] - left.minX) > gap * .22f
+                    || !WrappedEighthTriplets.matchesBeamRails(ink, width, height,
+                            openingDownShaft(left, a), openingDownShaft(head, b), gap, 1)) return false;
+        }
+        return true;
+    }
+
     private static boolean upperLedgerSourcePhase(
             byte[] raw, int width, int height, Component head, Staff staff) {
         if (raw == null) return true;
