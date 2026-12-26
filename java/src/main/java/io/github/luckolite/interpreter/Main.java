@@ -839,7 +839,7 @@ public final class Main {
                 width, height, physicalPage, initialMeter.quarterBeats());
         result.put("score", score);
         if (tabs.isEmpty()) {
-            var pair = PrintedGrandStaff.find(decoded.physicalStaffs(), score, gray, width, height);
+            var pair = PrintedGrandStaff.find(decoded.physicalStaffs(), score, gray, width, height, decoderGray);
             if (pair == null)
                 pair = PrintedGrandStaff.ensemblePair(decoded.physicalStaffs(), score, gray,
                         decoderGray, width, height);

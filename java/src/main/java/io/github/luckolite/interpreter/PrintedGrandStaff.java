@@ -13,6 +13,11 @@ final class PrintedGrandStaff {
     static Pair find(
             List<PlayingTechniqueDetector.Staff> staffs,
             ScorePageInterpretation score, byte[] gray, int width, int height) {
+        return find(staffs, score, gray, width, height, null);
+    }
+
+    static Pair find(List<PlayingTechniqueDetector.Staff> staffs, ScorePageInterpretation score,
+            byte[] gray, int width, int height, byte[] paper) {
         if (score.measures().isEmpty() || staffs.size() < 2 || staffs.size() % 2 != 0
                 || score.notes().stream().anyMatch(n -> n.staffCount() != 2)
                 || score.rests().stream().anyMatch(r -> r.staffCount() != 2)) return null;
@@ -21,7 +26,7 @@ final class PrintedGrandStaff {
             if (score.notes().stream().noneMatch(n -> n.staffIndex() == index)
                     && score.rests().stream().noneMatch(r -> r.staffIndex() == index)) return null;
         }
-        var pairs = GrandStaffDynamics.bracedPairs(staffs, score.measures(), gray, width, height);
+        var pairs = GrandStaffDynamics.bracedPairs(staffs, score.measures(), gray, width, height, paper);
         if (pairs.size() != staffs.size() / 2)
             return crossedPair(staffs, score, gray, width, height);
         int first = 0;
@@ -38,7 +43,10 @@ final class PrintedGrandStaff {
                 left = Math.min(left, bar.left());
                 after++;
             }
-            if (after == first || !joined(gray, width, height, Math.round(left * width), upper, lower))
+            int x = Math.round(left * width);
+            if (after == first || !joined(gray, width, height, x, upper, lower)
+                    && !GrandStaffDynamics.registeredBrace(gray, paper, width, height, x,
+                            upper.top(), lower.bottom(), .5f * (upper.gap() + lower.gap())))
                 return crossedPair(staffs, score, gray, width, height);
             first = after;
         }

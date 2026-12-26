@@ -6274,17 +6274,18 @@
         "scope": "Identical fallback near the first bar requires a continuous pale rail and a separate proved brace contour. Existing full-file differences remain reported."
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffDynamics.java",
-      "source_sha256": "ca9127d33acb321950d3f10b14ecb74b74170f80dc775a10a212fcf34fc9fd6d",
-      "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
-      "source_normalized_sha256": "ca9127d33acb321950d3f10b14ecb74b74170f80dc775a10a212fcf34fc9fd6d",
+      "source_sha256": "016b912929245df89ede93b5c7ff8dfb47063b9e7d017d9b57e0898e304947a4",
+      "reviewed_app_commit": "35d21c15682c08ea59388d0b2630ee17de2479a3",
+      "source_normalized_sha256": "016b912929245df89ede93b5c7ff8dfb47063b9e7d017d9b57e0898e304947a4",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Full package-only executable parity. Brace-proved keyboard dynamics below the owned lower staff use the part, with physical row/lane identity guarding other parts and later systems. Original generated ownership and detector controls; no private score, model or dependency changes.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffDynamics.java",
       "license": "Apache-2.0",
       "parallel_interpreter_review": "Shared existing grand-staff dynamics logic.",
-      "standalone_sha256": "7685020d61a8c27bd718c28d9a23999de5aeb5c46b5c070c7bccc49557a1c328",
-      "standalone_normalized_sha256": "7685020d61a8c27bd718c28d9a23999de5aeb5c46b5c070c7bccc49557a1c328",
-      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace."
+      "standalone_sha256": "b55edf92b2072ef69889be19ea14ce2cae112d8982b0ee675794627b5ac1e348",
+      "standalone_normalized_sha256": "b55edf92b2072ef69889be19ea14ce2cae112d8982b0ee675794627b5ac1e348",
+      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
+      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules."
     },
     "GuideCacheIdentity.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GuideCacheIdentity.java",
@@ -9880,17 +9881,18 @@
     },
     "PrintedDirectionWordStaff.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedDirectionWordStaff.java",
-      "source_sha256": "c71af11c95c8d0b066b3e21cb54d560553ab511d0980a52e383eff3bd9f5fee4",
-      "source_normalized_sha256": "c71af11c95c8d0b066b3e21cb54d560553ab511d0980a52e383eff3bd9f5fee4",
-      "standalone_sha256": "d9d3aa10703ab3136287cc79366832de5478020de2291d79a527a25aeed4a51c",
+      "source_sha256": "7d5d32166895142d72a18afe7a75206917c317b520c91457821301658c73839e",
+      "source_normalized_sha256": "7d5d32166895142d72a18afe7a75206917c317b520c91457821301658c73839e",
+      "standalone_sha256": "147501bfed4764ad371dd53f8e693554a31001f80e5ea5ef03cc17d28f49136e",
       "review_note": "Reviewed paired recognition57 source; namespace-only Java adaptation or relative Python imports. Guide287 supports end-boundary signatures; audio90 invalidates derived playback.",
       "reviewed_source_state": "Committed recognition57/guide287/audio90 source; paired package deployment and device acceptance pending.",
-      "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
+      "reviewed_app_commit": "35d21c15682c08ea59388d0b2630ee17de2479a3",
       "scoped_reviewed_app_commit": "fbe70be1a8c0c88f77f0e8922974f67b74bf125f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedDirectionWordStaff.java",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
-      "standalone_normalized_sha256": "d9d3aa10703ab3136287cc79366832de5478020de2291d79a527a25aeed4a51c",
-      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace."
+      "standalone_normalized_sha256": "147501bfed4764ad371dd53f8e693554a31001f80e5ea5ef03cc17d28f49136e",
+      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
+      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules."
     },
     "PrintedDynamicInkCallerOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedDynamicInkCallerOriginalTest.java",
@@ -15044,10 +15046,10 @@
     },
     "java/src/main/java/io/github/luckolite/interpreter/Main.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
-      "reviewed_sha256": "6577f3e4fe1369c77bae94fa94a809d8650a8ceaf8a740d27b8e67bfb8729424",
+      "reviewed_sha256": "2ef10ceb9c6f713424f55479a1a88850392351609da5198fbd5caeec971f3a90",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "6577f3e4fe1369c77bae94fa94a809d8650a8ceaf8a740d27b8e67bfb8729424",
+      "standalone_sha256": "2ef10ceb9c6f713424f55479a1a88850392351609da5198fbd5caeec971f3a90",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
       "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
@@ -15062,9 +15064,9 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "6577f3e4fe1369c77bae94fa94a809d8650a8ceaf8a740d27b8e67bfb8729424",
+      "standalone_normalized_sha256": "2ef10ceb9c6f713424f55479a1a88850392351609da5198fbd5caeec971f3a90",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
-      "accuracy_review": "Use registered notehead support on both the preview and the enlarged view. Preserve matching opening key context, verify continuous two-pixel stems and distinguish detached articulation contours."
+      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -22579,14 +22581,14 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "44682fdc71360f33d487f013c16945377bccc998",
+      "reviewed_app_commit": "35d21c15682c08ea59388d0b2630ee17de2479a3",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "6577f3e4fe1369c77bae94fa94a809d8650a8ceaf8a740d27b8e67bfb8729424",
-      "standalone_normalized_sha256": "6577f3e4fe1369c77bae94fa94a809d8650a8ceaf8a740d27b8e67bfb8729424",
+      "standalone_sha256": "2ef10ceb9c6f713424f55479a1a88850392351609da5198fbd5caeec971f3a90",
+      "standalone_normalized_sha256": "2ef10ceb9c6f713424f55479a1a88850392351609da5198fbd5caeec971f3a90",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
-      "accuracy_review": "Use registered notehead support on both the preview and the enlarged view. Preserve matching opening key context, verify continuous two-pixel stems and distinguish detached articulation contours."
+      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules."
     },
     "PenultimateHarmonicQuarterClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClock.java",
@@ -31994,9 +31996,10 @@
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedGrandStaff.java",
-      "standalone_sha256": "bbad9dba18f500b768136485e96aa1da9454b3b46d73e8d04d3488738c4f5248",
-      "standalone_normalized_sha256": "908a9bf98ca24b586780fa1411cd26c637ec3bb5b06ae2eed40c4f4fa274c573",
-      "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part."
+      "standalone_sha256": "a53ac1017695f54adc3d0769bad63c90c48583981593199da7c7da5432ec4bd8",
+      "standalone_normalized_sha256": "a53ac1017695f54adc3d0769bad63c90c48583981593199da7c7da5432ec4bd8",
+      "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
+      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules."
     },
     "java/src/test/java/io/github/luckolite/interpreter/CrossedGrandStaffTest.java": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
@@ -33442,6 +33445,28 @@
       "standalone_normalized_sha256": "86b4ec010315b833aecd78481480f71c053ffe5f1ef3edc9213c9e097f40bbcf",
       "reviewed_app_commit": "836e6e1bca70a341837b9dc8db5f608ff13e1770",
       "accuracy_review": "Keep articulation and dynamic owners stable through paired rhythm review. Recognize the enclosed slanted counter of half-note tempo glyphs."
+    },
+    "DenseTempoEntryTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DenseTempoEntryTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DenseTempoEntryTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "b32606808106ae6dd74eb17f1e6da4634298749f23ac112a33ec17c4d8736f72",
+      "source_normalized_sha256": "b32606808106ae6dd74eb17f1e6da4634298749f23ac112a33ec17c4d8736f72",
+      "standalone_sha256": "42f6a51b09d4adde5a38237e3b3fbc17e0e37886b6fadbaf72517925c1251aee",
+      "standalone_normalized_sha256": "42f6a51b09d4adde5a38237e3b3fbc17e0e37886b6fadbaf72517925c1251aee",
+      "reviewed_app_commit": "35d21c15682c08ea59388d0b2630ee17de2479a3",
+      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules."
+    },
+    "RegisteredBraceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegisteredBraceTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegisteredBraceTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "84b66ad358ced337db0cfa34545129f9944b0148244cee44f5e1feb1e7b897b6",
+      "source_normalized_sha256": "84b66ad358ced337db0cfa34545129f9944b0148244cee44f5e1feb1e7b897b6",
+      "standalone_sha256": "dbe5803e64a66b1b25a913ea735dd57531ff0f4aa34edc1dd33deda926388073",
+      "standalone_normalized_sha256": "dbe5803e64a66b1b25a913ea735dd57531ff0f4aa34edc1dd33deda926388073",
+      "reviewed_app_commit": "35d21c15682c08ea59388d0b2630ee17de2479a3",
+      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules."
     }
   },
   "finite_curved_approach_review": {

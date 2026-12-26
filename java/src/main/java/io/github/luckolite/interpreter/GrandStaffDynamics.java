@@ -35,7 +35,8 @@ final class GrandStaffDynamics {
             if (hasBrace(gray, width, height, x, a.top(), b.bottom(), gap)
                     || a.count() == 2 && a.index() == 0 && original != null && original != gray
                             && original.length == gray.length
-                            && faintBracePair(gray, original, width, height, x, a.top(), b.bottom(), gap))
+                            && (registeredBrace(original, gray, width, height, x, a.top(), b.bottom(), gap)
+                                    || faintBracePair(gray, original, width, height, x, a.top(), b.bottom(), gap)))
                 result.add(new Pair(a, b));
         }
         return result;
@@ -361,5 +362,77 @@ final class GrandStaffDynamics {
             if (count >= 3) edge = high ? Math.max(edge, sum / count) : Math.min(edge, sum / count);
         }
         return edge;
+    }
+
+    // A scanned brace can be offset vertically from the staff lines. Locate its
+    // waist between two curved lobes, independently of the endpoints.
+    static boolean registeredBrace(byte[] raw, byte[] paper, int width, int height,
+            int before, float top, float bottom, float gap) {
+        if (raw == null || paper == null || raw == paper || raw.length != (long) width * height
+                || paper.length != raw.length || !Float.isFinite(gap + top + bottom)
+                || gap < 7 || gap > 36 || bottom - top < 9 * gap || bottom - top > 25 * gap
+                || top < 0 || bottom >= height || before > width) return false;
+        int first = Math.round(top), last = Math.min(height - 1, Math.round(bottom));
+        int side = Math.round(.53f * gap), span = last - first + 1;
+        int left = Math.max(2 * side, before - Math.round(13 * gap));
+        int drift = Math.max(1, Math.round(.12f * gap));
+        int skip = before;
+        for (int x = before - side - 1; x >= left; x--) {
+            if (x > skip) continue;
+            int misses = 0, flank = 0;
+            for (int y = first; y <= last; y++) {
+                int i = y * width + x;
+                if (!thinRule(raw, i, side, drift) || !thinRule(paper, i, side, drift)) misses++;
+                if ((raw[i-side] & 255) < 180 || (raw[i+side] & 255) < 180) flank++;
+                if (misses > span * .075f || flank > span * .4f) break;
+            }
+            if (misses > span * .075f || flank > span * .4f) continue;
+            skip = x - side;
+            int reach = Math.min(x, Math.round(3.75f * gap));
+            float[] curve = new float[span];
+            int good = 0;
+            for (int row = 0; row < span; row++) {
+                int rule = (first + row) * width + x;
+                float a = shoulder(raw, rule, side, reach, gap);
+                float b = shoulder(paper, rule, side, reach, gap);
+                if (Math.abs(a - b) <= .20f * gap) {
+                    curve[row] = (a + b) * .5f;
+                    good++;
+                } else curve[row] = Float.NaN;
+            }
+            if (good >= span * .78f && curvedWaist(curve, gap)) return true;
+        }
+        return false;
+    }
+
+    private static boolean thinRule(byte[] source, int i, int side, int drift) {
+        int stroke = source[i] & 255;
+        for (int d = 1; d <= drift && stroke >= 150; d++)
+            stroke = Math.min(stroke, Math.min(source[i-d] & 255, source[i+d] & 255));
+        return stroke < 210 && Math.max(source[i-side] & 255, source[i+side] & 255) - stroke >= 30;
+    }
+
+    private static float shoulder(byte[] source, int rule, int side, int reach, float gap) {
+        int right = rule - side;
+        while (right > rule - reach && (source[right] & 255) >= 222) right--;
+        int left = right;
+        while (left > rule - reach && (source[left] & 255) < 222) left--;
+        if (left == rule - reach || left == right || right - left > gap * 1.25f) return Float.NaN;
+        return ((left - rule) + (right - rule) + 1) * .5f;
+    }
+
+    private static boolean curvedWaist(float[] curve, float gap) {
+        float upper = traceBand(curve, .10f, .25f, false);
+        float lower = traceBand(curve, .71f, .86f, false);
+        float start = traceBand(curve, 0, .09f, true);
+        float end = traceBand(curve, .86f, 1, true);
+        float in = traceBand(curve, .25f, .39f, true);
+        float out = traceBand(curve, .51f, .67f, true);
+        float cusp = traceBand(curve, .39f, .55f, false);
+        return Float.isFinite(upper + lower + start + end + in + out + cusp)
+                && in - upper > .10f * gap && out - lower > .18f * gap
+                && start - upper > .35f * gap && end - lower > .35f * gap
+                && Math.abs(in - out) < .5f * gap && Math.abs(upper - lower) < .7f * gap
+                && Math.min(in, out) - cusp > .38f * gap;
     }
 }

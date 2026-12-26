@@ -185,6 +185,82 @@ final class PrintedDirectionWordStaff {
                     || Math.abs(proof.gap() - owner.gap()) > proof.gap() * .08f) return null;
             if (Math.abs(x - firstX) >= proof.gap() * .5f) corroborated = true;
         }
-        return corroborated ? proof : null;
+        if (corroborated) return proof;
+        var dense = denseTempoEntry(staffs, measures, notes, gray, width, height, word);
+        if (dense != null && proof != null && (dense.index() != proof.index()
+                || dense.count() != proof.count() || Math.abs(dense.bottom()-proof.bottom()) > proof.gap()*.35f
+                || Math.abs(dense.gap()-proof.gap()) > proof.gap()*.08f)) return null;
+        return dense;
+    }
+
+    /** A chord can cover the contrast on one side of a rule. A tempo word above
+     * an attack can still own five continuous, independently spaced dark rules. */
+    private static PlayingTechniqueDetector.Staff denseTempoEntry(
+            List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> measures,
+            List<ScoreNoteEvent> notes, byte[] gray, int width, int height,
+            PlayingTechniqueDetector.Word word) {
+        float left = word.left()*width, right = word.right()*width;
+        if (gray == null || gray.length != (long) width*height || left < 0 || right > width
+                || word.top() < 0 || word.bottom() > 1 || word.top() >= word.bottom()
+                || !ScoreDynamicsDetector.containsInk(word, gray, width, height)) return null;
+        PlayingTechniqueDetector.Staff result = null;
+        for (var staff : staffs) {
+            float gap = staff.gap(), clearance = staff.top()-word.bottom()*height;
+            if (staff.index() != 0 || !FaintDirectionRails.valid(gray, width, height, left, staff.bottom(), gap)
+                    || clearance < gap*.25f || clearance > gap*4.5f
+                    || right-left < gap || right-left > gap*Math.min(14, 1.6f*word.text().strip().length())) continue;
+            boolean attack = false;
+            for (var note : notes) {
+                if (note.staffIndex() != staff.index() || note.staffCount() != staff.count()
+                        || note.measureIndex() < 0 || note.measureIndex() >= measures.size()
+                        || note.kind() != ScoreNoteEvent.Kind.PITCHED || note.crossStaffBeam()
+                        || note.tiedFromPrevious() || ScoreNoteTiming.grace(note)) continue;
+                var bar = measures.get(note.measureIndex());
+                float x = (bar.left() + note.positionInMeasure()*(bar.right()-bar.left()))*width;
+                float floor = note.pageY()*height + note.staffStep()*gap*.5f;
+                if (x >= left-gap*.4f && x <= Math.min(right+gap*.4f, left+2*gap)
+                        && Math.abs(floor-staff.bottom()) <= gap*.5f) {
+                    attack = true;
+                    break;
+                }
+            }
+            if (!attack) continue;
+            int center = Math.round(left), radius = Math.round(3.5f*gap);
+            if (center < radius || center+radius >= width) continue;
+            int[] columns = new int[2*radius+1];
+            for (int i = 0; i < columns.length; i++) columns[i] = center-radius+i;
+            var rails = StaffPitchRasterEvidence.broadStraightPitch(gray, columns.length, height,
+                    staff.bottom(), gap, false, null, 169, 20, columns, width);
+            if (rails == null || !continuous(gray, width, height, center, radius, rails)) continue;
+            if (result != null) return null;
+            result = new PlayingTechniqueDetector.Staff(
+                    rails[0]-4*rails[1], rails[0], rails[1], staff.index(), staff.count());
+        }
+        return result;
+    }
+
+    private static boolean continuous(byte[] gray, int width, int height, int center, int radius,
+            float[] rails) {
+        int band = Math.max(1, Math.round(rails[1]*.08f)), flank = Math.round(rails[1]*.3f);
+        for (int line = 0; line < 5; line++) {
+            int y = Math.round(rails[0]-line*rails[1]);
+            if (y-band < flank || y+band+flank >= height) return false;
+            for (int side = -1; side <= 1; side += 2) {
+                int dark = 0, contrast = 0;
+                for (int dx = 1; dx <= radius; dx++) {
+                    int best = 255, at = 0;
+                    for (int dy = -band; dy <= band; dy++) {
+                        int i = (y+dy)*width + center + side*dx;
+                        if ((gray[i] & 255) < best) { best = gray[i] & 255; at = i; }
+                    }
+                    if (best >= 170) continue;
+                    dark++;
+                    if ((gray[at-flank*width] & 255) > best+20
+                            && (gray[at+flank*width] & 255) > best+20) contrast++;
+                }
+                if (dark < radius*.94f || contrast < radius*.33f) return false;
+            }
+        }
+        return true;
     }
 }
