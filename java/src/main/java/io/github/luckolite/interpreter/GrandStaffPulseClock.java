@@ -1561,6 +1561,7 @@ final class GrandStaffPulseClock {
         SlopedBeamRow.place(score, result);
         ScriptRailGroups.place(score, result);
         CurvedHalfPhrases.place(score, result);
+        ClosedManuscriptLane.place(score, result);
         IdentityHashMap<ScoreNoteEvent, Integer> indices = null;
         for (var entry : rows.entrySet()) {
             int bar = entry.getKey();
