@@ -56,6 +56,10 @@ class SlideClock:
                 or type(self.ppq) is not int or self.ppq <= 0
                 or type(gate) not in (int, float) or gate not in (.28, .5, .75, 1.)):
             raise ValueError('Invalid continuous slide articulation gate')
+        return self.fractional_end(start, end, gate)
+
+    def fractional_end(self, start, end, gate):
+        """Apply an already validated articulation or fixed tab gate in elapsed time."""
         if gate == 1:
             return end
         seconds_at, tick_at, _ = self.timing

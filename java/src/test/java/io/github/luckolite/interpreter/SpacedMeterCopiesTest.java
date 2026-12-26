@@ -22,4 +22,16 @@ public class SpacedMeterCopiesTest {
         assertFalse(MeterChangeDetector.alignedSixEight(List.of(top, crop(101,380,16)), true));
         assertTrue(MeterChangeDetector.alignedSixEight(List.of(top, crop(101,260,16)), false));
     }
+
+    @Test public void conflictingTripleNeedsTwoLegibleCompoundCopies() {
+        var top = crop(100, 100, 16);
+        var bottom = crop(102, 260, 16);
+        var pair = List.of(top, bottom);
+        assertTrue(MeterChangeDetector.acceptsSixEight(pair, List.of(), false));
+        assertFalse(MeterChangeDetector.acceptsSixEight(pair, List.of(), true));
+        assertFalse(MeterChangeDetector.acceptsSixEight(pair, List.of(top), true));
+        assertFalse(MeterChangeDetector.acceptsSixEight(pair, List.of(top, top), true));
+        assertFalse(MeterChangeDetector.acceptsSixEight(List.of(), List.of(top, crop(118,260,16)), true));
+        assertTrue(MeterChangeDetector.acceptsSixEight(List.of(), pair, true));
+    }
 }

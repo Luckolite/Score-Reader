@@ -2559,19 +2559,20 @@
     },
     "BeamStripEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamStripEvidence.java",
-      "source_sha256": "45b080c9ebca17893fa896d9441234a4fda1676bec86382bd2b39b7b723da2f0",
-      "source_normalized_sha256": "21271c982c00a1580fad0243ef974d160106e4b43b716baba53f7786d656fb96",
+      "source_sha256": "e5b246d06cb93005a5ebc5eba8101dc35dca108eaa3cad7794fe4a656809f9f2",
+      "source_normalized_sha256": "e5b246d06cb93005a5ebc5eba8101dc35dca108eaa3cad7794fe4a656809f9f2",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BeamStripEvidence.java",
-      "standalone_sha256": "e2e76df1e988f585d507425a197e26b33be37dd77748e772d9490f56f3354e81",
-      "standalone_normalized_sha256": "99cfb50a5945886cc7fe5dc89f992529126dbbd91b2e70f101e9b17d408fb130",
+      "standalone_sha256": "feababee0324a45fe65895edaef935e74476efc3bf5c259e83dec6ccde50bd5c",
+      "standalone_normalized_sha256": "feababee0324a45fe65895edaef935e74476efc3bf5c259e83dec6ccde50bd5c",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "982625328006e4fe93f5b99a9de4d7f6a7bbb12e",
+      "reviewed_app_commit": "29e39f988f98816e730ecd72720e5ae8f325179d",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Compare identical beam-end and stem evidence on the original and prepared images.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of BeamStripEvidence.",
       "structural_ink_review": "Reject candidate heads only when long horizontal or vertical runs account for the ink on both views. Single-raster horizontal proof requires two thresholds.",
       "sequence34_review": "Reviewed corresponding optical and timing changes in both implementations of BeamStripEvidence.",
-      "sequence69_review": "Reviewed corresponding optical and timing changes in both implementations of BeamStripEvidence."
+      "sequence69_review": "Reviewed corresponding optical and timing changes in both implementations of BeamStripEvidence.",
+      "accuracy_review": "Preserve independently open seconds. Verify tapered beam ends and paired 6/8 copies. Keep repeats at written edges and preserve TAB release lengths."
     },
     "BarlineOctaveRibbonTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BarlineOctaveRibbonTest.java",
@@ -7145,16 +7146,16 @@
         "standalone_lf_sha256": "47f66703935a1da16c1195c672a2a359ce7b28403490ca80e23022fdf85b597b",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "d42b517a1166f58ade07dc105cc0b942bf4ad3ece12e96ea389bc4e123303cee",
+      "source_sha256": "951baeb89d4503ad21493bd12aae95c0ea9e7db9dded906fa60efb47122e4c0d",
       "review_note": "Both corroborate repeated printed time numerals and silent ensemble partners; retain established opening meter ownership and reject isolated numeral aliases.",
-      "source_normalized_sha256": "cf3ac31eacf42b2d6164e0cfe01e3d5f6c9739820a23f73326aee3eb0813395d",
-      "standalone_sha256": "c2c9c2906702f36030ef72a4cb744dce3f4a528a42b4aa1671d04394e3e53087",
-      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
+      "source_normalized_sha256": "a7df761f8d911cfe9afdccdef22e1112f4b52cef35fc92c302a8f3f94a663d4b",
+      "standalone_sha256": "56364dcd08a6afecd1eba05f6de66f8e37b819b3e2972a42dfd002a69f329046",
+      "reviewed_app_commit": "29e39f988f98816e730ecd72720e5ae8f325179d",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeterChangeDetector.java",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "reviewed_app_state": "Reviewed recognition95 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_normalized_sha256": "c2c9c2906702f36030ef72a4cb744dce3f4a528a42b4aa1671d04394e3e53087",
+      "standalone_normalized_sha256": "56364dcd08a6afecd1eba05f6de66f8e37b819b3e2972a42dfd002a69f329046",
       "current_source_review": "Shared OCR-only half-note meter admissibility and written-bar contradiction. Standalone uses equivalent read-only stream results and its own package, retaining the same raster and note authority.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -7213,7 +7214,8 @@
       "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of MeterChangeDetector.",
       "sequence45_review": "Reviewed corresponding optical and timing changes in both implementations of MeterChangeDetector.",
       "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of MeterChangeDetector.",
-      "contrary_evidence_review": "Use repeated complete written clocks to arbitrate conflicting printed meter while preserving possible corroboration."
+      "contrary_evidence_review": "Use repeated complete written clocks to arbitrate conflicting printed meter while preserving possible corroboration.",
+      "accuracy_review": "Preserve independently open seconds. Verify tapered beam ends and paired 6/8 copies. Keep repeats at written edges and preserve TAB release lengths."
     },
     "MeterComponentSeeds.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeterComponentSeeds.java",
@@ -8392,15 +8394,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "57bd8901010088aa39efa237328c7771e9ac7e7e98270207ee66515fdda0ad55",
+      "source_sha256": "400ea44aa26a0e76ecfc9408435e3930f4855f43dba88c91e4f0e52546d429ca",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "57bd8901010088aa39efa237328c7771e9ac7e7e98270207ee66515fdda0ad55",
+      "source_normalized_sha256": "400ea44aa26a0e76ecfc9408435e3930f4855f43dba88c91e4f0e52546d429ca",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "1addd585300802eff7f3267b40f5e22f38929268b135d0b3669e99230ab86ef4",
+      "standalone_sha256": "d0c1fb8adc9483c8979861b9c90e1d1d525d3cb2baf1599819755c777fe94cdd",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "a52439b6d39fc65e72e52951741e650c14e82632",
+      "reviewed_app_commit": "29e39f988f98816e730ecd72720e5ae8f325179d",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8411,7 +8413,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "1addd585300802eff7f3267b40f5e22f38929268b135d0b3669e99230ab86ef4",
+      "standalone_normalized_sha256": "d0c1fb8adc9483c8979861b9c90e1d1d525d3cb2baf1599819755c777fe94cdd",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8633,7 +8635,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Verify returning flags in both ink planes before assigning rests. Recover split hollow heads while retaining full-size owners. Preserve timed gestures during navigation."
+      "accuracy_review": "Preserve independently open seconds. Verify tapered beam ends and paired 6/8 copies. Keep repeats at written edges and preserve TAB release lengths."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -15121,10 +15123,13 @@
     },
     "src/sheet_music_recognition/continuous_slide_curve.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "ba457c0d45434d04f858204ea2a5b4066e668d95370a89d529f0534523fe369f",
+      "reviewed_sha256": "b206be944576a3a8e0a193aa4657b736c78490d0e38a63997c23f0c69cd3d89c",
       "reviewed_app_commit": "f0b52f27e47e3ab3fde9e2b2960a7d97a3033818",
       "reviewed_source_state": "committed",
-      "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim."
+      "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
+      "standalone_sha256": "b206be944576a3a8e0a193aa4657b736c78490d0e38a63997c23f0c69cd3d89c",
+      "standalone_normalized_sha256": "b206be944576a3a8e0a193aa4657b736c78490d0e38a63997c23f0c69cd3d89c",
+      "accuracy_review": "Preserve independently open seconds. Verify tapered beam ends and paired 6/8 copies. Keep repeats at written edges and preserve TAB release lengths."
     },
     "src/sheet_music_recognition/cue_caption.py": {
       "standalone_path": "src/sheet_music_recognition/cue_caption.py",
@@ -15161,20 +15166,20 @@
     },
     "src/sheet_music_recognition/midi.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "5993b534455d875c8f601085c7260dd4217ab7b28a4daae17b8a2ef3880c3c1f",
+      "reviewed_sha256": "49060148c75fb7a989c4e6ecf56be2f9c3fe520d7341abc7e17e1910b735cf68",
       "reviewed_app_commit": "f0b52f27e47e3ab3fde9e2b2960a7d97a3033818",
       "reviewed_source_state": "committed",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
-      "standalone_sha256": "5993b534455d875c8f601085c7260dd4217ab7b28a4daae17b8a2ef3880c3c1f",
-      "standalone_normalized_sha256": "5993b534455d875c8f601085c7260dd4217ab7b28a4daae17b8a2ef3880c3c1f",
-      "accuracy_review": "Unify head joining and test both melody scope policies. Exclude unpitched slur companions. Follow tempo changes in sample conversion and attack ramps."
+      "standalone_sha256": "49060148c75fb7a989c4e6ecf56be2f9c3fe520d7341abc7e17e1910b735cf68",
+      "standalone_normalized_sha256": "49060148c75fb7a989c4e6ecf56be2f9c3fe520d7341abc7e17e1910b735cf68",
+      "accuracy_review": "Preserve independently open seconds. Verify tapered beam ends and paired 6/8 copies. Keep repeats at written edges and preserve TAB release lengths."
     },
     "src/sheet_music_recognition/musicxml.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
-      "reviewed_sha256": "2f18c71f5ef249bfabb172c9f867cf6db86a69cdc05d66a1d661b2b5187d884f",
+      "reviewed_sha256": "ef5aa358dc5c780d43048400a7b278ddedbec65708f18563fe1e4e8dec904fb2",
       "review_note": "MusicXML retains performed pitch and emits written octave displacement in final note order; grace transitions, mixed voices, independent staves and global object numbering have original source-free controls. Existing MIDI sounding pitch is unchanged.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "2f18c71f5ef249bfabb172c9f867cf6db86a69cdc05d66a1d661b2b5187d884f",
+      "standalone_sha256": "ef5aa358dc5c780d43048400a7b278ddedbec65708f18563fe1e4e8dec904fb2",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
@@ -15186,11 +15191,11 @@
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "2f18c71f5ef249bfabb172c9f867cf6db86a69cdc05d66a1d661b2b5187d884f",
+      "standalone_normalized_sha256": "ef5aa358dc5c780d43048400a7b278ddedbec65708f18563fe1e4e8dec904fb2",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
-      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
+      "accuracy_review": "Preserve independently open seconds. Verify tapered beam ends and paired 6/8 copies. Keep repeats at written edges and preserve TAB release lengths."
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -29160,14 +29165,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SpacedMeterCopiesTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SpacedMeterCopiesTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "f28e0caf731fedd016d1ab5f777d52a393820ff2dcf78134ea1413d2ed4dda54",
-      "source_normalized_sha256": "f28e0caf731fedd016d1ab5f777d52a393820ff2dcf78134ea1413d2ed4dda54",
-      "standalone_sha256": "97fc09d17faacb81d5f4dd29e5e53d000ce19c7f8da2d6dd0776c3374f38e026",
-      "standalone_normalized_sha256": "97fc09d17faacb81d5f4dd29e5e53d000ce19c7f8da2d6dd0776c3374f38e026",
-      "reviewed_app_commit": "114b622122982b8b160e675ddeb7eeb8119df12d",
+      "source_sha256": "5a4228faf41f1df235b94112043ecb3e3b3dc468393270c220e6f53184bdfe04",
+      "source_normalized_sha256": "5a4228faf41f1df235b94112043ecb3e3b3dc468393270c220e6f53184bdfe04",
+      "standalone_sha256": "e706d1892d1577f031fba4a72584ef48919dcc5f8f108782fb42c3a32c23b1ca",
+      "standalone_normalized_sha256": "e706d1892d1577f031fba4a72584ef48919dcc5f8f108782fb42c3a32c23b1ca",
+      "reviewed_app_commit": "29e39f988f98816e730ecd72720e5ae8f325179d",
       "reviewed_source_state": "committed-app-source",
       "sequence68_review": "Procedural paired controls for SpacedMeterCopies.",
-      "review_note": "Procedural paired controls for SpacedMeterCopies."
+      "review_note": "Procedural paired controls for SpacedMeterCopies.",
+      "accuracy_review": "Preserve independently open seconds. Verify tapered beam ends and paired 6/8 copies. Keep repeats at written edges and preserve TAB release lengths."
     },
     "DetachedCenterTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DetachedCenterTest.java",
@@ -32866,6 +32872,28 @@
       "standalone_normalized_sha256": "2c173fed8da96e0edcb8d8b28d608b1608b7a4121850008b281d0f6e04dbef73",
       "reviewed_app_commit": "a52439b6d39fc65e72e52951741e650c14e82632",
       "accuracy_review": "Verify returning flags in both ink planes before assigning rests. Recover split hollow heads while retaining full-size owners. Preserve timed gestures during navigation."
+    },
+    "DisplacedHalfPairTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedHalfPairTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DisplacedHalfPairTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "58f8aab969ac1ed9bd2bc9f47a833338b61619afa2450c4ab3fc08d4ed77b970",
+      "source_normalized_sha256": "58f8aab969ac1ed9bd2bc9f47a833338b61619afa2450c4ab3fc08d4ed77b970",
+      "standalone_sha256": "f677a9478bd4e7d05c047c0d6bc5436f361cd35f2afd30557a921f86814f127b",
+      "standalone_normalized_sha256": "f677a9478bd4e7d05c047c0d6bc5436f361cd35f2afd30557a921f86814f127b",
+      "reviewed_app_commit": "29e39f988f98816e730ecd72720e5ae8f325179d",
+      "accuracy_review": "Preserve independently open seconds. Verify tapered beam ends and paired 6/8 copies. Keep repeats at written edges and preserve TAB release lengths."
+    },
+    "TaperedBeamEndTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/TaperedBeamEndTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TaperedBeamEndTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "9dd9a4a45caf9f029a2d29243bc1aef97fc8c3aa5802fc598d56e72581023873",
+      "source_normalized_sha256": "9dd9a4a45caf9f029a2d29243bc1aef97fc8c3aa5802fc598d56e72581023873",
+      "standalone_sha256": "78096a69a898f90d644eb03e80375ee46250411c132d87a741762795e521d1df",
+      "standalone_normalized_sha256": "78096a69a898f90d644eb03e80375ee46250411c132d87a741762795e521d1df",
+      "reviewed_app_commit": "29e39f988f98816e730ecd72720e5ae8f325179d",
+      "accuracy_review": "Preserve independently open seconds. Verify tapered beam ends and paired 6/8 copies. Keep repeats at written edges and preserve TAB release lengths."
     }
   },
   "finite_curved_approach_review": {
@@ -40140,5 +40168,17 @@
     "reviewed_app_commit": "23760cc60044bf88cc123aeb8bb9ae932448a0a3",
     "app_dependencies_sha256": {},
     "standalone_exports_sha256": {}
+  },
+  "printed_repeat_join_review": {
+    "reviewed_app_commit": "29e39f988f98816e730ecd72720e5ae8f325179d",
+    "app_only_sources": {
+      "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java": "ee9a069dd81013cc0d7b9135822cb62444ad5efd0329574b5be1ed04be428d96",
+      "app/src/test/java/com/musicsheets/app/pdf/SheetMusicXmlRepeatTest.java": "b45869bf171b614aad48fed54cdec480a0cf6b086dfd934e374265326382da86"
+    },
+    "standalone_sources": {
+      "src/sheet_music_recognition/musicxml.py": "ef5aa358dc5c780d43048400a7b278ddedbec65708f18563fe1e4e8dec904fb2",
+      "tests/test_repeat_continuation.py": "4c5f267e18512df182fe326cf8099b30bf24ec1dad1d47f2e6af6fbb4e4cd578"
+    },
+    "scope": "Both MusicXML writers reject interior repeat boundaries when a notation continuation would otherwise erase the repeat. Outer edges remain valid."
   }
 }

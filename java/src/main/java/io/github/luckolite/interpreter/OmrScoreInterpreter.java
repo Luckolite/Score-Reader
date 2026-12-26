@@ -1625,6 +1625,8 @@ final class OmrScoreInterpreter {
         rejectedBeamHeads.addAll(terminalTrebleBeamBodyAliases(
                 labels, gray, annotationGray, width, height, heads, staffs, rejectedBeamHeads));
         var closedEighthOwners = java.util.Collections.newSetFromMap(new IdentityHashMap<Component, Boolean>());
+        var taperedOwners = rejectTaperedBeamEnds(
+                labels, gray, annotationGray, width, height, heads, staffs, rejectedBeamHeads);
         var closedQuartetOwners = closedDoubleBeamQuartets(
                 labels, gray, annotationGray, width, height, heads, staffs, measures, rejectedBeamHeads,
                 closedEighthOwners);
@@ -3641,7 +3643,7 @@ final class OmrScoreInterpreter {
                 unbeamedDuration = 0;
                 admissions.add("CLOSED_DOUBLE_BEAM_QUARTET");
             }
-            if (!unpitched && closedEighthOwners.contains(head)) {
+            if (!unpitched && (closedEighthOwners.contains(head) || taperedOwners.contains(head))) {
                 beamCount = 1;
                 unbeamedDuration = 0;
                 admissions.add("CLOSED_SINGLE_BEAM_PAIR");
@@ -6181,7 +6183,8 @@ final class OmrScoreInterpreter {
                     .contains("OWNED_INTERRUPTED_HIGH_BASS_TRIPLE")) printedDirection = -1;
             if (printedValueAdmissions.getOrDefault(printed.head, List.of())
                     .contains("FRAGMENTED_HOLLOW_BODY_WITH_ATTACHED_DOWNSHAFT")) printedDirection = -1;
-            if (openingBassFlagHeads.containsKey(printed.head)) printedDirection = -1;
+            if (openingBassFlagHeads.containsKey(printed.head) || taperedOwners.contains(printed.head))
+                printedDirection = -1;
             if (splitTripleGraceHeads.contains(printed.head)) printedDirection = 1;
             var compactChord = compactChords.get(printed.head);
             if (compactChord != null) printedDirection = compactChord.stemDirection();
@@ -42287,6 +42290,7 @@ final class OmrScoreInterpreter {
                 if (Math.abs(head.centerX - oval.centerX) > gap * .50f
                         || Math.abs(head.centerY - oval.centerY) > gap * .43f) continue;
                 if (halfShafts.containsKey(head)
+                        || printedSecondPair(labels, gray, raw, width, height, head, gap)
                         || filledBassHeadOwnsSeparateInk(raw, gray, width, height, head, oval, gap)) {
                     independent = true;
                     break;
@@ -42300,6 +42304,18 @@ final class OmrScoreInterpreter {
             recovered.add(oval);
             halfShafts.put(oval, 1);
         }
+    }
+
+    // The centroid of two displaced notes can fall within half a space of one
+    // shaft. A replacement for a partial rim must not consume the other oval.
+    private static boolean printedSecondPair(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, Component head, float gap) {
+        var pair = sideBySideSeconds(labels, width, head, gap);
+        if (pair.size() != 2) return false;
+        for (var part : pair)
+            if (!printedOpenOval(labels, raw, width, height, part, gap)
+                    || !printedOpenOval(labels, gray, width, height, part, gap)) return false;
+        return true;
     }
 
     private static boolean filledBassHeadOwnsSeparateInk(byte[] raw, byte[] gray, int width, int height,
@@ -62532,6 +62548,38 @@ final class OmrScoreInterpreter {
             if (found < .80f * (end - start)) return false;
         }
         return true;
+    }
+
+    private static java.util.Set<Component> rejectTaperedBeamEnds(
+            byte[] labels, byte[] gray, byte[] raw, int w, int h, List<Component> heads,
+            List<Staff> staffs, List<Component> rejected) {
+        var owners = java.util.Collections.newSetFromMap(new IdentityHashMap<Component, Boolean>());
+        for (var tip : heads) {
+            var staff = nearestHeadStaff(staffs, tip.centerY);
+            if (staff == null || rejected.contains(tip)) continue;
+            float gap = staff.gap;
+            if (tip.area > gap * gap * .75f || tip.area < gap * gap * .25f
+                    || tip.maxY - tip.minY + 1 > gap || tip.maxX - tip.minX + 1 > gap * 1.2f
+                    || !BeamStripEvidence.taperedEnd(labels, gray, raw, w, h,
+                            Math.round(tip.centerX), Math.round(tip.centerY), gap)) continue;
+            Component owner = null;
+            for (var note : heads) {
+                float rise = tip.centerY - note.centerY;
+                if (Math.abs(tip.centerX - note.centerX) > .35f * gap
+                        || rise < 2.3f * gap || rise > 4.2f * gap || rejected.contains(note)
+                        || nearestHeadStaff(staffs, note.centerY) != staff) continue;
+                if (owner != null) {
+                    owner = null;
+                    break;
+                }
+                owner = note;
+            }
+            if (owner == null || !BeamStripEvidence.continuousShaft(gray, raw, w,
+                    Math.round(tip.centerX), Math.round(tip.centerY), Math.round(owner.centerY), gap)) continue;
+            rejected.add(tip);
+            owners.add(owner);
+        }
+        return owners;
     }
 
     private static List<Component> ownedSlopedBeamFragments(

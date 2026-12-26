@@ -984,6 +984,12 @@ public final class MeterChangeDetector {
     static boolean pairedOpeningSixEight(
             List<Crop> crops, byte[] labels, byte[] gray, int width, int height,
             List<MeasureRegion> measures, List<ScoreNoteEvent> notes) {
+        return pairedOpeningSixEight(crops, labels, gray, width, height, measures, notes, false);
+    }
+
+    private static boolean pairedOpeningSixEight(
+            List<Crop> crops, byte[] labels, byte[] gray, int width, int height,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes, boolean requireDigits) {
         if (MeterCandidateSourcePolicy.PREPARED_OPENING_SIX_EIGHT_RETRY) {
             if (measures.isEmpty() || crops.size() < 2 || !hasOpeningPair(notes))
                 return false;
@@ -997,7 +1003,7 @@ public final class MeterChangeDetector {
         var printed = new ArrayList<Crop>(2);
         for (var crop : crops) {
             if (followingMeasure(crop, width, height, measures) != 0) continue;
-            boolean topology = sixEightCopy(gray, width, crop, measures.get(0));
+            boolean topology = !requireDigits && sixEightCopy(gray, width, crop, measures.get(0));
             float gap = crop.gap();
             float distance = Math.abs((crop.left()+crop.right())*.5f - measures.get(0).left()*width);
             boolean nearBar = gap >= 10 && distance <= .85f*gap && crop.right()-crop.left() <= 2.7f*gap;
@@ -1011,7 +1017,13 @@ public final class MeterChangeDetector {
         }
         // A wider piano brace can put two independently legible numeral
         // pairs beyond the range used for partially recognized counters.
-        return alignedSixEight(copies, false) || alignedSixEight(printed, true);
+        return acceptsSixEight(copies, printed, requireDigits);
+    }
+
+    // A soft copy can give the 6 the counters of a 3. Overrule an existing
+    // 3/4 reading only with two aligned, explicitly legible 6/8 signatures.
+    static boolean acceptsSixEight(List<Crop> inferred, List<Crop> printed, boolean requireDigits) {
+        return (!requireDigits && alignedSixEight(inferred, false)) || alignedSixEight(printed, true);
     }
 
     static boolean alignedSixEight(List<Crop> copies, boolean legible) {
@@ -1170,8 +1182,10 @@ public final class MeterChangeDetector {
                     numerator = 2;
                 if (numerator != 0) {
                     if (replaceCut) readings.get(0).remove(openingCut);
+                    boolean compound = numerator == 3 && !replaceCut
+                            && pairedOpeningSixEight(crops, labels, gray, width, height, measures, notes, true);
                     readings.computeIfAbsent(0, ignored -> new java.util.HashSet<>())
-                            .add(new ScoreMeterChange(0, numerator, 4));
+                            .add(compound ? new ScoreMeterChange(0, 6, 8) : new ScoreMeterChange(0, numerator, 4));
                 }
             }
             if (MeterCandidateSourcePolicy.READS_PAIRED_COMPOUND_CROPS) {

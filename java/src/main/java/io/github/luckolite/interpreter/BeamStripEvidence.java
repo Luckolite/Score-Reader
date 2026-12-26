@@ -429,4 +429,98 @@ final class BeamStripEvidence {
         }
         return true;
     }
+
+    /** The broad end of a tapered rail can attract a complete head mask. Trace
+     * a single unbroken stroke through it to a second upright shaft. */
+    static boolean taperedEnd(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int x, int y, float gap) {
+        if (labels == null || raw == null || gray == null || raw.length != gray.length || raw.length != labels.length
+                || raw.length != (long) w * h || !(gap >= 9 && gap <= 40)
+                || x < gap * 4 || x + gap * 4 >= w || y < gap * 4 || y + gap >= h
+                || labels[y * w + x] != OmrMeasurePostProcessor.NOTEHEAD
+                || !upright(labels, gray, raw, w, x, y, gap)) return false;
+        // If a real shaft or beam continues beyond this putative end,
+        // a lower chord member must keep its ownership.
+        int radius = Math.round(.6f * gap);
+        for (int dy = Math.round(.65f * gap); dy <= Math.round(.95f * gap); dy++) {
+            int center = (y + dy) * w + x;
+            for (int at = center - radius; at <= center + radius; at++)
+                if ((raw[at] & 255) < 120 || labels[at] == OmrMeasurePostProcessor.STEM_OR_REST
+                        || labels[at] == OmrMeasurePostProcessor.NOTEHEAD) return false;
+        }
+        return risingStroke(labels, gray, raw, w, x, y, gap, 1)
+                || risingStroke(labels, gray, raw, w, x, y, gap, -1);
+    }
+
+    static boolean continuousShaft(byte[] gray, byte[] raw, int w, int x, int y, int head, float gap) {
+        int radius = Math.round(gap * .32f);
+        for (int row = head; row < y; row++) {
+            int middle = row * w + x, at = middle - radius;
+            while (at <= middle + radius && ((raw[at] & 255) > 185 || (gray[at] & 255) > 165)) at++;
+            if (at > middle + radius) return false;
+        }
+        return true;
+    }
+
+    private static boolean upright(byte[] labels, byte[] gray, byte[] raw, int w, int x, int y, float gap) {
+        int radius = Math.round(.25f * gap), stems = 0;
+        for (int d = Math.round(.6f * gap); d <= Math.round(1.9f * gap); d++) {
+            int at = (y - d) * w + x;
+            boolean ink = false, stem = false;
+            for (int k = at - radius; k <= at + radius; k++) {
+                if ((raw[k] & 255) > 190 || (gray[k] & 255) > 165) continue;
+                ink = true;
+                if (labels[k] == OmrMeasurePostProcessor.STEM_OR_REST) stem = true;
+            }
+            if (!ink) return false;
+            if (stem) stems++;
+        }
+        return stems >= gap * .4f;
+    }
+
+    private static boolean risingStroke(byte[] labels, byte[] gray, byte[] raw, int w,
+            int x, int y, float gap, int side) {
+        // Reject the inside of a long beam. The opposite side must terminate.
+        for (int k = Math.round(.65f * gap); k < gap; k++)
+            for (int j = -Math.round(gap * .6f); j <= Math.round(gap * .6f); j++)
+                if ((raw[(y + j) * w + x - k * side] & 255) < 120) return false;
+        int previous = y, firstDepth = 0, lastDepth = 0;
+        int near = Math.round(gap * .3f);
+        for (int d = -near; d <= Math.round(3.6f * gap); d++) {
+            int column = x + side * d;
+            int top = -1, bottom = -1, symbols = 0, pale = -1;
+            for (int row = y - Math.round(1.65f * gap); row <= y + Math.round(.8f * gap); row++) {
+                if (Math.abs(d) < near && row < y - gap * .5f) continue;
+                int at = row * w + column;
+                if ((raw[at] & 255) > 110) {
+                    if (d >= near && (raw[at] & 255) < 150
+                            && labels[at] == OmrMeasurePostProcessor.SYMBOL) {
+                        if (bottom >= 0 && row > bottom + 2) return false;
+                        if (pale < 0) pale = row;
+                    }
+                    continue;
+                }
+                if ((gray[at] & 255) > 145 || bottom >= 0 && row != bottom + 1) return false;
+                if (top < 0) {
+                    if (pale >= 0 && row > pale + 2) return false;
+                    top = row;
+                }
+                bottom = row;
+                if (labels[at] == OmrMeasurePostProcessor.SYMBOL) symbols++;
+            }
+            if (top < 0)
+                return d > gap * 2 && y - previous >= .55f * gap
+                        && lastDepth < firstDepth && upright(labels, gray, raw, w, column - side, previous, gap);
+            int depth = bottom - top + 1, middle = (top + bottom) / 2;
+            if (d == near) firstDepth = depth;
+            if (d >= gap * .8f && symbols < depth * .5f) return false;
+            if (d <= near && (top > y || bottom < y - 1 || depth < gap * .35f)) return false;
+            if (depth > .95f * gap || Math.abs(middle - previous) > gap * .25f
+                    || d >= near && middle > previous + 1) return false;
+            previous = middle;
+            lastDepth = depth;
+        }
+        return false;
+    }
+
 }

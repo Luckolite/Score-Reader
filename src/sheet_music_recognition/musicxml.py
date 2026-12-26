@@ -465,6 +465,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         for change in score.get('tempoChanges', []):
             tempos_by_measure[change['measureIndex']].append(change)
         forward_repeats, backward_repeats = navigation_export.repeat_barlines(score, len(page['measureBeats']))
+        if any(edge in forward_repeats or edge in backward_repeats for edge in continuation_rows):
+            raise ValueError('MusicXML system continuation conflicts with a printed repeat boundary')
         barline_rows = page.get('printedBarlineStyles', [])
         barline_styles = {}
         if not isinstance(barline_rows, list):

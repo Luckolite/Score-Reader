@@ -250,7 +250,8 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
             continue
         if continuous is not None:
             end = slide_clock.gated_end(start, end, continuous.get('gate', 1))
-        elif gate < 1 and not (step or effect or gliss):
+        elif (gate < 1 and not (step or gliss or effect.get('palmMute'))
+              and effect.get('type') != 'dead'):
             gated_written_end = max(gated_written_end, end)
             end = slide_clock.gated_end(start, end, gate)
         if gliss is not None:
@@ -265,8 +266,13 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
             performed.append((start, end, pitch, effect, attack, part, continuous))
     spread = []
     for start, end, pitch, effect, attack, part, continuous in performed:
-        _, _, rank = validate_guitar(effect)
+        kind, _, rank = validate_guitar(effect)
         start += round(rank * min(ppq * .024, (end-start)/14))
+        if kind == 'dead' or effect.get('palmMute'):
+            # The APP applies TabEffect's gate to elapsed frames before
+            # pitch curves, damper ownership and channel allocation.
+            gated_written_end = max(gated_written_end, end)
+            end = slide_clock.fractional_end(start, end, .12 if kind == 'dead' else .45)
         spread.append((start, end, pitch, effect, attack, part, continuous))
     shaped_channels = set()
     for start, end, pitch, effect, attack, part, continuous in sorted(spread, key=lambda n: (n[0], n[2])):
@@ -302,7 +308,6 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
             shaped_channels.discard(channel)
             # Exclusive attack channels may be reused after their release.
             events.append((start, 2, bytes([0xB0 | channel, 11, 127])))
-        sounding_end = start + max(1, round((end-start) * (.12 if kind == "dead" else .45 if effect.get("palmMute") else 1)))
         if expressive:
             # RPN 0: +/-24 semitones, confined to this note's exclusive channel.
             bend_range, continuous_bends = (slide_clock.curve(start, end, continuous['sourceMidi'], pitch)
@@ -311,7 +316,7 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
                 events.append((start, 1, bytes([0xB0 | channel, controller, value])))
             if continuous_bends is not None:
                 for tick, bend in continuous_bends:
-                    if tick < sounding_end:
+                    if tick < end:
                         events.append((tick, 2, bytes([0xE0 | channel, bend & 127, bend >> 7])))
             else:
                 # TabEffect uses elapsed seconds for both bend progress and vibrato
@@ -325,7 +330,7 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
                 previous = None
                 for i in range(count):
                     tick = round(tick_at(begin + duration * i / count))
-                    if tick == previous or tick >= sounding_end:
+                    if tick == previous or tick >= end:
                         continue
                     previous = tick
                     age = seconds_at(tick) - begin
@@ -337,7 +342,7 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
                     events.append((tick, 2, bytes([0xE0 | channel, bend & 127, bend >> 7])))
             events.append((release, 1, bytes([0xE0 | channel, 0, 64])))
         events.extend([(start, 3, bytes([0x90 | channel, pitch, velocity])),
-                       (sounding_end, 0, bytes([0x80 | channel, pitch, 0]))])
+                       (end, 0, bytes([0x80 | channel, pitch, 0]))])
     # Pedal is channel-wide too. Keep unrelated parts isolated and release before redepress.
     for part in sorted({c['staffCount'] for c in pedal_controls}):
         if part not in channel_parts.values():
