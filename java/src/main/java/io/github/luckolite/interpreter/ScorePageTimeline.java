@@ -8,19 +8,30 @@ public final class ScorePageTimeline {
 
     private ScorePageTimeline() {}
 
+    /** Compacted selection ordinals never overrule contradictory source identity. */
+    static boolean compatiblePageOrigins(ScoreClockContextSource before, ScoreClockContextSource after) {
+        if (before == null || after == null) return true;
+        var a = before.origin();
+        var b = after.origin();
+        return (a.documentSha256().isEmpty() || b.documentSha256().isEmpty()
+                        || a.documentSha256().equals(b.documentSha256()))
+                && (a.physicalPageCount() == 0 || b.physicalPageCount() == 0
+                        || a.physicalPageCount() == b.physicalPageCount())
+                && (a.physicalPageIndex() < 0 || b.physicalPageIndex() < 0
+                        || a.physicalPageIndex() + 1 == b.physicalPageIndex());
+    }
+
     /** The index refers to the later page of an adjacent pair in the input list. */
     static java.util.function.IntPredicate physicalAdjacency(
             java.util.List<ScorePageInterpretation> pages, java.util.List<Integer> physicalPages) {
         if (physicalPages != null && physicalPages.size() != pages.size())
             throw new IllegalArgumentException("Physical page roster does not match the score");
         return current -> {
-            var earlier = pages.get(current - 1).clockContextSource().origin();
-            var later = pages.get(current).clockContextSource().origin();
-            if (!earlier.documentSha256().isEmpty() && !later.documentSha256().isEmpty()
-                    && !earlier.documentSha256().equals(later.documentSha256()))
-                return false;
-            int from = physicalPages == null ? earlier.physicalPageIndex() : physicalPages.get(current - 1);
-            int to = physicalPages == null ? later.physicalPageIndex() : physicalPages.get(current);
+            var earlier = pages.get(current - 1).clockContextSource();
+            var later = pages.get(current).clockContextSource();
+            if (!compatiblePageOrigins(earlier, later)) return false;
+            int from = physicalPages == null ? earlier.origin().physicalPageIndex() : physicalPages.get(current - 1);
+            int to = physicalPages == null ? later.origin().physicalPageIndex() : physicalPages.get(current);
             // Legacy callers with no page identity retain their input list's adjacency.
             return from == -1 && to == -1 || from >= 0 && to == from + 1;
         };

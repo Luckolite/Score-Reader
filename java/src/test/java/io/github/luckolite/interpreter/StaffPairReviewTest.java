@@ -101,4 +101,52 @@ public class StaffPairReviewTest {
         assertFalse(RecognitionReview.restoresPair(a, a, frame, labels, detail(), W, H));
         assertFalse(RecognitionReview.restoresPair(a, page(0, -1, -1), frame, labels, detail(), W, H));
     }
+
+    private ScorePageInterpretation stacked(int numerator) {
+        var bars = new ArrayList<MeasureRegion>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int staff = 0; staff < 2; staff++) {
+            var row = page(staff, -1, -1);
+            bars.addAll(row.measures());
+            for (var n : row.notes()) {
+                if (n.positionInMeasure() > .7f) continue;
+                notes.add(new ScoreNoteEvent(n.measureIndex() + 3 * staff, n.positionInMeasure(), n.staffStep(),
+                        0, 1, n.pageY(), false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1));
+            }
+        }
+        return new ScorePageInterpretation(bars, notes).withMeterChanges(List.of(
+                new ScoreMeterChange(0, 4, 4), new ScoreMeterChange(3, numerator, 4)));
+    }
+
+    @Test public void repeatedOpeningNeedsConnectedRulesAndCompatibleMeter() {
+        print(true, true);
+        var a = stacked(4);
+        var b = page(-1, -1, -1);
+        var frame = RecognitionReview.plan(a, null, W, 0, null, labels, raw, H).pair();
+        assertNotNull(frame);
+        assertTrue(RecognitionReview.restoresPair(a, b, frame, labels, detail(), W, H));
+        assertFalse(RecognitionReview.restoresPair(stacked(3), b, frame, labels, detail(), W, H));
+        print(false, true);
+        assertNull(RecognitionReview.plan(a, null, W, 0, null, labels, raw, H).pair());
+        assertFalse(RecognitionReview.restoresPair(a, b, frame, labels, detail(), W, H));
+    }
+
+    @Test public void independentOutlineDistinguishesTwoHeadsFromOne() {
+        var frame = new StaffGeometryReview.Pair(60f / H, 140f / H, 10f / H, 10f / W, 70);
+        Arrays.fill(raw, (byte) 250);
+        for (int y = 35; y <= 45; y++) {
+            Arrays.fill(raw, y * W + 594, y * W + 607, (byte) 40);
+            Arrays.fill(labels, y * W + 594, y * W + 607, OmrMeasurePostProcessor.NOTEHEAD);
+        }
+        assertTrue(StaffGeometryReview.outline(frame, labels, raw, W, H, .5f, .25f, 4, 0, 0));
+        assertFalse(StaffGeometryReview.outline(frame, labels, raw, W, H, .5f, .25f, 4, 0, 1));
+        assertFalse(StaffGeometryReview.outline(frame, labels, raw, W, H, .5f, .25f, 3, 0, 0));
+        for (int y = 30; y <= 40; y++) {
+            Arrays.fill(raw, y * W + 600, y * W + 612, (byte) 40);
+            Arrays.fill(labels, y * W + 600, y * W + 612, OmrMeasurePostProcessor.NOTEHEAD);
+        }
+        assertFalse(StaffGeometryReview.outline(frame, labels, raw, W, H, .5f, .25f, 4, 0, 0));
+        assertTrue(StaffGeometryReview.outline(frame, labels, raw, W, H, .5f, .25f, 4, 0, 1));
+    }
+
 }

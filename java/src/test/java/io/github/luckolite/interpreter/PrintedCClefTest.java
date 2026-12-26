@@ -341,6 +341,11 @@ public class PrintedCClefTest {
             assertNotNull(gap + " line " + line, body);
             assertEquals(ScoreNoteEvent.CLEF_SOPRANO - 2 * line, body.clef());
             assertTrue(Math.abs(body.left() - r.left) < .2f * gap);
+            // An apparent note can begin on the clef spine itself.
+            assertEquals(body, PrintedCClef.openingBody(r.gray, r.gray.clone(), W, H,
+                    r.staffBottom, gap, body.left()));
+            assertNull(PrintedCClef.openingBody(r.gray, r.gray, W, H,
+                    r.staffBottom, gap, body.left() - gap));
             byte[] broken = r.gray.clone();
             for (int y = r.top; y <= r.bottom; y++)
                 java.util.Arrays.fill(broken, y * W + r.left, y * W + r.left + (int) gap, (byte) 255);

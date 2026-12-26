@@ -289,7 +289,8 @@ final class PrintedCClef {
         if (gray == null || source == null || gray.length != (long) w * h || source.length != gray.length
                 || !Float.isFinite(bottom) || !(gap >= 12 && gap <= 48 && first >= gap && first < w)) return null;
         int begin = Math.max(0, Math.round(first - 14 * gap));
-        int end = Math.min(Math.round(first - .4f * gap), w - Math.round(3 * gap));
+        // A segmented prediction may start on the clef's own left spine.
+        int end = Math.min(Math.round(first) + 1, w - Math.round(3 * gap));
         for (int line : Probes.CLEF_LINES) {
             float y = bottom - line * gap;
             if (y < 2.5f * gap || y + 2.5f * gap >= h) continue;
@@ -329,8 +330,11 @@ final class PrintedCClef {
     private static boolean bodyBowls(byte[] image, int w, int h, int x, float y, float sx, float gap) {
         for (int sign : Probes.SIGNS) {
             float dy = sign * gap;
-            if (!ink(image, w, h, x + 1.15f * sx, y + .25f * dy, .10f * gap)
-                    || !ink(image, w, h, x + 1.30f * sx, y + 1.25f * dy, .10f * gap)
+            if (!ink(image, w, h, x + 1.15f * sx, y + .25f * dy, .10f * gap)) return false;
+            // Inner terminals may sit slightly farther outward on either bowl.
+            boolean terminal = ink(image, w, h, x + 1.30f * sx, y + 1.25f * dy, .10f * gap)
+                    || ink(image, w, h, x + 1.30f * sx, y + 1.35f * dy, .10f * gap);
+            if (!terminal
                     || ink(image, w, h, x + 1.61f * sx, y + 1.25f * dy, .05f * gap)
                     || ink(image, w, h, x + 1.56f * sx, y + .75f * dy, .05f * gap)) return false;
             for (float p : new float[] {.75f, 1.25f, 1.75f})

@@ -507,6 +507,10 @@ final class PairedStaffHeader {
     }
 
     record OpeningBass(float left, float right) {
+        boolean matchesClefEnd(float x, float gap) {
+            return x >= (left + right) * .5f && x <= right + gap * .25f;
+        }
+
         boolean owns(ScoreNoteEvent n, float x) {
             return x >= left && x <= right && n.staffStep() >= 3 && n.staffStep() <= 7
                     && n.stemDirection() == 0 && !n.compactOpening()

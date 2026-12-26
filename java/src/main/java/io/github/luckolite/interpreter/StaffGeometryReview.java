@@ -166,7 +166,7 @@ final class StaffGeometryReview {
 
     static Pair undersampled(ScorePageInterpretation score, byte[] labels, byte[] gray, int w, int h) {
         if (score == null || w >= 2048 || w < 1024 || labels == null || labels.length != (long) w * h
-                || score.meterChanges().size() != 1 || score.meterChanges().get(0).measureIndex() != 0
+                || score.meterChanges().size() > 2
                 || score.measures().size() < 3 || score.notes().size() < 8 || score.openingPickup()
                 || !score.rests().isEmpty() || !score.multiRestGroups().isEmpty()) return null;
         int count = score.notes().get(0).staffCount();
@@ -247,6 +247,40 @@ final class StaffGeometryReview {
             if (hits > before) rows++;
         }
         return rows >= gap && hits >= gap * gap * .25f;
+    }
+
+
+    // A narrow preview can quantize the outer edge of a shared head to
+    // another staff step. Check the full extent, including the second head.
+    static boolean outline(Pair frame, byte[] labels, byte[] gray, int width, int height,
+            float x, float y, int step, int staff, int companion) {
+        float gap = frame.step() * height;
+        float bottom = (staff == 0 ? frame.upper() : frame.lower()) * height;
+        float cy = bottom - .5f * step * gap;
+        if (gap < 9 || Math.abs(cy - y * height) > .14f * gap) return false;
+        float other = cy - companion * .5f * gap;
+        int cx = Math.round(x * width);
+        int half = Math.round(1.32f * gap);
+        int lo = Math.round(Math.min(cy, other) - gap);
+        int hi = Math.round(Math.max(cy, other) + gap);
+        if (lo < 0 || hi >= height || cx < half || cx + half >= width) return false;
+        int first = -1, last = -1, peak = 0;
+        for (int j = lo; j <= hi; j++) {
+            int ink = 0;
+            for (int i = cx - half; i <= cx + half; i++) {
+                int p = j * width + i;
+                if (labels[p] == OmrMeasurePostProcessor.NOTEHEAD && (gray[p] & 255) < 170) ink++;
+            }
+            if (ink < .45f * gap) continue;
+            if (first < 0) first = j;
+            else if (j != last + 1) return false;
+            last = j;
+            peak = Math.max(peak, ink);
+        }
+        return peak >= (companion == 0 ? .9f : 1.52f) * gap
+                && peak < (companion == 0 ? 1.52f : 2.6f) * gap
+                && Math.abs(first - Math.min(cy, other) + .45f * gap) < .2f * gap
+                && Math.abs(last - Math.max(cy, other) - .45f * gap) < .2f * gap;
     }
 
 }

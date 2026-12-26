@@ -741,6 +741,9 @@ public class PairedStaffHeaderTest {
         header(false, false);
         var body = PairedStaffHeader.openingBassBounds(labels, gray, gray.clone(), W, H, 40, 10, 130);
         assertNotNull(body);
+        assertTrue(body.matchesClefEnd(68, 10));
+        assertFalse(body.matchesClefEnd(52, 10));
+        assertFalse(body.matchesClefEnd(90, 10));
         var lobe = openingAttack(92, 6, 0);
         assertTrue(body.owns(lobe, 51));
         assertFalse(body.owns(lobe, 92));

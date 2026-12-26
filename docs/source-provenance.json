@@ -2703,13 +2703,13 @@
     },
     "PairedStaffHeaderTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedStaffHeaderTest.java",
-      "source_sha256": "00bc21af790369722f683d0625087595d400ac2304531eaf76ce4bac0425415a",
-      "source_normalized_sha256": "00bc21af790369722f683d0625087595d400ac2304531eaf76ce4bac0425415a",
+      "source_sha256": "c0367604234bcf56e4f8ad11795fb471698c131a040b5db9b31aa0bd420fa5a2",
+      "source_normalized_sha256": "c0367604234bcf56e4f8ad11795fb471698c131a040b5db9b31aa0bd420fa5a2",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedStaffHeaderTest.java",
-      "standalone_sha256": "b44e5cb720a3651124656605b771ff848f756e10b4b9ba10f381c567287a7c12",
-      "standalone_normalized_sha256": "b44e5cb720a3651124656605b771ff848f756e10b4b9ba10f381c567287a7c12",
+      "standalone_sha256": "7d33a4e4bb7d437bba306aa97b3ee2ef32fbcc2b2c53f44f716cfbd10c11e098",
+      "standalone_normalized_sha256": "7d33a4e4bb7d437bba306aa97b3ee2ef32fbcc2b2c53f44f716cfbd10c11e098",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
+      "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
       "review_note": "Paired historical header geometry controls.",
@@ -2720,17 +2720,17 @@
       "sequence62_review": "Procedural paired controls for PairedStaffHeader.",
       "sequence107_review": "Procedural paired controls for PairedStaffHeader.",
       "sequence108_review": "Procedural paired controls for PairedStaffHeader.",
-      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
+      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
     },
     "PairedStaffHeader.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedStaffHeader.java",
-      "source_sha256": "bae58c20becd13ce6efc997f9cc44e313a5d0c6387a2d935bbcd429542737649",
-      "source_normalized_sha256": "bae58c20becd13ce6efc997f9cc44e313a5d0c6387a2d935bbcd429542737649",
+      "source_sha256": "83910b48dfd0eabf75dc660463119c6da48c9051c92e08c6acbfdaf69f563bce",
+      "source_normalized_sha256": "83910b48dfd0eabf75dc660463119c6da48c9051c92e08c6acbfdaf69f563bce",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedStaffHeader.java",
-      "standalone_sha256": "3781786dbf28801b5a24137269120377a645b53c4f387d27f6f4636b18a15e92",
-      "standalone_normalized_sha256": "3781786dbf28801b5a24137269120377a645b53c4f387d27f6f4636b18a15e92",
+      "standalone_sha256": "c108706bb8a5795d9b7629eea0cb43a90b915a3614e625131a8ff5d0d31a63fc",
+      "standalone_normalized_sha256": "c108706bb8a5795d9b7629eea0cb43a90b915a3614e625131a8ff5d0d31a63fc",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
+      "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both readers register the common and cut time signs against the paired opening staves and preserve claimed notes.",
       "review_note": "Recognize complete split treble silhouettes and ordered sharp signatures between original opening G and F clefs on isolated staffs.",
@@ -2747,7 +2747,7 @@
       "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of PairedStaffHeader.",
       "sequence107_review": "Verify inset numerals and clipped final sharps using independently placed signatures.",
       "sequence108_review": "Require ten locally fitted lines for recovered keys and check bass clef dots.",
-      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
+      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
     },
     "SharedChordEntryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedChordEntryTest.java",
@@ -8401,15 +8401,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "87c9acfdaef6964a808fdda4a0e06b524bac416bed986ba50d564e23b9fd1340",
+      "source_sha256": "e0f2bd95c3e3ab370cb4c33bc61c387a1e1ec428abbd17d58e2dd279193b2552",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "87c9acfdaef6964a808fdda4a0e06b524bac416bed986ba50d564e23b9fd1340",
+      "source_normalized_sha256": "e0f2bd95c3e3ab370cb4c33bc61c387a1e1ec428abbd17d58e2dd279193b2552",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "65c0c340184fa2f67eb74066c5e28235356364ab0a45888eb4b6c45565e7d7f2",
+      "standalone_sha256": "e14f36a5a94047ab3933bc39c6a4dcd46529da6c7a0add38e69b8d9828e19feb",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
+      "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8420,7 +8420,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "65c0c340184fa2f67eb74066c5e28235356364ab0a45888eb4b6c45565e7d7f2",
+      "standalone_normalized_sha256": "e14f36a5a94047ab3933bc39c6a4dcd46529da6c7a0add38e69b8d9828e19feb",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8642,7 +8642,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
+      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -9737,19 +9737,19 @@
     },
     "PrintedCClef.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedCClef.java",
-      "source_sha256": "366a6c3e886f7cb876f12c7378453f77e99e50554efbcaf99d5c23c69ac235a4",
-      "source_normalized_sha256": "458dcf9be4bf507fb3f459cd25403f86c5cb4d0dd2760fd00e22370c897b25c7",
-      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
+      "source_sha256": "8db8e2a36332d0911f851da82d3784b9d9e4cf3aa4a99aec2737a7dc828db05f",
+      "source_normalized_sha256": "b39080bcc78d27e82f58f0b78c4c97adf1b953a80812dfad0ad0779a8ec90282",
+      "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Review paired historical opening connector, accidental and repeated subdivision proofs while retaining existing platform adapters.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedCClef.java",
-      "standalone_sha256": "fa910426226ed10ef97b53ae3d1cc9527c8484d3a0d5fc92d4970ca25d949fc4",
+      "standalone_sha256": "c05cfe7d8922d1441e1147779aee9d921c70254dae8d4fdafdd787fad8ba50c9",
       "license": "Apache-2.0",
       "parallel_interpreter_review": "Namespace-identical source checked against the previous interpreter paths.",
-      "standalone_normalized_sha256": "fa910426226ed10ef97b53ae3d1cc9527c8484d3a0d5fc92d4970ca25d949fc4",
+      "standalone_normalized_sha256": "c05cfe7d8922d1441e1147779aee9d921c70254dae8d4fdafdd787fad8ba50c9",
       "photo_recognition_review": "Same split opening C-clef verification.",
       "distant_header_review": "Shared low-resolution C-clef spine, waist and paired bowl checks.",
-      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
+      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
     },
     "PrintedCoverTitleEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/PrintedCoverTitleEvidence.java",
@@ -12426,16 +12426,17 @@
     "ScorePageTimeline.java": {
       "physical_page_review": "Page-edge continuations require consecutive physical pages when source identity is known. The Android conversion caller passes its selection roster, and standalone tempo export reads decoded sourcePage identities.",
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScorePageTimeline.java",
-      "source_sha256": "eaa213d07db91b500849fac22caeac088b284dda49b8cea4d3b918da9790f653",
-      "reviewed_app_commit": "cf96f0bc28c4293623d013a36b83abe8372e8afc",
-      "source_normalized_sha256": "eaa213d07db91b500849fac22caeac088b284dda49b8cea4d3b918da9790f653",
+      "source_sha256": "cffa2e1bc708c1cf01ecef05b0b6d851f17f73e53bfa90050589a82c27df45bd",
+      "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
+      "source_normalized_sha256": "cffa2e1bc708c1cf01ecef05b0b6d851f17f73e53bfa90050589a82c27df45bd",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScorePageTimeline.java",
-      "standalone_sha256": "da0837da5b55d8b6af4c29e6593797efdcc2b3d4c28485a6ed3738f997095aff",
+      "standalone_sha256": "b159c04ce309a227df4d2835a3c6b68df297e6175b5641642ca47e6dd92285a4",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
       "shared_detector_review": "Namespace-equivalent arrangement and playback arithmetic. TitledOpeningRecognition keeps each platformÃ¢â‚¬â„¢s printed header policy.",
-      "standalone_normalized_sha256": "da0837da5b55d8b6af4c29e6593797efdcc2b3d4c28485a6ed3738f997095aff"
+      "standalone_normalized_sha256": "b159c04ce309a227df4d2835a3c6b68df297e6175b5641642ca47e6dd92285a4",
+      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
     },
     "ScoreParenthesizedNoteGroup.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreParenthesizedNoteGroup.java",
@@ -22793,13 +22794,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "9c00d9214602a792e81440fef60e8b3d5f4fd1695a6c23f9277b44e5a72679d4",
-      "standalone_normalized_sha256": "9c00d9214602a792e81440fef60e8b3d5f4fd1695a6c23f9277b44e5a72679d4",
-      "source_sha256": "e58128dd7603e4b38ebd570a50f72eb158d30189353e40b29e10d74d96d30185",
-      "source_normalized_sha256": "e58128dd7603e4b38ebd570a50f72eb158d30189353e40b29e10d74d96d30185",
-      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
+      "standalone_sha256": "9d84cb083eb6316338a9cf9209c1771037bd66c18a5b55108f49778b59752288",
+      "standalone_normalized_sha256": "9d84cb083eb6316338a9cf9209c1771037bd66c18a5b55108f49778b59752288",
+      "source_sha256": "4ba197bbac50eddd8d07085518785c5a6189c90dcf987258858da2bbd63578c0",
+      "source_normalized_sha256": "4ba197bbac50eddd8d07085518785c5a6189c90dcf987258858da2bbd63578c0",
+      "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
       "layout_review": "Package rename only. Both readers share layout and timing checks.",
-      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
+      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -28180,29 +28181,31 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/UnsupportedStaffMarks.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/UnsupportedStaffMarks.java",
       "license": "Apache-2.0",
-      "source_sha256": "cba9d8c3192f1919a2be50311384d058a364943e1878baf37fb8ee0b33ff69b9",
-      "source_normalized_sha256": "cba9d8c3192f1919a2be50311384d058a364943e1878baf37fb8ee0b33ff69b9",
-      "standalone_sha256": "e043662c1099b3f68978d3c4736f419f21435a44dd51e07a67e344a16e61baae",
-      "standalone_normalized_sha256": "e043662c1099b3f68978d3c4736f419f21435a44dd51e07a67e344a16e61baae",
-      "reviewed_app_commit": "90f61ca967958e2ce870cdaaf99b0048da9e6f98",
+      "source_sha256": "21ab222f3e0a7eb56bab02cf6af76cd2c4cbd1a61ae3f7642788c31556ed0ab4",
+      "source_normalized_sha256": "21ab222f3e0a7eb56bab02cf6af76cd2c4cbd1a61ae3f7642788c31556ed0ab4",
+      "standalone_sha256": "d9ddd5b9b5778696159d046e45d645bc7a8ebd0b1fe499e1b1e979e0f75ce29a",
+      "standalone_normalized_sha256": "d9ddd5b9b5778696159d046e45d645bc7a8ebd0b1fe499e1b1e979e0f75ce29a",
+      "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
       "reviewed_source_state": "committed-app-source",
       "sequence49_review": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
       "sequence57_review": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
-      "sequence60_review": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks."
+      "sequence60_review": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
+      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
     },
     "UnsupportedStaffMarksTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/UnsupportedStaffMarksTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/UnsupportedStaffMarksTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "4b31b16a65a1be3e8ca5b3f4c1bc78e807c0eb3b98709298795bc2d6838887f1",
-      "source_normalized_sha256": "4b31b16a65a1be3e8ca5b3f4c1bc78e807c0eb3b98709298795bc2d6838887f1",
-      "standalone_sha256": "6164f7e7b2199aebc2ae66c11ca00dfaa8a2f253c0b38727337758c03405d6e4",
-      "standalone_normalized_sha256": "6164f7e7b2199aebc2ae66c11ca00dfaa8a2f253c0b38727337758c03405d6e4",
-      "reviewed_app_commit": "b1ddea0b1703c2d3cf39e1d437e670a0119428d2",
+      "source_sha256": "1378dad46a8c7a6b8ab5f0f4308f97a4048af2000369e679dc8f3c5f5c551cda",
+      "source_normalized_sha256": "1378dad46a8c7a6b8ab5f0f4308f97a4048af2000369e679dc8f3c5f5c551cda",
+      "standalone_sha256": "67173091ee1ec59a58ef9f46db5509a248c99c30f7feb7efcde29f3649c28c52",
+      "standalone_normalized_sha256": "67173091ee1ec59a58ef9f46db5509a248c99c30f7feb7efcde29f3649c28c52",
+      "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
       "reviewed_source_state": "committed-app-source",
       "sequence49_review": "Procedural paired controls for UnsupportedStaffMarks.",
-      "review_note": "Procedural paired controls for UnsupportedStaffMarks."
+      "review_note": "Procedural paired controls for UnsupportedStaffMarks.",
+      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
     },
     "WaveTailTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/WaveTailTest.java",
@@ -32771,12 +32774,12 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffGeometryReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffGeometryReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "ab0fb456fb395cb93f945eb294e0f6bb628d89e024186db114e7e9e47d93fcd9",
-      "source_normalized_sha256": "ab0fb456fb395cb93f945eb294e0f6bb628d89e024186db114e7e9e47d93fcd9",
-      "standalone_sha256": "cfac5402a62e77fc2b0dc7c99dddecf75128daea2798f8406fcd27c887080974",
-      "standalone_normalized_sha256": "cfac5402a62e77fc2b0dc7c99dddecf75128daea2798f8406fcd27c887080974",
-      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
-      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
+      "source_sha256": "ee4f671f11bc45e801bc7660dc25f0780b6e3bc162a04492687a71872fa26cfb",
+      "source_normalized_sha256": "ee4f671f11bc45e801bc7660dc25f0780b6e3bc162a04492687a71872fa26cfb",
+      "standalone_sha256": "2aed0789d9484f85881fb421721fda1e6d18ecb162299c12be494365e624756b",
+      "standalone_normalized_sha256": "2aed0789d9484f85881fb421721fda1e6d18ecb162299c12be494365e624756b",
+      "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
+      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
     },
     "StaffGeometryReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffGeometryReviewTest.java",
@@ -33066,12 +33069,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedCClefTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedCClefTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "798d27473950a91de6d25bbb22fe973991c17bd75885500d7410e2c87c94f12e",
-      "source_normalized_sha256": "798d27473950a91de6d25bbb22fe973991c17bd75885500d7410e2c87c94f12e",
-      "standalone_sha256": "185b506d75132b49a3a1bff5cf76f868b64535fae361a4f570c4b2deb1ac247c",
-      "standalone_normalized_sha256": "185b506d75132b49a3a1bff5cf76f868b64535fae361a4f570c4b2deb1ac247c",
-      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
-      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
+      "source_sha256": "94cc12dc66686127847849ba3b73ce46cf365f4793039c12f623994ea745bd80",
+      "source_normalized_sha256": "94cc12dc66686127847849ba3b73ce46cf365f4793039c12f623994ea745bd80",
+      "standalone_sha256": "db1d9b6cb443c93db39898b4ccc97b0145ca9a78ff10a03e886098a4f84641db",
+      "standalone_normalized_sha256": "db1d9b6cb443c93db39898b4ccc97b0145ca9a78ff10a03e886098a4f84641db",
+      "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
+      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
     },
     "SharedStemBeamOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedStemBeamOwnershipTest.java",
@@ -33165,12 +33168,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffPairReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaffPairReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "7a40d4b56dd83d3798d0fd192eb382c9e2e3e4243a2c603f8bb7bc28b0d14de3",
-      "source_normalized_sha256": "7a40d4b56dd83d3798d0fd192eb382c9e2e3e4243a2c603f8bb7bc28b0d14de3",
-      "standalone_sha256": "17f5834b6522a60c70fcc08d4bf997b690f85380b068558f63c0a58142fceca9",
-      "standalone_normalized_sha256": "17f5834b6522a60c70fcc08d4bf997b690f85380b068558f63c0a58142fceca9",
-      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
-      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
+      "source_sha256": "59cdd56078232f85293bdea2a569bec615609c62aa164e8c438bdd0f0b4e47f8",
+      "source_normalized_sha256": "59cdd56078232f85293bdea2a569bec615609c62aa164e8c438bdd0f0b4e47f8",
+      "standalone_sha256": "7c9668fc2657f2a245aca23458b648a61a23da9f23b9d40105d2bb39e8845c44",
+      "standalone_normalized_sha256": "7c9668fc2657f2a245aca23458b648a61a23da9f23b9d40105d2bb39e8845c44",
+      "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
+      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
     },
     "LargeStaffReview.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LargeStaffReview.java",
@@ -33215,6 +33218,17 @@
       "standalone_normalized_sha256": "83c0d637b32e53d5e22f7057983d9d1bd32466647a2bb58404ab82249e9a6126",
       "reviewed_app_commit": "09d6d651dc9f1b8137b47ce5bac16eefd34e225e",
       "accuracy_review": "Same touch register, onset, conflict and explicit accidental cases. The app asserts through SheetInterpreterAudio in its playback package. Standalone checks the recovered MIDI from OpenStringHarmonics."
+    },
+    "PageOriginConsistencyTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PageOriginConsistencyTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PageOriginConsistencyTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "e56b433dee435ee748dd304881c8238a67a1031810fe04abbf4d3fd03873677a",
+      "source_normalized_sha256": "e56b433dee435ee748dd304881c8238a67a1031810fe04abbf4d3fd03873677a",
+      "standalone_sha256": "a5d960e9ce6d0b9694afd3ac4df4005d0d675598aef9abcea38c119e0869f582",
+      "standalone_normalized_sha256": "a5d960e9ce6d0b9694afd3ac4df4005d0d675598aef9abcea38c119e0869f582",
+      "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
+      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
     }
   },
   "finite_curved_approach_review": {

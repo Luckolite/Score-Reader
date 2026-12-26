@@ -50,4 +50,44 @@ public class UnsupportedStaffMarksTest {
         var n=new ScoreNoteEvent(0,.5f,5,0,3,70f/H,false,0,0,2,1);
         assertEquals(List.of(n),run(n).notes());
     }
+
+    // A detached arch and its lower loop are one piece of off-staff script.
+    private void drawArch(boolean closeLoop) {
+        for (int y = 278; y <= 313; y++) {
+            for (int x = 184; x <= 230; x++) {
+                double arch = Math.hypot((x-204)/19., (y-291)/12.);
+                double loop = Math.hypot((x-220)/6., (y-302)/9.);
+                if (arch <= 1.12 && arch >= .79 && (y < 291 || x > 218)
+                        || closeLoop && loop <= 1.25 && loop >= .64) gray[y*W+x] = 0;
+            }
+        }
+    }
+
+    @Test public void openArchWithDescendingLoopIsNotAWholeNote() {
+        drawArch(true);
+        var mark = new ScoreNoteEvent(0,.5f,-2,1,3,288f/H,false,0,0,2,4);
+        assertTrue(run(mark).notes().isEmpty());
+        assertEquals(1, run(mark.withStemDirection(1)).notes().size());
+        assertEquals(1, run(mark.withFollowingRest(.5f)).notes().size());
+        Arrays.fill(gray,288*W+181,288*W+220,(byte)0);
+        assertEquals(1, run(mark).notes().size());
+    }
+
+    @Test public void requireClosedLoopAndRejectAClosedHeadOrLongShaft() {
+        var mark = new ScoreNoteEvent(0,.5f,-2,1,3,288f/H,false,0,0,2,4);
+        drawArch(false);
+        assertEquals(1, run(mark).notes().size());
+        drawArch(true);
+        for (int y = 285; y <= 299; y++) {
+            for (int x = 192; x <= 208; x++) {
+                double d = Math.hypot(x - 200, y - 292);
+                if (d >= 5 && d <= 7) gray[y*W+x] = 0;
+            }
+        }
+        assertEquals(1, run(mark).notes().size());
+        Arrays.fill(gray,(byte)255);
+        drawArch(true);
+        for (int y = 246; y <= 290; y++) gray[y*W+187] = 0;
+        assertEquals(1, run(mark).notes().size());
+    }
 }

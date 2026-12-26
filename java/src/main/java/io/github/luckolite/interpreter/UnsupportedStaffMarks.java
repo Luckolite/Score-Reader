@@ -6,28 +6,34 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 
-/** Distinguish a central whole rest and the blank between a stem and its flag from pitched ink. */
+/** Distinguish ensemble rests, flag gaps and off-staff script from pitched ink. */
 final class UnsupportedStaffMarks {
     private UnsupportedStaffMarks() {}
 
     static ScorePageInterpretation apply(ScorePageInterpretation page,byte[] labels,byte[] g,int w,int h,
             List<PlayingTechniqueDetector.Staff> staffs) {
         var notes=page.notes();
-        if (staffs.size()<3 || staffs.size()>8 || notes.size()>1024 || labels==null || g==null
+        if (staffs.size()<3 || notes.size()>1024 || labels==null || g==null
                 || w<1 || h<1 || g.length!=(long)w*h || labels.length!=g.length) return page;
         var drop=new BitSet();
         var rests=new ArrayList<>(page.rests());
         var raster=new EnsembleRestInk.Raster(g,w,h);
         for (int i=0;i<notes.size();i++) {
             var n=notes.get(i);
-            if (n.staffCount()!=staffs.size() || n.tiedFromPrevious() || n.boundaryTies()!=0 || n.augmentationDots()!=0
+            if (n.tiedFromPrevious() || n.boundaryTies()!=0 || n.augmentationDots()!=0
                     || n.articulations()!=0 || n.tupletDivisor()!=1 || n.kind()!=ScoreNoteEvent.Kind.PITCHED
                     || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL || page.clockContextSource().ownsNote(i)) continue;
             var bar=page.measures().get(n.measureIndex());
+            float width = (bar.right()-bar.left())*w;
+            int x = Math.round(bar.left()*w + n.positionInMeasure()*width), y = Math.round(n.pageY()*h);
+            if (descendingLoop(n, staffs, g, w, h, x, y)) {
+                drop.set(i);
+                continue;
+            }
+            if (staffs.size()>8 || n.staffCount()!=staffs.size()) continue;
             var staff=staffs.get(n.staffIndex());
-            float width=(bar.right()-bar.left())*w, gap=staff.gap();
+            float gap=staff.gap();
             if (!(gap>=12 && gap<=30 && width>6*gap)) continue;
-            int x=Math.round(bar.left()*w+n.positionInMeasure()*width), y=Math.round(n.pageY()*h);
             if (n.stemDirection() == 0 && n.beamCount() == 0
                     && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                     && (n.unbeamedDurationBeats() == 1 || n.unbeamedDurationBeats() == 4)
@@ -160,5 +166,93 @@ final class UnsupportedStaffMarks {
             }
         }
         return hits>=core && ink<.15f*(2*core+1)*(2*core+1);
+    }
+
+    // Some handwritten marks below an inner staff have an open arch over a
+    // descending loop. The model can label the arch as a hollow head. A real
+    // ledger stroke or a closed head at the proposed pitch vetoes removal.
+    private static boolean descendingLoop(ScoreNoteEvent note, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] gray, int width, int height, int x, int y) {
+        if (note.staffCount() < 3 || note.staffCount() > 8 || note.staffIndex() + 1 >= note.staffCount()
+                || note.staffStep() > -2 || note.staffStep() < -3 || note.stemDirection() != 0
+                || note.beamCount() != 0 || note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0 || note.crossStaffBeam()
+                || note.unbeamedDurationBeats() != 4 && note.unbeamedDurationBeats() != 2) return false;
+        // Page-wide staff lists can include unrelated systems or spare rails.
+        float gap = 0;
+        for (var staff : staffs) {
+            if (staff.index() != note.staffIndex() || staff.count() != note.staffCount()) continue;
+            float g = staff.gap();
+            if (!(g >= 10 && g <= 30) || Math.abs(staff.bottom() - note.staffStep() * g / 2 - y) > .45f*g)
+                continue;
+            if (gap != 0) return false;
+            gap = g;
+        }
+        if (!(gap > 0)) return false;
+        int left = x - Math.round(1.65f*gap), top = y - Math.round(1.3f*gap);
+        int w = Math.round(4.8f*gap), h = Math.round(4*gap);
+        if (left < 0 || top < 0 || left + w > width || top + h > height) return false;
+        int ledger = Math.round(y + (note.staffStep()+2)*gap/2);
+        for (int v = ledger - Math.round(.2f*gap); v <= ledger + Math.round(.2f*gap); v++) {
+            int radius = Math.round(gap);
+            for (int u = 0; u <= radius; u++) {
+                if ((gray[v*width+x-u]&255) >= 165 || (gray[v*width+x+u]&255) >= 165) break;
+                if (u == radius) return false;
+            }
+        }
+        int seed = -1;
+        for (int v = y; v >= y - gap && seed < 0; v--)
+            if ((gray[v*width+x]&255) < 165) seed = (v-top)*w+x-left;
+        if (seed < 0) return false;
+        // Isolate this one piece of ink so adjacent noteheads and text cannot
+        // supply the enclosed loop. A stem or staff connection exits the box.
+        var seen = new BitSet(w*h);
+        int[] queue = new int[w*h];
+        queue[0] = seed;
+        seen.set(seed);
+        int size = 1, leftmost = w, highest = h;
+        for (int i = 0; i < size; i++) {
+            int u = queue[i]%w, v = queue[i]/w;
+            if (u == 0 || v == 0 || u == w-1 || v == h-1) return false;
+            leftmost = Math.min(leftmost,u);
+            highest = Math.min(highest,v);
+            for (int row = v-1; row <= v+1; row++)
+                for (int col = u-1; col <= u+1; col++) {
+                    int pixel = row*w+col;
+                    if (seen.get(pixel) || (gray[(row+top)*width+col+left]&255) >= 165) continue;
+                    seen.set(pixel);
+                    queue[size++] = pixel;
+                }
+        }
+        if (size < .9f*gap*gap || size > 3.5f*gap*gap) return false;
+        if (left + leftmost > x - .45f*gap || top + highest > y - .3f*gap) return false;
+        // Trace white regions within that contour. Its untouched outer border
+        // belongs to the background. Only the lower, offset loop may be closed.
+        int[] steps = {-1,1,-w,w};
+        boolean found = false;
+        for (int start = seen.nextClearBit(0); start < w*h; start = seen.nextClearBit(start+1)) {
+            seen.set(start);
+            queue[0] = start;
+            size = 1;
+            int minX = w, maxX = 0, minY = h, maxY = 0;
+            for (int i = 0; i < size; i++) {
+                int u = queue[i]%w, v = queue[i]/w;
+                minX = Math.min(minX,u); maxX = Math.max(maxX,u);
+                minY = Math.min(minY,v); maxY = Math.max(maxY,v);
+                for (int step : steps) {
+                    if (step == -1 && u == 0 || step == 1 && u == w-1) continue;
+                    int next = queue[i]+step;
+                    if (next < 0 || next >= w*h || seen.get(next)) continue;
+                    seen.set(next);
+                    queue[size++] = next;
+                }
+            }
+            if (minX == 0 || size < .04f*gap*gap) continue;
+            float dx = left + (minX+maxX)*.5f - x, dy = top + (minY+maxY)*.5f - y;
+            if (found || dx < .5f*gap || dx > 2.2f*gap || dy < .65f*gap || dy > 1.85f*gap
+                    || size < .09f*gap*gap || size > .5f*gap*gap || maxY-minY < .28f*gap) return false;
+            found = true;
+        }
+        return found;
     }
 }

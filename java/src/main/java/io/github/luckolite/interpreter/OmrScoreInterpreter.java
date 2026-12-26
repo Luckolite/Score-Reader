@@ -14300,7 +14300,9 @@ final class OmrScoreInterpreter {
                         && PairedStaffHeader.fragmentedOpeningBass(labels, gray, source,
                                 width, height, staff.top, gap, firstNoteX))
                     initial = ScoreNoteEvent.CLEF_BASS;
-                else if (opening == ScoreNoteEvent.CLEF_UNKNOWN && clefs.isEmpty()) {
+                else if (opening == ScoreNoteEvent.CLEF_UNKNOWN && (clefs.isEmpty()
+                        || clefs.get(0).clef == ScoreNoteEvent.CLEF_BASS
+                                && clefs.get(0).x - firstNoteX <= 3.5f * gap)) {
                     // If the first prediction is on the clef, its own x clips
                     // the body. Bound a second check by the first real stem.
                     float stem = width;
@@ -14313,7 +14315,9 @@ final class OmrScoreInterpreter {
                     var body = stem < width && stem > firstNoteX + gap
                             ? PairedStaffHeader.openingBassBounds(labels, gray, source,
                                     width, height, staff.top, gap, stem) : null;
-                    if (body != null) {
+                    // An already detected F sign can coexist with a false
+                    // head on its left lobe. Require their extents to agree.
+                    if (body != null && (clefs.isEmpty() || body.matchesClefEnd(clefs.get(0).x, gap))) {
                         var aliases = new ArrayList<Component>();
                         for (int i = 0; i < result.size(); i++) {
                             var n = result.get(i);

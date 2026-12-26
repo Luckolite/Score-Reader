@@ -202,7 +202,7 @@ final class RecognitionReview {
     static ReviewRequest plan(ScorePageInterpretation score, ScoreMeterChange initial,
             int width, int pageIndex, int[] flags, byte[] labels, byte[] source, int height) {
         boolean rhythm = requestReview(score, initial, width, pageIndex, flags);
-        var pair = pairReview(score, pageIndex, labels, source, width, height);
+        var pair = pairReview(score, initial, pageIndex, labels, source, width, height);
         if (score == null || score.notes().size() < 8 || score.measures().size() < 2)
             return new ReviewRequest(rhythm, List.of(), pair);
         var positions = StaffGeometryReview.inspect(score, labels, source, width, height);
@@ -620,11 +620,14 @@ final class RecognitionReview {
         return votes;
     }
 
-    private static StaffGeometryReview.Pair pairReview(ScorePageInterpretation score, int pageIndex,
+    private static StaffGeometryReview.Pair pairReview(ScorePageInterpretation score, ScoreMeterChange initial,
+            int pageIndex,
             byte[] labels, byte[] source, int width, int height) {
         if (width >= 2048 || width < 1024 || score == null
-                || pageIndex > 0 && score.keyChanges().isEmpty()) return null;
-        for (var n : score.notes()) if (!plainOwner(n)) return null;
+                || pageIndex > 0 && score.keyChanges().isEmpty()
+                || score.meterChanges().isEmpty() && (pageIndex > 0
+                        || initial != null && (initial.numerator() != 4 || initial.denominator() != 4))) return null;
+        for (var n : score.notes()) if (!previewOwner(n)) return null;
         return StaffGeometryReview.undersampled(score, labels, source, width, height);
     }
 
@@ -635,8 +638,7 @@ final class RecognitionReview {
         if (original == null || a == null || labels == null || labels.length != (long) width * height
                 || b == null || b.openingPickup() || !sameContext(a, b)
                 || b.measures().size() < 3 || b.notes().size() <= a.notes().size()
-                || !a.rests().isEmpty() || !a.meterChanges().equals(b.meterChanges())
-                || b.meterChanges().size() != 1 || b.meterChanges().get(0).measureIndex() != 0) return false;
+                || a.notes().isEmpty() || !a.rests().isEmpty() || !sameClock(a, b)) return false;
         if (!a.keyChanges().equals(b.keyChanges()) && !(a.keyChanges().isEmpty()
                 && b.keyChanges().size() == 1 && b.keyChanges().get(0).measureIndex() == 0
                 && b.keyChanges().get(0).fifths() == 0 && a.firstMeasureNumber() <= 1)) return false;
@@ -658,7 +660,9 @@ final class RecognitionReview {
         for (var n : b.notes()) {
             float bottom = n.staffIndex() == 0 ? frame.upper() : frame.lower();
             if (Math.abs(n.pageY() + n.staffStep() * .5f * frame.step() - bottom) > .4f * frame.step()
-                    || !plainOwner(n)) return false;
+                    // Incoming page-edge ink is only a hint. Keep the new hint for document assembly.
+                    || !(plainOwner(n) || n.measureIndex() == 0 && (n.boundaryTies() & ~3) == 0
+                            && plainOwner(n.withBoundaryTies(0)))) return false;
         }
         // Index by horizontal position so a long system need not compare every pair.
         int[] heads = new int[width], links = new int[b.notes().size()];
@@ -675,28 +679,51 @@ final class RecognitionReview {
         int[] used = new int[b.notes().size()];
         for (int i = 0; i < a.notes().size(); i++) {
             var old = a.notes().get(i);
-            if (!plainOwner(old)) return false;
+            if (!previewOwner(old)) return false;
+            boolean grace = old.articulations() == NoteOrnament.GRACE;
+            if (grace && a.meterChanges().size() != 2) return false;
             var before = site(a, i);
-            int match = -1;
+            int match = -1, adjacent = -1;
             if (!(before.x >= 0 && before.x < 1)) return false;
             int left = Math.max(0, (int) ((before.x - radius) * width));
             int right = Math.min(width - 1, (int) ((before.x + radius) * width));
             for (int x = left; x <= right; x++) {
                 for (int j = heads[x] - 1; j >= 0; j = links[j] - 1) {
                     var n = b.notes().get(j);
-                    if (n.staffStep() != old.staffStep()
-                            || old.staffCount() == 2 && n.staffIndex() != old.staffIndex()
+                    if (old.staffCount() == 2 && n.staffIndex() != old.staffIndex()
                             || old.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN
                                     && n.clefBottomDiatonic() != old.clefBottomDiatonic()
                             || Math.abs(before.x - xs[j]) > radius
                             || Math.abs(before.y - n.pageY()) > .48f * original.step()) continue;
+                    if (n.staffStep() != old.staffStep()) {
+                        if (Math.abs(n.staffStep() - old.staffStep()) == 1
+                                && Math.abs(before.x - xs[j]) < .85f * original.unitX()
+                                && Math.abs(before.y - n.pageY()) < .4f * original.step())
+                            adjacent = adjacent == -1 ? j : -2;
+                        continue;
+                    }
                     if (match >= 0) return false;
                     match = j;
                 }
             }
-            if (match < 0) return false;
+            if (match < 0) {
+                if (adjacent < 0 || grace || a.measures().size() <= b.measures().size()
+                        || old.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || old.writtenAccidental() != b.notes().get(adjacent).writtenAccidental()
+                        || !printedAttack(b, adjacent, frame, labels, gray, width, height, xs[adjacent], false))
+                    return false;
+                match = adjacent;
+            }
+            if (grace && !printedAttack(b, match, frame, labels, gray, width, height, xs[match], true))
+                return false;
             if (used[match] != 0) {
                 int prior = used[match] - 1;
+                if (prior < 0) return false;
+                if (splitOval(a.notes().get(prior), old, b.notes().get(match),
+                        Math.abs(site(a, prior).x - before.x), frame, labels, gray, width, height, xs[match])) {
+                    used[match] = -1;
+                    continue;
+                }
                 int partner = displacedPartner(a, prior, i, b, match, original);
                 if (partner < 0 || used[partner] != 0) return false;
                 used[partner] = i + 1;
@@ -767,4 +794,63 @@ final class RecognitionReview {
         return false;
     }
 
+
+    // A preview may split two hands into consecutive systems. Only collapse
+    // identical signatures at a return to the left margin.
+    private static boolean sameClock(ScorePageInterpretation a, ScorePageInterpretation b) {
+        if (b.meterChanges().size() != 1 || b.meterChanges().get(0).measureIndex() != 0) return false;
+        if (a.meterChanges().equals(b.meterChanges())) return true;
+        if (a.measures().size() <= b.measures().size()) return false;
+        var meter = b.meterChanges().get(0);
+        if (a.meterChanges().isEmpty()) return meter.numerator() == 4 && meter.denominator() == 4;
+        if (a.meterChanges().size() != 2 || !a.meterChanges().get(0).equals(meter)
+                || a.notes().get(0).staffCount() != 1) return false;
+        var again = a.meterChanges().get(1);
+        int i = again.measureIndex();
+        return i > 0 && i < a.measures().size() && again.numerator() == meter.numerator()
+                && again.denominator() == meter.denominator()
+                && a.measures().get(i - 1).right() - a.measures().get(i).left() > .5f;
+    }
+
+    // In a split reading a full-sized dyad can be labeled as grace notes.
+    // Only the complete outline of the same chord may overrule that label.
+    private static boolean previewOwner(ScoreNoteEvent n) {
+        return plainOwner(n) || n.staffCount() == 1 && n.articulations() == NoteOrnament.GRACE
+                && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && n.beamCount() > 0
+                && plainOwner(n.withArticulations(0));
+    }
+
+    private static boolean printedAttack(ScorePageInterpretation page, int index, StaffGeometryReview.Pair frame,
+            byte[] labels, byte[] gray, int width, int height, float x, boolean requireChord) {
+        var n = page.notes().get(index);
+        int offset = 0;
+        for (var peer : page.notes()) {
+            if (peer == n || peer.measureIndex() != n.measureIndex() || peer.staffIndex() != n.staffIndex()
+                    || Math.abs(peer.positionInMeasure() - n.positionInMeasure()) > .006f) continue;
+            if (offset != 0 || Math.abs(peer.staffStep() - n.staffStep()) != 1) return false;
+            offset = peer.staffStep() - n.staffStep();
+        }
+        return (!requireChord || offset != 0) && StaffGeometryReview.outline(frame, labels, gray, width, height,
+                x, n.pageY(), n.staffStep(), n.staffIndex(), offset);
+    }
+
+
+    // An oval cut in two by a rule may be counted twice. Require a single
+    // full-size silhouette on the same shaft at the registered pitch.
+    private static boolean splitOval(ScoreNoteEvent a, ScoreNoteEvent b,
+            ScoreNoteEvent owner, float dx, StaffGeometryReview.Pair frame,
+            byte[] labels, byte[] gray, int width, int height, float x) {
+        return a.measureIndex() == b.measureIndex() && a.staffIndex() == b.staffIndex()
+                && a.stemDirection() != 0 && a.stemDirection() == b.stemDirection()
+                && a.stemDirection() == owner.stemDirection()
+                && a.articulations() == 0 && b.articulations() == 0
+                && a.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && b.writtenAccidental() == a.writtenAccidental()
+                && owner.writtenAccidental() == a.writtenAccidental()
+                && Math.abs(a.staffStep() - b.staffStep()) == 1
+                && dx < .8f * frame.unitX() && Math.abs(a.pageY() - b.pageY()) < .55f * frame.step()
+                && a.beamCount() == b.beamCount() && a.beamCount() == owner.beamCount()
+                && a.beamCount() > 0 && StaffGeometryReview.outline(frame, labels, gray,
+                        width, height, x, owner.pageY(), owner.staffStep(), owner.staffIndex(), 0);
+    }
 }
