@@ -125,4 +125,34 @@ public class TupletNumeralNeighborsTest {
     public void isolatedPrintedThreeStillRegroupsNotes() {
         assertTrue(group(false).stream().allMatch(n -> n.tupletDivisor() == 3));
     }
+
+    @Test public void narrowAlignedDigitsKeepTheirCommonAdvance() {
+        box(75, 40, 78, 59);
+        box(88, 40, 95, 59);
+        assertTrue(TupletNumeralNeighbors.joinedText(g, W, H, 70, 40, 78, 59));
+        assertTrue(TupletNumeralNeighbors.joinedText(g, W, H, 88, 40, 95, 59));
+        assertFalse(TupletNumeralNeighbors.joinedText(g, W, H, 70, 36, 78, 55));
+    }
+
+    @Test public void bracketDoesNotGiveOneDigitOfAPairItsOwnDuration() {
+        int w = 400, h = 240;
+        byte[] gray = new byte[w*h];
+        Arrays.fill(gray, (byte) 255);
+        Arrays.fill(gray, 40*w + 71, 40*w + 183, (byte) 0);
+        Arrays.fill(gray, 40*w + 217, 40*w + 330, (byte) 0);
+        for (int y = 41; y <= 54; y++) gray[y*w + 71] = gray[y*w + 329] = 0;
+        var bars = List.of(new MeasureRegion(0, 1, .2f, .8f));
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int x : new int[] {80, 200, 320})
+            notes.add(new ScoreNoteEvent(0, x/(float) w, 8, 0, 1, .4f, false, 0, 2,
+                    ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(-1));
+        for (int x0 : new int[] {186, 202}) {
+            for (int y = 0; y < THREE.length; y++)
+                for (int x = 0; x < THREE[y].length(); x++)
+                    if (THREE[y].charAt(x) == '#') gray[(30+y)*w+x0+x] = 0;
+            int expected = x0 == 186 ? 3 : 1;
+            var read = PrintedTupletGroups.recover(notes, bars, notes.size(), gray, w, h);
+            for (var note : read) assertEquals(expected, note.tupletDivisor());
+        }
+    }
 }

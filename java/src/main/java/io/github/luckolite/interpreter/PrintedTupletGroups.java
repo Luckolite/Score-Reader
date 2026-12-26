@@ -204,7 +204,9 @@ final class PrintedTupletGroups {
                         if (digit.left <= a.right || digit.right >= b.left
                                 || digit.bottom - digit.top < gap * .7f || digit.bottom - digit.top > gap * 1.65f
                                 || Math.abs(digit.top + digit.bottom - a.top - b.top) > gap * 1.2f) continue;
-                        if (TripletRhythmDetector.isIsolatedThree(digit, width)) return true;
+                        if (TripletRhythmDetector.isIsolatedThree(digit, width)
+                                && !TupletNumeralNeighbors.joinedText(ink, width, height,
+                                        digit.left, digit.top, digit.right, digit.bottom)) return true;
                     }
                 }
             }

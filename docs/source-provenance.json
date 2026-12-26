@@ -14683,15 +14683,16 @@
     },
     "TupletNumeralNeighbors.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletNumeralNeighbors.java",
-      "source_sha256": "91ce5932fb61c8a504eedddc9a90b715eabc28d89fd9d098e67c8edd0c900ab5",
-      "reviewed_app_commit": "60bf32dc3f70dfc24d72a3c8e43450054d24e8ed",
-      "source_normalized_sha256": "3953ae59d0e8eec003b0c41cf46732003440e4855d665dd14a7fef6a100c890f",
+      "source_sha256": "9db639131303cbd1094d6d7591aa8d9670455722c5eb280e5357be7251f3fd80",
+      "reviewed_app_commit": "fe28caeb68800e7571bcbe7607ddf47e05a04166",
+      "source_normalized_sha256": "9db639131303cbd1094d6d7591aa8d9670455722c5eb280e5357be7251f3fd80",
       "scoped_reviewed_app_commit": "60bf32dc3f70dfc24d72a3c8e43450054d24e8ed",
-      "standalone_sha256": "ad795f32db22ab7dcdadadc14aa03c848e0d5fc3f834b1af06a352128d46a69f",
+      "standalone_sha256": "31bd4b900d1abbe4274e6e9f1bcb2b246dc7765b15ce77fcf7d64333cf514f35",
       "review_note": "Reject a false tuplet numeral beside a baseline-aligned text ascender, preserving separate true numerals and thin stems. Nine original controls.",
       "reviewed_source_state": "Committed paired recognition40 source review; final cumulative package/deployment/runtime checks remain pending.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TupletNumeralNeighbors.java",
-      "standalone_normalized_sha256": "ad795f32db22ab7dcdadadc14aa03c848e0d5fc3f834b1af06a352128d46a69f"
+      "standalone_normalized_sha256": "31bd4b900d1abbe4274e6e9f1bcb2b246dc7765b15ce77fcf7d64333cf514f35",
+      "accuracy_review": "Keep adjacent numeral groups from claiming a single printed tuplet."
     },
     "TupletSixGlyph.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletSixGlyph.java",
@@ -20897,10 +20898,12 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedTupletGroups.java",
       "license": "Apache-2.0",
       "rhythm_figure_review": "Checks the span of mixed note and rest groups against printed tuplets.",
-      "source_sha256": "80dcdb543ccbdc4bf6516717431e698f308d8c7150146ac782b5828c1d6d622d",
-      "source_normalized_sha256": "fcb19af0bba24b9c7ff3f2bbbc400a49dd833f0aacf273674379f438eacc0200",
-      "standalone_sha256": "266d4beea7f8d1c8fd5a35e2fd5f0bb081c15b0949f5a286298cd1fa798e3f9b",
-      "standalone_normalized_sha256": "978247fe7c1b788efec231dcbb7747af888c6e481fa04992308de52a2ea27a97"
+      "source_sha256": "6afd5b0594607569a7adf6dd7bbcd84cd15c096a78e132a24145517708be9caf",
+      "source_normalized_sha256": "6afd5b0594607569a7adf6dd7bbcd84cd15c096a78e132a24145517708be9caf",
+      "standalone_sha256": "554d5d8befadab63b23e0f845816ef1ed4594684cb0fe61db9fee98e7cdad49c",
+      "standalone_normalized_sha256": "554d5d8befadab63b23e0f845816ef1ed4594684cb0fe61db9fee98e7cdad49c",
+      "reviewed_app_commit": "fe28caeb68800e7571bcbe7607ddf47e05a04166",
+      "accuracy_review": "Keep adjacent numeral groups from claiming a single printed tuplet."
     },
     "PrintedRhythmFiguresTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedRhythmFiguresTest.java",
@@ -34218,6 +34221,17 @@
       "standalone_normalized_sha256": "d910c95db58acd6a8cebc9693fd098b536532554fa49c2a4119d87a3616f7f5d",
       "reviewed_app_commit": "e3a5075fd754ddaddef20c13952cac0756b5c0aa",
       "accuracy_review": "Recover an isolated six through two complete rails and a source-supported numeral above the center."
+    },
+    "TupletNumeralNeighborsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/TupletNumeralNeighborsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TupletNumeralNeighborsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "4ed67909823b1b7186995e34e0e877b6545c1c780112d5bc1866f632397282b0",
+      "source_normalized_sha256": "4ed67909823b1b7186995e34e0e877b6545c1c780112d5bc1866f632397282b0",
+      "standalone_sha256": "88161353cdf882d080ccd8c25d1cbcd691f2f30f57e674054bb27482bf36b386",
+      "standalone_normalized_sha256": "88161353cdf882d080ccd8c25d1cbcd691f2f30f57e674054bb27482bf36b386",
+      "reviewed_app_commit": "fe28caeb68800e7571bcbe7607ddf47e05a04166",
+      "accuracy_review": "Keep adjacent numeral groups from claiming a single printed tuplet."
     }
   },
   "finite_curved_approach_review": {

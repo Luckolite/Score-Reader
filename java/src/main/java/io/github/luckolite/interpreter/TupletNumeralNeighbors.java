@@ -59,8 +59,14 @@ final class TupletNumeralNeighbors {
                     ch > glyphHeight * 1.35f
                             && ch <= glyphHeight * 1.9f
                             && Math.abs(maxY - bottom) <= glyphHeight * .2f;
+            // Narrow neighboring figures can share the same text advance as a
+            // wider numeral. Require both edges to align before using that advance.
+            boolean narrowPair = Math.abs(minY - top) <= 1 && Math.abs(maxY - bottom) <= 1
+                    && Math.min(cw, right - left + 1) >= glyphHeight * .30f
+                    && Math.max(cw, right - left + 1) <= glyphHeight * .65f
+                    && Math.abs((maxX + minX - right - left) * .5f) <= glyphHeight;
             if (separation < 1
-                    || separation > glyphHeight * .45f
+                    || separation > glyphHeight * (narrowPair ? .55f : .45f)
                     || ch < glyphHeight * .65f
                     || ch > glyphHeight * 1.35f && !alignedAscender
                     || cw < Math.max(2, ch * .12f)
