@@ -1450,10 +1450,17 @@ final class ScoreDynamicsDetector {
                 arrivalLevels.add(
                         new PrintedHairpinArrival.Level(
                                 word, target, at.measure, at.position, onset == 2));
-                if (added && onset != 2 && common == null
+                // A literal between braced staves need not identify either hand's attack.
+                // Keep separate evidence so a staff-local caption cannot authorize both hands.
+                boolean between = added && common != null && common.index() == 0 && common.count() == 2
+                        && onset == 0 && common.equals(GrandStaffDynamics.between(
+                                shared, word.top() * height, word.bottom() * height))
+                        && (gray == ownershipGray || gray != null && gray.length == ownershipGray.length
+                                && containsInk(word, gray, width, height));
+                if (added && onset != 2 && (common == null || between)
                         && word.text().strip().matches("(?i)p{1,3}|mp|mf|f{1,3}"))
                     floatingLevels.add(ScoreDynamicContinuation.floatingLevelEvidence(
-                            word, target, at.measure, at.position));
+                            word, target, at.measure, at.position, between));
             }
         }
         if (gray != null && gray.length == width * height) {

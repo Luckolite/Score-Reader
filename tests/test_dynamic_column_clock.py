@@ -91,6 +91,39 @@ class DynamicColumnClockTests(unittest.TestCase):
         p['events'].append(dict(p['events'][0],staffIndex=1,sourceNoteIndex=2,midi=48,startBeat=lower_beat,durationBeats=4-lower_beat))
         p['score']['dynamicChanges'][0].update(staffCount=2,sharedStaffs=True)
         return d
+    def test_shared_floating_level_requires_exact_interstaff_evidence(self):
+        import struct
+        doc = self.shared()
+        page = doc['pages'][0]
+        score = page['score']
+        change = score['dynamicChanges'][0]
+        change.update(positionInMeasure=.125, endPosition=.125)
+        self.assertEqual([], self.xml(doc))
+        bits = struct.unpack('>i', struct.pack('>f', .125))[0]
+        source = 'printed-shared-absolute-dynamic'
+        identity = f'{source}:0:{bits}:0:2'
+        evidence = dict(sourceId=source, pageIndex=0, visualX=.22, staffIndex=0,
+                        staffCount=2, printedText='ff')
+        mark = dict(eventId=identity, targetEventId=identity,
+                    kind='UNRESOLVED_DIRECTION', scope='UNRESOLVED', staffIndex=0,
+                    staffCount=2, qualifierText='ff', evidence=[evidence])
+        score['expressiveEvents'] = [mark]
+        self.assertEqual([('P1', 1, 'ff', DIVISIONS//2), ('P2', 1, 'ff', DIVISIONS//2)], self.xml(doc))
+        page['printedGrandStaff'] = dict(upperStaffIndex=0, lowerStaffIndex=1, staffCount=2)
+        self.assertEqual([('P1', 1, 'ff', DIVISIONS//2)], self.xml(doc))
+        change['sharedStaffs'] = False
+        self.assertEqual([], self.xml(doc))
+        change['sharedStaffs'] = True
+        mark['staffIndex'] = evidence['staffIndex'] = 1
+        self.assertEqual([], self.xml(doc))
+        mark['staffIndex'] = evidence['staffIndex'] = 0
+        evidence['printedText'] = 'f'
+        self.assertEqual([], self.xml(doc))
+        evidence['printedText'] = 'ff'
+        evidence['sourceId'] = 'printed-absolute-dynamic'
+        mark['eventId'] = mark['targetEventId'] = identity.replace(source, evidence['sourceId'])
+        self.assertEqual([], self.xml(doc))
+
     def test_shared_level_stays_between_staves_during_upper_rest(self):
         d = self.shared()
         p = d['pages'][0]

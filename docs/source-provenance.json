@@ -9308,13 +9308,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "357929a4d95ed68d62bf3fae4d3cd9ad39af5d371033e46201c357cb0ccbf9fc",
-      "source_normalized_sha256": "357929a4d95ed68d62bf3fae4d3cd9ad39af5d371033e46201c357cb0ccbf9fc",
+      "source_sha256": "fc308c14679958ce27a981b045333b92d59f2bc11076193eeaa271844fc560be",
+      "source_normalized_sha256": "fc308c14679958ce27a981b045333b92d59f2bc11076193eeaa271844fc560be",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "deeec4fa1889ee795bd0bf4d2efb61cf7f197c1807dea6b26509def3933bd427",
+      "standalone_sha256": "0d03ce599a273cb3ca717b8d7baa8c29b8d884064889db59ab357cf9375e0941",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "6355a0d6c91348398ca54e04c7bb9feb8479f7b3",
-      "standalone_normalized_sha256": "deeec4fa1889ee795bd0bf4d2efb61cf7f197c1807dea6b26509def3933bd427",
+      "reviewed_app_commit": "e916dcc52aeb04b8acb452e2a50598bc53dd0edb",
+      "standalone_normalized_sha256": "0d03ce599a273cb3ca717b8d7baa8c29b8d884064889db59ab357cf9375e0941",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -9329,7 +9329,7 @@
       "sequence81_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "sequence82_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
-      "accuracy_review": "Preserve independently supported heads, beams, and rests when checking paired masks against the printed rim and stem on both page images."
+      "accuracy_review": "Require independently printed shared expression evidence before exporting floating levels. Verify both stems and the entire single beam across mixed manuscript groups."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -11872,35 +11872,36 @@
     "ScoreDynamicContinuation.java": {
       "physical_page_review": "Page-edge continuations require consecutive physical pages when source identity is known. The Android conversion caller passes its selection roster, and standalone tempo export reads decoded sourcePage identities.",
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreDynamicContinuation.java",
-      "source_sha256": "019b282e0e13331f3223670e2887d592952fb4c3c6d97072458207abba14c57b",
-      "source_normalized_sha256": "963e13b78ba14555ddf4cff564e3735898298f63862a5516a42e71c02590f57d",
-      "reviewed_app_commit": "4842c4b47ef5904afcc55d5d46f42179d1edf2b0",
+      "source_sha256": "5bcc78c68213d05eb3cbdda8eb1f3b1ecca6c0223ae308efca01dcc65695d4b0",
+      "source_normalized_sha256": "5bcc78c68213d05eb3cbdda8eb1f3b1ecca6c0223ae308efca01dcc65695d4b0",
+      "reviewed_app_commit": "e916dcc52aeb04b8acb452e2a50598bc53dd0edb",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
-      "standalone_sha256": "c07f0b14a8479d7106c5cd9fd94e1a31ac65ccffec44ab18e936e447abc7f4dc",
+      "standalone_sha256": "7ba01df2d52c8fa6145dacb0dc16c8b9ee21ba899c6457f5e24e7a1686bb5fa4",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreDynamicContinuation.java",
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "d246264c78e19528b10fe083adced030f9c3eac79e35203b451446141edb40f6",
+      "standalone_normalized_sha256": "7ba01df2d52c8fa6145dacb0dc16c8b9ee21ba899c6457f5e24e7a1686bb5fa4",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting.",
       "recognition151_review_note": "Both implementations attach the verified compound to the exact dynamic column and remap its target through page assembly. Formatting differs.",
       "tempo_restore_review": "Namespace direct barline tempo, metric, and feel events by physical page when concatenating scores.",
       "shared_expression_column_review": "Direct caller of the relocated expression ownership and rebasing code.",
       "shared_notation_review": "Direct call to the relocated arpeggio optical ownership and rebasing code.",
-      "niente_and_arrival_review": "Printed niente evidence binds and rebases by exact wedge, staff and physical page identity."
+      "niente_and_arrival_review": "Printed niente evidence binds and rebases by exact wedge, staff and physical page identity.",
+      "accuracy_review": "Require independently printed shared expression evidence before exporting floating levels. Verify both stems and the entire single beam across mixed manuscript groups."
     },
     "ScoreDynamicsDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreDynamicsDetector.java",
-      "source_sha256": "8d782a338286479314918cb3cb3011b01529ed8d31f57447ef3bfd3613f3d046",
-      "source_normalized_sha256": "8d782a338286479314918cb3cb3011b01529ed8d31f57447ef3bfd3613f3d046",
+      "source_sha256": "e31df8bb22afd9183258128f2ba689fe73131b5772af80b8ff43488635213b75",
+      "source_normalized_sha256": "e31df8bb22afd9183258128f2ba689fe73131b5772af80b8ff43488635213b75",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of ScoreDynamicsDetector.",
       "reviewed_app_base_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
       "reviewed_app_state": "Reviewed recognition108 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_sha256": "53b5a048bbc0ea3f98f0a474fa17de0e66da207f59c72dba70536924db2b22b0",
-      "reviewed_app_commit": "94f651bf762dcb42d9b29ce72734f5fbe1f124ef",
+      "standalone_sha256": "986c77bdd827fce0eeaf4b27225709242612275136c4f089c4b36f52d59dd45e",
+      "reviewed_app_commit": "e916dcc52aeb04b8acb452e2a50598bc53dd0edb",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreDynamicsDetector.java",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
-      "standalone_normalized_sha256": "53b5a048bbc0ea3f98f0a474fa17de0e66da207f59c72dba70536924db2b22b0",
+      "standalone_normalized_sha256": "986c77bdd827fce0eeaf4b27225709242612275136c4f089c4b36f52d59dd45e",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "complete_opposed_hairpin_review": "Complete short pairs use independently accepted ordinary long-wedge, literal two-rail, same-staff, common-axis, paper-gap and unique-neighbor proof. Optional publication follows all legacy recovery/scoping/events/normalization and retains the original claim window. Original procedural controls and bounded atomic refusal.",
       "complete_faint_arms_review": "An original dark fragment seeds complete connected literal locally contrasted arms. Existing enclosing-section, ordinary-long geometry and owner/arrival laws remain. Same-staff membership reuse includes gap/phase. Input-linear optional work and fixed storage prepay; complete-set refusal. Every old route and claim retains priority; original procedural regressions only.",
@@ -11924,7 +11925,8 @@
       "sequence89_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreDynamicsDetector.",
       "sequence90_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreDynamicsDetector.",
       "sequence92_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreDynamicsDetector.",
-      "contrary_evidence_review": "Paired overlap and literal-level disagreement gate; independent matched glyph and compound dynamic controls retained."
+      "contrary_evidence_review": "Paired overlap and literal-level disagreement gate; independent matched glyph and compound dynamic controls retained.",
+      "accuracy_review": "Require independently printed shared expression evidence before exporting floating levels. Verify both stems and the entire single beam across mixed manuscript groups."
     },
     "ScoreExpressionDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreExpressionDetector.java",
@@ -15170,14 +15172,17 @@
     "src/sheet_music_recognition/dynamic_export.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
       "standalone_path": "src/sheet_music_recognition/dynamic_export.py",
-      "standalone_sha256": "56dfe48e4f1704c074e070d0dc6e5e75bab367fee3d4b9bc570e606ef813744b",
-      "reviewed_sha256": "72bbaf718cff7dbc94bcf76934b84201a01f2110a27926e58d9c545c61ffbb75",
+      "standalone_sha256": "e86e45f9afdfd8cf39b633329d6c71a22313be363e457ff61c266091ecf9fb6c",
+      "reviewed_sha256": "e86e45f9afdfd8cf39b633329d6c71a22313be363e457ff61c266091ecf9fb6c",
       "license": "Apache-2.0",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
-      "reviewed_app_commit": "f57f81f1afc7516852d7f0275fbae1c03bb706dd",
+      "reviewed_app_commit": "e916dcc52aeb04b8acb452e2a50598bc53dd0edb",
       "reviewed_app_state": "Reviewed recognition108 source committed; cumulative matched rollout deferred during active goal.",
       "recognition108_review_note": "Attach uniquely owned sudden-dynamic qualifiers to the existing written clock; ambiguous claims abstain.",
-      "standalone_normalized_sha256": "56dfe48e4f1704c074e070d0dc6e5e75bab367fee3d4b9bc570e606ef813744b"
+      "standalone_normalized_sha256": "e86e45f9afdfd8cf39b633329d6c71a22313be363e457ff61c266091ecf9fb6c",
+      "reviewed_source_state": "committed",
+      "review_note": "Require the matched between-staff literal source identity for a floating shared direction. Verified against the paired detector and XML export tests.",
+      "accuracy_review": "Require independently printed shared expression evidence before exporting floating levels. Verify both stems and the entire single beam across mixed manuscript groups."
     },
     "src/sheet_music_recognition/hairpin_export.py": {
       "standalone_path": "src/sheet_music_recognition/hairpin_export.py",
@@ -15365,12 +15370,14 @@
     "tests/test_dynamic_column_clock.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
       "standalone_path": "tests/test_dynamic_column_clock.py",
-      "standalone_sha256": "425da86be4c75bd9377ac301fbc88aa10284bad188c68e67153635847c7f3360",
-      "reviewed_sha256": "425da86be4c75bd9377ac301fbc88aa10284bad188c68e67153635847c7f3360",
+      "standalone_sha256": "57e13cbd338be5d8b1e9946b7521ea0dd07f8d1e7ab8b99e4e395b0e373abc9e",
+      "reviewed_sha256": "57e13cbd338be5d8b1e9946b7521ea0dd07f8d1e7ab8b99e4e395b0e373abc9e",
       "license": "Apache-2.0",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
       "reviewed_app_commit": "57c29f0dcf7a952fa650b7271bcb0af99db9fe84",
-      "reviewed_app_state": "Reviewed recognition102 source committed; cumulative matched rollout deferred during active goal."
+      "reviewed_app_state": "Reviewed recognition102 source committed; cumulative matched rollout deferred during active goal.",
+      "standalone_normalized_sha256": "57e13cbd338be5d8b1e9946b7521ea0dd07f8d1e7ab8b99e4e395b0e373abc9e",
+      "accuracy_review": "Require independently printed shared expression evidence before exporting floating levels. Verify both stems and the entire single beam across mixed manuscript groups."
     },
     "tests/test_grace_pair_slur_export.py": {
       "origin": "Original standalone source-free regression; Apache-2.0.",
@@ -27058,11 +27065,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/EnsembleBeamThickness.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/EnsembleBeamThickness.java",
       "license": "Apache-2.0",
-      "source_sha256": "3625f5d485c5acca3f562925be9bb09b6af2b03b6ab70a1b4b547d57cd93f329",
-      "source_normalized_sha256": "3625f5d485c5acca3f562925be9bb09b6af2b03b6ab70a1b4b547d57cd93f329",
-      "standalone_sha256": "eee5511463fe75ee83f0b454c8e70eeaf50e6777f8a065711d77190c6e5516ae",
-      "standalone_normalized_sha256": "eee5511463fe75ee83f0b454c8e70eeaf50e6777f8a065711d77190c6e5516ae",
-      "reviewed_app_commit": "e153d86b7450ad9bacc6709b2cbcdd69097b161c",
+      "source_sha256": "8f5fc002028b1dd936edc4bf62a33ed2eb99818d7f9fb7dda45115742dba2784",
+      "source_normalized_sha256": "8f5fc002028b1dd936edc4bf62a33ed2eb99818d7f9fb7dda45115742dba2784",
+      "standalone_sha256": "b3cbd56b69f153aba0b50d62239d0a361a79b0c7061859b9b0fa41b2cda9d1a3",
+      "standalone_normalized_sha256": "b3cbd56b69f153aba0b50d62239d0a361a79b0c7061859b9b0fa41b2cda9d1a3",
+      "reviewed_app_commit": "e916dcc52aeb04b8acb452e2a50598bc53dd0edb",
       "reviewed_source_state": "committed-app-source",
       "sequence47_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
@@ -27070,7 +27077,7 @@
       "sequence60_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
       "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
       "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
-      "accuracy_review": "Check continuous tie contours and full chord size before assigning a grace head. Match a shared beam to its shafts and preserve ensemble clocks under cross-staff votes."
+      "accuracy_review": "Require independently printed shared expression evidence before exporting floating levels. Verify both stems and the entire single beam across mixed manuscript groups."
     },
     "EnsembleBeamThicknessTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleBeamThicknessTest.java",
@@ -33040,12 +33047,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MixedBeamEndingTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MixedBeamEndingTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "a57586cf498165388b08f55812bae8752deb77aaa3af9cbc6fcf2857b00ec50e",
-      "source_normalized_sha256": "a57586cf498165388b08f55812bae8752deb77aaa3af9cbc6fcf2857b00ec50e",
-      "standalone_sha256": "786027638c27ec0bf5996078d55d07d1e4858b27ac3a3d566f7fbb21b9bab2a1",
-      "standalone_normalized_sha256": "786027638c27ec0bf5996078d55d07d1e4858b27ac3a3d566f7fbb21b9bab2a1",
-      "reviewed_app_commit": "e153d86b7450ad9bacc6709b2cbcdd69097b161c",
-      "accuracy_review": "Check continuous tie contours and full chord size before assigning a grace head. Match a shared beam to its shafts and preserve ensemble clocks under cross-staff votes."
+      "source_sha256": "79a10d72c9adbe02ab3f1eb2272bc2539c7f4ad1f22f17c9b30289d0faafc221",
+      "source_normalized_sha256": "79a10d72c9adbe02ab3f1eb2272bc2539c7f4ad1f22f17c9b30289d0faafc221",
+      "standalone_sha256": "427ce0354872b16a4641c73904320fd1583589fe4c2168d47e73f7189fd78a2f",
+      "standalone_normalized_sha256": "427ce0354872b16a4641c73904320fd1583589fe4c2168d47e73f7189fd78a2f",
+      "reviewed_app_commit": "e916dcc52aeb04b8acb452e2a50598bc53dd0edb",
+      "accuracy_review": "Require independently printed shared expression evidence before exporting floating levels. Verify both stems and the entire single beam across mixed manuscript groups."
     },
     "PolyphonicHalfRestsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PolyphonicHalfRestsTest.java",
@@ -33378,6 +33385,17 @@
       "standalone_normalized_sha256": "a71b6503ba116b4bdddb98bd0c4ba009bf5ebe891fe2894312f80588ba2556a4",
       "reviewed_app_commit": "442b00ac98bcdee033fd03a5870990b87e505450",
       "accuracy_review": "Check displaced seconds against both images, the printed shaft, and independent staff clocks. Preserve genuine dots, opposed stems, and tremolo anchors."
+    },
+    "SharedFloatingDynamicTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedFloatingDynamicTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SharedFloatingDynamicTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "830dbf4f03dca061efd468b3efb702cd8bf3b331a9d16a0a991c216075509bdc",
+      "source_normalized_sha256": "830dbf4f03dca061efd468b3efb702cd8bf3b331a9d16a0a991c216075509bdc",
+      "standalone_sha256": "b361ddc73117acd3a8155a11b9783407eb217b0eb406b5e3da84e5d07d272547",
+      "standalone_normalized_sha256": "b361ddc73117acd3a8155a11b9783407eb217b0eb406b5e3da84e5d07d272547",
+      "reviewed_app_commit": "e916dcc52aeb04b8acb452e2a50598bc53dd0edb",
+      "accuracy_review": "Require independently printed shared expression evidence before exporting floating levels. Verify both stems and the entire single beam across mixed manuscript groups."
     }
   },
   "finite_curved_approach_review": {

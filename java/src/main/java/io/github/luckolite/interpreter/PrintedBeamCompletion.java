@@ -460,6 +460,7 @@ final class PrintedBeamCompletion {
     // between fully resolved stems may change the bridge mask.
     static ScorePageInterpretation secondary(ScorePageInterpretation score, byte[] prepared, byte[] raw,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        score = EnsembleBeamThickness.completeSingleRun(score,prepared,raw,width,height,staffs);
         if (staffs == null || staffs.size() != 2 && (prepared == raw || !alignedEnsemble(staffs))
                 || score.notes().size() > 1024 || score.rests().size() > 1024
                 || prepared == null || raw == null || width < 1 || height < 1

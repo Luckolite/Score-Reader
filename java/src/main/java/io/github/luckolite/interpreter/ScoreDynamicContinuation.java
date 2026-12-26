@@ -121,13 +121,19 @@ public final class ScoreDynamicContinuation {
 
     static ScoreExpressiveEvent floatingLevelEvidence(PlayingTechniqueDetector.Word word,
             PlayingTechniqueDetector.Staff staff, int measure, float position) {
+        return floatingLevelEvidence(word, staff, measure, position, false);
+    }
+
+    static ScoreExpressiveEvent floatingLevelEvidence(PlayingTechniqueDetector.Word word,
+            PlayingTechniqueDetector.Staff staff, int measure, float position, boolean shared) {
+        String source = shared ? "printed-shared-absolute-dynamic" : ABSOLUTE_LEVEL_SOURCE;
         String text = word.text().strip().toLowerCase(Locale.ROOT);
-        String id = ABSOLUTE_LEVEL_SOURCE + ":" + measure + ":" + Float.floatToIntBits(position)
+        String id = source + ":" + measure + ":" + Float.floatToIntBits(position)
                 + ":" + staff.index() + ":" + staff.count();
         return new ScoreExpressiveEvent(id, ScoreExpressiveEvent.Kind.UNRESOLVED_DIRECTION,
                 Optional.empty(), Optional.empty(), ScoreExpressiveEvent.Scope.UNRESOLVED,
                 staff.index(), staff.count(), Optional.of(id), ScoreExpressiveEvent.Strength.UNSPECIFIED,
-                text, List.of(new ScoreExpressiveEvent.Evidence(ABSOLUTE_LEVEL_SOURCE, 0,
+                text, List.of(new ScoreExpressiveEvent.Evidence(source, 0,
                         (word.left() + word.right()) * .5f, staff.index(), staff.count(), text)));
     }
 

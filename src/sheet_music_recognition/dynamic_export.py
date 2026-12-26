@@ -8,6 +8,7 @@ from .technique_export import position
 
 COMPOUND_SOURCE = 'printed-fortepiano'
 ABSOLUTE_LEVEL_SOURCE = 'printed-absolute-dynamic'
+SHARED_LEVEL_SOURCE = 'printed-shared-absolute-dynamic'
 
 
 def floating_level_binding(mark):
@@ -16,9 +17,12 @@ def floating_level_binding(mark):
         return None
     target, text = mark.get('targetEventId'), mark.get('qualifierText')
     staff, count = mark.get('staffIndex'), mark.get('staffCount')
-    if (not isinstance(target, str) or not target.startswith(ABSOLUTE_LEVEL_SOURCE + ':')
+    source = target.partition(':')[0] if isinstance(target, str) else None
+    if (source not in (ABSOLUTE_LEVEL_SOURCE, SHARED_LEVEL_SOURCE)
+            or not target.endswith(f':{staff}:{count}')
+            or source == SHARED_LEVEL_SOURCE and (staff != 0 or count != 2)
             or mark.get('eventId') != target or text not in ('ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff')
-            or not any(e.get('sourceId') == ABSOLUTE_LEVEL_SOURCE and e.get('printedText') == text
+            or not any(e.get('sourceId') == source and e.get('printedText') == text
                        and e.get('staffIndex') == staff and e.get('staffCount') == count
                        for e in mark.get('evidence', []))):
         return None
@@ -89,8 +93,10 @@ def plan(page, rendered, bars, page_identity, *, single_shared_direction=False):
         if not owners:
             # Only an independently printed level can use the literal visual placement.
             bits = struct.unpack('>i', struct.pack('>f', p))[0]
-            identity = f'{ABSOLUTE_LEVEL_SOURCE}:{m}:{bits}:{staff}:{count}'
-            if (timing or change.get('endMeasureIndex') != m or position(change.get('endPosition')) != p
+            source = SHARED_LEVEL_SOURCE if shared else ABSOLUTE_LEVEL_SOURCE
+            identity = f'{source}:{m}:{bits}:{staff}:{count}'
+            if (timing != shared or shared and (staff != 0 or count != 2)
+                    or change.get('endMeasureIndex') != m or position(change.get('endPosition')) != p
                     or (identity, name) not in floating):
                 continue
             bar = bars[m]

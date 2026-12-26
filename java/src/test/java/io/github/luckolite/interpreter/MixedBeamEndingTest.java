@@ -8,7 +8,7 @@ import java.util.Arrays;
 import org.junit.Test;
 
 public class MixedBeamEndingTest {
-    private static final int W = 340, H = 161, A = 46, B = 86, C = 126, Y = 49, GAP = 16;
+    private static final int W = 340, H = 224, A = 46, B = 86, C = 126, Y = 49, GAP = 16;
     private final byte[] gray = new byte[W * H], raw = new byte[gray.length], labels = new byte[gray.length];
 
     private void mark(int x, int y, byte label, int level) {
@@ -251,5 +251,73 @@ public class MixedBeamEndingTest {
         assertSame(other,review(other));
         rail(189,203,Y+24,150);
         assertSame(page,review(page));
+    }
+
+    private void longPair(boolean opposed) {
+        Arrays.fill(raw,(byte)230);
+        Arrays.fill(gray,(byte)225);
+        int y=opposed?Y+64:Y+8;
+        int beam=opposed?Y+32:Y+56;
+        for (int v=Y;v<=beam;v++) mark(A,v,OmrMeasurePostProcessor.STEM_OR_REST,70);
+        for (int v=Math.min(y,beam);v<=Math.max(y,beam);v++)
+            mark(B,v,OmrMeasurePostProcessor.STEM_OR_REST,70);
+        for(int dx=-7;dx<=7;dx++) for(int dy=-7;dy<=7;dy++) if(dx*dx+dy*dy<=49) {
+            mark(A+dx,Y+dy,OmrMeasurePostProcessor.NOTEHEAD,65);
+            mark(B+dx,y+dy,OmrMeasurePostProcessor.NOTEHEAD,65);
+        }
+        rail(A,B,beam,65);
+    }
+
+    private boolean span(boolean opposed) {
+        return EnsembleBeamThickness.longSpan(gray,raw,W,H,A,Y,B,Y+(opposed?64:8),GAP,opposed);
+    }
+
+    @Test public void opposedTailNeedsUnbrokenStemAndNoHookOnEitherSide() {
+        longPair(true);
+        assertTrue(span(true));
+        gray[(Y+49)*W+B]=(byte)235;
+        assertFalse(span(true));
+        longPair(true);
+        rail(A+12,A+21,Y+19,150);
+        assertFalse(span(true));
+        longPair(false);
+        assertTrue(span(false));
+        raw[(Y+21)*W+A]=(byte)235;
+        assertFalse(span(false));
+    }
+
+    private ScorePageInterpretation barWithRun(int beats,int beams) {
+        var notes=java.util.List.of(
+                new ScoreNoteEvent(1,(A-20)/300f,3,0,3,Y/(float)H,false,0,beams),
+                new ScoreNoteEvent(1,(B-20)/300f,2,0,3,(Y+8)/(float)H,false,0,1),
+                new ScoreNoteEvent(1,.39f,4,0,3,Y/(float)H,false,0,0,2,2),
+                new ScoreNoteEvent(1,.84f,5,0,3,Y/(float)H,false,0,0,2,1));
+        var bars=java.util.List.of(new MeasureRegion(0,20f/W,.02f,.98f),
+                new MeasureRegion(20f/W,320f/W,.02f,.98f));
+        return new ScorePageInterpretation(bars,notes).withMeterChanges(
+                java.util.List.of(new ScoreMeterChange(0,beats,4)));
+    }
+
+    private ScorePageInterpretation interpretRun(ScorePageInterpretation score) {
+        var staves=java.util.List.of(
+                new PlayingTechniqueDetector.Staff(Y-40,Y+24,GAP,0,3),
+                new PlayingTechniqueDetector.Staff(Y+32,Y+96,GAP,1,3),
+                new PlayingTechniqueDetector.Staff(Y+104,Y+168,GAP,2,3));
+        return EnsembleBeamThickness.completeSingleRun(score,gray,raw,W,H,staves);
+    }
+
+    @Test public void mixedValuesNeedFullBarAgreementAndIndependentInk() {
+        longPair(false);
+        var input=barWithRun(4,2);
+        var fixed=interpretRun(input);
+        assertEquals(1,fixed.notes().get(0).beamCount());
+        assertEquals(1,fixed.notes().get(1).beamCount());
+        assertEquals(input.notes().subList(2,4),fixed.notes().subList(2,4));
+        var wrongMeter=barWithRun(3,2);
+        assertSame(wrongMeter,interpretRun(wrongMeter));
+        var uniform=barWithRun(4,1);
+        assertSame(uniform,interpretRun(uniform));
+        rail(A,B,Y+43,60);
+        assertSame(input,interpretRun(input));
     }
 }
