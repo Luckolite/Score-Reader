@@ -98,7 +98,7 @@ final class PedalBracketAnchors {
             int width,
             int height,
             boolean start) {
-        Hook best = null;
+        Hook best = null, inset = null;
         float distance = Float.MAX_VALUE;
         boolean ambiguous = false;
         for (int m = 0; m < score.measures().size(); m++) {
@@ -110,6 +110,18 @@ final class PedalBracketAnchors {
                     || right <= left
                     || x < left - staff.gap() * .65f
                     || x > right + staff.gap() * .65f) continue;
+            // A barline excluded from both note regions leaves two possible edges.
+            // A release may touch the next region instead of the preceding right edge.
+            // Keep every existing note, rest, boundary and ambiguity decision first.
+            if (!start && m > 0 && Math.abs(x - left) <= .25f * staff.gap()) {
+                float previousRight = score.measures().get(m - 1).right() * width;
+                float separation = left - previousRight;
+                if (separation >= .65f * staff.gap() && separation <= 1.5f * staff.gap()
+                        && ownedMeasure(score, m - 1, staff, height)) {
+                    if (inset != null) ambiguous = true;
+                    inset = new Hook(m, 0, 0, 0);
+                }
+            }
             float delta = Math.abs(x - (start ? left : right));
             float edgeTolerance = !start && x <= right ? 1.02f : .65f;
             if (delta <= staff.gap() * edgeTolerance) {
@@ -151,7 +163,7 @@ final class PedalBracketAnchors {
                     ambiguous = true;
             }
         }
-        return ambiguous ? null : best;
+        return ambiguous ? null : best != null ? best : inset;
     }
 
     static Optional<ScoreAnchor> anchor(

@@ -69,6 +69,23 @@ public class PedalBracketAnchorsTest {
                 note(1, .1f, 4, 0));
     }
 
+    @Test public void insetReleaseUsesTheOwnedBoundaryOnlyWithoutACloserColumn() {
+        var split = new ScorePageInterpretation(List.of(
+                new MeasureRegion(.1f, .488f, .25f, .45f),
+                new MeasureRegion(.5f, .9f, .25f, .45f)), quarters(), 1);
+        assertEquals(new PedalBracketAnchors.Hook(1, 0, 0, 0),
+                PedalBracketAnchors.geometryEndpoint(split, 502, STAFF, W, H, false));
+        assertNull(PedalBracketAnchors.geometryEndpoint(split, 504, STAFF, W, H, false));
+        var sparse = new ScorePageInterpretation(split.measures(), List.of(note(1, .1f, 4, 0)), 1);
+        assertNull(PedalBracketAnchors.geometryEndpoint(sparse, 502, STAFF, W, H, false));
+        var wide = new ScorePageInterpretation(List.of(
+                new MeasureRegion(.1f, .465f, .25f, .45f), split.measures().get(1)), quarters(), 1);
+        assertNull(PedalBracketAnchors.geometryEndpoint(wide, 502, STAFF, W, H, false));
+        var onset = new ScorePageInterpretation(split.measures(),
+                List.of(note(0, .12f, 4, 0), note(1, .005f, 4, 0)), 1);
+        assertEquals(1, PedalBracketAnchors.geometryEndpoint(onset, 502, STAFF, W, H, false).kind());
+    }
+
     @Test
     public void unevenSpacingUsesWrittenBeatAndRetainsNotes() {
         var score = score(quarters(), List.of());

@@ -270,4 +270,41 @@ public class MeterOcrEvidenceTest {
             // horizontalFraction retains its existing non-null input contract.
         }
     }
+
+    @Test public void adjacentDigitBoxesKeepTheirMultiplicityAndOrder() {
+        for (int n = 1; n <= 32; n++)
+            for (int d : new int[] {1, 2, 4, 8, 16, 32}) {
+                var parts = new java.util.ArrayList<MeterOcrEvidence.Token>();
+                for (int side = 0; side < 2; side++) {
+                    String text = Integer.toString(side == 0 ? n : d);
+                    int left = side == 0 ? 38 : 130;
+                    for (int i = 0; i < text.length(); i++)
+                        parts.add(token(text.substring(i, i + 1), left + i * 19, 10, 16, 30));
+                }
+                java.util.Collections.reverse(parts);
+                assertEquals(n + "/" + d, MeterOcrEvidence.reflowedFraction(parts, 80, 110));
+                parts.add(token("/", 87, 7, 16, 37));
+                assertEquals(n + "/" + d, MeterOcrEvidence.horizontalFraction(parts));
+            }
+    }
+
+    @Test public void overlappingBoxesAndUnrelatedDigitsCannotCreateANewNumber() {
+        var first = token("1", 18, 10, 16, 30);
+        var last = token("8", 125, 10, 16, 30);
+        var slash = token("/", 87, 7, 16, 37);
+        assertEquals("1/8", MeterOcrEvidence.reflowedFraction(
+                List.of(first, token("1", 19, 11, 16, 30), last), 80, 110));
+        for (var other : List.of(token("1", 27, 10, 16, 30), token("2", 18, 10, 16, 30),
+                token("1", 57, 10, 16, 30), token("1", 38, 60, 16, 30))) {
+            var tokens = List.of(first, other, slash, last);
+            assertEquals("", MeterOcrEvidence.reflowedFraction(tokens, 80, 110));
+            assertEquals("", MeterOcrEvidence.horizontalFraction(tokens));
+        }
+        var anotherStaff = List.of(first, last, token("2", 38, 60, 16, 30), token("4", 125, 60, 16, 30));
+        assertEquals("", MeterOcrEvidence.reflowedFraction(anotherStaff, 80, 110));
+        assertEquals("", MeterOcrEvidence.reflowedFraction(
+                List.of(first, token(".", 36, 18, 3, 3), token("2", 41, 10, 16, 30), last), 80, 110));
+        assertEquals("", MeterOcrEvidence.reflowedFraction(
+                List.of(first, token("8", 125, 60, 16, 30)), 80, 110));
+    }
 }

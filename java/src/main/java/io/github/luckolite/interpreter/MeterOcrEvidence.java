@@ -35,6 +35,7 @@ public final class MeterOcrEvidence {
                     && token.bottom() > token.top()
                     && FRACTION_TOKEN.matcher(token.text().trim()).matches()) tokens.add(token);
         tokens.sort(Comparator.comparingInt(Token::left));
+        if (tokens.size() > 3) return tokens.size() == input.size() ? splitFraction(tokens) : "";
         var choices = new HashSet<String>();
         for (int i = 0; i < tokens.size(); i++) {
             Token previous = tokens.get(i);
@@ -71,31 +72,93 @@ public final class MeterOcrEvidence {
             choices.add(numerator + "/" + denominator);
     }
 
+    // The same digit may be detected twice. Only two separate, aligned
+    // boxes can represent a new two-digit number; never use just its suffix.
+    private static String slotValue(List<Token> row) {
+        if (row.size() == 1) return row.get(0).text().trim();
+        if (row.size() != 2) return "";
+        Token first = row.get(0), last = row.get(1);
+        if (first.left() > last.left()) {
+            Token previous = first;
+            first = last;
+            last = previous;
+        }
+        String a = first.text().trim(), b = last.text().trim();
+        int ah = first.bottom() - first.top(), bh = last.bottom() - last.top();
+        int aw = first.right() - first.left(), bw = last.right() - last.left();
+        int overlap = Math.min(first.bottom(), last.bottom()) - Math.max(first.top(), last.top());
+        if (overlap < Math.max(ah, bh) * .78f) return "";
+        int separation = last.left() - first.right();
+        if (separation < 0) {
+            int common = Math.min(first.right(), last.right()) - last.left();
+            return a.equals(b) && common >= Math.max(aw, bw) * .8f ? a : "";
+        }
+        if (a.length() != 1 || b.length() != 1 || aw > ah || bw > bh
+                || separation > Math.min(ah, bh) * .55f) return "";
+        return a + b;
+    }
+
+    // Android's horizontal OCR can put one box around every figure and
+    // separator. A partial match must not silently shorten either number.
+    private static String splitFraction(List<Token> tokens) {
+        if (tokens.size() > 5) return "";
+        int separator = -1;
+        for (int i = 0; i < tokens.size(); i++) {
+            var token = tokens.get(i);
+            String text = token.text().trim();
+            if (FRACTION_SEPARATOR.matcher(text).matches() && separator < 0) separator = i;
+            else if (!DIGITS.matcher(text).matches()) return "";
+            if (i == 0) continue;
+            var previous = tokens.get(i - 1);
+            int gap = token.left() - previous.right();
+            int overlap = Math.min(previous.bottom(), token.bottom()) - Math.max(previous.top(), token.top());
+            int height = Math.min(previous.bottom() - previous.top(), token.bottom() - token.top());
+            if (gap < 0 || gap > height * 1.5f || overlap < height * .65f) return "";
+        }
+        if (separator < 1 || separator >= tokens.size() - 1) return "";
+        String upper = slotValue(tokens.subList(0, separator));
+        String lower = slotValue(tokens.subList(separator + 1, tokens.size()));
+        return singleReading(List.of(upper + "/" + lower));
+    }
+
     /** Read digits from known numerator/denominator slots in a generated horizontal crop. */
     public static String reflowedFraction(
             List<Token> tokens, int numeratorEnd, int denominatorStart) {
         if (tokens == null || numeratorEnd <= 0 || denominatorStart <= numeratorEnd) return "";
-        var upper = new HashSet<String>();
-        var lower = new HashSet<String>();
+        var upper = new ArrayList<Token>(2);
+        var lower = new ArrayList<Token>(2);
+        boolean upperPunctuation = false, lowerPunctuation = false;
         for (var token : tokens) {
             if (token == null
                     || token.text() == null
                     || token.right() <= token.left()
                     || token.bottom() <= token.top()) continue;
             String text = token.text().trim();
-            if (PUNCTUATION_TOKEN.matcher(text).matches()) continue;
             float center = token.left() * .5f + token.right() * .5f;
+            if (PUNCTUATION_TOKEN.matcher(text).matches()) {
+                upperPunctuation |= center < numeratorEnd;
+                lowerPunctuation |= center > denominatorStart;
+                continue;
+            }
             // OCR may attach the drawn separator to the denominator, e.g. '/8'.
             if (center > denominatorStart && ATTACHED_DENOMINATOR.matcher(text).matches())
                 text = text.substring(1);
             if (!DIGITS.matcher(text).matches()) return "";
-            if (center < numeratorEnd) upper.add(text);
-            else if (center > denominatorStart) lower.add(text);
+            if (center < numeratorEnd) upper.add(token);
+            else if (center > denominatorStart)
+                lower.add(text.equals(token.text()) ? token
+                        : new Token(text, token.left(), token.top(), token.right(), token.bottom()));
             else return "";
+            if (upper.size() > 2 || lower.size() > 2) return "";
         }
-        return upper.size() == 1 && lower.size() == 1
-                ? singleReading(List.of(upper.iterator().next() + "/" + lower.iterator().next()))
-                : "";
+        if (upper.isEmpty() || lower.isEmpty()) return "";
+        if (upperPunctuation && upper.size() > 1 || lowerPunctuation && lower.size() > 1) return "";
+        for (var a : upper)
+            for (var b : lower) {
+                int overlap = Math.min(a.bottom(), b.bottom()) - Math.max(a.top(), b.top());
+                if (overlap < Math.min(a.bottom() - a.top(), b.bottom() - b.top()) * .65f) return "";
+            }
+        return singleReading(List.of(slotValue(upper) + "/" + slotValue(lower)));
     }
 
     /** One scale may be corroborated by another staff, but must still be a valid meter. */

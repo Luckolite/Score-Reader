@@ -7416,11 +7416,14 @@
     },
     "MeterOcrEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeterOcrEvidence.java",
-      "source_sha256": "dcc33c2f1bf1e838f082bf026bf4fbe8e98d78c67ff37c59e623e1994e90618f",
-      "reviewed_app_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
-      "source_normalized_sha256": "743138a6e6a08e6d1fc28e389dfc92a5c5e5b1e73f58774b007877ada9971d26",
+      "source_sha256": "71c68928cc5c71cde9fa651ea4449e69352b3c33000cd85628f5c3c691fce976",
+      "reviewed_app_commit": "7739c7c127504c7953be828a3a29dd9fd72e01c7",
+      "source_normalized_sha256": "71c68928cc5c71cde9fa651ea4449e69352b3c33000cd85628f5c3c691fce976",
       "review_note": "Reuse five immutable fixed regex Patterns with fresh whole-input Matchers at the original OCR token/slot branches. Preserve ASCII digit and separator domains, trimming only at original sites, null/geometry short-circuits, fraction parsing, caller token order and consensus policy. Original Unicode/newline/slot/caller regressions; Apache-2.0/JDK only. Also reuse the original default-flags [/|] separator Pattern in addFraction with explicit split limit 0, at the original position after whole-token validation. No single-character MusicalOcrEvidence split change.",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeterOcrEvidence.java"
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeterOcrEvidence.java",
+      "standalone_sha256": "fdeac0dfd79259bea353a66f544d033c28ea38f9ad6b358f6794664669ab5a46",
+      "standalone_normalized_sha256": "fdeac0dfd79259bea353a66f544d033c28ea38f9ad6b358f6794664669ab5a46",
+      "accuracy_review": "Join adjacent OCR digits within one printed meter. Preserve anchored pedal endpoints through their written barline."
     },
     "MeterOnlyCourtesyTail.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeterOnlyCourtesyTail.java",
@@ -9111,9 +9114,9 @@
     },
     "PedalBracketAnchors.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PedalBracketAnchors.java",
-      "source_sha256": "5da9b5afdc6379b19f05721a40bab70fd80f6ac22b75f85c59b630364b3e818e",
-      "source_normalized_sha256": "5dfebbd244c9504397496d05d2538d82861a3f32c8f55e52890a49c607217cce",
-      "reviewed_app_commit": "a5862d23ec7832d4a6db2ce75aaf18dcb03f54c3",
+      "source_sha256": "f91f589d25199c7516bc7351182ae0b7b65299fb9bdd31a273ff85e03ce3f338",
+      "source_normalized_sha256": "f91f589d25199c7516bc7351182ae0b7b65299fb9bdd31a273ff85e03ce3f338",
+      "reviewed_app_commit": "7739c7c127504c7953be828a3a29dd9fd72e01c7",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Whole-file package-only JDK port. Global continuous-rail geometry, persisted hook columns, musical anchors, navigation or rest-slot timing. Original synthetic regressions; no private score/model/log/library/signing data.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PedalBracketAnchors.java",
@@ -9121,10 +9124,11 @@
         "reviewed_app_commit": "a5e6f708942ac8a908f6b3abf7950c16cf23905e",
         "scope": "Only an independently recognized Ped. starts a word-led rail. Adjacent hooks can share a written re-pedal column."
       },
-      "standalone_sha256": "9c0e64d070a9bc5a3e08b8cd3d085dc56b974c2ab289911de038d5d42076ec7f",
+      "standalone_sha256": "dc905e7e092427800622600944439e9e5430c6aaccfb095785082c9f2bc8dcef",
       "shared_rest_clock_review": "Reviewed direct calls to each buildÃ¢â‚¬â„¢s original onset proof after moving it into RestFermataClock.",
-      "standalone_normalized_sha256": "325fd89f81fd0e63d89c62c4a42f041050b1dc7452d98ce663b3e677a110e4f2",
-      "optical_pedal_review": "Optical pedal geometry, five glyph templates and cache invalidation reviewed together. Standalone captures after glyphs as in tools/guide-sources/fragments/pedal-glyphs.java.inc. Independent recognition revisions 276 and 234."
+      "standalone_normalized_sha256": "dc905e7e092427800622600944439e9e5430c6aaccfb095785082c9f2bc8dcef",
+      "optical_pedal_review": "Optical pedal geometry, five glyph templates and cache invalidation reviewed together. Standalone captures after glyphs as in tools/guide-sources/fragments/pedal-glyphs.java.inc. Independent recognition revisions 276 and 234.",
+      "accuracy_review": "Join adjacent OCR digits within one printed meter. Preserve anchored pedal endpoints through their written barline."
     },
     "PedalBracketDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PedalBracketDetector.java",
@@ -34381,6 +34385,28 @@
       "standalone_sha256": "272e791f2852ca98c2129dde280d20773d2f8b2a14bbac06d9aadfd3e3a7fafb",
       "standalone_normalized_sha256": "272e791f2852ca98c2129dde280d20773d2f8b2a14bbac06d9aadfd3e3a7fafb",
       "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules."
+    },
+    "MeterOcrEvidenceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeterOcrEvidenceTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeterOcrEvidenceTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "26f9e22d35257652010285c6052132e90dbc5e3f491a0c5c07f6f2bc953d710d",
+      "source_normalized_sha256": "26f9e22d35257652010285c6052132e90dbc5e3f491a0c5c07f6f2bc953d710d",
+      "standalone_sha256": "937454b32e6f00ebd998f9fa8538904ee3ffd031981174f4b80fe00ff0940569",
+      "standalone_normalized_sha256": "937454b32e6f00ebd998f9fa8538904ee3ffd031981174f4b80fe00ff0940569",
+      "reviewed_app_commit": "7739c7c127504c7953be828a3a29dd9fd72e01c7",
+      "accuracy_review": "Join adjacent OCR digits within one printed meter. Preserve anchored pedal endpoints through their written barline."
+    },
+    "PedalBracketAnchorsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PedalBracketAnchorsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PedalBracketAnchorsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "8ce2c2c3ee28f79519afa4251db73cc0a58a6dfbb644a1587e3d7739f2d9b473",
+      "source_normalized_sha256": "8ce2c2c3ee28f79519afa4251db73cc0a58a6dfbb644a1587e3d7739f2d9b473",
+      "standalone_sha256": "d92c718a58405fd493073434926ef1439df751087bc0d280b1ad51341a9506d1",
+      "standalone_normalized_sha256": "d92c718a58405fd493073434926ef1439df751087bc0d280b1ad51341a9506d1",
+      "reviewed_app_commit": "7739c7c127504c7953be828a3a29dd9fd72e01c7",
+      "accuracy_review": "Join adjacent OCR digits within one printed meter. Preserve anchored pedal endpoints through their written barline."
     }
   },
   "finite_curved_approach_review": {
