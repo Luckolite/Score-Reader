@@ -402,7 +402,72 @@ final class GrandStaffDynamics {
             }
             if (good >= span * .78f && curvedWaist(curve, gap)) return true;
         }
+        return nestedBrace(raw, paper, width, before, first, last, gap);
+    }
+
+    // Some editions nest a narrow brace just inside the opening rule.
+    // Require a separate broad outer bracket, a straight rule and a distinct
+    // inner stroke that bends toward the rule and returns on both sides.
+    private static boolean nestedBrace(byte[] raw, byte[] paper, int width, int before,
+            int first, int last, float gap) {
+        int span = last - first;
+        int left = Math.max(Math.round(1.7f * gap), before - Math.round(13 * gap));
+        int right = Math.min(width - 1, before) - Math.round(2.3f * gap);
+        for (int x = left; x <= right; x++) {
+            int upper = (first + span / 3) * width + x;
+            if (!nestedRule(raw, upper, gap) || !nestedRule(paper, upper, gap)) continue;
+            int reach = Math.max(1, Math.round(.19f * gap));
+            int stable = 0, above = 0, below = 0, bend = 0, depth = 0;
+            int previous = -1, contiguous = 0, longest = 0;
+            for (int y = first; y <= last; y++) {
+                int at = y * width + x;
+                int rule = at + reach;
+                while (rule >= at - reach
+                        && (!nestedRule(raw, rule, gap) || !nestedRule(paper, rule, gap))) rule--;
+                if (rule < at - reach) {
+                    if (y - first - stable > .28f * span) break;
+                    continue;
+                }
+                stable++;
+                int a = innerEdge(raw, rule, gap), b = innerEdge(paper, rule, gap);
+                if (a < 0 || b < 0 || Math.abs(a - b) > .18f * gap) continue;
+                float t = (y - first) / (float) span;
+                float offset = (a + b) / (2 * gap);
+                if (offset >= .61f && offset < 1.25f) {
+                    if (t > .06f && t < .39f) above++;
+                    if (t > .61f && t < .94f) below++;
+                }
+                if (t > .38f && t < .62f) {
+                    if (offset < .53f) bend++;
+                    if (offset < .35f) depth++;
+                    contiguous = previous == y - 1 ? contiguous + 1 : 1;
+                    longest = Math.max(longest, contiguous);
+                    previous = y;
+                } else if (offset < .48f) {
+                    stable = 0;
+                    break;
+                }
+            }
+            if (stable >= .72f * span && above >= .17f * span && below >= .17f * span
+                    && longest >= .8f * gap && bend >= .26f * gap && depth >= .08f * gap) return true;
+        }
         return false;
+    }
+
+    private static boolean nestedRule(byte[] image, int i, float gap) {
+        return (image[i] & 255) < 155
+                && (image[i - Math.round(.36f * gap)] & 255) < 155
+                && (image[i - Math.round(.84f * gap)] & 255) < 155
+                && (image[i - Math.round(1.38f * gap)] & 255) > 185
+                && (image[i - Math.round(.20f * gap)] & 255) > 175;
+    }
+
+    private static int innerEdge(byte[] image, int i, float gap) {
+        int x = Math.round(.22f * gap);
+        while (x < 1.35f * gap && (image[i + x] & 255) >= 165) x++;
+        int edge = x;
+        while (x < 1.94f * gap && (image[i + x] & 255) < 165) x++;
+        return x - edge >= .21f * gap && x - edge < .82f * gap ? edge : -1;
     }
 
     private static boolean thinRule(byte[] source, int i, int side, int drift) {

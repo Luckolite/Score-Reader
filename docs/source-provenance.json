@@ -6274,18 +6274,18 @@
         "scope": "Identical fallback near the first bar requires a continuous pale rail and a separate proved brace contour. Existing full-file differences remain reported."
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffDynamics.java",
-      "source_sha256": "016b912929245df89ede93b5c7ff8dfb47063b9e7d017d9b57e0898e304947a4",
-      "reviewed_app_commit": "35d21c15682c08ea59388d0b2630ee17de2479a3",
-      "source_normalized_sha256": "016b912929245df89ede93b5c7ff8dfb47063b9e7d017d9b57e0898e304947a4",
+      "source_sha256": "9d53a0239869b394bbdaab646a6ad8d0d470bf035f38d25bce5db22b7f2866ad",
+      "reviewed_app_commit": "e5bf0b19590bac9aec73b8ad14107eba7106fe79",
+      "source_normalized_sha256": "9d53a0239869b394bbdaab646a6ad8d0d470bf035f38d25bce5db22b7f2866ad",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Full package-only executable parity. Brace-proved keyboard dynamics below the owned lower staff use the part, with physical row/lane identity guarding other parts and later systems. Original generated ownership and detector controls; no private score, model or dependency changes.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffDynamics.java",
       "license": "Apache-2.0",
       "parallel_interpreter_review": "Shared existing grand-staff dynamics logic.",
-      "standalone_sha256": "b55edf92b2072ef69889be19ea14ce2cae112d8982b0ee675794627b5ac1e348",
-      "standalone_normalized_sha256": "b55edf92b2072ef69889be19ea14ce2cae112d8982b0ee675794627b5ac1e348",
+      "standalone_sha256": "56411ef715c7a33543ade645b23bd94d6ed9f3a16fccf637d0f6516359f0f433",
+      "standalone_normalized_sha256": "56411ef715c7a33543ade645b23bd94d6ed9f3a16fccf637d0f6516359f0f433",
       "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
-      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules."
+      "accuracy_review": "Require a broad outer bracket, separate printed rule and converging inner brace in both raster planes before assigning shared keyboard dynamics."
     },
     "GuideCacheIdentity.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GuideCacheIdentity.java",
@@ -33466,12 +33466,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegisteredBraceTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegisteredBraceTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "84b66ad358ced337db0cfa34545129f9944b0148244cee44f5e1feb1e7b897b6",
-      "source_normalized_sha256": "84b66ad358ced337db0cfa34545129f9944b0148244cee44f5e1feb1e7b897b6",
-      "standalone_sha256": "dbe5803e64a66b1b25a913ea735dd57531ff0f4aa34edc1dd33deda926388073",
-      "standalone_normalized_sha256": "dbe5803e64a66b1b25a913ea735dd57531ff0f4aa34edc1dd33deda926388073",
-      "reviewed_app_commit": "35d21c15682c08ea59388d0b2630ee17de2479a3",
-      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules."
+      "source_sha256": "96cb35245f748e97e29f72192a0174170c22802391e3ee9e5d01cc5c1f8fd3ee",
+      "source_normalized_sha256": "96cb35245f748e97e29f72192a0174170c22802391e3ee9e5d01cc5c1f8fd3ee",
+      "standalone_sha256": "0a6664c50702020cf51bd932c08af8584fb87e2b24e84ef88ee50b15ff178ea1",
+      "standalone_normalized_sha256": "0a6664c50702020cf51bd932c08af8584fb87e2b24e84ef88ee50b15ff178ea1",
+      "reviewed_app_commit": "e5bf0b19590bac9aec73b8ad14107eba7106fe79",
+      "accuracy_review": "Require a broad outer bracket, separate printed rule and converging inner brace in both raster planes before assigning shared keyboard dynamics."
     },
     "CompactFilledThirdTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactFilledThirdTest.java",

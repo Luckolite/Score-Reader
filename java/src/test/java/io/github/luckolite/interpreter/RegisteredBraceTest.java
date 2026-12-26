@@ -43,4 +43,35 @@ public class RegisteredBraceTest {
             assertFalse(sees(mode, mode, s));
         }
     }
+
+    private static byte[] nested(int w, int g, int shade, int mode) {
+        byte[] page = new byte[w * (18 * g)];
+        Arrays.fill(page, (byte) 248);
+        for (int y = g; y < 17 * g; y++) {
+            double t = (y - 2 * g) / (14.0 * g);
+            int x = y * w + 3 * g + (int) Math.round(.19 * t * g);
+            if (mode != 1) Arrays.fill(page, x - g, x - g / 4, (byte) shade);
+            if (mode != 2) Arrays.fill(page, x - g / 10, x + g / 10, (byte) shade);
+            if (mode == 3 || mode == 4 && t > .51) continue;
+            double distance = Math.abs(t - (mode == 5 ? .3 : .48));
+            double curl = mode == 6 ? 0 : Math.max(0, 1 - Math.pow(distance / .064, .62));
+            int edge = x + (int) Math.round(g * (.86 - .8 * curl));
+            Arrays.fill(page, edge, edge + g / 2, (byte) shade);
+        }
+        return page;
+    }
+
+    @Test public void narrowInnerBraceNeedsBothStrokesAndACommonCusp() {
+        for (int gap : new int[]{10, 16, 24}) {
+            int w = gap * 12;
+            var raw = nested(w, gap, 104, 0);
+            for (int mode = 0; mode <= 6; mode++) {
+                var paper = nested(w, gap, 30, mode);
+                assertEquals(mode == 0, GrandStaffDynamics.registeredBrace(raw, paper,
+                        w, 18 * gap, 10 * gap, 2 * gap, 16 * gap, gap));
+                assertEquals(mode == 0, GrandStaffDynamics.registeredBrace(paper, paper.clone(),
+                        w, 18 * gap, 10 * gap, 2 * gap, 16 * gap, gap));
+            }
+        }
+    }
 }
