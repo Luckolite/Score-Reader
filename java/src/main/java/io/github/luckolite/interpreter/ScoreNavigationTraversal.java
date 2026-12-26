@@ -106,6 +106,7 @@ public final class ScoreNavigationTraversal {
     private String codaTarget = "", enteringEdge = "source-start", skippedRepeatEdge = "";
     private double performanceBeat;
     private ScoreAnchor unresolvedCodaStart;
+    private String armedReturnId = "";
 
     private ScoreNavigationTraversal(int count, ScoreMeterMap meter) {
         if (count < 0 || count > 100000)
@@ -308,6 +309,60 @@ public final class ScoreNavigationTraversal {
                 }
             }
         repeats.removeIf(r -> crossing.contains(r.id()));
+        rejectConflictingEndings();
+    }
+
+    private Repeat endingOwner(Mark ending) {
+        String group = ending.direction().details().repeatGroupId();
+        Repeat owner = null;
+        for (var repeat : repeats) {
+            if (!group.isEmpty()) {
+                if (repeat.id().equals(group)) return repeat;
+            } else if (repeat.start().compareTo(ending.anchor()) <= 0
+                    && ending.anchor().compareTo(repeat.end()) <= 0) {
+                if (owner != null) return null;
+                owner = repeat;
+            }
+        }
+        return owner;
+    }
+
+    /** Multiple readings of one volta may agree, but may not silently vote to skip music. */
+    private void rejectConflictingEndings() {
+        var atAnchor = new LinkedHashMap<ScoreAnchor, List<Mark>>();
+        for (var mark : marks)
+            if (mark.direction().kind() == ENDING)
+                atAnchor.computeIfAbsent(mark.anchor(), ignored -> new ArrayList<>()).add(mark);
+        var rejected = new HashSet<String>();
+        for (var candidates : atAnchor.values()) {
+            if (candidates.size() < 2) continue;
+            var byOwner = new LinkedHashMap<String, List<Mark>>();
+            for (var candidate : candidates) {
+                var owner = endingOwner(candidate);
+                if (owner != null)
+                    byOwner.computeIfAbsent(owner.id(), ignored -> new ArrayList<>()).add(candidate);
+            }
+            for (var readings : byOwner.values()) {
+                if (readings.size() < 2) continue;
+                var first = readings.get(0);
+                var passes = first.direction().details().passes();
+                var end = first.direction().details().end().orElseThrow().canonical(meter, measureCount);
+                boolean conflict = false;
+                for (int i = 1; i < readings.size(); i++) {
+                    var other = readings.get(i).direction().details();
+                    if (passes.size() != other.passes().size() || !passes.containsAll(other.passes())
+                            || !end.equals(other.end().orElseThrow().canonical(meter, measureCount))) {
+                        conflict = true;
+                        break;
+                    }
+                }
+                if (!conflict) continue;
+                diagnostic(first.id(), "CONFLICTING_ENDING",
+                        "One repeat has incompatible ending claims at the same musical anchor");
+                for (var reading : readings) rejected.add(reading.id());
+            }
+        }
+        if (!rejected.isEmpty()) marks.removeIf(mark -> rejected.contains(mark.id()));
     }
 
     private boolean sameInstruction(Mark a, Mark b) {
@@ -351,7 +406,7 @@ public final class ScoreNavigationTraversal {
         if (marks.isEmpty()) return linearRoute();
         var cursor = new ScoreAnchor(0, 0);
         var scoreEnd = new ScoreAnchor(measureCount, 0);
-        boolean complete = true;
+        boolean complete = true, stoppedAtFine = false;
         int markIndex = 0;
         for (int steps = 0; ; steps++) {
             if (steps >= 400000) {
@@ -386,7 +441,10 @@ public final class ScoreNavigationTraversal {
                 markIndex = firstMarkAtOrAfter(cursor);
                 continue;
             }
-            if (phase == Phase.FINE_ARMED && hasKind(cursor, markIndex, FINE)) break;
+            if (phase == Phase.FINE_ARMED && hasKind(cursor, markIndex, FINE)) {
+                stoppedAtFine = true;
+                break;
+            }
             destination = jumpAt(cursor, markIndex);
             if (destination != null) {
                 cursor = destination;
@@ -457,6 +515,10 @@ public final class ScoreNavigationTraversal {
             enteringEdge = "source-continuation";
             cursor = next;
         }
+        if (complete && phase == Phase.FINE_ARMED && !stoppedAtFine)
+            diagnostic(armedReturnId, "UNREACHED_FINE", "The return never reached a Fine instruction");
+        if (complete && phase == Phase.CODA_ARMED)
+            diagnostic(armedReturnId, "UNREACHED_CODA_TRIGGER", "The return never reached its To Coda instruction");
         return new Result(occurrences, diagnostics, complete);
     }
 
@@ -513,21 +575,11 @@ public final class ScoreNavigationTraversal {
             var mark = marks.get(index);
             if (!mark.anchor().equals(cursor)) break;
             if (mark.direction().kind() != ENDING) continue;
-            String group = mark.direction().details().repeatGroupId();
-            var owners =
-                    repeats.stream()
-                            .filter(
-                                    r ->
-                                            group.isEmpty()
-                                                    ? r.start().compareTo(cursor) <= 0
-                                                            && cursor.compareTo(r.end()) <= 0
-                                                    : r.id().equals(group))
-                            .toList();
-            if (owners.size() != 1) {
+            var repeat = endingOwner(mark);
+            if (repeat == null) {
                 diagnostic(mark.id(), "ENDING_OWNER", "Ending has no unambiguous repeat owner");
                 continue;
             }
-            var repeat = owners.get(0);
             int pass = passes.getOrDefault(repeat.id(), firstPass(repeat));
             if (!mark.direction().details().passes().contains(pass)) {
                 enteringEdge = "skip-ending:" + mark.id();
@@ -688,6 +740,7 @@ public final class ScoreNavigationTraversal {
                             : kind == DA_CAPO_AL_FINE || kind == DAL_SEGNO_AL_FINE
                                     ? Phase.FINE_ARMED
                                     : Phase.RETURN;
+            armedReturnId = mark.id();
             enteringEdge = mark.id();
             return destination;
         }

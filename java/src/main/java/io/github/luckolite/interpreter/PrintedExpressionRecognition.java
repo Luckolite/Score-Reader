@@ -87,6 +87,7 @@ final class PrintedExpressionRecognition {
             boolean intensity = !admitted && EnglishCharacterOcrContext.intensity(word.text());
             if (!admitted && !stackedCharacter && !intensity) continue;
             if (coveredPedalWord(word, words) || coveredVibratoWord(word, words)
+                    || PrintedTempoExpressionEvidence.contextualTempoCrop(word, words, width, height)
                     || PrintedTempoExpressionEvidence.coveredTempoWord(word, words) || PrintedTempoExpressionEvidence.clippedLentoInVerse(word, words)) continue;
             boolean dance = ExpressiveDirectionText.danceTempo(word.text());
             if (dance || ExpressiveDirectionText.abbreviatedExpression(word.text())) {

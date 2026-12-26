@@ -276,24 +276,19 @@ public final class TempoChangeDetectorTest {
     }
 
     @Test
-    public void delayedFirstTempoEquationRetainsOrderDeduplicationBitsAndPixels() {
+    public void delayedFirstTempoEquationDeduplicatesAgreeingReadsAndPreservesBitsAndPixels() {
         int width = 300, height = 240;
         byte[] gray = numberedTempoPage(width, height, true), before = gray.clone();
         var first =
                 new MeasureNumberReconciler.NumberToken(
                         120, 120f / width, 42f / height, 150f / width, 60f / height, 65f / width);
-        var second =
-                new MeasureNumberReconciler.NumberToken(
-                        136, 120f / width, 42f / height, 150f / width, 60f / height, 65f / width);
         var tokens =
                 List.of(
                         new MeasureNumberReconciler.NumberToken(7, .2f, .2f, .3f, .3f),
                         new MeasureNumberReconciler.NumberToken(85, .7f, .03f, .8f, .1f),
-                        first,
-                        first,
-                        second,
+                        first, first,
                         new MeasureNumberReconciler.NumberToken(401, .2f, .2f, .3f, .3f));
-        var expected = List.of(new ScoreTempoChange(0, 0, 120), new ScoreTempoChange(0, 0, 136));
+        var expected = List.of(new ScoreTempoChange(0, 0, 120));
         var actual =
                 TempoChangeDetector.detect(
                         tokens,

@@ -83,7 +83,7 @@ final class TempoChangeDetector {
         if (score.notes().isEmpty() || score.meterChanges().isEmpty()
                 || words.isEmpty() || staffs.isEmpty() || gray == null
                 || width <= 0 || height <= 0 || (long) width * height != gray.length) return score;
-        List<ScoreTempoChange> added = new ArrayList<>();
+        List<ProvedTempo> readings = new ArrayList<>();
         var meter = new ScoreMeterMap(Float.NaN, score.meterChanges());
         for (var token : withIsolatedDigits(List.of(), words, gray, width, height)) {
             var digits = TempoEquationInk.printedDigitBounds(token, gray, width, height);
@@ -103,12 +103,9 @@ final class TempoChangeDetector {
                 owner = highTempoOwner(score, staffs, gray, light[2], light[7], width, height);
                 if (owner == null) continue;
                 note = owner.note();
-                if (score.tempoChanges().stream()
-                        .anyMatch(mark -> mark.measureIndex() == note.measureIndex() && mark.bpm() == bpm)) continue;
             } else {
                 note = highTempoOwner(score, staffs, light[2], light[7], width, height);
-                if (note == null || score.tempoChanges().stream()
-                        .anyMatch(mark -> mark.measureIndex() == note.measureIndex() && mark.bpm() == bpm)) continue;
+                if (note == null) continue;
             }
             float beats = meter.beatsInMeasure(note.measureIndex());
             if (!Float.isFinite(beats) || beats <= 0) continue;
@@ -124,9 +121,15 @@ final class TempoChangeDetector {
                 }
                 var change = new ScoreTempoChange(note.measureIndex(),
                         (float) (placement.onsetBeats() / beats), bpm, pulse);
-                if (!added.contains(change)) added.add(change);
+                readings.add(new ProvedTempo(change, digits, equals, null));
             }
         }
+        List<ScoreTempoChange> added = new ArrayList<>();
+        for (var reading : readings)
+            if (!TempoEquationDetection.conflictingNumeral(reading, readings)
+                    && score.tempoChanges().stream().noneMatch(mark ->
+                            mark.measureIndex() == reading.change().measureIndex() && mark.bpm() == reading.change().bpm())
+                    && !added.contains(reading.change())) added.add(reading.change());
         if (added.isEmpty()) return score;
         added.addAll(score.tempoChanges());
         added.sort(Comparator.comparingInt(ScoreTempoChange::measureIndex)

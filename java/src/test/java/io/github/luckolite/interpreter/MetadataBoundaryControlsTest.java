@@ -38,4 +38,23 @@ public class MetadataBoundaryControlsTest {
         ck(run(p, 150, 200, 12, 0, 2) == 150, "later candidate preserves first system");
         System.out.println(checks + " pure boundary controls passed");
     }
+
+    @org.junit.Test
+    public void creditBoundaryChecksTheWholePrintedSpanAcrossCropPhases() {
+        for (int phase = 0; phase < 3; phase++) {
+            var oneThird = lines(5);
+            var twoThirds = lines(5);
+            for (int y = 200; y <= 248; y += 12) {
+                for (int x = 100; x < 900; x++) {
+                    boolean sampled = (x + phase) % 3 == 0;
+                    oneThird[y * 1000 + x] = sampled;
+                    twoThirds[y * 1000 + x] = !sampled;
+                }
+            }
+            ck(run(oneThird, 500, 200, 12, 0, 2) == 500,
+                    "repeated gaps cannot witness a staff boundary");
+            ck(run(twoThirds, 500, 200, 12, 0, 2) == 200,
+                    "independent majority of covered columns witnesses a staff boundary");
+        }
+    }
 }

@@ -30,6 +30,7 @@ public final class ExpressiveDirectionText {
     private static final String NEGATION_WORD = "(?:no|non|not|senza|without)";
     private static final String TEMPO_MODIFIER =
             "(?:(?:a\\s+)?poco\\s+a\\s+poco|poco|molto|sempre)";
+    private static final Pattern TEMPO_CROP_MODIFIER = Pattern.compile(TEMPO_MODIFIER);
     private static final Pattern NEGATION_PREFIX =
             Pattern.compile("\\b" + NEGATION_WORD + "\\s+(?:" + TEMPO_MODIFIER + "\\s+)*$");
     private static final Pattern BARE_NEGATION_QUALIFIER =
@@ -213,6 +214,30 @@ public final class ExpressiveDirectionText {
     static boolean changingTempo(Kind kind) {
         return kind == Kind.RITARDANDO || kind == Kind.RALLENTANDO
                 || kind == Kind.RITENUTO || kind == Kind.ACCELERANDO;
+    }
+
+    enum TempoCropContext { NONE, QUALIFIED, NEGATED }
+
+    static String bareTempoAction(String text) {
+        if (text == null || text.length() > 48) return "";
+        String action = stripCaptionPunctuation(normalized(text).strip());
+        for (var rule : RULES)
+            if (changingTempo(rule.kind()) && rule.pattern().matcher(action).matches()) return action;
+        return "";
+    }
+
+    /** Only a complete modifier and the same isolated action establish crop context. */
+    static TempoCropContext tempoCropContext(String action, String line) {
+        if (line == null || line.length() > 100) return TempoCropContext.NONE;
+        String complete = stripCaptionPunctuation(normalized(line).strip());
+        if (action.isEmpty() || !complete.endsWith(action)) return TempoCropContext.NONE;
+        int actionStart = complete.length() - action.length();
+        if (actionStart == 0 || complete.charAt(actionStart - 1) != ' ') return TempoCropContext.NONE;
+        String prefix = complete.substring(0, actionStart);
+        boolean negated = BARE_NEGATION_QUALIFIER.matcher(prefix).matches();
+        boolean qualified = TEMPO_CROP_MODIFIER.matcher(prefix.strip()).matches();
+        if (negated) return TempoCropContext.NEGATED;
+        return qualified ? TempoCropContext.QUALIFIED : TempoCropContext.NONE;
     }
 
     public static List<Direction> parse(String printed) {

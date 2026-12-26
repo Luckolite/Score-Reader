@@ -34,6 +34,11 @@ final class StaffLabelProjection {
 
     private static float estimateStaffSlope(byte[] labels, int offset, int width, int height,
             boolean croppedRoll, float[] runnerUp) {
+        return estimateStaffSlope(labels, offset, width, height, croppedRoll, runnerUp, 0);
+    }
+
+    private static float estimateStaffSlope(byte[] labels, int offset, int width, int height,
+            boolean croppedRoll, float[] runnerUp, int samplePhase) {
         // Sampling alternate rows biases thin rules toward horizontal. Keep every
         // row, and reuse only staff pixels while testing candidate angles.
         int count = 0, activeColumns = 0;
@@ -44,13 +49,28 @@ final class StaffLabelProjection {
         for (int y = 0, row = offset; y < height; y++, row += width) {
             if (checkEmptyRows && emptyLabelRow(labels, row, width)) continue;
             int rowCount = 0;
-            for (int x = 0, column = 0; x < width; x += 3, column++) {
+            for (int x = samplePhase, column = 0; x < width; x += 3, column++) {
                 if (labels[row + x] != STAFF) continue;
                 rowCount++;
                 if (bounded && columnCounts[column]++ == 0) activeColumns++;
             }
             count += rowCount;
             flatScore += (long) rowCount * rowCount;
+        }
+        if (samplePhase == 0 && checkEmptyRows && activeColumns * 5L < width) {
+            int otherPhase = betterCoveredPhase(labels, offset, width, height, count);
+            if (otherPhase != 0) {
+                float[] alternate = runnerUp == null ? null : new float[1];
+                float recovered = estimateStaffSlope(
+                        labels, offset, width, height, croppedRoll, alternate, otherPhase);
+                // Confirm the angle with the complete mask, including points skipped by both samples.
+                var rows = new int[height];
+                projectStaffLabels(labels, offset, width, height, recovered, rows);
+                if (!RawStaffLineDetector.detectFromStrength(rows, Math.max(12, width / 6), height).isEmpty()) {
+                    if (runnerUp != null) runnerUp[0] = alternate[0];
+                    return recovered;
+                }
+            }
         }
         if (count == 0) return 0f;
         // A sampled column contributes at most one pixel to a retained projected row.
@@ -71,7 +91,7 @@ final class StaffLabelProjection {
                 if (size > 0) {
                     columnCounts[col] = start;
                     start += size;
-                    xs[group] = col * 3;
+                    xs[group] = col * 3 + samplePhase;
                     columnEnds[group++] = start;
                 }
             }
@@ -79,7 +99,7 @@ final class StaffLabelProjection {
         int index = 0;
         for (int y = 0, row = offset; y < height; y++, row += width) {
             if (checkEmptyRows && emptyLabelRow(labels, row, width)) continue;
-            for (int x = 0, col = 0; x < width; x += 3, col++)
+            for (int x = samplePhase, col = 0; x < width; x += 3, col++)
                 if (labels[row + x] == STAFF) {
                     if (grouped) ys[columnCounts[col]++] = y;
                     else {
@@ -157,6 +177,31 @@ final class StaffLabelProjection {
             return 0f;
         }
         return bestScore > horizontalScore * 1.05 ? bestSlope : 0f;
+    }
+
+    /**
+     * A fixed every-third-column sample can miss the same perforated rules after a one-pixel
+     * crop. Retry only when the initial sample is weak and another phase has substantially
+     * more staff labels. Ordinary full-width staffs keep the original single sweep.
+     */
+    private static int betterCoveredPhase(byte[] labels, int offset, int width, int height, int first) {
+        int[] totals = new int[3];
+        totals[0] = first;
+        for (int y = 0, row = offset; y < height; y++, row += width) {
+            if (emptyLabelRow(labels, row, width)) continue;
+            int x = 0;
+            for (; x <= width - Long.BYTES; x += Long.BYTES) {
+                for (long bits = staffLabelBits(labels, row + x); bits != 0; bits &= bits - 1) {
+                    int residue = (x + Long.numberOfTrailingZeros(bits) / Byte.SIZE) % 3;
+                    if (residue != 0) totals[residue]++;
+                }
+            }
+            for (; x < width; x++) {
+                if (x % 3 != 0 && labels[row + x] == STAFF) totals[x % 3]++;
+            }
+        }
+        int strongest = totals[1] >= totals[2] ? 1 : 2;
+        return totals[strongest] >= Math.max(width / 2, first * 1.5f) ? strongest : 0;
     }
 
     static boolean cannotBeatFlatThreshold(int[] columns, int active, double threshold) {

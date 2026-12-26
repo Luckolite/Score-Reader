@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.luckolite.interpreter;
 
-import java.util.Locale;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -18,38 +19,78 @@ final class CaptionedRepeatCountOcr {
 
     private CaptionedRepeatCountOcr() {}
 
+    private record Reading(String text, OcrText.Box box, int count, boolean whole) {}
+
+    private static final Comparator<Reading> BEST_READING = Comparator
+            .comparing(Reading::whole).reversed()
+            .thenComparing(Comparator.comparingLong((Reading r) -> (long) r.box().width() * r.box().height()).reversed())
+            .thenComparingInt(r -> r.box().top).thenComparingInt(r -> r.box().left)
+            .thenComparingInt(r -> r.box().right).thenComparingInt(r -> r.box().bottom)
+            .thenComparing(Reading::text);
+
     static PlayingTechniqueDetector.Word readOpening(CaptionedRepeatOwners.OpeningBox box,
             int width, int height, CropReader reader) throws Exception {
         int scale = 3;
         var text = reader.read(box.left(), box.top(), box.right(), box.bottom(), scale);
         var cues = new ArrayList<OcrText.Line>();
         var suffixes = new ArrayList<OcrText.Line>();
+        var readings = new ArrayList<Reading>();
+        int cropWidth = (box.right() - box.left()) * scale;
+        int cropHeight = (box.bottom() - box.top()) * scale;
         for (var block : text.blocks()) for (var line : block.lines()) {
             var bounds = line.box();
             if (bounds == null || bounds.left < 0 || bounds.top < 0
-                    || bounds.right > (box.right() - box.left()) * scale
-                    || bounds.bottom > (box.bottom() - box.top()) * scale) continue;
+                    || bounds.right > cropWidth || bounds.bottom > cropHeight
+                    || bounds.width() <= 0 || bounds.height() <= 0) continue;
             String value = line.text().strip().toUpperCase(Locale.ROOT);
-            if (PrintedRepeatNavigation.playCount(value) != 0)
-                return pageWord(value, bounds, box, width, height, scale);
-            // Handwriting can close the upper counter poorly enough for OCR to read P as F.
-            // Accept that alias only with a separate aligned count inside a proved repeat frame.
+            if (value.startsWith("PLAY")) {
+                int count = readCount(value.substring(4).strip());
+                if (count > 0) readings.add(new Reading(value, bounds, count, true));
+            }
+            // FLAY needs a separate aligned count in the already verified repeat frame.
             if (value.equals("PLAY") || value.equals("FLAY")) cues.add(line);
             if (COUNT.matcher(value).matches()) suffixes.add(line);
         }
-        PlayingTechniqueDetector.Word candidate = null;
         for (var cue : cues) for (var suffix : suffixes) {
             var a = cue.box();
             var b = suffix.box();
             if (b.left < a.exactCenterX() || b.right <= a.right
+                    || b.left - a.right > Math.max(a.height(), b.height()) * 1.3f
                     || Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < Math.min(a.height(), b.height()) * .5f)
                 continue;
-            String complete = "PLAY " + suffix.text().strip();
-            if (PrintedRepeatNavigation.playCount(complete) == 0 || candidate != null) return null;
-            candidate = pageWord(complete, new OcrText.Box(a.left, Math.min(a.top, b.top),
-                    b.right, Math.max(a.bottom, b.bottom)), box, width, height, scale);
+            String countText = suffix.text().strip();
+            int count = readCount(countText);
+            readings.add(new Reading("PLAY " + countText, new OcrText.Box(a.left, Math.min(a.top, b.top),
+                    b.right, Math.max(a.bottom, b.bottom)), count, false));
         }
-        return candidate;
+        var selected = readings.stream().min(BEST_READING).orElse(null);
+        if (selected == null || PrintedRepeatNavigation.playCount(selected.text()) == 0) return null;
+        for (var other : readings) {
+            if (other.count() != selected.count() || !overlappingCaption(selected.box(), other.box()))
+                return null;
+        }
+        // A second count may follow the selected one on the same line. It need not
+        // be close enough to the PLAY cue to qualify as an independent reading.
+        var caption = selected.box();
+        for (var suffix : suffixes) {
+            var bounds = suffix.box();
+            if (bounds.left >= caption.right
+                    && bounds.left - caption.right <= Math.max(caption.height(), bounds.height()) * 1.3f
+                    && Math.min(bounds.bottom, caption.bottom) - Math.max(bounds.top, caption.top)
+                            >= .5f * Math.min(caption.height(), bounds.height())
+                    && readCount(suffix.text().strip()) != selected.count()) return null;
+        }
+        return pageWord(selected.text(), caption, box, width, height, scale);
+    }
+
+    private static int readCount(String text) {
+        var match = COUNT.matcher(text);
+        return match.matches() ? Integer.parseInt(match.group(1)) : 0;
+    }
+
+    private static boolean overlappingCaption(OcrText.Box a, OcrText.Box b) {
+        return Math.min(a.right, b.right) - Math.max(a.left, b.left) >= .5f * Math.max(a.width(), b.width())
+                && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) >= .5f * Math.max(a.height(), b.height());
     }
 
     private static PlayingTechniqueDetector.Word pageWord(String text, OcrText.Box bounds,

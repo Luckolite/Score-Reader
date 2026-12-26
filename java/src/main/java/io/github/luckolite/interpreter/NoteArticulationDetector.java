@@ -181,6 +181,18 @@ final class NoteArticulationDetector {
                 && Math.abs(rules[1] - n.gap) <= n.gap * .15f;
     }
 
+    /** Keep a detached mark unassigned while two distinct aligned attacks have the same local claim. */
+    private static boolean competingAttackColumns(Anchor owner, Anchor other, float glyphX, float glyphY) {
+        if (owner.staff != other.staff || (owner.y - glyphY) * (other.y - glyphY) <= 0) return false;
+        float gap = Math.min(owner.gap, other.gap);
+        float ownerDx = Math.abs(owner.x - glyphX), otherDx = Math.abs(other.x - glyphX);
+        // A head directly under the mark and the heads of one chord are not rival columns.
+        return Math.abs(owner.x - other.x) >= gap * .78f
+                && Math.min(ownerDx, otherDx) >= gap * .28f
+                && Math.abs(ownerDx - otherDx) <= Math.max(2, gap * .12f)
+                && Math.abs(owner.y - other.y) <= gap * .25f;
+    }
+
     private NoteArticulationDetector() {}
 
     record FermataMark(int noteIndex, float x, float y, boolean inverted) {}
@@ -1938,6 +1950,9 @@ final class NoteArticulationDetector {
                     int best = -1, mark = 0;
                     int physicalAccentOwner = Integer.MIN_VALUE;
                     double distance = Double.MAX_VALUE;
+                    int leftOwner = -1, rightOwner = -1;
+                    double leftDistance = Double.MAX_VALUE, rightDistance = Double.MAX_VALUE;
+                    boolean bestHasStemProof = false;
                     Integer joinedOwner = joinedOwners.get(glyph);
                     boolean completeRawBody =
                             pass == 0
@@ -2366,13 +2381,29 @@ final class NoteArticulationDetector {
                             compoundClaims.eligible(glyph, n, candidate, note, gray, width, height);
                         double score = dx * 3 + dy;
                         if (stemOwnedWedge) score -= 1.25;
+                        boolean stemProof = stemOwnedWedge || stemOwnedAccent || stemOwnedDot || stemOwnedMarcato;
+                        if (pass == 0 && raw && joinedOwner == null && !stemProof) {
+                            if (note.x < glyph.x() && score < leftDistance) {
+                                leftOwner = n;
+                                leftDistance = score;
+                            } else if (note.x > glyph.x() && score < rightDistance) {
+                                rightOwner = n;
+                                rightDistance = score;
+                            }
+                        }
                         if (score < distance) {
                             distance = score;
                             best = n;
                             mark = candidate;
+                            bestHasStemProof = stemProof;
                         }
                     }
                     if (best < 0) continue;
+                    if (!bestHasStemProof && (best == leftOwner || best == rightOwner)) {
+                        int other = best == leftOwner ? rightOwner : leftOwner;
+                        if (other >= 0 && competingAttackColumns(notes.get(best), notes.get(other), glyph.x(), glyph.y()))
+                            continue;
+                    }
                     if (pass == 1 && caret.blocked[best]) continue;
                     boolean ownedFar =
                             pass == 1 && evidence != null && caret.far.containsKey(glyph);

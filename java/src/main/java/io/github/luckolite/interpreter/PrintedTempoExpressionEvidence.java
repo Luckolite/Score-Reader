@@ -79,6 +79,34 @@ final class PrintedTempoExpressionEvidence {
         return Math.abs(x - first) <= gap * 1.25f;
     }
 
+    /** Associate OCR readings only when the shorter action is the trailing part of one line. */
+    static boolean contextualTempoCrop(
+            PlayingTechniqueDetector.Word word, List<PlayingTechniqueDetector.Word> words,
+            int width, int height) {
+        if (width <= 0 || height <= 0 || !validCaptionBox(word)) return false;
+        String action = ExpressiveDirectionText.bareTempoAction(word.text());
+        if (action.isEmpty()) return false;
+        float rowHeight = (word.bottom() - word.top()) * height;
+        for (var line : words) {
+            if (line == word || !validCaptionBox(line) || line.left() >= word.left()) continue;
+            float lineHeight = (line.bottom() - line.top()) * height;
+            float overlap = (Math.min(line.bottom(), word.bottom()) - Math.max(line.top(), word.top())) * height;
+            if (overlap < .75f * Math.max(rowHeight, lineHeight)
+                    || Math.abs(line.right() - word.right()) * width > .35f * rowHeight) continue;
+            var context = ExpressiveDirectionText.tempoCropContext(action, line.text());
+            if (context == ExpressiveDirectionText.TempoCropContext.NEGATED) return true;
+            // A qualified reading can replace its crop only at the same alignment column.
+            if (context == ExpressiveDirectionText.TempoCropContext.QUALIFIED
+                    && (word.left() - line.left()) * width <= .5f * rowHeight) return true;
+        }
+        return false;
+    }
+
+    private static boolean validCaptionBox(PlayingTechniqueDetector.Word word) {
+        return word.left() >= 0 && word.top() >= 0 && word.right() <= 1 && word.bottom() <= 1
+                && word.left() < word.right() && word.top() < word.bottom();
+    }
+
     static boolean coveredTempoWord(
             PlayingTechniqueDetector.Word word, List<PlayingTechniqueDetector.Word> words) {
         String qualified = switch (word.text().strip().toLowerCase(Locale.ROOT)) {

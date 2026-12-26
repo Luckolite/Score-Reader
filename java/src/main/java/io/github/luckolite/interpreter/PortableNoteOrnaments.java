@@ -198,18 +198,28 @@ final class PortableNoteOrnaments {
         for (int i = 0; i < notes.size(); i++) {
             if (textHeads[i]) continue;
             var note = notes.get(i);
-            int retained = note.articulations();
-            // The raw detector already proved this isolated curve and its destination.
-            int retainedShape = retained & (NoteOrnament.TYPE_MASK | NoteOrnament.STRAIGHT_APPROACH
-                    | NoteOrnament.FROM_ABOVE | NoteOrnament.FROM_PREVIOUS);
-            int retainedKind = NoteOrnament.type(retained);
-            boolean differentOrnament = NoteOrnament.longMordent(marks[i])
-                    && retainedKind != NoteOrnament.NONE && retainedKind != NoteOrnament.MORDENT;
-            int added = retainedShape == NoteOrnament.SLIDE || differentOrnament
-                    ? marks[i] & ~NoteOrnament.ALL : marks[i];
-            result.add(note.withArticulations(retained | added));
+            result.add(note.withArticulations(mergeOrnamentObservation(note.articulations(), marks[i])));
         }
         return List.copyOf(result);
+    }
+
+    /** An independently bound annotation may complete an existing reading, but its packed fields cannot replace it. */
+    private static int mergeOrnamentObservation(int retained, int observed) {
+        int retainedKind = NoteOrnament.type(retained);
+        int observedKind = NoteOrnament.type(observed);
+        if (retainedKind == NoteOrnament.NONE || observedKind == NoteOrnament.NONE)
+            return retained | observed;
+        // Different kinds share storage, and the raw slide already owns its destination.
+        if (retainedKind != observedKind || retainedKind == NoteOrnament.SLIDE)
+            return retained | (observed & ~NoteOrnament.ALL);
+        int merged = retained | observed;
+        for (int side = 0; side < 2; side++) {
+            boolean upper = side == 0;
+            int explicit = NoteOrnament.accidental(retained, upper);
+            if (explicit != ScoreNoteEvent.ACCIDENTAL_FROM_KEY)
+                merged = NoteOrnament.withAccidental(merged, upper, explicit);
+        }
+        return merged;
     }
 
     /** A detached trill can sit in the small gap above the grace resolution. */

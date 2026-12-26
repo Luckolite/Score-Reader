@@ -29,10 +29,14 @@ public final class MetadataStaffBoundary {
                 || !Float.isFinite(slope)
                 || support < 2
                 || original - firstLine <= width * .03f) return original;
+        int left = width / 10, right = width * 9 / 10;
+        long required = (right - left) * 3L / 5;
         int supported = 0;
         for (int line = 0; line < 5; line++) {
-            int hits = 0, total = 0;
-            for (int x = width / 10; x < width * 9 / 10; x += 3) {
+            int hits = 0;
+            // Metadata boundaries use narrow candidate bands. Check every column so that
+            // periodically dashed texture cannot look solid in one crop and absent in another.
+            for (int x = left; x < right; x++) {
                 int y = Math.round(firstLine + slope * x + line * gap);
                 boolean ink = false;
                 for (int dy = -2; dy <= 2; dy++) {
@@ -43,10 +47,11 @@ public final class MetadataStaffBoundary {
                     }
                 }
                 if (ink) hits++;
-                total++;
+                if (hits > required || hits + right - x - 1 <= required) break;
             }
-            if (hits > total * .6f) supported++;
+            if (hits > required) supported++;
+            if (supported == 4) return firstLine;
         }
-        return supported >= 4 ? firstLine : original;
+        return original;
     }
 }

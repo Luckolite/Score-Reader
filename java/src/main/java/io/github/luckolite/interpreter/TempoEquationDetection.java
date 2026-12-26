@@ -296,6 +296,31 @@ final class TempoEquationDetection {
     }
 
 
+    static boolean conflictingNumeral(ProvedTempo reading, List<ProvedTempo> alternatives) {
+        for (var other : alternatives)
+            if (other.digits().value() != reading.digits().value()
+                    && sameNumeralInk(reading.digits(), reading.equalsLeft(), other.digits(), other.equalsLeft()))
+                return true;
+        return false;
+    }
+
+    private static boolean sameNumeralInk(MeasureNumberReconciler.NumberToken a, int firstEquals,
+            MeasureNumberReconciler.NumberToken b, int secondEquals) {
+        if (firstEquals < 0 || Math.abs(firstEquals - secondEquals) > 1) return false;
+        float horizontal = Math.min(a.right(), b.right()) - Math.max(a.left(), b.left());
+        float vertical = Math.min(a.bottom(), b.bottom()) - Math.max(a.top(), b.top());
+        return horizontal > 0 && vertical > 0
+                && horizontal >= .8f * Math.max(a.right() - a.left(), b.right() - b.left())
+                && vertical >= .8f * Math.max(a.bottom() - a.top(), b.bottom() - b.top());
+    }
+
+    private static boolean disputedNumeral(MeasureNumberReconciler.NumberToken token, int equals,
+            List<ProvedTempo> disputed) {
+        for (var reading : disputed)
+            if (sameNumeralInk(token, equals, reading.digits(), reading.equalsLeft())) return true;
+        return false;
+    }
+
     static List<ScoreTempoChange> detectProved(
             List<MeasureNumberReconciler.NumberToken> tokens,
             byte[] gray, int width, int height, List<MeasureRegion> measures,
@@ -304,6 +329,18 @@ final class TempoEquationDetection {
             List<PlayingTechniqueDetector.Word> words,
             java.util.Set<MeasureNumberReconciler.NumberToken> splitDecimal,
             List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {
+        return detectProved(tokens, gray, width, height, measures, provedEquals, decimalRates, geometry,
+                beatGlyphs, words, splitDecimal, notes, rests, null);
+    }
+
+    private static List<ScoreTempoChange> detectProved(
+            List<MeasureNumberReconciler.NumberToken> tokens,
+            byte[] gray, int width, int height, List<MeasureRegion> measures,
+            java.util.Map<MeasureNumberReconciler.NumberToken, Integer> provedEquals,
+            java.util.Map<MeasureNumberReconciler.NumberToken, Double> decimalRates, TempoDirectionGeometry geometry, List<BeatGlyph> beatGlyphs,
+            List<PlayingTechniqueDetector.Word> words,
+            java.util.Set<MeasureNumberReconciler.NumberToken> splitDecimal,
+            List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, List<ProvedTempo> disputed) {
         if (tokens == null
                 || tokens.isEmpty()
                 || gray == null
@@ -421,25 +458,31 @@ final class TempoEquationDetection {
         }
         result.sort(Comparator.comparingInt((ProvedTempo mark) -> mark.change().measureIndex())
                 .thenComparingDouble(mark -> mark.change().positionInMeasure()));
-        List<ScoreTempoChange> deduplicated = new ArrayList<>();
+        // Retire known partial crops before comparing independent readings of the same numeral.
+        List<ProvedTempo> complete = new ArrayList<>(result.size());
         for (int first = 0; first < result.size();) {
             int measure = result.get(first).change().measureIndex();
             int end = first + 1;
             while (end < result.size() && result.get(end).change().measureIndex() == measure) end++;
             var sameMeasure = result.subList(first, end);
-            for (int index = first; index < end; index++) {
-                var mark = result.get(index);
-                if (sameMeasure.size() > 1 && TempoEquationInk.isPartialTempoAlias(mark, sameMeasure, width, height))
-                    continue;
-                if (mark.glyph() != null) beatGlyphs.add(mark.glyph());
-                var change = mark.change();
-                if (!deduplicated.isEmpty()) {
-                    var previous = deduplicated.get(deduplicated.size() - 1);
-                    if (previous.measureIndex() == measure && previous.bpm() == change.bpm()) continue;
-                }
-                deduplicated.add(change);
-            }
+            for (var mark : sameMeasure)
+                if (sameMeasure.size() == 1 || !TempoEquationInk.isPartialTempoAlias(mark, sameMeasure, width, height))
+                    complete.add(mark);
             first = end;
+        }
+        List<ScoreTempoChange> deduplicated = new ArrayList<>();
+        for (var mark : complete) {
+            if (mark.glyph() != null) beatGlyphs.add(mark.glyph());
+            if (conflictingNumeral(mark, complete)) {
+                if (disputed != null) disputed.add(mark);
+                continue;
+            }
+            var change = mark.change();
+            if (!deduplicated.isEmpty()) {
+                var previous = deduplicated.get(deduplicated.size() - 1);
+                if (previous.measureIndex() == change.measureIndex() && previous.bpm() == change.bpm()) continue;
+            }
+            deduplicated.add(change);
         }
         return List.copyOf(deduplicated);
     }
@@ -618,8 +661,9 @@ final class TempoEquationDetection {
             proved.put(accepted, eq);
         }
         var geometry = new TempoDirectionGeometry(gray, width, height, measures);
+        var disputed = new ArrayList<ProvedTempo>();
         var ordinary = detectProved(all, gray, width, height, measures, proved, decimalRates,
-                geometry, beatGlyphs, words, PROVES_SPLIT_DECIMALS ? splitDecimal : null, notes, rests);
+                geometry, beatGlyphs, words, PROVES_SPLIT_DECIMALS ? splitDecimal : null, notes, rests, disputed);
         if (measures == null || measures.isEmpty() || words.isEmpty() || all.size() > 10000 || words.size() > 10000)
             return ordinary;
         if (SKIPS_EMPTY_TEMPO_SEARCH && all.isEmpty()) {
@@ -639,7 +683,7 @@ final class TempoEquationDetection {
                                         && event.positionInMeasure() == 0f)) return ordinary;
         var crossedFlag = TempoHeadingOwnership.crossedFlagOpening(words, gray, width, height, contextualMeasures,
                 physicalOpening, geometry);
-        if (crossedFlag != null) {
+        if (crossedFlag != null && !disputedNumeral(crossedFlag.digits(), crossedFlag.equalsLeft(), disputed)) {
             var result = new ArrayList<>(ordinary);
             result.add(crossedFlag.change());
             result.sort(Comparator.comparingInt(ScoreTempoChange::measureIndex)
@@ -676,6 +720,7 @@ final class TempoEquationDetection {
                 int equals = TempoEquationInk.equalsSignLeft(token, gray, width, height);
                 if (equals < 0) continue;
                 var bounded = TempoEquationInk.printedDigitBounds(token, gray, width, height);
+                if (disputedNumeral(bounded, equals, disputed)) continue;
                 double unit = TempoEquationInk.printedBeatUnit(bounded, gray, width, height, equals, 200);
                 if (!Double.isFinite(unit))
                     unit = TempoEquationInk.printedBeatUnit(bounded, gray, width, height, equals, 165);

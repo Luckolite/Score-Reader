@@ -384,10 +384,17 @@ final class PrintedRepeatDocument {
         int nextNumber = next.firstMeasureNumber();
         long numberedAdvance = (long) nextNumber - previousNumber;
         int detectedBars = previous.measures().size();
-        if ((previousNumber != 0 || nextNumber != 0) && numberedAdvance == detectedBars)
-            return true;
         var first = previous.clockContextSource().origin();
         var second = next.clockContextSource().origin();
+        // Printed numbering can establish legacy adjacency, but cannot overrule a
+        // different document, a duplicate physical page, or a known gap.
+        if (!sameSourceDocument(previous, next)
+                || first.physicalPageIndex() >= 0 && second.physicalPageIndex() >= 0
+                        && first.physicalPageIndex() + 1 != second.physicalPageIndex()
+                || first.physicalPageCount() > 0 && second.physicalPageCount() > 0
+                        && first.physicalPageCount() != second.physicalPageCount()) return false;
+        if ((previousNumber != 0 || nextNumber != 0) && numberedAdvance == detectedBars)
+            return true;
         if (!boundAdjacent && (!first.boundDocument() || !second.boundDocument()
                 || !first.documentSha256().equals(second.documentSha256())
                 || first.physicalPageCount() != second.physicalPageCount()
