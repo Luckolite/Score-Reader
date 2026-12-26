@@ -19256,13 +19256,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TempoDirectionGeometry.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TempoDirectionGeometry.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "ddd9c28f76228e7e2c6ce53744080cca1f5a6317",
+      "reviewed_app_commit": "a71425864a1dbc492c94e2721929619f7a94eb4e",
       "shared_direction_review": "Namespace-equivalent page-local geometry and staff reuse consumed by both tempo detectors. The tempo detector callers retain their existing recognition and ownership admission differences.",
-      "source_sha256": "0b46231dd1361e1e5dfb9f38e9f34ca52d32a92b4a84b753759b7ae9fd736645",
-      "source_normalized_sha256": "0b46231dd1361e1e5dfb9f38e9f34ca52d32a92b4a84b753759b7ae9fd736645",
-      "standalone_sha256": "4830d1bc001f8de1eafbdbe66414cb0158be97de80d7d4855397c886f4786fdf",
-      "standalone_normalized_sha256": "4830d1bc001f8de1eafbdbe66414cb0158be97de80d7d4855397c886f4786fdf",
-      "accuracy_review": "Verify closing note flags in both planes and preserve literal barlines. Use written bar ownership and source-page adjacency for direction continuations. The removed worker source remains represented by the generated guide fragment."
+      "source_sha256": "9037214a32caa3563264ff978512268dc2e08c2e39cfae4522b1808a76cbec93",
+      "source_normalized_sha256": "9037214a32caa3563264ff978512268dc2e08c2e39cfae4522b1808a76cbec93",
+      "standalone_sha256": "0bd41e601fa4e9f69afc0ad91c19dce7bdfafe856f5733cdcbe968cdb478f7d8",
+      "standalone_normalized_sha256": "0bd41e601fa4e9f69afc0ad91c19dce7bdfafe856f5733cdcbe968cdb478f7d8",
+      "accuracy_review": "Preserve the stronger printed staff row when a pale duplicate shifts the opening tempo crop."
     },
     "TempoEquationDetection.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TempoEquationDetection.java",
@@ -33979,12 +33979,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffHeaderTempoOcrTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaffHeaderTempoOcrTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "40a12139a98d2e5dcd13bdd3af083c06c5cc0dd386893b6fc4cfeb356b6564b0",
-      "source_normalized_sha256": "40a12139a98d2e5dcd13bdd3af083c06c5cc0dd386893b6fc4cfeb356b6564b0",
-      "standalone_sha256": "c129c4f6d808e7f5bbd466a8aa1e77041c8cf910e5799046cc7956fc33cc798a",
-      "standalone_normalized_sha256": "c129c4f6d808e7f5bbd466a8aa1e77041c8cf910e5799046cc7956fc33cc798a",
-      "reviewed_app_commit": "ddd9c28f76228e7e2c6ce53744080cca1f5a6317",
-      "accuracy_review": "Verify closing note flags in both planes and preserve literal barlines. Use written bar ownership and source-page adjacency for direction continuations. The removed worker source remains represented by the generated guide fragment."
+      "source_sha256": "e518507621c7484be746d90ad65a27a8b5d464a2ed6e5c35984b8c2d3d26fe39",
+      "source_normalized_sha256": "e518507621c7484be746d90ad65a27a8b5d464a2ed6e5c35984b8c2d3d26fe39",
+      "standalone_sha256": "65f74ff07fa909d119c831143c589aa52df2fc755e9b8f157c596a09bf5f263e",
+      "standalone_normalized_sha256": "65f74ff07fa909d119c831143c589aa52df2fc755e9b8f157c596a09bf5f263e",
+      "reviewed_app_commit": "a71425864a1dbc492c94e2721929619f7a94eb4e",
+      "accuracy_review": "Preserve the stronger printed staff row when a pale duplicate shifts the opening tempo crop."
     },
     "FadedTempoEqualsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FadedTempoEqualsTest.java",

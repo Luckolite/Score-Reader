@@ -52,6 +52,12 @@ final class TempoDirectionGeometry {
             if (count >= minimum) strongRows++;
         }
         if (strongRows < 5) return found;
+        // A pale fringe on a dark rule must not win a tie for the row centre.
+        // Retain isolated pale rules on compact staffs.
+        for (int y = 2; y < limit - 2; y++)
+            if (strength[y] >= minimum && dark[y] < minimum
+                    && (dark[y - 1] >= minimum || dark[y + 1] >= minimum))
+                strength[y] = dark[y];
         for (var staff : RawStaffLineDetector.detectFromStrength(strength, minimum, limit)) {
             if (staff.gap() < 5 || staff.top() < staff.gap() * 2 || staff.bottom() >= limit - 2) continue;
             int steady = 0;

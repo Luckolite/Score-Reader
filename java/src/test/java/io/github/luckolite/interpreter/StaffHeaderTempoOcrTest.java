@@ -165,4 +165,15 @@ public class StaffHeaderTempoOcrTest {
         assertEquals(2, heights.size());
         assertTrue(heights.get(0) > heights.get(1));
     }
+
+    @Test
+    public void aPaleFringeCannotMoveAHeadingToTheLowerStaff() {
+        for (int y : new int[] {73, 81, 89, 98, 106, 156, 165, 173, 182, 190})
+            Arrays.fill(gray, y * W + 20, y * W + 470, (byte) 182);
+        for (int y : new int[] {72, 107})
+            Arrays.fill(gray, y * W + 20, y * W + 470, (byte) 202);
+        var staff = TempoDirectionGeometry.tempoStaffs(gray, W, H, List.of());
+        assertEquals(1, staff.size());
+        assertEquals(73, staff.get(0).top());
+    }
 }
