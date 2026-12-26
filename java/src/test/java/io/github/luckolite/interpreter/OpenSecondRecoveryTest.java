@@ -48,16 +48,40 @@ public final class OpenSecondRecoveryTest {
         }
 
         void recover(boolean protect) throws Exception {
+            recover(protect, false, 174f);
+        }
+
+        void recover(boolean protect, boolean split, float bottom) throws Exception {
             var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverOpenSeconds",
                     byte[].class, byte[].class, byte[].class, int.class, int.class,
                     List.class, List.class, List.class, Set.class, Map.class, Map.class);
             method.setAccessible(true);
-            var staff = new OmrScoreInterpreter.Staff(78f, 174f, G);
+            var staff = new OmrScoreInterpreter.Staff(bottom - 4 * G, bottom, G);
             var symbol = IncomingTieGridScenes.make("Component", 610, X - 26, X + 26, Y - 18, Y + 18,
                     (float) X, (float) Y);
+            if (split)
+                symbol = IncomingTieGridScenes.make("Component", 280, X - 26, X, Y - 6, Y + 18,
+                        X - 13f, Y + 6f);
             method.invoke(null, labels, gray, raw, W, H, List.of(staff), List.of(symbol), heads,
                     protect ? Set.copyOf(heads) : Set.of(), stems, columns);
         }
+    }
+
+    @Test
+    public void separateSymbolHalvesNeedAnIndependentLedgerWhenOutsideTheStaff() throws Exception {
+        var inside = new Scene(1);
+        inside.recover(false, true, 174f);
+        assertEquals(2, inside.heads.size());
+        var outside = new Scene(1);
+        outside.recover(false, true, 102f);
+        assertTrue(outside.heads.isEmpty());
+        for (int y = Y + 5; y <= Y + 6; y++)
+            Arrays.fill(outside.gray, y * W + X - 36, y * W + X + 12, (byte) 0);
+        outside.recover(false, true, 102f);
+        assertTrue(outside.heads.isEmpty());
+        outside.raw = outside.gray.clone();
+        outside.recover(false, true, 102f);
+        assertEquals(2, outside.heads.size());
     }
 
     @Test

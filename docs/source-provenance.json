@@ -8403,15 +8403,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "55aed5ab242dc582eaaac59ee61cd15c76eb17f6b0df8c33e946c6f1f01cc896",
+      "source_sha256": "ebcc370d062342d7fcf06c73d55cfd4d1ab7c29763a2b34cee06b22837d36e0e",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "55aed5ab242dc582eaaac59ee61cd15c76eb17f6b0df8c33e946c6f1f01cc896",
+      "source_normalized_sha256": "ebcc370d062342d7fcf06c73d55cfd4d1ab7c29763a2b34cee06b22837d36e0e",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "74cf15c229351c08a38137e309b04b02e781fc2ec0bc35c9e69386c8f012fd3e",
+      "standalone_sha256": "cd057f251fd0ddcc1f064a2b1353c0417dd4c93b6e5d957beb14c63cf1a56b42",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "reviewed_app_commit": "f9990234b2e32840174dffdf074a698c0500a378",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8422,7 +8422,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "74cf15c229351c08a38137e309b04b02e781fc2ec0bc35c9e69386c8f012fd3e",
+      "standalone_normalized_sha256": "cd057f251fd0ddcc1f064a2b1353c0417dd4c93b6e5d957beb14c63cf1a56b42",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8644,7 +8644,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+      "accuracy_review": "Separate small sharps from rests and verify their opening owner in both exposures. Resolve split hollow second outlines from either fragment and reject paired F-clef dots only beside a confirmed clef."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -13691,13 +13691,13 @@
     },
     "SixteenthRestDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SixteenthRestDetector.java",
-      "source_sha256": "6a14c253d426dd0f75bc155824d93fb3ba9d2b6c4bc22951de3994f17017d48e",
+      "source_sha256": "94306b81ec6ba5ff3e621d24c0aedac30081c475c0a7c870a33399c1ea11da5f",
       "review_note": "Added the same literal rest recovery before reflected quarter rest detection.",
-      "source_normalized_sha256": "6a14c253d426dd0f75bc155824d93fb3ba9d2b6c4bc22951de3994f17017d48e",
+      "source_normalized_sha256": "94306b81ec6ba5ff3e621d24c0aedac30081c475c0a7c870a33399c1ea11da5f",
       "reviewed_app_snapshot": "music-sheets-rest-tuplet-841-source (retained provenance: public4af945db, 2026-10-05)",
       "reviewed_app_state": "Committed recognition130 source integration; cumulative app/Hub worker delivery pending goal completion.",
-      "standalone_sha256": "03214a2d11ecd8ab90c1007d4d86fb558904e6f4fb322c292e3b1b29850941de",
-      "reviewed_app_commit": "36d5d82ebf0441d342b9bdd88a2c35fd4449d735",
+      "standalone_sha256": "da3290074a2d9871b74ddd7bc5608f0569f6f7f2176280fda08af285d0b5162d",
+      "reviewed_app_commit": "f9990234b2e32840174dffdf074a698c0500a378",
       "scoped_reviewed_app_commit": "cd5c764f66d068aa543540a8f6ae9aa290cedbd1",
       "license": "Apache-2.0",
       "reviewed_app_base_commit": "ad7ef113893dde7b2ab1aedfe377146525c37c52",
@@ -13732,7 +13732,7 @@
         "original_assertions": 281,
         "boundary": "Genuine head-linked local note-fragment veto; source only, no new models/layouts/authority/caps."
       },
-      "standalone_normalized_sha256": "03214a2d11ecd8ab90c1007d4d86fb558904e6f4fb322c292e3b1b29850941de",
+      "standalone_normalized_sha256": "da3290074a2d9871b74ddd7bc5608f0569f6f7f2176280fda08af285d0b5162d",
       "closed_counter_review": "Exact independently reviewed app source; package adaptation and existing standalone AOSP formatting only. Complete original-source proof, exact accepted-event identity transaction, explicit mapped aliases, unchanged legacy scheduling and whole-legacy funding refusal. Original Apache-2.0 fixtures; no private score assets.",
       "recognition130_review_note": "Recognition130: direct complete untrimmed two-bulb proposals reuse unchanged full flagged-rest validation before coarse quarter-center precedence. Note/voice ownership stays downstream; original OFL Bravura-generated regression and unchanged rest controls.",
       "reviewed_source_state": "committed-app-source",
@@ -13749,7 +13749,7 @@
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of SixteenthRestDetector.",
       "sequence44_review": "Added the same literal rest recovery before reflected quarter rest detection.",
       "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata.",
-      "accuracy_review": "Guard repeated pitches against disconnected augmentation dots, verify open second outlines, classify cue clefs and attached flags before rest placement and require the complete manuscript clock for distant dots."
+      "accuracy_review": "Separate small sharps from rests and verify their opening owner in both exposures. Resolve split hollow second outlines from either fragment and reject paired F-clef dots only beside a confirmed clef."
     },
     "SlashedGraceFlagInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SlashedGraceFlagInk.java",
@@ -17367,14 +17367,15 @@
     "OpeningBassInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OpeningBassInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OpeningBassInk.java",
-      "source_sha256": "6579c07fd37d96c3fb58d1ca421febc7afb70a522c4e5e22b36cda6f01a57059",
-      "source_normalized_sha256": "6579c07fd37d96c3fb58d1ca421febc7afb70a522c4e5e22b36cda6f01a57059",
-      "standalone_sha256": "31300a81bf59396edef40b1124168273990e27b5d97e8b139f50b366ca5d6950",
-      "standalone_normalized_sha256": "bbbe759f6cc7a3e505bec5aeb8ef9345c8295d40f1fecf2d10d6d327ea521700",
-      "reviewed_app_commit": "ee2de8f58734676b52cf42d0b996006c920a7344",
+      "source_sha256": "5906ce0eba3a720a83ac9842c878b3127aab5a2db33c1e390f299053f1a96afb",
+      "source_normalized_sha256": "7fe95cedc46b2e82506e871ae9a162750411a5065596878fccb832ed8e9df2bb",
+      "standalone_sha256": "30c75c9c195f0f841a3557e3bed16a1b4cef6c6357ef4a7dbb9ad14b04ebea4d",
+      "standalone_normalized_sha256": "525d9c995c5c1efc36ad4021bd5d0ff381ff6dad5b310ef1426a75fa49bbb98f",
+      "reviewed_app_commit": "f9990234b2e32840174dffdf074a698c0500a378",
       "reviewed_source_state": "committed",
       "review_note": "Package-normalized paired proof of the opening clef and connected rule ownership.",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "accuracy_review": "Separate small sharps from rests and verify their opening owner in both exposures. Resolve split hollow second outlines from either fragment and reject paired F-clef dots only beside a confirmed clef."
     },
     "OpeningBassInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningBassInkTest.java",
@@ -20812,11 +20813,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedLocalAccidentalInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedLocalAccidentalInk.java",
       "license": "Apache-2.0",
-      "standalone_sha256": "73bce900d173efe27c4b548134eac26b433ee9d21e8ab22745c9e112dd0882d8",
-      "standalone_normalized_sha256": "73bce900d173efe27c4b548134eac26b433ee9d21e8ab22745c9e112dd0882d8",
-      "source_sha256": "c7abeaef79d99c052857602574aa946dc8d9e9e0e816c9af2f69f69075a0c4fe",
-      "source_normalized_sha256": "c7abeaef79d99c052857602574aa946dc8d9e9e0e816c9af2f69f69075a0c4fe",
-      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
+      "standalone_sha256": "b874c078fa1a2635ce087d8aadfac8af9ef70f9f441540411e624b8c065c2f71",
+      "standalone_normalized_sha256": "b874c078fa1a2635ce087d8aadfac8af9ef70f9f441540411e624b8c065c2f71",
+      "source_sha256": "7c77d4327550af3f7400e1a17986ac73dbcb47617ef1226c25105959614f97b7",
+      "source_normalized_sha256": "7c77d4327550af3f7400e1a17986ac73dbcb47617ef1226c25105959614f97b7",
+      "reviewed_app_commit": "f9990234b2e32840174dffdf074a698c0500a378",
       "current_source_review": "Both readers share the octave-sharp and preceding-flag geometry. The standalone writer filters its independent accidental list, while the app filters the guide.",
       "review_note": "Paired natural detection is identical. Android removes flag aliases on the score and standalone Main uses the same predicate on exported marks.",
       "reviewed_source_state": "committed-app-source",
@@ -20833,7 +20834,7 @@
         "standalone_sha256": "9569395ce7382337f52a616a59f45a2796a2a2fcfc34d88aa02dcd281b56514d",
         "standalone_normalized_sha256": "9569395ce7382337f52a616a59f45a2796a2a2fcfc34d88aa02dcd281b56514d"
       },
-      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
+      "accuracy_review": "Separate small sharps from rests and verify their opening owner in both exposures. Resolve split hollow second outlines from either fragment and reject paired F-clef dots only beside a confirmed clef."
     },
     "PrintedRestColumns.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRestColumns.java",
@@ -21020,19 +21021,19 @@
     },
     "PianoSharpCarry.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PianoSharpCarry.java",
-      "source_sha256": "364894b3c3aa00c3f22b17f0770db0f40534491713f582bf35167cc5980c9cc0",
-      "source_normalized_sha256": "364894b3c3aa00c3f22b17f0770db0f40534491713f582bf35167cc5980c9cc0",
+      "source_sha256": "1387489cf503aeaf55e7b39f7df1a784fbd716b0f9b873160d851ece2807388c",
+      "source_normalized_sha256": "1387489cf503aeaf55e7b39f7df1a784fbd716b0f9b873160d851ece2807388c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PianoSharpCarry.java",
-      "standalone_sha256": "f8cbbfaa86d09180a1bc6f35601709257cb84997d0c3ca8f56a96228720d3960",
-      "standalone_normalized_sha256": "f8cbbfaa86d09180a1bc6f35601709257cb84997d0c3ca8f56a96228720d3960",
-      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "standalone_sha256": "0ce0529560b1969fd4692955caeba71c1bd7a3d115eac7b8e637dfc51be434a6",
+      "standalone_normalized_sha256": "0ce0529560b1969fd4692955caeba71c1bd7a3d115eac7b8e637dfc51be434a6",
+      "reviewed_app_commit": "f9990234b2e32840174dffdf074a698c0500a378",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PianoSharpCarry.",
       "reviewed_source_state": "committed-app-source",
       "piano_octave_review": "Require separate printed sharps on both planes for a staggered octave.",
       "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of PianoSharpCarry.",
       "sequence45_review": "Reviewed corresponding optical and timing changes in both implementations of PianoSharpCarry.",
       "sequence46_review": "Reviewed corresponding optical and timing changes in both implementations of PianoSharpCarry.",
-      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+      "accuracy_review": "Separate small sharps from rests and verify their opening owner in both exposures. Resolve split hollow second outlines from either fragment and reject paired F-clef dots only beside a confirmed clef."
     },
     "PianoVoiceHandoffs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PianoVoiceHandoffs.java",
@@ -33511,12 +33512,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpenSecondRecoveryTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpenSecondRecoveryTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "9886fa329f48b10cb64e4eff839962b56df9dbed15321763c009bef5f3078d67",
-      "source_normalized_sha256": "9886fa329f48b10cb64e4eff839962b56df9dbed15321763c009bef5f3078d67",
-      "standalone_sha256": "9143e816b038c6fef4de6ee629bd5f3dc3e15f4502ef11cda4a39bd31a4e0425",
-      "standalone_normalized_sha256": "9143e816b038c6fef4de6ee629bd5f3dc3e15f4502ef11cda4a39bd31a4e0425",
-      "reviewed_app_commit": "36d5d82ebf0441d342b9bdd88a2c35fd4449d735",
-      "accuracy_review": "Guard repeated pitches against disconnected augmentation dots, verify open second outlines, classify cue clefs and attached flags before rest placement and require the complete manuscript clock for distant dots."
+      "source_sha256": "823ead78169a19f9eca92f5ffb7e55ea508a613a98209f9854aeea4ac2b56800",
+      "source_normalized_sha256": "823ead78169a19f9eca92f5ffb7e55ea508a613a98209f9854aeea4ac2b56800",
+      "standalone_sha256": "9db9a4ad9817fc2b5776aa4249b23c203b6aeca34a537726969a03b6665dd390",
+      "standalone_normalized_sha256": "9db9a4ad9817fc2b5776aa4249b23c203b6aeca34a537726969a03b6665dd390",
+      "reviewed_app_commit": "f9990234b2e32840174dffdf074a698c0500a378",
+      "accuracy_review": "Separate small sharps from rests and verify their opening owner in both exposures. Resolve split hollow second outlines from either fragment and reject paired F-clef dots only beside a confirmed clef."
     },
     "PairedDotTieTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedDotTieTest.java",
@@ -33605,6 +33606,39 @@
       "standalone_normalized_sha256": "ed86f5b1616e5e19fe33cb8080b4766e00e4599aa268dd9043ae9820e2e3fa99",
       "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
+    },
+    "BassClefDotTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BassClefDotTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BassClefDotTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "30522d1f715dd87c9c19cb099fca2fe7097713f90aac99bb791f34e196af64af",
+      "source_normalized_sha256": "30522d1f715dd87c9c19cb099fca2fe7097713f90aac99bb791f34e196af64af",
+      "standalone_sha256": "2f13d9f0f3e11f294bc45db9a5de9b9e34531b47de2d991c705a655b67943f24",
+      "standalone_normalized_sha256": "2f13d9f0f3e11f294bc45db9a5de9b9e34531b47de2d991c705a655b67943f24",
+      "reviewed_app_commit": "f9990234b2e32840174dffdf074a698c0500a378",
+      "accuracy_review": "Separate small sharps from rests and verify their opening owner in both exposures. Resolve split hollow second outlines from either fragment and reject paired F-clef dots only beside a confirmed clef."
+    },
+    "CompactOpeningSharpTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactOpeningSharpTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactOpeningSharpTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "1aeb894ed338bd4c4800bfc23c9cf4c1aa5ad95bccf1448b7fbe1efd11ee8c9b",
+      "source_normalized_sha256": "1aeb894ed338bd4c4800bfc23c9cf4c1aa5ad95bccf1448b7fbe1efd11ee8c9b",
+      "standalone_sha256": "6b0b2993b3aae0413a7cf3b1708e42ea4e0d8ad7cdae1491fd7bb9bace7db537",
+      "standalone_normalized_sha256": "6b0b2993b3aae0413a7cf3b1708e42ea4e0d8ad7cdae1491fd7bb9bace7db537",
+      "reviewed_app_commit": "f9990234b2e32840174dffdf074a698c0500a378",
+      "accuracy_review": "Separate small sharps from rests and verify their opening owner in both exposures. Resolve split hollow second outlines from either fragment and reject paired F-clef dots only beside a confirmed clef."
+    },
+    "CompactSharpInkTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactSharpInkTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactSharpInkTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "2045c833f268144dbd11a4f92e79281867bef7b92681cc3cd5338f86ee2d0752",
+      "source_normalized_sha256": "2045c833f268144dbd11a4f92e79281867bef7b92681cc3cd5338f86ee2d0752",
+      "standalone_sha256": "192b9dd876c8b4b5162347632895140bc118257081f4cc25c3c694cd8026137f",
+      "standalone_normalized_sha256": "192b9dd876c8b4b5162347632895140bc118257081f4cc25c3c694cd8026137f",
+      "reviewed_app_commit": "f9990234b2e32840174dffdf074a698c0500a378",
+      "accuracy_review": "Separate small sharps from rests and verify their opening owner in both exposures. Resolve split hollow second outlines from either fragment and reject paired F-clef dots only beside a confirmed clef."
     }
   },
   "finite_curved_approach_review": {

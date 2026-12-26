@@ -10,6 +10,44 @@ import java.util.function.IntPredicate;
 final class PrintedLocalAccidentalInk {
     private PrintedLocalAccidentalInk() {}
 
+    // At small sizes the two projecting bars of a sharp can look like rest bulbs.
+    // Require two continuous uprights around the same alternating slit on both planes.
+    static boolean compactSharp(byte[] gray, byte[] source, int w, int h, float x, float y, float gap) {
+        if (gray == null || source == null || gray.length != (long) w * h || source.length != gray.length
+                || !(gap >= 5.5f && gap <= 11 && x >= gap && x + gap < w
+                        && y >= 1.6f * gap && y + 1.6f * gap < h)) return false;
+        int center = Math.round(x);
+        for (int col = center - 1; col <= center + 1; col++) {
+            if (sharpRails(gray, w, col, y, gap)
+                    && (gray == source || sharpRails(source, w, col, y, gap))) return true;
+        }
+        return false;
+    }
+
+    private static boolean sharpRails(byte[] ink, int w, int x, float y, float gap) {
+        for (int band = -2; band <= 2; band++) {
+            int row = Math.round(y + .5f * band * gap);
+            int support = 0;
+            for (int j = -1; j <= 1; j++) {
+                int value = ink[(row + j) * w + x] & 255;
+                if ((band & 1) == 0 ? value > 210 : value < 145) support++;
+            }
+            if (support < 2) return false;
+        }
+        int top = Math.round(y - 1.18f * gap), bottom = Math.round(y + 1.18f * gap);
+        for (int side = -1; side <= 1; side += 2) {
+            boolean upright = false;
+            for (int j = 1; j <= Math.round(.33f * gap); j++) {
+                int count = 0;
+                for (int row = top; row <= bottom; row++)
+                    if ((ink[row * w + x + side * j] & 255) < 201) count++;
+                if (count >= .9f * (bottom - top + 1)) upright = true;
+            }
+            if (!upright) return false;
+        }
+        return true;
+    }
+
     /** A proved flag on the previous shaft can supply a natural-shaped slice of ink. */
     static boolean flagAlias(ScorePageInterpretation score, int owner,
             byte[] raw, byte[] gray, int width, int height) {

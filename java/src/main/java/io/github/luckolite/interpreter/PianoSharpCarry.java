@@ -30,6 +30,14 @@ final class PianoSharpCarry {
                 printed.accept(new SourceLocalAccidental.ProvedMark(fixed, fixed.writtenAccidental(), false));
                 continue;
             }
+            if (mark == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    && compactOpeningSharp(original, i, bar, labels, raw, gray, width, height)) {
+                if (edits == null) edits = new ArrayList<>(original);
+                var fixed = n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP);
+                edits.set(i, fixed);
+                printed.accept(new SourceLocalAccidental.ProvedMark(fixed, fixed.writtenAccidental(), false));
+                continue;
+            }
             if (mark != ScoreNoteEvent.ACCIDENTAL_SHARP) {
                 float gap = staggeredSharpGap(original, i, bar, labels, raw, gray, width, height);
                 boolean displaced = gap == 0;
@@ -85,6 +93,38 @@ final class PianoSharpCarry {
         return edits == null || edits.equals(original) ? score : score.withNotes(edits,
                 java.util.stream.IntStream.range(0, original.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
+    }
+
+    // A short bar can leave only a few columns between its opening rule
+    // and the first head. Accept an isolated space note only when the mark
+    // is assigned by the labels and its two projecting strokes survive.
+    private static boolean compactOpeningSharp(List<ScoreNoteEvent> notes, int i, MeasureRegion bar,
+            byte[] labels, byte[] raw, byte[] gray, int w, int h) {
+        var n = notes.get(i);
+        float gap = (bar.bottom() - bar.top()) * h / 20;
+        float x = x(n, bar, w), y = n.pageY() * h, center = x - 1.4f * gap;
+        if (n.measureIndex() <= 0 || n.positionInMeasure() > .25f || n.staffStep() % 2 == 0
+                || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1
+                || !(gap >= 5.5f && gap < 11 && center - bar.left() * w > .64f * gap
+                        && x >= 3 * gap && x + gap < w && y >= 2 * gap && y + 2 * gap < h)) return false;
+        int rows = 0;
+        for (int row = Math.round(y - gap); row <= y + gap; row++) {
+            for (int col = Math.round(center - .48f * gap); col <= center + .48f * gap; col++) {
+                int at = row * w + col;
+                if (labels[at] == OmrMeasurePostProcessor.CLEF_OR_KEY && (gray[at] & 255) < 175) {
+                    rows++;
+                    break;
+                }
+            }
+        }
+        if (rows < gap || !PrintedLocalAccidentalInk.compactSharp(gray, raw, w, h, center, y, gap))
+            return false;
+        for (int j = 0; j < notes.size(); j++) {
+            var other = notes.get(j);
+            if (j != i && other.measureIndex() == n.measureIndex() && other.staffIndex() == n.staffIndex()
+                    && (x(other, bar, w) - x < gap || n.staffStep() == other.staffStep())) return false;
+        }
+        return true;
     }
 
     // A carried sign can survive on the upper note of a displaced second

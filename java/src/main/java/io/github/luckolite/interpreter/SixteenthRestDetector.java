@@ -4401,7 +4401,7 @@ final class SixteenthRestDetector {
                                                     quarterBudget)
                                             || note.writtenAccidental()
                                                             == ScoreNoteEvent.ACCIDENTAL_SHARP
-                                                    && RestShaftEvidence.straightShafts(
+                                                    && (RestShaftEvidence.straightShafts(
                                                             gray,
                                                             width,
                                                             left,
@@ -4413,7 +4413,11 @@ final class SixteenthRestDetector {
                                                             gap,
                                                             true,
                                                             true,
-                                                            quarterBudget))) return;
+                                                            quarterBudget)
+                                                            || quarterBudget == null
+                                                                    && Math.abs(note.pageY() * height - (minY + maxY) * .5f) < .2f * gap
+                                                                    && PrintedLocalAccidentalInk.compactSharp(gray, ownershipGray,
+                                                                            width, height, (left + right) * .5f, (minY + maxY) * .5f, gap)))) return;
                         }
                     }
                 }

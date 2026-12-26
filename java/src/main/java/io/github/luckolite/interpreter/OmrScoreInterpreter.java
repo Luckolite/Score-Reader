@@ -1142,6 +1142,7 @@ final class OmrScoreInterpreter {
             notationHeads.removeIf(head -> RepeatedQuarterRests.embeddedQuarter(labels, gray, width, height,
                     head.area, head.centerX, head.centerY, strips));
         }
+        removeBassClefDots(notationHeads, staffs, measures, gray, annotationGray, width, height);
         notationHeads.removeIf(head -> bassClefBulbHead(
                 labels, gray, annotationGray, width, height, head, staffs, rawClefGlyphs));
         notationHeads.removeIf(
@@ -8128,6 +8129,42 @@ final class OmrScoreInterpreter {
         for (int k = 0; k < Math.min(7, Math.abs(fifths)); k++)
             if (order[k] == letter) return fifths > 0 ? 1 : -1;
         return 0;
+    }
+
+    /** Both F-clef dots can be labeled as a stemless chord. Require the complete clef on each exposure. */
+    private static void removeBassClefDots(List<Component> heads, List<Staff> staffs, List<MeasureRegion> measures,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (heads.size() < 2 || measures.isEmpty() || gray == raw || !sameRaster(gray, raw)
+                || gray.length != (long) width * height) return;
+        float start = measures.get(0).left() * width;
+        for (int i = heads.size() - 1; i >= 0; i--) {
+            Component upper = heads.get(i);
+            if (upper.centerX > start + 2 * 36 || upper.maxX - upper.minX >= 24) continue;
+            Staff staff = nearestHeadStaff(staffs, upper.centerY);
+            if (staff == null) continue;
+            float gap = staff.pitchGap;
+            float top = staff.pitchBottom + staff.pitchSlope * (upper.centerX - width * .5f) - 4 * gap;
+            if (gap < 9 || gap > 36 || upper.centerX > start + 2 * gap
+                    || !clefDot(upper, top + .5f * gap, gap)) continue;
+            for (int j = heads.size() - 1; j >= 0; j--) {
+                Component lower = heads.get(j);
+                if (Math.abs(lower.centerX - upper.centerX) > .16f * gap
+                        || !clefDot(lower, top + 1.5f * gap, gap)) continue;
+                float x = (upper.centerX + lower.centerX) * .5f;
+                if (!OpeningBassInk.joinedCurl(gray, width, height, x, top, gap)
+                        || !OpeningBassInk.joinedCurl(raw, width, height, x, top, gap)) continue;
+                heads.remove(Math.max(i, j));
+                heads.remove(Math.min(i, j));
+                if (j < i) i--;
+                break;
+            }
+        }
+    }
+
+    private static boolean clefDot(Component c, float y, float gap) {
+        int w = c.maxX - c.minX + 1, h = c.maxY - c.minY + 1;
+        return Math.abs(c.centerY - y) <= gap * .15f && w >= gap * .22f && h >= gap * .22f
+                && w <= gap * .66f && h <= gap * .66f && c.area >= .38f * w * h;
     }
 
     private static boolean bassClefBulbHead(byte[] labels, byte[] gray, byte[] source, int width, int height,
@@ -43041,7 +43078,7 @@ final class OmrScoreInterpreter {
         var seeds = new ArrayList<Component>();
         for (var group : List.of(symbols, heads))
             for (var item : group)
-                if (item.area >= 80 && item.maxX - item.minX >= 25) seeds.add(item);
+                if (item.area >= 80 && item.maxX - item.minX >= 12) seeds.add(item);
         for (var seed : seeds) {
             var staff = nearestHeadStaff(staffs, seed.centerY);
             if (staff == null) continue;
@@ -43088,16 +43125,33 @@ final class OmrScoreInterpreter {
             int width, int height, Component seed, Staff staff) {
         float g = staff.pitchGap;
         int w = seed.maxX - seed.minX + 1, h = seed.maxY - seed.minY + 1;
-        if (!(g >= 16 && g <= 36) || w < 1.7f * g || w > 2.65f * g || h < .92f * g || h > 1.8f * g
-                || seed.area < .32f * g * g) return null;
+        if (!(g >= 16 && g <= 36) || w < .78f * g || w > 3.15f * g || h < .52f * g || h > 1.8f * g
+                || seed.area < .27f * g * g) return null;
         int center = (seed.minX + seed.maxX) / 2, mid = (seed.minY + seed.maxY) / 2;
+        if (w >= 1.7f * g && h >= .92f * g)
+            return openSecondAt(labels, gray, raw, width, height, center, mid, staff);
+        // Separate symbol fragments can describe the individual bowls. Both
+        // interpretations still require a shared shaft and two closed heads.
+        if (h > 1.3f * g || w > 1.55f * g) return null;
+        int dx = Math.round(.55f * g), dy = Math.round(.25f * g);
+        var first = openSecondAt(labels, gray, raw, width, height, center + dx, mid - dy, staff);
+        var second = openSecondAt(labels, gray, raw, width, height, center - dx, mid + dy, staff);
+        return first == null ? second : second == null ? first : null;
+    }
+
+    private static StemmedPair openSecondAt(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, int center, int mid, Staff staff) {
+        float g = staff.pitchGap;
         if (center < 2 * g || center >= width - 2 * g || mid < 3 * g || mid >= height - 3 * g)
             return null;
+        int start = Math.round(g), end = (int) Math.ceil(2.7f * g);
+        int required = (int) Math.ceil(1.2f * g);
         int seam = -1, stem = 0, best = 0, possible = 0;
         for (int x = Math.round(center - .25f * g); x <= Math.round(center + .25f * g); x++) {
             for (int direction = -1; direction <= 1; direction += 2) {
                 int hits = 0, ink = 0, visible = 0;
-                for (int dy = Math.round(g); dy < 2.7f * g; dy++) {
+                // Skip the rest of a column once even an unbroken line would fall short.
+                    for (int dy = start; dy < end && visible + end - dy >= required; dy++) {
                     int at = (mid - direction * dy) * width + x;
                     if (labels[at] != OmrMeasurePostProcessor.STEM_OR_REST) continue;
                     if (Math.min(gray[at] & 255, raw[at] & 255) < 155) visible++;
@@ -43107,11 +43161,11 @@ final class OmrScoreInterpreter {
                         ink += 255 - value;
                     }
                 }
-                if (visible >= 1.2f * g) {
+                if (visible >= required) {
                     if (possible == -direction) return null;
                     possible = direction;
                 }
-                if (hits < 1.2f * g) continue;
+                if (hits < required) continue;
                 if (ink > best) {
                     best = ink;
                     seam = x;
@@ -43120,26 +43174,39 @@ final class OmrScoreInterpreter {
             }
         }
         if (stem == 0) return null;
-        int mixed = 0;
-        for (int y = Math.round(mid - g); y <= mid + g; y++) {
+        int mixed = 0, needed = (int) Math.ceil(.25f * g * g);
+        for (int y = Math.round(mid - g); y <= mid + g && mixed < needed; y++) {
             for (int x = Math.round(seam - 1.15f * g); x <= seam + 1.15f * g; x++) {
                 int at = y * width + x;
                 if (labels[at] == OmrMeasurePostProcessor.SYMBOL
                         && Math.max(gray[at] & 255, raw[at] & 255) < 155) mixed++;
             }
         }
-        if (mixed < .25f * g * g) return null;
+        if (mixed < needed) return null;
         float bottom = staff.pitchBottom + staff.pitchSlope * (seam - width * .5f);
         int near = Math.round((bottom - mid) * 2 / g - .5f);
         for (int offset = -1; offset <= 1; offset++) {
             int step = near + offset;
-            if (step < 0 || step > 7) continue;
+            if (step < -3 || step > 10) continue;
             float lower = bottom - step * .5f * g;
             if (Math.abs(lower - .25f * g - mid) > .36f * g) continue;
-            var left = openSecondMember(gray, raw, width, seam - .55f * g, lower, g);
-            if (left == null) continue;
-            var right = openSecondMember(gray, raw, width, seam + .55f * g, lower - .5f * g, g);
-            if (right != null) return new StemmedPair(List.of(left, right), stem);
+            // A wide stem can cover several columns. Try only positions on its printed shaft.
+            int tolerance = Math.round(.1f * g);
+            for (int phase = 0; phase <= 2 * tolerance; phase++) {
+                int axis = seam + ((phase & 1) == 0 ? phase / 2 : -(phase + 1) / 2);
+                if (phase != 0) {
+                    int at = (mid - stem * Math.round(1.7f * g)) * width + axis;
+                    if (labels[at] != OmrMeasurePostProcessor.STEM_OR_REST
+                            || Math.max(gray[at] & 255, raw[at] & 255) >= 155) continue;
+                }
+                var left = openSecondMember(gray, raw, width, axis - .55f * g, lower, g);
+                if (left == null) continue;
+                var right = openSecondMember(gray, raw, width, axis + .55f * g, lower - .5f * g, g);
+                if (right == null) continue;
+                if ((step < -1 || step >= 9)
+                        && !ownedHeadLedger(gray, raw, width, height, (step & 1) == 0 ? left : right, g)) continue;
+                return new StemmedPair(List.of(left, right), stem);
+            }
         }
         return null;
     }

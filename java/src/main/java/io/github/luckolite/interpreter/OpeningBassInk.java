@@ -38,7 +38,7 @@ final class OpeningBassInk {
                 curl = new Piece(box, Arrays.copyOf(queue, size));
             } else pieces.add(new Piece(box, Arrays.copyOf(queue, size)));
         }
-        if (curl == null || !bendsLeft(curl, w, top, first, gap)) return labels;
+        if (curl == null || !bendsLeft(curl, w, top, first, gap, .70f)) return labels;
 
         Piece bulb = null, upperDot = null, lowerDot = null;
         for (var piece : pieces) {
@@ -108,7 +108,50 @@ final class OpeningBassInk {
         return false;
     }
 
-    private static boolean bendsLeft(Piece curl, int w, int top, float first, float gap) {
+    /** A connected bulb shifts the curl centroid. Verify the bend, both separate dots and the left bulb. */
+    static boolean joinedCurl(byte[] gray, int width, int height, float x, float first, float gap) {
+        int left = Math.round(x - 2.95f * gap), right = Math.round(x + .6f * gap);
+        int top = Math.round(first - .36f * gap), bottom = Math.round(first + 4.1f * gap);
+        if (left < 0 || top < 0 || right > width || bottom > height) return false;
+        int w = right - left, h = bottom - top;
+        boolean[] ink = OpeningTrebleInk.clefInk(gray, width, left, top, w, h, first, gap, 135);
+        boolean[] seen = new boolean[ink.length];
+        int[] queue = new int[ink.length];
+        boolean body = false, upper = false, lower = false;
+        for (int i = 0; i < ink.length; i++) {
+            if (!ink[i] || seen[i]) continue;
+            int size = OpeningTrebleInk.flood(ink, seen, queue, i, w, h, true);
+            if (size < gap * gap * .06f) continue;
+            var box = OpeningTrebleInk.bounds(queue, size, w, h);
+            if (box.touches(w, h)) continue;
+            if (box.width() >= gap * 1.72f && box.width() <= gap * 2.55f
+                    && box.height() >= gap * 3 && box.height() <= gap * 3.75f
+                    && size >= gap * gap * 1.8f && size <= gap * gap * 3.4f
+                    && Math.abs(top + box.top() - first) <= gap * .23f
+                    && x - left - box.right() >= gap * .31f && x - left - box.right() <= gap * .76f) {
+                int bulb = 0;
+                for (int j = 0; j < size; j++) {
+                    float y = top + queue[j] / w;
+                    if (Math.abs(y - first - gap) <= .35f * gap && queue[j] % w < box.left() + .85f * gap)
+                        bulb++;
+                }
+                if (body || bulb < .28f * gap * gap
+                        || !bendsLeft(new Piece(box, Arrays.copyOf(queue, size)), w, top, first, gap, .48f)) return false;
+                body = true;
+            } else if (Math.abs(left + box.centerX() - x) <= .14f * gap
+                    && box.width() >= gap * .24f && box.width() <= gap * .62f
+                    && box.height() >= gap * .24f && box.height() <= gap * .62f
+                    && size > box.width() * box.height() * .52f) {
+                float y = (top + box.centerY() - first) / gap;
+                if (Math.abs(y - .5f) <= .14f && !upper) upper = true;
+                else if (Math.abs(y - 1.5f) <= .14f && !lower) lower = true;
+                else return false;
+            } else return false;
+        }
+        return body && upper && lower;
+    }
+
+    private static boolean bendsLeft(Piece curl, int w, int top, float first, float gap, float minimum) {
         int middle = 0, tail = 0, middleX = 0, tailX = 0;
         for (int i : curl.pixels()) {
             float y = (top + i / w - first) / gap;
@@ -121,7 +164,7 @@ final class OpeningBassInk {
             }
         }
         return middle >= gap * gap * .30f && tail >= gap * gap * .11f
-                && (float) middleX / middle - (float) tailX / tail >= gap * .70f;
+                && (float) middleX / middle - (float) tailX / tail >= gap * minimum;
     }
 
     private static void clearOpeningRule(byte[] labels, byte[] gray, int width, int height,
