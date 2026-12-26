@@ -45,6 +45,19 @@ class SharedHeadVoicesTest(unittest.TestCase):
             self.assertFalse(opposed_beamed_voices(page, altered, clocks, []), key)
         self.assertFalse(opposed_beamed_voices(page, notes, clocks, [([[0, 1]], [], None)]))
 
+    def test_closing_compound_pair_needs_an_observed_eighth_rest(self):
+        notes = [dict(measureIndex=0, staffIndex=0, staffCount=3, positionInMeasure=.86,
+                      pageY=.5 - step * .02, staffStep=step, stemDirection=stem, beamCount=1)
+                 for step, stem in [(8, 1), (6, -1)]]
+        events = [dict(n, sourceNoteIndex=i) for i, n in enumerate(notes)]
+        meter = dict(measureIndex=0, numerator=6, denominator=8)
+        rest = dict(measureIndex=0, staffIndex=0, staffCount=3, positionInMeasure=.67, durationBeats=.5)
+        page = dict(events=events, score=dict(meterChanges=[meter], rests=[rest]))
+        clocks = [(ticks(2.5), ticks(.5), False)] * 2
+        self.assertEqual(opposed_beamed_voices(page, notes, clocks, [], [0, 3]), {0: -1, 1: 1})
+        page['score']['rests'] = []
+        self.assertFalse(opposed_beamed_voices(page, notes, clocks, [], [0, 3]))
+
     def sides(self):
         clocks = [(ticks(n['startBeat']), ticks(n['durationBeats']), False) for n in self.page['events']]
         return shared_head_voices(self.page, self.page['score']['notes'], clocks, [0, 4])

@@ -639,7 +639,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         shared_sides = opposed_unisons(page, source_notes, written_clocks)
         shared_sides.update(beamed_upper_line(page, source_notes, written_clocks, groups, measure_starts))
         shared_sides.update(displaced_second_voices(page, source_notes, written_clocks))
-        shared_sides.update(opposed_beamed_voices(page, source_notes, written_clocks, groups))
+        shared_sides.update(opposed_beamed_voices(page, source_notes, written_clocks, groups, measure_starts))
         shared_sides.update(shared_head_voices(page, source_notes, written_clocks, measure_starts))
         printed_voice_sides.update(shared_sides)
         parallel_lower_rest = parallel_lower_rest_owners(page, source_notes, written_clocks)

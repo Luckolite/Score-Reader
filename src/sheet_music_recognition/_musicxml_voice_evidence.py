@@ -10,7 +10,7 @@ from .musicxml_notation import DIVISIONS, ticks
 from .rest_kinds import rest_kind
 
 
-def opposed_beamed_voices(page, source_notes, clocks, groups):
+def opposed_beamed_voices(page, source_notes, clocks, groups, measure_starts=None):
     """Separate aligned grand-staff parts or independently beamed stems."""
     singles, chords = set(), set()
     for columns, bridges, _ in groups:
@@ -40,6 +40,9 @@ def opposed_beamed_voices(page, source_notes, clocks, groups):
         aligned = (lane[2] == 2 and len(pair) <= 8 and (lane[1], start) not in tied
                    and (lane[1], start + duration) not in tied)
         beamed = not singles.isdisjoint(pair)
+        closing = (len(pair) == 2 and _compound_closing_eighth(page, measure_starts, lane, start, duration)
+                   and (lane[1], start) not in tied and (lane[1], start + duration) not in tied)
+        aligned |= closing
         if not aligned and not beamed:
             continue
         heads = {1: [], -1: []}
@@ -59,6 +62,8 @@ def opposed_beamed_voices(page, source_notes, clocks, groups):
                     or not (0 <= x <= 1 and 0 < y <= 1)):
                 break
             aligned &= note.get('tupletDivisor', 1) == 1 and not note.get('octaveShift')
+            aligned &= not closing or (note.get('beamCount') == 1 and not note.get('augmentationDots')
+                                        and not note.get('boundaryTies') and not note.get('tiedFromPrevious'))
             beamed &= note.get('beamCount') in (1, 2)
             heads[stem].append((i, x, y, note['staffStep']))
         else:
@@ -68,13 +73,32 @@ def opposed_beamed_voices(page, source_notes, clocks, groups):
             if not (aligned or beamed):
                 continue
             xs = [x for _, x, _, _ in upper + lower]
-            if (upper and lower and max(xs) - min(xs) <= (.035 if aligned else .01)
+            tolerance = .004 if closing else .035 if aligned else .01
+            if (upper and lower and max(xs) - min(xs) <= tolerance
                     and max(a[2] for a in upper) < min(b[2] for b in lower)
                     and min(a[3] for a in upper) > max(b[3] for b in lower)):
                 for stem, row in heads.items():
                     for i, *_ in row:
                         sides[i] = -stem
     return sides
+
+
+def _compound_closing_eighth(page, starts, lane, start, duration):
+    measure, staff, count = lane
+    if (starts is None or count < 3 or not 0 <= measure < len(starts) - 1
+            or duration != ticks(.5) or start + duration != ticks(starts[measure + 1])
+            or ticks(starts[measure + 1] - starts[measure]) != ticks(3)):
+        return False
+    score = page.get('score', {})
+    meter = None
+    for change in score.get('meterChanges', ()):
+        if change.get('measureIndex', -1) <= measure:
+            meter = (change.get('numerator'), change.get('denominator'))
+    return meter == (6, 8) and any(
+        r.get('measureIndex') == measure and r.get('staffIndex') == staff and r.get('staffCount') == count
+        and r.get('durationBeats') == .5 and .55 <= r.get('positionInMeasure', -1) <= .8
+        for r in score.get('rests', ())
+    )
 
 
 def opposed_unisons(page, source_notes, clocks):

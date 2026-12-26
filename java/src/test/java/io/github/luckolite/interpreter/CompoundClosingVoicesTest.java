@@ -1,0 +1,85 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
+
+public class CompoundClosingVoicesTest {
+    private static final int WIDTH = 440;
+    private static final int HEIGHT = 400;
+    private static final int TAIL_X = 369;
+    private static final int TAIL_Y = 84;
+    private static final List<PlayingTechniqueDetector.Staff> ROWS = List.of(
+            new PlayingTechniqueDetector.Staff(55, 103, 12, 0, 3),
+            new PlayingTechniqueDetector.Staff(162, 210, 12, 1, 3),
+            new PlayingTechniqueDetector.Staff(270, 318, 12, 2, 3));
+
+    private static ScorePageInterpretation score() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int x : new int[]{80, 163, 243, TAIL_X}) {
+            notes.add(new ScoreNoteEvent(0, x / (float) WIDTH, 5, 0, 3, TAIL_Y / (float) HEIGHT, false)
+                    .withBeamAndStem(1, 1, 0));
+        }
+        var rests = List.of(new ScoreRestEvent(0, .66f, .23f, .06f, 0, 3, .5),
+                new ScoreRestEvent(0, .66f, .48f, .06f, 1, 3, .5));
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, .05f, .91f)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8))).withRests(rests);
+    }
+
+    private static byte[] image(boolean secondVoice, boolean separate, boolean accidental) {
+        byte[] pixels = new byte[WIDTH * HEIGHT];
+        Arrays.fill(pixels, (byte) 255);
+        head(pixels, TAIL_Y);
+        flag(pixels, TAIL_Y, -1);
+        if (secondVoice) {
+            int y = TAIL_Y + (separate ? 12 : 0);
+            if (separate) head(pixels, y);
+            flag(pixels, y, 1);
+            if (accidental) for (int v = y - 9; v <= y + 9; v++) pixels[v * WIDTH + TAIL_X - 18] = 0;
+        }
+        return pixels;
+    }
+
+    private static void head(byte[] pixels, int y) {
+        for (int v = y - 2; v <= y + 2; v++)
+            Arrays.fill(pixels, v * WIDTH + TAIL_X - 4, v * WIDTH + TAIL_X + 5, (byte) 0);
+    }
+
+    private static void flag(byte[] pixels, int y, int dir) {
+        int shaft = TAIL_X + 4;
+        for (int depth = 0; depth <= 26; depth++) pixels[(y + dir * depth) * WIDTH + shaft] = 0;
+        for (int u = 0; u <= 16; u++)
+            pixels[(y + dir * (26 - (int) Math.round(.75 * u))) * WIDTH + shaft + u] = 0;
+    }
+
+    @Test public void preservesAProvedSharedClosingHeadAsTwoOpposedAttacks() {
+        var original = score();
+        var changed = CompoundClosingVoices.apply(original, null, image(true, false, false),
+                image(true, false, false), WIDTH, HEIGHT, ROWS);
+        assertEquals(5, changed.notes().size());
+        var upper = changed.notes().get(3);
+        var lower = changed.notes().get(4);
+        assertEquals(upper.staffStep(), lower.staffStep());
+        assertEquals(upper.pageY(), lower.pageY(), 0);
+        assertEquals(-1, lower.stemDirection());
+        assertEquals(original.rests(), changed.rests());
+    }
+
+    @Test public void separatesAnActualLowerHeadAndRequiresBothRasterPlanes() {
+        var original = score();
+        var separated = CompoundClosingVoices.apply(original, null, image(true, true, false),
+                image(true, true, false), WIDTH, HEIGHT, ROWS);
+        assertEquals(5, separated.notes().size());
+        assertEquals(3, separated.notes().get(4).staffStep());
+        assertSame(original, CompoundClosingVoices.apply(original, null, image(true, true, false),
+                image(false, false, false), WIDTH, HEIGHT, ROWS));
+        assertSame(original, CompoundClosingVoices.apply(original, null, image(true, true, true),
+                image(true, true, true), WIDTH, HEIGHT, ROWS));
+    }
+}

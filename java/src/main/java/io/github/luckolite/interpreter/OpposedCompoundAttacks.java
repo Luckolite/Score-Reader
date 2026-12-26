@@ -114,7 +114,11 @@ final class OpposedCompoundAttacks {
     }
 
     static boolean quarterStroke(LoopedDownFlags.Ink ink, int x, int y, int outward) {
-        return flag(ink, new Position(x, y), outward) == 0;
+        return attachedFlags(ink, x, y, outward) == 0;
+    }
+
+    static int attachedFlags(LoopedDownFlags.Ink ink, int x, int y, int outward) {
+        return flag(ink, new Position(x, y), outward);
     }
 
     private static int flag(LoopedDownFlags.Ink ink,Position p,int dir) {
