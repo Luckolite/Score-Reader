@@ -33209,12 +33209,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/playback/NaturalTouchRegisterTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/NaturalTouchRegisterTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "0c4d55f487ebcc3815e3d27ab7a9bd946c9b679d35de089d23a25673fa201d91",
-      "source_normalized_sha256": "0c4d55f487ebcc3815e3d27ab7a9bd946c9b679d35de089d23a25673fa201d91",
+      "source_sha256": "a991a1db15ec68caced26afef897e4760f5b454f2cb704253cb9b50212f9ddab",
+      "source_normalized_sha256": "a991a1db15ec68caced26afef897e4760f5b454f2cb704253cb9b50212f9ddab",
       "standalone_sha256": "83c0d637b32e53d5e22f7057983d9d1bd32466647a2bb58404ab82249e9a6126",
       "standalone_normalized_sha256": "83c0d637b32e53d5e22f7057983d9d1bd32466647a2bb58404ab82249e9a6126",
-      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
-      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
+      "reviewed_app_commit": "09d6d651dc9f1b8137b47ce5bac16eefd34e225e",
+      "accuracy_review": "Same touch register, onset, conflict and explicit accidental cases. The app asserts through SheetInterpreterAudio in its playback package. Standalone checks the recovered MIDI from OpenStringHarmonics."
     }
   },
   "finite_curved_approach_review": {
