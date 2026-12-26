@@ -14,19 +14,33 @@ final class NestedSextupletPrint {
 
     record Proof(int outerCenter, int innerCenter) {}
 
-    static Proof prove(byte[] gray, int w, int h, float[] x, float[] y, float rest, float gap, Hooks hooks) {
+    private record Window(int left, int top, int right, int bottom, int endpoint) {
+        java.util.List<RawNumeralComponents.Component> capture(byte[] gray, int w, int h, int cutoff) {
+            return RawNumeralComponents.captureLongWindow(gray, w, h, left, top, right, bottom, cutoff).components();
+        }
+    }
+
+    private static Window window(byte[] gray, int w, int h, float[] x, float[] y,
+            float rest, float gap, boolean requireRails) {
         if (gray == null || gray.length != (long) w * h || gap < 6 || gap > 40
                 || x.length != 6 || y.length != 6 || x[0] - rest < gap || x[0] - rest > 4 * gap) return null;
         int[][] tips = tips(gray, w, h, x, y, gap);
-        if (tips == null || !rails(gray, w, h, tips, gap)) return null;
-        float middle = (x[0] + x[5]) / 2, outerMiddle = (rest + x[5]) / 2;
+        if (tips == null || (requireRails && !rails(gray, w, h, tips, gap))) return null;
         int left = Math.max(0, Math.round((rest + x[0]) / 2));
         int right = Math.min(w - 1, Math.round(x[5] + gap));
         int top = Math.max(0, Math.round(tips[5][1] - gap * 3.7f));
         int bottom = Math.min(h - 1, Math.round((tips[2][1] + tips[3][1]) / 2f - gap * .1f));
         if (left >= right || top >= bottom) return null;
-        for (int cutoff : new int[] {155, 165}) {
-            var components = RawNumeralComponents.captureLongWindow(gray, w, h, left, top, right, bottom, cutoff).components();
+        return new Window(left, top, right, bottom, tips[5][0]);
+    }
+
+    static Proof prove(byte[] gray, int w, int h, float[] x, float[] y, float rest, float gap, Hooks hooks) {
+        var window = window(gray, w, h, x, y, rest, gap, true);
+        if (window == null) return null;
+        float middle = (x[0] + x[5]) / 2, outerMiddle = (rest + x[5]) / 2;
+        Proof dark = null;
+        for (int cutoff : new int[] {155, 165, 125, 140}) {
+            var components = window.capture(gray, w, h, cutoff);
             for (var six : components) {
                 if (!digit(six, gap) || Math.abs(middle - center(six)) > gap * .85f || !normalizedSix(six, w)) continue;
                 for (var three : components) {
@@ -34,13 +48,56 @@ final class NestedSextupletPrint {
                             || six.top - three.top > gap * 2.25f
                             || Math.abs(center(three) - outerMiddle) > gap * 1.05f
                             || !TripletRhythmDetector.isIsolatedThree(three, w)) continue;
+                    // Both ratio numerals must own their row. A separate competing figure
+                    // under the same bracket makes the combined duration ambiguous.
+                    for (var other : components) {
+                        if (other == three || other == six || !digit(other, gap)) continue;
+                        int mid = (other.top + other.bottom) / 2;
+                        if (mid >= three.top && mid <= six.bottom
+                                && center(other) >= x[0] && center(other) <= x[5]) return null;
+                    }
                     if (hooks.connected(rest, three.left - 2, three.top, three.bottom)
-                            && hooks.connected(tips[5][0], three.right + 2, three.top, three.bottom))
-                        return new Proof(center(three), center(six));
+                            && hooks.connected(window.endpoint(), three.right + 2, three.top, three.bottom)) {
+                        var proof = new Proof(center(three), center(six));
+                        if (cutoff >= 155) return proof;
+                        // A blurred counter can close at the usual threshold. Require a second
+                        // dark-ink pass supporting both figures and hooks.
+                        if (cutoff == 125) dark = proof;
+                        else if (dark != null && Math.abs(dark.innerCenter() - proof.innerCenter()) <= 1
+                                && Math.abs(dark.outerCenter() - proof.outerCenter()) <= 1) return proof;
+                    }
                 }
             }
         }
         return null;
+    }
+
+    // A numeral printed between the arms over the rest and the complete run
+    // cannot also license a triplet wholly inside it. Keep a distinct inner three.
+    static boolean borrowedThree(byte[] gray, int w, int h, float[] x, float[] y, float rest, float gap) {
+        var window = window(gray, w, h, x, y, rest, gap, false);
+        if (window == null) return false;
+        boolean bracket = false;
+        for (int cutoff : new int[] {155, 165}) {
+            var components = window.capture(gray, w, h, cutoff);
+            for (var three : components) {
+                if (!digit(three, gap)) continue;
+                if (!TripletRhythmDetector.isIsolatedThree(three, w)) {
+                    // An unread figure in the candidate trio may itself justify its ratio.
+                    if (center(three) >= x[1] && center(three) <= x[4] && !normalizedSix(three, w)) return false;
+                    continue;
+                }
+                int l = Math.round(rest), r = window.endpoint();
+                if (Math.abs(center(three) - (rest + x[5]) / 2) > gap * 1.05f
+                        || !TupletBracketEvidence.bracketArm(gray, w, h, l, three.left - 2, three.top, three.bottom, gap * .25f)
+                        || !TupletBracketEvidence.bracketArm(gray, w, h, three.right + 2, r, three.top, three.bottom, gap * .25f)
+                        || !(TupletBracketEvidence.connectedBracketHook(gray, w, h, rest, three.left - 2, three.top, three.bottom, gap)
+                        || TupletBracketEvidence.connectedBracketHook(gray, w, h, r, three.right + 2, three.top, three.bottom, gap)))
+                    return false;
+                bracket = true;
+            }
+        }
+        return bracket;
     }
 
     private static boolean digit(RawNumeralComponents.Component c, float gap) {

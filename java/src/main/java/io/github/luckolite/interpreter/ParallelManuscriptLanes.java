@@ -231,6 +231,17 @@ final class ParallelManuscriptLanes {
                         || entry.getValue().size()<row.count()-1 || !system.containsKey(lane)
                         || row.top()<region.top()*h || row.bottom()>region.bottom()*h) continue;
                 var ids=entry.getValue().getOrDefault(lane,List.of());
+                if (ids.size()==3) {
+                    var plan=interiorHalf(score,row,ids,entry.getValue(),bound,components,raw,gray,w,h,left,width);
+                    if (plan!=null) {
+                        for (var edit:plan.edits()) {
+                            if (edit.owner()<0) insertions.add(edit);
+                            else changes.put(edit.owner(),edit);
+                        }
+                        established.add(plan);
+                    }
+                    continue;
+                }
                 if (ids.size()>1 || score.rests().stream().anyMatch(r->r.measureIndex()==m && r.staffIndex()==row.index())) continue;
                 int id=ids.isEmpty()?-1:ids.get(0);
                 var anchor=notes.get(id<0?system.get(lane):id);
@@ -286,6 +297,92 @@ final class ParallelManuscriptLanes {
             }
         }
         return replace(score,page,changes,new BitSet(),new BitSet(),additions,insertions,established);
+    }
+
+    // An interior open head may survive only as the outside rim of its
+    // stem. Keep the two neighbors separate unless their own ink shows
+    // every turn and another part independently closes the same pulse.
+    private static Plan interiorHalf(ScorePageInterpretation score,PlayingTechniqueDetector.Staff row,
+            List<Integer> ids,Map<Lane,List<Integer>> lanes,BitSet bound,PrintedInkComponents components,
+            byte[] raw,byte[] gray,int w,int h,float left,float width) {
+        var notes=score.notes();
+        var first=notes.get(ids.get(0));
+        int m=first.measureIndex();
+        float g=row.gap();
+        if (first.positionInMeasure()>.26f || notes.get(ids.get(2)).positionInMeasure()<.72f
+                || score.rests().stream().anyMatch(r->r.measureIndex()==m && r.staffIndex()==row.index())) return null;
+        int previous=-1,slot=-1,lo=-1,hi=-1;
+        for (int i=0;i<ids.size();i++) {
+            int id=ids.get(i);
+            var n=notes.get(id);
+            if (n.stemDirection()!=0 || n.beamCount()!=0 || n.unbeamedDurationBeats()!=1 || n.augmentationDots()!=0
+                    || n.clefBottomDiatonic()!=first.clefBottomDiatonic() || n.octaveShift()!=0 || n.compactOpening()
+                    || n.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY || !plain(n)
+                    || bound.get(id) || score.clockContextSource().ownsNote(id) || !freeEndpoint(score,id)) return null;
+            int x=Math.round(left+n.positionInMeasure()*width);
+            if (previous>=0 && x-previous>7*g) {
+                if (slot>=0) return null;
+                slot=i;
+                lo=Math.round(previous+2.65f*g); hi=Math.round(x-1.2f*g);
+            }
+            previous=x;
+        }
+        int top=Math.round(row.top()-2.3f*g),bottom=Math.round(row.bottom()+.08f*g);
+        if (slot<0 || top<0 || bottom>h || lo<0 || hi>w) return null;
+        var bodies=new ArrayList<Body>();
+        var fragments=new ArrayList<Body>();
+        if (!components.scan(raw,w,lo,top,hi,bottom,125,(l,t,r,b,n)->{
+            if (n<.07f*g*g) return true;
+            var body=new Body(l,t,r,b,n);
+            if (n<.24f*g*g) {fragments.add(body); return fragments.size()<=3;}
+            bodies.add(body);
+            return bodies.size()==1;
+        }) || bodies.size()!=1 || fragments.stream().anyMatch(f->!stemTip(f,bodies.get(0),g))) return null;
+        var source=new LoopedDownFlags.Ink(raw,w,h,g);
+        var ink=new LoopedDownFlags.Ink(gray,w,h,g);
+        var half=sparseHalf(bodies.get(0),row,source,ink,m,left,width);
+        if (half==null) return null;
+        var a=new ScriptRailGroups.Reader(source,row.top(),g,true);
+        var b=new ScriptRailGroups.Reader(ink,row.top(),g,true);
+        var edits=new ArrayList<Edit>();
+        ScriptRailGroups.Head prior=null;
+        int turns=0;
+        for (int i=0;i<=ids.size();i++) {
+            int id=i==slot?-1:ids.get(i<slot?i:i-1);
+            var n=id<0?half.withClef(first.clefBottomDiatonic()):notes.get(id);
+            int x=Math.round(left+n.positionInMeasure()*width),y=Math.round(n.pageY()*h);
+            var head=new ScriptRailGroups.Head(x,y,x,1);
+            if (prior!=null && (x-prior.x()<2.7f*g || a.singleRail(prior,head) || b.singleRail(prior,head)
+                    || b.sourceDot(prior,head,a) || crowdedDot(source,prior,head))) return null;
+            prior=head;
+            if (id>=0) {
+                if (source.mass(x,y)<54 || ink.mass(x,y)<60 || ink.localStep(x,y,row.top())!=n.staffStep()) return null;
+                boolean loop=longReturn(source,x,y,true,false) && longReturn(ink,x,y,false,false);
+                boolean straight=longReturn(source,x,y,true,true) && longReturn(ink,x,y,false,true);
+                if (loop==straight) return null;
+                if (loop) turns++;
+                n=n.withBeamAndStem(loop?1:0,-1,loop?0:1);
+            }
+            edits.add(new Edit(id,n));
+        }
+        if (turns!=2) return null;
+        for (var peer:lanes.values()) {
+            if (peer.size()!=edits.size()) continue;
+            int shift=notes.get(peer.get(0)).staffStep()-first.staffStep();
+            boolean agreed=true;
+            for (int i=0;i<edits.size();i++) {
+                var n=edits.get(i).note(); var anchor=notes.get(peer.get(i));
+                if (anchor.staffCount()!=row.count() || !plain(anchor) || anchor.augmentationDots()!=0
+                        || anchor.staffStep()!=n.staffStep()+shift || anchor.beamCount()!=n.beamCount()
+                        || anchor.unbeamedDurationBeats()!=n.unbeamedDurationBeats()
+                        || Math.abs(anchor.positionInMeasure()-n.positionInMeasure())*width>1.6f*g) {
+                    agreed=false;
+                    break;
+                }
+            }
+            if (agreed) return new Plan(edits,List.of(0,0,0));
+        }
+        return null;
     }
 
     private static boolean stemTip(Body fragment,Body head,float g) {

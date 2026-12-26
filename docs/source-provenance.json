@@ -14567,11 +14567,11 @@
         "integrated_app_normalized_sha256": "821fa7e9ac4f4c29bd00821cc39c86648178705533281574dadf7db6c70e37bc"
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TripletRhythmDetector.java",
-      "source_sha256": "f015a26b4932807b58701585bd9fe0bd67a7e3797f7e60007429a90e46e275a6",
-      "source_normalized_sha256": "21d2f9cd5c57bbc324fba0d4d67c932e32854ce3a543823d25d293cb85cab8f3",
+      "source_sha256": "e27f80d643d6e7c3761661973ec0178b11306451e823c665606c8a8ffcb59b60",
+      "source_normalized_sha256": "e27f80d643d6e7c3761661973ec0178b11306451e823c665606c8a8ffcb59b60",
       "review_note": "Shared compound duplet call only. Retained platform-specific rest adapters.",
-      "standalone_sha256": "71c2e93a281bd8ac80b8e2d3fd16199777a9d48a3bfc3a81b576063009884f72",
-      "reviewed_app_commit": "52fbdeb553bc3bbd1befecd0f3181875d27a6455",
+      "standalone_sha256": "14e72500441cc0a61288a41775150ae37d4ea3d9fc391d5893cff03e9cbc8ab5",
+      "reviewed_app_commit": "780166dc0e7dbc1cd1fd7631a5d94368d2902ac2",
       "reviewed_app_base_commit": "e9ed7bb25697a8d657285ebd9bdef7bb8df15880",
       "scoped_reviewed_app_commit": "cb837eed837cdbe6f36214e34e0079053adae02c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TripletRhythmDetector.java",
@@ -14605,7 +14605,7 @@
         "reviewed_app_commit": "c8206f732dbc4b1e09f8f4e184c252560a2712a2"
       },
       "recognition151_review_note": "Both include complete bracket and beam ownership, evidence-gated neutral pairs, source rest offsets, and correct chord/voice clocks. Standalone retains indexed groups and work reuse while preserving source note fields in ratio and rest copies.",
-      "standalone_normalized_sha256": "3062ed8c918ffb87e74260d195a9f047e14643e22b7c37b0e00a4260cd45d5a3",
+      "standalone_normalized_sha256": "14e72500441cc0a61288a41775150ae37d4ea3d9fc391d5893cff03e9cbc8ab5",
       "dense_decode_performance_review": "Retains slope order, ink thresholds, shape and ownership. Both bracket searches share bounded call-local pixel probes and reject a slope only when remaining columns cannot meet a threshold.",
       "app_optimization_port_review": "Raw four eligibility and middle-band proof preserve app numeral callback order, including repeated observations needed by literal fallback.",
       "optimization_port_review": "Ports packed next-ink scanning using portable byte loads without replacing Android's existing component traversal.",
@@ -14624,7 +14624,8 @@
         "standalone_lf_sha256": "c5107dffce5cf8aa9285cc326f2728b9c9e76b20e6509f264668daa15ae7650e"
       },
       "integrated_source_review": "Both check repeated seven-note runs against the source raster through readRepeatedSevens and BoundedTupletBeam. Staff geometry and enclosing bar evidence remain local to the two adapters.",
-      "sequence44_review": "Shared compound duplet call only. Retained platform-specific rest adapters."
+      "sequence44_review": "Shared compound duplet call only. Retained platform-specific rest adapters.",
+      "accuracy_review": "Verify nested tuplet numeral ownership and require local staff, stem and hollow-head evidence for manuscript half notes."
     },
     "TupletConsensusFont.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TupletConsensusFont.java",
@@ -32453,27 +32454,27 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParallelManuscriptLanes.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ParallelManuscriptLanes.java",
       "license": "Apache-2.0",
-      "source_sha256": "a27aeb4595ee9b2cb95b0fb9bea62a02c1b123c699f0c8ad8f015475d7d46ecb",
-      "source_normalized_sha256": "a27aeb4595ee9b2cb95b0fb9bea62a02c1b123c699f0c8ad8f015475d7d46ecb",
-      "standalone_sha256": "3aa07e8ad62e902b9959a3ac5382478fa9192217e8b1ec99aac7f94f47be4346",
-      "standalone_normalized_sha256": "3aa07e8ad62e902b9959a3ac5382478fa9192217e8b1ec99aac7f94f47be4346",
-      "reviewed_app_commit": "bbb5f52192f9bf371f241b8d0fdd3a25e1efbd54",
+      "source_sha256": "eb2f7102478c9cc7e7654237fc0643ff9b1e286e4a7749ec705ccb8526e5d790",
+      "source_normalized_sha256": "eb2f7102478c9cc7e7654237fc0643ff9b1e286e4a7749ec705ccb8526e5d790",
+      "standalone_sha256": "6d659145a8c97ac253a6ab90e780aecfcd807e87fc58e5368dc9b062480604dd",
+      "standalone_normalized_sha256": "6d659145a8c97ac253a6ab90e780aecfcd807e87fc58e5368dc9b062480604dd",
+      "reviewed_app_commit": "780166dc0e7dbc1cd1fd7631a5d94368d2902ac2",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Review paired sloping manuscript beams, ledger ink, unbarred text, attached ornaments, compound and simple pulse evidence while preserving platform adapters.",
-      "accuracy_review": "Report visually supported unknown tempo units and trigger rhythm review for overlapping short attacks in an overfull stem lane."
+      "accuracy_review": "Verify nested tuplet numeral ownership and require local staff, stem and hollow-head evidence for manuscript half notes."
     },
     "ParallelManuscriptLanesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ParallelManuscriptLanesTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ParallelManuscriptLanesTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "320eaf943afe9e407ee16f38932891ec518f405a45c73afa114edbaf80962da2",
-      "source_normalized_sha256": "320eaf943afe9e407ee16f38932891ec518f405a45c73afa114edbaf80962da2",
-      "standalone_sha256": "763ff1ad13a79610b076970554557bb19ea94471f573064d128641017369b60b",
-      "standalone_normalized_sha256": "763ff1ad13a79610b076970554557bb19ea94471f573064d128641017369b60b",
-      "reviewed_app_commit": "bbb5f52192f9bf371f241b8d0fdd3a25e1efbd54",
+      "source_sha256": "73cd4fc691930f710697d7b6468ba5ec21695abad9d9af4ad3445372b88f2e4b",
+      "source_normalized_sha256": "73cd4fc691930f710697d7b6468ba5ec21695abad9d9af4ad3445372b88f2e4b",
+      "standalone_sha256": "b983f55c6c47427bae8e4f151c4021886d4e8070594bb4e485b5d0546829dbad",
+      "standalone_normalized_sha256": "b983f55c6c47427bae8e4f151c4021886d4e8070594bb4e485b5d0546829dbad",
+      "reviewed_app_commit": "780166dc0e7dbc1cd1fd7631a5d94368d2902ac2",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Review paired sloping manuscript beams, ledger ink, unbarred text, attached ornaments, compound and simple pulse evidence while preserving platform adapters.",
-      "accuracy_review": "Report visually supported unknown tempo units and trigger rhythm review for overlapping short attacks in an overfull stem lane."
+      "accuracy_review": "Verify nested tuplet numeral ownership and require local staff, stem and hollow-head evidence for manuscript half notes."
     },
     "ConflictingLiteralDynamicTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ConflictingLiteralDynamicTest.java",
@@ -34133,6 +34134,28 @@
       "standalone_normalized_sha256": "17504d7a6a4f8b4f09173394c1640b6b1d00e651a892482b0d3640b2b2089587",
       "reviewed_app_commit": "bbb5f52192f9bf371f241b8d0fdd3a25e1efbd54",
       "accuracy_review": "Report visually supported unknown tempo units and trigger rhythm review for overlapping short attacks in an overfull stem lane."
+    },
+    "NestedSextupletPrint.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/NestedSextupletPrint.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NestedSextupletPrint.java",
+      "license": "Apache-2.0",
+      "source_sha256": "f842c2704f358c6f48e6ef30444e81ee4039d9acf8821a1adcdceb6c6b00d4df",
+      "source_normalized_sha256": "f842c2704f358c6f48e6ef30444e81ee4039d9acf8821a1adcdceb6c6b00d4df",
+      "standalone_sha256": "ffba30965aa60e800c91959c6a3332b1e70454e961001c5c7504ee53da15c652",
+      "standalone_normalized_sha256": "ffba30965aa60e800c91959c6a3332b1e70454e961001c5c7504ee53da15c652",
+      "reviewed_app_commit": "780166dc0e7dbc1cd1fd7631a5d94368d2902ac2",
+      "accuracy_review": "Verify nested tuplet numeral ownership and require local staff, stem and hollow-head evidence for manuscript half notes."
+    },
+    "NestedTupletOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/NestedTupletOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/NestedTupletOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "9d60e5d80d232f5acd1865a442e86543439bb72425ad05053350129cbc9e84ba",
+      "source_normalized_sha256": "9d60e5d80d232f5acd1865a442e86543439bb72425ad05053350129cbc9e84ba",
+      "standalone_sha256": "c3c4a1451fc068586c95ff6cd0668f792010459126699bbbd9e931975e915cc5",
+      "standalone_normalized_sha256": "c3c4a1451fc068586c95ff6cd0668f792010459126699bbbd9e931975e915cc5",
+      "reviewed_app_commit": "780166dc0e7dbc1cd1fd7631a5d94368d2902ac2",
+      "accuracy_review": "Verify nested tuplet numeral ownership and require local staff, stem and hollow-head evidence for manuscript half notes."
     }
   },
   "finite_curved_approach_review": {

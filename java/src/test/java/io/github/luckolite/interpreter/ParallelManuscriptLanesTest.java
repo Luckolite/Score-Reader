@@ -879,4 +879,66 @@ public class ParallelManuscriptLanesTest {
             }
         }
     }
+
+    private ScorePageInterpretation mixedHalves(boolean incorrectPeer) {
+        ink=new byte[W*H];
+        java.util.Arrays.fill(ink,(byte)245);
+        var origins=new ArrayList<Optional<ScoreBeamSource.Anchor>>();
+        var groups=new ArrayList<ScoreBeamSource.Group>();
+        var notes=new ArrayList<ScoreNoteEvent>();
+        for (int line=0;line<5;line++) fill(130,210+line*16,440,1,166);
+        var columns=new ArrayList<ScoreBeamSource.Column>();
+        for (int i=0;i<8;i++) {
+            var anchor=new ScoreBeamSource.Anchor(0,i);
+            origins.add(Optional.of(anchor));
+            columns.add(new ScoreBeamSource.Column(List.of(anchor)));
+            notes.add(new ScoreNoteEvent(1,.1f+i*.12f,4,2,3,402f/H,false).withBeamAndStem(1,-1,0));
+        }
+        for (int i:new int[]{0,4}) groups.add(new ScoreBeamSource.Group("parallel-rail-0-1-2-"+i,
+                columns.subList(i,i+4),List.of(1,1,1),List.of()));
+        int[] xs={178,246,352,498};
+        for (int i=0;i<4;i++) {
+            int x=xs[i],step=i==2?7:8;
+            float u=(x-130)/440f;
+            notes.add(new ScoreNoteEvent(1,u,step+1,0,3,(50+(7-step)*8f)/H,false)
+                    .withBeamAndStem(i<2?1:0,-1,i<2?0:i==2&&!incorrectPeer?2:1));
+            origins.add(Optional.empty());
+            if (i==2) {
+                fill(x-18,208,37,20,35);
+                fill(x-15,215,29,6,245);
+                fill(x+15,218,3,51,35);
+                continue;
+            }
+            fill(x-6,204,13,13,35);
+            fill(x,210,3,i==3?65:50,35);
+            if (i<2) {
+                fill(x+28,210,3,50,35);
+                fill(x,256,31,4,35);
+            }
+            notes.add(new ScoreNoteEvent(1,u,step,1,3,210f/H,false).withBeamAndStem(0,0,1));
+            origins.add(Optional.empty());
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0,130f/W,0,1),
+                new MeasureRegion(130f/W,570f/W,0,1)),notes)
+                .withBeamSource(new ScoreBeamSource(groups,List.of(),origins));
+    }
+
+    @Test public void aMissingInteriorHalfNeedsTheLocalFlagsAndIndependentPulse() {
+        var input=mixedHalves(false);
+        var fixed=ParallelManuscriptLanes.openings(input,ink,ink.clone(),W,H,staves,0);
+        var row=fixed.notes().stream().filter(n->n.staffIndex()==1).toList();
+        assertEquals(List.of(1,1,0,0),row.stream().map(ScoreNoteEvent::beamCount).toList());
+        assertEquals(List.of(0f,0f,2f,1f),row.stream().map(ScoreNoteEvent::unbeamedDurationBeats).toList());
+        assertEquals(7,row.get(2).staffStep());
+        assertSame(fixed,ParallelManuscriptLanes.openings(fixed,ink,ink.clone(),W,H,staves,0));
+        for (int[] area:new int[][]{{274,211,3,48,245},{367,236,3,33,245},{337,215,30,6,30},
+                {308,215,8,6,30},{523,210,3,50,30}}) {
+            var raw=ink.clone();
+            for(int y=area[1];y<area[1]+area[3];y++)
+                java.util.Arrays.fill(raw,y*W+area[0],y*W+area[0]+area[2],(byte)area[4]);
+            assertSame(input,ParallelManuscriptLanes.openings(input,raw,raw.clone(),W,H,staves,0));
+        }
+        var changed=mixedHalves(true);
+        assertSame(changed,ParallelManuscriptLanes.openings(changed,ink,ink.clone(),W,H,staves,0));
+    }
 }
