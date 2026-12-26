@@ -4982,6 +4982,8 @@ final class OmrScoreInterpreter {
                 float delta = (displacedLedger.centerX - head.centerX) / width / (measure.right() - measure.left());
                 event = event.withPositionInMeasure(position + delta).withStemDirection(1);
             }
+            var opposed = secondBeams == 0 && augmentationDots == 0
+                    ? opposedSecond(labels, gray, annotationGray, width, height, seconds, staff.gap) : null;
             if (seconds.isEmpty()) detected.add(new DetectedNote(event, head, staff.gap));
             else
                 for (Component part : seconds) {
@@ -5060,6 +5062,7 @@ final class OmrScoreInterpreter {
                                                     : ScoreNoteEvent.Kind.PITCHED)
                                     .withStemDirection(partUnpitched ? partStem[2] : secondStem)
                                     .withArticulations(event.articulations());
+                    if (opposed != null && !partUnpitched) chord = opposed.assign(chord, part);
                     detected.add(new DetectedNote(chord, part, staff.gap));
                 }
         }
@@ -24262,6 +24265,48 @@ final class OmrScoreInterpreter {
         int lo = Math.max(part.minY, Math.round(target - gap * .55f));
         int hi = Math.min(part.maxY, Math.round(target + gap * .55f));
         return lo < hi ? componentSlice(labels, width, part, lo, hi) : null;
+    }
+
+    // Opposed voices can put an upper head left of a shaft and a lower one right.
+    // A single duration for the connected mask would erase one voice's rhythm.
+    private record OpposedSecond(Component upper, Component open) {
+        ScoreNoteEvent assign(ScoreNoteEvent event, Component body) {
+            return event.withBeamAndStem(0, body == upper ? 1 : -1,
+                    body == open ? ScoreNoteEvent.DURATION_HALF : ScoreNoteEvent.DURATION_QUARTER);
+        }
+    }
+
+    private static OpposedSecond opposedSecond(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, List<Component> seconds, float gap) {
+        if (seconds.size() != 2 || !(gap >= 5 && gap <= 16)
+                || !sameRaster(gray, raw) || !sameRaster(gray, labels)) return null;
+        var left = seconds.get(0);
+        var right = seconds.get(1);
+        float dy = right.centerY - left.centerY, dx = right.centerX - left.centerX;
+        if (dy < .3f * gap || dy > .72f * gap || dx < .75f * gap || dx > 1.55f * gap
+                || left.minX < gap * 2 || right.maxX + gap * 2 >= width
+                || left.minY < gap * 2 || right.maxY + gap * 2 >= height) return null;
+        int seam = Math.round((left.centerX + right.centerX) * .5f);
+        int top = Math.min(left.minY, right.minY), bottom = Math.max(left.maxY, right.maxY);
+        if (!seamStem(labels, gray, raw, width, height, seam, top, bottom, gap, -1, true)
+                || !seamStem(labels, gray, raw, width, height, seam, top, bottom, gap, 1, true)) return null;
+        int a = opposedBody(gray, width, left, gap);
+        int b = opposedBody(gray, width, right, gap);
+        if (a * b != -1 || raw != gray && (a != opposedBody(raw, width, left, gap)
+                || b != opposedBody(raw, width, right, gap))) return null;
+        return new OpposedSecond(left, a > 0 ? left : right);
+    }
+
+    private static int opposedBody(byte[] plane, int width, Component head, float gap) {
+        int x = Math.round(head.centerX), y = Math.round(head.centerY);
+        int r = Math.round(gap * .2f), size = (2 * r + 1) * (2 * r + 1);
+        int sum = 0;
+        for (int j = -r; j <= r; j++)
+            for (int i = -r; i <= r; i++) sum += plane[(y + j) * width + x + i] & 255;
+        int slit = miniatureSlit(plane, width, x, y, gap);
+        if (sum > size * 130 && slit > 95) return 1;
+        if (sum < size * 55 && slit < 35) return -1;
+        return 0;
     }
 
     private record StemmedPair(List<Component> heads, int stem) {}
