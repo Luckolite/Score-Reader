@@ -89,6 +89,10 @@ final class ScriptRailGroups {
         // Require several cross-sections through the interior, excluding the heads.
         // The first and last stems may approach the rails from opposite sides.
         int bridges(Head a, Head b) {
+            return bridges(a,b,false);
+        }
+
+        int bridges(Head a, Head b, boolean rejectThird) {
             if (b.shaft-a.shaft > 4*gap || b.shaft-a.shaft < gap) return 0;
             int first = 0, second = 0;
             for (int j = 1; j <= 5; j++) {
@@ -101,9 +105,13 @@ final class ScriptRailGroups {
                     int size = y-start, mid = (start+y)/2;
                     start = -1;
                     if (size < (centered ? .23 : .26)*gap || size > (centered ? 1.04 : .88)*gap || (mid-a.y)*a.dir < .75*gap || (mid-b.y)*b.dir < .75*gap) continue;
+                    if (count==2) {
+                        if (mid-prev<1.25*gap) return 3;
+                        break;
+                    }
                     count = mid-prev < 1.25*gap?2:1;
                     prev = mid;
-                    if (count == 2) break;
+                    if (count == 2 && !rejectThird) break;
                 }
                 if (count > 0) first++;
                 if (count == 2) second++;
@@ -159,23 +167,25 @@ final class ScriptRailGroups {
         }
 
         private boolean dot(Head first, Head next) {
+            return dot(first,next,null);
+        }
+        boolean dot(Head first, Head next, Reader source) {
             for (int x = first.x+d(1.2); x < next.x-d(.9); x++) {
                 for (int y = first.y-d(.74); y <= first.y+d(.4); y++) {
-                    if (!ink.dark(x, y, 91)) continue;
-                    int inside = 0, border = 0;
-                    for (int v = y-d(.34); v <= y+d(.34); v++) {
-                        int row = ink.band(v, x-d(.34), x+d(.34), 101);
-                        inside += row;
-                        if (Math.abs(y-v) == d(.34)) border += row;
-                        else {
-                            if (ink.dark(x-d(.34), v, 101)) border++;
-                            if (ink.dark(x+d(.34), v, 101)) border++;
-                        }
-                    }
-                    if (border == 0 && inside >= .07*gap*gap && inside < .23*gap*gap) return true;
+                    if (dotAt(x,y,101) && (source==null || source.dotAt(x,y,117))) return true;
                 }
             }
             return false;
+        }
+        private boolean dotAt(int x, int y, int tone) {
+            if (!ink.dark(x,y,91)) return false;
+            int inside = 0, radius = d(.34);
+            for (int v = y-radius; v <= y+radius; v++) {
+                int row = ink.band(v, x-radius, x+radius, tone);
+                if (Math.abs(y-v)==radius ? row>0 : ink.dark(x-radius,v,tone) || ink.dark(x+radius,v,tone)) return false;
+                inside += row;
+            }
+            return inside >= .07*gap*gap && inside < .23*gap*gap;
         }
 
         // Opposed curves are the two old rest forms, not pitched heads.

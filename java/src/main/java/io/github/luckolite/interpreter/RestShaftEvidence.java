@@ -9,6 +9,96 @@ import java.util.List;
 final class RestShaftEvidence {
     private RestShaftEvidence() {}
 
+    static boolean ownsQuarter(byte[] gray, byte[] source, int w, int h, int x, int y,
+            SixteenthRestDetector.Staff staff, int measure, MeasureRegion region, List<ScoreNoteEvent> notes) {
+        float gap = staff.gap();
+        if (gap < 8 || gap > 40 || gray == null || gray.length != (long) w * h
+                || source != null && source.length != gray.length) return false;
+        // A small C clef points to a staff rule, even if its crop is off by one row.
+        int rule = Math.round(staff.top() + Math.round((y - staff.top()) / gap) * gap);
+        if (region.right() * w - x < 2.5f * gap && Math.abs(rule - y) < .18f * gap) {
+            // Labels and sampled rule centers can round in opposite directions.
+            for (int row = rule - 1; row <= rule + 1; row++) {
+                for (int col = x - 1; col <= x + 1; col++) {
+                    if (pairedClefSpines(gray, w, h, col, row, gap) && (source == null || source == gray
+                            || pairedClefSpines(source, w, h, col, row, gap))) return true;
+                }
+            }
+        }
+        if (notes == null) return false;
+        for (var owner : notes) {
+            if (owner.staffIndex() != staff.index() || owner.staffCount() != staff.count()
+                    || owner.measureIndex() != measure || owner.beamCount() != 1 || owner.stemDirection() > 0
+                    || owner.crossStaffBeam() || owner.unbeamedDurationBeats() > 0
+                    || owner.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(owner)) continue;
+            float noteX = w * (region.left() + owner.positionInMeasure() * (region.right() - region.left()));
+            int headY = Math.round(owner.pageY() * h);
+            if (Math.abs(noteX - x) < .32f * gap && descendingFlag(gray, w, h, x, y, gap, headY)
+                    && (source == null || source == gray || descendingFlag(source, w, h, x, y, gap, headY)))
+                return true;
+        }
+        return false;
+    }
+
+    // In a reduced C clef the two lobes can resemble a zigzag quarter rest.
+    // Look for the same broad spine, open channel and narrow upright on both sides of the center.
+    private static boolean pairedClefSpines(byte[] paper, int w, int h, int x, int y, float g) {
+        if (g < 8 || g > 40 || x < 1.5f * g || x + 1.1f * g >= w || y < 1.6f * g || y + 1.6f * g >= h)
+            return false;
+        int broad = Math.round(.46f * g), space = Math.round(.23f * g), rim = Math.round(.09f * g);
+        for (int axis = x - Math.round(.75f * g); axis <= x - .39f * g; axis++) {
+            int sides = 0;
+            for (int sign = -1; sign <= 1; sign += 2) {
+                int support = 0;
+                for (int i = 2; i <= 9; i++) {
+                    if (i == 7 || i == 8) continue;
+                    int at = (y + sign * Math.round(i * g / 8)) * w + axis;
+                    if ((paper[at] & 255) < 150 && (paper[at - space] & 255) > 175
+                            && (paper[at - broad - rim] & 255) < 145
+                            && (paper[at - broad + rim] & 255) < 145) support++;
+                }
+                int row = (y + sign * Math.round(.65f * g)) * w;
+                int inner = (y + sign * Math.round(.25f * g)) * w;
+                if (support >= 5 && (paper[row + x] & 255) > 155
+                        && (paper[row + x + Math.round(.49f * g)] & 255) < 145
+                        && (paper[inner + x] & 255) < 145) sides++;
+            }
+            if (sides == 2) return true;
+        }
+        return false;
+    }
+
+    // A descending eighth flag has a full left shaft, an open counter,
+    // a returning tip and a solid lower shoulder.
+    private static boolean descendingFlag(byte[] paper, int w, int h, int x, int y, float g, int headY) {
+        if (g < 8 || g > 40 || x < g || x + g >= w || headY < 0 || y + 1.3f * g >= h
+                || y - headY < 1.55f * g || y - headY > 2.45f * g) return false;
+        for (int axis = x - Math.round(.7f * g); axis <= x - .37f * g; axis++) {
+            int shaft = 0, open = 0, shoulder = 0, tip = 0;
+            int end = y + Math.round(g);
+            for (int row = headY; row <= end; row++) {
+                int at = row * w + axis;
+                if ((paper[at] & 255) > 170) continue;
+                shaft++;
+                float dy = (row - y) / g;
+                if (dy > .58f) {
+                    int i = 1;
+                    while (i <= .42f * g && (paper[at + i] & 255) < 155) i++;
+                    if (i > .42f * g) shoulder++;
+                } else if (dy >= -1.25f && dy < .27f) {
+                    int i = Math.round(.25f * g);
+                    while (i < 1.23f * g && (paper[at + i] & 255) > 175) i++;
+                    if (dy < -.8f && i >= .4f * g && i <= .87f * g) tip++;
+                    if (dy > -.58f && i >= .79f * g && i < 1.23f * g) open++;
+                }
+            }
+            if (shaft >= .92f * (end - headY + 1) && shoulder >= .2f * g
+                    && open >= .45f * g && tip >= .15f * g) return true;
+        }
+        return false;
+    }
+
+
     /** A fixed shaft spanning every printed staff space cannot be a wide rest's diagonal tail. */
     static boolean staffSpanningShaft(
             byte[] gray,

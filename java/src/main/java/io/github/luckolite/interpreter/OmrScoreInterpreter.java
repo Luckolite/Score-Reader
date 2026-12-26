@@ -2371,6 +2371,8 @@ final class OmrScoreInterpreter {
         recoverCompactFilledChords(staffs, heads, recoveredFilledFragmentHeads, symbolComponents,
                 labels, gray, annotationGray, width, height, reservedHeads);
         recoverNarrowStacks(labels, gray, annotationGray, width, height, staffs, heads, recoveredFilledFragmentHeads);
+        recoverOpenSeconds(labels, gray, annotationGray, width, height, staffs, symbolComponents, heads,
+                reservedHeads, unlabelledHalfShafts, ruledHalfChordColumns);
         recoverOpposedHeads(symbolComponents, heads, staffs, labels, gray, annotationGray, width, height);
         heads.addAll(recoverSymbolBassChordMembers(labels, gray, annotationGray, width, height, staffs, heads));
         var closedTrebleDyads = recoverClosedTrebleDyads(gray, annotationGray, width, height, staffs,
@@ -43025,6 +43027,133 @@ final class OmrScoreInterpreter {
                 && independentHollowContours(gray, width, height, oval, gap);
     }
 
+    // At large scales the two bowls of a second can fragment into one symbol
+    // and a partial head. Reconstruct only two fully closed, printed bowls.
+    private static void recoverOpenSeconds(
+            byte[] labels, byte[] gray, byte[] raw, int width, int height, List<Staff> staffs,
+            List<Component> symbols, List<Component> heads, java.util.Set<Component> reserved,
+            Map<Component, Integer> shafts, Map<Component, Float> columns) {
+        if (!sameRaster(gray, raw) || !sameRaster(gray, labels)
+                || gray.length != (long) width * height) return;
+        boolean large = false;
+        for (var staff : staffs) if (staff.pitchGap >= 16) large = true;
+        if (!large || symbols.isEmpty()) return;
+        var seeds = new ArrayList<Component>();
+        for (var group : List.of(symbols, heads))
+            for (var item : group)
+                if (item.area >= 80 && item.maxX - item.minX >= 25) seeds.add(item);
+        for (var seed : seeds) {
+            var staff = nearestHeadStaff(staffs, seed.centerY);
+            if (staff == null) continue;
+            var pair = openSecond(labels, gray, raw, width, height, seed, staff);
+            if (pair == null) continue;
+            var left = pair.heads().get(0);
+            var right = pair.heads().get(1);
+            float gap = staff.pitchGap;
+            float x = (left.centerX + right.centerX) * .5f, y = (left.centerY + right.centerY) * .5f;
+            Component fragment = null, otherSide = null;
+            boolean conflict = false;
+            for (var other : heads) {
+                if (Math.abs(other.centerX - x) > 1.35f * gap || Math.abs(other.centerY - y) > .98f * gap)
+                    continue;
+                if (reserved.contains(other) || columns.containsKey(other)
+                        || Math.abs(other.centerY - y) > .5f * gap || other.minX < x - gap * 1.55f
+                        || other.maxX > x + gap * 1.55f || other.maxY - other.minY > 1.68f * gap) {
+                    conflict = true;
+                    break;
+                }
+                if (fragment == null) fragment = other;
+                else if (otherSide == null && (fragment.centerX - x) * (other.centerX - x) < 0
+                        && Math.abs(fragment.centerX - other.centerX) > .81f * gap
+                        && (fragment.centerY - other.centerY) * (fragment.centerX - other.centerX) < 0
+                        && Math.min(fragment.area, other.area) < .35f * gap * gap)
+                    otherSide = other;
+                else {
+                    conflict = true;
+                    break;
+                }
+            }
+            if (conflict) continue;
+            if (fragment != null) heads.remove(fragment);
+            if (otherSide != null) heads.remove(otherSide);
+            for (var part : pair.heads()) {
+                heads.add(part);
+                columns.put(part, left.centerX);
+                shafts.put(part, pair.stem());
+            }
+        }
+    }
+
+    private static StemmedPair openSecond(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, Component seed, Staff staff) {
+        float g = staff.pitchGap;
+        int w = seed.maxX - seed.minX + 1, h = seed.maxY - seed.minY + 1;
+        if (!(g >= 16 && g <= 36) || w < 1.7f * g || w > 2.65f * g || h < .92f * g || h > 1.8f * g
+                || seed.area < .32f * g * g) return null;
+        int center = (seed.minX + seed.maxX) / 2, mid = (seed.minY + seed.maxY) / 2;
+        if (center < 2 * g || center >= width - 2 * g || mid < 3 * g || mid >= height - 3 * g)
+            return null;
+        int seam = -1, stem = 0, best = 0, possible = 0;
+        for (int x = Math.round(center - .25f * g); x <= Math.round(center + .25f * g); x++) {
+            for (int direction = -1; direction <= 1; direction += 2) {
+                int hits = 0, ink = 0, visible = 0;
+                for (int dy = Math.round(g); dy < 2.7f * g; dy++) {
+                    int at = (mid - direction * dy) * width + x;
+                    if (labels[at] != OmrMeasurePostProcessor.STEM_OR_REST) continue;
+                    if (Math.min(gray[at] & 255, raw[at] & 255) < 155) visible++;
+                    int value = Math.max(gray[at] & 255, raw[at] & 255);
+                    if (value < 155) {
+                        hits++;
+                        ink += 255 - value;
+                    }
+                }
+                if (visible >= 1.2f * g) {
+                    if (possible == -direction) return null;
+                    possible = direction;
+                }
+                if (hits < 1.2f * g) continue;
+                if (ink > best) {
+                    best = ink;
+                    seam = x;
+                    stem = direction;
+                }
+            }
+        }
+        if (stem == 0) return null;
+        int mixed = 0;
+        for (int y = Math.round(mid - g); y <= mid + g; y++) {
+            for (int x = Math.round(seam - 1.15f * g); x <= seam + 1.15f * g; x++) {
+                int at = y * width + x;
+                if (labels[at] == OmrMeasurePostProcessor.SYMBOL
+                        && Math.max(gray[at] & 255, raw[at] & 255) < 155) mixed++;
+            }
+        }
+        if (mixed < .25f * g * g) return null;
+        float bottom = staff.pitchBottom + staff.pitchSlope * (seam - width * .5f);
+        int near = Math.round((bottom - mid) * 2 / g - .5f);
+        for (int offset = -1; offset <= 1; offset++) {
+            int step = near + offset;
+            if (step < 0 || step > 7) continue;
+            float lower = bottom - step * .5f * g;
+            if (Math.abs(lower - .25f * g - mid) > .36f * g) continue;
+            var left = openSecondMember(gray, raw, width, seam - .55f * g, lower, g);
+            if (left == null) continue;
+            var right = openSecondMember(gray, raw, width, seam + .55f * g, lower - .5f * g, g);
+            if (right != null) return new StemmedPair(List.of(left, right), stem);
+        }
+        return null;
+    }
+
+    private static Component openSecondMember(byte[] gray, byte[] raw, int width, float x, float y, float gap) {
+        int cx = Math.round(x), cy = Math.round(y), rx = Math.round(.55f * gap), ry = Math.round(.51f * gap);
+        if (miniatureSlit(gray, width, cx, cy, gap) < 78
+                || miniatureSlit(raw, width, cx, cy, gap) < 78) return null;
+        var member = new Component(Math.round(.76f * gap * gap), cx - rx, cx + rx, cy - ry, cy + ry, x, y);
+        return enclosedHollowInk(gray, width, member, true) && enclosedHollowInk(raw, width, member, true)
+                ? member : null;
+    }
+
+
     // At very small sizes a half-note bowl can be classified as an isolated symbol.
     // Require the shaft at the seam, two diagonally open bowls, and independent ink.
     private static void recoverSmallHollowSeconds(byte[] labels, byte[] gray, byte[] raw,
@@ -74710,6 +74839,19 @@ final class OmrScoreInterpreter {
                                 || PeakedTieGuide.isOnlyGuide(annotationGray, width, height, left, right, center, gap)))
                         continue;
                 }
+                if (!printedLedgerTie && current.event.measureIndex() == previous.event.measureIndex()
+                        && previous.event.beamCount() == 1 && current.event.beamCount() > 0
+                        && previous.event.augmentationDots() == 1 && current.event.augmentationDots() == 0
+                        && Math.abs(current.head.centerY - previous.head.centerY) <= gap * .16f
+                        && ShadedCompactTieRidge.separatedPair(guideGray, annotationGray, width, height,
+                                previous.head.centerX, previous.head.centerY, current.head.centerX,
+                                previous.event.staffStep(), gap)
+                        && result.stream().anyMatch(other -> other.event.staffIndex() == previous.event.staffIndex()
+                                && other.event.measureIndex() == previous.event.measureIndex()
+                                && other.event.staffStep() == previous.event.staffStep() + 1
+                                && Math.abs(other.head.centerX - previous.head.centerX) < gap * 1.4f
+                                && Math.abs(other.head.centerY - previous.head.centerY + .5f * gap) < .25f * gap))
+                    continue;
                 if (!printedLedgerTie && current.event.measureIndex() == previous.event.measureIndex()
                         && previous.event.beamCount() > 0
                         && previous.event.augmentationDots() == 1 && current.event.augmentationDots() == 0

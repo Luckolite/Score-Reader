@@ -279,4 +279,80 @@ public class ParallelManuscriptLanesTest {
         fill(348,215,7,7,65);
         assertSame(input,decode(input,ink.clone()));
     }
+    private ScorePageInterpretation dotted(List<Integer> tail,boolean mark) {
+        ink=new byte[W*H];
+        java.util.Arrays.fill(ink,(byte)240);
+        var notes=new ArrayList<ScoreNoteEvent>();
+        for (int j=0;j<5;j++) fill(130,210+j*16,440,1,145);
+        int x=175;
+        for (int j=0;j<=tail.size()+1;j++) {
+            int step=6+(j%3), y=210+(8-step)*8;
+            fill(x-6,y-6,13,13,50);
+            fill(x+1,y,3,274-y,45);
+            int depth=j==0?0:ScriptRailGroups.level(tail,j-1);
+            if (j!=2 && j!=4) notes.add(new ScoreNoteEvent(1,(x-130)/440f,step,1,3,y/(float)H,
+                    false,0,j==1?3:depth,ScoreNoteEvent.ACCIDENTAL_FROM_KEY,j==0?1:0));
+            if (j==0) {
+                if (mark) fill(x+51,y-3,6,6,45);
+                x+=92;
+                continue;
+            }
+            int bridge=j<=tail.size()?tail.get(j-1):0;
+            if (bridge>0) fill(x+1,270,36,8,50);
+            if (bridge==2) fill(x+1,257,36,7,50);
+            x+=bridge==0?48:34;
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0,130f/W,.02f,.98f),
+                new MeasureRegion(130f/W,570f/W,.02f,.98f)),notes);
+    }
+
+    @Test public void separatedDotAndBeamsMustCloseOnTheSameClock() {
+        for (var tail:List.of(List.of(2,0,1,1,1),List.of(2,0,1,0,2,1),List.of(2,0,1,2,0,1))) {
+            var page=dotted(tail,true);
+            var result=decode(page,ink.clone());
+            assertEquals(tail.toString(),tail.size()+2,result.notes().size());
+            assertEquals(1,result.notes().get(0).augmentationDots());
+            double duration=0;
+            for (var n:result.notes()) duration+=ScoreNoteTiming.writtenDurationBeats(n);
+            assertEquals(4,duration,0);
+        }
+    }
+
+    @Test public void rejectMissingDotThirdRailOrIncompleteTail() {
+        var tail=List.of(2,0,1,1,1);
+        dotted(tail,false);
+        var source=ink.clone();
+        var page=dotted(tail,true);
+        assertSame(page,decode(page,source));
+        var prepared=ink.clone();
+        fill(268,244,36,7,50);
+        source=ink;
+        ink=prepared;
+        assertSame(page,decode(page,source));
+        page=dotted(List.of(2,0,1,1),true);
+        assertSame(page,decode(page,ink.clone()));
+
+    }
+
+    @Test public void restMustBelongToRestoredHeadAndPrecedingNote() {
+        var page=dotted(List.of(2,0,1,1,1),true);
+        var notes=new ArrayList<>(page.notes());
+        notes.set(1,notes.get(1).withFollowingRest(.5f));
+        var marked=new ScorePageInterpretation(page.measures(),notes);
+        var rest=new ScoreRestEvent(1,171f/440,210f/H,20f/H,1,3,.5);
+        var aliased=marked.withRests(List.of(rest)).withClockContextSource(marked.clockContextSource().withRestCount(1));
+        assertTrue(decode(aliased,ink.clone()).rests().isEmpty());
+        var voice=new ScoreClockContextSource.VoiceGroup(1,1,3,"alto",0,ScoreClockContextSource.GroupKind.REST,
+                List.of(),List.of(0),"","test",ScoreClockContextSource.Status.OBSERVATION);
+        var context=new ScoreClockContextSource(ScoreClockContextSource.Origin.unavailable(),notes.size(),2,1,
+                List.of(),List.of(),List.of(),List.of(),List.of(),List.of(),List.of(voice),List.of(),List.of());
+        var owned=aliased.withClockContextSource(context);
+        assertSame(owned,decode(owned,ink.clone()));
+        var separate=aliased.withRests(List.of(new ScoreRestEvent(1,198f/440,210f/H,20f/H,1,3,.5)));
+        assertSame(separate,decode(separate,ink.clone()));
+        var wrongOwner=page.withRests(List.of(rest)).withClockContextSource(page.clockContextSource().withRestCount(1));
+        assertSame(wrongOwner,decode(wrongOwner,ink.clone()));
+        var otherMeter=page.withMeterChanges(List.of(new ScoreMeterChange(1,3,4)));
+        assertSame(otherMeter,decode(otherMeter,ink.clone()));
+    }
 }

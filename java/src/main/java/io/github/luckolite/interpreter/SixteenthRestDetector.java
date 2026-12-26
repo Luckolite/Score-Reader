@@ -4454,6 +4454,10 @@ final class SixteenthRestDetector {
                                                         ? 1
                                                         : thirtySecond ? .125 : eighth ? .5 : .25)
                                 * (dots.size() == 2 ? 1.75 : dots.size() == 1 ? 1.5 : 1);
+                if (quarter && duration == 1 && quarterBudget == null && right - left >= .75f * gap
+                        && right - left <= 1.7f * gap && RestShaftEvidence.ownsQuarter(
+                                gray, ownershipGray, width, height, Math.round(centerX * width),
+                                Math.round(centerY * height), staff, m, region, notes)) return;
                 ScoreRestEvent rest =
                         (quarterBudget == null || quarterBudget.allocate(1, 256)
                                 ? new ScoreRestEvent(

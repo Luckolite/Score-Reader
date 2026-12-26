@@ -369,4 +369,52 @@ final class ShadedCompactTieRidge {
         for (int i = start; i < end; i++) sum += values[i];
         return sum / (end - start);
     }
+
+    // Two vertically aligned dot disks beside a displaced second can
+    // resemble a short arc. A real tie must cross the corridor to its right.
+    static boolean separatedPair(byte[] paper, byte[] raw, int width, int height,
+            float left, float y, float right, int step, float gap) {
+        if (paper == null || raw == null || paper == raw || raw.length != (long) width * height
+                || paper.length != raw.length || !(gap >= 5.5f && gap <= 10)
+                || !(left > gap && right < width && right - left > 3 * gap && right - left < 5 * gap
+                        && y > 2 * gap && y + 2 * gap < height)) return false;
+        int top = Math.round(y - 1.55f * gap), bottom = Math.round(y + 1.55f * gap);
+        int stop = Math.round(right - .7f * gap);
+        int last = -1, streak = 0;
+        for (int x = Math.round(left + 1.35f * gap); x <= stop; x++) {
+            int starts = 0, previous = -1, count = 0;
+            boolean clear = true;
+            for (int row = top; row <= bottom; row++) {
+                int at = row * width + x;
+                int a = paper[at] & 255, b = raw[at] & 255;
+                if (a < 115 && b < 115) {
+                    if (previous != row - 1) starts++;
+                    previous = row;
+                    count++;
+                }
+                double line = (row - y) / gap - step * .5;
+                if (a < 84 || b < 127 || (a < 162 || b < 170) && Math.abs(line - Math.rint(line)) > .16)
+                    clear = false;
+            }
+            if (starts == 2 && count >= .55f * gap && count <= 1.15f * gap
+                    && x - left < 2.6f * gap && pairedCores(paper, raw, width, x, y, step, gap)) last = x;
+            streak = clear ? streak + 1 : 0;
+            if (last >= 0 && streak >= 2 && x - last <= .8f * gap) return true;
+        }
+        return false;
+    }
+
+    private static boolean pairedCores(byte[] a, byte[] b, int width, int x, float y, int step, float gap) {
+        float lower = y + (step % 2 == 0 ? .5f * gap : 0);
+        for (int i = 0; i <= 1; i++) {
+            int center = Math.round(lower - i * gap) * width + x;
+            int ink = 0;
+            for (int r = -1; r <= 1; r++) for (int k = -1; k <= 1; k++) {
+                int p = center + r * width + k;
+                if ((a[p] & 255) < 140 && (b[p] & 255) < 140) ink++;
+            }
+            if (ink < 4) return false;
+        }
+        return true;
+    }
 }
