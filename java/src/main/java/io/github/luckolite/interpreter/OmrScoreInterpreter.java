@@ -7982,32 +7982,69 @@ final class OmrScoreInterpreter {
             List<ScoreNoteEvent> notes,
             int measureCount) {
         if (gray == null || gray.length != (long) width * height) return notes;
+        var arcs = new ArrayList<BoundaryArc>();
         var result = new ArrayList<>(notes);
         for (int i = 0; i < notes.size(); i++) {
             var note = notes.get(i);
             int evidence = 0;
             if (note.measureIndex() != 0 && note.measureIndex() != measureCount - 1) continue;
-            boolean first = true, last = true;
+            boolean first = true, last = true, chord = false;
             for (var other : notes)
                 if (other.measureIndex() == note.measureIndex()
                         && other.staffIndex() == note.staffIndex()
                         && other.staffCount() == note.staffCount()) {
                     if (other.positionInMeasure() < note.positionInMeasure() - .018f) first = false;
-                    if (other.positionInMeasure() > note.positionInMeasure() + .018f) last = false;
+                    else if (other.positionInMeasure() > note.positionInMeasure() + .018f) last = false;
+                    else if (other.staffStep() != note.staffStep()
+                            && Math.abs(other.positionInMeasure() - note.positionInMeasure()) <= .018f)
+                        chord = true;
                 }
-            if (note.measureIndex() == 0 && first && note.leadingRestBeats() == 0)
-                for (int side : new int[] {-1, 1})
-                    if (hasSystemEndTieArc(
-                            labels, gray, width, height, detected.get(i), false, side))
-                        evidence |= side < 0 ? 1 : 2;
-            if (note.measureIndex() == measureCount - 1 && last && note.followingRestBeats() == 0)
-                for (int side : new int[] {-1, 1})
-                    if (hasSystemEndTieArc(
-                            labels, gray, width, height, detected.get(i), true, side))
-                        evidence |= side < 0 ? 4 : 8;
+            for (int end = 0; end < 2; end++) {
+                boolean outgoing = end == 1;
+                boolean atEdge = outgoing
+                        ? note.measureIndex() == measureCount - 1 && last && note.followingRestBeats() == 0
+                        : note.measureIndex() == 0 && first && note.leadingRestBeats() == 0;
+                if (!atEdge) continue;
+                var d = detected.get(i);
+                for (int side : new int[] {-1, 1}) {
+                    var ink = chord && note.kind() == ScoreNoteEvent.Kind.PITCHED
+                            ? new SystemTieInk() : null;
+                    var shoulder = new BoundaryShoulder(labels, gray, width, height, d, detected, outgoing, ink);
+                    if (!hasSystemEndTieArc(labels, gray, width, height, d, outgoing, side, shoulder))
+                        continue;
+                    int bit = (side < 0 ? 1 : 2) << (2 * end);
+                    evidence |= bit;
+                    if (ink != null) arcs.add(new BoundaryArc(i, bit, d, ink));
+                }
+            }
             if (evidence != 0) result.set(i, note.withBoundaryTies(evidence));
         }
+        for (var arc : arcs)
+            for (var owner : arcs)
+                if (owner.ownsSharedInk(arc)) {
+                    var event = result.get(arc.index);
+                    result.set(arc.index, event.withBoundaryTies(event.boundaryTies() & ~arc.bit));
+                    break;
+                }
         return result;
+    }
+
+    /** Two pitches may both see a bow on one side. Assign only the shared ink,
+     * never suppress a second bow merely because a chord has another tie. */
+    private record BoundaryArc(int index, int bit, DetectedNote note, SystemTieInk ink) {
+        boolean ownsSharedInk(BoundaryArc other) {
+            if (bit != other.bit || index == other.index) return false;
+            var e = note.event;
+            var f = other.note.event;
+            if (e.measureIndex() != f.measureIndex() || e.staffIndex() != f.staffIndex()
+                    || e.staffCount() != f.staffCount() || e.staffStep() == f.staffStep()
+                    || Math.abs(e.positionInMeasure() - f.positionInMeasure()) > .018f) return false;
+            boolean outgoing = bit >= 4;
+            float gap = Math.min(note.staffGap, other.note.staffGap);
+            float here = Math.abs(ink.nearY(outgoing) - note.head.centerY);
+            float there = Math.abs(other.ink.nearY(outgoing) - other.note.head.centerY);
+            return here <= .55f * gap && there - here >= .4f * gap && ink.overlaps(other.ink);
+        }
     }
 
     /**
@@ -20176,6 +20213,17 @@ final class OmrScoreInterpreter {
                 var b = notes.get(row.get(k + 1));
                 var c = notes.get(row.get(k + 2));
                 float g = b.staffGap;
+                if (a.event.staffCount() >= 3 && a.event.beamCount() == 0 && a.event.unbeamedDurationBeats() == 1
+                        && b.event.beamCount() == 1 && c.event.beamCount() == 1
+                        && plainRailMember(a.event) && plainRailMember(b.event) && plainRailMember(c.event)
+                        && b.head.centerX - a.head.centerX >= 3*g && b.head.centerX - a.head.centerX <= 6*g
+                        && (k == 0 || a.head.centerX - notes.get(row.get(k-1)).head.centerX >= 2*g)
+                        && EnsembleBeamThickness.returnedFlag(labels, gray, raw, w, h,
+                                Math.round(a.head.centerX), Math.round(a.head.centerY), g)) {
+                    notes.set(row.get(k), new DetectedNote(a.event.withBeamAndStem(1,-1,0), a.head, a.staffGap));
+                    downstems.add(a.head);
+                    continue;
+                }
                 if (a.event.beamCount() == 0 || b.event.beamCount() == 0
                         || a.event.stemDirection() != 0 && b.event.stemDirection() != 0 && c.event.stemDirection() != 0
                         || !plainRailMember(a.event) || !plainRailMember(b.event) || !plainRailMember(c.event)
@@ -72392,12 +72440,69 @@ final class OmrScoreInterpreter {
         return true;
     }
 
+    // Start with a narrowly missed filled end. A large page can have many
+    // weak beam tips but only a few split bodies near the admission boundary.
+    private static boolean recoverSplitBeamEnd(Component right, Staff staff, List<Component> heads,
+            List<Component> fragments, List<Component> filled, java.util.Set<Component> downstems,
+            java.util.Set<Component> eighths, byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        float g = staff.pitchGap;
+        int width = right.maxX-right.minX+1;
+        if (staff.count < 3 || !(g >= 9 && g <= 30)
+                || width >= .38f*g || width < .3f*g || width+1 <= .38f*g
+                || right.maxY-right.minY+1 < .52f*g || right.area < .11f*g*g || right.area > .22f*g*g
+                || !EnsembleBeamThickness.splitEnd(gray, raw, w, h,
+                        Math.round(right.centerX), Math.round(right.centerY), g)
+                || heads.contains(right)) return false;
+        Component left = null;
+        for (var a : heads) {
+            float dx = right.centerX-a.centerX, rise = a.centerY-right.centerY;
+            if (dx < 2.45f*g || dx > 4.6f*g || rise < .22f*g || rise > 1.1f*g || a.area < .46f*g*g)
+                continue;
+            if (left != null) return false;
+            left = a;
+        }
+        if (left == null) return false;
+        int x = Math.round(left.centerX), y = Math.round(left.centerY);
+        Component tip = null;
+        for (var other : heads) {
+            if (other == left || other.centerX <= x-g || other.centerX >= right.centerX+g
+                    || Math.abs(other.centerY-y) >= 3.4f*g) continue;
+            float dx = other.centerX-left.centerX, dy = other.centerY-left.centerY;
+            if (tip != null || dx < 0 || dx > g || dy < 2*g || dy > 3.4f*g
+                    || other.area < .18f*g*g || other.area > .38f*g*g
+                    || other.maxX-other.minX+1 > g || other.maxY-other.minY+1 > .95f*g) return false;
+            tip = other;
+        }
+        if (tip == null || !EnsembleBeamThickness.risingCorner(labels, gray, raw, w, h, x, y,
+                Math.round(right.centerX), Math.round(right.centerY),
+                Math.round(tip.centerX), Math.round(tip.centerY), g)) return false;
+        for (var b : fragments) {
+            if (b == right) continue;
+            float dx = b.centerX-x, rise = y-b.centerY;
+            if (dx >= 2.45f*g && dx <= 4.6f*g && rise >= .22f*g && rise <= 1.1f*g && b.area >= .11f*g*g
+                    && b.maxY-b.minY+1 >= .52f*g && b.maxX-b.minX+1 >= .3f*g) return false;
+        }
+        heads.remove(tip);
+        filled.remove(tip);
+        downstems.remove(tip);
+        eighths.remove(tip);
+        heads.add(right);
+        filled.add(right);
+        downstems.add(left);
+        downstems.add(right);
+        eighths.add(left);
+        eighths.add(right);
+        return true;
+    }
+
     private static void recoverCrossedCrowns(List<Staff> staffs, List<Component> heads, List<Component> filled,
             List<Component> fragments, java.util.Set<Component> downstems, java.util.Set<Component> eighths,
             byte[] labels, byte[] gray, byte[] raw, int w, int h) {
         for (var part : fragments) {
             Staff staff = nearestHeadStaff(staffs, part.centerY);
             if (staff == null) continue;
+            if (recoverSplitBeamEnd(part, staff, heads, fragments, filled, downstems, eighths,
+                    labels, gray, raw, w, h)) continue;
             float g = staff.pitchGap;
             if (part.area < g * g * .03f || part.area > g * g * .28f
                     || part.maxX - part.minX + 1 > g || part.maxY - part.minY + 1 > .65f * g) continue;
@@ -74512,13 +74617,98 @@ final class OmrScoreInterpreter {
         }
     }
 
-    private static final class SystemTieInk {
+    private interface ArcWitness {
+        boolean accept(int[] columns, float[] rows);
+    }
+
+    // A meter bowl and an accidental can contain a continuous short curve.
+    // A page has no preceding note to corroborate its incoming shoulder.
+    // At either end a displaced hollow head can also imitate a bow.
+    private record BoundaryShoulder(byte[] labels, byte[] gray, int width, int height,
+            DetectedNote note, List<DetectedNote> notes, boolean outgoing, SystemTieInk ink) implements ArcWitness {
+        @Override public boolean accept(int[] columns, float[] rows) {
+            return admissible(columns, rows) && (ink == null || ink.accept(columns, rows));
+        }
+
+        private boolean admissible(int[] columns, float[] rows) {
+            float gap = note.staffGap;
+            if (labels == null || labels.length != gray.length || !(gap >= 4 && gap <= 64)) return true;
+            int a = 0, b = rows.length - 1;
+            while (a <= b && !Float.isFinite(rows[a])) a++;
+            while (b >= a && !Float.isFinite(rows[b])) b--;
+            if (a >= b) return true;
+            int left = columns[a], right = columns[b];
+            if (left < 0 || right >= width || right - left > gap * 2.2f || right <= left) return true;
+            if (hollowSecondOwns(left, right, rows, a, b, gap)) return false;
+            if (outgoing) return true;
+            float center = note.head.centerY + (note.event.staffStep() - 4) * .5f * gap;
+            if (center - 2 * gap < 0 || center + 2 * gap >= height) return true;
+            int samples = 0, overlapping = 0;
+            for (int i = a; i <= b; i++) {
+                if (!Float.isFinite(rows[i])) continue;
+                samples++;
+                if (Math.abs(rows[i] - center) <= 2.05f * gap) overlapping++;
+            }
+            if (overlapping * 2 < samples) return true;
+            int occupied = 0, total = 0;
+            float area = (right - left + 1) * gap;
+            for (int band = -2; band < 2; band++) {
+                int ink = 0;
+                int start = (int) Math.ceil(center + (band + .14f) * gap);
+                int end = (int) Math.floor(center + (band + .86f) * gap);
+                for (int y = start; y <= end; y++) {
+                    for (int x = left; x <= right; x++) {
+                        int index = y * width + x;
+                        if (glyph(index) && (gray[index] & 255) < 165) ink++;
+                    }
+                }
+                if (ink >= .14f * area) occupied++;
+                total += ink;
+            }
+            return occupied < 3 || total < .85f * area;
+        }
+
+        private boolean glyph(int index) {
+            return labels[index] == OmrMeasurePostProcessor.SYMBOL
+                    || labels[index] == OmrMeasurePostProcessor.CLEF_OR_KEY;
+        }
+
+        // The lower rim of a hollow head is itself a bow. In a displaced
+        // second that rim can be claimed by both pitches at the same onset.
+        private boolean hollowSecondOwns(int left, int right, float[] rows, int a, int b, float gap) {
+            var e = note.event;
+            if (e.unbeamedDurationBeats() < 2 || e.beamCount() != 0 || right - left > 1.5f * gap)
+                return false;
+            for (var other : notes) {
+                var f = other.event;
+                if (other == note || e.measureIndex() != f.measureIndex() || e.staffIndex() != f.staffIndex()
+                        || e.staffCount() != f.staffCount() || Math.abs(e.staffStep() - f.staffStep()) != 1
+                        || f.unbeamedDurationBeats() < 2 || f.beamCount() != 0
+                        || Math.abs(e.positionInMeasure() - f.positionInMeasure()) > .018f) continue;
+                float separation = Math.abs(note.head.centerX - other.head.centerX);
+                if (separation < .65f * gap || separation > 1.5f * gap) continue;
+                boolean onRight = note.head.centerX > other.head.centerX;
+                var h = onRight == outgoing ? note.head : other.head;
+                if (left < h.minX - (outgoing ? .15f : .4f) * gap
+                        || right > h.maxX + (outgoing ? .4f : .15f) * gap) continue;
+                boolean inside = true;
+                for (int i = a; i <= b; i++) {
+                    if (Float.isFinite(rows[i]) && (rows[i] < h.minY - .3f * gap || rows[i] > h.maxY + .3f * gap))
+                        inside = false;
+                }
+                if (inside) return true;
+            }
+            return false;
+        }
+    }
+
+    private static final class SystemTieInk implements ArcWitness {
         int[] columns;
         float[] rows;
         private int firstRow;
         private int lastRow;
 
-        boolean accept(int[] columns, float[] rows) {
+        @Override public boolean accept(int[] columns, float[] rows) {
             this.columns = columns.clone();
             this.rows = rows.clone();
             firstRow = 0;
@@ -75883,13 +76073,13 @@ final class OmrScoreInterpreter {
 
     private static boolean hasSystemEndTieArc(
             byte[] labels, byte[] gray, int width, int height, DetectedNote note,
-            boolean outgoing, int side, SystemTieInk witness) {
+            boolean outgoing, int side, ArcWitness witness) {
         return hasSystemEndTieArc(labels, gray, width, height, note, outgoing, side, witness, false);
     }
 
     private static boolean hasSystemEndTieArc(
             byte[] labels, byte[] gray, int width, int height, DetectedNote note,
-            boolean outgoing, int side, SystemTieInk witness, boolean wideLedgerRelease) {
+            boolean outgoing, int side, ArcWitness witness, boolean wideLedgerRelease) {
         if (gray == null || gray.length != (long) width * height) return false;
         float gap = note.staffGap;
         int step = Math.max(2, Math.round(gap * .2f));
@@ -76384,7 +76574,7 @@ final class OmrScoreInterpreter {
     private static boolean hasContinuousTieArc(
             byte[] labels, byte[] gray, int width, int height, int left, int right,
             float centerY, float gap, Component target, int inkLimit, int requiredSide,
-            boolean strictContrast, boolean flatProfile, TieFrame frame, SystemTieInk witness) {
+            boolean strictContrast, boolean flatProfile, TieFrame frame, ArcWitness witness) {
         return hasContinuousTieArc(labels, gray, width, height, left, right, centerY, gap,
                 target, inkLimit, requiredSide, strictContrast, flatProfile, frame, witness, null);
     }
@@ -76392,7 +76582,7 @@ final class OmrScoreInterpreter {
     private static boolean hasContinuousTieArc(
             byte[] labels, byte[] gray, int width, int height, int left, int right,
             float centerY, float gap, Component target, int inkLimit, int requiredSide,
-            boolean strictContrast, boolean flatProfile, TieFrame frame, SystemTieInk witness,
+            boolean strictContrast, boolean flatProfile, TieFrame frame, ArcWitness witness,
             DenseTieArcContinuity.StrokeCache strokeCache) {
         // Boundary arc evidence needs raw pixels; semantic-only decoding remains supported.
         if (gray == null || gray.length != (long) width * height) return false;

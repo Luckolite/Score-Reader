@@ -508,8 +508,13 @@ final class EnsembleBeamThickness {
 
     private static boolean joins(byte[] labels, byte[] gray, byte[] raw, int w, int x, int y,
             float g, Section left, Section right) {
+        return joins(labels, gray, raw, w, x, y, g, left, right, false);
+    }
+
+    private static boolean joins(byte[] labels, byte[] gray, byte[] raw, int w, int x, int y,
+            float g, Section left, Section right, boolean corner) {
         int radius = Math.round(.7f * g), end = Math.max(left.lower, right.lower);
-        if (end - y < 2.2f * g || end - y > 4.5f * g || (raw[y * w + x] & 255) > 120) return false;
+        if (end - y < (corner ? 1.75f : 2.2f) * g || end - y > 4.5f * g || (raw[y * w + x] & 255) > 120) return false;
         long current = 1L << radius;
         int reached = 0;
         for (int row = y; row <= end; row++) {
@@ -517,7 +522,8 @@ final class EnsembleBeamThickness {
             for (int k = 0; k <= 2 * radius; k++) {
                 int at = row * w + x - radius + k;
                 if ((gray[at] & 255) > 165 || (raw[at] & 255) > 190) continue;
-                if (row - y > g && labels[at] == OmrMeasurePostProcessor.NOTEHEAD) return false;
+                if (row - y > g && labels[at] == OmrMeasurePostProcessor.NOTEHEAD
+                        && !(corner && right != EMPTY && row >= end - .5f*g)) return false;
                 ink |= 1L << k;
                 if ((raw[at] & 255) < 135 && (gray[at] & 255) < 145) dark |= 1L << k;
             }
@@ -542,5 +548,93 @@ final class EnsembleBeamThickness {
         int required = (left == EMPTY ? 0 : left.upper == 0 ? 1 : 3)
                 | (right == EMPTY ? 0 : right.upper == 0 ? 4 : 12);
         return (reached & required) == required;
+    }
+
+    static boolean splitEnd(byte[] gray, byte[] raw, int w, int h, int x, int y, float g) {
+        return gray != null && raw != null && gray != raw && gray.length == (long)w*h && raw.length == gray.length
+                && x >= g && y >= g && x+g < w && y+g < h && filledEnd(gray,raw,w,x,y,g);
+    }
+
+    private static boolean filledEnd(byte[] gray, byte[] raw, int w, int x, int y, float g) {
+        int rx = Math.round(.7f*g), ry = Math.round(.48f*g), count = 0, wide = 0;
+        for (int v = y-ry; v <= y+ry; v++) {
+            int row = 0;
+            for (int i = v*w+x-rx; i <= v*w+x+rx; i++)
+                if ((gray[i]&255) < 145 && (raw[i]&255) < 125) row++;
+            if (row > .48f*g) wide++;
+            count += row;
+        }
+        return count >= .44f*g*g && count <= 1.1f*g*g && wide >= .5f*g;
+    }
+
+    // A slanted shaft can end in a small, head-shaped mask on its beam.
+    // Follow the solid rail to a second shaft before reassigning that mask.
+    static boolean risingCorner(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int ax, int ay, int bx, int by, int cx, int cy, float g) {
+        if (labels == null || gray == null || raw == null || gray == raw || labels.length != (long) w*h
+                || gray.length != labels.length || raw.length != labels.length || !(g >= 9 && g <= 30)
+                || ax < g || bx + g >= w || by < g || ay + 4*g >= h
+                || bx - ax < 2.55f*g || bx - ax > 4.5f*g || ay - by < .25f*g || ay - by > g
+                || cx < ax || cx - ax > .95f*g || cy - ay < 2.15f*g || cy - ay > 3.2f*g) return false;
+        if (!filledEnd(gray, raw, w, ax, ay, g) || !filledEnd(gray, raw, w, bx, by, g)) return false;
+        int radius = Math.round(.7f*g);
+        int start = ax + radius, end = bx - radius, first = 0, last = 0;
+        for (int x = start; x <= end; x++) {
+            int upper = 0, lower = 0, symbols = 0;
+            for (int y = ay + Math.round(.65f*g); y < ay + 3.15f*g; y++) {
+                int at = y*w+x;
+                if ((gray[at]&255) >= 145 || (raw[at]&255) >= 140) continue;
+                if (upper == 0) upper = y;
+                if (lower != 0 && y != lower+1) return false;
+                lower = y;
+                if (labels[at] == OmrMeasurePostProcessor.SYMBOL) symbols++;
+            }
+            int depth = lower-upper+1, center = (upper+lower)/2;
+            if (depth < .42f*g || depth > 1.06f*g || last > 0 && Math.abs(center-last) > .23f*g
+                    || x > cx + .5f*g && symbols < .52f*depth) return false;
+            if (first == 0) first = center;
+            last = center;
+        }
+        if (Math.abs(first-cy) > .58f*g || first-last < .22f*g || first-last > 1.3f*g) return false;
+        return joins(labels, gray, raw, w, ax, ay, g, EMPTY, new Section(0,first), true)
+                && joins(labels, gray, raw, w, bx, by, g, new Section(0,last), EMPTY, true);
+    }
+
+    // A handwritten flag can turn upward at the end of a slanted shaft.
+    // Trace its narrow unbroken base and require a rise on both sides.
+    static boolean returnedFlag(byte[] labels, byte[] gray, byte[] raw, int w, int h, int x, int y, float g) {
+        if (!(g >= 9 && g <= 30) || labels == null || gray == null || raw == null || gray == raw
+                || labels.length != (long) w*h || gray.length != labels.length || raw.length != labels.length
+                || x < g || x + 2.5f*g >= w || y < g || y + 4*g >= h || !filledEnd(gray,raw,w,x,y,g))
+            return false;
+        int first = -1, last = -1, base = -1, turn = -1, previous = -1, stop = -1;
+        int limit = x + Math.round(2.3f*g);
+        for (int u = x; u <= limit; u++) {
+            int top = -1, bottom = -1;
+            for (int v = y + Math.round(1.7f*g); v <= y + Math.round(3.5f*g); v++) {
+                int i = v*w+u;
+                if ((raw[i]&255) >= 165 || (gray[i]&255) >= 160) continue;
+                if (labels[i] == OmrMeasurePostProcessor.NOTEHEAD) return false;
+                if (labels[i] != OmrMeasurePostProcessor.SYMBOL) continue;
+                if (top == -1) top = v;
+                if (bottom > 0 && v != bottom+1) return false;
+                bottom = v;
+            }
+            if (bottom < 0) break;
+            if (bottom - top > .5f*g || previous > 0 && (top > last+1 || bottom < previous-1)) return false;
+            if (u == x) first = top;
+            if (bottom > base) {
+                base = bottom;
+                turn = u;
+            }
+            last = bottom;
+            stop = u;
+            previous = top;
+            if (u == limit) return false;
+        }
+        if (base-y < 2.5f*g || base-y > 3.25f*g || turn-x < .3f*g || turn-x > 1.5f*g
+                || base-first < .6f*g || base-last < .2f*g || base-previous < .28f*g
+                || stop-turn < .42f*g || stop-x < 1.1f*g) return false;
+        return joins(labels, gray, raw, w, x, y, g, EMPTY, new Section(0,base), true);
     }
 }

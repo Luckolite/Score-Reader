@@ -94,4 +94,76 @@ public class MixedBeamEndingTest {
         raw[Y * W + B] = (byte) 240;
         assertEquals(-1, EnsembleBeamThickness.bodyBelowCap(gray, raw, W, H, B, Y - 4, GAP));
     }
+
+    private void risingPair() {
+        Arrays.fill(raw,(byte)235);
+        Arrays.fill(gray,(byte)230);
+        Arrays.fill(labels,(byte)0);
+        for (int i = 0; i < 2; i++) {
+            int x = A + i*48, y = Y - i*8;
+            for (int v = y; v <= Y + 40 - i*14; v++) mark(x,v,OmrMeasurePostProcessor.SYMBOL,65);
+            for (int dx = -8; dx <= 8; dx++) for (int dy = -7; dy <= 7; dy++)
+                if (dx*dx + dy*dy <= 55) mark(x+dx,y+dy,OmrMeasurePostProcessor.NOTEHEAD,65);
+        }
+        for (int i = 0; i <= 48; i++) {
+            int y = Y + 40 - Math.round(14f*i/48);
+            for (int dy = -4; dy <= 4; dy++)
+                mark(A+i,y+dy,i < 10 ? OmrMeasurePostProcessor.NOTEHEAD : OmrMeasurePostProcessor.SYMBOL,65);
+        }
+    }
+
+    private boolean corner() {
+        return EnsembleBeamThickness.risingCorner(labels,gray,raw,W,H,A,Y,A+48,Y-8,A+5,Y+40,GAP);
+    }
+
+    @Test public void cornerNeedsTwoBodiesAndBothShafts() {
+        risingPair();
+        assertTrue(corner());
+        raw[(Y+13)*W+A] = (byte)230;
+        assertFalse(corner());
+        risingPair();
+        gray[(Y+13)*W+A+48] = (byte)230;
+        assertFalse(corner());
+        risingPair();
+        for (int dy = -8; dy <= 8; dy++)
+            for (int dx = -8; dx <= 8; dx++)
+                if (dx != 0) raw[(Y-8+dy)*W+A+48+dx] = (byte)230;
+        assertFalse(corner());
+    }
+
+    @Test public void conflictingOrInterruptedRailVetoesOwnership() {
+        risingPair();
+        for (int dx = 21; dx <= 28; dx++) mark(A+dx,Y+20,OmrMeasurePostProcessor.SYMBOL,65);
+        assertFalse(corner());
+        risingPair();
+        for (int dy = 20; dy <= 40; dy++) raw[(Y+dy)*W+A+21] = (byte)230;
+        assertFalse(corner());
+    }
+
+    private void drawFlag() {
+        Arrays.fill(gray, (byte)230);
+        Arrays.fill(raw, (byte)235);
+        Arrays.fill(labels,(byte)0);
+        for (int dx = -7; dx <= 7; dx++) for (int dy = -7; dy <= 7; dy++)
+            if (dx*dx+dy*dy <= 49) mark(A+dx,Y+dy,OmrMeasurePostProcessor.NOTEHEAD,65);
+        for (int v = 4; v <= 36; v++) mark(A-1,Y+v,OmrMeasurePostProcessor.SYMBOL,65);
+        for (int dx = 0; dx <= 24; dx++) {
+            int base = Y + 46 - Math.round(.07f*(dx-12)*(dx-12));
+            for (int dy = 0; dy < 3; dy++) mark(A+dx,base-dy,OmrMeasurePostProcessor.SYMBOL,65);
+        }
+    }
+
+    @Test public void flagNeedsAnOpenReturnAndAnAttachedShaft() {
+        drawFlag();
+        assertTrue(EnsembleBeamThickness.returnedFlag(labels, gray, raw, W, H, A, Y, GAP));
+        raw[(Y+18)*W+A-1] = (byte)235;
+        assertFalse(EnsembleBeamThickness.returnedFlag(labels, gray, raw, W, H, A, Y, GAP));
+        drawFlag();
+        for (int u = A+14; u <= A+25; u++) for (int v = Y+25; v <= Y+48; v++)
+            gray[v*W+u] = (byte)235;
+        assertFalse(EnsembleBeamThickness.returnedFlag(labels, gray, raw, W, H, A, Y, GAP));
+        drawFlag();
+        mark(A+13,Y+33,OmrMeasurePostProcessor.SYMBOL,65);
+        assertFalse(EnsembleBeamThickness.returnedFlag(labels, gray, raw, W, H, A, Y, GAP));
+    }
 }

@@ -165,6 +165,13 @@ final class StaffGeometryReview {
     }
 
     static Pair undersampled(ScorePageInterpretation score, byte[] labels, byte[] gray, int w, int h) {
+        return undersampled(score, labels, gray, w, h, false);
+    }
+
+    // When the clock already requires a reread, keep its source geometry
+    // for checking flagged durations even on slightly larger staves.
+    static Pair undersampled(ScorePageInterpretation score, byte[] labels, byte[] gray, int w, int h,
+            boolean rhythm) {
         if (score == null || w >= 2048 || w < 1024 || labels == null || labels.length != (long) w * h
                 || score.meterChanges().size() > 2
                 || score.measures().size() < 3 || score.notes().size() < 8 || score.openingPickup()
@@ -178,7 +185,8 @@ final class StaffGeometryReview {
         var last = score.measures().get(score.measures().size() - 1);
         if (Math.abs(last.bottom() - first.top()) * h > 280) return null;
         var frame = frame(gray, w, h, first.left(), last.right());
-        if (frame == null || frame.step() * h > 7.5f) return null;
+        if (frame == null || frame.step() * h > 10
+                || frame.step() * h > 7.5f && !rhythm) return null;
         int gap = Math.round(frame.step() * h);
         for (int hand = 0; hand < 2; hand++) {
             int bottom = Math.round((hand == 0 ? frame.upper() : frame.lower()) * h);

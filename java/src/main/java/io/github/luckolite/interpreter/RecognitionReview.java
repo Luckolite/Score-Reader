@@ -202,7 +202,7 @@ final class RecognitionReview {
     static ReviewRequest plan(ScorePageInterpretation score, ScoreMeterChange initial,
             int width, int pageIndex, int[] flags, byte[] labels, byte[] source, int height) {
         boolean rhythm = requestReview(score, initial, width, pageIndex, flags);
-        var pair = pairReview(score, initial, pageIndex, labels, source, width, height);
+        var pair = pairReview(score, initial, pageIndex, labels, source, width, height, rhythm);
         if (score == null || score.notes().size() < 8 || score.measures().size() < 2)
             return new ReviewRequest(rhythm, List.of(), pair);
         var positions = StaffGeometryReview.inspect(score, labels, source, width, height);
@@ -359,12 +359,17 @@ final class RecognitionReview {
             .thenComparingInt(ScoreNoteEvent::staffStep).thenComparingDouble(ScoreNoteEvent::positionInMeasure);
 
     // Two separate reads must preserve the physical owner of every pitch.
-    // Accept new eighths only in overfull lines, when the opposite staff agrees and the
+    // Accept new eighths only where the peer staff or a printed flag confirms them and the
     // entire alternate closes both hands and retains every other written value.
     private static boolean closesChords(ScorePageInterpretation a, ScorePageInterpretation b,
             ScoreMeterChange initial) {
+        return closesChords(a, b, initial, null);
+    }
+
+    private static boolean closesChords(ScorePageInterpretation a, ScorePageInterpretation b,
+            ScoreMeterChange initial, StaffGeometryReview.Pair detail) {
         if (a.notes().size() != b.notes().size() || !a.meterChanges().equals(b.meterChanges())
-                || !a.rests().isEmpty() || !crowdedChords(a, initial)) return false;
+                || !a.rests().isEmpty() || detail == null && !crowdedChords(a, initial)) return false;
         var first = new ArrayList<>(a.notes());
         var second = new ArrayList<>(b.notes());
         first.sort(WRITTEN_ORDER);
@@ -373,7 +378,8 @@ final class RecognitionReview {
         var before = chordLines(a);
         var after = chordLines(b);
         var spans = measureSpans(a, initial);
-        if (!before.keySet().equals(after.keySet())) return false;
+        if (!before.keySet().equals(after.keySet())
+                || detail != null && before.size() != 2 * a.measures().size()) return false;
         boolean changed = false;
         for (var entry : after.entrySet()) {
             var key = entry.getKey();
@@ -381,7 +387,8 @@ final class RecognitionReview {
             var next = entry.getValue();
             if (old.sum > next.sum) {
                 var peer = new Lane(key.bar(), 1 - key.staff());
-                if (!samePulse(next, after.get(peer)) || !samePulse(after.get(peer), before.get(peer))
+                if (detail == null && (!samePulse(next, after.get(peer))
+                        || !samePulse(after.get(peer), before.get(peer)))
                         || a.measures().get(key.bar()).cadenceQuarterBeats() != 0) return false;
             }
             if (old.ambiguous || next.ambiguous || old.columns != next.columns
@@ -403,11 +410,27 @@ final class RecognitionReview {
             if (before.get(key).sum <= after.get(key).sum || x.beamCount() != 0 || y.beamCount() != 1
                     || x.unbeamedDurationBeats() != 1 || y.unbeamedDurationBeats() != 0
                     || y.augmentationDots() != 0 || x.tiedFromPrevious() || x.boundaryTies() != 0) return false;
+            if (detail != null && !visibleFlag(detail, xb, y)) return false;
             changed = true;
         }
         return changed && suspectMeasures(b, initial).length == 0;
     }
 
+
+    // The reported attack can be the centre of a single oval or the shared
+    // shaft between two displaced heads. Trace the shaft before testing its hook.
+    static boolean visibleFlag(StaffGeometryReview.Pair detail, double x, ScoreNoteEvent n) {
+        if (n.stemDirection() < 0) return false;
+        int w = detail.width(), h = detail.source().length / w;
+        float gap = w * detail.unitX();
+        for (int offset = 0; offset <= 1; offset++) {
+            var stem = PairedTremoloInk.stem(detail.source(), w, h, x * w - offset * .6 * gap,
+                    n.pageY() * h, gap, 1);
+            if (stem != null && OmrScoreInterpreter.printedUpFlag(detail.source(), w, h, stem, gap))
+                return true;
+        }
+        return false;
+    }
 
     private static boolean improvesRhythm(ScorePageInterpretation a, ScorePageInterpretation b,
             ScoreMeterChange initial) {
@@ -622,13 +645,13 @@ final class RecognitionReview {
 
     private static StaffGeometryReview.Pair pairReview(ScorePageInterpretation score, ScoreMeterChange initial,
             int pageIndex,
-            byte[] labels, byte[] source, int width, int height) {
+            byte[] labels, byte[] source, int width, int height, boolean rhythm) {
         if (width >= 2048 || width < 1024 || score == null
                 || pageIndex > 0 && score.keyChanges().isEmpty()
                 || score.meterChanges().isEmpty() && (pageIndex > 0
                         || initial != null && (initial.numerator() != 4 || initial.denominator() != 4))) return null;
         for (var n : score.notes()) if (!previewOwner(n)) return null;
-        return StaffGeometryReview.undersampled(score, labels, source, width, height);
+        return StaffGeometryReview.undersampled(score, labels, source, width, height, rhythm);
     }
 
     // Re-reading a small, dense system must resolve the clocks on both
@@ -637,7 +660,7 @@ final class RecognitionReview {
             StaffGeometryReview.Pair original, byte[] labels, byte[] gray, int width, int height) {
         if (original == null || a == null || labels == null || labels.length != (long) width * height
                 || b == null || b.openingPickup() || !sameContext(a, b)
-                || b.measures().size() < 3 || b.notes().size() <= a.notes().size()
+                || b.measures().size() < 3 || b.notes().size() < a.notes().size()
                 || a.notes().isEmpty() || !a.rests().isEmpty() || !sameClock(a, b)) return false;
         if (!a.keyChanges().equals(b.keyChanges()) && !(a.keyChanges().isEmpty()
                 && b.keyChanges().size() == 1 && b.keyChanges().get(0).measureIndex() == 0
@@ -650,6 +673,9 @@ final class RecognitionReview {
                 || Math.abs(frame.lower() - original.lower()) > .3f * original.step()
                 || Math.abs(frame.step() - original.step()) > .12f * original.step()
                 || !StaffGeometryReview.joined(b, frame, gray, width, height)) return false;
+        if (b.notes().size() == a.notes().size())
+            return a.measures().size() == b.measures().size() && closesChords(a, b, null, frame);
+        if (original.unitX() * original.width() > 7.501f) return false;
         var lines = chordLines(b);
         var spans = measureSpans(b, null);
         if (lines.size() != 2 * spans.length) return false;

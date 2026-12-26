@@ -186,4 +186,24 @@ public class StaffPairReviewTest {
         assertFalse(StaffGeometryReview.supported(original, frame, paper, mask, w, h, .5f, n));
     }
 
+
+    @Test public void sharedShaftNeedsAVisibleReturnAtItsOwnTip() {
+        int w = 300, h = 180;
+        byte[] ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 255);
+        var frame = new StaffGeometryReview.Pair(0, 0, 16f / h, 16f / w, 70, w, ink);
+        var n = new ScoreNoteEvent(0, .5f, 4, 0, 2, 140f / h, false, 0, 1,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);
+        for (int y = 80; y <= 140; y++) Arrays.fill(ink, y * w + 99, y * w + 102, (byte) 0);
+        assertFalse(RecognitionReview.visibleFlag(frame, 100d / w, n));
+        for (int d = 0; d <= 34; d++) {
+            int x = 100 + Math.round(20 * (float) Math.sin(Math.PI * d / 34));
+            Arrays.fill(ink, (80 + d) * w + x, (80 + d) * w + x + 3, (byte) 0);
+        }
+        assertTrue(RecognitionReview.visibleFlag(frame, 100d / w, n));
+        assertTrue(RecognitionReview.visibleFlag(frame, 91d / w, n));
+        assertFalse(RecognitionReview.visibleFlag(frame, 140d / w, n));
+        for (int y = 116; y <= 135; y++) Arrays.fill(ink, y * w + 99, y * w + 102, (byte) 255);
+        assertFalse(RecognitionReview.visibleFlag(frame, 100d / w, n));
+    }
 }
