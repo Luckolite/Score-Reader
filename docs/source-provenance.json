@@ -8248,13 +8248,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "52774ec7796377aa08baa3067fd90633701ddd4a344cb5029b402dfa72f8c89b",
+      "source_sha256": "6419634e06331523dc3102941547de1d02a8e093654da4f4a9dd6d5d0b42cf38",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "52774ec7796377aa08baa3067fd90633701ddd4a344cb5029b402dfa72f8c89b",
+      "source_normalized_sha256": "6419634e06331523dc3102941547de1d02a8e093654da4f4a9dd6d5d0b42cf38",
       "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters.",
-      "standalone_sha256": "6dff99bd84887fd9defc6a1fa4f2080cd2449309830c08216cfecee100678f05",
-      "reviewed_app_commit": "aae4731e2d63b84117ba15ff50ee0a27b28e74ff",
+      "standalone_sha256": "f1b287a3a0474d417f056954debec94e39ae69e4e45edfd1c4a80258abd86e96",
+      "reviewed_app_commit": "ae5e37b7a9e1f1212dcef3ef8e91ea4234eada02",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -8273,7 +8273,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "6dff99bd84887fd9defc6a1fa4f2080cd2449309830c08216cfecee100678f05",
+      "standalone_normalized_sha256": "f1b287a3a0474d417f056954debec94e39ae69e4e45edfd1c4a80258abd86e96",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8315,7 +8315,7 @@
       "local_integration_review": "Merge the verified detached-staff grouping proof with the separately reviewed staff-angle and barline improvements. Existing platform-specific admission and raster selection remain.",
       "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata.",
       "release_gate_review": "Paired barline recovery proves a genuinely missing continuous lower-axis segment before treating a lower bar as covered; interrupted upper connectors require bilateral local dark contrast. Both changed method bodies are identical; existing platform-specific geometry adapters are retained. Nine inherited geometry failures and 40 retained controls passed per runtime.",
-      "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence."
+      "accuracy_review": "Require independent notehead clearance before a thin joined bar can be reinstated. Preserve shaft decisions when model labels are incomplete."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -33417,12 +33417,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ThinJoinedRuleTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ThinJoinedRuleTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "19a583247eb1751f430853302cf8dcdd224f1e6335d0a0e2e29b8bea5b464043",
-      "source_normalized_sha256": "19a583247eb1751f430853302cf8dcdd224f1e6335d0a0e2e29b8bea5b464043",
-      "standalone_sha256": "5d6957022a7c561bdc1da1f32745059cc4b5ea18008c4e9a7ceabf2a97e9de76",
-      "standalone_normalized_sha256": "5d6957022a7c561bdc1da1f32745059cc4b5ea18008c4e9a7ceabf2a97e9de76",
-      "reviewed_app_commit": "aae4731e2d63b84117ba15ff50ee0a27b28e74ff",
-      "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence."
+      "source_sha256": "e646b2eaa2bc52644218864d43459950f74c855bec87bc23b761b413bba0ae5b",
+      "source_normalized_sha256": "e646b2eaa2bc52644218864d43459950f74c855bec87bc23b761b413bba0ae5b",
+      "standalone_sha256": "0f5e6eb74ffc8914a8a33db161ad48a00eb0c3be235a3c114ca16bf8e2611c50",
+      "standalone_normalized_sha256": "0f5e6eb74ffc8914a8a33db161ad48a00eb0c3be235a3c114ca16bf8e2611c50",
+      "reviewed_app_commit": "ae5e37b7a9e1f1212dcef3ef8e91ea4234eada02",
+      "accuracy_review": "Require independent notehead clearance before a thin joined bar can be reinstated. Preserve shaft decisions when model labels are incomplete."
     },
     "TempoWordEvidenceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TempoWordEvidenceTest.java",

@@ -3651,7 +3651,8 @@ final class OmrMeasurePostProcessor {
                         continue;
                     if (!work.pay(16L * depth, 0)) return;
                     if (!compactBarAxis(labels, gray, source, width, x, top, from, to, bottom)) continue;
-                    if (!work.pay(7000, 2048)) return;
+                    if (!work.pay(7000 + 192L * depth, 2304)) return;
+                    if (!clearJoinedAxis(labels, gray, source, width, x, top, from, to, bottom)) continue;
                     int ruleInk = gap < 8 ? 195 : 170;
                     if (!horizontalStaffBeside(gray, width, height, x, upper.top,
                                     upper.gap, upper.slope, upper.track, ruleInk, 3)
@@ -3664,6 +3665,29 @@ final class OmrMeasurePostProcessor {
             }
             system.boundaries = cuts;
         }
+    }
+
+    // This fallback only recovers uncontested thin rules. A note touching the
+    // axis must pass the earlier independent-shaft proof, including when the
+    // segmentation clipped its body or missed a hollow head.
+    static boolean clearJoinedAxis(byte[] labels, byte[] gray, byte[] source, int width,
+            int x, int top, int upperBottom, int lowerTop, int bottom) {
+        int height = gray.length / width;
+        float upperGap = (upperBottom - top) * .25f, lowerGap = (bottom - lowerTop) * .25f;
+        float gap = Math.max(upperGap, lowerGap);
+        int radius = (int) Math.floor(.4f * gap);
+        if (x < radius || x + radius >= width) return false;
+        for (int y = Math.max(0, top - radius); y <= Math.min(height - 1, bottom + radius); y++)
+            for (int u = x - radius; u <= x + radius; u++)
+                if (labels[y * width + u] == NOTEHEAD) return false;
+        float[] upper = new float[5], lower = new float[5];
+        for (int j = 0; j < 5; j++) {
+            upper[j] = top + j * upperGap;
+            lower[j] = lowerTop + j * lowerGap;
+        }
+        return GrandStaffBarlineInk.grandThinAxis(gray, width, x, top, bottom, gap, upper, lower)
+                && (gray == source || GrandStaffBarlineInk.grandThinAxis(
+                        source, width, x, top, bottom, gap, upper, lower));
     }
 
     /** At miniature scale the entire joining stroke can occupy one column.

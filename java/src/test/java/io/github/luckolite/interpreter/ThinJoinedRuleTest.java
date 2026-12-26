@@ -67,4 +67,27 @@ public class ThinJoinedRuleTest {
         }
         assertFalse(supported());
     }
+
+    private boolean clear() {
+        return OmrMeasurePostProcessor.clearJoinedAxis(labels,gray,raw,W,X,TOP,UPPER,LOWER,BOTTOM);
+    }
+
+    @Test public void miniatureRuleCannotBypassNearbyHeadOwnership() {
+        assertTrue(clear());
+        labels[(TOP + 2) * W + X - 2] = OmrMeasurePostProcessor.NOTEHEAD;
+        assertTrue(supported());
+        assertFalse(clear());
+    }
+
+    @Test public void eitherRasterCanRevealAnUnlabelledShoulder() {
+        for (byte[] plane : new byte[][]{raw, gray}) {
+            int at = (TOP + 9) * W + X;
+            Arrays.fill(plane, at - 3, at + 4, (byte) 40);
+            assertTrue(supported());
+            assertFalse(clear());
+            Arrays.fill(plane, at - 3, at + 4, (byte) 255);
+            plane[at] = 100;
+        }
+        assertTrue(clear());
+    }
 }
