@@ -1275,8 +1275,42 @@ final class ScoreDynamicsDetector {
     }
 
 
+    private static final java.util.regex.Pattern LITERAL_LEVEL =
+            java.util.regex.Pattern.compile("(?i)(?:p{1,3}|f{1,3}|mp|mf)[.,:;]?");
+
+    /** Competing literal readings of substantially the same glyph are not two instructions. */
+    private static List<PlayingTechniqueDetector.Word> withoutConflictingLiteralLevels(
+            List<PlayingTechniqueDetector.Word> words) {
+        var literals = new ArrayList<PlayingTechniqueDetector.Word>();
+        for (var word : words) {
+            if (word.text() == null || word.text().length() > 6) continue;
+            if (LITERAL_LEVEL.matcher(word.text().strip()).matches() && CompoundDynamicEvidence.valid(word))
+                literals.add(word);
+        }
+        if (literals.size() < 2) return words;
+        literals.sort(Comparator.comparingDouble(PlayingTechniqueDetector.Word::left));
+        var rejected = new HashSet<PlayingTechniqueDetector.Word>();
+        for (int i = 0; i < literals.size(); i++) {
+            var first = literals.get(i);
+            float firstLevel = level(first.text());
+            for (int j = i + 1; j < literals.size(); j++) {
+                var second = literals.get(j);
+                if (second.left() >= first.right()) break;
+                float overlapX = Math.min(first.right(), second.right()) - second.left();
+                float overlapY = Math.min(first.bottom(), second.bottom()) - Math.max(first.top(), second.top());
+                if (overlapX >= .8f * Math.max(first.right() - first.left(), second.right() - second.left())
+                        && overlapY >= .8f * Math.max(first.bottom() - first.top(), second.bottom() - second.top())
+                        && firstLevel != level(second.text())) {
+                    rejected.add(first);
+                    rejected.add(second);
+                }
+            }
+        }
+        return rejected.isEmpty() ? words : words.stream().filter(word -> !rejected.contains(word)).toList();
+    }
+
     private static Detection detectDirectionCore(
-            List<PlayingTechniqueDetector.Word> words,
+            List<PlayingTechniqueDetector.Word> candidates,
             List<PlayingTechniqueDetector.Staff> staffs,
             List<MeasureRegion> measures,
             List<ScoreNoteEvent> notes,
@@ -1285,6 +1319,7 @@ final class ScoreDynamicsDetector {
             int height,
             byte[] ownershipGray,
             boolean paperProposals, byte[] original) {
+        var words = withoutConflictingLiteralLevels(candidates);
         List<ScoreDynamicChange> result = new ArrayList<>();
         var compounds = new HashMap<ScoreDynamicChange, PlayingTechniqueDetector.Word>();
         var arrivalLevels = new ArrayList<PrintedHairpinArrival.Level>();
