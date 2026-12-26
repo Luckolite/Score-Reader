@@ -842,13 +842,12 @@ class Interpreter:
         if _pdf_detail is not None:
             fallback = original
             original = lambda: _pdf_detail(fallback, gray.shape)
-        # A pipelined PDF page may have closed by the time the decoder asks for
-        # a second scale. Keep the luminance only for explicit alternate widths.
+        # A page may have closed by the time Java requests another scale.
+        # Only retain extra detail when the first pass actually downsampled it.
         review = None
-        if (fixed_width is not None and fixed_width != 2048 and fixed_width >= 1024
-                and getattr(self, "_retry_uncertain", True) and isinstance(image, Image.Image)
-                and not annotations.get("tabWords") and not annotations.get("meters")
-                and gray.shape[0] * 2048 / fixed_width < 9764):
+        if (1024 <= gray.shape[1] < 2048 and getattr(self, "_retry_uncertain", True)
+                and isinstance(image, Image.Image) and image.width > gray.shape[1] and not annotations.get("tabWords")
+                and round(gray.shape[0] * 2048 / gray.shape[1]) * 2048 <= 20_000_000):
             review = grayscale(image, 2048)
         return _PreparedPage(gray, labels, annotations, corrected, original, review)
 
@@ -934,15 +933,20 @@ class Interpreter:
                 result = decode(arguments + [option, str(response)], max(gray.size, w * h))
                 if result.pop("cropAccepted", False):
                     corrected = paper
-            if (result.pop("reviewRequest", False) and meter is _DEFAULT_METER
-                    and page_index in (None, 0) and not annotations.get("meters")
-                    and getattr(prepared, "review_gray", None) is not None
-                    and "--crop-source" not in arguments):
-                review = prepared.review_gray
-                worker = Interpreter(self._model_path, self._threads)
-                if worker.model_sha256 != self.model_sha256:
-                    raise ValueError("The recognition model changed during a page read")
+            deep = result.pop("deepReviewRequested", False)
+            target = 1792 if gray.shape[1] == 2048 else 2048
+            if (result.pop("reviewRequest", False) and getattr(self, "_retry_uncertain", True)
+                    and not cropped and "--crop-source" not in arguments
+                    and (deep or (meter is _DEFAULT_METER and page_index in (None, 0)
+                                  and not annotations.get("meters")))
+                    and round(gray.shape[0] * target / gray.shape[1]) * target <= 20_000_000):
                 try:
+                    review = getattr(prepared, "review_gray", None)
+                    if review is None:
+                        review = grayscale(Image.fromarray(gray), target)
+                    worker = Interpreter(self._model_path, self._threads)
+                    if worker.model_sha256 != self.model_sha256:
+                        raise ValueError("The recognition model changed during a page read")
                     mask = self._predict_review(worker, review)
                     paper = worker.paper_whitening.correct(review, mask)
                     response = Path(folder) / "review.bin"
@@ -956,6 +960,9 @@ class Interpreter:
                     # Optional analysis can run out of time after a usable first read.
                     result["recognitionReview"] = {"unavailable": True}
                     candidate = {}
+                if candidate.get("pitchDisputes"):
+                    result["recognitionReview"] = dict(analysisWidth=review.shape[1], analysisHeight=review.shape[0],
+                                                       retainedOriginal=True, pitchDisputes=candidate["pitchDisputes"])
                 if candidate.pop("reviewAccepted", False):
                     # The caller's coordinate system stays fixed across rereads.
                     result, corrected = candidate, paper
@@ -963,7 +970,7 @@ class Interpreter:
                         event["x"] *= gray.shape[1] / review.shape[1]
                         event["y"] *= gray.shape[0] / review.shape[0]
                     result["height"], result["width"] = gray.shape
-                    result["recognitionReview"] = dict(analysisWidth=2048, analysisHeight=review.shape[0])
+                    result["recognitionReview"] = dict(analysisWidth=review.shape[1], analysisHeight=review.shape[0])
             suggestion = result.pop("suggestedOpeningMeter", None)
             written_clock_proved = result.pop("suggestedOpeningMeterWrittenClock", False) is True
             if (suggestion is not None and meter is _DEFAULT_METER and page_index in (None, 0)

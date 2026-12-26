@@ -160,3 +160,37 @@ class RecognitionReviewTest(unittest.TestCase):
         self.assertEqual(2, count)
         self.assertTrue(result["recognitionReview"]["unavailable"])
         self.assertEqual([dict(x=100, y=40)], result["events"])
+
+    def test_deep_review_uses_a_lazy_alternate_scale_and_restores_page_coordinates(self):
+        for enabled, accepted in ((True, True), (False, False), (True, False)):
+            engine = reader.Interpreter.__new__(reader.Interpreter)
+            engine._model_path, engine._threads, engine.model_sha256 = Path("custom"), 2, "model"
+            engine._retry_uncertain = enabled
+            gray = np.full((64, 2048), 180, np.uint8)
+            prepared = reader._PreparedPage(gray, np.zeros_like(gray), {},
+                WhiteningResult(gray, False, "raw", "raw"))
+            worker = Mock(model_sha256="model")
+            worker.predict.side_effect = np.zeros_like
+            worker.paper_whitening.correct.side_effect = lambda img, _: WhiteningResult(img, False, "new", "new")
+
+            def decode(args, pixels):
+                if "--review-raster" in args:
+                    payload = Path(args[-1]).read_bytes()
+                    self.assertEqual(36 + 3 * 1792 * 56, len(payload))
+                    self.assertEqual(56, struct.unpack(">i", payload[32:36])[0])
+                    output = (dict(events=[dict(x=896, y=28)], reviewAccepted=True) if accepted else
+                              dict(pitchDisputes=[dict(measureIndex=1, preference=0)]))
+                else:
+                    output = dict(events=[dict(x=12, y=6)], reviewRequest=True, deepReviewRequested=True)
+                Path(args[1]).write_text(json.dumps(output), encoding="utf-8")
+
+            with patch.object(reader, "Interpreter", return_value=worker):
+                result = engine._decode_page(prepared, (6, 8), 0, 2, None, run_decoder=decode)
+            self.assertNotIn("deepReviewRequested", result)
+            self.assertEqual(int(enabled), worker.predict.call_count)
+            self.assertEqual([dict(x=1024, y=32)] if accepted else [dict(x=12, y=6)], result["events"])
+            if enabled:
+                self.assertEqual(1792, result["recognitionReview"]["analysisWidth"])
+                if not accepted:
+                    self.assertTrue(result["recognitionReview"]["retainedOriginal"])
+                    self.assertEqual(0, result["recognitionReview"]["pitchDisputes"][0]["preference"])

@@ -175,16 +175,20 @@ public final class Main {
         if (result == null) {
             result = decodePage(labels, gray, decoderGray, width, height,
                     annotations, physicalPage, initialMeter, initialKey, standardViolin, false, null);
-            if (width != 2048 && physicalPage <= 0 && annotations.tabWords().isEmpty()
+            if (width >= 1024 && annotations.tabWords().isEmpty()
                     && ((List<?>) result.get("tablatureWarnings")).isEmpty()
                     && result.get("score") instanceof ScorePageInterpretation score
-                    && RecognitionReview.shouldRetry(score, initialMeter,
+                    && RecognitionReview.requestReview(score, initialMeter, width, physicalPage,
                             (int[]) result.getOrDefault("timingReviewMeasures", new int[0]))) {
                 if (review != null) {
                     var alternative = reviewPage(review, gray, width, height, annotations, physicalPage,
-                            initialMeter, initialKey, standardViolin, score);
+                            initialMeter, initialKey, standardViolin, score, result);
                     if (alternative != null) result = alternative;
-                } else if (cropRequest != null) result.put("reviewRequest", true);
+                } else if (cropRequest != null) {
+                    result.put("reviewRequest", true);
+                    if (physicalPage > 0 || width == 2048 || !score.meterChanges().isEmpty())
+                        result.put("deepReviewRequested", true);
+                }
             }
         }
         Files.writeString(Path.of(args[1]), json(result) + "\n", StandardCharsets.UTF_8);
@@ -192,25 +196,31 @@ public final class Main {
 
     private static Map<String,Object> reviewPage(Path response, byte[] preview, int width, int height,
             SheetInterpreter.Annotations annotations, int physicalPage, ScoreMeterChange initial,
-            int key, boolean violin, ScorePageInterpretation primary) throws Exception {
+            int key, boolean violin, ScorePageInterpretation primary, Map<String, Object> original) throws Exception {
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(response)))) {
             if (!Arrays.equals(in.readNBytes(32), java.security.MessageDigest.getInstance("SHA-256").digest(preview)))
                 throw new IOException("Review does not match page");
             int h = in.readInt();
-            if (h <= 0 || (long) h * 2048 > 20_000_000
-                    || Math.abs((double) h * width / 2048 - height) > 1.6)
+            int target = RecognitionReview.retryWidth(width);
+            if (h <= 0 || (long) h * target > 20_000_000
+                    || Math.abs((double) h * width / target - height) > 1.6)
                 throw new IOException("Invalid review dimensions");
-            byte[] raw = new byte[h * 2048], mask = new byte[raw.length], corrected = new byte[raw.length];
+            byte[] raw = new byte[h * target], mask = new byte[raw.length], corrected = new byte[raw.length];
             in.readFully(raw);
             in.readFully(mask);
             in.readFully(corrected);
             if (in.read() != -1) throw new IOException("Trailing review bytes");
-            if (!TablatureDecoder.detect(raw, 2048, h).isEmpty()) return null;
-            var candidate = decodePage(mask, raw, corrected, 2048, h, annotations,
+            if (!TablatureDecoder.detect(raw, target, h).isEmpty()) return null;
+            var candidate = decodePage(mask, raw, corrected, target, h, annotations,
                     physicalPage, initial, key, violin, false, null);
-            if (!((List<?>) candidate.get("tablatureWarnings")).isEmpty()
-                    || !RecognitionReview.preferRetry(primary, (ScorePageInterpretation) candidate.get("score"),
-                            initial)) return null;
+            if (!((List<?>) candidate.get("tablatureWarnings")).isEmpty()) return null;
+            var alternate = (ScorePageInterpretation) candidate.get("score");
+            if (!RecognitionReview.preferRetry(primary, alternate, initial, physicalPage <= 0 && width != 2048)) {
+                // A musical preference can explain an optical dispute, never replace a printed pitch.
+                var disputes = PitchContextReview.rank(primary, alternate);
+                if (!disputes.isEmpty()) original.put("pitchDisputes", disputes);
+                return null;
+            }
             candidate.put("reviewAccepted", true);
             return candidate;
         }

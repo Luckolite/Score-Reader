@@ -13366,12 +13366,12 @@
         "scope": "Unanchored measure-count split guard and raster wiring. Broader source differences remain subject to review."
       },
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
-      "source_sha256": "de22bdf1915f6659aee80e22cd7884200349a80f4cd9dc9cd68eb73e0f81d848",
-      "source_normalized_sha256": "f988c8553bdba39e62c29d0ee061eb27b53ff6e2e45a6cdd7d8ed6d061916601",
+      "source_sha256": "70339059f4b4dac689b3e641c51654750d29a2a51f69d81aa2491e96a1e07aaa",
+      "source_normalized_sha256": "70339059f4b4dac689b3e641c51654750d29a2a51f69d81aa2491e96a1e07aaa",
       "standalone_sha256": "e9dd57770b05c07edccaaa728c933b5b260d65fa424cc0b20a15ce299b8c4854",
       "license": "Apache-2.0",
       "review_note": "Both runtimes require two independently supported single rails and complete shaft ownership before closing a six-eighth bass lane. Shared timing uses the retained beam groups. The standalone source can also receive an explicit inherited meter while the generated app scanner uses the retained page meter.",
-      "reviewed_app_commit": "fe2a1a15b3222a45e76d32203aa7327da724ee8c",
+      "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13614,7 +13614,8 @@
       "sequence90_review": "Retain the original header for independent bracket recovery. Never restore a dismissed instrument-name column.",
       "sequence104_review": "Native entry passes the exact provisional crop meter to the paired pulse resolver. Standalone SheetInterpreter already resolves pulse before Main suggests a cropped meter. Verified identical score fields with 6/8 in both decoders.",
       "sequence105_review": "The repeated opening clock runs before secondary beam reconciliation on both paths. The guide generator includes the hook from its shared completion fragment. Standalone also checks the supplied meter.",
-      "local_integration_review": "Retain app/worker guide template and standalone inline adapter. Run retained beam consensus on later pages, then B108 closing-rest and ledger-tuplet stages."
+      "local_integration_review": "Retain app/worker guide template and standalone inline adapter. Run retained beam consensus on later pages, then B108 closing-rest and ledger-tuplet stages.",
+      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -15006,10 +15007,10 @@
     },
     "java/src/main/java/io/github/luckolite/interpreter/Main.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
-      "reviewed_sha256": "82e14c30dcecbdd4d5950f25b74c00a735deb0bd50055d809dcbe5c2a2ef1d3e",
+      "reviewed_sha256": "e00f2f4b893cedf5b67f83f5e855c64c5f2b32f996e3dfc3d1c84d91b27606dc",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "056710066a58d3c3555a4de879860b549b89c382e287bc8cc0af466b3a4f9dd4",
+      "standalone_sha256": "e00f2f4b893cedf5b67f83f5e855c64c5f2b32f996e3dfc3d1c84d91b27606dc",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
       "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
@@ -15024,8 +15025,9 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "056710066a58d3c3555a4de879860b549b89c382e287bc8cc0af466b3a4f9dd4",
-      "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide."
+      "standalone_normalized_sha256": "e00f2f4b893cedf5b67f83f5e855c64c5f2b32f996e3dfc3d1c84d91b27606dc",
+      "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
+      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -22503,13 +22505,14 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
+      "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "056710066a58d3c3555a4de879860b549b89c382e287bc8cc0af466b3a4f9dd4",
-      "standalone_normalized_sha256": "056710066a58d3c3555a4de879860b549b89c382e287bc8cc0af466b3a4f9dd4",
+      "standalone_sha256": "e00f2f4b893cedf5b67f83f5e855c64c5f2b32f996e3dfc3d1c84d91b27606dc",
+      "standalone_normalized_sha256": "e00f2f4b893cedf5b67f83f5e855c64c5f2b32f996e3dfc3d1c84d91b27606dc",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
-      "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter."
+      "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
+      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
     },
     "PenultimateHarmonicQuarterClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClock.java",
@@ -22732,12 +22735,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "f4e5ca95d43b06a7128cc94b191418a5e8f6a047673f342ad854d15a52e1343b",
-      "standalone_normalized_sha256": "f4e5ca95d43b06a7128cc94b191418a5e8f6a047673f342ad854d15a52e1343b",
-      "source_sha256": "c377068926cf2c8cd87cf97e955df510932151cd9965abee56dc83640586f916",
-      "source_normalized_sha256": "c377068926cf2c8cd87cf97e955df510932151cd9965abee56dc83640586f916",
-      "reviewed_app_commit": "ffa657ea0ee5622d7c96316f68eafd70e962d61d",
-      "layout_review": "Package rename only. Both readers share layout and timing checks."
+      "standalone_sha256": "497968cad533826ab093a1f2c828dcf0e0d84cf6e409a5c7b6ea1523d039193e",
+      "standalone_normalized_sha256": "497968cad533826ab093a1f2c828dcf0e0d84cf6e409a5c7b6ea1523d039193e",
+      "source_sha256": "21a7633b5350ff4dd00e70377d35d1fea07e50f1111cb2144dd848ce3804cf4b",
+      "source_normalized_sha256": "21a7633b5350ff4dd00e70377d35d1fea07e50f1111cb2144dd848ce3804cf4b",
+      "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
+      "layout_review": "Package rename only. Both readers share layout and timing checks.",
+      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -25772,11 +25776,12 @@
       "source_sha256": "5a89f227dfdfd555cc686663b34768d973e6085371289c67c633f2617f7b4f03",
       "source_normalized_sha256": "5a89f227dfdfd555cc686663b34768d973e6085371289c67c633f2617f7b4f03",
       "standalone_path": "src/sheet_music_recognition/reader.py",
-      "standalone_sha256": "436d28315b9fb928ff9c0a6cc15d9d9b6a8b961aa2f06da0074004df9128db85",
-      "standalone_normalized_sha256": "436d28315b9fb928ff9c0a6cc15d9d9b6a8b961aa2f06da0074004df9128db85",
-      "reviewed_app_commit": "ceb6089bb9a82ea6394e948aadbbfdae3276bec4",
+      "standalone_sha256": "8b17edd21db750367b75f68fa85a95d63ea865fb2597ad137f89433253e18698",
+      "standalone_normalized_sha256": "8b17edd21db750367b75f68fa85a95d63ea865fb2597ad137f89433253e18698",
+      "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
       "license": "Apache-2.0",
-      "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback."
+      "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback.",
+      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
     },
     "LocalStaffAssignmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalStaffAssignmentTest.java",
@@ -32524,13 +32529,14 @@
       "source_path": "tools/guide-sources/fragments/guide-completion.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
-      "source_sha256": "975e6ad561a34478963c9a70cae38279e059790e615dd3246987077283949dfa",
-      "source_normalized_sha256": "13f0a7c77420432bd054237c7d2ccb2284af876733c8cbb82ce0c4c1ed2fbba2",
+      "source_sha256": "e88b99013a9b8faed864d5cba39e2ebe22a1c8e26599e3800fe2a184b703ed1e",
+      "source_normalized_sha256": "e88b99013a9b8faed864d5cba39e2ebe22a1c8e26599e3800fe2a184b703ed1e",
       "standalone_sha256": "e9dd57770b05c07edccaaa728c933b5b260d65fa424cc0b20a15ce299b8c4854",
       "standalone_normalized_sha256": "54b04d42a82a32a9c0ccdb3fad245062e417732cb57aa376465f8cd3158b3400",
-      "reviewed_app_commit": "fe2a1a15b3222a45e76d32203aa7327da724ee8c",
+      "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Both runtimes require two independently supported single rails and complete shaft ownership before closing a six-eighth bass lane. Shared timing uses the retained beam groups. The standalone source can also receive an explicit inherited meter while the generated app scanner uses the retained page meter."
+      "review_note": "Both runtimes require two independently supported single rails and complete shaft ownership before closing a six-eighth bass lane. Shared timing uses the retained beam groups. The standalone source can also receive an explicit inherited meter while the generated app scanner uses the retained page meter.",
+      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
     },
     "CompoundEighthLanesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundEighthLanesTest.java",
@@ -32565,6 +32571,61 @@
       "standalone_normalized_sha256": "ca8d337df35ca127e18ccace92c2933d4a5954fe8f314296fdd3252b1c46b4a4",
       "reviewed_app_commit": "206c03635fec25178221b1f422da4621d9a7ebe6",
       "accuracy_review": "Separate staff crossings from secondary beams and staccato using unmodified ink. Align source-owned terminal extents in standalone playback and notation."
+    },
+    "AdaptiveReviewTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/AdaptiveReviewTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AdaptiveReviewTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "6f7c259064fd86b4741e73ea804727b75598ba43663cd67c329df0d8cd409394",
+      "source_normalized_sha256": "6f7c259064fd86b4741e73ea804727b75598ba43663cd67c329df0d8cd409394",
+      "standalone_sha256": "b6701fe4c0d8252598e894288e9efdec09e639a491ae21f2c41cf4b36f937bb7",
+      "standalone_normalized_sha256": "b6701fe4c0d8252598e894288e9efdec09e639a491ae21f2c41cf4b36f937bb7",
+      "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
+      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
+    },
+    "MusicalContextReview.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/MusicalContextReview.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MusicalContextReview.java",
+      "license": "Apache-2.0",
+      "source_sha256": "74095a34f6c4f573f64cdd139430c6f1fc73e67ce3fe515c5ca0c2bb5e777237",
+      "source_normalized_sha256": "74095a34f6c4f573f64cdd139430c6f1fc73e67ce3fe515c5ca0c2bb5e777237",
+      "standalone_sha256": "59a9813d86cf364e4457a1194831e4632364f286bea367fe0763bdcde197b197",
+      "standalone_normalized_sha256": "59a9813d86cf364e4457a1194831e4632364f286bea367fe0763bdcde197b197",
+      "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
+      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
+    },
+    "MusicalContextReviewTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MusicalContextReviewTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MusicalContextReviewTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "ee75ed770b1a6264444354bebcd679208a8869aeed27c653faf5b8249b23790b",
+      "source_normalized_sha256": "ee75ed770b1a6264444354bebcd679208a8869aeed27c653faf5b8249b23790b",
+      "standalone_sha256": "0cbe7a99eea590bb77a54ba46e85d380723693f729bbf0671e6622b90cfc8a86",
+      "standalone_normalized_sha256": "0cbe7a99eea590bb77a54ba46e85d380723693f729bbf0671e6622b90cfc8a86",
+      "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
+      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
+    },
+    "PitchContextReview.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PitchContextReview.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PitchContextReview.java",
+      "license": "Apache-2.0",
+      "source_sha256": "629f06ee6d6e20248e19832ddfe9caafb7c545c7114ed05e175a3c7539381636",
+      "source_normalized_sha256": "629f06ee6d6e20248e19832ddfe9caafb7c545c7114ed05e175a3c7539381636",
+      "standalone_sha256": "7b6eee77ecc2646773b341d937ee26070814ddc76a385a45dcb87f00235469a5",
+      "standalone_normalized_sha256": "7b6eee77ecc2646773b341d937ee26070814ddc76a385a45dcb87f00235469a5",
+      "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
+      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
+    },
+    "PitchContextReviewTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PitchContextReviewTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PitchContextReviewTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "087db91efc25458704c73bf3d6aaaf3eda56e84ff23607571f4af9d08cee67c1",
+      "source_normalized_sha256": "087db91efc25458704c73bf3d6aaaf3eda56e84ff23607571f4af9d08cee67c1",
+      "standalone_sha256": "319722172cc3d68b9b3ee0c5837a40423765bc02d614c0049bbe6983413d3eae",
+      "standalone_normalized_sha256": "319722172cc3d68b9b3ee0c5837a40423765bc02d614c0049bbe6983413d3eae",
+      "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
+      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
     }
   },
   "finite_curved_approach_review": {

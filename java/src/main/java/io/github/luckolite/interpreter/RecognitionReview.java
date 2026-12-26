@@ -76,15 +76,7 @@ final class RecognitionReview {
 
     static int[] suspectMeasures(ScorePageInterpretation score, ScoreMeterChange initial) {
         var conflicts = new Conflicts(score.measures().size());
-        float[] beats = new float[score.measures().size()];
-        for (var meter : score.meterChanges())
-            if (meter.measureIndex() < beats.length) beats[meter.measureIndex()] = meter.quarterBeats();
-        float span = initial == null ? 4 : initial.quarterBeats();
-        for (int m = 0; m < beats.length; m++) {
-            if (beats[m] > 0) span = beats[m];
-            int shortBar = score.measures().get(m).cadenceQuarterBeats();
-            beats[m] = shortBar > 0 ? shortBar : span;
-        }
+        float[] beats = measureSpans(score, initial);
         try (var session = ScoreNoteTiming.beginTimingSession(score)) {
             boolean grace = score.notes().stream().anyMatch(ScoreNoteTiming::grace);
             for (var note : score.notes()) {
@@ -99,6 +91,166 @@ final class RecognitionReview {
         return conflicts.indices();
     }
 
+    private static float[] measureSpans(ScorePageInterpretation score, ScoreMeterChange initial) {
+        float[] beats = new float[score.measures().size()];
+        for (var meter : score.meterChanges())
+            if (meter.measureIndex() >= 0 && meter.measureIndex() < beats.length) beats[meter.measureIndex()] = meter.quarterBeats();
+        float span = initial == null ? 4 : initial.quarterBeats();
+        for (int m = 0; m < beats.length; m++) {
+            if (beats[m] > 0) span = beats[m];
+            int shortBar = score.measures().get(m).cadenceQuarterBeats();
+            beats[m] = shortBar > 0 ? shortBar : span;
+        }
+        return beats;
+    }
+
+    // A second reading can be useful outside the opening piano system. Time and
+    // horizontal spacing alone are never authority to rewrite a printed value.
+    private record Lane(int bar, int staff) {}
+
+    private static final class Line {
+        final List<ScoreNoteEvent> attacks = new ArrayList<>();
+        double beats;
+        float last = -1;
+        boolean ambiguous;
+
+        void add(ScoreNoteEvent n) {
+            double value = ScoreNoteTiming.writtenDurationBeats(n);
+            if (!metrical(n) || !Double.isFinite(value) || value <= 0 || n.crossStaffBeam()
+                    || n.leadingRestBeats() > 0 || n.followingRestBeats() > 0
+                    || n.positionInMeasure() - last < .018f) ambiguous = true;
+            last = n.positionInMeasure();
+            attacks.add(n);
+            beats += value;
+        }
+    }
+
+    // Exclude chords, concurrent rests and unmeasured values. An overfull line
+    // is a reason to inspect its original marks, never a reason to trim a note.
+    private record Review(Map<Lane, Double> excess, boolean alignedConflict) {}
+
+    private static Review inspect(ScorePageInterpretation score, ScoreMeterChange initial) {
+        var lines = new HashMap<Lane, Line>();
+        for (var n : score.notes()) {
+            if (n.measureIndex() < 0 || n.measureIndex() >= score.measures().size()
+                    || n.staffIndex() < 0 || n.staffIndex() >= n.staffCount()) return new Review(Map.of(), false);
+            var lane = new Lane(n.measureIndex(), n.staffIndex());
+            lines.computeIfAbsent(lane, k -> new Line()).add(n);
+        }
+        for (var rest : score.rests()) lines.remove(new Lane(rest.measureIndex(), rest.staffIndex()));
+        float[] spans = measureSpans(score, initial);
+        var result = new HashMap<Lane, Double>();
+        lines.forEach((lane, line) -> {
+            int m = lane.bar();
+            if (!line.ambiguous && line.attacks.size() >= 3 && !(m == 0 && score.openingPickup())
+                    && score.measures().get(m).cadenceQuarterBeats() == 0
+                    && line.beats > spans[m] + .001) result.put(lane, line.beats - spans[m]);
+        });
+        for (var lane : result.keySet()) {
+            var target = lines.get(lane);
+            if (target.attacks.get(0).staffCount() < 3) continue;
+            int peers = 0;
+            for (int direction : new int[] {-1, 1}) {
+                for (int offset = 1; offset <= 2; offset++) {
+                    var peer = lines.get(new Lane(lane.bar(), lane.staff() + direction * offset));
+                    if (peer == null || peer.ambiguous || Math.abs(peer.beats - spans[lane.bar()]) > .001)
+                        continue;
+                    if (aligned(target.attacks, peer.attacks) && ++peers == 2)
+                        return new Review(result, true);
+                }
+            }
+        }
+        return new Review(result, false);
+    }
+
+    static boolean needsDeepReview(ScorePageInterpretation score, ScoreMeterChange initial, int[] flags) {
+        if (score == null || score.notes().size() < 6 || score.measures().size() < 2
+                || !score.multiRestGroups().isEmpty()) return false;
+        var review = inspect(score, initial);
+        if (review.alignedConflict()) return true;
+        var over = review.excess();
+        if (over.isEmpty()) return false;
+        int[] suspect = flags == null ? suspectMeasures(score, initial) : flags;
+        for (var lane : over.keySet())
+            if (Arrays.binarySearch(suspect, lane.bar()) >= 0) return true;
+        return false;
+    }
+
+    // A shared clock can hide a bad value by squeezing it into the bar.
+    private static boolean aligned(List<ScoreNoteEvent> target, List<ScoreNoteEvent> peer) {
+        if (target.size() != peer.size()) return false;
+        for (int i = 0; i < target.size(); i++)
+            if (target.get(i).staffCount() != peer.get(i).staffCount()
+                    || Math.abs(target.get(i).positionInMeasure() - peer.get(i).positionInMeasure()) > .012f)
+                return false;
+        return true;
+    }
+
+    static boolean requestReview(ScorePageInterpretation score, ScoreMeterChange initial,
+            int width, int pageIndex, int[] flags) {
+        if (pageIndex <= 0 && width != 2048)
+            return shouldRetry(score, initial, flags);
+        return needsDeepReview(score, initial, flags);
+    }
+
+    static int retryWidth(int width) {
+        return width == 2048 ? 1792 : 2048;
+    }
+
+    private static boolean sameContext(ScorePageInterpretation a, ScorePageInterpretation b) {
+        if (a.firstMeasureNumber() != b.firstMeasureNumber() || !a.tempoChanges().equals(b.tempoChanges())
+                || !a.dynamicChanges().equals(b.dynamicChanges()) || !a.techniqueChanges().equals(b.techniqueChanges())
+                || !a.expressiveEvents().equals(b.expressiveEvents())
+                || !a.playbackDirections().equals(b.playbackDirections())
+                || !a.multiRestGroups().equals(b.multiRestGroups()) || a.rests().size() != b.rests().size())
+            return false;
+        for (int i = 0; i < a.rests().size(); i++) {
+            var x = a.rests().get(i);
+            var y = b.rests().get(i);
+            if (x.measureIndex() != y.measureIndex() || x.staffIndex() != y.staffIndex()
+                    || x.staffCount() != y.staffCount() || x.kind() != y.kind()
+                    || x.durationBeats() != y.durationBeats()
+                    || Math.abs(x.positionInMeasure() - y.positionInMeasure()) > .04) return false;
+        }
+        return true;
+    }
+
+    private static boolean improvesRhythm(ScorePageInterpretation a, ScorePageInterpretation b,
+            ScoreMeterChange initial) {
+        if (!a.meterChanges().equals(b.meterChanges()) || !sameWrittenNotes(a.notes(), b.notes())) return false;
+        var before = inspect(a, initial).excess();
+        if (before.isEmpty()) return false;
+        var after = inspect(b, initial).excess();
+        if (!before.entrySet().containsAll(after.entrySet()) || after.size() >= before.size()) return false;
+        var musical = MusicalContextReview.compare(a, b);
+        if (!musical.safe()) return false;
+        int[] old = suspectMeasures(a, initial), next = suspectMeasures(b, initial);
+        if (next.length >= old.length && !musical.favoursRetry()) return false;
+        for (int m : next) if (Arrays.binarySearch(old, m) < 0) return false;
+        var changes = new HashMap<Lane, Double>();
+        for (int i = 0; i < a.notes().size(); i++) {
+            var x = a.notes().get(i);
+            var y = b.notes().get(i);
+            if (Math.abs(x.positionInMeasure() - y.positionInMeasure()) > .04
+                    || Math.abs(x.pageY() - y.pageY()) > .012 || x.stemDirection() != y.stemDirection())
+                return false;
+            if (x.beamCount() == y.beamCount() && x.unbeamedDurationBeats() == y.unbeamedDurationBeats()
+                    && x.augmentationDots() == y.augmentationDots()) continue;
+            var lane = new Lane(x.measureIndex(), x.staffIndex());
+            if (!before.containsKey(lane) || after.containsKey(lane)
+                    || !musical.favoursRetry() && (Arrays.binarySearch(old, lane.bar()) < 0
+                            || Arrays.binarySearch(next, lane.bar()) >= 0))
+                return false;
+            changes.merge(lane, ScoreNoteTiming.writtenDurationBeats(x)
+                    - ScoreNoteTiming.writtenDurationBeats(y), Double::sum);
+        }
+        if (changes.size() != before.size() - after.size()) return false;
+        for (var entry : changes.entrySet())
+            if (!Double.isFinite(entry.getValue())
+                    || Math.abs(before.get(entry.getKey()) - entry.getValue()) > .001) return false;
+        return true;
+    }
+
     // The adapter checks source width and any explicitly supplied or inherited 4/4.
     static boolean shouldRetry(ScorePageInterpretation score, ScoreMeterChange initial) {
         return shouldRetry(score, initial, null);
@@ -106,7 +258,7 @@ final class RecognitionReview {
 
     // Pass an empty array when the adapter has already checked the clock and found no conflicts.
     static boolean shouldRetry(ScorePageInterpretation score, ScoreMeterChange initial, int[] flags) {
-        if (!eligible(score, initial)) return false;
+        if (!eligible(score, initial)) return needsDeepReview(score, initial, flags);
         if (flags != null && flags.length != 0) return true;
         var votes = meterVotes(score);
         for (int span : votes.keySet())
@@ -131,22 +283,18 @@ final class RecognitionReview {
         return hands == 3;
     }
 
-    private record Pitch(int measure, int hand, int step) {}
-
-    private static Map<Pitch, Integer> pitches(ScorePageInterpretation score) {
-        var result = new HashMap<Pitch, Integer>();
-        for (var n : score.notes())
-            if (metrical(n)) result.merge(new Pitch(n.measureIndex(), n.staffIndex(), n.staffStep()), 1, Integer::sum);
-        return result;
-    }
-
-    // Without new meter evidence, a cleaner clock must not cost a pitch, cue, grace, or tie.
+    // A cleaner clock must not cost a pitch, cue, grace or tie.
     private static boolean sameWrittenNotes(List<ScoreNoteEvent> first, List<ScoreNoteEvent> second) {
         if (first.size() != second.size()) return false;
         for (int i = 0; i < first.size(); i++) {
             var a = first.get(i);
             var b = second.get(i);
             if (a.measureIndex() != b.measureIndex() || a.staffIndex() != b.staffIndex()
+                    || a.staffCount() != b.staffCount() || a.kind() != b.kind()
+                    || a.articulations() != b.articulations() || a.crossStaffBeam() != b.crossStaffBeam()
+                    || a.tupletDivisor() != b.tupletDivisor() || a.tupletNormalNotes() != b.tupletNormalNotes()
+                    || a.leadingRestBeats() != b.leadingRestBeats() || a.followingRestBeats() != b.followingRestBeats()
+                    || !java.util.Objects.equals(a.openStringTouch(), b.openStringTouch())
                     || a.staffStep() != b.staffStep() || a.clefBottomDiatonic() != b.clefBottomDiatonic()
                     || a.writtenAccidental() != b.writtenAccidental() || a.octaveShift() != b.octaveShift()
                     || a.harmonicSemitones() != b.harmonicSemitones() || a.visualSize() != b.visualSize()
@@ -159,7 +307,13 @@ final class RecognitionReview {
     /** Only compare whole, corresponding systems. Do not splice individual timed events. */
     static boolean preferRetry(ScorePageInterpretation primary, ScorePageInterpretation retry,
             ScoreMeterChange initial) {
-        if (!eligible(primary, initial) || retry == null || retry.openingPickup() || !grandStaff(retry)
+        return preferRetry(primary, retry, initial, true);
+    }
+
+    static boolean preferRetry(ScorePageInterpretation primary, ScorePageInterpretation retry,
+            ScoreMeterChange initial, boolean openingReview) {
+        if (primary == null || retry == null || primary.openingPickup() != retry.openingPickup()
+                || !sameContext(primary, retry)
                 || primary.measures().size() != retry.measures().size()
                 || !primary.keyChanges().equals(retry.keyChanges())) return false;
         for (int m = 0; m < primary.measures().size(); m++) {
@@ -169,6 +323,8 @@ final class RecognitionReview {
                     || Math.abs(p.left() - q.left()) > .045 || Math.abs(p.right() - q.right()) > .045
                     || Math.abs(p.top() - q.top()) > .045 || Math.abs(p.bottom() - q.bottom()) > .045) return false;
         }
+        if (!openingReview || !eligible(primary, initial)) return improvesRhythm(primary, retry, initial);
+        if (!grandStaff(retry)) return false;
         if (retry.meterChanges().isEmpty()) {
             if (!sameWrittenNotes(primary.notes(), retry.notes())) return false;
             int[] old = suspectMeasures(primary, initial);
@@ -178,15 +334,14 @@ final class RecognitionReview {
             for (int m : changed) if (Arrays.binarySearch(old, m) < 0) return false;
             return true;
         }
-        if (retry.meterChanges().size() != 1) return false;
+        if (retry.meterChanges().size() != 1 || !sameWrittenNotes(primary.notes(), retry.notes()))
+            return false;
         var meter = retry.meterChanges().get(0);
         if (meter.measureIndex() != 0 || meter.quarterBeats() == 4) return false;
-        var before = pitches(primary);
-        var after = pitches(retry);
-        int common = 0;
-        for (var entry : before.entrySet())
-            common += Math.min(entry.getValue(), after.getOrDefault(entry.getKey(), 0));
-        if (common < .8 * Math.max(primary.notes().size(), retry.notes().size())) return false;
+        // Require enough ordinary attacks for a meaningful meter comparison.
+        int attacks = 0;
+        for (var note : primary.notes()) if (metrical(note)) attacks++;
+        if (attacks < .8 * primary.notes().size()) return false;
         int span = Math.round(8 * meter.quarterBeats());
         return supports(meterVotes(primary), span) && supports(meterVotes(retry), span);
     }
