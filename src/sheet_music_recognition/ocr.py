@@ -133,6 +133,31 @@ def _opening_tempo(gray, words, recognize):
     return []
 
 
+def _refine_opening_tempo(review, annotations, recognize):
+    """Sharpen a loose equation box without overruling a different printed value."""
+    tokens = annotations.get("tempoNumbers", [])
+    if len(tokens) > 1:
+        return annotations
+    words = annotations.get("words", [])
+    if tokens:
+        box = tokens[0]
+        if box["left"] >= .25 or box["top"] * review.shape[0] >= 256:
+            return annotations
+        # Ignore only the original equation, leaving conflicting digits as vetoes.
+        words = [w for w in words if not any(t["value"] == box["value"] for t in tempo_numbers([w]))]
+    result = _opening_tempo(review, words, recognize)
+    if not result:
+        return annotations
+    if tokens:
+        new = result[0]
+        if (box["value"] != new["value"] or new["left"] >= box["right"]
+                or new["right"] <= box["left"] or new["top"] >= box["bottom"]
+                or new["bottom"] <= box["top"]
+                or new["bottom"] - new["top"] >= box["bottom"] - box["top"]):
+            return annotations
+    return dict(annotations, tempoNumbers=result)
+
+
 def _byte_detector_input(preprocess):
     import cv2
 

@@ -96,9 +96,7 @@ final class PrintedPageSlurContinuation {
             var next = fragments(pages.get(page));
             if (page > 0 && prior.size() <= 64 && next.size() <= 64
                     && sameDocument(pages.get(page - 1), pages.get(page))
-                    && pages.get(page - 1).firstMeasureNumber() > 0
-                    && pages.get(page - 1).firstMeasureNumber() + pages.get(page - 1).measures().size()
-                            == pages.get(page).firstMeasureNumber()) {
+                    && ScorePageTimeline.writtenSuccessor(pages.get(page - 1), pages.get(page), true)) {
                 var pairs = new ArrayList<Pair>();
                 var uses = new HashMap<Fragment, Integer>();
                 for (var a : prior)

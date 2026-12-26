@@ -237,9 +237,7 @@ public final class ScoreDynamicContinuation {
     private static ScoreDynamicChange incoming(
             ScorePageInterpretation previous, ScorePageInterpretation page, ScoreDynamicChange from) {
         if (page.measures().isEmpty() || !topology(page, from)
-                || previous.firstMeasureNumber() > 0 && page.firstMeasureNumber() > 0
-                        && page.firstMeasureNumber()
-                                != previous.firstMeasureNumber() + previous.measures().size())
+                || !ScorePageTimeline.writtenSuccessor(previous, page, false))
             return null;
         double aperture = opening(previous, from, false);
         if (!Double.isFinite(aperture)) return null;
@@ -387,9 +385,7 @@ public final class ScoreDynamicContinuation {
             var page = pages.get(p);
             if (!adjacent.test(p) || page.measures().isEmpty()
                     || offsets[p] != offsets[p - 1] + previous.measures().size()
-                    || page.firstMeasureNumber() > 0
-                            && previous.firstMeasureNumber() > 0
-                            && page.firstMeasureNumber() <= previous.firstMeasureNumber()
+                    || !ScorePageTimeline.writtenSuccessor(previous, page, false)
                     || !topology(page, change)) return null;
             // A private level in one hand makes a shared keyboard arrival ambiguous.
             if (change.sharedStaffs()

@@ -810,6 +810,7 @@ class Interpreter:
     def _prepare_page(self, image, width, annotations, *, prepare_geometry=None, start_decoder=None,
                       _release_after_prediction=False, _document_has_later_pages=False, _defer_source=False,
                       _pdf_detail=None):
+        auto_annotations = annotations is None
         fixed_width = 2048 if width is None and annotations is not None else width
         gray = recognition_grayscale(image, fixed_width)
         needs_ocr = annotations is None or ("tabWords" in annotations and "words" not in annotations)
@@ -863,6 +864,13 @@ class Interpreter:
                 and isinstance(image, Image.Image) and image.width > gray.shape[1] and not annotations.get("tabWords")
                 and round(gray.shape[0] * 2048 / gray.shape[1]) * 2048 <= 20_000_000):
             review = grayscale(image, 2048)
+            # The source-size header can separate digits lost when taking the preview.
+            # Reuse the retained image; the primary raster must still prove its own equation.
+            if auto_annotations:
+                from .ocr import LocalOcr, _refine_opening_tempo
+                if (type(getattr(self, "ocr", None)) is LocalOcr
+                        and getattr(self.ocr.words, "__func__", None) is LocalOcr.words):
+                    annotations = _refine_opening_tempo(review, annotations, self.ocr.engine.recognize_txt)
         return _PreparedPage(gray, labels, annotations, corrected, original, review)
 
     def _predict_review(self, worker, gray):

@@ -1599,6 +1599,7 @@ public final class SheetInterpreter {
         complete = PrintedBeamCompletion.secondary(complete, gray, annotationGray, width, height, staffs);
         complete = LoopedDownFlags.ensemble(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);
         complete = ScriptNatural.ensemble(complete, gray, annotationGray, width, height, physicalStaffs);
+        complete = ParallelManuscriptLanes.openings(complete, gray, annotationGray, width, height, physicalStaffs, physicalPage);
         complete = CompoundEighthLanes.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs, physicalPage);
         complete = OpposedCompoundAttacks.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);
         complete = RepeatedCurvedEighthRests.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);

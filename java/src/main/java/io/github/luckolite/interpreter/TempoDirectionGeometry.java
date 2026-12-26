@@ -37,12 +37,16 @@ final class TempoDirectionGeometry {
         if (limit < 36) return found;
         int minimum = width / 4;
         int strongRows = 0;
+        int[] dark = new int[limit];
         int[] strength = new int[limit];
         for (int y = 2; y < limit - 2; y++) {
             int count = 0;
             for (int p = y * width; p < (y + 1) * width; p += 2) {
-                if ((gray[p] & 255) < 196 && (gray[p - width * 2] & 255) > 228
-                        && (gray[p + width * 2] & 255) > 228) count += 2;
+                if ((gray[p] & 255) < 206 && (gray[p - width * 2] & 255) > 228
+                        && (gray[p + width * 2] & 255) > 228) {
+                    count += 2;
+                    if ((gray[p] & 255) < 196) dark[y] += 2;
+                }
             }
             strength[y] = count;
             if (count >= minimum) strongRows++;
@@ -50,10 +54,13 @@ final class TempoDirectionGeometry {
         if (strongRows < 5) return found;
         for (var staff : RawStaffLineDetector.detectFromStrength(strength, minimum, limit)) {
             if (staff.gap() < 5 || staff.top() < staff.gap() * 2 || staff.bottom() >= limit - 2) continue;
+            int steady = 0;
+            for (int y : staff.rows()) if (dark[y] >= minimum) steady++;
+            if (steady < (staff.gap() <= 7 ? 3 : 5)) continue;
             int shared = 0;
             for (int x = 0; x < width; x += 2) {
                 int rules = 0;
-                for (int y : staff.rows()) if ((gray[y * width + x] & 255) < 196) rules++;
+                for (int y : staff.rows()) if ((gray[y * width + x] & 255) < (staff.gap() <= 7 ? 206 : 196)) rules++;
                 if (rules == 5) shared += 2;
             }
             if (shared < width * 3 / 8) continue;

@@ -416,6 +416,27 @@ final class DottedFlagClosure {
                 mask |= dyad;
                 time -= value - .25;
             }
+            // An outgoing tie can leave a fully visible flag underneath its note.
+            // Allow that ownership only at the final attack, with an exact written close.
+            if (time == meter.quarterBeats() + .25) {
+                int last = ids.size() - 1;
+                int id = ids.get(last);
+                var n = notes.get(id);
+                long bit = 1L << last;
+                int ties = n.boundaryTies();
+                if (ties != 0 && (ties & ~12) == 0 && !n.tiedFromPrevious()
+                        && n.beamCount() == 1 && n.augmentationDots() == 0 && n.stemDirection() != 0
+                        && n.articulations() == 0 && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
+                        && ((blocked | mask) & bit) == 0 && !protectedNotes.get(id)
+                        && !page.clockContextSource().ownsNote(id)) {
+                    float x = bar.left() * w + span * n.positionInMeasure();
+                    if (pairedHooks(gray, raw, w, h, x, n.pageY() * h,
+                            gap, n.stemDirection(), 1) == 2) {
+                        mask |= bit;
+                        time -= .25;
+                    }
+                }
+            }
             if (time == meter.quarterBeats() + .125) {
                 int candidate = -1;
                 for (int j = ids.size() - 1; j >= 0; j--) {

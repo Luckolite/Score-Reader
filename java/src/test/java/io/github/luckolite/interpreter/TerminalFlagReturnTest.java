@@ -26,6 +26,34 @@ public final class TerminalFlagReturnTest {
         return DottedFlagClosure.compactFlags(page(), ink, source, W, H, List.of(line)).notes().get(4);
     }
 
+    @Test public void outgoingTiePreservesItsFlagWhenTheBarClosesExactly() {
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 75; y <= 110; y++) ink[y * W + 355] = 0;
+        for (int x = 1; x <= 9; x++)
+            for (int y : new int[] {2, 3, 4, 10, 11, 12}) ink[(75 + x + y) * W + 355 + x] = 0;
+        var line = new PlayingTechniqueDetector.Staff(85, 125, 10, 0, 1);
+        var base = page();
+        var notes = new ArrayList<>(base.notes());
+        notes.set(4, notes.get(4).withBeamDotsAndStem(1, 0, 1).withBoundaryTies(4));
+        var outgoing = base.withNotes(notes, List.of(0, 1, 2, 3, 4));
+        var last = DottedFlagClosure.compactFlags(outgoing, ink, ink.clone(), W, H, List.of(line)).notes().get(4);
+        assertEquals(2, last.beamCount());
+        assertEquals(4, last.boundaryTies());
+
+        var oneFlag = ink.clone();
+        for (int x = 1; x <= 9; x++)
+            for (int y : new int[] {10, 11, 12}) oneFlag[(75 + x + y) * W + 355 + x] = (byte) 255;
+        assertEquals(1, DottedFlagClosure.compactFlags(outgoing, ink, oneFlag, W, H, List.of(line))
+                .notes().get(4).beamCount());
+        notes.set(4, notes.get(4).withBoundaryTies(1));
+        assertEquals(1, DottedFlagClosure.compactFlags(base.withNotes(notes, List.of(0, 1, 2, 3, 4)), ink, ink.clone(), W, H, List.of(line))
+                .notes().get(4).beamCount());
+        notes.set(3, notes.get(3).withBeamCount(1));
+        notes.set(4, notes.get(4).withBoundaryTies(4));
+        assertEquals(1, DottedFlagClosure.compactFlags(base.withNotes(notes, List.of(0, 1, 2, 3, 4)), ink, ink.clone(), W, H, List.of(line))
+                .notes().get(4).beamCount());
+    }
+
     @Test public void removeOnlyTheEndOfAContinuousReturn() {
         Arrays.fill(ink, (byte) 255);
         for (int y = 75; y <= 110; y++) ink[y * W + 355] = 0;

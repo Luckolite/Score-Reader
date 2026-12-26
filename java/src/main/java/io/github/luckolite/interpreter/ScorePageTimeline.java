@@ -8,6 +8,18 @@ public final class ScorePageTimeline {
 
     private ScorePageTimeline() {}
 
+    /** A confirmed pickup owns written number zero even with a stored first number of one.
+     * Physical adjacency, ownership and compatible musical evidence are separate requirements. */
+    static boolean writtenSuccessor(ScorePageInterpretation previous, ScorePageInterpretation next,
+            boolean requireNumbers) {
+        if (previous.measures().isEmpty() || next.measures().isEmpty() || next.openingPickup())
+            return false;
+        if (next.firstMeasureNumber() == 0 || !previous.openingPickup() && previous.firstMeasureNumber() == 0)
+            return !requireNumbers;
+        long first = previous.openingPickup() ? 0 : previous.firstMeasureNumber();
+        return first + previous.writtenMeasureCount() == next.firstMeasureNumber();
+    }
+
     /** Compacted selection ordinals never overrule contradictory source identity. */
     static boolean compatiblePageOrigins(ScoreClockContextSource before, ScoreClockContextSource after) {
         if (before == null || after == null) return true;

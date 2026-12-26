@@ -48,6 +48,13 @@ final class StaffHeaderTempoOcr {
                 }
                 previousRight = right;
                 if (inkColumn < 0) continue;
+                // The first broad box may include an attack just below the tempo.
+                // Use its overlap to obtain a second reading above that attack.
+                if (left == step && staffs.size() > raw.size() && staff == staffs.get(0)
+                        && gap <= 7 && result.stream().anyMatch(word ->
+                                word.left() * width >= step && word.text().contains("="))) {
+                    ch = Math.max(1, Math.round(staff.top() - 1.25f * gap) - top);
+                }
                 byte[] crop = new byte[cw * ch];
                 for (int source = top * width + left, dest = 0; dest < crop.length;
                         source += width, dest += cw) {

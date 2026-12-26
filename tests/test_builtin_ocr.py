@@ -23,6 +23,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class BuiltinOcrTests(unittest.TestCase):
+    def test_retained_tempo_crop_sharpens_only_compatible_readings(self):
+        from sheet_music_recognition.ocr import _refine_opening_tempo
+        gray = np.full((144, 1280), 255, np.uint8)
+        old = dict(value=104, left=.06, top=.12, right=.09, bottom=.34)
+        tight = dict(old, top=.2, bottom=.28)
+        evidence = dict(words=[], tempoNumbers=[old])
+        for target in (dict(tight, value=184), dict(tight, top=.42, bottom=.5), old):
+            with patch('sheet_music_recognition.ocr._opening_tempo', return_value=[target]):
+                self.assertIs(evidence, _refine_opening_tempo(gray, evidence, None))
+        with patch('sheet_music_recognition.ocr._opening_tempo', return_value=[tight]):
+            self.assertEqual([tight], _refine_opening_tempo(gray, evidence, None)['tempoNumbers'])
+            self.assertEqual([tight], _refine_opening_tempo(gray, {}, None)['tempoNumbers'])
+        self.assertEqual([old], evidence['tempoNumbers'])
+
+
     def test_header_tempo_retry_needs_equation_and_agreeing_reads(self):
         from sheet_music_recognition.ocr import _opening_tempo
         try:

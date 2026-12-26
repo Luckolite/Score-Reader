@@ -284,9 +284,34 @@ final class TempoEquationInk {
                 total++;
                 if ((gray[y * width + x] & 255) >= 230) paper++;
             }
-        return total > 0 && paper >= total * .6f
-                ? equalsSignLeft(token, gray, width, height, 175)
-                : -1;
+        if (total > 0 && paper >= total * .6f) {
+            int pale = equalsSignLeft(token, gray, width, height, 175);
+            if (pale < 0 || unit > 12) return pale;
+            // Erasing the beat increases the apparent paper fraction. A compact,
+            // pale equals alone must not create a default quarter-note tempo.
+            if (Double.isFinite(printedBeatUnit(token, gray, width, height, pale, 200))
+                    || Double.isFinite(printedBeatUnit(token, gray, width, height, pale, 165))) return pale;
+            return -1;
+        }
+        // In a tight, low-resolution crop the digits themselves can dominate the paper test.
+        // Check the equation side alone and insist on a real beat note at two ink levels.
+        int edge = Math.min(width, Math.round(token.left() * width));
+        if (unit < 6 || unit > 12 || edge - left != 2 * unit || bottom <= top) return -1;
+        int clear = 0;
+        for (int y = top; y <= bottom; y++)
+            for (int x = left; x < edge; x++)
+                if ((gray[y * width + x] & 255) >= 230) clear++;
+        if (clear < (edge - left) * (bottom - top + 1) * .6f) return -1;
+        int equals = equalsSignLeft(token, gray, width, height, 160);
+        if (equals < 0) return -1;
+        int digitHeight = printedDigitHeight(token, gray, width, height);
+        int[] beat = new int[8];
+        double duration = printedBeatUnitWithDigitHeight(
+                token, gray, width, height, equals, 200, digitHeight, beat);
+        // The upright stem must be offset to the right of the head centre.
+        return duration == 1 && beat[1] - beat[2] >= 2
+                && (gray[((beat[6] + beat[7]) / 2) * width + beat[2]] & 255) >= 225
+                && printedBeatUnit(token, gray, width, height, equals, 175) == duration ? equals : -1;
     }
 
     static int equalsSignLeft(

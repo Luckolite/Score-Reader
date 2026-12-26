@@ -3,6 +3,7 @@
 """Resolve an unmarked ensemble lane from matching source clefs on adjacent pages."""
 from collections import defaultdict
 
+from ._written_bars import written_successor
 from .clef_export import LAYOUT
 from .navigation import _bound_source_adjacent
 from .typed_events import event_kind
@@ -96,34 +97,6 @@ def _events_for_lane(score, events, lane, clef, measure_keys):
     return edits
 
 
-def _consecutive(previous, following):
-    left, right = previous.get('score', {}), following.get('score', {})
-    a, b = left.get('firstMeasureNumber', 0), right.get('firstMeasureNumber', 0)
-    pickup = left.get('openingPickup', False)
-    if (type(a) is not int or type(b) is not int or min(a, b) < 0 or b == 1
-            or type(pickup) is not bool or pickup and a > 1 or right.get('openingPickup')):
-        return False
-    if b == 0 or a == 0 and not pickup:
-        return True
-    # Use written ordinals, exactly as in the score export. A proved pickup
-    # is numbered zero and two continued system fragments make one bar.
-    bars = left.get('measures', ())
-    joins = previous.get('printedMeasureContinuations', [])
-    if not isinstance(joins, list):
-        return False
-    last = -1
-    for i in joins:
-        if type(i) is not int or not last + 1 < i < len(bars):
-            return False
-        low, high = bars[i - 1].get('bottom'), bars[i].get('top')
-        if (type(low) not in (int, float) or type(high) not in (int, float)
-                or not 0 <= low < high <= 1
-                or bars[i - 1].get('cadenceQuarterBeats') or bars[i].get('cadenceQuarterBeats')):
-            return False
-        last = i
-    return (0 if pickup else a) + len(bars) - len(joins) == b
-
-
 def resolve(pages, initial_key):
     """Use original neighboring pages as witnesses. A repaired page cannot seed a later repair."""
     if len(pages) < 3:
@@ -137,7 +110,8 @@ def resolve(pages, initial_key):
         previous, following = pages[i-1], pages[i+1]
         before, after = previous.get('score', {}), following.get('score', {})
         if (not _bound_source_adjacent(previous, page) or not _bound_source_adjacent(page, following)
-                or not _consecutive(previous, page) or not _consecutive(page, following)):
+                or not written_successor(previous, page, reject_one=True)
+                or not written_successor(page, following, reject_one=True)):
             continue
         left, middle, right = _roster(before), _roster(score), _roster(after)
         if left is None or middle is None or right is None or len(left) != len(middle) or len(right) != len(middle):

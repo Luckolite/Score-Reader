@@ -92,3 +92,33 @@ class PrintedTempoSpanTests(unittest.TestCase):
                     found.append((measure.attrib['number'], dash.attrib['type'],
                                   dash.attrib['number'], direction.findtext('offset')))
         self.assertEqual([('1', 'start', '1', '0'), ('3', 'stop', '1', '0')], found)
+
+    def test_pickup_ordinal_controls_written_and_performed_arrival(self):
+        for first in (0, 1):
+            doc = document()
+            left, right = doc['pages']
+            left.update(measureBeats=[1, 4], totalBeats=5)
+            left['score'].update(openingPickup=True, firstMeasureNumber=first)
+            right['score']['firstMeasureNumber'] = 2
+            performed = perform_expressions(doc, 100)
+            expected = 60 * 5 / 50 * math.log(1.5) + 60 * 8 / 150
+            self.assertAlmostEqual(expected, performed['expressivePerformance'][0]['durationSeconds'])
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / 'pickup.musicxml'
+                write_musicxml(doc, path)
+                bars = ET.parse(path).findall('part/measure')
+            self.assertEqual(['0', '1', '2', '3'], [bar.get('number') for bar in bars])
+            self.assertIsNotNone(bars[2].find('.//dashes[@type="stop"]'))
+            right['score']['firstMeasureNumber'] = 3
+            event = resolve_pages(doc['pages'])[0]['score']['expressiveEvents'][0]
+            self.assertIsNone(event['end'])
+
+    def test_tempo_endpoint_counts_written_bars_not_system_fragments(self):
+        left, right = document()['pages']
+        left.update(measureBeats=[2, 2], totalBeats=4, printedMeasureContinuations=[1])
+        left['score'].update(firstMeasureNumber=12, measures=[{'bottom': .4}, {'top': .5}])
+        right['score']['firstMeasureNumber'] = 13
+        event = resolve_pages([left, right])[0]['score']['expressiveEvents'][0]
+        self.assertEqual(2, event['end']['measureIndex'])
+        right['score']['firstMeasureNumber'] = 14
+        self.assertIsNone(resolve_pages([left, right])[0]['score']['expressiveEvents'][0]['end'])

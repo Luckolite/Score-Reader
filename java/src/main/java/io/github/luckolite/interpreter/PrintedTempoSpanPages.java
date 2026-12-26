@@ -33,10 +33,7 @@ final class PrintedTempoSpanPages {
                     next != null
                             && !next.measures().isEmpty()
                             && physicalAdjacency.test(i + 1)
-                            && !(page.firstMeasureNumber() > 0
-                                    && next.firstMeasureNumber() > 0
-                                    && page.firstMeasureNumber() + page.measures().size()
-                                            != next.firstMeasureNumber());
+                            && ScorePageTimeline.writtenSuccessor(page, next, false);
             var openings =
                     adjacent
                             ? next.tempoChanges().stream()

@@ -268,6 +268,11 @@ public record ScorePageInterpretation(
                 false);
     }
 
+    // The standalone decoder exports system joins separately from page records.
+    int writtenMeasureCount() {
+        return measures.size();
+    }
+
     public ScorePageInterpretation withOpeningPickup(boolean proof) {
         return new ScorePageInterpretation(
                 measures,

@@ -148,4 +148,21 @@ public class StaffHeaderTempoOcrTest {
         area = new TempoDirectionGeometry(gray, W, H, List.of(bar));
         assertEquals(bar.top(), area.measures().get(0).top(), .0001f);
     }
+
+    @Test
+    public void overlappingCompactEquationReusesSecondWindowAboveTheAttack() throws Exception {
+        for (int y = 60; y <= 84; y += 6)
+            Arrays.fill(gray, y * W + 20, y * W + 390, (byte) 185);
+        box(106, 35, 26, 10);
+        var heights = new ArrayList<Integer>();
+        StaffHeaderTempoOcr.words(gray, W, H, (g, w, h) -> {
+            heights.add(h);
+            var b = new OcrText.Box(104, 22, 133, 35);
+            var e = new OcrText.Element("=98", b, List.of());
+            var line = new OcrText.Line("=98", b, List.of(e));
+            return new OcrText("=98", List.of(new OcrText.Block("=98", b, List.of(line))));
+        });
+        assertEquals(2, heights.size());
+        assertTrue(heights.get(0) > heights.get(1));
+    }
 }

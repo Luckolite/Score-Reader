@@ -4121,8 +4121,10 @@ final class SixteenthRestDetector {
                         || printedStaffCenter < region.top()
                         || printedStaffCenter > region.bottom()) continue;
                 if (thirtySecond && quarterBudget == null
-                        && closingDividerOwnsShortRest(gray, width, height, staff,
-                                left, right, minY, maxY, region.right() * width)) return;
+                        && (closingDividerOwnsShortRest(gray, width, height, staff,
+                                left, right, minY, maxY, region.right() * width)
+                        || shiftedDividerOwnsShortRest(gray, width, height, printedStaffCenter * height,
+                                gap, left, right, minY, maxY, region))) return;
                 if ((m > 0 && region.equals(measures.get(m - 1)))
                         || (m + 1 < measures.size() && region.equals(measures.get(m + 1)))) return;
                 if (farRaised) {
@@ -6041,6 +6043,47 @@ final class SixteenthRestDetector {
             this.bounds = bounds;
         }
     }
+    // A shifted search can mistake the end of a sloping divider and its
+    // intersections for three bulbs. Prove the same narrow stroke continues
+    // through all four spaces at the original staff, beyond the proposed rest.
+    private static boolean shiftedDividerOwnsShortRest(byte[] ink, int width, int height,
+            float center, float gap, int left, int right, int minY, int maxY, MeasureRegion region) {
+        if (gap < 8 || gap > 32 || right - left + 1 > .95f * gap
+                || Math.abs(center - (minY + maxY) * .5f) < 1.4f * gap
+                || minY > center + .5f * gap || maxY < center - .5f * gap) return false;
+        float x = (left + right) * .5f;
+        float boundary = x - region.left() * width < region.right() * width - x
+                ? region.left() * width : region.right() * width;
+        if (Math.abs(x - boundary) > .2f * gap) return false;
+        int low = Math.round(boundary - gap), high = Math.round(boundary + gap);
+        if (low < 0 || high >= width || center < 2.3f * gap || center + 2.3f * gap >= height) return false;
+        int previous = -1;
+        for (int i = -2; i <= 2; i++) {
+            int line = Math.round(center + i * gap), reach = Math.round(.16f * gap);
+            boolean rule = false;
+            for (int y = line - reach; y <= line + reach; y++) {
+                int dark = 0;
+                for (int u = low; u <= high; u++) if ((ink[y * width + u] & 255) < 174) dark++;
+                if (dark >= .72f * (high - low + 1)) { rule = true; break; }
+            }
+            if (!rule) return false;
+            if (i == 2) break;
+            for (int y = line + Math.round(.28f * gap); y <= line + .72f * gap; y++) {
+                int start = -1, end = -1;
+                for (int u = low; u <= high; u++) {
+                    if ((ink[y * width + u] & 255) >= 158) continue;
+                    if (start < 0) start = u;
+                    end = u;
+                }
+                int mid = (start + end) / 2;
+                if (start < 0 || end - start + 1 > .43f * gap || Math.abs(mid - boundary) > .62f * gap
+                        || previous >= 0 && Math.abs(mid - previous) > .24f * gap) return false;
+                previous = mid;
+            }
+        }
+        return true;
+    }
+
     /** Prove a closing divider from its shaft and terminating staff rules. */
     private static boolean closingDividerOwnsShortRest(byte[] ink, int width, int height,
             Staff staff, int left, int right, int minY, int maxY, float closingX) {

@@ -115,4 +115,48 @@ public class ThirtySecondRestTest {
                 new SixteenthRestDetector.Staff(60, 124, 16, 0, 1), 158, 196, 64, 127, 188f);
     }
 
+
+    @Test public void shiftedDividerNeedsEverySpaceAndPreservesANearbyRest() throws ReflectiveOperationException {
+        byte[] gray = raster(0, false);
+        for (int y = 36; y <= 130; y++) {
+            int x = 188 - (y - 60) / 13;
+            Arrays.fill(gray, y * W + x, y * W + x + 3, (byte) 0);
+        }
+        assertTrue(shiftedDividerOwns(gray, 188));
+        assertFalse(shiftedDividerOwns(gray, 188, 2, 65));
+        assertFalse(shiftedDividerOwns(gray, 180));
+        byte[] broken = gray.clone();
+        for (int y = 99; y <= 103; y++) Arrays.fill(broken, y * W + 175, y * W + 200, (byte) 255);
+        assertFalse(shiftedDividerOwns(broken, 188));
+        byte[] nearby = raster(3, true);
+        for (int i = 0; i < gray.length; i++) if (gray[i] == 0) nearby[i] = 0;
+        assertFalse(shiftedDividerOwns(nearby, 188));
+    }
+
+    @Test public void independentShortRestSurvivesBesideASlopingDivider() {
+        byte[] gray = raster(3, true);
+        for (int y = 38; y <= 130; y++) {
+            int x = 156 - (y - 60) / 14;
+            Arrays.fill(gray, y * W + x, y * W + x + 2, (byte) 0);
+        }
+        var rests = SixteenthRestDetector.detect(gray, W, H,
+                List.of(new MeasureRegion(0, 156f / W, 0, 1), new MeasureRegion(156f / W, 1, 0, 1)),
+                List.of(new SixteenthRestDetector.Staff(60, 124, 16, 0, 1)), List.of());
+        assertEquals(rests.toString(), 1, rests.size());
+        assertEquals(1, rests.get(0).measureIndex());
+        assertEquals(.125, rests.get(0).durationBeats(), 0);
+    }
+
+    private boolean shiftedDividerOwns(byte[] gray, int x) throws ReflectiveOperationException {
+        return shiftedDividerOwns(gray, x, 32, 95);
+    }
+
+    private boolean shiftedDividerOwns(byte[] gray, int x, int top, int bottom) throws ReflectiveOperationException {
+        var proof = SixteenthRestDetector.class.getDeclaredMethod(
+                "shiftedDividerOwnsShortRest", byte[].class, int.class, int.class,
+                float.class, float.class, int.class, int.class, int.class, int.class, MeasureRegion.class);
+        proof.setAccessible(true);
+        return (boolean) proof.invoke(null, gray, W, H, 92f, 16f, x - 4, x + 4, top, bottom,
+                new MeasureRegion(188f / W, 1, 0, 1));
+    }
 }

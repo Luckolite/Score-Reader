@@ -49,8 +49,14 @@ final class TempoEquationDetection {
             }
             int value = token.value();
             int equals = TempoEquationInk.equalsSignLeft(token, gray, width, height);
-            if (equals < 0) continue;
+            // Padding on an isolated OCR number can hide a compact pale equation.
+            if (equals < 0 && (merged || (token.bottom() - token.top()) * height > 24
+                    || (token.right() - token.left()) * width > 64)) continue;
             var bounded = TempoEquationInk.printedDigitBounds(token, gray, width, height);
+            if (equals < 0 && (bounded.top() > token.top() || bounded.bottom() < token.bottom())
+                    && (bounded.bottom() - bounded.top()) * height <= 12.5f)
+                equals = TempoEquationInk.equalsSignLeft(bounded, gray, width, height);
+            if (equals < 0) continue;
             {
                 int[] anchor = {-1};
                 int digitHeight = TempoEquationInk.printedDigitHeight(bounded, gray, width, height);

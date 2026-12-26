@@ -53,4 +53,26 @@ public class FadedTempoEqualsTest {
     public void singleStrokeIsRejected() {
         assertTrue(detect(250, 170, false, false).isEmpty());
     }
+
+    @Test
+    public void closeDigitsCannotHidePaleEquationOrSubstituteForANote() {
+        int w = 210, h = 100;
+        byte[] gray = new byte[w*h];
+        Arrays.fill(gray, (byte) 255);
+        var token = new MeasureNumberReconciler.NumberToken(
+                84, 68f/w, 25f/h, 81f/w, 35f/h, 57f/w);
+        for (int y : new int[] {28, 29, 31})
+            Arrays.fill(gray, y*w + 57, y*w + 64, (byte) 150);
+        for (int y = 25; y < 35; y++) {
+            Arrays.fill(gray, y*w + 68, y*w + 74, (byte) 50);
+            Arrays.fill(gray, y*w + 76, y*w + 81, (byte) 50);
+        }
+        for (int y = 18; y < 38; y++) gray[y*w + 52] = 0;
+        for (int y = 33; y < 38; y++) Arrays.fill(gray, y*w + 45, y*w + 53, (byte) 0);
+        assertEquals(57, TempoEquationInk.equalsSignLeft(token, gray, w, h));
+        for (int y = 18; y < 38; y++) Arrays.fill(gray, y*w + 45, y*w + 53, (byte) 0);
+        assertEquals(-1, TempoEquationInk.equalsSignLeft(token, gray, w, h));
+        for (int y = 18; y < 38; y++) Arrays.fill(gray, y*w + 45, y*w + 53, (byte) 255);
+        assertEquals(-1, TempoEquationInk.equalsSignLeft(token, gray, w, h));
+    }
 }

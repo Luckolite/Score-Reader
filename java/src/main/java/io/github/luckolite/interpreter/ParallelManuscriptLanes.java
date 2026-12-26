@@ -25,11 +25,7 @@ final class ParallelManuscriptLanes {
         var notes=score.notes(); var context=score.clockContextSource();
         if (page<0 || raw==null || gray==null || raw==gray || gray.length!=(long)w*h || raw.length!=gray.length
                 || rows.size()<3 || notes.size()>2048 || context.noteCount()!=notes.size()) return score;
-        var bound=new BitSet();
-        var source=score.beamSource().resolve();
-        for (var group:source.groups())
-            for (var column:group.columns()) column.owners().forEach(bound::set);
-        for (var column:source.detachedColumns()) column.owners().forEach(bound::set);
+        var bound=beamOwners(score);
         var byBar=new HashMap<Integer,Map<Lane,List<Integer>>>();
         var mixed=new BitSet();
         var unresolved=new BitSet();
@@ -189,6 +185,53 @@ final class ParallelManuscriptLanes {
                 established.add(plan);
             }
         }
+        return replace(score,page,changes,dropped,aliases,additions,insertions,established);
+    }
+
+    // Wait until the accidental and open-head passes have resolved the
+    // companion voice. Inspect only bars with a natural on a beamed attack.
+    static ScorePageInterpretation openings(ScorePageInterpretation score,byte[] gray,byte[] raw,int w,int h,
+            List<PlayingTechniqueDetector.Staff> rows,int page) {
+        var notes=score.notes();
+        if (page<0 || raw==null || gray==null || raw==gray || gray.length!=(long)w*h || raw.length!=gray.length
+                || rows.size()<3 || notes.size()>2048 || score.clockContextSource().noteCount()!=notes.size()) return score;
+        var candidates=new BitSet();
+        for (var n:notes) {
+            if (n.staffCount()>=3 && n.beamCount()==1 && n.writtenAccidental()==ScoreNoteEvent.ACCIDENTAL_NATURAL
+                    && n.measureIndex()>0 && n.measureIndex()<score.measures().size()) candidates.set(n.measureIndex());
+        }
+        if (candidates.isEmpty()) return score;
+        var records=new HashMap<Integer,Map<Lane,List<Integer>>>();
+        for (int i=0;i<notes.size();i++) {
+            var n=notes.get(i);
+            if (n.measureIndex()>=0 && candidates.get(n.measureIndex()) && n.staffCount()>=3)
+                records.computeIfAbsent(n.measureIndex(),key -> new HashMap<>())
+                        .computeIfAbsent(new Lane(n.staffIndex(),n.staffCount()),lane -> new ArrayList<>()).add(i);
+        }
+        var bound=beamOwners(score);
+        var changes=new HashMap<Integer,Edit>();
+        var aliases=new BitSet();
+        var insertions=new ArrayList<Edit>();
+        var established=new ArrayList<Plan>();
+        for (var bar:records.entrySet()) {
+            if (bar.getValue().size()<3 || !duple(score,bar.getKey())) continue;
+            for (var ids:bar.getValue().values()) {
+                if (ids.size()!=2) continue;
+                var plan=opening(score,rows,ids,bar.getValue(),bound,aliases,raw,gray,w,h);
+                if (plan==null) continue;
+                for (var edit:plan.edits()) {
+                    if (edit.owner()<0) insertions.add(edit);
+                    else changes.put(edit.owner(),edit);
+                }
+                established.add(plan);
+            }
+        }
+        return replace(score,page,changes,new BitSet(),aliases,List.of(),insertions,established);
+    }
+
+    private static ScorePageInterpretation replace(ScorePageInterpretation score,int page,Map<Integer,Edit> changes,
+            BitSet dropped,BitSet aliases,List<ScoreRestEvent> additions,List<Edit> insertions,List<Plan> established) {
+        var notes=score.notes(); var context=score.clockContextSource();
         if (established.isEmpty()) return score;
         var entries=new ArrayList<Edit>();
         for (int i=0;i<notes.size();i++) if (!dropped.get(i)) entries.add(changes.getOrDefault(i,new Edit(i,notes.get(i))));
@@ -1259,6 +1302,134 @@ final class ParallelManuscriptLanes {
             else return null;
         }
         return claimed>=0 && choice==RestClaim.CLEAR?null:choice;
+    }
+
+    private static BitSet beamOwners(ScorePageInterpretation score) {
+        var bound=new BitSet();
+        var source=score.beamSource().resolve();
+        for (var group:source.groups())
+            for (var column:group.columns()) column.owners().forEach(bound::set);
+        for (var column:source.detachedColumns()) column.owners().forEach(bound::set);
+        return bound;
+    }
+
+    // A downstem pair may be read as rests on the accidental and second
+    // head. Require an independently complete parallel part, a real beam
+    // and the closed space inside the long note on both rasters.
+    private static Plan opening(ScorePageInterpretation score,List<PlayingTechniqueDetector.Staff> rows,
+            List<Integer> ids,Map<Lane,List<Integer>> lanes,BitSet bound,BitSet aliases,
+            byte[] raw,byte[] gray,int w,int h) {
+        var notes=score.notes();
+        var first=notes.get(ids.get(0));
+        var last=notes.get(ids.get(1));
+        if (first.clefBottomDiatonic()!=last.clefBottomDiatonic() || last.leadingRestBeats()!=0) return null;
+        for (int id:ids) {
+            var n=notes.get(id);
+            if (bound.get(id) || score.clockContextSource().ownsNote(id) || !plain(n.withLeadingRest(0))
+                    || n.augmentationDots()!=0 || n.beamCount()!=0 || n.unbeamedDurationBeats()!=1
+                    || n.octaveShift()!=0 || n.compactOpening() || n.stemDirection()>0
+                    || n.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY) return null;
+        }
+        int m=first.measureIndex();
+        var region=score.measures().get(m);
+        float left=region.left()*w,width=(region.right()-region.left())*w;
+        int alias=-1;
+        for (int i=0;i<score.rests().size();i++) {
+            var r=score.rests().get(i);
+            if (r.measureIndex()!=m || r.staffIndex()!=first.staffIndex()) continue;
+            if (r.staffCount()!=first.staffCount() || alias!=-1 || r.isFullMeasure()
+                    || r.durationBeats()!=first.leadingRestBeats() || i>=score.clockContextSource().restCount()
+                    || score.clockContextSource().ownsRest(i,m)) return null;
+            alias=i;
+        }
+        if (alias<0 && first.leadingRestBeats()!=0) return null;
+        for (var part:lanes.values()) {
+            if (part.size()!=4) continue;
+            var a=notes.get(part.get(0)); var b=notes.get(part.get(1));
+            var c=notes.get(part.get(2)); var d=notes.get(part.get(3));
+            if (a.staffCount()!=first.staffCount() || a.beamCount()!=1 || b.beamCount()!=1
+                    || c.beamCount()!=0 || c.unbeamedDurationBeats()!=2 || d.beamCount()!=0
+                    || d.unbeamedDurationBeats()!=1 || a.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_NATURAL
+                    || part.stream().anyMatch(id -> !plain(notes.get(id)) || notes.get(id).augmentationDots()!=0)) continue;
+            int delta=last.staffStep()-d.staffStep(),step=c.staffStep()+delta;
+            if (Math.abs(first.staffStep()-step)!=1 || step<1 || step>7 || step%2==0) continue;
+            for (var row:rows) {
+                float g=row.gap();
+                if (row.index()!=first.staffIndex() || row.count()!=first.staffCount() || g<10 || g>26
+                        || Math.abs(first.pageY()*h-row.top()-(8-first.staffStep())*.5f*g)>.35f*g
+                        || Math.abs(c.positionInMeasure()-first.positionInMeasure())*width>.68f*g
+                        || Math.abs(d.positionInMeasure()-last.positionInMeasure())*width>.68f*g) continue;
+                var source=new LoopedDownFlags.Ink(raw,w,h,g);
+                var ink=new LoopedDownFlags.Ink(gray,w,h,g);
+                int x=Math.round(left+c.positionInMeasure()*width),y=Math.round(row.top()+(8-step)*.5f*g);
+                if (!wideOval(source,x,y) || !wideOval(ink,x,y) || ink.localStep(x,y,row.top())!=step) continue;
+                var reader=new ScriptRailGroups.Reader(ink,row.top(),g,true);
+                var original=new ScriptRailGroups.Reader(source,row.top(),g,true);
+                var heads=reader.read(Math.round(left+.7f*g),Math.round(left+width-g));
+                int skip=heads.size()-3;
+                if (skip<0 || skip>1) continue;
+                var one=heads.get(skip); var two=heads.get(skip+1); var end=heads.get(skip+2);
+                if (skip==1 && (Math.abs(heads.get(0).y()-one.y())>.35f*g
+                        || one.x()-heads.get(0).x()>1.75f*g || reader.bridges(heads.get(0),one)!=0)
+                        || reader.bridges(one,two)!=1 || original.bridges(one,two)!=1 || reader.bridges(two,end)!=0
+                        || Math.abs(end.x()-left-last.positionInMeasure()*width)>.45f*g
+                        || Math.abs(end.y()-last.pageY()*h)>.3f*g || ink.localStep(end.x(),end.y(),row.top())!=last.staffStep()
+                        || source.mass(end.x(),end.y())<45 || one.x()<left+2.3f*g
+                        || !openingHead(one,a,source,ink,row.top(),delta,left,width)
+                        || !openingHead(two,b,source,ink,row.top(),delta,left,width)
+                        // Contrast correction can close the tiny eye. Read the
+                        // original sign, with the parallel written natural as witness.
+                        || !ScriptNatural.staggered(source,source,one.x(),one.y())
+                        || ScriptNatural.sharp(source,ink,one.x(),one.y())) continue;
+                if (alias>=0) {
+                    var r=score.rests().get(alias);
+                    float rx=left+r.positionInMeasure()*width,ry=r.pageY()*h;
+                    boolean sign=r.durationBeats()==1 && one.x()-rx>=.9f*g && one.x()-rx<=1.6f*g
+                            && ry-one.y()>.6f*g && ry-one.y()<1.5f*g && r.pageHeight()*h>=2*g;
+                    boolean head=r.durationBeats()==.5 && Math.abs(rx-two.x())<.35f*g
+                            && Math.abs(ry-two.y())<.45f*g && r.pageHeight()*h<=2*g;
+                    if (!sign && !head) continue;
+                    aliases.set(alias);
+                }
+                var edits=new ArrayList<Edit>();
+                for (var head:List.of(one,two)) {
+                    var n=new ScoreNoteEvent(m,(head.x()-left)/width,ink.localStep(head.x(),head.y(),row.top()),
+                            row.index(),row.count(),head.y()/(float)h,false).withClef(first.clefBottomDiatonic());
+                    if (head==one) n=n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL);
+                    edits.add(new Edit(-1,n.withBeamAndStem(1,-1,0)));
+                }
+                edits.add(new Edit(ids.get(0),new ScoreNoteEvent(m,(x-left)/width,step,row.index(),row.count(),
+                        y/(float)h,false).withClef(first.clefBottomDiatonic()).withBeamAndStem(0,-1,2)));
+                edits.add(new Edit(ids.get(1),last));
+                return new Plan(edits,List.of(1,0,0));
+            }
+        }
+        return null;
+    }
+
+    private static boolean openingHead(ScriptRailGroups.Head head,ScoreNoteEvent partner,
+            LoopedDownFlags.Ink source,LoopedDownFlags.Ink ink,float top,int delta,float left,float width) {
+        int x=head.x(),y=head.y(),step=ink.localStep(x,y,top);
+        return step>=0 && step==partner.staffStep()+delta && source.mass(x,y)>=50 && ink.mass(x,y)>=60
+                && Math.abs(x-left-partner.positionInMeasure()*width)<.65f*ink.gap();
+    }
+
+    private static boolean wideOval(LoopedDownFlags.Ink ink,int x,int y) {
+        float gap=ink.gap();
+        int open=0,shaft=0;
+        for (int i=-ink.dx(.22);i<=ink.dx(.22);i++)
+            if (ink.band(y+i,x-ink.dx(.43),x+ink.dx(.43),165)==0
+                    && ink.band(y+i,x-ink.dx(1.3),x-ink.dx(.6),165)>0
+                    && ink.band(y+i,x+ink.dx(.6),x+ink.dx(1.3),165)>0) open++;
+        for (int sign:new int[]{-1,1}) {
+            int arc=0;
+            for (int i=ink.dx(.23);i<=ink.dx(.68);i++)
+                if (ink.band(y+sign*i,x-ink.dx(.55),x+ink.dx(.55),145)>.65f*gap) arc++;
+            if (arc<.12f*gap) return false;
+        }
+        for (int i=ink.dx(.65);i<=ink.dx(2.1);i++)
+            if (ink.band(y+i,x+ink.dx(.72),x+ink.dx(1.34),183)>0) shaft++;
+        return open>=.15f*gap && shaft>=1.1f*gap;
     }
 
     // A long natural can be read twice, once at the head and again as a
