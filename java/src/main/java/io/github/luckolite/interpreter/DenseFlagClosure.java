@@ -18,6 +18,11 @@ final class DenseFlagClosure {
 
     static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] gray, byte[] original,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        return inspect(page, gray, original, width, height, staffs, null);
+    }
+
+    private static ScorePageInterpretation inspect(ScorePageInterpretation page, byte[] gray, byte[] original,
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs, BitSet confirmed) {
         var notes = page.notes();
         if (notes.size() < 16 || gray == null || original == null
                 || gray.length != (long) width * height || gray.length != original.length
@@ -25,23 +30,11 @@ final class DenseFlagClosure {
             return page;
         }
         double beats = page.meterChanges().get(0).quarterBeats();
-        var lanes = new HashMap<Lane, List<Integer>>();
-        for (int i = 0; i < notes.size(); i++) {
-            var note = notes.get(i);
-            if (note.stemDirection() != 0) {
-                var lane = new Lane(note.measureIndex(), note.staffIndex(), note.stemDirection());
-                lanes.computeIfAbsent(lane, ignored -> new ArrayList<>()).add(i);
-            }
-        }
+        var lanes = lanes(notes);
         if (lanes.values().stream().noneMatch(owners -> owners.size() >= 16)) return page;
 
-        var beamed = new BitSet();
-        for (var group : page.beamSource().resolve().groups()) {
-            for (var column : group.columns()) {
-                for (int index : column.owners()) beamed.set(index);
-            }
-        }
-        var edited = new ArrayList<>(notes);
+        var beamed = beamOwners(page);
+        var edited = confirmed == null ? new ArrayList<>(notes) : List.<ScoreNoteEvent>of();
         for (var entry : lanes.entrySet()) {
             var lane = entry.getKey();
             var owners = entry.getValue();
@@ -57,7 +50,7 @@ final class DenseFlagClosure {
             double shortCount = 2 * owners.size() - 8 * beats;
             int thirds = (int) shortCount;
             if (thirds != shortCount || thirds < 2 || thirds > owners.size() - 2) continue;
-            owners.sort(Comparator.comparingDouble(index -> notes.get(index).positionInMeasure()));
+            owners.sort(noteOrder(notes));
             var first = notes.get(owners.get(0));
             var last = notes.get(owners.get(owners.size() - 1));
             if (first.positionInMeasure() > .27f || last.positionInMeasure() < .72f) continue;
@@ -91,21 +84,149 @@ final class DenseFlagClosure {
                 written += ScoreNoteTiming.writtenDurationBeats(note);
                 previousX = x;
             }
-            if (flags.size() != owners.size() || written <= beats + .125) continue;
+            if (flags.size() != owners.size() || (confirmed == null
+                    ? written <= beats + .125 : written != beats)) continue;
             flags.sort(Comparator.comparingDouble(Flag::length).thenComparingInt(Flag::ribbons).reversed());
             var shortestThird = flags.get(thirds - 1);
             var longestSecond = flags.get(thirds);
             if (shortestThird.length() - longestSecond.length() < .2 && longestSecond.ribbons() != 2
                     || flags.subList(0, thirds).stream().anyMatch(flag -> flag.ribbons() != 3)) continue;
+            if (confirmed != null) {
+                boolean exact = true;
+                for (int i = 0; i < flags.size(); i++) {
+                    var note = notes.get(flags.get(i).index());
+                    if (note.beamCount() != (i < thirds ? 3 : 2) || note.augmentationDots() != 0
+                            || note.unbeamedDurationBeats() != 0) {
+                        exact = false;
+                        break;
+                    }
+                }
+                if (exact) for (int index : owners) confirmed.set(index);
+                continue;
+            }
             for (int i = 0; i < flags.size(); i++) {
                 int index = flags.get(i).index();
                 var note = notes.get(index);
                 edited.set(index, note.withBeamDotsAndStem(i < thirds ? 3 : 2, 0, note.stemDirection()));
             }
         }
-        if (edited.equals(notes)) return page;
+        if (confirmed != null || edited.equals(notes)) return page;
         return page.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(page.clockContextSource());
+    }
+
+    static boolean hasDenseLane(ScorePageInterpretation page) {
+        return page.notes().size() >= 16 && page.meterChanges().size() == 1
+                && lanes(page.notes()).values().stream().anyMatch(owners -> owners.size() >= 16);
+    }
+
+    /** Transfer duration only when an entire independently verified alternate lane has the same owners. */
+    static ScorePageInterpretation reconcile(ScorePageInterpretation primary, ScorePageInterpretation alternate,
+            byte[] labels, byte[] original, byte[] prepared, int width, int height, int inheritedKey) {
+        if (width <= 0 || height <= 0 || labels == null || original == null || prepared == null
+                || labels.length != (long) width * height || original.length != labels.length
+                || prepared.length != labels.length || primary.openingPickup() != alternate.openingPickup()
+                || primary.measures().size() != alternate.measures().size()
+                || !primary.meterChanges().equals(alternate.meterChanges())
+                || !effectiveKeys(primary, inheritedKey).equals(effectiveKeys(alternate, inheritedKey))
+                || primary.meterChanges().size() != 1) return primary;
+        var before = lanes(primary.notes());
+        var after = lanes(alternate.notes());
+        if (after.values().stream().noneMatch(ids -> ids.size() >= 16)) return primary;
+        var staffs = OmrScoreInterpreter.techniqueStaffs(labels, prepared, width, height, alternate.measures());
+        var confirmed = new BitSet();
+        inspect(alternate, prepared, original, width, height, staffs, confirmed);
+        if (confirmed.isEmpty()) return primary;
+
+        var notes = primary.notes();
+        var edited = new ArrayList<>(notes);
+        var beamOwners = beamOwners(primary);
+        double beats = primary.meterChanges().get(0).quarterBeats();
+        boolean changed = false;
+        for (var entry : after.entrySet()) {
+            var lane = entry.getKey();
+            var proposal = entry.getValue();
+            var retained = before.get(lane);
+            if (retained == null || retained.size() != proposal.size() || !confirmed.get(proposal.get(0))) continue;
+            retained.sort(noteOrder(notes));
+            proposal.sort(noteOrder(alternate.notes()));
+            var bar = primary.measures().get(lane.measure());
+            var other = alternate.measures().get(lane.measure());
+            if (bar.cadenceQuarterBeats() != other.cadenceQuarterBeats()
+                    || Math.abs(bar.left() - other.left()) > .022 || Math.abs(bar.right() - other.right()) > .022
+                    || Math.abs(bar.top() - other.top()) > .022 || Math.abs(bar.bottom() - other.bottom()) > .022
+                    || primary.rests().stream().anyMatch(rest -> rest.measureIndex() == lane.measure()
+                            && rest.staffIndex() == lane.staff())) continue;
+
+            double sum = 0;
+            boolean same = true;
+            for (int i = 0; i < retained.size(); i++) {
+                int id = retained.get(i);
+                var a = notes.get(id);
+                var b = alternate.notes().get(proposal.get(i));
+                if (!sameOwner(a, b) || beamOwners.get(id) || primary.clockContextSource().ownsNote(id)) {
+                    same = false;
+                    break;
+                }
+                sum += ScoreNoteTiming.writtenDurationBeats(a);
+            }
+            if (!same || sum <= beats + .125) continue;
+            for (int i = 0; i < retained.size(); i++) {
+                int id = retained.get(i);
+                var a = notes.get(id);
+                var b = alternate.notes().get(proposal.get(i));
+                edited.set(id, a.withBeamDotsAndStem(b.beamCount(), 0, a.stemDirection(), 0));
+            }
+            changed = true;
+        }
+        return changed ? primary.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(primary.clockContextSource()) : primary;
+    }
+
+    private static boolean sameOwner(ScoreNoteEvent a, ScoreNoteEvent b) {
+        return a.staffCount() == b.staffCount() && a.staffStep() == b.staffStep()
+                && a.clefBottomDiatonic() == b.clefBottomDiatonic()
+                && a.writtenAccidental() == b.writtenAccidental() && a.octaveShift() == b.octaveShift()
+                && a.harmonicSemitones() == b.harmonicSemitones()
+                && a.openStringTouch() == null && b.openStringTouch() == null
+                && a.kind() == b.kind() && a.visualSize() == b.visualSize()
+                && !a.crossStaffBeam() && !a.compactOpening() && !a.tiedFromPrevious() && a.boundaryTies() == 0
+                && a.articulations() == 0 && a.tupletDivisor() == 1 && a.tupletNormalNotes() == 1
+                && a.leadingRestBeats() == 0 && a.followingRestBeats() == 0
+                && Math.abs(a.positionInMeasure() - b.positionInMeasure()) <= .015f
+                && Math.abs(a.pageY() - b.pageY()) <= .014f;
+    }
+
+    private static HashMap<Lane, List<Integer>> lanes(List<ScoreNoteEvent> notes) {
+        var lanes = new HashMap<Lane, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var note = notes.get(i);
+            if (note.stemDirection() == 0) continue;
+            var lane = new Lane(note.measureIndex(), note.staffIndex(), note.stemDirection());
+            lanes.computeIfAbsent(lane, ignored -> new ArrayList<>()).add(i);
+        }
+        return lanes;
+    }
+
+    private static Comparator<Integer> noteOrder(List<ScoreNoteEvent> notes) {
+        return Comparator.comparingDouble(index -> notes.get(index).positionInMeasure());
+    }
+
+    private static List<ScoreKeyChange> effectiveKeys(ScorePageInterpretation page, int inheritedKey) {
+        var keys = page.keyChanges();
+        if (!keys.isEmpty() && keys.get(0).measureIndex() == 0 && keys.get(0).fifths() == inheritedKey)
+            return keys.subList(1, keys.size());
+        return keys;
+    }
+
+    private static BitSet beamOwners(ScorePageInterpretation page) {
+        var owners = new BitSet();
+        for (var group : page.beamSource().resolve().groups()) {
+            for (var column : group.columns()) {
+                for (int index : column.owners()) owners.set(index);
+            }
+        }
+        return owners;
     }
 
     private static boolean eligible(ScoreNoteEvent note) {

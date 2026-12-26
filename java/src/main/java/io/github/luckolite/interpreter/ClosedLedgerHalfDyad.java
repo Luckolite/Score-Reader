@@ -9,6 +9,75 @@ import java.util.List;
 final class ClosedLedgerHalfDyad {
     private ClosedLedgerHalfDyad() {}
 
+    /** Follow the independently framed preceding attack into a closing dyad.
+     * A curved line track can be one full staff space out while preserving the interval. */
+    static ScorePageInterpretation recenterClosingDyads(ScorePageInterpretation score,
+            byte[] raw, byte[] gray, int w, int h) {
+        if (raw == null || gray == null || raw == gray || raw.length != (long) w * h
+                || gray.length != raw.length || w < 1 || h < 1) return score;
+        var notes = score.notes();
+        ArrayList<ScoreNoteEvent> changed = null;
+        for (int i = 1; i + 1 < notes.size(); i++) {
+            var a = notes.get(i);
+            var b = notes.get(i + 1);
+            int m = a.measureIndex();
+            if (m < 0 || m >= score.measures().size() || b.measureIndex() != m
+                    || i + 2 < notes.size() && notes.get(i + 2).measureIndex() == m
+                    || !plainHalf(a, 0, 1) || !plainHalf(b, 0, 1)
+                    || a.stemDirection() != 1 || b.stemDirection() != 1
+                    || a.clefBottomDiatonic() != b.clefBottomDiatonic()) continue;
+            var upper = a.pageY() < b.pageY() ? a : b;
+            var lower = upper == a ? b : a;
+            int steps = upper.staffStep() - lower.staffStep();
+            if (steps < 3 || steps > 7 || upper.staffStep() > 10 || lower.staffStep() < -2) continue;
+            var bar = score.measures().get(m);
+            float nominal = (bar.bottom() - bar.top()) * h / 8.2f;
+            float ax = headX(bar, upper, w), bx = headX(bar, lower, w);
+            float ay = upper.pageY() * h, by = lower.pageY() * h;
+            float gap = 2 * (by - ay) / steps;
+            if (!(gap >= 9 && gap <= 28 && gap >= nominal * .8f && gap <= nominal * 1.16f
+                    && Math.abs(ax - bx) <= .21f * gap && Math.min(ax, bx) >= 4 * gap
+                    && Math.max(ax, bx) < w - 4 * gap && ay >= 2 * gap && by < h - 2 * gap)) continue;
+            var prior = notes.get(i - 1);
+            if (prior.measureIndex() != m || prior.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || prior.staffCount() != 1 || prior.staffIndex() != 0 || prior.crossStaffBeam()
+                    || prior.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || prior.clefBottomDiatonic() != a.clefBottomDiatonic()
+                    || prior.staffStep() < 0 || prior.staffStep() > 8) continue;
+            float px = headX(bar, prior, w);
+            float floor = prior.pageY() * h + prior.staffStep() * gap * .5f;
+            float offset = by + lower.staffStep() * gap * .5f - floor;
+            if (ax - px < gap * 4 || ax - px > gap * 12
+                    || Math.abs(offset) < gap * .5f || Math.abs(offset) > gap * 1.5f) continue;
+            int shift = offset > 0 ? -2 : 2;
+            if (lower.staffStep() + shift < 0 || upper.staffStep() + shift > 8
+                    || !dyadPhase(raw, w, h, ax, ay, bx, by, gap, px, floor,
+                            lower.staffStep() + shift, upper.staffStep() + shift)
+                    || !dyadPhase(gray, w, h, ax, ay, bx, by, gap, px, floor,
+                            lower.staffStep() + shift, upper.staffStep() + shift)) continue;
+            if (changed == null) changed = new ArrayList<>(notes);
+            changed.set(i, a.withStaffStep(a.staffStep() + shift));
+            changed.set(i + 1, b.withStaffStep(b.staffStep() + shift));
+        }
+        return changed == null ? score : score.withNotes(changed,
+                java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
+    }
+
+    private static boolean dyadPhase(byte[] ink, int w, int h, float ax, float ay, float bx, float by,
+            float gap, float px, float floor, int low, int high) {
+        if (sharedShaft(ink, w, ax, ay, bx, by, gap) < 0
+                || !hollow(ink, w, ax, ay, gap) || !hollow(ink, w, bx, by, gap)) return false;
+        var reference = PrintedDirectionStaff.printedRules(ink, w, h, px, floor, gap);
+        if (reference == null || Math.abs(reference[0] - floor) > gap * .25f
+                || Math.abs(reference[1] - gap) > gap * .08f) return false;
+        var frame = PrintedDirectionStaff.printedRules(ink, w, h, (ax + bx) * .5f, reference[0], reference[1]);
+        return frame != null && Math.abs(frame[0] - reference[0]) <= gap * .45f
+                && Math.abs(frame[1] - reference[1]) <= gap * .08f
+                && Math.abs(2 * (frame[0] - by) / frame[1] - low) <= .32f
+                && Math.abs(2 * (frame[0] - ay) / frame[1] - high) <= .32f;
+    }
+
     static ScorePageInterpretation capture(ScorePageInterpretation score, byte[] gray, int width, int height) {
         if (gray == null || width < 3 || height < 3 || gray.length != (long) width * height)
             return score;

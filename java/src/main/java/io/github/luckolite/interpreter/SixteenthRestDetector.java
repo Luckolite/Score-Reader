@@ -4560,6 +4560,39 @@ final class SixteenthRestDetector {
         }
     }
 
+    // A gap twice the preceding stride after a short attack nominates a
+    // search point, never a rest. Both rasters must independently locate
+    // the full glyph there. Collapse only a tightly aligned closing chord.
+    private static int interiorEighthGap(List<ScoreNoteEvent> notes,float span,float gap) {
+        if (notes.size()>16 || gap<8 || gap>28) return -1;
+        int ticks=0,slot=-1;
+        for (int i=0;i<notes.size();i++) {
+            var n=notes.get(i);
+            if (n.tiedFromPrevious() || n.boundaryTies()!=0 || n.augmentationDots()!=0
+                    || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0
+                    || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL || n.beamCount()>2) return -1;
+            double value=ScoreNoteTiming.writtenDurationBeats(n);
+            if (value!=.25 && value!=.5 && value!=1 && value!=2) return -1;
+            if (i>0) {
+                var prev=notes.get(i-1);
+                float distance=(n.positionInMeasure()-prev.positionInMeasure())*span;
+                if (distance<=.26f*gap && i==notes.size()-1 && value>=1
+                        && prev.staffStep()!=n.staffStep() && prev.stemDirection()==n.stemDirection()
+                        && ScoreNoteTiming.writtenDurationBeats(prev)==value) continue;
+                if (distance<1.5f*gap) return -1;
+                if (i>=2 && value>=1 && prev.beamCount()==1) {
+                    float stride=(prev.positionInMeasure()-notes.get(i-2).positionInMeasure())*span;
+                    if (distance>=1.84f*stride && distance<=2.16f*stride) {
+                        if (slot!=-1) return -1;
+                        slot=i;
+                    }
+                }
+            }
+            ticks+=(int)(value*4);
+        }
+        return ticks>=6 && ticks<=22 && ticks%4==2?slot:-1;
+    }
+
     /** A shifted tracked phase can hide a rest between an opening quarter and a printed run. */
     static List<ScoreRestEvent> recoverLocallyFramedEighths(
             List<ScoreRestEvent> rests, List<ScoreNoteEvent> notes, List<MeasureRegion> measures,
@@ -4591,13 +4624,16 @@ final class SixteenthRestDetector {
                     && voice.subList(0, 2).stream().allMatch(n ->
                             n.beamCount() == 1 && n.augmentationDots() == 0)
                     && voice.subList(2, 5).stream().allMatch(SixteenthRestDetector::plainQuarter);
-            if (!quarterAndRun && !openingChord) continue;
             var bar = measures.get(measure);
             float span = (bar.right() - bar.left()) * width;
+            int slot = quarterAndRun || openingChord ? -1
+                    : interiorEighthGap(voice,span,(bar.bottom()-bar.top())*height/8.2f);
+            if (!quarterAndRun && !openingChord && slot<0) continue;
             float opening = openingChord
                     ? (first.positionInMeasure() + voice.get(1).positionInMeasure()) * .5f
                     : first.positionInMeasure();
-            int following = openingChord ? 2 : 1;
+            if (slot>0) opening=voice.get(slot-1).positionInMeasure();
+            int following = slot>0?slot:openingChord?2:1;
             float distance = (voice.get(following).positionInMeasure() - opening) * span;
             float x = bar.left() * width + opening * span + distance * .5f;
             for (var staff : staffs) {
@@ -4609,11 +4645,24 @@ final class SixteenthRestDetector {
                 if (gap < 8 || distance < gap * 5 || distance > gap * 11
                         || openingChord && (voice.get(1).positionInMeasure() - first.positionInMeasure())
                                 * span > gap * .26f) continue;
+                float hint = tracked[0];
+                if (slot > 0) {
+                    // The tracked staff can lag behind a local bend. Project
+                    // both flanking heads to the bottom line. Agreement only
+                    // seeds the search. Both scans still have to find all five rules.
+                    var left = voice.get(slot - 1);
+                    var right = voice.get(slot);
+                    float before = left.pageY() * height + left.staffStep() * gap * .5f;
+                    float after = right.pageY() * height + right.staffStep() * gap * .5f;
+                    if (Math.abs(before - after) > .9f * gap
+                            || Math.abs(before - hint) > gap || Math.abs(after - hint) > gap) continue;
+                    hint = (before + after) * .5f;
+                }
                 var a = PrintedEighthRestRecovery.localFramedEighth(labels, gray, width, height, measures, notes, measure,
-                        x, tracked[0], gap, 1, false, !openingChord);
+                        x, hint, gap, 1, false, !openingChord && slot<0);
                 if (a == null) continue;
                 var b = PrintedEighthRestRecovery.localFramedEighth(labels, source, width, height, measures, notes, measure,
-                        x, tracked[0], gap, 1, false, !openingChord);
+                        x, hint, gap, 1, false, !openingChord && slot<0);
                 if (b != null && Math.abs(a.positionInMeasure() - b.positionInMeasure()) * span <= gap * .16f
                         && Math.abs(a.pageY() - b.pageY()) * height <= gap * .16f) {
                     recovered.add(a);

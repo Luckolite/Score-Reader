@@ -138,4 +138,20 @@ public final class LocallyFramedEighthRestTest {
             else assertEquals(1, rests.get(0).durationBeats(), 0);
         }
     }
+    @Test public void interiorRestRequiresIndependentInkAndAnUnambiguousOpening() {
+        draw();
+        var voice=List.of(note(16,4,1),note(97,5,1),note(259,6,0),note(340,8,1));
+        var recovered=recover(gray.clone(),0,voice);
+        assertEquals(1,recovered.size());
+        assertEquals(.5,recovered.get(0).durationBeats(),0);
+        assertEquals(1,recover(gray.clone(),16,voice).size());
+        assertTrue(recover(gray.clone(),21,voice).isEmpty());
+        var absent=gray.clone();
+        for(int j=100;j<135;j++) Arrays.fill(absent,j*WIDTH+160,j*WIDTH+195,(byte)250);
+        assertTrue(recover(absent,0,voice).isEmpty());
+        assertTrue(recover(gray.clone(),0,List.of(note(55,4,1),voice.get(1),voice.get(2),voice.get(3))).isEmpty());
+        assertTrue(recover(gray.clone(),0,List.of(voice.get(0),voice.get(1),voice.get(2),note(340,8,0))).isEmpty());
+        assertTrue(recover(gray.clone(),0,List.of(voice.get(0),voice.get(1).withBoundaryTies(1),
+                voice.get(2),voice.get(3))).isEmpty());
+    }
 }

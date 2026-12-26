@@ -1316,6 +1316,7 @@ public final class SheetInterpreter {
                 : PrintedCadenceDurations.captureWithRejectedLedgerRows(
                         touches, labels, gray, width, height, rejectedLedgerRows, annotationGray);
         cadences = ClosedLedgerHalfDyad.capture(cadences, annotationGray, width, height);
+        cadences = ClosedLedgerHalfDyad.recenterClosingDyads(cadences, annotationGray, gray, width, height);
         var provedSharpOwners = new java.util.ArrayList<>(accidentalTriplets.sharpOwners());
         provedSharpOwners.addAll(mixedBeamTransition.printedSharpOwners());
         provedSharpOwners.addAll(sharpTails.printedSharpOwners(clockAnalysis.notes(), measures, width, height));

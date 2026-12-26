@@ -987,7 +987,11 @@ class Interpreter:
                 if candidate.get("pitchDisputes"):
                     result["recognitionReview"] = dict(analysisWidth=review.shape[1], analysisHeight=review.shape[0],
                                                        retainedOriginal=True, pitchDisputes=candidate["pitchDisputes"])
-                if candidate.pop("reviewAccepted", False):
+                if candidate.pop("partialReviewAccepted", False):
+                    result = candidate
+                    result["recognitionReview"] = dict(analysisWidth=review.shape[1], analysisHeight=review.shape[0],
+                                                       partial=True)
+                elif candidate.pop("reviewAccepted", False):
                     # The caller's coordinate system stays fixed across rereads.
                     result, corrected = candidate, paper
                     for event in result["events"]:

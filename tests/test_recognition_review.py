@@ -97,7 +97,7 @@ class RecognitionReviewTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "layout"):
             reader.Interpreter(page_layout="rotate")
 
-    def decode(self, meter=reader._DEFAULT_METER, index=0, accept=True, unavailable=False):
+    def decode(self, meter=reader._DEFAULT_METER, index=0, accept=True, unavailable=False, partial=False):
         engine = reader.Interpreter.__new__(reader.Interpreter)
         engine._model_path, engine._threads, engine.model_sha256 = Path("custom"), 2, "model"
         engine._page_layout = "single"
@@ -123,7 +123,10 @@ class RecognitionReviewTest(unittest.TestCase):
                                  Path(args[-1]).read_bytes())
                 if unavailable:
                     raise RuntimeError("decoder unavailable")
-                output.update(width=2048, height=96, reviewAccepted=accept)
+                if partial:
+                    output.update(events=[dict(x=100, y=40, durationBeats=.125)], partialReviewAccepted=True)
+                else:
+                    output.update(width=2048, height=96, reviewAccepted=accept)
             else:
                 output["reviewRequest"] = True
             Path(args[1]).write_text(json.dumps(output), encoding="utf-8")
@@ -137,6 +140,14 @@ class RecognitionReviewTest(unittest.TestCase):
         self.assertIn("1, 3", result["warnings"][-1])
         self.assertEqual((1024, 48), (result["width"], result["height"]))
         return len(calls), result
+
+    def test_partial_review_keeps_primary_paper_and_geometry(self):
+        count, result = self.decode(partial=True)
+        self.assertEqual(2, count)
+        self.assertTrue(result["recognitionReview"]["partial"])
+        self.assertNotIn("partialReviewAccepted", result)
+        self.assertEqual([dict(x=100, y=40, durationBeats=.125)], result["events"])
+        self.assertEqual("raw", result["paperWhitening"]["segmentationRasterSha256"])
 
     def test_explicit_and_inherited_meter_never_retried(self):
         for meter, index in [((4, 4), 0), ((3, 4), 0), (reader._DEFAULT_METER, 1)]:

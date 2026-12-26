@@ -48,7 +48,10 @@ public final class Main {
         }
     }
 
-    private record ReviewPreview(ReviewInput input, Map<String, Object> result) {}
+    private record ReadFrame(byte[] labels, byte[] gray, byte[] decoderGray, TablaturePlatform.Prepared tabs,
+            SheetInterpreter.AnalyzedPage decoded) {}
+
+    private record ReviewPreview(ReviewInput input, Map<String, Object> result, ReadFrame frame) {}
 
     static final class ReviewSession {
         private ReviewPreview preview;
@@ -208,12 +211,16 @@ public final class Main {
                 reviewInput = new ReviewInput(digest.digest(), width, height, annotations, physicalPage,
                         initialMeter, initialKey, standardViolin);
             }
+            ReadFrame base;
             if (review != null && previous != null && reviewInput != null
                     && reviewInput.matches(previous.input())) {
                 result = previous.result();
+                base = previous.frame();
             } else {
-                result = decodePage(labels, gray, decoderGray, width, height,
-                        annotations, physicalPage, initialMeter, initialKey, standardViolin, false, null);
+                base = readFrame(labels, gray, decoderGray, width, height,
+                        annotations, physicalPage, initialMeter, initialKey, standardViolin, false);
+                result = finishPage(base, width, height, annotations, physicalPage,
+                        initialMeter, initialKey, standardViolin, null, base.decoded().score());
             }
             if (width >= 1024 && (review != null || cropRequest != null) && annotations.tabWords().isEmpty()
                     && ((List<?>) result.get("tablatureWarnings")).isEmpty()
@@ -223,11 +230,14 @@ public final class Main {
                 int reduced = LargeStaffReview.width(score, gray, width, height);
                 if ((request.needed() || reduced > 0) && review != null) {
                     var alternative = reviewPage(review, gray, width, height, annotations, physicalPage,
-                            initialMeter, initialKey, standardViolin, score, result, request, reduced);
+                            initialMeter, initialKey, standardViolin, score, result, request, reduced, base);
                     if (alternative != null) result = alternative;
                 } else if ((request.needed() || reduced > 0) && cropRequest != null) {
-                    if (reviewInput != null)
-                        session.preview = new ReviewPreview(reviewInput, new LinkedHashMap<>(result));
+                    if (reviewInput != null) {
+                        var retained = request.rhythm() && reduced == 0 && base.gray() == gray
+                                && DenseFlagClosure.hasDenseLane(base.decoded().score()) ? base : null;
+                        session.preview = new ReviewPreview(reviewInput, new LinkedHashMap<>(result), retained);
+                    }
                     result.put("reviewRequest", true);
                     if (reduced > 0) result.put("reviewWidth", reduced);
                     if (reduced > 0 || physicalPage > 0 || width == 2048 || !score.meterChanges().isEmpty())
@@ -241,7 +251,7 @@ public final class Main {
     private static Map<String,Object> reviewPage(Path response, byte[] preview, int width, int height,
             SheetInterpreter.Annotations annotations, int physicalPage, ScoreMeterChange initial,
             int key, boolean violin, ScorePageInterpretation primary, Map<String, Object> original,
-            RecognitionReview.ReviewRequest request, int reduced) throws Exception {
+            RecognitionReview.ReviewRequest request, int reduced, ReadFrame base) throws Exception {
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(response)))) {
             if (!Arrays.equals(in.readNBytes(32), java.security.MessageDigest.getInstance("SHA-256").digest(preview)))
                 throw new IOException("Review does not match page");
@@ -256,8 +266,10 @@ public final class Main {
             in.readFully(corrected);
             if (in.read() != -1) throw new IOException("Trailing review bytes");
             if (!TablatureDecoder.detect(raw, target, h).isEmpty()) return null;
-            var candidate = decodePage(mask, raw, corrected, target, h, annotations,
-                    physicalPage, initial, key, violin, false, null);
+            var fresh = readFrame(mask, raw, corrected, target, h, annotations, physicalPage,
+                    initial, key, violin, false);
+            var candidate = finishPage(fresh, target, h, annotations, physicalPage,
+                    initial, key, violin, null, fresh.decoded().score());
             if (!((List<?>) candidate.get("tablatureWarnings")).isEmpty()) return null;
             var alternate = (ScorePageInterpretation) candidate.get("score");
             var retained = physicalPage > 0 ? alternate : RecognitionReview.keepOpeningKey(primary, alternate, request, key);
@@ -270,6 +282,19 @@ public final class Main {
             } else if (!(request.rhythm() && RecognitionReview.preferRetry(primary, alternate, initial,
                     physicalPage <= 0 && width != 2048))
                     && !RecognitionReview.preferPitch(primary, alternate, request, mask, raw, target, h)) {
+                if (request.rhythm() && base != null && Arrays.equals(base.gray(), preview) && fresh.gray() == raw) {
+                    var before = base.decoded().score();
+                    var merged = DenseFlagClosure.reconcile(before, fresh.decoded().score(),
+                            mask, raw, corrected, target, h, key);
+                    if (merged != before) {
+                        var partial = finishPage(base, width, height, annotations, physicalPage,
+                                initial, key, violin, null, merged);
+                        if (stablePartialGuide(original, partial, changedMeasures(before, merged))) {
+                            partial.put("partialReviewAccepted", true);
+                            return partial;
+                        }
+                    }
+                }
                 // A musical preference can explain an optical dispute, never replace a printed pitch.
                 var disputes = PitchContextReview.rank(primary, alternate);
                 if (!disputes.isEmpty()) original.put("pitchDisputes", disputes);
@@ -278,6 +303,53 @@ public final class Main {
             candidate.put("reviewAccepted", true);
             return candidate;
         }
+    }
+
+    private static java.util.BitSet changedMeasures(ScorePageInterpretation before, ScorePageInterpretation after) {
+        var bars = new java.util.BitSet();
+        for (int i = 0; i < before.notes().size(); i++) {
+            var note = before.notes().get(i);
+            if (!note.equals(after.notes().get(i))) bars.set(note.measureIndex());
+        }
+        return bars;
+    }
+
+    private static boolean stablePartialGuide(Map<String, Object> original, Map<String, Object> partial,
+            java.util.BitSet proposed) {
+        var before = (ScorePageInterpretation) original.get("score");
+        var after = (ScorePageInterpretation) partial.get("score");
+        if (before.notes().size() != after.notes().size()
+                || !Arrays.equals((float[]) original.get("measureBeats"), (float[]) partial.get("measureBeats")))
+            return false;
+        var measures = new java.util.BitSet();
+        for (int i = 0; i < before.notes().size(); i++) {
+            var a = before.notes().get(i);
+            var b = after.notes().get(i);
+            if (a.equals(b)) continue;
+            if (!proposed.get(a.measureIndex()) || !a.withBeamDotsAndStem(b.beamCount(), b.augmentationDots(), a.stemDirection(),
+                    b.unbeamedDurationBeats()).equals(b)) return false;
+            measures.set(a.measureIndex());
+        }
+        if (measures.isEmpty()) return false;
+        var normalized = after.withNotes(before.notes(), java.util.stream.IntStream.range(0, before.notes().size())
+                .boxed().toList()).withClockContextSource(after.clockContextSource());
+        if (!before.equals(normalized)) return false;
+
+        var beforeEvents = (List<?>) original.get("events");
+        var afterEvents = (List<?>) partial.get("events");
+        if (beforeEvents.size() != afterEvents.size()) return false;
+        for (int i = 0; i < beforeEvents.size(); i++) {
+            var a = (Map<?, ?>) beforeEvents.get(i);
+            var b = (Map<?, ?>) afterEvents.get(i);
+            if (a.equals(b)) continue;
+            if (!(a.get("measureIndex") instanceof Integer bar) || !measures.get(bar)
+                    || !a.keySet().equals(b.keySet())) return false;
+            for (Object key : a.keySet()) {
+                if (!"startBeat".equals(key) && !"durationBeats".equals(key)
+                        && !java.util.Objects.equals(a.get(key), b.get(key))) return false;
+            }
+        }
+        return true;
     }
 
     private static CameraPerspective.Rasters supplied(CameraPerspective.Rasters rectified, Path response)
@@ -393,6 +465,16 @@ public final class Main {
             int width, int height, SheetInterpreter.Annotations annotations, int physicalPage,
             ScoreMeterChange initialMeter, int initialKey, boolean standardViolin, boolean rectified,
             Rescue rescue) throws Exception {
+        var frame = readFrame(labels, gray, decoderGray, width, height, annotations, physicalPage,
+                initialMeter, initialKey, standardViolin, rectified);
+        return finishPage(frame, width, height, annotations, physicalPage,
+                initialMeter, initialKey, standardViolin, rescue, frame.decoded().score());
+    }
+
+    private static ReadFrame readFrame(byte[] labels, byte[] gray, byte[] decoderGray,
+            int width, int height, SheetInterpreter.Annotations annotations, int physicalPage,
+            ScoreMeterChange initialMeter, int initialKey, boolean standardViolin, boolean rectified)
+            throws Exception {
         var preparedTabs = TablaturePlatform.prepare(
                 gray, width, height, annotations.words(), annotations.tabWords());
         var decoded =
@@ -414,6 +496,18 @@ public final class Main {
                 }
             }
         }
+        return new ReadFrame(labels, gray, decoderGray, preparedTabs, decoded);
+    }
+
+    private static Map<String, Object> finishPage(ReadFrame frame, int width, int height,
+            SheetInterpreter.Annotations annotations, int physicalPage, ScoreMeterChange initialMeter,
+            int initialKey, boolean standardViolin, Rescue rescue, ScorePageInterpretation readScore)
+            throws Exception {
+        var labels = frame.labels();
+        var gray = frame.gray();
+        var decoderGray = frame.decoderGray();
+        var preparedTabs = frame.tabs();
+        var decoded = frame.decoded();
         var tabWarnings = new ArrayList<String>();
         if (preparedTabs.recognized().stream().anyMatch(t -> t.frets().isEmpty()))
             tabWarnings.add(
@@ -434,7 +528,7 @@ public final class Main {
             tabWarnings.add(
                     "Tab pitch uses an explicit tuning header when available, otherwise standard"
                         + " six- or seven-string guitar tuning.");
-        var score = ScoreTiePitchGuard.withInitialKeyContext(decoded.score(), initialKey);
+        var score = ScoreTiePitchGuard.withInitialKeyContext(readScore, initialKey);
         score = ScoreTupletMeterContext.apply(score, initialMeter);
         score =
                 ClosedSixteenthDyads.applyClosedMonophonicThreeFour(
