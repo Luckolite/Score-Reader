@@ -206,4 +206,68 @@ public class StaffPairReviewTest {
         for (int y = 116; y <= 135; y++) Arrays.fill(ink, y * w + 99, y * w + 102, (byte) 255);
         assertFalse(RecognitionReview.visibleFlag(frame, 100d / w, n));
     }
+
+    private ScorePageInterpretation markedPage(int shortBar, int index, int mark) {
+        var value = page(-1, -1, shortBar);
+        var notes = new ArrayList<>(value.notes());
+        notes.set(index, notes.get(index).withArticulations(mark));
+        var owners = new ArrayList<Integer>();
+        for (int i = 0; i < notes.size(); i++) owners.add(i);
+        return value.withNotes(notes, owners);
+    }
+
+    @Test public void restoredChordMustRetainEveryMarkOnItsWrittenAttack() {
+        print(true, true);
+        var frame = StaffGeometryReview.undersampled(page(-1, -1, 2), labels, raw, W, H, true);
+        assertNotNull(frame);
+        int tenuto = NoteArticulation.TENUTO;
+        var a = markedPage(2, 0, tenuto);
+        var b = markedPage(-1, 0, tenuto);
+        assertTrue(RecognitionReview.restoresPair(a, b, frame, labels, detail(), W, H));
+        for (int target : new int[] {1, 4, 8})
+            assertFalse(RecognitionReview.restoresPair(a, markedPage(-1, target, tenuto),
+                    frame, labels, detail(), W, H));
+        assertFalse(RecognitionReview.restoresPair(a, markedPage(-1, 0, NoteArticulation.ACCENT),
+                frame, labels, detail(), W, H));
+        assertFalse(RecognitionReview.restoresPair(a, page(-1, -1, -1), frame, labels, detail(), W, H));
+        assertFalse(RecognitionReview.restoresPair(page(-1, -1, 2), b, frame, labels, detail(), W, H));
+        assertFalse(RecognitionReview.restoresPair(markedPage(2, 0, NoteOrnament.TRILL),
+                markedPage(-1, 0, NoteOrnament.TRILL), frame, labels, detail(), W, H));
+    }
+
+    @Test public void anOuterRimCannotOverrideActualThirdHeadInk() {
+        Arrays.fill(raw, (byte) 255);
+        var frame = new StaffGeometryReview.Pair(52f / H, 124f / H, 6f / H, 6f / W, 65, W, raw);
+        var outer = new ScoreNoteEvent(0, .5f, 3, 1, 2, 114f / H, false, 0, 1,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);
+        var head = new ScoreNoteEvent(0, .5f, 4, 1, 2, 112f / H, false, 0, 1,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);
+        assertTrue(RecognitionReview.splitChordRim(outer, head, head, frame, .5f));
+        assertFalse(RecognitionReview.splitChordRim(outer.withStemDirection(1), head, head, frame, .5f));
+        assertFalse(RecognitionReview.splitChordRim(outer.withArticulations(NoteArticulation.ACCENT),
+                head, head, frame, .5f));
+        Arrays.fill(raw, 116 * W + 597, 116 * W + 604, (byte) 25);
+        assertFalse(RecognitionReview.splitChordRim(outer, head, head, frame, .5f));
+    }
+
+    @Test public void aThirdNeedsTwoLobesAndANarrowWaist() {
+        Arrays.fill(raw, (byte) 255);
+        var frame = new StaffGeometryReview.Pair(72f / H, 144f / H, 12f / H, 12f / W, 65, W, raw);
+        var top = new ScoreNoteEvent(0, .5f, 4, 0, 2, 48f / H, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withStemDirection(1);
+        var lower = new ScoreNoteEvent(0, .5f, 2, 0, 2, 60f / H, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withStemDirection(1);
+        var chord = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), List.of(top, lower));
+        for (int center : new int[] {48, 60}) {
+            for (int y = center - 5; y <= center + 5; y++) {
+                int radius = 7 - Math.abs(center - y) / 2;
+                Arrays.fill(raw, W * y + 600 - radius, W * y + 600 + radius, (byte) 50);
+                Arrays.fill(labels, W * y + 600 - radius, W * y + 600 + radius, OmrMeasurePostProcessor.NOTEHEAD);
+            }
+            assertEquals(center == 60, RecognitionReview.printedThird(chord, 0, frame, labels, raw, W, H, .5f));
+        }
+        Arrays.fill(raw, W * 54 + 593, W * 54 + 607, (byte) 50);
+        Arrays.fill(labels, W * 54 + 593, W * 54 + 607, OmrMeasurePostProcessor.NOTEHEAD);
+        assertFalse(RecognitionReview.printedThird(chord, 0, frame, labels, raw, W, H, .5f));
+    }
 }

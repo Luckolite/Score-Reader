@@ -271,9 +271,62 @@ final class RecognitionReview {
         return width == 2048 ? 1792 : 2048;
     }
 
+    // Cropping and recovering a neighboring chord member can move a level
+    // within its measure. Keep the same opening attack on the same staff.
+    private static boolean sameLevelOwners(ScorePageInterpretation a, ScorePageInterpretation b) {
+        var left = a.dynamicChanges();
+        var right = b.dynamicChanges();
+        if (left.size() != right.size() || left.size() > 128 || a.measures().size() != b.measures().size())
+            return false;
+        for (int i = 0; i < left.size(); i++) {
+            var x = left.get(i);
+            var y = right.get(i);
+            if (x.equals(y)) continue;
+            int m = x.measureIndex();
+            if (m < 0 || m >= a.measures().size() || m != y.measureIndex()
+                    || x.direction() != 0 || y.direction() != 0 || x.decibels() != y.decibels()
+                    || x.staffCount() != y.staffCount() || x.staffIndex() != y.staffIndex()
+                    || x.sharedTiming() != y.sharedTiming() || x.sharedStaffs() != y.sharedStaffs()
+                    || x.fixedTarget() != y.fixedTarget() || x.endMeasureIndex() != m || y.endMeasureIndex() != m
+                    || x.endPosition() != x.positionInMeasure() || y.endPosition() != y.positionInMeasure())
+                return false;
+            var p = firstLevelOwner(a, x);
+            var q = firstLevelOwner(b, y);
+            if (p == null || q == null || p.staffStep() != q.staffStep()
+                    || p.clefBottomDiatonic() != q.clefBottomDiatonic()
+                    || p.writtenAccidental() != q.writtenAccidental()) return false;
+            var before = a.measures().get(m);
+            var after = b.measures().get(m);
+            float oldX = before.left() + (before.right() - before.left()) * x.positionInMeasure();
+            float newX = after.left() + (after.right() - after.left()) * y.positionInMeasure();
+            if (!(Math.abs(oldX - newX) <= .004f)) return false;
+        }
+        return true;
+    }
+
+    private static ScoreNoteEvent firstLevelOwner(ScorePageInterpretation page, ScoreDynamicChange mark) {
+        ScoreNoteEvent lowest = null;
+        for (var n : page.notes()) {
+            if (n.measureIndex() != mark.measureIndex() || n.staffIndex() != mark.staffIndex()
+                    || n.staffCount() != mark.staffCount()) continue;
+            float distance = n.positionInMeasure() - mark.positionInMeasure();
+            if (distance < -.006f) return null;
+            if (Math.abs(distance) > .006f) continue;
+            if (!metrical(n) || n.tiedFromPrevious() || n.leadingRestBeats() != 0) return null;
+            if (lowest == null || n.staffStep() < lowest.staffStep()) lowest = n;
+        }
+        return lowest;
+    }
+
+
     private static boolean sameContext(ScorePageInterpretation a, ScorePageInterpretation b) {
+        return sameContext(a, b, false);
+    }
+
+    private static boolean sameContext(ScorePageInterpretation a, ScorePageInterpretation b, boolean paired) {
         if (a.firstMeasureNumber() != b.firstMeasureNumber() || !a.tempoChanges().equals(b.tempoChanges())
-                || !a.dynamicChanges().equals(b.dynamicChanges()) || !a.techniqueChanges().equals(b.techniqueChanges())
+                || !a.dynamicChanges().equals(b.dynamicChanges()) && !(paired && sameLevelOwners(a, b))
+                || !a.techniqueChanges().equals(b.techniqueChanges())
                 || !a.expressiveEvents().equals(b.expressiveEvents())
                 || !a.playbackDirections().equals(b.playbackDirections())
                 || !a.multiRestGroups().equals(b.multiRestGroups()) || a.rests().size() != b.rests().size())
@@ -947,7 +1000,10 @@ final class RecognitionReview {
                 || pageIndex > 0 && score.keyChanges().isEmpty()
                 || score.meterChanges().isEmpty() && (pageIndex > 0
                         || initial != null && (initial.numerator() != 4 || initial.denominator() != 4))) return null;
-        for (var n : score.notes()) if (!previewOwner(n)) return null;
+        for (var n : score.notes()) {
+            if (!previewOwner(n) || !rhythm && (n.articulations() & NoteArticulation.ARTICULATIONS) != 0)
+                return null;
+        }
         return StaffGeometryReview.undersampled(score, labels, source, width, height,
                 rhythm || disputedSecond(score, initial));
     }
@@ -957,7 +1013,7 @@ final class RecognitionReview {
     static boolean restoresPair(ScorePageInterpretation a, ScorePageInterpretation b,
             StaffGeometryReview.Pair original, byte[] labels, byte[] gray, int width, int height) {
         if (original == null || a == null || labels == null || labels.length != (long) width * height
-                || b == null || b.openingPickup() || !sameContext(a, b)
+                || b == null || b.openingPickup() || !sameContext(a, b, true)
                 || b.measures().size() < 3 || b.notes().size() < a.notes().size()
                 || a.notes().isEmpty() || !a.rests().isEmpty() || !sameClock(a, b)) return false;
         if (!a.keyChanges().equals(b.keyChanges()) && !(a.keyChanges().isEmpty()
@@ -972,7 +1028,8 @@ final class RecognitionReview {
                 || Math.abs(frame.step() - original.step()) > .12f * original.step()
                 || !StaffGeometryReview.joined(b, frame, gray, width, height)) return false;
         if (b.notes().size() == a.notes().size())
-            return a.measures().size() == b.measures().size() && closesChords(a, b, null, frame);
+            return a.measures().size() == b.measures().size() && (closesChords(a, b, null, frame)
+                    || closesWithPitch(a, b, original, frame, labels, gray, width, height));
         if (original.unitX() * original.width() > 7.501f) return false;
         var lines = chordLines(b);
         var spans = measureSpans(b, null);
@@ -981,12 +1038,14 @@ final class RecognitionReview {
             var line = entry.getValue();
             if (line.ambiguous || Math.abs(line.sum - spans[entry.getKey().bar()]) > .001) return false;
         }
+        int remainingMarks = 0;
         for (var n : b.notes()) {
+            if (n.articulations() != 0) remainingMarks++;
             float bottom = n.staffIndex() == 0 ? frame.upper() : frame.lower();
             if (Math.abs(n.pageY() + n.staffStep() * .5f * frame.step() - bottom) > .4f * frame.step()
                     // Incoming page-edge ink is only a hint. Keep the new hint for document assembly.
-                    || !(plainOwner(n) || n.measureIndex() == 0 && (n.boundaryTies() & ~3) == 0
-                            && plainOwner(n.withBoundaryTies(0)))) return false;
+                    || !(markedOwner(n) || n.measureIndex() == 0 && (n.boundaryTies() & ~3) == 0
+                            && markedOwner(n.withBoundaryTies(0)))) return false;
         }
         // Index by horizontal position so a long system need not compare every pair.
         boolean enlarged = frame.contrast() < Math.max(36, original.contrast() + 5);
@@ -1034,20 +1093,38 @@ final class RecognitionReview {
                 }
             }
             if (match < 0) {
-                if (adjacent < 0 || grace || a.measures().size() <= b.measures().size()
+                if (adjacent < 0 || grace
+                        || a.measures().size() < b.measures().size()
+                        || a.measures().size() == b.measures().size()
+                                && (old.staffCount() != 2
+                                        || old.measureIndex() != b.notes().get(adjacent).measureIndex()
+                                        || !StaffGeometryReview.supported(original, frame, gray, labels, width,
+                                                height, xs[adjacent], b.notes().get(adjacent)))
                         || old.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                         || old.writtenAccidental() != b.notes().get(adjacent).writtenAccidental()
-                        || !printedAttack(b, adjacent, frame, labels, gray, width, height, xs[adjacent], false))
+                        || !(printedAttack(b, adjacent, frame, labels, gray, width, height, xs[adjacent], false)
+                                || printedThird(b, adjacent, frame, labels, gray, width, height, xs[adjacent])))
                     return false;
                 match = adjacent;
             }
             if (grace && !printedAttack(b, match, frame, labels, gray, width, height, xs[match], true))
                 return false;
+            var next = b.notes().get(match);
+            if ((old.articulations() & NoteArticulation.ARTICULATIONS) != next.articulations()) return false;
+            if (next.articulations() != 0) {
+                if (used[match] != 0 || old.staffCount() != next.staffCount()
+                        || old.staffStep() != next.staffStep() || old.measureIndex() != next.measureIndex()
+                        || old.writtenAccidental() != next.writtenAccidental()
+                        || Math.abs(before.x - xs[match]) > .8f * original.unitX()) return false;
+                remainingMarks--;
+            }
             if (used[match] != 0) {
                 int prior = used[match] - 1;
                 if (prior < 0) return false;
                 if (splitOval(a.notes().get(prior), old, b.notes().get(match),
-                        Math.abs(site(a, prior).x - before.x), frame, labels, gray, width, height, xs[match])) {
+                        Math.abs(site(a, prior).x - before.x), frame, labels, gray, width, height, xs[match])
+                        || splitChordRim(a.notes().get(prior), old, next, original, before.x)
+                                && printedAttack(b, match, frame, labels, gray, width, height, xs[match], true)) {
                     used[match] = -1;
                     continue;
                 }
@@ -1061,9 +1138,46 @@ final class RecognitionReview {
                     && !(cancelledCarry(a, i, b, match) && StaffGeometryReview.sign(frame, gray, labels,
                             width, height, xs[match], b.notes().get(match).pageY()))) return false;
         }
-        return true;
+        return remainingMarks == 0;
     }
 
+
+    // A flag repair may coexist with one uncertain step. Recheck the clocks
+    // only when both images support the same registered, unmarked head.
+    private static boolean closesWithPitch(ScorePageInterpretation a, ScorePageInterpretation b,
+            StaffGeometryReview.Pair original, StaffGeometryReview.Pair frame,
+            byte[] labels, byte[] gray, int width, int height) {
+        if (original.unitX() * original.width() > 7.501f) return false;
+        var old = new ArrayList<>(a.notes());
+        var next = new ArrayList<>(b.notes());
+        old.sort(WRITTEN_ORDER);
+        next.sort(WRITTEN_ORDER);
+        int at = -1;
+        for (int i = 0; i < old.size(); i++) {
+            if (old.get(i).staffStep() == next.get(i).staffStep()) continue;
+            if (at >= 0) return false;
+            at = i;
+        }
+        if (at < 0) return false;
+        var x = old.get(at);
+        var y = next.get(at);
+        if (x.staffCount() != 2 || x.measureIndex() != y.measureIndex() || x.staffIndex() != y.staffIndex()
+                || Math.abs(x.staffStep() - y.staffStep()) != 1 || !plainOwner(x) || !plainOwner(y)
+                || x.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || x.writtenAccidental() != y.writtenAccidental() || x.beamCount() != y.beamCount()
+                || x.stemDirection() != y.stemDirection() || x.unbeamedDurationBeats() != y.unbeamedDurationBeats()
+                || Math.abs(x.pageY() - y.pageY()) > .35f * original.step()) return false;
+        int i = a.notes().indexOf(x), j = b.notes().indexOf(y);
+        float center = site(b, j).x;
+        if (Math.abs(site(a, i).x - center) > .6f * original.unitX()
+                || !StaffGeometryReview.supported(original, frame, gray, labels, width, height, center, y)
+                || !printedAttack(b, j, frame, labels, gray, width, height, center, false)) return false;
+        var copy = new ArrayList<>(a.notes());
+        copy.set(i, x.withStaffStep(y.staffStep()));
+        var ids = new ArrayList<Integer>(copy.size());
+        for (int id = 0; id < copy.size(); id++) ids.add(id);
+        return closesChords(a.withNotes(copy, ids), b, null, frame);
+    }
 
     // Two touching heads can quantize to one step. Keep both only when
     // their vertical order agrees with a separately read adjacent dyad.
@@ -1139,10 +1253,17 @@ final class RecognitionReview {
                 && a.measures().get(i - 1).right() - a.measures().get(i).left() > .5f;
     }
 
+    // A detached performance mark may survive a reread only on the same written attack.
+    private static boolean markedOwner(ScoreNoteEvent n) {
+        if (n.articulations() == 0) return plainOwner(n);
+        return n.staffCount() == 2 && (n.articulations() & ~NoteArticulation.ARTICULATIONS) == 0
+                && plainOwner(n.withArticulations(0));
+    }
+
     // In a split reading a full-sized dyad can be labeled as grace notes.
     // Only the complete outline of the same chord may overrule that label.
     private static boolean previewOwner(ScoreNoteEvent n) {
-        return plainOwner(n) || n.staffCount() == 1 && n.articulations() == NoteOrnament.GRACE
+        return markedOwner(n) || n.staffCount() == 1 && n.articulations() == NoteOrnament.GRACE
                 && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && n.beamCount() > 0
                 && plainOwner(n.withArticulations(0));
     }
@@ -1161,6 +1282,76 @@ final class RecognitionReview {
                 x, n.pageY(), n.staffStep(), n.staffIndex(), offset);
     }
 
+
+    // Two full heads a line apart produce two wide lobes and a narrow
+    // waist. Unlike a second, neither head should project sideways.
+    static boolean printedThird(ScorePageInterpretation page, int index,
+            StaffGeometryReview.Pair frame, byte[] labels, byte[] gray, int w, int h, float x) {
+        var n = page.notes().get(index);
+        ScoreNoteEvent peer = null;
+        for (var other : page.notes()) {
+            if (other == n || n.measureIndex() != other.measureIndex() || n.staffIndex() != other.staffIndex()
+                    || Math.abs(n.positionInMeasure() - other.positionInMeasure()) > .006f) continue;
+            if (peer != null || Math.abs(other.staffStep() - n.staffStep()) != 2
+                    || n.stemDirection() == 0 || other.stemDirection() != n.stemDirection()
+                    || n.beamCount() != other.beamCount() || n.articulations() != 0 || other.articulations() != 0
+                    || other.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) return false;
+            peer = other;
+        }
+        if (peer == null) return false;
+        float gap = frame.step() * h;
+        float base = (n.staffIndex() == 0 ? frame.upper() : frame.lower()) * h;
+        float upper = base - .5f * gap * Math.max(n.staffStep(), peer.staffStep());
+        if (gap < 9 || Math.abs(Math.min(n.pageY(), peer.pageY()) * h - upper) > .14f * gap
+                || Math.abs(Math.max(n.pageY(), peer.pageY()) * h - upper - gap) > .14f * gap) return false;
+        int cx = Math.round(x * w), radius = Math.round(1.3f * gap);
+        int lo = Math.round(upper - .8f * gap), hi = Math.round(upper + 1.8f * gap);
+        if (lo < 0 || hi >= h || cx < radius || cx + radius >= w) return false;
+        int top = 0, bottom = 0, waist = Integer.MAX_VALUE;
+        for (int row = lo; row <= hi; row++) {
+            int ink = 0;
+            for (int col = cx - radius; col <= cx + radius; col++) {
+                int at = row * w + col;
+                if (labels[at] == OmrMeasurePostProcessor.NOTEHEAD && (gray[at] & 255) < 170) ink++;
+            }
+            float dy = (row - upper) / gap;
+            if (ink > 1.45f * gap || (dy < -.65f || dy > 1.65f) && ink >= .35f * gap) return false;
+            if (dy > -.25f && dy < .25f && ink >= .85f * gap) top++;
+            if (dy > .75f && dy < 1.25f && ink >= .85f * gap) bottom++;
+            if (dy > .35f && dy < .65f) waist = Math.min(waist, ink);
+        }
+        return top >= .28f * gap && bottom >= .28f * gap && waist < .75f * gap;
+    }
+
+    // A label on the outer rim of a beamed second can suggest a third pitch.
+    // Require the original paper to be clear where that outer lobe would extend.
+    static boolean splitChordRim(ScoreNoteEvent a, ScoreNoteEvent b, ScoreNoteEvent owner,
+            StaffGeometryReview.Pair frame, float x) {
+        if (a.staffCount() != 2 || a.staffIndex() != b.staffIndex()
+                || a.measureIndex() != b.measureIndex() || a.measureIndex() != owner.measureIndex()
+                || Math.abs(a.positionInMeasure() - b.positionInMeasure()) > .006f
+                || a.stemDirection() != 0 || b.stemDirection() != 0 || owner.stemDirection() != 0
+                || a.articulations() != 0 || b.articulations() != 0
+                || a.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || b.writtenAccidental() != a.writtenAccidental() || owner.writtenAccidental() != a.writtenAccidental()
+                || Math.abs(a.staffStep() - b.staffStep()) != 1 || a.beamCount() <= 0
+                || a.beamCount() != b.beamCount() || a.beamCount() != owner.beamCount()
+                || Math.abs(a.pageY() - b.pageY()) >= .4f * frame.step()) return false;
+        var rim = owner.staffStep() == a.staffStep() ? b : a;
+        int sign = owner.staffStep() - rim.staffStep();
+        float bottom = owner.staffIndex() == 0 ? frame.upper() : frame.lower();
+        int w = frame.width(), h = frame.source().length / w;
+        float gap = frame.step() * h;
+        int y = Math.round((bottom - .5f * rim.staffStep() * frame.step()) * h + sign * gap * .22f);
+        int left = Math.round(x * w - gap * 1.5f), right = Math.round(x * w + gap * 1.5f);
+        if (Math.abs(sign) != 1 || y <= 0 || y >= h - 1 || left < 0 || right >= w) return false;
+        for (int row : new int[] {y, y + sign}) {
+            int ink = 0;
+            for (int col = left; col <= right; col++) if ((frame.source()[row * w + col] & 255) < 145) ink++;
+            if (ink > .65f * gap) return false;
+        }
+        return true;
+    }
 
     // An oval cut in two by a rule may be counted twice. Require a single
     // full-size silhouette on the same shaft at the registered pitch.

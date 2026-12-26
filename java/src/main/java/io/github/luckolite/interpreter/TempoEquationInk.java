@@ -600,6 +600,28 @@ final class TempoEquationInk {
         return Double.NaN;
     }
 
+    private static final int[][] NEIGHBORS = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+
+    /** A slanted oval can exceed digit-relative cutoffs. Require a closed cavity
+     * in the foot of a tall, narrow note and a clear rise from left to right. */
+    private static boolean slantedPocket(int[] pixels, int size, int w, int h,
+            int minX, int maxX, int minY, int maxY) {
+        int width = maxX-minX+1, height = maxY-minY+1;
+        if (size < 12 || w < h*.32f || w > h*.55f || width < w*.56f || width > w*.86f
+                || height < h*.16f || height > h*.29f || minY < h*.66f || maxY < h*.85f
+                || size < width*height*.40f || size > width*height*.78f) return false;
+        double x = 0, y = 0, xx = 0, yy = 0, xy = 0;
+        for (int i = 0; i < size; i++) {
+            double u = pixels[i] % w, v = pixels[i] / w;
+            x += u;
+            y += v;
+            xx += u*u;
+            yy += v*v;
+            xy += u*v;
+        }
+        return xy*size-x*y < -.45 * Math.sqrt((xx*size-x*x)*(yy*size-y*y));
+    }
+
     /** A half head needs a paper pocket enclosed by ink, not merely a light letter edge. */
     private static int[] closedTempoHead(
             byte[] gray, int width, int[] note, int unit, int inkLimit) {
@@ -621,7 +643,7 @@ final class TempoEquationInk {
                 minY = Math.min(minY, y);
                 maxY = Math.max(maxY, y);
                 if (x == 0 || x == w - 1 || y == 0 || y == h - 1) edge = true;
-                for (int[] d : new int[][] {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) {
+                for (int[] d : NEIGHBORS) {
                     int nx = x + d[0], ny = y + d[1];
                     if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
                     int next = ny * w + nx;
@@ -632,14 +654,17 @@ final class TempoEquationInk {
                     }
                 }
             }
-            if (!edge
-                    && size >= Math.max(2, unit * unit * .008f)
+            if (edge) continue;
+            boolean compact = size >= Math.max(2, unit * unit * .008f)
                     && size <= unit * unit * .18f
                     && maxX - minX + 1 >= unit * .12f
                     && maxY - minY + 1 >= unit * .08f
                     && maxX - minX + 1 <= unit * .8f
                     && maxY - minY + 1 <= Math.round(unit * .45f)
-                    && minY >= h - unit * .6f)
+                    && minY >= h - unit * .6f;
+            if (compact || w >= unit*.6f && w <= unit*1.2f
+                    && h >= unit*1.45f && h <= unit*2.6f
+                    && slantedPocket(queue, size, w, h, minX, maxX, minY, maxY))
                 return new int[] {note[0] + (minX + maxX) / 2, note[2] + (minY + maxY) / 2};
         }
         return null;

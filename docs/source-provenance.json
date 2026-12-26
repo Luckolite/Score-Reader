@@ -19258,14 +19258,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TempoEquationInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TempoEquationInk.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "f07ccfd6ef8225cd6bf72fcd5fed8c02202836cf",
+      "reviewed_app_commit": "836e6e1bca70a341837b9dc8db5f608ff13e1770",
       "reviewed_source_state": "committed-app-source",
       "shared_detector_review": "Shared tempo equation, digit range, and beat-glyph evidence.",
-      "source_sha256": "3514e79d6715d362d5a06de6fe1c11ba6af0496fc2905d9b46c7427b60ac3528",
-      "source_normalized_sha256": "3514e79d6715d362d5a06de6fe1c11ba6af0496fc2905d9b46c7427b60ac3528",
-      "standalone_sha256": "79f496460ddda9ade71c491659b63e044e932e58428c6c1a3369e7084531c9f5",
-      "standalone_normalized_sha256": "79f496460ddda9ade71c491659b63e044e932e58428c6c1a3369e7084531c9f5",
-      "shared_rest_and_cache_review": "Shared partial-read label rejection for printed tempo numerals."
+      "source_sha256": "ba74d0899efdc0acf9a4df3fcf426e9bc5729d4ca4b3cf98223e02f23d02d2a8",
+      "source_normalized_sha256": "ba74d0899efdc0acf9a4df3fcf426e9bc5729d4ca4b3cf98223e02f23d02d2a8",
+      "standalone_sha256": "51a8c45b50b81af6d22e3e2d4213986c53a83e889281e70ebd57e8e0c94c979e",
+      "standalone_normalized_sha256": "51a8c45b50b81af6d22e3e2d4213986c53a83e889281e70ebd57e8e0c94c979e",
+      "shared_rest_and_cache_review": "Shared partial-read label rejection for printed tempo numerals.",
+      "accuracy_review": "Keep articulation and dynamic owners stable through paired rhythm review. Recognize the enclosed slanted counter of half-note tempo glyphs."
     },
     "TempoHeadingOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TempoHeadingOwnership.java",
@@ -22811,13 +22812,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "51d3364e9fbd86cea401f81ad37f1425768ce710203aa83f9b5a1c23e43ad23e",
-      "standalone_normalized_sha256": "51d3364e9fbd86cea401f81ad37f1425768ce710203aa83f9b5a1c23e43ad23e",
-      "source_sha256": "7dece3c9bd9e14f8c8945b23c852f9e392af5582b4736aa6fb0562672bf4c92b",
-      "source_normalized_sha256": "7dece3c9bd9e14f8c8945b23c852f9e392af5582b4736aa6fb0562672bf4c92b",
-      "reviewed_app_commit": "aae4731e2d63b84117ba15ff50ee0a27b28e74ff",
+      "standalone_sha256": "ac40bd40e863a520fcc178ccb722016c2dfe4f0b615de0f115983510e95a83a8",
+      "standalone_normalized_sha256": "ac40bd40e863a520fcc178ccb722016c2dfe4f0b615de0f115983510e95a83a8",
+      "source_sha256": "e2442e2d35eac18713c7169529daabd817e831cba2b63289293e985fffe6c458",
+      "source_normalized_sha256": "e2442e2d35eac18713c7169529daabd817e831cba2b63289293e985fffe6c458",
+      "reviewed_app_commit": "836e6e1bca70a341837b9dc8db5f608ff13e1770",
       "layout_review": "Package rename only. Both readers share layout and timing checks.",
-      "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence."
+      "accuracy_review": "Keep articulation and dynamic owners stable through paired rhythm review. Recognize the enclosed slanted counter of half-note tempo glyphs."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -33191,12 +33192,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffPairReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaffPairReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "9fcb695c786b21d6f6dd45e684c69c8c608fa7f8a5677a6fd689af0f857c5c4b",
-      "source_normalized_sha256": "9fcb695c786b21d6f6dd45e684c69c8c608fa7f8a5677a6fd689af0f857c5c4b",
-      "standalone_sha256": "e575559f6199de2379de72b69dabac6edb58b13167f52f4d098167547a364780",
-      "standalone_normalized_sha256": "e575559f6199de2379de72b69dabac6edb58b13167f52f4d098167547a364780",
-      "reviewed_app_commit": "2ce622f1cb8a13d3ae2467d0b884d74a9dd78065",
-      "accuracy_review": "Compare actual flag roots and connected shafts on the reread. Separate shared chord tie ink and reject false incoming arcs on headers and hollow seconds, and distinguish returning flags and beam corners."
+      "source_sha256": "e812c2c609cc055f97617dfb4fec8ddb7e4eee3c10f91be4edabd445dcb75165",
+      "source_normalized_sha256": "e812c2c609cc055f97617dfb4fec8ddb7e4eee3c10f91be4edabd445dcb75165",
+      "standalone_sha256": "6c289b525bd257f0fee1446c36464e4efa2aecb82d340bd8b831b1796a72533c",
+      "standalone_normalized_sha256": "6c289b525bd257f0fee1446c36464e4efa2aecb82d340bd8b831b1796a72533c",
+      "reviewed_app_commit": "836e6e1bca70a341837b9dc8db5f608ff13e1770",
+      "accuracy_review": "Keep articulation and dynamic owners stable through paired rhythm review. Recognize the enclosed slanted counter of half-note tempo glyphs."
     },
     "LargeStaffReview.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LargeStaffReview.java",
@@ -33380,12 +33381,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedSecondReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DisplacedSecondReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "6d852dab280bc61c199299c9f43e07df672cd0ba716aa81135e05421c0200310",
-      "source_normalized_sha256": "6d852dab280bc61c199299c9f43e07df672cd0ba716aa81135e05421c0200310",
-      "standalone_sha256": "a71b6503ba116b4bdddb98bd0c4ba009bf5ebe891fe2894312f80588ba2556a4",
-      "standalone_normalized_sha256": "a71b6503ba116b4bdddb98bd0c4ba009bf5ebe891fe2894312f80588ba2556a4",
-      "reviewed_app_commit": "442b00ac98bcdee033fd03a5870990b87e505450",
-      "accuracy_review": "Check displaced seconds against both images, the printed shaft, and independent staff clocks. Preserve genuine dots, opposed stems, and tremolo anchors."
+      "source_sha256": "7a5d7f1363c54e61c9a47b57dafe076ffa209942d261cbddf10f9dfa29874d1d",
+      "source_normalized_sha256": "7a5d7f1363c54e61c9a47b57dafe076ffa209942d261cbddf10f9dfa29874d1d",
+      "standalone_sha256": "8a1fb8c91a9ccab8a6135fe63732ac33f969e9c41fd65c82107538b879e41a51",
+      "standalone_normalized_sha256": "8a1fb8c91a9ccab8a6135fe63732ac33f969e9c41fd65c82107538b879e41a51",
+      "reviewed_app_commit": "836e6e1bca70a341837b9dc8db5f608ff13e1770",
+      "accuracy_review": "Keep articulation and dynamic owners stable through paired rhythm review. Recognize the enclosed slanted counter of half-note tempo glyphs."
     },
     "SharedFloatingDynamicTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedFloatingDynamicTest.java",
@@ -33430,6 +33431,17 @@
       "standalone_normalized_sha256": "6a502ad8664fa0a83f1775043f920bbb89faaaf3a85d937b517ae2976e2ba6c1",
       "reviewed_app_commit": "241aae2647af33331ac4bfe70b4412627f9d3ee2",
       "accuracy_review": "Corroborate optical tempo words with ink and independently aligned lyric rows across standalone and generated Android and desktop readers. Preserve independent text inputs."
+    },
+    "SlantedTempoPulseTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SlantedTempoPulseTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SlantedTempoPulseTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "fbc1901595b43e0cff51126ddb84cf46f86c7fb73226ad591392115656c26180",
+      "source_normalized_sha256": "fbc1901595b43e0cff51126ddb84cf46f86c7fb73226ad591392115656c26180",
+      "standalone_sha256": "86b4ec010315b833aecd78481480f71c053ffe5f1ef3edc9213c9e097f40bbcf",
+      "standalone_normalized_sha256": "86b4ec010315b833aecd78481480f71c053ffe5f1ef3edc9213c9e097f40bbcf",
+      "reviewed_app_commit": "836e6e1bca70a341837b9dc8db5f608ff13e1770",
+      "accuracy_review": "Keep articulation and dynamic owners stable through paired rhythm review. Recognize the enclosed slanted counter of half-note tempo glyphs."
     }
   },
   "finite_curved_approach_review": {

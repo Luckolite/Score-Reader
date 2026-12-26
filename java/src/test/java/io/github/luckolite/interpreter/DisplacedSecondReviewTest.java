@@ -81,4 +81,23 @@ public class DisplacedSecondReviewTest {
         fill(X+7, 26, 2, 40);
         assertFalse(accepts(true));
     }
+
+    private ScorePageInterpretation level(boolean preview, float x, float db, int staff) {
+        var input = page(false, preview);
+        var level = new ScoreDynamicChange(0, x, staff, 2, 0, x, db, 0, true);
+        return new ScorePageInterpretation(input.measures(), input.notes(), 0, List.of(), List.of(),
+                input.meterChanges(), List.of(), List.of(), List.of(level));
+    }
+
+    @Test public void resampledLevelMustStayOnTheSameOpeningAttack() {
+        print(false);
+        var frame = StaffGeometryReview.frame(raw, W, H, .05f, .95f);
+        var initial = level(true, .2f, -4, 0);
+        var mask = new byte[raw.length];
+        assertTrue(RecognitionReview.restoresPair(initial, level(false, .203f, -4, 0), frame, mask, raw, W, H));
+        assertFalse(RecognitionReview.restoresPair(initial, level(false, .211f, -4, 0), frame, mask, raw, W, H));
+        assertFalse(RecognitionReview.restoresPair(initial, level(false, .3f, -4, 0), frame, mask, raw, W, H));
+        assertFalse(RecognitionReview.restoresPair(initial, level(false, .203f, 3, 0), frame, mask, raw, W, H));
+        assertFalse(RecognitionReview.restoresPair(initial, level(false, .203f, -4, 1), frame, mask, raw, W, H));
+    }
 }
