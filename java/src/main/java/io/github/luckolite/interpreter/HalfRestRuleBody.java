@@ -167,8 +167,17 @@ final class HalfRestRuleBody {
                 }
 
                 // Rule fringe can widen the proposal without widening the plate itself.
-                boolean refitted = !hanging && quarterBudget == null
-                        && rule - first < Math.max(3, Math.round(gap * .25f));
+                boolean refitted = false;
+                if (!hanging && quarterBudget == null) {
+                    refitted = rule - first < Math.max(3, Math.round(gap * .25f));
+                    if (!refitted && first > 0) {
+                        int edge = rowInk(gray, width, left, right, first - 1);
+                        int taper = Math.max(1, (int) Math.floor(gap * .09f));
+                        // An oval cap narrows sharply; a continuous plate loses only its edge.
+                        refitted = edge > w * .45f
+                                && edge + taper >= rowInk(gray, width, left, right, first);
+                    }
+                }
                 if (refitted) {
                     first = standingPlateStart(gray, width, left, right, rule, gap);
                 }

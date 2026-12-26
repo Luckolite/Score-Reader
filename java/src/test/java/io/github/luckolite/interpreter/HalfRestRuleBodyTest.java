@@ -58,6 +58,15 @@ public class HalfRestRuleBodyTest {
         assertNull(findFlaredStandingPlate(0));
     }
 
+    @Test
+    public void denseUpperEdgeCanStillBelongToAnOtherwiseTallPlate() {
+        for (int offset = 0; offset < 3; offset++) {
+            drawFlaredStandingPlate(offset);
+            box(121 + offset, 75, 121 + offset, 79, 0);
+            assertArrayEquals(new int[] {74, 81}, findFlaredStandingPlate(offset));
+        }
+    }
+
     private void drawFlaredStandingPlate(int offset) {
         box(90 + offset, 69, 130 + offset, 81, 245);
         box(102 + offset, 74, 120 + offset, 79, 0);

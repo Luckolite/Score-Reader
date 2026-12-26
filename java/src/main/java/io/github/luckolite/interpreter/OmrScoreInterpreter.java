@@ -5489,6 +5489,11 @@ final class OmrScoreInterpreter {
                                         labels, gray, annotationGray, width, height,
                                         note.head.minX, note.head.minY, note.head.maxX, note.head.maxY,
                                         note.head.centerY, note.staffGap)) continue;
+                        if (rest.durationBeats() <= .5f && note.event.beamCount() >= 2
+                                && FadedUpStemNoteSupport.provesDiagonalDownshaftToRail(
+                                        gray, annotationGray, width, height,
+                                        note.head.minX, note.head.minY, note.head.maxX, note.head.maxY,
+                                        note.staffGap)) continue;
                         if (restOwnership.mayRemove(note.head)) {
                             removed.add(note);
                             verifiedBodies.add(rest);

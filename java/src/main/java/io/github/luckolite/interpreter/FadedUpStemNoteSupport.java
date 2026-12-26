@@ -228,6 +228,55 @@ final class FadedUpStemNoteSupport {
         return false;
     }
 
+    /** Protect a compact black head whose inclined downshaft ends in a bilateral beam. */
+    static boolean provesDiagonalDownshaftToRail(byte[] prepared, byte[] raw, int width, int height,
+            int left, int top, int right, int bottom, float gap) {
+        if (prepared == null || raw == null || raw == prepared || !Float.isFinite(gap)
+                || gap < 9 || gap > 24 || prepared.length != (long) width * height
+                || raw.length != prepared.length) return false;
+        int headWidth = right - left + 1, headHeight = bottom - top + 1;
+        int attach = Math.round(.20f * gap), reach = Math.round(2.35f * gap);
+        int shaftFlank = Math.max(3, Math.round(.30f * gap));
+        int beamFlank = Math.round(.95f * gap), outer = beamFlank + reach / 3 + 1;
+        if (left < outer || right + outer >= width || top < 0 || bottom + reach >= height
+                || headWidth < gap * .65f || headWidth > gap * 1.25f
+                || headHeight < gap * .65f || headHeight > gap * 1.05f) return false;
+        int middleY = (top + bottom) / 2, center = (left + right) / 2;
+        if (!wideDarkInk(prepared, width, center, middleY, attach)
+                || !wideDarkInk(raw, width, center, middleY, attach)) return false;
+        for (int root = left + attach; root <= right - attach; root++) {
+            for (int drift = -3; drift <= 3; drift++) {
+                if (drift > -2 && drift < 2) continue;
+                int narrowRows = 0, beamRows = 0, blanks = 0;
+                for (int dy = -attach; dy <= reach; dy++) {
+                    int x = root + Math.round(dy * drift * .10f), y = bottom + dy;
+                    int at = y * width + x;
+                    if (!sharedDarkNear(prepared, raw, at)) {
+                        if (++blanks > 1) break;
+                        continue;
+                    }
+                    blanks = 0;
+                    if (dy < 1) continue;
+                    if ((raw[at - shaftFlank] & 255) >= 185 && (raw[at + shaftFlank] & 255) >= 185
+                            && (prepared[at - shaftFlank] & 255) >= 185
+                            && (prepared[at + shaftFlank] & 255) >= 185) narrowRows++;
+                    boolean beam = dy >= gap * .95f && narrowRows >= Math.round(gap * .84f)
+                            && wideDarkInk(prepared, width, x, y, beamFlank)
+                            && wideDarkInk(raw, width, x, y, beamFlank);
+                    beamRows = beam ? beamRows + 1 : 0;
+                    if (beamRows >= Math.round(gap * .40f)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean sharedDarkNear(byte[] prepared, byte[] raw, int at) {
+        for (int offset = -1; offset <= 1; offset++)
+            if ((prepared[at + offset] & 255) < 175 && (raw[at + offset] & 255) < 175) return true;
+        return false;
+    }
+
     private static boolean wideDarkInk(byte[] gray, int width, int x, int y, int reach) {
         int left = 0, right = 0;
         for (int dx = 1; dx <= reach; dx++) {
