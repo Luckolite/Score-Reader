@@ -93,6 +93,7 @@ final class OmrMeasurePostProcessor {
         if (gray != null) recoverLeadingInsetStack(systems, gray, width, height);
         recoverIndependentGrandStaffBars(systems, labels, gray, width, height);
         recoverFaintConnectedBars(systems, labels, gray, width, height);
+        recoverThinJoinedBars(systems, labels, gray, source, width, height);
         recoverEnsembleRules(systems, labels, gray, width, height);
         recoverWideGrandStaffRepeats(systems, gray, width, height);
         if (gray != null) {
@@ -3617,6 +3618,74 @@ final class OmrMeasurePostProcessor {
                 system.boundaries = added;
             }
         }
+    }
+
+    /** A dark, thin system rule can disappear from one staff's column votes.
+     * Check wide, unsplit spans after standard bar recovery and retain existing cuts. */
+    private static void recoverThinJoinedBars(
+            List<SystemRun> systems, byte[] labels, byte[] gray, byte[] source, int width, int height) {
+        if (gray == null || source == null || source.length != gray.length) return;
+        var work = new GrandBarWork(4_000_000, 100_000);
+        for (var system : systems) {
+            if (system.members.size() != 2) continue;
+            var upper = system.firstStaff;
+            var lower = system.lastStaff;
+            float gap = system.gap;
+            int depth = lower.bottom - upper.top;
+            if (gap < 5 || gap > 16 || depth < gap * 10 || depth > gap * 22
+                    || Math.abs(upper.gap - lower.gap) > gap * .2f
+                    || Math.max(Math.abs(upper.slope), Math.abs(lower.slope)) > .008f) continue;
+            int separation = Math.max(MeasureBoundaryColumns.minimumMeasureGap(width, gap), Math.round(gap * 6));
+            var cuts = system.boundaries;
+            for (int i = 1; i < cuts.size() && cuts.size() < 32; i++) {
+                int left = cuts.get(i - 1), right = cuts.get(i);
+                if (left < 0 || right >= width || right - left < gap * 22) continue;
+                for (int x = left + separation; x < right - separation; x++) {
+                    if (!work.pay(12, 0)) return;
+                    int upperOffset = Math.round(upper.slope * (x - width * .5f));
+                    int lowerOffset = Math.round(lower.slope * (x - width * .5f));
+                    int top = upper.top + upperOffset, bottom = lower.bottom + lowerOffset;
+                    int from = upper.bottom + upperOffset, to = lower.top + lowerOffset;
+                    if (top < 3 || bottom + 3 >= height || to - from < gap * 3
+                            || labels[((from + to) / 2) * width + x] != STEM_OR_REST)
+                        continue;
+                    if (!work.pay(16L * depth, 0)) return;
+                    if (!compactBarAxis(labels, gray, source, width, x, top, from, to, bottom)) continue;
+                    if (!work.pay(7000, 2048)) return;
+                    int ruleInk = gap < 8 ? 195 : 170;
+                    if (!horizontalStaffBeside(gray, width, height, x, upper.top,
+                                    upper.gap, upper.slope, upper.track, ruleInk, 3)
+                            || !horizontalStaffBeside(gray, width, height, x, lower.top,
+                                    lower.gap, lower.slope, lower.track, ruleInk, 3)) continue;
+                    if (cuts == system.boundaries) cuts = new ArrayList<>(cuts);
+                    cuts.add(i, x);
+                    break;
+                }
+            }
+            system.boundaries = cuts;
+        }
+    }
+
+    /** At miniature scale the entire joining stroke can occupy one column.
+     * Require a finite rule across both staves with clear paper on either side in the gutter. */
+    static boolean compactBarAxis(byte[] labels, byte[] gray, byte[] source, int width,
+            int x, int top, int upperBottom, int lowerTop, int bottom) {
+        int above = (top - 3) * width + x, below = (bottom + 3) * width + x;
+        if ((source[above] & 255) < 190 || (source[below] & 255) < 190
+                || (gray[above] & 255) < 190 || (gray[below] & 255) < 190) return false;
+        int ink = 0, semantic = 0, isolated = 0;
+        int from = upperBottom + 2, to = lowerTop - 2;
+        for (int y = top; y <= bottom; y++) {
+            int at = y * width + x;
+            int raw = source[at] & 255;
+            if (raw < 166 && (gray[at] & 255) < 166) ink++;
+            if (labels[at] == STEM_OR_REST) semantic++;
+            if (y < from || y >= to) continue;
+            if (labels[at] != STEM_OR_REST || raw >= 166 || (gray[at] & 255) >= 166) return false;
+            if ((source[at - 2] & 255) > raw + 35 && (source[at + 2] & 255) > raw + 35) isolated++;
+        }
+        int depth = bottom + 1 - top;
+        return ink >= depth * .98f && semantic >= depth * .9f && isolated >= (to - from) * .9f;
     }
 
     /** Rescues a finite connected rule when a tilted or pale stroke falls between columns. */

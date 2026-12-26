@@ -154,4 +154,47 @@ public class UnsupportedStaffMarksTest {
         block(raw,180,248,2,35,80);
         assertEquals(2,masks(raw,a,b).size());
     }
+
+    private void topLineBody(int y) {
+        for (int line:new int[]{208,224}) {
+            block(labels,125,line,110,1,OmrMeasurePostProcessor.STAFF);
+            block(gray,125,line,110,1,140);
+        }
+        block(gray,173,y-5,15,11,45);
+        block(labels,176,y-7,8,8,OmrMeasurePostProcessor.NOTEHEAD);
+    }
+
+    private ScoreNoteEvent centered(byte[] raw,ScoreNoteEvent n) {
+        var page=new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)),List.of(n));
+        return UnsupportedStaffMarks.centeredSteps(page,labels,gray,raw,W,H,staff).notes().get(0);
+    }
+
+    @Test public void topLineAndAdjacentSpaceNeedTwoIndependentRuleFlanks() {
+        topLineBody(207);
+        var n=noteAt(180,203,9,1).withBeamAndStem(1,-1,0);
+        assertEquals(n.withStaffStep(8),centered(gray.clone(),n));
+        assertEquals(n,centered(gray,n));
+        var chord=new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)),List.of(n,n.withStaffStep(8)));
+        assertSame(chord,UnsupportedStaffMarks.centeredSteps(chord,labels,gray,gray.clone(),W,H,staff));
+        var up=n.withStemDirection(1);
+        assertEquals(up,centered(gray.clone(),up));
+        var raw=gray.clone();
+        block(raw,186,224,40,1,240);
+        assertEquals(n,centered(raw,n));
+        block(labels,145,208,25,1,0);
+        assertEquals(n,centered(gray.clone(),n));
+    }
+
+    @Test public void displacedMaskNeedsUnambiguousBodyInBothViews() {
+        topLineBody(216);
+        var n=noteAt(180,212,8,1).withBeamAndStem(2,-1,0);
+        assertEquals(n.withStaffStep(7),centered(gray.clone(),n));
+        var raw=gray.clone();
+        block(raw,173,211,15,11,255);
+        block(raw,173,207,15,11,50);
+        assertEquals(n,centered(raw,n));
+        block(gray,173,211,15,11,255);
+        topLineBody(213);
+        assertEquals(n,centered(gray.clone(),n));
+    }
 }

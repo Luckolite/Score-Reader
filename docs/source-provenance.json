@@ -8247,13 +8247,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "e7d8c6e1922fd9042a678581a97c0f86b3f9e92e13d33e05c3f8119d57f0701a",
+      "source_sha256": "52774ec7796377aa08baa3067fd90633701ddd4a344cb5029b402dfa72f8c89b",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "e7d8c6e1922fd9042a678581a97c0f86b3f9e92e13d33e05c3f8119d57f0701a",
+      "source_normalized_sha256": "52774ec7796377aa08baa3067fd90633701ddd4a344cb5029b402dfa72f8c89b",
       "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters.",
-      "standalone_sha256": "7c8f38c625957099eb8cfa685f5226908f9731d420f080943247162d39d6dd9a",
-      "reviewed_app_commit": "224828d3ceb7a2e18b16989438c31fe842c00d95",
+      "standalone_sha256": "6dff99bd84887fd9defc6a1fa4f2080cd2449309830c08216cfecee100678f05",
+      "reviewed_app_commit": "aae4731e2d63b84117ba15ff50ee0a27b28e74ff",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -8272,7 +8272,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "7c8f38c625957099eb8cfa685f5226908f9731d420f080943247162d39d6dd9a",
+      "standalone_normalized_sha256": "6dff99bd84887fd9defc6a1fa4f2080cd2449309830c08216cfecee100678f05",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8314,7 +8314,7 @@
       "local_integration_review": "Merge the verified detached-staff grouping proof with the separately reviewed staff-angle and barline improvements. Existing platform-specific admission and raster selection remain.",
       "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata.",
       "release_gate_review": "Paired barline recovery proves a genuinely missing continuous lower-axis segment before treating a lower bar as covered; interrupted upper connectors require bilateral local dark contrast. Both changed method bodies are identical; existing platform-specific geometry adapters are retained. Nine inherited geometry failures and 40 retained controls passed per runtime.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly."
+      "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -9308,13 +9308,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "fc308c14679958ce27a981b045333b92d59f2bc11076193eeaa271844fc560be",
-      "source_normalized_sha256": "fc308c14679958ce27a981b045333b92d59f2bc11076193eeaa271844fc560be",
+      "source_sha256": "c99c59b325a04a0728e045b0d9d11ea280b6116ba8af8590165960f4a2e4a562",
+      "source_normalized_sha256": "c99c59b325a04a0728e045b0d9d11ea280b6116ba8af8590165960f4a2e4a562",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "0d03ce599a273cb3ca717b8d7baa8c29b8d884064889db59ab357cf9375e0941",
+      "standalone_sha256": "fa8f8f8dccde7a6dff7069fa38ec289c714d9f9fa77f09b45f2b0601e7c322d9",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "e916dcc52aeb04b8acb452e2a50598bc53dd0edb",
-      "standalone_normalized_sha256": "0d03ce599a273cb3ca717b8d7baa8c29b8d884064889db59ab357cf9375e0941",
+      "reviewed_app_commit": "aae4731e2d63b84117ba15ff50ee0a27b28e74ff",
+      "standalone_normalized_sha256": "fa8f8f8dccde7a6dff7069fa38ec289c714d9f9fa77f09b45f2b0601e7c322d9",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -9329,7 +9329,7 @@
       "sequence81_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "sequence82_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
-      "accuracy_review": "Require independently printed shared expression evidence before exporting floating levels. Verify both stems and the entire single beam across mixed manuscript groups."
+      "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -22810,13 +22810,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "d28e87246e4f310d57d58c6341f94473a7517793943870998f0880f1bccb3607",
-      "standalone_normalized_sha256": "d28e87246e4f310d57d58c6341f94473a7517793943870998f0880f1bccb3607",
-      "source_sha256": "6cfad991abcc2ab13218899aae4e92a041456bc784b5275234dacaef74cb9842",
-      "source_normalized_sha256": "6cfad991abcc2ab13218899aae4e92a041456bc784b5275234dacaef74cb9842",
-      "reviewed_app_commit": "442b00ac98bcdee033fd03a5870990b87e505450",
+      "standalone_sha256": "51d3364e9fbd86cea401f81ad37f1425768ce710203aa83f9b5a1c23e43ad23e",
+      "standalone_normalized_sha256": "51d3364e9fbd86cea401f81ad37f1425768ce710203aa83f9b5a1c23e43ad23e",
+      "source_sha256": "7dece3c9bd9e14f8c8945b23c852f9e392af5582b4736aa6fb0562672bf4c92b",
+      "source_normalized_sha256": "7dece3c9bd9e14f8c8945b23c852f9e392af5582b4736aa6fb0562672bf4c92b",
+      "reviewed_app_commit": "aae4731e2d63b84117ba15ff50ee0a27b28e74ff",
       "layout_review": "Package rename only. Both readers share layout and timing checks.",
-      "accuracy_review": "Check displaced seconds against both images, the printed shaft, and independent staff clocks. Preserve genuine dots, opposed stems, and tremolo anchors."
+      "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -28199,31 +28199,31 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/UnsupportedStaffMarks.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/UnsupportedStaffMarks.java",
       "license": "Apache-2.0",
-      "source_sha256": "35a340dc9a527736423a44a5a098b3f38d6a270462fd019198460a63359db9f7",
-      "source_normalized_sha256": "35a340dc9a527736423a44a5a098b3f38d6a270462fd019198460a63359db9f7",
-      "standalone_sha256": "105a0c1b2fa4c3b8a42eb738bb705daa55482e8dd8f2edc7ee1d0ecae195eb79",
-      "standalone_normalized_sha256": "105a0c1b2fa4c3b8a42eb738bb705daa55482e8dd8f2edc7ee1d0ecae195eb79",
-      "reviewed_app_commit": "6355a0d6c91348398ca54e04c7bb9feb8479f7b3",
+      "source_sha256": "40c286954421ee8a8b0991a32ea535bf13c11e5fa13b399ba022f5d1e0ca76b3",
+      "source_normalized_sha256": "40c286954421ee8a8b0991a32ea535bf13c11e5fa13b399ba022f5d1e0ca76b3",
+      "standalone_sha256": "a6556be02cf2339a8d58431e4989e38730c22b86e441f8bd4e40440ae1ddec46",
+      "standalone_normalized_sha256": "a6556be02cf2339a8d58431e4989e38730c22b86e441f8bd4e40440ae1ddec46",
+      "reviewed_app_commit": "aae4731e2d63b84117ba15ff50ee0a27b28e74ff",
       "reviewed_source_state": "committed-app-source",
       "sequence49_review": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
       "sequence57_review": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
       "sequence60_review": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
-      "accuracy_review": "Preserve independently supported heads, beams, and rests when checking paired masks against the printed rim and stem on both page images."
+      "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence."
     },
     "UnsupportedStaffMarksTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/UnsupportedStaffMarksTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/UnsupportedStaffMarksTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "ea1759de6480776a5613a1625336a4a3709b1d46bf0f8cb4236b20656f12e188",
-      "source_normalized_sha256": "ea1759de6480776a5613a1625336a4a3709b1d46bf0f8cb4236b20656f12e188",
-      "standalone_sha256": "6b91c3edd581a3d3eebb39d94d6a3fd9179b15feda051047f5e78cb6724fa0c4",
-      "standalone_normalized_sha256": "6b91c3edd581a3d3eebb39d94d6a3fd9179b15feda051047f5e78cb6724fa0c4",
-      "reviewed_app_commit": "6355a0d6c91348398ca54e04c7bb9feb8479f7b3",
+      "source_sha256": "ddbf849becc6f1bd70354ce693a036a206c3dc7e7166dd9cb41240021d167594",
+      "source_normalized_sha256": "ddbf849becc6f1bd70354ce693a036a206c3dc7e7166dd9cb41240021d167594",
+      "standalone_sha256": "855059c52b8ee7153d42aa9da4e9292fbb2cb22f547e32fa1461aee8d2fb63c5",
+      "standalone_normalized_sha256": "855059c52b8ee7153d42aa9da4e9292fbb2cb22f547e32fa1461aee8d2fb63c5",
+      "reviewed_app_commit": "aae4731e2d63b84117ba15ff50ee0a27b28e74ff",
       "reviewed_source_state": "committed-app-source",
       "sequence49_review": "Procedural paired controls for UnsupportedStaffMarks.",
       "review_note": "Procedural paired controls for UnsupportedStaffMarks.",
-      "accuracy_review": "Preserve independently supported heads, beams, and rests when checking paired masks against the printed rim and stem on both page images."
+      "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence."
     },
     "WaveTailTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/WaveTailTest.java",
@@ -32796,12 +32796,12 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffGeometryReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffGeometryReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "7d0bbbc3b0b46fa1aa8a86a49904fd1b130caffa45671b3b27c2af34c33597fd",
-      "source_normalized_sha256": "7d0bbbc3b0b46fa1aa8a86a49904fd1b130caffa45671b3b27c2af34c33597fd",
-      "standalone_sha256": "ac2ccdda4d0e7117dd57e25d63c6bea418b4e08bd260b79a07742ebc3f7a1a66",
-      "standalone_normalized_sha256": "ac2ccdda4d0e7117dd57e25d63c6bea418b4e08bd260b79a07742ebc3f7a1a66",
-      "reviewed_app_commit": "2ce622f1cb8a13d3ae2467d0b884d74a9dd78065",
-      "accuracy_review": "Compare actual flag roots and connected shafts on the reread. Separate shared chord tie ink and reject false incoming arcs on headers and hollow seconds, and distinguish returning flags and beam corners."
+      "source_sha256": "13447a015675d48f3aedc5144d69c95225904bd3fa988eb10cab5e1763f9cfa1",
+      "source_normalized_sha256": "13447a015675d48f3aedc5144d69c95225904bd3fa988eb10cab5e1763f9cfa1",
+      "standalone_sha256": "36ad846564a8724de541f9fe878702222d5bb0ed1fd445dde863b943c6aeb3cc",
+      "standalone_normalized_sha256": "36ad846564a8724de541f9fe878702222d5bb0ed1fd445dde863b943c6aeb3cc",
+      "reviewed_app_commit": "aae4731e2d63b84117ba15ff50ee0a27b28e74ff",
+      "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence."
     },
     "StaffGeometryReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffGeometryReviewTest.java",
@@ -33396,6 +33396,28 @@
       "standalone_normalized_sha256": "b361ddc73117acd3a8155a11b9783407eb217b0eb406b5e3da84e5d07d272547",
       "reviewed_app_commit": "e916dcc52aeb04b8acb452e2a50598bc53dd0edb",
       "accuracy_review": "Require independently printed shared expression evidence before exporting floating levels. Verify both stems and the entire single beam across mixed manuscript groups."
+    },
+    "SingleSystemReviewTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SingleSystemReviewTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SingleSystemReviewTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "0f6031c4e6594b679751e194e1997164cd6477442bccf497fe8a5e230ce4b962",
+      "source_normalized_sha256": "0f6031c4e6594b679751e194e1997164cd6477442bccf497fe8a5e230ce4b962",
+      "standalone_sha256": "7a41fc0bc7d01ffff32fe4972044bed43a0b8a01760ca7e556985a7a1f392de5",
+      "standalone_normalized_sha256": "7a41fc0bc7d01ffff32fe4972044bed43a0b8a01760ca7e556985a7a1f392de5",
+      "reviewed_app_commit": "aae4731e2d63b84117ba15ff50ee0a27b28e74ff",
+      "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence."
+    },
+    "ThinJoinedRuleTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ThinJoinedRuleTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ThinJoinedRuleTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "19a583247eb1751f430853302cf8dcdd224f1e6335d0a0e2e29b8bea5b464043",
+      "source_normalized_sha256": "19a583247eb1751f430853302cf8dcdd224f1e6335d0a0e2e29b8bea5b464043",
+      "standalone_sha256": "5d6957022a7c561bdc1da1f32745059cc4b5ea18008c4e9a7ceabf2a97e9de76",
+      "standalone_normalized_sha256": "5d6957022a7c561bdc1da1f32745059cc4b5ea18008c4e9a7ceabf2a97e9de76",
+      "reviewed_app_commit": "aae4731e2d63b84117ba15ff50ee0a27b28e74ff",
+      "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence."
     }
   },
   "finite_curved_approach_review": {

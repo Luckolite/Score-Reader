@@ -327,6 +327,102 @@ final class UnsupportedStaffMarks {
         return page.withNotes(fixed,owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(drop));
     }
 
+    // A staff-line split can pull a small mask above its head where the top rule
+    // cuts through the oval. Measure body and staff locally in both rasters.
+    static ScorePageInterpretation centeredSteps(ScorePageInterpretation page,byte[] labels,byte[] gray,byte[] raw,
+            int w,int h,List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes=page.notes();
+        if (staffs==null || staffs.size()<3 || staffs.size()>64 || notes.size()>1024 || raw==gray || labels==null
+                || raw==null || gray==null || raw.length!=(long)w*h || labels.length!=raw.length
+                || gray.length!=raw.length) return page;
+        ArrayList<ScoreNoteEvent> fixed=null;
+        for (int i=0;i<notes.size();i++) {
+            var n=notes.get(i);
+            if (n.staffStep()<8 || n.staffStep()>9 || n.stemDirection()>0 || n.beamCount()<1 || !unclaimed(n)
+                    || n.staffCount()<3 || n.staffIndex()<0 || n.staffIndex()>=n.staffCount()
+                    || n.measureIndex()<0 || n.measureIndex()>=page.measures().size()
+                    || page.clockContextSource().ownsNote(i)) continue;
+            var bar=page.measures().get(n.measureIndex());
+            int x=Math.round((bar.left()+n.positionInMeasure()*(bar.right()-bar.left()))*w);
+            int y=Math.round(n.pageY()*h);
+            float gap=0,top=0;
+            for (var staff:staffs) {
+                if (staff.index()!=n.staffIndex() || staff.count()!=n.staffCount()
+                        || Math.abs(y+staff.gap()*n.staffStep()*.5f-staff.bottom())>.65f*staff.gap()) continue;
+                if (gap!=0) { gap=0; break; }
+                gap=staff.gap();
+                top=staff.top();
+            }
+            if (!(gap>=9 && gap<=30) || x<2*gap || x+2*gap>=w || y<gap || y+gap>=h
+                    || !(top>=gap && top+2*gap<h)) continue;
+            float mask=maskArea(labels,w,x,y,gap);
+            if (mask<.1f || mask>.4f) continue;
+            float a=bodyCenter(raw,w,x,y,gap,95), b=bodyCenter(raw,w,x,y,gap,125);
+            float c=bodyCenter(gray,w,x,y,gap,95), d=bodyCenter(gray,w,x,y,gap,125);
+            float center=(a+b+c+d)*.25f;
+            if (!(center-y>.1f*gap && center-y<.32f*gap)
+                    || Math.max(Math.max(a,b),Math.max(c,d))-Math.min(Math.min(a,b),Math.min(c,d))>.15f*gap) continue;
+            float first=ruleCenter(labels,gray,raw,w,x,Math.round(top),gap);
+            float local=ruleCenter(labels,gray,raw,w,x,Math.round(top+gap),gap)-first;
+            if (!(Math.abs(local-gap)<=.12f*gap && Math.abs(8-2*(center-first)/local-(n.staffStep()-1))<=.31f))
+                continue;
+            // Keep chord members and tightly packed seconds together.
+            boolean crowded=false;
+            float span=(bar.right()-bar.left())*w;
+            for (var other:notes) {
+                if (other==n || other.measureIndex()!=n.measureIndex() || other.staffIndex()!=n.staffIndex()) continue;
+                if (Math.abs(other.positionInMeasure()-n.positionInMeasure())*span<1.4f*gap) {
+                    crowded=true;
+                    break;
+                }
+            }
+            if (crowded) continue;
+            if (fixed==null) fixed=new ArrayList<>(notes);
+            fixed.set(i,n.withStaffStep(n.staffStep()-1));
+        }
+        if (fixed==null) return page;
+        var owners=new ArrayList<Integer>(notes.size());
+        for (int i=0;i<notes.size();i++) owners.add(i);
+        return page.withNotes(fixed,owners).withClockContextSource(page.clockContextSource());
+    }
+
+    private static float bodyCenter(byte[] image,int w,int x,int y,float gap,int threshold) {
+        int d=Math.round(.72f*gap),first=-1,last=-1;
+        for (int v=y-d;v<=y+d;v++) {
+            int count=0;
+            for (int u=x-d;u<=x+d;u++) if ((image[v*w+u]&255)<threshold) count++;
+            if (count<=.52f*gap) continue;
+            if (first<0) first=v;
+            else if (last!=v-1) return Float.NaN;
+            last=v;
+        }
+        return last-first+1<.5f*gap || last-first+1>1.2f*gap ? Float.NaN : (first+last)*.5f;
+    }
+
+    private static float ruleCenter(byte[] labels,byte[] gray,byte[] raw,int w,int x,int y,float gap) {
+        int d=Math.round(.36f*gap),start=Math.round(.8f*gap),end=Math.round(1.85f*gap);
+        float left=0;
+        for (int side=-1;side<=1;side+=2) {
+            int first=-1,last=-1;
+            for (int v=y-d;v<=y+d;v++) {
+                int count=0;
+                for (int u=start;u<=end;u++) {
+                    int j=v*w+x+u*side;
+                    if (labels[j]==OmrMeasurePostProcessor.STAFF && (raw[j]&255)<180 && (gray[j]&255)<180) count++;
+                }
+                if (count<=.56f*(end-start+1)) continue;
+                if (first<0) first=v;
+                else if (last!=v-1) return Float.NaN;
+                last=v;
+            }
+            if (first<0 || last-first+1>.35f*gap) return Float.NaN;
+            float center=(first+last)*.5f;
+            if (side<0) left=center;
+            else if (Math.abs(center-left)<=.15f*gap) return (center+left)*.5f;
+        }
+        return Float.NaN;
+    }
+
     private static boolean unclaimed(ScoreNoteEvent n) {
         return !n.tiedFromPrevious() && n.boundaryTies()==0 && n.augmentationDots()==0 && n.articulations()==0
                 && n.tupletDivisor()==1 && n.kind()==ScoreNoteEvent.Kind.PITCHED

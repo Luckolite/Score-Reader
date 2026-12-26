@@ -39,6 +39,7 @@ final class PrintedBeamCompletion {
         score = restoreThreeUpperQuartets(score, planes, staffs);
         score = UnsupportedStaffMarks.neighboringMasks(score, labels, prepared, raw, width, height, staffs);
         score = EnsembleBeamThickness.closedGroups(score, labels, prepared, raw, width, height, staffs);
+        score = UnsupportedStaffMarks.centeredSteps(score, labels, prepared, raw, width, height, staffs);
         score = EnsembleBeamThickness.singleBridges(score, prepared, raw, width, height, staffs);
         var completed = complete(score, planes, staffs, false);
         var beamed = ParallelSixteenthBeams.capture(dottedHooks(completed, planes), prepared, raw, width, height);

@@ -125,10 +125,19 @@ final class StaffGeometryReview {
     record Pair(float upper, float lower, float step, float unitX, float contrast, int width, byte[] source) {}
 
     static Pair frame(byte[] gray, int w, int h, float start, float end) {
+        return fit(gray, w, h, start, end, 10);
+    }
+
+    // For an isolated staff both outer staff positions coincide.
+    static Pair single(byte[] gray, int w, int h) {
+        return fit(gray, w, h, .1f, .94f, 5);
+    }
+
+    private static Pair fit(byte[] gray, int w, int h, float start, float end, int rules) {
         if (w < 1024 || w > 2048 || !Float.isFinite(start + end) || h < 48 || gray == null || gray.length != (long) w * h) return null;
         int left = Math.round(start * w), right = Math.round(end * w);
         if (left < 0 || right > w || right - left < .55f * w) return null;
-        int[] rows = new int[10];
+        int[] rows = new int[rules];
         int stride = w / 256, required = Math.round(.72f * (right - left) / stride);
         int count = 0, peak = 0;
         for (int y = 1; y < h - 1; y++) {
@@ -146,8 +155,8 @@ final class StaffGeometryReview {
             }
         }
         if (count != rows.length) return null;
-        float gap = (rows[4] - rows[0] + rows[9] - rows[5]) * .125f;
-        if (gap < 4 || gap > 22 || rows[5] - rows[4] < 2 * gap || rows[5] - rows[4] > 12 * gap)
+        float gap = rules == 5 ? (rows[4] - rows[0]) * .25f : (rows[4] - rows[0] + rows[9] - rows[5]) * .125f;
+        if (gap < 4 || gap > 22 || rules == 10 && (rows[5] - rows[4] < 2 * gap || rows[5] - rows[4] > 12 * gap))
             return null;
         for (int i = 1; i < rows.length; i++)
             if (i != 5 && Math.abs(rows[i] - rows[i - 1] - gap) > .25f * gap) return null;
@@ -161,7 +170,7 @@ final class StaffGeometryReview {
                 samples++;
             }
         }
-        return new Pair((float) rows[4] / h, (float) rows[9] / h, gap / h, gap / w, (float) contrast / samples, w, gray);
+        return new Pair((float) rows[4] / h, (float) rows[rules - 1] / h, gap / h, gap / w, (float) contrast / samples, w, gray);
     }
 
     static Pair undersampled(ScorePageInterpretation score, byte[] labels, byte[] gray, int w, int h) {
