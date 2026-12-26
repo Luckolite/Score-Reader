@@ -11628,9 +11628,9 @@
     },
     "ScoreBoundaryTies.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreBoundaryTies.java",
-      "source_sha256": "e79e8f7bb01bb98f69d7ef29c800b823105971bafabbec453600b10e3cd995f1",
-      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
-      "source_normalized_sha256": "e79e8f7bb01bb98f69d7ef29c800b823105971bafabbec453600b10e3cd995f1",
+      "source_sha256": "a51bab0abee83d014806525090d365022334029e1933bd0d9de612c491683924",
+      "reviewed_app_commit": "1f731d67579e288fcaad92ab5a62df3a3a63cb27",
+      "source_normalized_sha256": "a51bab0abee83d014806525090d365022334029e1933bd0d9de612c491683924",
       "reviewed_app_state": "Android and standalone Java tie matching require unique owners at both ends. Android conversion uses ScorePageTimeline to exclude arrangement starts from eligible page breaks. Standalone Python exports use the same arrangement boundaries through NavigationBridge. Synthetic tests cover both kinds of ambiguity, a restart and a genuine continuation. The app change is committed locally.",
       "review_note": "Reviewed uncommitted 882 worktree based on 650d1b3a312dcd7eb58f83945a6a3be321c9b4dd; full executable-token parity after package/diagnostics adaptation. Original synthetic geometry and framing controls; no private score, log, library, model, dependency or signing material. Reuse private lazy read-only sharp/flat key-order tables; preserve explicit-accidental/key-presence branches, sign selection, letter/fifths arithmetic, traversal and full tied-note construction. Original synthetic all-key/all-letter and early-return regression. Apache-2.0/JDK-only; no model or record-layout changes. Explicit PITCHED/UNPITCHED kind preserves all22 prior fields and source occurrence ownership; unpitched heads do not supply tonal identity. Actual standalone port and original synthetic regression are selected for the same batch. Physical typed analysis marker-23, guide282/80-byte note and recognition revision4 are reviewed separately from the unchanged protocol1. Models and production dependencies are unchanged. App904 resolves a proven predecessor's accidental from the already-resolved source occurrence, so a three-page true-tie chain preserves sharp/flat inheritance. Endpoint/rest/register/staff/kind checks and all23 components remain unchanged outside the correction. An original eighteen-case scalar regression covers true boundaries, breaks, explicit contradictions, key changes, input immutability and prior-field parity; no private score is included.",
       "standalone_sha256": "ff2d961cdd8a397c690da36ee390ff413c97ebdfd1cb4b58d8632caf189eff1a",
@@ -11640,7 +11640,7 @@
       "standalone_normalized_sha256": "ff2d961cdd8a397c690da36ee390ff413c97ebdfd1cb4b58d8632caf189eff1a",
       "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
       "deduplication_app_candidate_sha256": "829eadb2fcf0c512201b7906870fe57e168ccdcd7ec4dd5a36950cc50a40fe35",
-      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
+      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures."
     },
     "ScoreClockContextAssembly.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreClockContextAssembly.java",
@@ -15219,21 +15219,21 @@
     },
     "src/sheet_music_recognition/midi.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "b73deb6c936535094cfd156633042660f9cad5c65deb2dd881f365aafe8cb0ff",
+      "reviewed_sha256": "1dbbac6623aa6a11165afa9fc8844091a62420e389e4491c0cf6e6eda5f6c89c",
       "reviewed_app_commit": "6355a0d6c91348398ca54e04c7bb9feb8479f7b3",
       "reviewed_source_state": "committed",
       "review_note": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests.",
-      "standalone_sha256": "b73deb6c936535094cfd156633042660f9cad5c65deb2dd881f365aafe8cb0ff",
-      "standalone_normalized_sha256": "6a4f47cf2068b442cb879daae86353e40d4edec21c88923370cfa48d6ee56253",
-      "accuracy_review": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests.",
+      "standalone_sha256": "1dbbac6623aa6a11165afa9fc8844091a62420e389e4491c0cf6e6eda5f6c89c",
+      "standalone_normalized_sha256": "1dbbac6623aa6a11165afa9fc8844091a62420e389e4491c0cf6e6eda5f6c89c",
+      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures.",
       "midi_performance_review": "Use the existing first-compatible pitched channel and bypass effect processing for the ordinary empty effect. Android uses its existing direct pitch-end channel table."
     },
     "src/sheet_music_recognition/musicxml.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
-      "reviewed_sha256": "a2e36a10c8c62b6c2dd21c03d22b77e72cdce395badee9464ef3dae545e82727",
+      "reviewed_sha256": "b8253b1664ae1ac644cf8b324ab69791de5b9d9a562908dcf8944e95c2e2ff98",
       "review_note": "MusicXML retains performed pitch and emits written octave displacement in final note order; grace transitions, mixed voices, independent staves and global object numbering have original source-free controls. Existing MIDI sounding pitch is unchanged.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "a2e36a10c8c62b6c2dd21c03d22b77e72cdce395badee9464ef3dae545e82727",
+      "standalone_sha256": "b8253b1664ae1ac644cf8b324ab69791de5b9d9a562908dcf8944e95c2e2ff98",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
@@ -15245,11 +15245,11 @@
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "a2e36a10c8c62b6c2dd21c03d22b77e72cdce395badee9464ef3dae545e82727",
+      "standalone_normalized_sha256": "b8253b1664ae1ac644cf8b324ab69791de5b9d9a562908dcf8944e95c2e2ff98",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
-      "accuracy_review": "Preserve adjacent-page endings and pickup ownership. Recover opening tempo only when its printed equation and numeric reads agree. Keep standalone cadence subdivisions distinct.",
+      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures.",
       "tempo_export_performance_review": "MusicXML reads unchanged page data directly and copies the event and parent records only when printed evidence resolves a tempo span. The resolver still defaults to independent copies."
     },
     "src/sheet_music_recognition/navigation.py": {
@@ -33033,14 +33033,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "fd1752c3d7b710518db7c36ef1c74ecffb2c76c7917393e2b9487ddea84cd7f4",
-      "source_normalized_sha256": "fd1752c3d7b710518db7c36ef1c74ecffb2c76c7917393e2b9487ddea84cd7f4",
+      "source_sha256": "6473ec86bf63dd471ba217bef9eb1751b26bd8626f736a0d3faa8851d18ddb30",
+      "source_normalized_sha256": "6473ec86bf63dd471ba217bef9eb1751b26bd8626f736a0d3faa8851d18ddb30",
       "standalone_sha256": "6b6be6d56a59e1c0950f2177442278ba4ad2b83a39d9cb995cffb06ff36b21b1",
       "standalone_normalized_sha256": "54c0b92273825c03204f9ec15291baae5b30efb407a79eff707133ed20447412",
-      "reviewed_app_commit": "e8f2f6de177c88653531d3eb886005ad557e0fb1",
+      "reviewed_app_commit": "1f731d67579e288fcaad92ab5a62df3a3a63cb27",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Preserve adjacent-page endings and pickup ownership. Recover opening tempo only when its printed equation and numeric reads agree. Keep standalone cadence subdivisions distinct."
+      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures."
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",
@@ -34169,6 +34169,44 @@
       "standalone_normalized_sha256": "8c0298d28195c6b2e995bddabe1804f7ca3be216927f051251b63e6f0997577c",
       "reviewed_app_commit": "d179e6a894916c6f6a053c792f2640e675efa5a6",
       "accuracy_review": "Check a dark local core for pale tuplet digits and preserve the descending diagonal and foot that distinguish a two from a three."
+    },
+    "PrintedPartPitch.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedPartPitch.java",
+      "standalone_path": "src/sheet_music_recognition/part_pitch.py",
+      "license": "Apache-2.0",
+      "source_sha256": "09aa2c1e6289e482ab2f4bf03f97e8724e10c15fdab640a066f7ac954f0378fa",
+      "source_normalized_sha256": "09aa2c1e6289e482ab2f4bf03f97e8724e10c15fdab640a066f7ac954f0378fa",
+      "standalone_sha256": "759080791abb0a0f6879f3b2ac5559b80c37630bd9eaa4b1579ed9618ae44675",
+      "standalone_normalized_sha256": "759080791abb0a0f6879f3b2ac5559b80c37630bd9eaa4b1579ed9618ae44675",
+      "reviewed_app_commit": "1f731d67579e288fcaad92ab5a62df3a3a63cb27",
+      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures."
+    },
+    "PrintedPartPitchTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedPartPitchTest.java",
+      "standalone_path": "tests/test_part_pitch.py",
+      "license": "Apache-2.0",
+      "source_sha256": "c211f5d2d0d2c094e61c823e43c9abfe48f6ed897fea4dbbfb8a9fcffb5193db",
+      "source_normalized_sha256": "c211f5d2d0d2c094e61c823e43c9abfe48f6ed897fea4dbbfb8a9fcffb5193db",
+      "standalone_sha256": "a42e31b234548ea41a10a29f635162cf028961fdf1c4ab68195d258bde533ccc",
+      "standalone_normalized_sha256": "a42e31b234548ea41a10a29f635162cf028961fdf1c4ab68195d258bde533ccc",
+      "reviewed_app_commit": "1f731d67579e288fcaad92ab5a62df3a3a63cb27",
+      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures."
+    },
+    "src/sheet_music_recognition/boundary_ties.py": {
+      "standalone_path": "src/sheet_music_recognition/boundary_ties.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone adapter, reviewed against paired application and desktop behavior.",
+      "standalone_sha256": "af62de59fd0b09f43991e86d4f53b22172baba016a4571d0f55ebffbf655afa7",
+      "standalone_normalized_sha256": "af62de59fd0b09f43991e86d4f53b22172baba016a4571d0f55ebffbf655afa7",
+      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures."
+    },
+    "src/sheet_music_recognition/cli.py": {
+      "standalone_path": "src/sheet_music_recognition/cli.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone adapter, reviewed against paired application and desktop behavior.",
+      "standalone_sha256": "d2728746bfbb4d765fd94b85c4564dafaf68917f90ce36aa4432a1434921f8ac",
+      "standalone_normalized_sha256": "d2728746bfbb4d765fd94b85c4564dafaf68917f90ce36aa4432a1434921f8ac",
+      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures."
     }
   },
   "finite_curved_approach_review": {

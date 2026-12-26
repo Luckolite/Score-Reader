@@ -1,0 +1,223 @@
+# Copyright 2026 Luckolite
+# SPDX-License-Identifier: Apache-2.0
+"""Source-owned instrument intervals. No assumption survives a page or system boundary."""
+from collections import defaultdict
+import hashlib
+import xml.etree.ElementTree as ET
+
+from . import clock_context
+
+_EXPLICIT = {
+    'clarinet in bb': (-1, -2), 'trumpet in bb': (-1, -2), 'clarinet in a': (-2, -3),
+    'horn in f': (-4, -7), 'french horn in f': (-4, -7),
+    'alto sax in eb': (-5, -9), 'alto saxophone in eb': (-5, -9),
+    'tenor sax in bb': (-8, -14), 'tenor saxophone in bb': (-8, -14),
+}
+
+
+def _normalize(text):
+    text = ' '.join(text.lower().replace('\u266d', 'b').replace('\u2011', '-').split())
+    return text.replace('-flat', 'b').replace(' flat', 'b')
+
+
+def _anchored(words, bars, notes, start, end):
+    count = len(words)
+    first = bars[start]
+    top, bottom = first['top'], first['bottom']
+    previous = -1
+    if count > 32 or top >= bottom:
+        return False
+    for word in words:
+        box = word['bounds']
+        if (word['firstMeasure'] != start or word['measureAfterLast'] != end
+                or word['sampledMembers'] < 8 or not word['sampledSha256']
+                or word['status'] in ('CONTRARY', 'UNREAD', 'UNSUPPORTED')
+                or not 0 <= box['left'] < box['right'] <= first['left']
+                or not previous < box['top'] < box['bottom']
+                or not top <= (box['top'] + box['bottom']) / 2 <= bottom
+                or hashlib.sha256(word['text'].encode()).hexdigest() != word['textSha256']):
+            return False
+        previous = box['bottom']
+    heights = [[] for _ in words]
+    for index in range(start, end):
+        if bars[index]['top'] != top or bars[index]['bottom'] != bottom:
+            return False
+        for note in notes[index]:
+            if note['staffCount'] != count or not 0 <= note['staffIndex'] < count:
+                return False
+            if note.get('kind', 'PITCHED') == 'PITCHED':
+                heights[note['staffIndex']].append(note['pageY'])
+    for lane, word in zip(heights, words):
+        box = word['bounds']
+        if len(lane) < 3:
+            return False
+        middle = sorted(lane)[len(lane)//2]
+        distance = abs(middle - (box['top'] + box['bottom']) / 2)
+        if distance > (bottom - top) * .45 / count:
+            return False
+        for other in words:
+            rival = other['bounds']
+            if other is not word and abs(middle - (rival['top'] + rival['bottom']) / 2) <= 2 * distance:
+                return False
+    return True
+
+
+def intervals(page):
+    score = page.get('score') or {}
+    source = score.get('clockContextSource') or {}
+    if (not source.get('partWords')
+            or any(k in obj for obj in (page, score) for k in ('transpose', 'transpositions'))):
+        return {}
+    try:
+        bars = score['measures']
+        notes = score['notes']
+        origin = source['origin']
+        if (not origin['annotationRasterSha256'] or not origin['rasterSha256']
+                or not origin['documentSha256'] or origin['physicalPageIndex'] < 0
+                or page.get('sourcePage') != origin['physicalPageIndex'] + 1
+                or page.get('width') != origin['width'] or page.get('height') != origin['height']):
+            return {}
+        context = clock_context.bind_document(source, len(notes), len(bars), len(score.get('rests', [])),
+                                              origin['documentSha256'], page['sourcePage'] - 1,
+                                              origin['physicalPageCount'])
+        systems = defaultdict(list)
+        seen = set()
+        for word in context['partWords']:
+            text = _normalize(word['text']).replace('-', ' ')
+            if (word['ordinal'] in seen or text in ('concert', 'sounding')
+                    or any(x in text for x in ('concert pitch', 'concert score', 'sounding pitch',
+                                               'score in c', 'non transposing', 'nontransposing'))):
+                return {}
+            seen.add(word['ordinal'])
+            if word['role'] != 'OUTSIDE_PART_SLOT':
+                if word['system'] < 0:
+                    return {}
+                systems[word['system']].append(word)
+        by_bar = defaultdict(list)
+        for note in notes:
+            by_bar[note['measureIndex']].append(note)
+        result = {}
+        limit = 0
+        for _, words in sorted(systems.items()):
+            words.sort(key=lambda w: w['bounds']['top'])
+            start, end = words[0]['firstMeasure'], words[0]['measureAfterLast']
+            if not limit <= start < end <= len(bars):
+                return {}
+            limit = end
+            if _anchored(words, bars, by_bar, start, end):
+                for staff, word in enumerate(words):
+                    interval = _EXPLICIT.get(_normalize(word['text']))
+                    if interval:
+                        for i in range(start, end):
+                            result[i, staff] = interval
+        # Each written bar can carry just one interval per staff. A missing
+        # second qualifier is not permission to inherit the preceding one.
+        seams = set(page.get('printedMeasureContinuations', ()))
+        seams.update(row['secondMeasureIndex'] for row in score.get('printedMeasureContinuations', ()))
+        if seams and result:
+            by_measure = defaultdict(dict)
+            for (bar, staff), value in result.items():
+                by_measure[bar][staff] = value
+            for second in seams:
+                if second - 1 in seams:
+                    continue
+                first = second - 1
+                end = second + 1
+                while end in seams:
+                    end += 1
+                staffs = {s for bar in range(first, end) for s in by_measure[bar]}
+                for staff in staffs:
+                    if len({by_measure[bar].get(staff) for bar in range(first, end)}) > 1:
+                        for bar in range(first, end):
+                            result.pop((bar, staff), None)
+        pair = page.get('printedGrandStaff')
+        if pair:
+            for i in range(len(bars)):
+                for key in ('upperStaffIndex', 'lowerStaffIndex'):
+                    result.pop((i, pair[key]), None)
+        return result
+    except (ValueError, KeyError, TypeError, IndexError):
+        return {}
+
+
+def sounding(document):
+    """Run after written tie and ornament resolution, before occurrence expansion."""
+    pages = []
+    for page in document['pages']:
+        values = intervals(page)
+        if not values:
+            pages.append(page)
+            continue
+        events = []
+        for note in page['events']:
+            delta = values.get((note['measureIndex'], note['staffIndex']), (0, 0))[1]
+            if delta and note.get('kind', 'PITCHED') == 'PITCHED':
+                note = dict(note)
+                for field in ('midi', '_trillUpperMidi'):
+                    if note.get(field) is not None:
+                        note[field] = max(0, min(127, note[field] + delta))
+                for field, key in (('glissando', 'targetMidi'), ('_continuousSlide', 'sourceMidi')):
+                    if note.get(field):
+                        note[field] = {**note[field], key: max(0, min(127, note[field][key] + delta))}
+            events.append(note)
+        pages.append(dict(page, events=events))
+    return dict(document, pages=pages)
+
+
+def _concert(note, steps, semitones):
+    pitch = note.find('pitch')
+    if pitch is None:
+        return
+    letters = 'CDEFGAB'
+    natural = (0, 2, 4, 5, 7, 9, 11)
+    old = letters.index(pitch.findtext('step'))
+    octaves, new = divmod(old + steps, 7)
+    alter = int(pitch.findtext('alter', '0')) + natural[old] + semitones - natural[new] - 12*octaves
+    pitch.find('step').text = letters[new]
+    pitch.find('octave').text = str(int(pitch.findtext('octave')) + octaves)
+    changed = pitch.find('alter')
+    if changed is None and alter:
+        changed = ET.Element('alter')
+        pitch.insert(1, changed)
+    if changed is not None:
+        changed.text = str(alter)
+    mark = note.find('accidental')
+    if mark is not None:
+        note.remove(mark)
+
+
+def notation(root, bars, pages, written, source_marks):
+    if root.find('.//transpose') is not None:
+        return
+    maps = [intervals(page) for page in pages]
+    if not any(maps):
+        return
+    for part in root.findall('part'):
+        identity = part.get('id', '').split('C')[0]
+        if not identity.startswith('P') or not identity[1:].isdigit():
+            continue
+        staff = int(identity[1:]) - 1
+        previous = (0, 0)
+        for measure, bar in zip(part.findall('measure'), bars):
+            mapping = maps[bar['sourcePageIndex']]
+            interval = mapping.get((bar['sourceBar'], staff), (0, 0))
+            steps, semitones = interval
+            attributes = measure.find('attributes')
+            if written and previous != interval:
+                shift = ET.Element('transpose')
+                position = next((i for i, item in enumerate(attributes)
+                                 if item.tag in ('measure-style', 'directive')), len(attributes))
+                attributes.insert(position, shift)
+                octaves = -1 if semitones <= -12 else 0
+                ET.SubElement(shift, 'diatonic').text = str(steps - 7*octaves)
+                ET.SubElement(shift, 'chromatic').text = str(semitones - 12*octaves)
+                if octaves:
+                    ET.SubElement(shift, 'octave-change').text = str(octaves)
+            elif not written and semitones:
+                key = attributes.find('key/fifths')
+                fifths = int(key.text) + 7*semitones - 12*steps
+                key.text = str(fifths if abs(fifths) <= 7 else (fifths + 6) % 12 - 6)
+                for note in measure.findall('note'):
+                    _concert(note, steps, semitones)
+                    source_marks.discard(note)
+            previous = interval

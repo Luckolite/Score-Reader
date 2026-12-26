@@ -367,7 +367,7 @@ def _exact_pulse_measure(measure, pulses):
             node.find('duration').text = str(abs(points[end] - points[start]) * scale)
 
 
-def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None):
+def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, written_pitch=False):
     """Write uncompressed .musicxml; each decoded staff becomes a concert-pitch part.
 
     Voices, gap rests and enharmonic spellings are reconstructed. Source geometry
@@ -516,7 +516,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None):
                 change = meters[index]
                 current_meter = (change['numerator'], change['denominator'])
             bar = dict(start=offset+local_start, length=length, meter=current_meter, key=current_key,
-                       sourcePageIndex=page_index, systemBreak=index in systems,
+                       sourcePageIndex=page_index, sourceBar=index, systemBreak=index in systems,
                        octaveReturn=index in octave_returns,
                        endingStart=ending_starts.get(index), endingStop=ending_stops.get(index+1),
                        leftRepeat=index in forward_repeats, rightRepeat=backward_repeats.get(index + 1),
@@ -1669,19 +1669,24 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None):
         printed_string_export.write(note, mark)
     for measure, chords in open_harmonic_measures:
         harmonic_export.write_open_harmonics(measure, chords)
+    from .part_pitch import notation
+    notation(root, bars, document["pages"], written_pitch, accidental_source_marks)
     spelling_export.fill_required_accidentals(root, accidental_source_marks, octave_owned)
     # Staff joining requires attributes first. Apply layout once per final measure.
     for part in root.findall('part'):
+        previous_key = None
         for i, measure in enumerate(part.findall('measure')):
+            active_key = measure.findtext('attributes/key/fifths')
             bar = bars[i]
             # Spelling needs the active key in each measure. Once staff joining
             # and spelling are complete, MusicXML carries both signatures forward.
             if i:
                 attributes = measure.find('attributes')
-                if bar['key'] == bars[i-1]['key']:
+                if active_key == previous_key:
                     attributes.remove(attributes.find('key'))
                 if tuple(bar['meter']) == tuple(bars[i-1]['meter']):
                     attributes.remove(attributes.find('time'))
+            previous_key = active_key
             left = measure.find("barline[@location='left']")
             if left is not None:
                 measure.remove(left)

@@ -1,0 +1,97 @@
+# Copyright 2026 Luckolite
+# SPDX-License-Identifier: Apache-2.0
+from copy import deepcopy
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+import xml.etree.ElementTree as ET
+
+from sheet_music_recognition import clock_context, midi, musicxml, part_pitch
+
+
+def page(label, index=0):
+    count = 4
+    source = clock_context.unavailable(count, 1, 0)
+    source['origin'].update(documentSha256='1'*64, physicalPageIndex=index, physicalPageCount=5,
+                            width=1024, height=512, rasterSha256='2'*64, labelsSha256='3'*64,
+                            annotationRasterSha256='2'*64)
+    source['partWords'].append(dict(
+        ordinal=0, system=0, firstMeasure=0, measureAfterLast=1, text=label,
+        textSha256=sha256(label.encode()).hexdigest(), canonicalPart='',
+        bounds=dict(left=.04, top=.37, right=.2, bottom=.43),
+        role='UNKNOWN_LABEL_RIVAL', sampledMembers=60, sampledSha256='4'*64, status='UNKNOWN'))
+    rows = [dict(measureIndex=0, staffIndex=0, staffCount=1, tiedFromPrevious=False)
+            for _ in range(count)]
+    notes = [dict(row, positionInMeasure=i/4, staffStep=0, pageY=.4, clefBottomDiatonic=30,
+                  writtenAccidental=2, octaveShift=0, stemDirection=1,
+                  unbeamedDurationBeats=1., beamCount=0, augmentationDots=0, articulations=0,
+                  tupletDivisor=1, tupletNormalNotes=1, leadingRestBeats=0., followingRestBeats=0.)
+             for i, row in enumerate(rows)]
+    events = [dict(row, midi=64, sourceNoteIndex=i, startBeat=i, durationBeats=1)
+              for i, row in enumerate(rows)]
+    return dict(sourcePage=index+1, width=1024, height=512, events=events,
+                totalBeats=4, measureBeats=[4], score=dict(
+                    clockContextSource=source, notes=notes,
+                    measures=[dict(left=.24, right=.97, top=.16, bottom=.68)]))
+
+
+class PartPitchTest(unittest.TestCase):
+    def test_selected_systems_and_concert_default(self):
+        source = dict(pages=[page('Clarinet in B\u266d'), page('Clarinet', 2), page('Tenor Sax in Bb', 4)])
+        original = deepcopy(source)
+        result, _, _ = midi.performed_document(source)
+        self.assertEqual([62]*4+[64]*4+[50]*4, [e['midi'] for p in result['pages'] for e in p['events']])
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/'output.musicxml'
+            musicxml.write_musicxml(source, path, written_pitch=True)
+            written = ET.parse(path)
+            self.assertEqual(['E']*12, [e.text for e in written.findall('.//pitch/step')])
+            self.assertEqual(['-2', '0', '-2'], [e.text for e in written.findall('.//transpose/chromatic')])
+            self.assertEqual('-1', written.findtext('.//transpose/octave-change'))
+            musicxml.write_musicxml(source, path)
+            concert = ET.parse(path)
+            self.assertIsNone(concert.find('.//transpose'))
+            self.assertEqual(['D']*4+['E']*4+['D']*4, [e.text for e in concert.findall('.//pitch/step')])
+            self.assertEqual(['-2', '0', '-2'], [e.text for e in concert.findall('.//key/fifths')])
+        self.assertEqual(source, original)
+
+    def test_abstention_and_explicit_import(self):
+        explicit = page('Horn in F')
+        self.assertEqual({(0, 0): (-4, -7)}, part_pitch.intervals(explicit))
+        for key in ('Clarinet', 'Horn', 'Trumpet in C', 'Flute in Bb', 'Horn in F concert pitch'):
+            self.assertEqual({}, part_pitch.intervals(page(key)))
+        for mutation in (lambda p: p.update(sourcePage=4), lambda p: p['score'].pop('clockContextSource'),
+                         lambda p: p['score'].update(transpose=-3),
+                         lambda p: p['score']['clockContextSource']['partWords'][0].update(text='Clarinet in A')):
+            control = deepcopy(explicit)
+            mutation(control)
+            self.assertEqual({}, part_pitch.intervals(control))
+        root = ET.fromstring('<score-partwise><part id="P1"><measure><attributes>'
+                             '<transpose><chromatic>-3</chromatic></transpose>'
+                             '</attributes></measure></part></score-partwise>')
+        original = ET.tostring(root)
+        for written in (False, True):
+            part_pitch.notation(root, [], [explicit], written, set())
+            self.assertEqual(original, ET.tostring(root))
+
+    def test_joined_fragments_must_agree(self):
+        for second in ('Clarinet in A', 'Clarinet in Bb', 'Clarinet'):
+            p = page('Clarinet in A')
+            score = p['score']
+            ctx = score['clockContextSource']
+            score['measures'] = [dict(left=.24, right=.94, top=y-.15, bottom=y+.15) for y in (.25, .75)]
+            ctx.update(noteCount=8, measureCount=2)
+            ctx['partWords'] = [dict(page(label)['score']['clockContextSource']['partWords'][0],
+                                     ordinal=i, firstMeasure=i, measureAfterLast=i+1, system=i,
+                                     bounds=dict(left=.04, right=.2, top=y-.03, bottom=y+.03))
+                                for i, (y, label) in enumerate(zip((.25, .75), ('Clarinet in A', second)))]
+            score['notes'] = [dict(n, measureIndex=i, pageY=y, beamCount=1, unbeamedDurationBeats=.5)
+                              for i, y in enumerate((.25, .75)) for n in score['notes']]
+            p['events'] = [dict(n, measureIndex=i, startBeat=i*2+j*.5, durationBeats=.5, sourceNoteIndex=i*4+j)
+                           for i in range(2) for j, n in enumerate(p['events'])]
+            p.update(measureBeats=[2., 2.])
+            self.assertEqual(1 if second == 'Clarinet' else 2, len(part_pitch.intervals(p)))
+            p['printedMeasureContinuations'] = [1]
+            expected = 61 if second == 'Clarinet in A' else 64
+            self.assertEqual([expected]*8, [n['midi'] for n in part_pitch.sounding(dict(pages=[p]))['pages'][0]['events']])

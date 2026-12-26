@@ -164,6 +164,7 @@ def _owns_boundary(event, number, notes):
 
 
 def resolve_boundary_ties(document):
+    from .part_pitch import intervals
     pages = list(document["pages"])
     eligible = []
     for page in pages:
@@ -200,6 +201,7 @@ def resolve_boundary_ties(document):
             if not adjacent or not _usable_endpoint(current) or abs(current["startBeat"]) > .04:
                 continue
             if outgoing is None:
+                before_parts, after_parts = intervals(before), intervals(after)
                 outgoing = [(i, event) for i, event in enumerate(before["events"])
                             if event.get("boundaryTies", 0) & 12 and _usable_endpoint(event)]
             current_ties = current["boundaryTies"]
@@ -214,6 +216,8 @@ def resolve_boundary_ties(document):
                         or previous["boundaryPitch"] != current.get("boundaryPitch"))
                         or previous["staffIndex"] != current["staffIndex"]
                         or previous["staffCount"] != current["staffCount"]
+                        or before_parts.get((previous.get('measureIndex'), previous['staffIndex']))
+                        != after_parts.get((current.get('measureIndex'), current['staffIndex']))
                         or abs(previous["startBeat"] + previous["durationBeats"] - total) > .04):
                     continue
                 previous_offset = previous["midi"] - previous.get("writtenMidi", previous["midi"])

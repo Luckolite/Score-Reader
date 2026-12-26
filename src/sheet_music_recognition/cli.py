@@ -44,6 +44,7 @@ def main():
     parser.add_argument("--mp3", type=Path, help="Optional synthesized audio preview")
     parser.add_argument("--ffmpeg", type=Path, help="FFmpeg executable for MP3 export")
     parser.add_argument("--mp3-bitrate", type=int, default=192, choices=(64, 96, 128, 160, 192, 256, 320))
+    parser.add_argument("--written-pitch", action="store_true", help="Keep printed pitches and declare verified instrument intervals in --musicxml")
     parser.add_argument("--musicxml", type=Path, help="Optional concert-pitch MusicXML export")
     parser.add_argument("--sheet-pdf", type=Path, help="Optional engraved PDF (requires the sheet extra)")
     parser.add_argument("--layout", choices=LAYOUTS, help="Sheet PDF layout (default: original)")
@@ -61,6 +62,8 @@ def main():
     parser.add_argument("--pages", help="One-based comma-separated PDF pages, in reading order")
     parser.add_argument("--annotations", type=Path, help="JSON list of annotation objects, one per selected page")
     args = parser.parse_args()
+    if args.written_pitch and not args.musicxml:
+        parser.error("--written-pitch requires --musicxml")
     layout = args.layout
     if layout and not args.sheet_pdf:
         parser.error("--layout requires --sheet-pdf")
@@ -127,7 +130,7 @@ def main():
             write_midi(document, args.midi, args.bpm)
         if args.musicxml:
             args.musicxml.parent.mkdir(parents=True, exist_ok=True)
-            write_musicxml(document, args.musicxml)
+            write_musicxml(document, args.musicxml, written_pitch=args.written_pitch)
         if args.sheet_pdf:
             write_sheet_pdf(document, args.sheet_pdf, musicxml=args.musicxml, layout=layout or "original", _runtime=runtime)
         if args.mp3:
