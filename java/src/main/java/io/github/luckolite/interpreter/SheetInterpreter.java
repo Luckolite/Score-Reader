@@ -1449,6 +1449,7 @@ public final class SheetInterpreter {
         complete = PairedChordHeads.apply(complete, gray, width, height, staffs);
         var beforeFinalRhythm = complete;
         complete = LyricOpenBodies.apply(complete, gray, annotationGray, width, height, physicalStaffs);
+        complete = OffsetHollowStem.apply(complete, gray, annotationGray, width, height, physicalStaffs);
         complete = OpenLedgerInterval.apply(complete, annotationGray, width, height, physicalStaffs);
         complete = OpenStackAtRule.apply(complete, gray, width, height, staffs);
         complete = CurvedWholeRests.apply(complete, annotationGray, width, height, physicalStaffs);
@@ -1573,7 +1574,8 @@ public final class SheetInterpreter {
         complete = ShaftBeamInk.apply(complete, labels, gray, width, height, staffs);
         complete = RepeatedRestTail.apply(complete, gray, width, height, staffs);
         complete = AlignedOpenHolds.apply(complete, labels, gray, width, height, staffs);
-        complete = TripleBassWitness.apply(complete, gray, width, height, staffs);
+        complete = BassRestContact.apply(complete, labels, gray, width, height, staffs);
+        complete = TripleBassWitness.apply(complete, labels, gray, width, height, staffs);
         complete = AlignedAugmentations.apply(complete, gray, width, height, staffs);
         complete = UnsupportedStaffMarks.apply(complete, labels, gray, width, height, staffs);
         if (complete != beforeSourceClock)

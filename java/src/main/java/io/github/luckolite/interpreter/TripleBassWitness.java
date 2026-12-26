@@ -117,6 +117,11 @@ final class TripleBassWitness {
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] gray, int w, int h,
                                          List<PlayingTechniqueDetector.Staff> staffs) {
+        return apply(score,null,gray,w,h,staffs);
+    }
+
+    static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] labels, byte[] gray, int w, int h,
+                                         List<PlayingTechniqueDetector.Staff> staffs) {
         if (score == null || w < 1 || h < 1 || gray == null || (long)w*h != gray.length
                 || !score.tremoloSource().pairs().isEmpty() || !score.multiRestGroups().isEmpty()
                 || staffs == null || staffs.size() < 2 || score.meterChanges().stream()
@@ -153,6 +158,7 @@ final class TripleBassWitness {
                     && score.measures().get(m).cadenceQuarterBeats() == 0 && bars.get(m).size() <= 24)
                 patterns[m] = read(score,m,ink,bars.get(m));
         }
+        var extra=new java.util.TreeMap<Integer,List<ScoreNoteEvent>>();
         var edited = new ArrayList<>(notes);
         for (int m = 0; m < size; m++) {
             var p = patterns[m];
@@ -161,8 +167,26 @@ final class TripleBassWitness {
             for (int j = Math.max(0,m-2); j <= Math.min(size-1,m+2); j++)
                 if (j != m && patterns[j] != null) repeats = true;
             if (!repeats) continue;
+            if (labels!=null && labels.length==gray.length && (p.high.size()==3 || p.high.size()==5)
+                    && parallel(p.high,p.low,notes,ink,new boolean[p.high.size()]))
+                shadows(p,ink,labels,edited,extra);
             for (var c : p.low) c.assign(edited,false);
             for (int j = 0; j < p.high.size(); j++) p.high.get(j).assign(edited,p.joined[j]);
+        }
+        if (!extra.isEmpty() && score.clockContextSource().noteCount()==notes.size()) {
+            var expanded=new ArrayList<ScoreNoteEvent>();
+            var owners=new ArrayList<Integer>();
+            for(int i=0;i<edited.size();i++) {
+                var additions=extra.get(i);
+                if (additions!=null) for(var n:additions) {
+                    owners.add(-1);
+                    expanded.add(n);
+                }
+                expanded.add(edited.get(i));
+                owners.add(i);
+            }
+            return score.withNotes(expanded,owners)
+                    .withClockContextSource(score.clockContextSource().afterNoteInsertions(owners));
         }
         return notes.equals(edited) ? score : score.withNotes(edited, IntStream.range(0,notes.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
@@ -300,7 +324,7 @@ final class TripleBassWitness {
             if (n.staffIndex()==0) mask|=1<<tick;
             plan.put(n,new GrandStaffPulseClock.Placement(tick*.5,eighth?.5:1,3));
         }
-        if (Integer.bitCount(mask)!=(moving?5:3)) return false;
+        if (moving ? Integer.bitCount(mask)<5 : Integer.bitCount(mask)!=3) return false;
         out.putAll(plan);
         return true;
     }
@@ -324,5 +348,121 @@ final class TripleBassWitness {
         if (bass!=1) return false;
         for (var n:row) out.put(n,new GrandStaffPulseClock.Placement(0,2,3));
         return true;
+    }
+    // Require both a model symbol and a broad dark core before expanding
+    // an ambiguous column. Staff rules and thin stems fail the area test.
+    private static boolean head(Ink ink, byte[] labels, int x, int y) {
+        int r=Math.round(.32f*ink.gap), h=Math.round(.38f*ink.gap), w=ink.w;
+        if(x-r<0 || x+r>=w || y-h<0 || y+h>=ink.h) return false;
+        int symbols=0,dark=0,area=(2*r+1)*(2*h+1);
+        for(int v=y-h;v<=y+h;v++) for(int u=x-r;u<=x+r;u++) {
+            int at=v*w+u;
+            if (labels[at]==OmrMeasurePostProcessor.SYMBOL || labels[at]==OmrMeasurePostProcessor.CLEF_OR_KEY)
+                symbols++;
+            if ((ink.gray[at]&255)<100) dark++;
+        }
+        return symbols>=.48*area && dark>=.7*area;
+    }
+
+    private static ScoreNoteEvent addition(Ink ink, ScoreNoteEvent owner, int step, float x, int y, int beam) {
+        return new ScoreNoteEvent(owner.measureIndex(),x,step,owner.staffIndex(),2,y/(float)ink.h,
+                false,0,beam,ScoreNoteEvent.ACCIDENTAL_FROM_KEY,1-beam)
+                .withStemDirection(-1).withClef(owner.clefBottomDiatonic());
+    }
+
+    private static void shadows(Pattern p, Ink ink, byte[] labels, List<ScoreNoteEvent> notes,
+                                java.util.Map<Integer,List<ScoreNoteEvent>> extra) {
+        var hi=p.high;
+        if (hi.size()==5) {
+            for(int j=1;j<hi.size();j++) {
+                var left=hi.get(j-1);
+                var right=hi.get(j);
+                double beat=.5*(p.low.get(2).x-p.low.get(0).x);
+                if (Math.abs((right.x-left.x)/beat-1)>.14 || left.members.size()!=1 || right.members.size()!=1) continue;
+                int x=(left.x+right.x+1)/2, mid=(left.mid+right.mid+1)/2;
+                int y=ledger(ink,x,mid);
+                if (y<0 || above(ink,labels,x,y)>=0) continue;
+                if (!head(ink,labels,x,y) || ink.rails(left.x,x,mid)!=1 || ink.rails(x,right.x,mid)!=1) continue;
+                boolean peer=false;
+                for(var c:hi) for(int i:c.members) {
+                    var n=notes.get(i);
+                    if (n.staffStep()!=10 || n.stemDirection()>=0 || c.members.size()!=1
+                            || n.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.articulations()!=0) continue;
+                    int line=ledger(ink,c.x,c.mid);
+                    if(line<0 || Math.abs(n.pageY()*ink.h-line)>.36*ink.gap) continue;
+                    int center=above(ink,labels,c.x,line);
+                    if(center<0) continue;
+                    notes.set(i,addition(ink,n,11,n.positionInMeasure(),center,1));
+                    peer=true;
+                }
+                if (!peer) continue;
+                int index=right.members.get(0);
+                var a=notes.get(left.members.get(0));
+                float at=(a.positionInMeasure()+notes.get(index).positionInMeasure())*.5f;
+                extra.put(index,List.of(addition(ink,a,10,at,y,1)));
+            }
+            return;
+        }
+        if (hi.size()!=3) return;
+        for(var lane:List.of(hi,p.low)) for(var col:lane) {
+            if(col.members.size()!=1) continue;
+            int index=col.members.get(0);
+            var owner=notes.get(index);
+            if(owner.stemDirection()>0 || owner.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
+            var added=new ArrayList<ScoreNoteEvent>();
+            for(int step=1;step<=7;step++) {
+                if (Math.abs(owner.staffStep()-step)<2) continue;
+                int y=col.mid+Math.round((2-step*.5f)*ink.gap);
+                if (!head(ink,labels,col.x,y)) continue;
+                boolean corroborated=false;
+                for(var other:lane) if(other.members.size()>1) for(int i:other.members)
+                    if(notes.get(i).staffStep()==step) corroborated=true;
+                if (!corroborated && (step!=owner.staffStep()-2 || !tail(ink,col.x,y))) continue;
+                added.add(addition(ink,owner,step,owner.positionInMeasure(),y,0));
+            }
+            if (!added.isEmpty() && added.size()<=2 && (added.size()==1 || added.get(1).staffStep()-added.get(0).staffStep()>1))
+                extra.put(index,added);
+        }
+    }
+
+    private static boolean tail(Ink ink,int x,int y) {
+        for(int u=Math.max(x-Math.round(.55f*ink.gap),0);u<=x;u++) {
+            int hits=0;
+            for(int v=y;v<=y+Math.round(1.45f*ink.gap) && v<ink.h;v++) if ((ink.gray[v*ink.w+u]&255)<120) hits++;
+            if(hits>1.18*ink.gap) return true;
+        }
+        return false;
+    }
+    // Resolve a broad first ledger separately from a head over its upper edge.
+    // A shaft by itself does not have enough independent NOTEHEAD support.
+    private static int ledger(Ink ink,int x,int mid) {
+        int y=mid-Math.round(3*ink.gap), r=Math.round(.59f*ink.gap), span=Math.round(1.06f*ink.gap);
+        if (x<span || x+span>=ink.w || y<r || y+r>=ink.h) return -1;
+        int first=-1,last=-1;
+        for(int v=y-r;v<=y+r;v++) {
+            int count=0;
+            for(int u=x-span;u<=x+span;u++) if ((ink.gray[v*ink.w+u]&255)<110) count++;
+            if(count<1.34*ink.gap) continue;
+            if (first<0) first=v;
+            else if (v!=last+1) return -1;
+            last=v;
+        }
+        return first<0 || last-first+1<.24*ink.gap || last-first+1>.66*ink.gap ? -1 : (first+last+1)/2;
+    }
+
+    private static int above(Ink ink,byte[] labels,int x,int line) {
+        int start=line-Math.round(1.55f*ink.gap), end=line-Math.round(.44f*ink.gap), r=Math.round(.59f*ink.gap);
+        if (start<0) return -1;
+        int count=0,sum=0;
+        for(int v=start;v<=end;v++) for(int u=x-r;u<=x+r;u++) {
+            int at=v*ink.w+u;
+            if (labels[at]==OmrMeasurePostProcessor.NOTEHEAD && (ink.gray[at]&255)<110) {
+                count++;
+                sum+=v;
+            }
+        }
+        if(count<.36*ink.gap*ink.gap) return -1;
+        int center=Math.round(sum/(float)count);
+        return line-center>=.65*ink.gap && line-center<=1.22*ink.gap ? center : -1;
     }
 }

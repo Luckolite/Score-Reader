@@ -24,28 +24,39 @@ final class CurvedWholeRests {
         for (var n:ns) counts.merge(new Lane(n.measureIndex(),n.staffIndex(),n.staffCount()),1,Integer::sum);
         for (var r:score.rests()) counts.remove(new Lane(r.measureIndex(),r.staffIndex(),r.staffCount()));
         var removed=new BitSet();
+        var strokes=new BitSet();
         var occupied=new HashMap<Integer,BitSet>();
         var rests=new ArrayList<>(score.rests());
         var scan=new PrintedInkComponents();
         for (int i=0;i<ns.size();i++) {
             var n=ns.get(i);
             if (n.staffCount()<3 || n.measureIndex()<0 || n.measureIndex()>=score.measures().size()
-                    || n.staffStep()<5 || n.staffStep()>6 || n.kind()!=ScoreNoteEvent.Kind.PITCHED
-                    || n.positionInMeasure()<.22f || n.positionInMeasure()>.72f
+                    || n.kind()!=ScoreNoteEvent.Kind.PITCHED
                     || n.beamCount()!=0 || n.stemDirection()!=0 || n.augmentationDots()!=0
-                    || n.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.unbeamedDurationBeats()!=1
+                    || n.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                     || n.tupletDivisor()!=1 || n.boundaryTies()!=0 || n.tiedFromPrevious() || n.articulations()!=0
                     || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0 || n.crossStaffBeam()
                     || counts.getOrDefault(new Lane(n.measureIndex(),n.staffIndex(),n.staffCount()),0)!=1
                     || source.ownsNote(i) || retained(score,i)) continue;
+            boolean slash=n.unbeamedDurationBeats()==4 && n.positionInMeasure()<=.3f
+                    && n.staffStep()>=1 && n.staffStep()<=7;
+            if (!slash && (n.unbeamedDurationBeats()!=1 || n.positionInMeasure()<.22f
+                    || n.positionInMeasure()>.72f || n.staffStep()<5 || n.staffStep()>6)) continue;
             var bar=score.measures().get(n.measureIndex());
             int y=Math.round(n.pageY()*h);
             for (int k=0;k<staffs.size();k++) {
                 var row=staffs.get(k);
                 float g=row.gap();
                 if (row.index()!=n.staffIndex() || row.count()!=n.staffCount() || g<6
-                        || Math.abs(y-row.top()-g)>.85f*g || row.top()<bar.top()*h-g || row.bottom()>bar.bottom()*h+g)
+                        || row.top()<bar.top()*h-g || row.bottom()>bar.bottom()*h+g)
                     continue;
+                if (slash) {
+                    int x=Math.round((bar.left()+(bar.right()-bar.left())*n.positionInMeasure())*w);
+                    if (y>=row.top() && y<=row.bottom() && x-bar.left()*w<4*g
+                            && pairedStrokes(ink,w,h,x,y,g)) strokes.set(i);
+                    break;
+                }
+                if (Math.abs(y-row.top()-g)>.85f*g) continue;
                 var rest=read(scan,n,bar,ink,w,h,y,g);
                 if (rest!=null) {
                     removed.set(i);
@@ -55,8 +66,13 @@ final class CurvedWholeRests {
                 break;
             }
         }
-        if (occupied.size()<2 || removed.cardinality()<4 || occupied.values().stream().noneMatch(CurvedWholeRests::repeated))
-            return score;
+        if (occupied.size()<2 || removed.cardinality()<4 || occupied.values().stream().noneMatch(CurvedWholeRests::repeated)) {
+            removed.clear();
+            rests.clear();
+            rests.addAll(score.rests());
+        }
+        if (removed.isEmpty() && strokes.isEmpty()) return score;
+        removed.or(strokes);
         var notes=new ArrayList<ScoreNoteEvent>();
         var owners=new ArrayList<Integer>();
         for (int i=0;i<ns.size();i++) if (!removed.get(i)) {
@@ -65,6 +81,31 @@ final class CurvedWholeRests {
         }
         return score.withNotes(notes,owners).withRests(rests).withClockContextSource(
                 source.withoutUnownedNotes(removed).withRestCount(rests.size()));
+    }
+
+    // Two open slashes can leave a stemless whole-head candidate near the tip.
+    // Require both thin strokes and daylight along the full overlap. Do not
+    // expand the mark as a repeat or assign any rest duration to it.
+    static boolean pairedStrokes(byte[] ink,int w,int h,int x,int y,float gap) {
+        int left=x-Math.round(2.1f*gap), top=y-Math.round(1.6f*gap), bottom=y+Math.round(3.25f*gap);
+        if (left<0 || top<0 || x>=w || bottom>=h || gap<6) return false;
+        int first=0,prev=0;
+        for (int col=left;col<=x;col++) {
+            int upper=-1,lower=-1;
+            for (int j=top;j<=bottom;j++) {
+                if ((ink[j*w+col]&255)>136) continue;
+                int start=j;
+                while (j<bottom && (ink[(j+1)*w+col]&255)<=136) j++;
+                if (j-start+1>.44f*gap || lower>=0) return false;
+                if (upper<0) upper=(j+start)/2;
+                else lower=(j+start)/2;
+            }
+            if (upper<0 || lower-upper<.8f*gap || lower-upper>1.5f*gap
+                    || col>left && (upper>prev+1 || upper<prev-2)) return false;
+            if (col==left) first=upper;
+            prev=upper;
+        }
+        return Math.abs(prev-y)<.53f*gap && first-prev>.85f*gap && first-prev<1.8f*gap;
     }
 
     private static boolean repeated(BitSet bars) {

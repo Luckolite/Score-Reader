@@ -66,4 +66,37 @@ public class CurvedWholeRestsTest {
         Arrays.fill(ink,175*720,225*720,(byte)238);
         assertSame(original,apply(original));
     }
+
+    private ScorePageInterpretation slashes() {
+        var s=score();
+        var notes=new ArrayList<>(s.notes());
+        notes.add(new ScoreNoteEvent(0,.125f,4,2,3,310/450f,false).withBeamAndStem(0,0,4));
+        for(int i=0;i<23;i++) for(int offset:new int[]{0,12}) {
+            int at=(310+i/2+offset)*720+30-i;
+            ink[at]=ink[at+720]=(byte)67;
+        }
+        return new ScorePageInterpretation(s.measures(),notes).withClockContextSource(
+                s.clockContextSource().afterNoteInsertions(List.of(0,1,2,3,4,-1)));
+    }
+
+    @Test public void twoSlashesGiveNoPitchOrInventedRest() {
+        var s=slashes();
+        Arrays.fill(ink,175*720,225*720,(byte)238);
+        var result=apply(s);
+        assertEquals(5,result.notes().size());
+        assertEquals(5,result.clockContextSource().noteCount());
+        assertTrue(result.rests().isEmpty());
+    }
+
+    @Test public void closedCounterIsNotOpenSlashes() {
+        var s=slashes();
+        for(int j=309;j<=325;j++) ink[j*720+30]=60;
+        assertEquals(1,apply(s).notes().size());
+    }
+
+    @Test public void oneStrokeCannotRemoveWholeHead() {
+        var s=slashes();
+        Arrays.fill(ink,322*720,336*720,(byte)238);
+        assertEquals(1,apply(s).notes().size());
+    }
 }
