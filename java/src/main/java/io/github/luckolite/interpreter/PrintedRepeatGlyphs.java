@@ -712,13 +712,36 @@ final class PrintedRepeatGlyphs {
             }
         }
         if (dark == 170) joinFadedOuterBar(gray, width, top, bottom, gap, side, result);
-        // Touching chord heads and their stem can each fill 80% of a staff.
-        // At least one repeat rail must also be present in both outer spaces.
-        if (result.size() == 2
-                && !reachesBothSpaces(gray, width, result.get(0), top, bottom, measuredGap)
-                && !reachesBothSpaces(gray, width, result.get(1), top, bottom, measuredGap))
-            result.clear();
+        if (result.size() == 2) {
+            Bar inner = result.get(side > 0 ? 0 : 1), outer = result.get(side > 0 ? 1 : 0);
+            if (!reachesBothSpaces(gray, width, inner, top, bottom, measuredGap)
+                    && (!reachesBothSpaces(gray, width, outer, top, bottom, measuredGap)
+                            || interveningHead(gray, width, top, bottom, measuredGap, inner, outer, side)))
+                result.clear();
+        }
         return result;
+    }
+
+    /** A dotted chord followed by a flagged note can mimic dots, a thin rail and a heavy bar.
+     * When the inner stroke stops short, check for a filled head between the alleged rails. */
+    private static boolean interveningHead(byte[] gray, int width, int top, int bottom, float gap,
+            Bar inner, Bar outer, int side) {
+        int edge = side > 0 ? inner.right() : inner.left();
+        int space = side > 0 ? outer.left() - edge - 1 : edge - outer.right() - 1;
+        if (space < .9f * gap) return false;
+        int reach = Math.round(.72f * gap), required = (int) Math.ceil(.5f * gap);
+        for (int end : new int[] {top, bottom}) {
+            int filled = 0;
+            for (int offset = 1; offset < 1.45f * gap; offset++) {
+                if (Math.abs(offset - Math.round(offset / gap) * gap) < .18f * gap) continue;
+                int y = end == top ? top + offset : bottom - offset;
+                int ink = 0;
+                for (int dx = 1; dx <= reach; dx++)
+                    if ((gray[y * width + edge + side * dx] & 255) < 150) ink++;
+                if (ink >= required && ++filled >= .3f * gap) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean reachesBothSpaces(

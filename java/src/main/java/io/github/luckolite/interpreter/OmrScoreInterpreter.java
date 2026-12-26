@@ -4994,6 +4994,14 @@ final class OmrScoreInterpreter {
                 secondBeams = 1;
                 unbeamedDuration = 0;
             }
+            if (secondBeams == 0 && secondStem == 0 && !seconds.isEmpty()
+                    && unbeamedDuration == ScoreNoteEvent.DURATION_QUARTER && augmentationDots == 0) {
+                secondStem = sharedSecondFlag(labels, gray, annotationGray, width, height, head, seconds, staff.gap);
+                if (secondStem != 0) {
+                    secondBeams = 1;
+                    unbeamedDuration = 0;
+                }
+            }
             if (secondBeams == 1 && seconds.size() == 2
                     && displacedSecondDoubleFlag(beamLabels, gray, annotationGray, width, height,
                             head, rhythmStaff)) secondBeams = 2;
@@ -24619,6 +24627,26 @@ final class OmrScoreInterpreter {
             }
         }
         return total == 0 ? Float.NaN : mid + (float) weighted / total;
+    }
+
+    /** A segmented second may keep both heads but lose the single flag on their common stem. */
+    private static int sharedSecondFlag(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            Component head, List<Component> parts, float gap) {
+        if (gray == raw || !sameRaster(gray, raw) || !sameRaster(gray, labels)
+                || gray.length != (long) width * height || parts.size() != 2 || gap < 8
+                || head.maxX + gap * 1.4f >= width) return 0;
+        Component left = parts.get(0), right = parts.get(1);
+        if (left.centerY <= right.centerY) return 0;
+        int x = Math.round((left.centerX + right.centerX) * .5f);
+        boolean up = seamStem(labels, gray, raw, width, height, x, head.minY, head.maxY, gap, -1, false);
+        boolean down = seamStem(labels, gray, raw, width, height, x, head.minY, head.maxY, gap, 1, false);
+        if (up == down) return 0;
+        int direction = up ? 1 : -1;
+        if (!seamStem(labels, gray, raw, width, height, x, head.minY, head.maxY, gap, -direction, true)
+                || !smallSecondFlag(labels, gray, raw, width, height, parts, gap, direction)) return 0;
+        for (Component member : parts)
+            if (!printedFilledOval(gray, width, member, gap) || !printedFilledOval(raw, width, member, gap)) return 0;
+        return direction;
     }
 
     // Outside-edge flag detection can miss the hook when the shaft is in

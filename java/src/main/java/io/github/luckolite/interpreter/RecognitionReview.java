@@ -414,8 +414,8 @@ final class RecognitionReview {
             // Missing a return stroke repeatedly stretches dotted figures
             // by a sixteenth, sometimes in both hands at once.
             double over = line.sum - spans[k.bar()];
-            if (!line.ambiguous && line.columns >= 4 && (over == .25 || over == .5)
-                    && line.starts.stream().anyMatch(n -> n.beamCount() == 1 && n.augmentationDots() == 1)
+            if (!line.ambiguous && line.columns >= 4 && (over >= .125 && over <= line.columns * .5 && over % .125 == 0)
+                    && line.starts.stream().anyMatch(n -> (n.beamCount() == 1 || n.beamCount() == 2) && n.augmentationDots() == 1)
                     && ++crowded >= 2) return true;
             if (score.meterChanges().isEmpty() || line.ambiguous || peer == null || peer.ambiguous
                     || peer.sum != spans[k.bar()] || line.columns < 3) continue;
@@ -603,9 +603,14 @@ final class RecognitionReview {
             if (x.beamCount() == y.beamCount() && x.unbeamedDurationBeats() == y.unbeamedDurationBeats()) continue;
             var key = new Lane(x.measureIndex(), x.staffIndex());
             if (detail != null && before.get(key).sum > after.get(key).sum
-                    && x.beamCount() == 1 && y.beamCount() == 2 && y.augmentationDots() == 0
-                    && x.unbeamedDurationBeats() == 0 && y.unbeamedDurationBeats() == 0
-                    && !x.tiedFromPrevious() && x.boundaryTies() == 0 && twinFlag(detail, xb, y)) {
+                    && (x.beamCount() == 1 && y.beamCount() == 2 && y.augmentationDots() <= 1
+                        || x.beamCount() == 0 && y.beamCount() == 2 && x.unbeamedDurationBeats() == 1
+                            && y.augmentationDots() == 1 && before.get(key).sum - after.get(key).sum >= 1.125
+                        || x.beamCount() >= 1 && x.beamCount() < 3 && y.beamCount() == 3 && y.augmentationDots() == 0)
+                    && (x.beamCount() == 0 || x.unbeamedDurationBeats() == 0) && y.unbeamedDurationBeats() == 0
+                    && !x.tiedFromPrevious() && x.boundaryTies() == 0
+                    && (y.beamCount() == 3 ? thirdReturn(detail, xb, y, after.get(key))
+                            : twinFlag(detail, xb, y))) {
                 changed = true;
                 continue;
             }
@@ -622,6 +627,20 @@ final class RecognitionReview {
         return changed && suspectMeasures(b, initial).length == 0;
     }
 
+
+    // A missing beam changes an entire lane. Require a printed third
+    // return and a dotted predecessor that finishes the same half-beat.
+    private static boolean thirdReturn(StaffGeometryReview.Pair frame, double x,
+            ScoreNoteEvent note, ChordLine lane) {
+        int i = lane.starts.indexOf(note);
+        if (i <= 0 || Math.abs(note.stemDirection()) != 1 || frame.source() == null || frame.width() <= 0)
+            return false;
+        var previous = lane.starts.get(i - 1);
+        if (previous.beamCount() != 2 || previous.augmentationDots() != 1) return false;
+        double time = 0;
+        for (int k = 0; k < i; k++) time += ScoreNoteTiming.writtenDurationBeats(lane.starts.get(k));
+        return time % .5 == .375 && visibleReturns(frame, x, note, true);
+    }
 
     // A flag can curve back into the dot space. Accept only clear paper or
     // one narrow, continuous return stroke entering from the flag side.
@@ -670,6 +689,10 @@ final class RecognitionReview {
     // Read two separate sloping ribbons from the same stem tip. A staff
     // rule can cross one column, but cannot follow both diagonal runs.
     static boolean twinFlag(StaffGeometryReview.Pair detail, double x, ScoreNoteEvent note) {
+        return visibleReturns(detail, x, note, false);
+    }
+
+    static boolean visibleReturns(StaffGeometryReview.Pair detail, double x, ScoreNoteEvent note, boolean third) {
         if (detail == null || detail.source() == null || detail.width() <= 0) return false;
         int w = detail.width(), h = detail.source().length / w;
         float gap = w * detail.unitX();
@@ -681,7 +704,8 @@ final class RecognitionReview {
                 || Math.abs(stem.endY() - stem.headY()) > 4.8 * gap
                 || stem.x() + gap >= w || stem.endY() < .25 * gap || stem.endY() + .25 * gap >= h)
             return false;
-        return PairedTremoloInk.doubleHook(ink, w, h, stem, gap, sign, .31 * gap);
+        return third ? PairedTremoloInk.flagRibbons(ink, w, h, stem, gap, sign, .23 * gap, true)
+                : PairedTremoloInk.doubleHook(ink, w, h, stem, gap, sign, .31 * gap);
     }
 
     // For a second, the head at the opposite end of the chord from

@@ -74,4 +74,47 @@ public final class TwinFlagReviewTest {
             }
         }
     }
+
+    private static boolean readExtra(int g, int direction, boolean second, boolean shaft, boolean bridge, boolean third, boolean wedge) {
+        int w = 18 * g, x = w / 2, y = w / 2;
+        int axis = x + direction * Math.round(.55f * g);
+        int end = y - direction * Math.round(3.5f * g);
+        var gray = new byte[w * w];
+        Arrays.fill(gray, (byte) 250);
+        if (shaft) for (int i = end; i != y; i += direction)
+            gray[i * w + axis] = 0;
+        for (int col = 1; col <= g; col++) {
+            for (int r = 0; r < 3 * g; r++) {
+                double phase = (r - col) / (double) g;
+                if (phase > .1 && phase < .44 || second && phase > .91 && phase < 1.24
+                        || bridge && phase > .42 && phase < .95
+                        || third && phase > 1.67 && phase < 2.04)
+                    gray[(end + direction * r) * w + axis + col] = 0;
+            }
+        }
+        if (wedge) {
+            var pixels = new int[g];
+            for (int i = 0; i < g; i++) pixels[i] = (end + direction * (g + i)) * w + axis;
+            int top = end + (direction == 1 ? g : -2 * g);
+            var glyph = new NoteArticulationDetector.Glyph(axis, top, axis + g, top + g, g, pixels);
+            return NoteArticulationDetector.shaftOwnsWedge(glyph, gray, w, w, x, y, g);
+        }
+        var frame = new StaffGeometryReview.Pair(.4f, .8f, g / (float) w, g / (float) w, 65, w, gray);
+        var note = new ScoreNoteEvent(0, .5f, 3, 0, 2, .5f, false, 0, 2,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(direction);
+        return RecognitionReview.visibleReturns(frame, .5, note, true);
+    }
+
+    @Test public void aThirdFlagNeedsASeparateStrokeOnTheSameShaft() {
+        for (int gap : new int[]{10, 13, 15, 20}) for (int sign : new int[]{-1, 1}) {
+            assertTrue(readExtra(gap, sign, true, true, false, true, false));
+            assertFalse(readExtra(gap, sign, true, true, false, false, false));
+            assertFalse(readExtra(gap, sign, false, true, false, true, false));
+            assertFalse(readExtra(gap, sign, true, false, false, true, false));
+            assertFalse(readExtra(gap, sign, true, true, true, true, false));
+            assertTrue(readExtra(gap, sign, true, true, false, false, true));
+            assertFalse(readExtra(gap, sign, false, true, false, false, true));
+            assertFalse(readExtra(gap, sign, true, false, false, false, true));
+        }
+    }
 }

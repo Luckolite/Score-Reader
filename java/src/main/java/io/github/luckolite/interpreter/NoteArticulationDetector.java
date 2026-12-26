@@ -1616,13 +1616,28 @@ final class NoteArticulationDetector {
                                 pixels, width, left + minX, top + minY, left + maxX, top + maxY))
                     continue;
                 Glyph g = new Glyph(left + minX, top + minY, left + maxX, top + maxY, size, pixels);
-                if (nearHead(g, notes)
+                if (nearHead(g, notes) || shaftOwnsWedge(g, gray, width, height, note.x, note.y, gap)
                         || detachedThreeOwns(g, context, width, gap)
                         || completeBowOwns(g, gray, width, height, gap)) continue;
                 return true;
             }
         }
         return false;
+    }
+
+    // Cutting away a staff line can leave the middle of a double flag
+    // looking like a chevron. Require the stem through the component
+    // and both diagonal bands on the uncut raster.
+    static boolean shaftOwnsWedge(Glyph g, byte[] gray, int w, int h, float x, float y, float gap) {
+        int sign = g.y() < y ? 1 : -1;
+        var stem = PairedTremoloInk.stem(gray, w, h, x, y, gap, sign);
+        if (stem == null || Math.abs(g.left - stem.x()) > .2f * gap
+                || Math.abs(g.y() - stem.endY()) > 1.85f * gap
+                || (g.y() - stem.endY()) * sign < 0) return false;
+        int onStem = 0;
+        for (int p : g.pixels)
+            if (Math.abs(p % w - stem.x()) <= 1) onStem++;
+        return onStem >= .42f * gap && PairedTremoloInk.doubleHook(gray, w, h, stem, gap, sign, .23 * gap);
     }
 
     private static boolean recoveryStaffRule(

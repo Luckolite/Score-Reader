@@ -64,6 +64,8 @@ public class ScriptNaturalTest {
         var flat = ink.clone();
         assertSame(input,review(input,flat));
         sample(2,true,true);
+        assertSame(input,review(input,ink.clone()));
+        sample(2,false,false);
         box(94,99,2,31);
         assertSame(input,review(input,ink.clone()));
         sample(2,false,true);
@@ -74,5 +76,19 @@ public class ScriptNaturalTest {
         assertSame(crowded,review(crowded,ink.clone()));
         var sharp = sample(1,false,true);
         assertSame(sharp,review(sharp,ink.clone()));
+    }
+
+    @Test public void doubleShaftNeedsSeparatedBarsOnBothPlanes() {
+        var input = sample(2,true,true);
+        byte[] incomplete = ink.clone();
+        box(94,99,2,31);
+        var output = review(input,ink.clone());
+        assertEquals(input.notes().get(0).withWrittenAccidental(1),output.notes().get(0));
+        assertSame(input,review(input,incomplete));
+        box(94,82,13,17);
+        assertSame(input,review(input,ink.clone()));
+        var flat = sample(-1,true,true);
+        box(94,99,2,31);
+        assertSame(flat,review(flat,ink.clone()));
     }
 }

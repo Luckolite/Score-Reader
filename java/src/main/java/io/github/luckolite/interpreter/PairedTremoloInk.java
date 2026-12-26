@@ -1685,20 +1685,35 @@ final class PairedTremoloInk {
     /** direction is the note's stem direction: +1 up, -1 down. */
     /** Verify two sloping ribbons separated by an open seam on one stem. */
     static boolean doubleHook(byte[] ink, int w, int h, Stem stem, float gap, int sign, double minimum) {
+        return flagRibbons(ink, w, h, stem, gap, sign, minimum, false);
+    }
+
+    static boolean flagRibbons(byte[] ink, int w, int h, Stem stem, float gap, int sign,
+            double minimum, boolean third) {
         if (stem.x() < 0 || stem.x() + gap >= w || stem.endY() < 0 || stem.endY() >= h) return false;
         int drift = Math.round(.15f * gap);
         int last = Math.round(.76f * gap);
-        int farRow = stem.endY() + sign * (last + drift + Math.round(1.06f * gap));
+        int farRow = stem.endY() + sign * (last + drift + Math.round((third ? 1.86f : 1.06f) * gap));
         if (farRow < 0 || farRow >= h) return false;
         int first = sign * Math.round(.27f * gap) * w;
         int seam = sign * Math.round(.67f * gap) * w;
         int second = sign * Math.round(1.06f * gap) * w;
+        int nextSeam = sign * Math.round(1.45f * gap) * w;
+        int lastBand = sign * Math.round(1.86f * gap) * w;
         for (int shift = -drift; shift <= drift; shift++) {
-            int support = 0;
+            int support = 0, contrast = 0;
             for (int c = Math.round(.25f * gap); c <= last; c++) {
                 int at = (stem.endY() + sign * (c + shift)) * w + stem.x() + c;
-                if ((ink[at] & 255) > 165 && (ink[at + first] & 255) < 150
-                        && (ink[at + seam] & 255) > 175 && (ink[at + second] & 255) < 150) support++;
+                int paper = ink[at] & 255, waist = ink[at + seam] & 255;
+                int lighterHook = Math.max(ink[at + first] & 255, ink[at + second] & 255);
+                if (paper > 165 && waist > 175 && lighterHook < 150
+                        && (!third || (ink[at + nextSeam] & 255) > 175
+                            && (ink[at + lastBand] & 255) < 150)) support++;
+                // Downsampling darkens the channel between hooks. Keep the two
+                // strokes distinct from both gaps across consecutive columns.
+                if (!third && lighterHook < 100 && Math.min(paper, waist) - lighterHook >= 96) {
+                    if (++contrast >= Math.max(2, minimum)) return true;
+                } else contrast = 0;
             }
             if (support >= minimum) return true;
         }

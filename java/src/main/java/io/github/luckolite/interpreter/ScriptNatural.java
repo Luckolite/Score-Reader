@@ -104,10 +104,15 @@ final class ScriptNatural {
                 int x = Math.round(measure.left()*w+n.positionInMeasure()*width);
                 if (before != null && crowds(before,n,width,gap)) continue;
                 if (x < measure.left()*w+2.4f*gap || !source.dark(x,y,150)
-                        || !staggered(source,prepared,x,y) || source.mass(x,y)<48 || prepared.mass(x,y)<55
+                        || !possibleSign(source,x,y) || source.mass(x,y)<48 || prepared.mass(x,y)<55
                         || crowded(notes,n,width,gap)) continue;
+                boolean natural = staggered(source,prepared,x,y);
+                boolean sharp = sharp(source,prepared,x,y);
+                if (natural == sharp || sharp && n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY)
+                    continue;
                 if (edited == null) edited = new ArrayList<>(notes);
-                edited.set(i,n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL));
+                edited.set(i,n.withWrittenAccidental(sharp ? ScoreNoteEvent.ACCIDENTAL_SHARP
+                        : ScoreNoteEvent.ACCIDENTAL_NATURAL));
             }
         }
         if (edited == null) return score;
@@ -129,9 +134,7 @@ final class ScriptNatural {
         return d > -.7f*gap && d < 2.45f*gap;
     }
 
-    // Staggered stems of a handwritten natural can lean away from
-    // the eye. Both tails must end on opposite sides of the opening.
-    static boolean staggered(LoopedDownFlags.Ink raw,LoopedDownFlags.Ink gray,int x,int y) {
+    private static boolean possibleSign(LoopedDownFlags.Ink raw,int x,int y) {
         // An adjacent head may fill the middle. Check for a shaft on
         // both sides of the staff position before searching for an eye.
         for (int sign=-1;sign<=1;sign+=2) {
@@ -149,12 +152,18 @@ final class ScriptNatural {
             if (ink>0) hits++;
             if (ink>=raw.dx(.3)) split++;
         }
-        if (hits<7 || split<4) return false;
+        return hits>=7 && split>=4;
+    }
+
+    // Staggered stems of a handwritten natural can lean away from
+    // the eye. Both tails must end on opposite sides of the opening.
+    static boolean staggered(LoopedDownFlags.Ink raw,LoopedDownFlags.Ink gray,int x,int y) {
         int r=raw.dx(.28);
         for (int cx=x-raw.dx(2.12);cx<=x-raw.dx(.94);cx++) {
             for (int cy=y-r;cy<=y+r;cy++) {
                 if (!eye(raw,cx,cy) || !eye(gray,cx,cy)) continue;
-                if (tail(raw,cx,cy,-1) && tail(raw,cx,cy,1)
+                if (!rails(raw,cx,cy,-1) && !rails(raw,cx,cy,1)
+                        && tail(raw,cx,cy,-1) && tail(raw,cx,cy,1)
                         && tail(gray,cx,cy,-1) && tail(gray,cx,cy,1)) return true;
             }
         }
@@ -181,7 +190,8 @@ final class ScriptNatural {
     }
 
     private static boolean tail(LoopedDownFlags.Ink ink,int x,int y,int sign) {
-        int n=0,far=0;
+        // A single continuous stem through the eye is insufficient.
+        int n=0,far=0,offset=0;
         for (int v=ink.dx(.75);v<=ink.dx(1.68);v++) {
             int j=y+sign*v;
             int lo=x-ink.dx(.56),hi=x+ink.dx(.56);
@@ -190,8 +200,69 @@ final class ScriptNatural {
             if (arm>0 && blank==0 && arm<=ink.dx(.39)) {
                 n++;
                 if (v>=ink.dx(1.27)) far++;
+                int outside=sign<0?ink.band(j,lo,x-ink.dx(.09),183):ink.band(j,x+ink.dx(.09),hi,183);
+                if (outside>0) offset++;
             }
         }
-        return n>=ink.dx(.35) && far>=Math.max(2,ink.dx(.11));
+        return offset>=ink.dx(.18) && n>=ink.dx(.35) && far>=Math.max(2,ink.dx(.11));
+    }
+
+    // A sharp has two distinct rails above and below the staff step.
+    // Require a gap between the crossbars before accepting a dense mark.
+    static boolean sharp(LoopedDownFlags.Ink raw, LoopedDownFlags.Ink gray, int x, int y) {
+        for (int cx=x-raw.dx(2.04);cx<=x-raw.dx(.81);cx++) {
+            if (!rails(raw,cx,y,-1) || !rails(raw,cx,y,1)) continue;
+            if (!rails(gray,cx,y,-1) || !rails(gray,cx,y,1)) continue;
+            for (int cy=y-raw.dx(.16);cy<=y+raw.dx(.16);cy++)
+                if (bars(raw,cx,cy) && bars(gray,cx,cy) && hollow(raw,cx,cy)) return true;
+        }
+        return false;
+    }
+
+    private static boolean rails(LoopedDownFlags.Ink z,int x,int y,int sign) {
+        int separate=0;
+        for (int v=z.dx(.74);v<=z.dx(1.64);v++) {
+            int j=y+sign*v;
+            int a=x-z.dx(.52),b=x+z.dx(.52);
+            for (int center=x-z.dx(.14);center<=x+z.dx(.14);center++) {
+                if (z.dark(center,j,145)) continue;
+                int left=z.band(j,a,center-1,180),right=z.band(j,center+1,b,180);
+                if (left>0 && right>0 && left<=z.dx(.28) && right<=z.dx(.28)) {
+                    separate++;
+                    break;
+                }
+            }
+        }
+        return separate>=z.dx(.52);
+    }
+
+    private static boolean bars(LoopedDownFlags.Ink z, int x, int y) {
+        int first=0,second=0;
+        for (int k=z.dx(.14);k<=z.dx(.56);k++) {
+            if (z.band(y-k,x-z.dx(.34),x+z.dx(.34),141)>=z.dx(.52)) first++;
+            if (z.band(y+k,x-z.dx(.34),x+z.dx(.34),141)>=z.dx(.52)) second++;
+        }
+        return first>=z.dx(.16) && second>=z.dx(.16);
+    }
+
+    private static boolean hollow(LoopedDownFlags.Ink z,int x,int y) {
+        for (int u=x-z.dx(.19);u<=x+z.dx(.19);u++) {
+            int up=0,down=0,light=0;
+            for (int d=z.dx(.15);d<=z.dx(.54);d++) {
+                if (stroke(z,u,y-d)) up++;
+                if (stroke(z,u,y+d)) down++;
+            }
+            if (up<z.dx(.15) || down<z.dx(.15)) continue;
+            for (int v=y-z.dx(.13);v<=y+z.dx(.13);v++)
+                if (!z.dark(u,v,105) && z.band(v,u-z.dx(.4),u-1,149)>0
+                        && z.band(v,u+1,u+z.dx(.4),149)>0) light++;
+            if (light>=z.dx(.12)) return true;
+        }
+        return false;
+    }
+
+    private static boolean stroke(LoopedDownFlags.Ink z,int x,int y) {
+        return z.dark(x,y,111) && (z.band(y,x-z.dx(.93),x-z.dx(.57),167)<z.dx(.28)
+                || z.band(y,x+z.dx(.57),x+z.dx(.93),167)<z.dx(.28));
     }
 }
