@@ -45,6 +45,60 @@ final class ObservedStaffRuleFringe {
 
     private ObservedStaffRuleFringe() {}
 
+    /** A single prepared row beside a staff rule needs its own source stroke to count as a beam. */
+    static int withoutPreparationFringes(byte[] labels, byte[] prepared, byte[] original,
+            int width, int height, float gap, Observation observation, int count) {
+        if (count == 0 || original == null || original == prepared || original.length != labels.length
+                || observation == null || !observation.valid || observation.attached || observation.upward
+                || count != observation.bands.size()) return count;
+        int retained = count;
+        int tolerance = Math.max(2, Math.round(gap * .28f));
+        for (var band : observation.bands) {
+            if (band.size() != 1) continue;
+            int y = band.get(0);
+            if (y < 1 || y >= height - 1) continue;
+            if (StemStrokeEvidence.darkRunAtStem(original, width, y, observation.left, observation.right,
+                            observation.stemX, tolerance, 1) >= observation.minimum
+                    || StemStrokeEvidence.rowLabelCount(labels, width, y, observation.left, observation.right,
+                            OmrMeasurePostProcessor.SYMBOL) >= observation.minimum) continue;
+            if (sourceRuleOnAdjacentRow(labels, original, width, height, gap, observation, y - 1)
+                    || sourceRuleOnAdjacentRow(labels, original, width, height, gap, observation, y + 1)) retained--;
+        }
+        return retained == 0 && bareDownshaft(labels, prepared, original, width, height, gap, observation)
+                ? 0 : count;
+    }
+
+    private static boolean bareDownshaft(byte[] labels, byte[] prepared, byte[] original,
+            int width, int height, float gap, Observation observation) {
+        int stem = observation.stemX, tip = observation.stemEnd;
+        int reach = Math.round(gap * 1.75f), flank = Math.round(gap * .4f);
+        int radius = Math.max(1, Math.round(gap * .24f));
+        if (tip - reach < 0 || stem - flank < 0 || stem + flank >= width || tip >= height
+                || !PlainQuarterShaftInk.clear(labels, original, width, height, stem, tip, 1, gap)
+                || !PlainQuarterShaftInk.clear(labels, prepared, width, height, stem, tip, 1, gap)) return false;
+        int stemRows = 0, lastStemRow = tip - reach - 1;
+        for (int y = tip - reach; y <= tip; y++) {
+            int row = y * width;
+            int left = original[row + stem - flank] & 255, right = original[row + stem + flank] & 255;
+            if (Math.min(left, right) < 193) continue;
+            int limit = Math.min(185, Math.min(left, right) - 24);
+            for (int x = stem - radius; x <= stem + radius; x++) {
+                if ((original[row + x] & 255) <= limit && (prepared[row + x] & 255) <= limit) {
+                    stemRows++;
+                    lastStemRow = y;
+                    break;
+                }
+            }
+        }
+        return stemRows >= Math.round(gap * .82f) && tip - lastStemRow <= Math.round(gap * .27f);
+    }
+
+    private static boolean sourceRuleOnAdjacentRow(byte[] labels, byte[] original, int width,
+            int height, float gap, Observation observation, int y) {
+        return staff(labels, width, y, observation.left, observation.right) >= observation.minimum
+                && FlagRootStaffRule.matches(original, width, height, y, observation.stemX, gap, 190);
+    }
+
     static Evidence adjudicate(
             byte[] labels,
             byte[] gray,

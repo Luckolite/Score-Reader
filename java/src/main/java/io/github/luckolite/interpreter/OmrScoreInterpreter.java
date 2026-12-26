@@ -3142,7 +3142,8 @@ final class OmrScoreInterpreter {
                                     paleChordRhythmHeads.getOrDefault(head, head),
                                     rhythmStaff,
                                     heads,
-                                    staff.count);
+                                    staff.count,
+                                    annotationGray);
             if (beamCount == 3 && !unpitched && staff.count == 1
                     && hasThinThirdRail(gray, annotationGray, width, height, head, heads, localGap))
                 beamCount = 2;
@@ -63658,6 +63659,12 @@ final class OmrScoreInterpreter {
     }
 
     private static int detectBeamCount(
+            byte[] labels, byte[] gray, int width, int height, Component head, Staff staff,
+            List<Component> heads, int staffCount) {
+        return detectBeamCount(labels, gray, width, height, head, staff, heads, staffCount, null);
+    }
+
+    private static int detectBeamCount(
             byte[] labels,
             byte[] gray,
             int width,
@@ -63665,7 +63672,8 @@ final class OmrScoreInterpreter {
             Component head,
             Staff staff,
             List<Component> heads,
-            int staffCount) {
+            int staffCount,
+            byte[] original) {
         // Adjacent or shared stems in a multi-staff system can carry different beam voices.
         // Pass the original system count: a local beam frame may represent just one staff.
         if (staffCount > 1) {
@@ -63687,7 +63695,7 @@ final class OmrScoreInterpreter {
                                             gray, width, height, x, first, last, staff));
             if (owned >= 0) return owned;
         }
-        return detectBeamCount(labels, gray, width, height, head, staff, heads);
+        return detectBeamCount(labels, gray, width, height, head, staff, heads, true, original);
     }
 
     private static int detectBeamCount(
@@ -63710,6 +63718,19 @@ final class OmrScoreInterpreter {
             Staff staff,
             List<Component> heads,
             boolean adjudicateRuleFringes) {
+        return detectBeamCount(labels, gray, width, height, head, staff, heads, adjudicateRuleFringes, null);
+    }
+
+    private static int detectBeamCount(
+            byte[] labels,
+            byte[] gray,
+            int width,
+            int height,
+            Component head,
+            Staff staff,
+            List<Component> heads,
+            boolean adjudicateRuleFringes,
+            byte[] original) {
         int[] voiceStem = opposingVoiceStem(gray, width, height, head, staff.gap, heads);
         if (voiceStem != null)
             return detectBeamCount(
@@ -64171,6 +64192,8 @@ final class OmrScoreInterpreter {
         if (count == 0
                 && semanticOppositeDoubleRails(labels, gray, width, height, head, staff, heads))
             return 2;
+        count = ObservedStaffRuleFringe.withoutPreparationFringes(
+                labels, gray, original, width, height, staff.gap, observation, count);
         if (count < 2 || gray == null) return count;
         int[] stem = attachedRawStem(gray, width, height, head, staff.gap);
         if (stem == null) return count;
