@@ -27,18 +27,48 @@ final class ScriptRailGroups {
             return position;
         }
 
+        // Keep the square and threshold identical to Ink.mass. A padded
+        // integral image pays for itself only after repeated dark probes.
+        private record Density(int x0,int y0,int stride,int size,int[] sums) {
+            int mass(int x,int y) {
+                int i=(y-y0)*stride+x-x0,j=i+size*stride;
+                return 100*(sums[j+size]-sums[j]-sums[i+size]+sums[i])/(size*size);
+            }
+        }
+
+        private Density density(int left,int right,int topY,int bottom) {
+            int r=d(.32),pad=d(.7);
+            int x0=left-r,y0=topY-pad-r,x1=right+d(.8)+r,y1=bottom+pad+r+1;
+            if (x0<0 || y0<0 || x1>ink.w() || y1>ink.h() || x0>=x1 || y0>=y1) return null;
+            int stride=x1-x0+1;
+            if ((long)stride*(y1-y0+1)>131072) return null;
+            int[] sums=new int[stride*(y1-y0+1)];
+            for (int y=y0;y<y1;y++) {
+                int next=(y-y0+1)*stride+1,count=0;
+                for (int x=x0;x<x1;x++) {
+                    if ((ink.gray()[y*ink.w()+x]&255)<82) count++;
+                    sums[next]=sums[next-stride]+count;
+                    next++;
+                }
+            }
+            return new Density(left,topY-pad,stride,2*r+1,sums);
+        }
+
         List<Head> read(int left, int right) {
             var result = new ArrayList<Head>();
             var occupied = new ArrayList<Head>();
             int topY = Math.max(0, Math.round(top-2.4f*gap)), bottom = Math.min(ink.h()-1, Math.round(top+(centered ? 6.8f : 5.6f)*gap));
+            Density area = null;
+            int probes = 0;
             for (int x = left; x < right; x++) next: for (int y = topY; y <= bottom; y++) {
                 if (!ink.dark(x, y, 82)) continue;
                 for (var prior : occupied) if (Math.abs(x-prior.x) < gap && Math.abs(y-prior.y) < gap) continue next;
-                if (ink.mass(x, y) < 76) continue;
+                if (centered && ++probes == 48) area = density(left,right,topY,bottom);
+                if ((area == null ? ink.mass(x,y) : area.mass(x,y)) < 76) continue;
                 int bx = x, by = y, best = 0;
                 for (int a = x; a <= x+d(.8); a++)
                     for (int b = y-d(.7); b <= y+d(.7); b++) {
-                        int value = ink.mass(a, b);
+                        int value = area == null ? ink.mass(a,b) : area.mass(a,b);
                         if (value > best || value == best && b < by) {best = value; bx = a; by = b;}
                     }
                 int spread = 0;

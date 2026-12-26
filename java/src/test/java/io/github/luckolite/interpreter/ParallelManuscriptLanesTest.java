@@ -195,4 +195,88 @@ public class ParallelManuscriptLanesTest {
         notes.set(4,notes.get(4).withLeadingRest(.25f));
         assertFalse(ScoreWrittenVoiceClocks.startsAtBarline(part.get(0),notes,groups,lengths,4,.15f));
     }
+
+    private ScorePageInterpretation varied(List<Integer> links,boolean wrongPitch) {
+        ink=new byte[W*H];
+        java.util.Arrays.fill(ink,(byte)240);
+        var notes=new ArrayList<ScoreNoteEvent>();
+        for (int staff=0;staff<2;staff++) {
+            int top=50+160*staff;
+            for (int j=0;j<5;j++) fill(130,top+16*j,440,1,145);
+            int x=162;
+            for (int j=0;j<=links.size();j++) {
+                int level=ScriptRailGroups.level(links,j),step=6+(staff==1 && j==2 && wrongPitch?2:0);
+                int y=top+(8-step)*8;
+                fill(x-6,y-6,13,13,50);
+                fill(x+1,y,3,top+64-y,45);
+                if (staff==0 || j!=5) {
+                    var note=new ScoreNoteEvent(1,(x-130)/440f,step,staff,3,y/(float)H,false,0,level);
+                    notes.add(staff==0?note.withStemDirection(-1):j>=3?note.withBeamAndStem(0,0,1):note);
+                }
+                if (j==links.size()) break;
+                int bridge=links.get(j);
+                if (bridge>0) fill(x+1,top+60,37,8,50);
+                if (bridge==2) fill(x+1,top+47,37,7,50);
+                x+=bridge==0?58:34;
+            }
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0,130f/W,.02f,.98f),
+                new MeasureRegion(130f/W,570f/W,.02f,.98f)),notes);
+    }
+
+    @Test public void mixedRailLengthsAndReversedSecondaryPairsKeepTheirOwnTime() {
+        for (var links:List.of(List.of(1,2,0,1,0,1,1,1),List.of(1,0,1,1,1,0,2,1),
+                List.of(2,1,0,1,2,0,1,1,1))) {
+            var input=varied(links,false);
+            var result=decode(input,ink.clone());
+            assertEquals(links.toString(),2*(links.size()+1),result.notes().size());
+            assertEquals(3,result.beamSource().groups().size());
+            var clock=new IdentityHashMap<ScoreNoteEvent,GrandStaffPulseClock.Placement>();
+            ParallelManuscriptLanes.place(result,clock);
+            double cursor=0;
+            var repaired=result.notes().stream().filter(n -> n.staffIndex()==1).toList();
+            for (int j=0;j<repaired.size();j++) {
+                int depth=ScriptRailGroups.level(links,j);
+                assertEquals(depth,repaired.get(j).beamCount());
+                double duration=depth==2?.25:.5;
+                assertEquals(new GrandStaffPulseClock.Placement(cursor,duration,4),clock.get(repaired.get(j)));
+                cursor+=duration;
+            }
+            assertEquals(4,cursor,0);
+        }
+    }
+
+    @Test public void incompleteRawRailOrConflictingContourCannotBorrowAPart() {
+        var links=List.of(1,2,0,1,0,1,1,1);
+        var input=varied(links,true);
+        assertSame(input,decode(input,ink.clone()));
+        input=varied(links,false);
+        byte[] prepared=ink.clone();
+        fill(200,257,28,7,240);
+        byte[] source=ink;
+        ink=prepared;
+        assertSame(input,decode(input,source));
+    }
+
+    @Test public void anUnmatchedBodyOrRealTerminalRestVetoesTheRepair() {
+        var page=varied(List.of(1,2,0,1,0,1,1,1),false);
+        var notes=new ArrayList<>(page.notes());
+        int end=notes.size()-1;
+        notes.set(end,notes.get(end).withFollowingRest(.5f));
+        notes.add(end,new ScoreNoteEvent(1,(351-130)/440f,7,1,3,218f/H,false,0,0,2,1));
+        notes.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        var base=new ScorePageInterpretation(page.measures(),notes);
+        var input=base.withRests(List.of(new ScoreRestEvent(1,420f/440,247f/H,24f/H,1,3,.5)))
+                .withClockContextSource(base.clockContextSource().withRestCount(1));
+        var result=decode(input,ink.clone());
+        assertEquals(3,result.beamSource().groups().size());
+        assertTrue(result.rests().isEmpty());
+        assertEquals(18,result.notes().size());
+        var blank=ink.clone();
+        fill(548,240,5,12,60);
+        assertSame(input,decode(input,ink.clone()));
+        ink=blank;
+        fill(348,215,7,7,65);
+        assertSame(input,decode(input,ink.clone()));
+    }
 }
