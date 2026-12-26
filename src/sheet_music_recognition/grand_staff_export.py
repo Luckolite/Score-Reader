@@ -5,18 +5,26 @@
 import xml.etree.ElementTree as ET
 
 
-def _has_pair(page):
+def _pair(page):
     pair = page.get('printedGrandStaff')
-    fields = {'upperStaffIndex': 0, 'lowerStaffIndex': 1, 'staffCount': 2}
-    if not isinstance(pair, dict) or pair.keys() != fields.keys():
-        return False
-    if any(type(pair[key]) is not int or pair[key] != value for key, value in fields.items()):
-        return False
+    fields = ('upperStaffIndex', 'lowerStaffIndex', 'staffCount')
+    if not isinstance(pair, dict) or pair.keys() != set(fields) or any(type(pair[key]) is not int for key in fields):
+        return None
+    upper, lower, count = (pair[key] for key in fields)
+    if not 2 <= count <= 16 or not 0 <= upper < lower < count or lower != upper + 1:
+        return None
     score = page.get('score', {})
     native = [*score.get('notes', ()), *score.get('rests', ())]
-    return (all(isinstance(row, dict) and type(row.get('staffIndex')) is int
-                and type(row.get('staffCount')) is int and row['staffCount'] == 2 for row in native)
-            and {row.get('staffIndex') for row in native} == {0, 1})
+    if (not all(isinstance(row, dict) and type(row.get('staffIndex')) is int
+                and type(row.get('staffCount')) is int and row['staffCount'] == count for row in native)
+            or not {upper, lower}.issubset({row['staffIndex'] for row in native})):
+        return None
+    return upper, lower, count
+
+
+def _common_pair(pages):
+    pair = _pair(pages[0]) if pages else None
+    return pair if pair is not None and all(_pair(page) == pair for page in pages[1:]) else None
 
 
 def _insert(node, tag, value, following=()):
@@ -43,17 +51,24 @@ def _voice_ids(part):
 
 
 def has_complete_pair(pages):
-    return bool(pages) and all(_has_pair(page) for page in pages)
+    return _common_pair(pages) == (0, 1, 2)
 
 
-def join(root, pages, bars, divisions, labels):
+def join(root, pages, bars, divisions, labels, *, independent_pulses=()):
     """Join complete proven pairs while retaining each lane's independently rendered clock."""
-    if not has_complete_pair(pages):
+    pair = _common_pair(pages)
+    if pair is None:
         return
-    parts = root.findall('part')
-    if [part.get('id') for part in parts] != ['P1', 'P2']:
+    upper_index, lower_index, count = pair
+    upper_id, lower_id = f'P{upper_index+1}', f'P{lower_index+1}'
+    parts = {part.get('id'): part for part in root.findall('part')}
+    if count == 2 and list(parts) != [upper_id, lower_id]:
         return
-    upper, lower = parts
+    if count > 2 and {upper_id, lower_id}.intersection(independent_pulses):
+        return
+    upper, lower = parts.get(upper_id), parts.get(lower_id)
+    if upper is None or lower is None:
+        return
     upper_bars, lower_bars = upper.findall('measure'), lower.findall('measure')
     if len(upper_bars) != len(bars) or len(lower_bars) != len(bars):
         raise ValueError('Printed grand staff has mismatched written measure timelines')
@@ -95,8 +110,8 @@ def join(root, pages, bars, divisions, labels):
         if barline is not None:
             a.append(barline)
     part_list = root.find('part-list')
-    part_list.remove(part_list.find('score-part[@id="P2"]'))
+    part_list.remove(part_list.find(f'score-part[@id="{lower_id}"]'))
     # The brace conveys the layout. Only print an unambiguous source caption.
-    names = {labels[key] for key in ((0, 2), (1, 2)) if key in labels}
-    part_list.find('score-part[@id="P1"]/part-name').text = names.pop() if len(names) == 1 else ''
+    names = {labels[key] for i in (upper_index, lower_index) for key in ((i, count), i) if key in labels}
+    part_list.find(f'score-part[@id="{upper_id}"]/part-name').text = names.pop() if len(names) == 1 else ''
     root.remove(lower)

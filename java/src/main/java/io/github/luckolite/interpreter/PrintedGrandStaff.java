@@ -45,6 +45,57 @@ final class PrintedGrandStaff {
         return first == score.measures().size() ? new Pair(0, 1, 2) : null;
     }
 
+    /** Independently connected G/F rows recur at the same station in a larger ensemble. */
+    static Pair ensemblePair(List<PlayingTechniqueDetector.Staff> rows, ScorePageInterpretation score,
+            byte[] source, byte[] corrected, int width, int height) {
+        if (source == null || corrected == null || source == corrected || source.length != (long) width * height
+                || corrected.length != source.length || score.notes().isEmpty()) return null;
+        int count = score.notes().get(0).staffCount();
+        if (count < 3 || count > 16 || score.notes().stream().anyMatch(n -> n.staffCount() != count)
+                || score.rests().stream().anyMatch(rest -> rest.staffCount() != count)) return null;
+        int candidate = -1;
+        for (int staff = 0; staff + 1 < count; staff++) {
+            final int upper = staff;
+            var a = score.notes().stream().filter(n -> n.staffIndex() == upper).toList();
+            var b = score.notes().stream().filter(n -> n.staffIndex() == upper + 1).toList();
+            if (a.size() < 3 || b.size() < 3
+                    || a.stream().anyMatch(n -> n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_TREBLE)
+                    || b.stream().anyMatch(n -> n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_BASS)) continue;
+            if (candidate >= 0) return null;
+            candidate = staff;
+        }
+        if (candidate < 0) return null;
+        var active = rows.stream().filter(row -> row.count() == count).toList();
+        if (active.size() < 2 * count || active.size() % count != 0) return null;
+        int totalRules = 0, joinedRules = 0;
+        for (int first = 0; first < active.size(); first += count) {
+            for (int i = 0; i < count; i++) if (active.get(first + i).index() != i) return null;
+            var firstRow = active.get(first);
+            var lastRow = active.get(first + count - 1);
+            int rules = 0, joined = 0;
+            for (var bar : score.measures()) {
+                if (bar.top() * height > firstRow.bottom() || bar.bottom() * height < lastRow.top()) continue;
+                rules++;
+                int x = Math.round(bar.right() * width);
+                for (int i = 0; i + 1 < count; i++) {
+                    var a = active.get(first+i);
+                    var b = active.get(first+i+1);
+                    float gap = .5f * (a.gap()+b.gap());
+                    boolean raw = crossingRule(source,width,height,x,a,b,gap);
+                    boolean clean = crossingRule(corrected,width,height,x,a,b,gap);
+                    if (i == candidate) {
+                        if (raw && clean) joined++;
+                    } else if (raw || clean) return null;
+                }
+            }
+            if (rules < 2 || joined < 2 || joined * 3 < rules * 2) return null;
+            totalRules += rules;
+            joinedRules += joined;
+        }
+        return joinedRules >= 4 && joinedRules * 3 >= totalRules * 2
+                ? new Pair(candidate,candidate+1,count) : null;
+    }
+
     /** Cross-staff beaming with independently shared bar rules proves a single written part. */
     static Pair crossedPair(List<PlayingTechniqueDetector.Staff> staffs, ScorePageInterpretation score,
             byte[] gray, int width, int height) {

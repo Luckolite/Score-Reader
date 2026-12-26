@@ -818,6 +818,9 @@ public final class Main {
         result.put("score", score);
         if (tabs.isEmpty()) {
             var pair = PrintedGrandStaff.find(decoded.physicalStaffs(), score, gray, width, height);
+            if (pair == null)
+                pair = PrintedGrandStaff.ensemblePair(decoded.physicalStaffs(), score, gray,
+                        decoderGray, width, height);
             if (pair != null) result.put("printedGrandStaff", pair);
         }
         result.put("events", events);

@@ -1634,7 +1634,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         raise ValueError('A printed octave span has no unique exported staff')
     octave_shift_export.apply(root, octave_owned, octave_measure_pages, octave_staff_spans,
                               system_starts=octave_system_starts)
-    grand_staff_export.join(root, document['pages'], bars, DIVISIONS, labels)
+    grand_staff_export.join(root, document['pages'], bars, DIVISIONS, labels,
+                            independent_pulses={part for _, part in exact_pulses})
     beam_export.finish_crossed_beams(root, crossed_heads, DIVISIONS)
     if grand_staff_export.has_complete_pair(document['pages']):
         upper_rests = [(r['start'], r['end']) for r in (*literal_rests, *full_rests)
